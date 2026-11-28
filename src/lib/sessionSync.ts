@@ -126,6 +126,23 @@ export interface SessionSyncOptions {
   /** A catch-up (wake / reconnect / online) started, and all its fetches have returned. */
   /** 'failed': every read of the catch-up failed, so nothing fresh was seen. */
   onCatchUp?: (phase: 'start' | 'done' | 'failed') => void;
+  /**
+   * Is this a PASSIVE device (a delegate phone, a Commenter)? Read at trigger time, so a role
+   * that changes is honoured. Only a passive device spreads and rations its catch-ups:
+   * automatic ones (re-SUBSCRIBED, visible, online, heartbeat wake) wait 0 to 2.5 s, a
+   * hidden tab does not catch up from the heartbeat (it is flagged and catches up when
+   * visible, `isFresh()` false meanwhile), and a tab hidden under 20 s refetches nothing on
+   * return. A device that is not passive (the Moderator, the default) behaves exactly as
+   * before: every trigger catches up at once and `isFresh()` never waits on visibility. A
+   * catch-up the page asks for through `catchUp(...)` is never delayed on either.
+   */
+  passive?: () => boolean;
+  /**
+   * Only with `passive`: a tab hidden under 20 s refetches nothing on return. Chairs (desktop)
+   * set it; delegate phones do not, because a phone's socket can die silently in a short
+   * background and its return must refetch at once.
+   */
+  skipQuickReturn?: boolean;
 }
 
 export interface SessionSync {
@@ -142,7 +159,9 @@ export interface SessionSync {
   /**
    * R-6: may an AUTOMATIC write (caucus expiry, stop-at-zero) trust local state right now?
    * False while a catch-up is outstanding, and false (starting one) when this page has
-   * evidently just woken: the heartbeat has not run for WAKE_GAP_MS. Callers re-run when
+   * evidently just woken: the heartbeat has not run for WAKE_GAP_MS. On a PASSIVE device it
+   * is also false while a catch-up waits out its jitter and while a HIDDEN tab has missed
+   * the heartbeat (flagged, it catches up when visible). Callers re-run when
    * onCatchUp('done') fires.
    */
   isFresh: () => boolean;
@@ -158,6 +177,10 @@ const CATCH_UP_THROTTLE_MS = 1000;
 const HEARTBEAT_MS = 2000;
 const WAKE_GAP_MS = 10000;
 const ONLINE_SETTLE_MS = 8000;
+// A tab that was hidden for less than this has missed nothing the socket did not deliver.
+const HIDDEN_CATCH_UP_MS = 20000;
+// How far a passive device spreads its automatic catch-ups.
+const PASSIVE_JITTER_MS = 2500;
 
 export function startSessionSync(opts: SessionSyncOptions): SessionSync {
   const { committeeId } = opts;
@@ -262,14 +285,28 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
     arm();
   }
 
+  /** Offline resilience: every reason to catch up (reconnect, wake, online, visible) is also
+   *  a reason to try the parked writes again. Harmless when nothing is parked. */
+  const nudge = () => { if (OFFLINE_RESILIENCE) nudgeParkedWrites(); };
+
+  const isPassive = () => !!opts.passive?.();
+  /** A hidden PASSIVE tab missed its heartbeat: it must catch up, but only once it is visible
+   *  again. isFresh() stays false until then. If the role flips to Moderator while it is set,
+   *  the next trigger or isFresh() call catches up at once. */
+  let needsCatchUp = false;
+  /** An automatic catch-up waiting out its jitter (merged when several triggers pile up). */
+  let jitterTimer: ReturnType<typeof setTimeout> | null = null;
+  let jitterPending: { only?: SyncSlice[]; force: boolean } | null = null;
+
   const catchUp = (only?: SyncSlice[], copts?: { force?: boolean }) => {
     if (stopped) return;
-    // Offline resilience: every reason to catch up (reconnect, wake, online, visible) is also
-    // a reason to try the parked writes again. Harmless when nothing is parked.
-    if (OFFLINE_RESILIENCE) nudgeParkedWrites();
+    nudge();
     const now = Date.now();
     if (!copts?.force && now - lastCatchUpAt < CATCH_UP_THROTTLE_MS) return;
     lastCatchUpAt = now;
+    if (!only) needsCatchUp = false;
+    // A full catch-up the page asked for covers whatever a jittered one was waiting to do.
+    if (!only && jitterTimer) { clearTimeout(jitterTimer); jitterTimer = null; jitterPending = null; }
     const slices = only ? only.filter((s) => enabled.has(s)) : Array.from(enabled);
     catchUpOutstanding = new Set(slices);
     catchUpStartedAt = now;
@@ -280,6 +317,40 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
       catchUpFlag.add(slice);
       mark(slice, 0);
     }
+  };
+
+  /** An AUTOMATIC trigger (SUBSCRIBED, visible, online, heartbeat): catch up after this
+   *  device's jitter, if it has one. Page-driven catch-ups call `catchUp` directly. */
+  const autoCatchUp = (only?: SyncSlice[], copts?: { force?: boolean }) => {
+    if (stopped) return;
+    const passive = isPassive();
+    if (!passive) {
+      // Not passive: no delay, as before. A flag or a jitter left over from a passive moment
+      // (the role flipped) is settled now with one full, unthrottled catch-up.
+      if (needsCatchUp || jitterPending) {
+        if (jitterTimer) { clearTimeout(jitterTimer); jitterTimer = null; }
+        jitterPending = null;
+        catchUp(undefined, { force: true });
+      } else catchUp(only, copts);
+      return;
+    }
+    const jitter = Math.random() * PASSIVE_JITTER_MS;
+    nudge();
+    const force = !!copts?.force;
+    if (jitterPending) {
+      jitterPending = {
+        only: jitterPending.only && only ? Array.from(new Set([...jitterPending.only, ...only])) : undefined,
+        force: jitterPending.force || force,
+      };
+      return;   // the pending timer fires first; a later trigger never pushes it back
+    }
+    jitterPending = { only, force };
+    jitterTimer = setTimeout(() => {
+      jitterTimer = null;
+      const p = jitterPending;
+      jitterPending = null;
+      if (p && !stopped) catchUp(p.only, { force: p.force });
+    }, jitter);
   };
 
   // ── Realtime ──
@@ -300,8 +371,8 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
       // `force`: a reconnect catch-up must never be swallowed by the 1 s throttle (S5). A
       // wake or visibility catch-up that started just before the socket dropped would
       // otherwise hide every event missed while it was down.
-      if (seenFirstSubscribed) catchUp(undefined, { force: true });
-      else catchUp(Array.from(enabled).filter((s) => s !== 'messages'), { force: true });
+      if (seenFirstSubscribed) autoCatchUp(undefined, { force: true });
+      else autoCatchUp(Array.from(enabled).filter((s) => s !== 'messages'), { force: true });
       seenFirstSubscribed = true;
     } else {
       report(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'reconnecting');
@@ -324,7 +395,21 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
   }, onStatus, opts.tables);
 
   // ── Wake / network ──
-  const onVisible = () => { if (document.visibilityState === 'visible') catchUp(); };
+  // A tab hidden for under HIDDEN_CATCH_UP_MS missed nothing the socket did not deliver, so
+  // coming back refetches nothing; a longer absence, or a missed heartbeat, does.
+  let hiddenAt: number | null = typeof document !== 'undefined' && document.hidden ? Date.now() : null;
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') {
+      if (hiddenAt === null) hiddenAt = Date.now();
+      return;
+    }
+    const hiddenFor = hiddenAt === null ? Infinity : Date.now() - hiddenAt;
+    hiddenAt = null;
+    // Coming back to the tab is one device's own event, never a herd: no jitter, as before.
+    if (!isPassive()) autoCatchUp();
+    else if (!opts.skipQuickReturn || needsCatchUp || hiddenFor >= HIDDEN_CATCH_UP_MS) catchUp();
+    else nudge();
+  };
   // Back online is not live yet: the socket still has to (re)join. Show reconnecting until
   // the next SUBSCRIBED. A socket that never noticed the outage emits no new status, so if it
   // still reads SUBSCRIBED after ONLINE_SETTLE_MS with nothing else reported, it is live.
@@ -337,7 +422,7 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
       onlineSettle = null;
       if (statusSeq === statusAtOnline && lastStatus === 'SUBSCRIBED' && navigator.onLine !== false) report('live');
     }, ONLINE_SETTLE_MS);
-    catchUp();
+    autoCatchUp();
   };
   const onOffline = () => report('offline');
   if (typeof window !== 'undefined') {
@@ -352,14 +437,32 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
     const now = Date.now();
     const gap = now - lastBeat;
     lastBeat = now;
-    if (gap > WAKE_GAP_MS) catchUp();
+    if (gap > WAKE_GAP_MS) {
+      // A hidden PASSIVE tab's timers are throttled to about once a minute: that gap is not a
+      // wake. Do not hammer the database from a background tab; catch up when it is visible.
+      if (document.hidden && isPassive()) { needsCatchUp = true; nudge(); }
+      else autoCatchUp();
+    } else if (needsCatchUp && !document.hidden) {
+      // Visible again but the catch-up never ran (a missed visibilitychange, or the throttle).
+      autoCatchUp();
+    }
   }, HEARTBEAT_MS);
 
   const isFresh = () => {
     if (stopped) return false;
+    const passive = isPassive();
+    // A flag or jitter left from a passive moment on a device that is now the Moderator.
+    if (!passive && (needsCatchUp || jitterPending)) autoCatchUp();
     if (Date.now() - lastBeat > WAKE_GAP_MS) {
       lastBeat = Date.now();
-      catchUp();
+      if (passive && document.hidden) needsCatchUp = true;
+      else autoCatchUp();
+    }
+    if (passive) {
+      // A hidden tab that missed its heartbeat is stale until it is visible and has caught up;
+      // once visible, the throttle may have swallowed the catch-up, so ask again.
+      if (needsCatchUp) { if (!document.hidden) autoCatchUp(); return false; }
+      if (jitterPending) return false;
     }
     if (catchUpOutstanding.size > 0) return false;
     // Every read of the last catch-up failed: try again (throttled) and do not trust local state.
@@ -383,6 +486,7 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
       stopped = true;
       clearInterval(beat);
       if (onlineSettle) { clearTimeout(onlineSettle); onlineSettle = null; }
+      if (jitterTimer) { clearTimeout(jitterTimer); jitterTimer = null; jitterPending = null; }
       if (timer) { clearTimeout(timer); timer = null; }
       due.clear();
       unsubscribe();

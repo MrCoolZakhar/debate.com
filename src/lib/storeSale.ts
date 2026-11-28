@@ -4,7 +4,8 @@
 //
 // useStoreSale() is the sale running right now, or null. The answer comes from
 // store_sale_now() (anon and authenticated; null when none runs), read ONCE per
-// page load through the anon client and kept in one module store, so every
+// page load through /api/store-sale (the server reads the RPC, the CDN shares it
+// for a minute) and kept in one module store, so every
 // reader (the Store page, prompt 86's Credits and Unlimited, prompt 87's bar)
 // shares it. A failed read is null: no sale shows.
 //
@@ -73,8 +74,11 @@ async function readSale(): Promise<StoreSale | null> {
         .maybeSingle();
       return error ? null : parseSale(data);
     }
-    const { data, error } = await supabase.rpc('store_sale_now');
-    return error ? null : parseSale(data);
+    // The running sale comes from /api/store-sale (store_sale_now() read once a minute on
+    // the server and shared by the CDN), not from one database call per page view.
+    const res = await fetch('/api/store-sale');
+    if (!res.ok) return null;
+    return parseSale(await res.json());
   } catch {
     return null;
   }

@@ -47,12 +47,21 @@ const NOINDEX_ROUTES = [
 const LOCAL_MACHINE = !process.env.VERCEL && !process.env.CI;
 
 const nextConfig: NextConfig = {
-  ...(LOCAL_MACHINE && {
-    experimental: {
+  experimental: {
+    ...(LOCAL_MACHINE && {
       turbopackMemoryLimit: 2 * 1024 ** 3,
       cpus: 2,
-    },
-  }),
+    }),
+    // A gentler prebuild on Vercel (28 Nov 2026): the database API went down
+    // twice that day (12:40, and 15:00 to 15:08 UTC) minutes after a deploy,
+    // whose prebuild of every public conference page read the production
+    // database at about 140 requests a second on top of live committee traffic.
+    // At most 4 pages render at once, and a failed page is retried once.
+    ...(!!process.env.VERCEL && {
+      staticGenerationMaxConcurrency: 4,
+      staticGenerationRetryCount: 1,
+    }),
+  },
 
   // ── Link previews: metadata in <head> for EVERY visitor (6 Oct 2026) ────────
   // Next streams `generateMetadata` output for dynamic pages. Unless the user

@@ -37,7 +37,7 @@ import { insertDocumentNote, loadDocumentNotes, updateDocumentNote, type Documen
 export const NOTES_PANEL_H = 256;
 const PER_PAGE = 3;
 const SAVE_DELAY_MS = 700;
-const POLL_MS = 15_000;
+const POLL_MS = 60_000;
 const FONT = "var(--font-brand), sans-serif";
 
 type Status = 'idle' | 'saving' | 'saved' | 'failed';

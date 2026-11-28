@@ -323,6 +323,7 @@ Largest files, as of Oct 2026 (lines): `chair/[code]/page.tsx` 6.4k, `Conference
 
 - **Branches.** All work lands on `feature/conferences-auth`. Production deploys from `claude/muncommand-recreation-9yjin`, touched only when Peter says "push to production". Commit and push after every change: `git add -A`, `git pull --rebase`, `npm run build`, push.
 - **Before every push to production**, check that each new or redesigned major page in the push has its own share picture (section 3, "Every major page has its own share picture"); if one is missing, make it before pushing.
+- Never push to production while conferences are live unless the fix cannot wait: every deploy prebuilds every public conference page against the production database (28 Nov 2026, two outages). Batch production merges outside live hours.
 - **Two workstreams, one branch.** Christian Galindo owns the conferences layer and pushes to the same branch. Before editing a shared file, check `git log --author=Christian -- <file>`. Never restructure conference code as a side effect of a sessions change. The database is the real shared surface: check the live schema first.
 - **Agents.** Investigation, implementation and verification are delegated to subagents; independent agents run in parallel; agents touching the same file are serialised; at most 3 agents at once.
 - **Fix what was asked, then name what the same evidence implies.**

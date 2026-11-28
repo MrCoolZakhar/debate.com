@@ -1,0 +1,1072 @@
+{
+ "answers": [
+  {
+   "answer": "Secretary-General",
+   "aliases": [
+    "SG",
+    "Sec Gen",
+    "SecGen",
+    "Secretary General",
+    "Secretary-General of the conference"
+   ],
+   "popularity": 5,
+   "source": "https://harvardmun.org/the-secretariat"
+  },
+  {
+   "answer": "Deputy Secretary-General",
+   "aliases": [
+    "DSG",
+    "Deputy Secretary General",
+    "Deputy SG",
+    "Deputy Sec Gen"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/view/imun/resources/about-leadership"
+  },
+  {
+   "answer": "Director-General",
+   "aliases": [
+    "DG",
+    "Director General",
+    "Dir Gen"
+   ],
+   "popularity": 4,
+   "source": "https://harvardmun.org/the-secretariat"
+  },
+  {
+   "answer": "Deputy Director-General",
+   "aliases": [
+    "Deputy DG",
+    "Deputy Director General",
+    "DDG"
+   ],
+   "popularity": 1,
+   "source": "https://sites.google.com/view/imun/resources/about-leadership"
+  },
+  {
+   "answer": "Chief of Staff",
+   "aliases": [
+    "CoS",
+    "COS",
+    "Chief Of Staff"
+   ],
+   "popularity": 3,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Under-Secretary-General",
+   "aliases": [
+    "USG",
+    "Under Secretary General",
+    "Undersecretary General",
+    "Under-Secretary General",
+    "Under Secretary-General",
+    "USG of Logistics",
+    "USG of Committees",
+    "USG of Delegate Affairs",
+    "USG of Finance",
+    "USG of Operations",
+    "USG of Media",
+    "USG of Crisis",
+    "USG of Technology",
+    "USG of Outreach",
+    "USG of Administration",
+    "USG of Marketing",
+    "USG of General Assemblies",
+    "USG of ECOSOC"
+   ],
+   "popularity": 5,
+   "source": "https://harvardmun.org/the-secretariat"
+  },
+  {
+   "answer": "Assistant Secretary-General",
+   "aliases": [
+    "ASG",
+    "Assistant Secretary General",
+    "Assistant Sec Gen",
+    "Assistant-Secretary-General"
+   ],
+   "popularity": 3,
+   "source": "https://wfuna.org/program/wimun-ny-2026-meet-the-team/"
+  },
+  {
+   "answer": "Chair",
+   "aliases": [
+    "Chairperson",
+    "Chairman",
+    "Chairwoman",
+    "Committee Chair",
+    "Chairs",
+    "Chair of the committee",
+    "Head Chair",
+    "Dais chair"
+   ],
+   "popularity": 5,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Co-Chair",
+   "aliases": [
+    "Cochair",
+    "Co Chair",
+    "Co-Chairperson",
+    "Co-chair"
+   ],
+   "popularity": 4,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Vice-Chair",
+   "aliases": [
+    "Vice Chair",
+    "VC",
+    "Vice-Chairperson",
+    "Vice Chairperson",
+    "Deputy Chair"
+   ],
+   "popularity": 4,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "President",
+   "aliases": [
+    "Committee President",
+    "President of the committee",
+    "President of the General Assembly",
+    "GA President",
+    "President of the GA",
+    "President of the Security Council",
+    "Deputy President",
+    "Student President"
+   ],
+   "popularity": 4,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Vice President",
+   "aliases": [
+    "VP",
+    "Vice-President",
+    "Vice President of the committee"
+   ],
+   "popularity": 2,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Rapporteur",
+   "aliases": [
+    "Rapporteurs",
+    "Special Rapporteur",
+    "Rapporteur of the committee"
+   ],
+   "popularity": 3,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Moderator",
+   "aliases": [
+    "Mod",
+    "Committee Moderator",
+    "Moderators"
+   ],
+   "popularity": 3,
+   "source": "https://northamericanmodelun.squarespace.com/staff"
+  },
+  {
+   "answer": "Director",
+   "aliases": [
+    "Committee Director",
+    "Dir",
+    "Directors",
+    "Director of committee",
+    "Director of the committee"
+   ],
+   "popularity": 4,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Assistant Director",
+   "aliases": [
+    "AD",
+    "Asst Director",
+    "Assistant Director of committee",
+    "Asst. Director",
+    "ADs"
+   ],
+   "popularity": 4,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Assistant Chair",
+   "aliases": [
+    "Assistant Chairperson",
+    "Asst Chair",
+    "Assistant chair"
+   ],
+   "popularity": 2,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Crisis Director",
+   "aliases": [
+    "CD",
+    "Crisis Dir",
+    "Director of Crisis",
+    "Crisis Directors",
+    "Head of Crisis"
+   ],
+   "popularity": 4,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Assistant Crisis Director",
+   "aliases": [
+    "ACD",
+    "Asst Crisis Director",
+    "Assistant Crisis Directors",
+    "Deputy Crisis Director"
+   ],
+   "popularity": 2,
+   "source": "https://modeldiplomat.com/learn/glossary/crisis-backroom"
+  },
+  {
+   "answer": "Crisis Staff",
+   "aliases": [
+    "Crisis Team",
+    "Crisis Committee Staff",
+    "Crisis Member",
+    "Crisis staff member"
+   ],
+   "popularity": 3,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Crisis Analyst",
+   "aliases": [
+    "Analyst",
+    "Crisis analysts",
+    "Backroom Analyst"
+   ],
+   "popularity": 3,
+   "source": "https://northamericanmodelun.squarespace.com/staff"
+  },
+  {
+   "answer": "Crisis Manager",
+   "aliases": [
+    "Crisis Managers"
+   ],
+   "popularity": 2,
+   "source": "https://northamericanmodelun.squarespace.com/staff"
+  },
+  {
+   "answer": "Backroom Staff",
+   "aliases": [
+    "Backroom",
+    "Back Room",
+    "Backroom team",
+    "Crisis backroom",
+    "Backroom Staffer",
+    "Backroom staffer"
+   ],
+   "popularity": 3,
+   "source": "https://modeldiplomat.com/learn/glossary/crisis-backroom"
+  },
+  {
+   "answer": "Crisis Runner",
+   "aliases": [
+    "Runner",
+    "Runners",
+    "Crisis runners",
+    "Note runner"
+   ],
+   "popularity": 2,
+   "source": "https://modeldiplomat.com/learn/glossary/crisis-backroom"
+  },
+  {
+   "answer": "Head of Crisis",
+   "aliases": [
+    "Crisis Head",
+    "Head of Crisis Committees"
+   ],
+   "popularity": 2,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Head of Press",
+   "aliases": [
+    "Press Head",
+    "Head of the Press",
+    "Press Chief",
+    "Chief Press Officer"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/thimunqatar.org/qlc2020/home/student-leadership-team"
+  },
+  {
+   "answer": "Press Corps",
+   "aliases": [
+    "Press",
+    "Press Team",
+    "Press Staff",
+    "Press Office",
+    "International Press",
+    "International Press Delegation",
+    "Press member",
+    "Press Delegate"
+   ],
+   "popularity": 3,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Journalist",
+   "aliases": [
+    "Reporter",
+    "Journalists",
+    "Press Journalist",
+    "Reporters"
+   ],
+   "popularity": 3,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Editor",
+   "aliases": [
+    "Editor-in-Chief",
+    "Editor in Chief",
+    "Newspaper Editor",
+    "Press Editor",
+    "Publisher"
+   ],
+   "popularity": 2,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Photographer",
+   "aliases": [
+    "Photo",
+    "Photography",
+    "Photographers",
+    "Media Photographer",
+    "Conference Photographer",
+    "Videographer",
+    "Photographer/Videographer"
+   ],
+   "popularity": 3,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Head of Media",
+   "aliases": [
+    "Media Head",
+    "Media Director",
+    "Director of Media",
+    "USG of Media"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Head of Communications",
+   "aliases": [
+    "Director of Communications",
+    "Head of Comms",
+    "Comms Head",
+    "Head of Communication",
+    "Communications Director",
+    "USG of Communications",
+    "USG of Global Communications"
+   ],
+   "popularity": 2,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Social Media",
+   "aliases": [
+    "Social Media Head",
+    "Social Media Manager",
+    "Social Media Director",
+    "Social Media"
+   ],
+   "popularity": 2,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Marketing",
+   "aliases": [
+    "Marketing Head",
+    "Marketing Director",
+    "Director of Marketing",
+    "USG of Marketing"
+   ],
+   "popularity": 2,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Public Relations",
+   "aliases": [
+    "Head of PR",
+    "PR Head",
+    "Public Relations Head",
+    "Head of PR/Media",
+    "PR Director",
+    "Head of Outreach",
+    "Outreach Director",
+    "USG of Outreach",
+    "USG of External Relations"
+   ],
+   "popularity": 2,
+   "source": "https://harvardmun.org/the-secretariat"
+  },
+  {
+   "answer": "Public Information Officer",
+   "aliases": [
+    "PIO",
+    "Public Information"
+   ],
+   "popularity": 1,
+   "source": "https://wfuna.org/program/wimun-ny-2026-meet-the-team/"
+  },
+  {
+   "answer": "Head of Logistics",
+   "aliases": [
+    "Logistics Head",
+    "Logistics Director",
+    "Director of Logistics",
+    "USG of Logistics",
+    "Logistics Coordinator",
+    "Logistics Support",
+    "Logistics Staff"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Head of IT",
+   "aliases": [
+    "IT Head",
+    "Head of Technology",
+    "Head of Tech",
+    "Tech Head",
+    "IT Director",
+    "IT Support",
+    "Technology Director",
+    "USG of Technology",
+    "IT Staff",
+    "Tech Support"
+   ],
+   "popularity": 2,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Head of Finance",
+   "aliases": [
+    "Finance Head",
+    "Finance Director",
+    "Director of Finance",
+    "USG of Finance",
+    "Chief Financial Officer",
+    "CFO",
+    "Head of Treasury"
+   ],
+   "popularity": 2,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Treasurer",
+   "aliases": [
+    "Conference Treasurer",
+    "Treasury"
+   ],
+   "popularity": 2,
+   "source": "https://bmun.org/officers"
+  },
+  {
+   "answer": "Head of Delegate Affairs",
+   "aliases": [
+    "Delegate Affairs",
+    "Director of Delegate Affairs",
+    "USG of Delegate Affairs",
+    "Head of Delegate Services",
+    "Delegate Relations",
+    "Delegate Experience",
+    "Delegate Services",
+    "Co-Director of Delegate Affairs",
+    "Head of Delegates",
+    "Delegate Affairs Officer"
+   ],
+   "popularity": 3,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Registration",
+   "aliases": [
+    "Registration Head",
+    "Director of Registration",
+    "Registration Officer",
+    "Registration Staff",
+    "Registrar",
+    "Registration Team",
+    "Registration Desk",
+    "Head of Registrations"
+   ],
+   "popularity": 2,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Admin",
+   "aliases": [
+    "Head of Admins",
+    "Admin Head",
+    "Head of Administration",
+    "USG of Administration",
+    "Admin Director",
+    "Director of Administration",
+    "USG for Administration"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Admin Staff",
+   "aliases": [
+    "Admin",
+    "Admins",
+    "Administrative Staff",
+    "Administrative Team",
+    "Admin Team",
+    "Admin Member",
+    "Administration Staff",
+    "Administrator",
+    "Administrators",
+    "Admin Support"
+   ],
+   "popularity": 4,
+   "source": "https://sites.google.com/thimunqatar.org/qlc2020/home/student-leadership-team"
+  },
+  {
+   "answer": "Secretariat Aid",
+   "aliases": [
+    "Secretariat Aide",
+    "Secretariat Assistant",
+    "Secretariat Aids",
+    "Secretariat Support",
+    "Secretariat Staff",
+    "Secretariat Member",
+    "Secretariat",
+    "Secretariat Aides"
+   ],
+   "popularity": 2,
+   "source": "https://form.jotform.com/210978999811071"
+  },
+  {
+   "answer": "Committee Support",
+   "aliases": [
+    "Committee Support Staff",
+    "Committee Staff",
+    "Committee Assistant",
+    "Committee Support Team",
+    "Committee Aide"
+   ],
+   "popularity": 2,
+   "source": "https://oxfordglobal.squarespace.com/blog/2024/6/18/who-runs-the-conference-an-introduction-to-the-secretariat"
+  },
+  {
+   "answer": "Executive Support",
+   "aliases": [
+    "Executive Support Staff",
+    "Executive Assistant",
+    "Executive Assistants"
+   ],
+   "popularity": 1,
+   "source": "https://oxfordglobal.squarespace.com/blog/2024/6/18/who-runs-the-conference-an-introduction-to-the-secretariat"
+  },
+  {
+   "answer": "Conference Service Staff",
+   "aliases": [
+    "Conference Services",
+    "Conference Staff",
+    "Service Staff",
+    "Conference Service",
+    "Conference Support"
+   ],
+   "popularity": 2,
+   "source": "https://northamericanmodelun.squarespace.com/staff"
+  },
+  {
+   "answer": "Conference Management Officer",
+   "aliases": [
+    "Conference Manager",
+    "Conference Management",
+    "Conference Director",
+    "Conference Coordinator",
+    "Event Manager",
+    "Event Coordinator",
+    "Events Coordinator",
+    "USG of Events"
+   ],
+   "popularity": 2,
+   "source": "https://wfuna.org/program/wimun-ny-2026-meet-the-team/"
+  },
+  {
+   "answer": "Executive Director",
+   "aliases": [
+    "ED",
+    "Exec Director",
+    "Executive Director of the conference"
+   ],
+   "popularity": 2,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Page",
+   "aliases": [
+    "Pages",
+    "Page Staff",
+    "Committee Page"
+   ],
+   "popularity": 3,
+   "source": "https://sites.google.com/view/imun/resources/about-leadership"
+  },
+  {
+   "answer": "Usher",
+   "aliases": [
+    "Ushers",
+    "Door Staff",
+    "Door Monitor",
+    "Door Monitors"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Security",
+   "aliases": [
+    "Security Officer",
+    "Security Staff",
+    "Head of Security",
+    "Security Team",
+    "Security Guard"
+   ],
+   "popularity": 2,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Head of Academic Affairs",
+   "aliases": [
+    "Academic Team",
+    "Head of Academics",
+    "Academic Director",
+    "Director of Academics",
+    "Head of Content",
+    "USG for Content",
+    "USG of Content",
+    "Academic Staff",
+    "Academic Affairs",
+    "Head of Research",
+    "USG of Research",
+    "Director of Research",
+    "USG for Research"
+   ],
+   "popularity": 2,
+   "source": "https://bmun.org/officers"
+  },
+  {
+   "answer": "Head of Committees",
+   "aliases": [
+    "USG of Committees",
+    "Director of Committees",
+    "Head of Committee Affairs",
+    "Committees Head",
+    "USG for Committees"
+   ],
+   "popularity": 3,
+   "source": "https://form.jotform.com/252909189339067"
+  },
+  {
+   "answer": "Head of Operations",
+   "aliases": [
+    "USG of Operations",
+    "Director of Operations",
+    "Operations Head",
+    "Chief of Operations",
+    "Operations Director",
+    "Operations Staff"
+   ],
+   "popularity": 2,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Events",
+   "aliases": [
+    "USG of Events",
+    "Events Director",
+    "Director of Events",
+    "Head of Event",
+    "Social Events Head",
+    "Head of Social Events",
+    "Head of Socials"
+   ],
+   "popularity": 2,
+   "source": "https://bmun.org/officers"
+  },
+  {
+   "answer": "Head of Publications",
+   "aliases": [
+    "USG of Publications",
+    "Publications Director",
+    "Director of Publications",
+    "Head of Publication"
+   ],
+   "popularity": 1,
+   "source": "https://bmun.org/officers"
+  },
+  {
+   "answer": "Head of Aesthetics",
+   "aliases": [
+    "Aesthetics Head",
+    "Head of Design",
+    "Design Head",
+    "Head of Graphics",
+    "Creative Director",
+    "Graphic Designer",
+    "Head of Creative"
+   ],
+   "popularity": 1,
+   "source": "https://modelun.fiu.edu/conference/secretariat/"
+  },
+  {
+   "answer": "Head of Education",
+   "aliases": [
+    "USG of Outreach and Education",
+    "Head of Training",
+    "Education Director",
+    "Director of Education",
+    "Head of Chair Training",
+    "Head of Training and Development"
+   ],
+   "popularity": 1,
+   "source": "https://bmun.org/officers"
+  },
+  {
+   "answer": "Head of Sponsorship",
+   "aliases": [
+    "Head of Sponsorships",
+    "Sponsorship Director",
+    "Sponsorship Head",
+    "Head of Partnerships",
+    "Head of Fundraising",
+    "Director of Sponsorship",
+    "Sponsorship Officer"
+   ],
+   "popularity": 2,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Head of Hospitality",
+   "aliases": [
+    "Hospitality Head",
+    "Head of Catering",
+    "Head of Transport",
+    "Transport Head",
+    "Head of Accommodation",
+    "Accommodation Head"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Head of Community",
+   "aliases": [
+    "USG for Community",
+    "Community Manager",
+    "Community Director",
+    "Head of Community Engagement"
+   ],
+   "popularity": 1,
+   "source": "https://oxfordglobal.squarespace.com/blog/2024/6/18/who-runs-the-conference-an-introduction-to-the-secretariat"
+  },
+  {
+   "answer": "Faculty Sponsor",
+   "aliases": [
+    "Faculty Advisor to the conference",
+    "Conference Advisor",
+    "Staff Advisor",
+    "Sponsor"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Secretary",
+   "aliases": [
+    "Conference Secretary",
+    "Secretary of the conference",
+    "Committee Secretary",
+    "Secretariat Secretary"
+   ],
+   "popularity": 2,
+   "source": "https://tru.ca/arts/news/model-un/members.html"
+  },
+  {
+   "answer": "Moderator of Caucus",
+   "aliases": [
+    "Caucus Moderator"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Volunteer",
+   "aliases": [
+    "Volunteers",
+    "Conference Volunteer",
+    "Staff Volunteer",
+    "Staffer",
+    "Staff",
+    "Staff Member",
+    "Staff member"
+   ],
+   "popularity": 3,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Equipment Coordinator",
+   "aliases": [
+    "Staff Room Coordinator",
+    "Room Coordinator",
+    "Staff Room Coordinators",
+    "Room Monitor",
+    "Room Staff"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  },
+  {
+   "answer": "Judge",
+   "aliases": [
+    "Justice",
+    "Justices",
+    "ICJ Justice",
+    "ICJ Judge",
+    "President of the ICJ"
+   ],
+   "popularity": 2,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Registrar of the ICJ",
+   "aliases": [
+    "ICJ Registrar",
+    "ICJ Director-Registrar",
+    "Director-Registrar",
+    "ICJ Clerk"
+   ],
+   "popularity": 1,
+   "source": "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+  },
+  {
+   "answer": "Senior Board Member",
+   "aliases": [
+    "Senior Board",
+    "Senior Staff",
+    "Senior Secretariat",
+    "Board Member",
+    "Executive Board",
+    "Executive Committee",
+    "Exec Board",
+    "Exec Member",
+    "Executive Board Member"
+   ],
+   "popularity": 2,
+   "source": "https://form.jotform.com/252909189339067"
+  },
+  {
+   "answer": "Deputy Head of Media",
+   "aliases": [
+    "Deputy Media Head"
+   ],
+   "popularity": 1,
+   "source": "https://sites.google.com/view/sunmarke-mun/secretariat"
+  },
+  {
+   "answer": "Head of Training",
+   "aliases": [
+    "Training Director",
+    "Chair Training"
+   ],
+   "popularity": 1,
+   "source": "unverified (common usage, not found on a fetched page)"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Delegate",
+    "Delegates",
+    "Delegation",
+    "Delegate of a country",
+    "Country delegate"
+   ],
+   "message": "Delegates are participants, not staff"
+  },
+  {
+   "typed": [
+    "Head delegate",
+    "Head Delegate",
+    "Head delegates",
+    "HD"
+   ],
+   "message": "A head delegate leads a delegation, not the conference"
+  },
+  {
+   "typed": [
+    "Faculty advisor",
+    "Faculty Advisor",
+    "Advisor",
+    "Adviser",
+    "Teacher",
+    "Delegation advisor",
+    "FA",
+    "Faculty adviser",
+    "Coach"
+   ],
+   "message": "A faculty advisor guides a delegation, not the conference"
+  },
+  {
+   "typed": [
+    "Ambassador",
+    "Ambassadors",
+    "Permanent Representative",
+    "Representative"
+   ],
+   "message": "Ambassadors are the roles delegates play, not staff"
+  },
+  {
+   "typed": [
+    "Observer",
+    "Observers",
+    "Observer delegate"
+   ],
+   "message": "Observers attend committees but are not staff"
+  },
+  {
+   "typed": [
+    "Secretary of State",
+    "US Secretary of State"
+   ],
+   "message": "That is a real government job, not a conference position"
+  },
+  {
+   "typed": [
+    "President of the United States",
+    "US President",
+    "POTUS",
+    "Prime Minister"
+   ],
+   "message": "That is a real head of government, not a conference position"
+  },
+  {
+   "typed": [
+    "UN Secretary-General António Guterres",
+    "Guterres",
+    "Antonio Guterres",
+    "Antonio",
+    "UN Secretary General",
+    "UN Secretary-General",
+    "United Nations Secretary-General",
+    "General Secretary"
+   ],
+   "message": "That is the real UN, not a MUN conference. Try the conference version"
+  },
+  {
+   "typed": [
+    "Speaker",
+    "Speaker of the House",
+    "Speakers"
+   ],
+   "message": "A speaker is a delegate who takes the floor, not staff"
+  },
+  {
+   "typed": [
+    "Sponsor of a resolution",
+    "Signatory",
+    "Signatories",
+    "Co-sponsor",
+    "Cosponsor",
+    "Main submitter",
+    "Submitter"
+   ],
+   "message": "These are delegates on a draft resolution, not staff"
+  },
+  {
+   "typed": [
+    "Participant",
+    "Participants",
+    "Student",
+    "Students",
+    "Attendee",
+    "Attendees",
+    "Guest",
+    "Guests"
+   ],
+   "message": "Participants attend the conference, they do not run it"
+  },
+  {
+   "typed": [
+    "Judge Dredd",
+    "Principal",
+    "Headmaster",
+    "Dean",
+    "Professor",
+    "Teacher in charge"
+   ],
+   "message": "Not a conference staff title"
+  },
+  {
+   "typed": [
+    "Ambassador of peace",
+    "Diplomat",
+    "Diplomats",
+    "Envoy",
+    "Minister",
+    "Foreign Minister",
+    "Prime minister"
+   ],
+   "message": "Diplomats are the roles delegates play, not staff"
+  },
+  {
+   "typed": [
+    "Veto",
+    "Veto power",
+    "P5",
+    "Permanent Member"
+   ],
+   "message": "That is a voting power, not a staff position"
+  },
+  {
+   "typed": [
+    "Gavel",
+    "The gavel",
+    "Chairman of the Board",
+    "CEO"
+   ],
+   "message": "Not a MUN staff title"
+  }
+ ],
+ "sources": [
+  "https://bmun.org/officers",
+  "https://form.jotform.com/210978999811071",
+  "https://form.jotform.com/252909189339067",
+  "https://harvardmun.org/the-secretariat",
+  "https://modeldiplomat.com/learn/glossary/crisis-backroom",
+  "https://modelun.fiu.edu/conference/secretariat/",
+  "https://northamericanmodelun.squarespace.com/staff",
+  "https://oxfordglobal.squarespace.com/blog/2024/6/18/who-runs-the-conference-an-introduction-to-the-secretariat",
+  "https://sites.google.com/thimunqatar.org/qlc2020/home/student-leadership-team",
+  "https://sites.google.com/view/imun/resources/about-leadership",
+  "https://sites.google.com/view/sunmarke-mun/secretariat",
+  "https://tru.ca/arts/news/model-un/members.html",
+  "https://wfuna.org/program/wimun-ny-2026-meet-the-team/",
+  "https://www.amun.org/handbooks/2025/2025-handbook/simulations-roles-and-roleplaying-2025"
+ ]
+}

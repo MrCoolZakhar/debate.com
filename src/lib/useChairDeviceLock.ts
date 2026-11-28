@@ -9,8 +9,8 @@
 //     deliberate choice to chair from here, so the newest device wins. When that moved
 //     the claim ('claimed'), it broadcasts `taken` on `chair-device-<committeeId>`.
 //   • Every other check is WITHOUT takeover and can only ever report 'other_device':
-//     the realtime `taken` signal (instant), the 30 s re-verify, the tab becoming
-//     visible, the browser coming back online and the channel re-subscribing. So an
+//     the realtime `taken` signal (instant), the 5 minute re-verify (never from a hidden
+//     tab), the tab becoming visible, the browser coming back online and the channel re-subscribing. So an
 //     asleep device learns on wake, and two devices can never ping-pong.
 //   • The realtime payload is only a HINT: { u: tag of the user id, d: tag of the device
 //     token }. A receiver with the same account and a different device asks the server
@@ -20,14 +20,14 @@
 //   • A network or RPC error never kicks anyone.
 //
 // Nothing here touches committee state, updateLocal or localUpdateTime (RULES 3 and 4),
-// and the only per-interval work is one RPC every 30 s.
+// and the only per-interval work is one RPC every 5 minutes.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getGavelDeviceId } from '@/lib/gavelDevice';
 import { claimChairDevice, shortTag } from '@/lib/chairDeviceClaims';
 
-const REVERIFY_MS = 30_000;
+const REVERIFY_MS = 5 * 60_000;
 
 export interface ChairDeviceLock {
   /** Another device of this account holds the committee: render the kick modal and nothing else. */
@@ -144,7 +144,7 @@ export function useChairDeviceLock(opts: {
     });
 
     const reverify = () => { if (alive && !kickedRef.current) check(false, lockKey); };
-    const id = setInterval(reverify, REVERIFY_MS);
+    const id = setInterval(() => { if (!document.hidden) reverify(); }, REVERIFY_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') reverify(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', reverify);

@@ -47,7 +47,7 @@ const SCROLL_DELAY_MS = 600;
 const HOLD_CAP = 6;
 /** A safety read of every chair's notes, on top of the realtime bumps (a missed event
  *  after a dropped connection otherwise hid another chair's note until the next one). */
-const POLL_MS = 15000;
+const POLL_MS = 60_000;
 
 type ItemKind = 'past' | 'live' | 'next';
 interface FeedItem {

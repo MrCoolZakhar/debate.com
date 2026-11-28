@@ -1,0 +1,1084 @@
+{
+ "prompt": "Name a staff position at a MUN conference",
+ "hint": "Like a USG or a chair",
+ "source_note": "Titles from the secretariat and staff pages of MUN conferences (HMUN, HNMUN, BMUN, AMUN, THIMUN Qatar and others). A title that more than 5 players name is added at 85",
+ "source_url": null,
+ "auto_add_after": 5,
+ "auto_add_pattern": "(head|director|chief|deputy|assistant|usg|secretary|officer|manager|coordinator|chair|crisis|press|lead|president|editor|team|staff|aide|clerk|marshal)",
+ "answers": [
+  {
+   "answer": "Secretary-General",
+   "tier": 10,
+   "aliases": [
+    "SG",
+    "Sec Gen",
+    "SecGen"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deputy Secretary-General",
+   "tier": 30,
+   "aliases": [
+    "DSG",
+    "Deputy SG",
+    "Deputy Sec Gen"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Director-General",
+   "tier": 30,
+   "aliases": [
+    "DG",
+    "Dir Gen"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deputy Director-General",
+   "tier": 85,
+   "aliases": [
+    "Deputy DG",
+    "DDG"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Chief of Staff",
+   "tier": 60,
+   "aliases": [
+    "CoS"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Under-Secretary-General",
+   "tier": 10,
+   "aliases": [
+    "USG",
+    "Undersecretary General",
+    "USG of Crisis",
+    "USG of General Assemblies",
+    "USG of ECOSOC"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Assistant Secretary-General",
+   "tier": 60,
+   "aliases": [
+    "ASG",
+    "Assistant Sec Gen"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Chair",
+   "tier": 10,
+   "aliases": [
+    "Chairperson",
+    "Chairman",
+    "Chairwoman",
+    "Committee Chair",
+    "Chairs",
+    "Chair of the committee",
+    "Head Chair",
+    "Dais chair"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Co-Chair",
+   "tier": 30,
+   "aliases": [
+    "Cochair",
+    "Co-Chairperson"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Vice-Chair",
+   "tier": 30,
+   "aliases": [
+    "VC",
+    "Vice-Chairperson",
+    "Deputy Chair"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "President",
+   "tier": 60,
+   "aliases": [
+    "Committee President",
+    "President of the committee",
+    "President of the General Assembly",
+    "GA President",
+    "President of the GA",
+    "President of the Security Council",
+    "Deputy President",
+    "Student President"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Vice President",
+   "tier": 60,
+   "aliases": [
+    "VP",
+    "Vice President of the committee"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Rapporteur",
+   "tier": 60,
+   "aliases": [
+    "Rapporteurs",
+    "Special Rapporteur",
+    "Rapporteur of the committee"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Moderator",
+   "tier": 60,
+   "aliases": [
+    "Mod",
+    "Committee Moderator",
+    "Moderators"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Director",
+   "tier": 60,
+   "aliases": [
+    "Committee Director",
+    "Dir",
+    "Directors",
+    "Director of committee",
+    "Director of the committee"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Assistant Director",
+   "tier": 60,
+   "aliases": [
+    "AD",
+    "Asst Director",
+    "Assistant Director of committee",
+    "ADs"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Assistant Chair",
+   "tier": 85,
+   "aliases": [
+    "Assistant Chairperson",
+    "Asst Chair"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Crisis Director",
+   "tier": 30,
+   "aliases": [
+    "CD",
+    "Crisis Dir",
+    "Director of Crisis",
+    "Crisis Directors"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Assistant Crisis Director",
+   "tier": 85,
+   "aliases": [
+    "ACD",
+    "Asst Crisis Director",
+    "Assistant Crisis Directors",
+    "Deputy Crisis Director"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Crisis Staff",
+   "tier": 60,
+   "aliases": [
+    "Crisis Team",
+    "Crisis Committee Staff",
+    "Crisis Member",
+    "Crisis staff member"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Crisis Analyst",
+   "tier": 60,
+   "aliases": [
+    "Analyst",
+    "Crisis analysts",
+    "Backroom Analyst"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Crisis Manager",
+   "tier": 85,
+   "aliases": [
+    "Crisis Managers"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Backroom Staff",
+   "tier": 60,
+   "aliases": [
+    "Backroom",
+    "Back Room",
+    "Backroom team",
+    "Crisis backroom",
+    "Backroom Staffer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Crisis Runner",
+   "tier": 85,
+   "aliases": [
+    "Runner",
+    "Runners",
+    "Crisis runners",
+    "Note runner"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Crisis",
+   "tier": 60,
+   "aliases": [
+    "Crisis Head",
+    "Head of Crisis Committees"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Press",
+   "tier": 60,
+   "aliases": [
+    "Press Head",
+    "Head of the Press",
+    "Press Chief",
+    "Chief Press Officer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Press Corps",
+   "tier": 60,
+   "aliases": [
+    "Press",
+    "Press Team",
+    "Press Staff",
+    "Press Office",
+    "International Press",
+    "International Press Delegation",
+    "Press member",
+    "Press Delegate"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Journalist",
+   "tier": 60,
+   "aliases": [
+    "Reporter",
+    "Journalists",
+    "Press Journalist",
+    "Reporters"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Editor",
+   "tier": 85,
+   "aliases": [
+    "Editor-in-Chief",
+    "Newspaper Editor",
+    "Press Editor",
+    "Publisher"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Photographer",
+   "tier": 60,
+   "aliases": [
+    "Photo",
+    "Photography",
+    "Photographers",
+    "Media Photographer",
+    "Conference Photographer",
+    "Videographer",
+    "Photographer/Videographer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Media",
+   "tier": 60,
+   "aliases": [
+    "Media Head",
+    "Media Director",
+    "Director of Media",
+    "USG of Media"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Communications",
+   "tier": 85,
+   "aliases": [
+    "Director of Communications",
+    "Head of Comms",
+    "Comms Head",
+    "Head of Communication",
+    "Communications Director",
+    "USG of Communications",
+    "USG of Global Communications"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Social Media",
+   "tier": 85,
+   "aliases": [
+    "Social Media Head",
+    "Social Media Manager",
+    "Social Media Director",
+    "Social Media"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Marketing",
+   "tier": 85,
+   "aliases": [
+    "Marketing Head",
+    "Marketing Director",
+    "Director of Marketing",
+    "USG of Marketing"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Public Relations",
+   "tier": 85,
+   "aliases": [
+    "Head of PR",
+    "PR Head",
+    "Public Relations Head",
+    "Head of PR/Media",
+    "PR Director",
+    "Head of Outreach",
+    "Outreach Director",
+    "USG of Outreach",
+    "USG of External Relations"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Public Information Officer",
+   "tier": 85,
+   "aliases": [
+    "PIO",
+    "Public Information"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Logistics",
+   "tier": 60,
+   "aliases": [
+    "Logistics Head",
+    "Logistics Director",
+    "Director of Logistics",
+    "USG of Logistics",
+    "Logistics Coordinator",
+    "Logistics Support",
+    "Logistics Staff"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of IT",
+   "tier": 60,
+   "aliases": [
+    "IT Head",
+    "Head of Technology",
+    "Head of Tech",
+    "Tech Head",
+    "IT Director",
+    "IT Support",
+    "Technology Director",
+    "USG of Technology",
+    "IT Staff",
+    "Tech Support"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Finance",
+   "tier": 85,
+   "aliases": [
+    "Finance Head",
+    "Finance Director",
+    "Director of Finance",
+    "USG of Finance",
+    "Chief Financial Officer",
+    "CFO",
+    "Head of Treasury"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Treasurer",
+   "tier": 100,
+   "aliases": [
+    "Conference Treasurer",
+    "Treasury"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Delegate Affairs",
+   "tier": 60,
+   "aliases": [
+    "Delegate Affairs",
+    "Director of Delegate Affairs",
+    "USG of Delegate Affairs",
+    "Head of Delegate Services",
+    "Delegate Relations",
+    "Delegate Experience",
+    "Delegate Services",
+    "Co-Director of Delegate Affairs",
+    "Head of Delegates",
+    "Delegate Affairs Officer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Registration",
+   "tier": 85,
+   "aliases": [
+    "Registration Head",
+    "Director of Registration",
+    "Registration Officer",
+    "Registration Staff",
+    "Registrar",
+    "Registration Team",
+    "Registration Desk",
+    "Head of Registrations"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Admin",
+   "tier": 60,
+   "aliases": [
+    "Head of Admins",
+    "Admin Head",
+    "Head of Administration",
+    "USG of Administration",
+    "Admin Director",
+    "Director of Administration",
+    "USG for Administration"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Admin Staff",
+   "tier": 60,
+   "aliases": [
+    "Admin",
+    "Admins",
+    "Administrative Staff",
+    "Administrative Team",
+    "Admin Team",
+    "Admin Member",
+    "Administration Staff",
+    "Administrator",
+    "Administrators",
+    "Admin Support"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Secretariat Aid",
+   "tier": 85,
+   "aliases": [
+    "Secretariat Aide",
+    "Secretariat Assistant",
+    "Secretariat Aids",
+    "Secretariat Support",
+    "Secretariat Staff",
+    "Secretariat Member",
+    "Secretariat",
+    "Secretariat Aides"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Committee Support",
+   "tier": 85,
+   "aliases": [
+    "Committee Support Staff",
+    "Committee Staff",
+    "Committee Assistant",
+    "Committee Support Team",
+    "Committee Aide"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Executive Support",
+   "tier": 85,
+   "aliases": [
+    "Executive Support Staff",
+    "Executive Assistant",
+    "Executive Assistants"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Conference Service Staff",
+   "tier": 85,
+   "aliases": [
+    "Conference Services",
+    "Conference Staff",
+    "Service Staff",
+    "Conference Service",
+    "Conference Support"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Conference Management Officer",
+   "tier": 85,
+   "aliases": [
+    "Conference Manager",
+    "Conference Management",
+    "Conference Director",
+    "Conference Coordinator",
+    "Event Manager",
+    "Event Coordinator",
+    "Events Coordinator",
+    "USG of Events"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Executive Director",
+   "tier": 85,
+   "aliases": [
+    "ED",
+    "Exec Director",
+    "Executive Director of the conference"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Page",
+   "tier": 60,
+   "aliases": [
+    "Pages",
+    "Page Staff",
+    "Committee Page"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Usher",
+   "tier": 85,
+   "aliases": [
+    "Ushers",
+    "Door Staff",
+    "Door Monitor",
+    "Door Monitors"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Security",
+   "tier": 60,
+   "aliases": [
+    "Security Officer",
+    "Security Staff",
+    "Head of Security",
+    "Security Team",
+    "Security Guard"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Academic Affairs",
+   "tier": 85,
+   "aliases": [
+    "Academic Team",
+    "Head of Academics",
+    "Academic Director",
+    "Director of Academics",
+    "Head of Content",
+    "USG for Content",
+    "USG of Content",
+    "Academic Staff",
+    "Academic Affairs",
+    "Head of Research",
+    "USG of Research",
+    "Director of Research",
+    "USG for Research"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Committees",
+   "tier": 60,
+   "aliases": [
+    "USG of Committees",
+    "Director of Committees",
+    "Head of Committee Affairs",
+    "Committees Head",
+    "USG for Committees"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Operations",
+   "tier": 85,
+   "aliases": [
+    "USG of Operations",
+    "Director of Operations",
+    "Operations Head",
+    "Chief of Operations",
+    "Operations Director",
+    "Operations Staff"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Events",
+   "tier": 85,
+   "aliases": [
+    "Events Director",
+    "Director of Events",
+    "Head of Event",
+    "Social Events Head",
+    "Head of Social Events",
+    "Head of Socials"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Publications",
+   "tier": 85,
+   "aliases": [
+    "USG of Publications",
+    "Publications Director",
+    "Director of Publications",
+    "Head of Publication"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Aesthetics",
+   "tier": 85,
+   "aliases": [
+    "Aesthetics Head",
+    "Head of Design",
+    "Design Head",
+    "Head of Graphics",
+    "Creative Director",
+    "Graphic Designer",
+    "Head of Creative"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Education",
+   "tier": 85,
+   "aliases": [
+    "USG of Outreach and Education",
+    "Education Director",
+    "Director of Education",
+    "Head of Chair Training",
+    "Head of Training and Development"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Sponsorship",
+   "tier": 85,
+   "aliases": [
+    "Head of Sponsorships",
+    "Sponsorship Director",
+    "Sponsorship Head",
+    "Head of Partnerships",
+    "Head of Fundraising",
+    "Director of Sponsorship",
+    "Sponsorship Officer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Hospitality",
+   "tier": 85,
+   "aliases": [
+    "Hospitality Head",
+    "Head of Catering",
+    "Head of Transport",
+    "Transport Head",
+    "Head of Accommodation",
+    "Accommodation Head"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Community",
+   "tier": 85,
+   "aliases": [
+    "USG for Community",
+    "Community Manager",
+    "Community Director",
+    "Head of Community Engagement"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Faculty Sponsor",
+   "tier": 85,
+   "aliases": [
+    "Faculty Advisor to the conference",
+    "Conference Advisor",
+    "Staff Advisor"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Secretary",
+   "tier": 85,
+   "aliases": [
+    "Conference Secretary",
+    "Secretary of the conference",
+    "Committee Secretary",
+    "Secretariat Secretary"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Moderator of Caucus",
+   "tier": 85,
+   "aliases": [
+    "Caucus Moderator"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Volunteer",
+   "tier": 60,
+   "aliases": [
+    "Volunteers",
+    "Conference Volunteer",
+    "Staff Volunteer"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Equipment Coordinator",
+   "tier": 85,
+   "aliases": [
+    "Staff Room Coordinator",
+    "Room Coordinator",
+    "Staff Room Coordinators",
+    "Room Monitor",
+    "Room Staff"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Judge",
+   "tier": 60,
+   "aliases": [
+    "Justice",
+    "Justices",
+    "ICJ Justice",
+    "ICJ Judge",
+    "President of the ICJ"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Registrar of the ICJ",
+   "tier": 85,
+   "aliases": [
+    "ICJ Registrar",
+    "ICJ Director-Registrar",
+    "Director-Registrar",
+    "ICJ Clerk"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Senior Board Member",
+   "tier": 85,
+   "aliases": [
+    "Senior Board",
+    "Senior Staff",
+    "Senior Secretariat",
+    "Board Member",
+    "Executive Board",
+    "Executive Committee",
+    "Exec Board",
+    "Exec Member",
+    "Executive Board Member"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deputy Head of Media",
+   "tier": 85,
+   "aliases": [
+    "Deputy Media Head"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Head of Training",
+   "tier": 85,
+   "aliases": [
+    "Training Director",
+    "Chair Training"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Speaker",
+   "tier": 60,
+   "aliases": [
+    "Speaker of the House",
+    "Lok Sabha Speaker",
+    "Speaker of the Lok Sabha",
+    "Deputy Speaker"
+   ],
+   "country": null,
+   "note": null
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Delegate",
+    "Delegates",
+    "Delegation",
+    "Delegate of a country",
+    "Country delegate"
+   ],
+   "message": "Delegates are participants, not staff"
+  },
+  {
+   "typed": [
+    "Head delegate",
+    "Head Delegate",
+    "Head delegates",
+    "HD"
+   ],
+   "message": "A head delegate leads a delegation, not the conference"
+  },
+  {
+   "typed": [
+    "Faculty advisor",
+    "Faculty Advisor",
+    "Advisor",
+    "Adviser",
+    "Teacher",
+    "Delegation advisor",
+    "FA",
+    "Faculty adviser",
+    "Coach"
+   ],
+   "message": "A faculty advisor guides a delegation, not the conference"
+  },
+  {
+   "typed": [
+    "Ambassador",
+    "Ambassadors",
+    "Permanent Representative",
+    "Representative"
+   ],
+   "message": "Ambassadors are the roles delegates play, not staff"
+  },
+  {
+   "typed": [
+    "Observer",
+    "Observers",
+    "Observer delegate"
+   ],
+   "message": "Observers attend committees but are not staff"
+  },
+  {
+   "typed": [
+    "Secretary of State",
+    "US Secretary of State"
+   ],
+   "message": "That is a real government job, not a conference position"
+  },
+  {
+   "typed": [
+    "President of the United States",
+    "US President",
+    "POTUS",
+    "Prime Minister"
+   ],
+   "message": "That is a real head of government, not a conference position"
+  },
+  {
+   "typed": [
+    "UN Secretary-General António Guterres",
+    "Guterres",
+    "Antonio Guterres"
+   ],
+   "message": "António Guterres runs the real UN, not a MUN conference"
+  },
+  {
+   "typed": [
+    "Sponsor of a resolution",
+    "Signatory",
+    "Signatories",
+    "Co-sponsor",
+    "Cosponsor",
+    "Main submitter",
+    "Submitter"
+   ],
+   "message": "These are delegates on a draft resolution, not staff"
+  },
+  {
+   "typed": [
+    "Participant",
+    "Participants",
+    "Student",
+    "Students",
+    "Attendee",
+    "Attendees",
+    "Guest",
+    "Guests"
+   ],
+   "message": "Participants attend the conference, they do not run it"
+  },
+  {
+   "typed": [
+    "Principal",
+    "Headmaster",
+    "Dean",
+    "Professor",
+    "Teacher in charge"
+   ],
+   "message": "That is a school role, not a conference staff position"
+  },
+  {
+   "typed": [
+    "Ambassador of peace",
+    "Diplomat",
+    "Diplomats",
+    "Envoy",
+    "Minister",
+    "Foreign Minister"
+   ],
+   "message": "Diplomats are the roles delegates play, not staff"
+  },
+  {
+   "typed": [
+    "Veto",
+    "Veto power",
+    "P5",
+    "Permanent Member"
+   ],
+   "message": "That is a voting power, not a staff position"
+  }
+ ]
+}
