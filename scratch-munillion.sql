@@ -818,3 +818,5 @@ grant execute on function public.munillion_reset_preview_play(text) to anon, aut
 -- _munillion_wrong_note / _munillion_note_display; munillion_answer patched to answer reason 'explained' with the
 -- message. Game 2 got about 240 notes (prime ministers, battles, countries and committees typed as conferences,
 -- non-members and admission years) and the committee answers HCC, FCC, HOC, UPU, PNA, CPC, CCC, GA (alias of UNGA).
+
+-- 28 Nov 2026: cron job 52 (munillion-conf-index) moved from every 10 minutes to hourly at :07 (cron.alter_job).
