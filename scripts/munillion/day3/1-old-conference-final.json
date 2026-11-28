@@ -1,0 +1,1048 @@
+{
+ "prompt": "Name a MUN conference that has existed for over 20 years",
+ "hint": "First held in 2005 or earlier",
+ "source_note": "Conferences first held in 2005 or earlier (DanMUN: August 2006), from their own history pages and Wikipedia's list of Model UN conferences. NMUN began as a model League of Nations in 1927",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+ "answers": [
+  {
+   "answer": "Harvard Model United Nations",
+   "tier": 10,
+   "aliases": [
+    "HMUN",
+    "Harvard MUN",
+    "HMUN Boston",
+    "Harvard Model UN"
+   ],
+   "country": "United States",
+   "note": "First held in 1953",
+   "link_slug": null
+  },
+  {
+   "answer": "Berkeley Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "BMUN",
+    "Berkeley MUN",
+    "Berkeley Model UN"
+   ],
+   "country": "United States",
+   "note": "First held in 1952",
+   "link_slug": "bmun2027"
+  },
+  {
+   "answer": "Model United Nations of the Far West",
+   "tier": 60,
+   "aliases": [
+    "MUNFW",
+    "Model UN of the Far West",
+    "MUN Far West"
+   ],
+   "country": "United States",
+   "note": "First held in 1951",
+   "link_slug": "munfw2027"
+  },
+  {
+   "answer": "National Model United Nations",
+   "tier": 10,
+   "aliases": [
+    "NMUN",
+    "National Model UN",
+    "NMUN New York",
+    "NMUN-NY"
+   ],
+   "country": "United States",
+   "note": "First held in 1927 (as a model League of Nations)",
+   "link_slug": null
+  },
+  {
+   "answer": "National High School Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "NHSMUN",
+    "NHSMUN NYC",
+    "NHS MUN",
+    "IMUNA NHSMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1975",
+   "link_slug": "nhsmun2027"
+  },
+  {
+   "answer": "North American Invitational Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "NAIMUN",
+    "Georgetown NAIMUN",
+    "Georgetown MUN",
+    "North American Invitational MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1963",
+   "link_slug": "naimun2027"
+  },
+  {
+   "answer": "Yale Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "YMUN",
+    "Yale MUN",
+    "Yale Model UN"
+   ],
+   "country": "United States",
+   "note": "First held in 1974",
+   "link_slug": "ymun2027"
+  },
+  {
+   "answer": "Model United Nations of the University of Chicago",
+   "tier": 60,
+   "aliases": [
+    "MUNUC",
+    "UChicago MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1988",
+   "link_slug": "munuc2027"
+  },
+  {
+   "answer": "Ivy League Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "ILMUNC",
+    "Ivy League MUN",
+    "Penn ILMUNC"
+   ],
+   "country": "United States",
+   "note": "First held in 1985",
+   "link_slug": "ilmunc2027"
+  },
+  {
+   "answer": "University of Pennsylvania Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "UPMUNC",
+    "Penn MUN",
+    "UPenn MUNC"
+   ],
+   "country": "United States",
+   "note": "First held in 1967",
+   "link_slug": null
+  },
+  {
+   "answer": "Harvard National Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "HNMUN",
+    "Harvard National MUN",
+    "HNMUN Boston"
+   ],
+   "country": "United States",
+   "note": "First held in 1955",
+   "link_slug": "hnmun2027"
+  },
+  {
+   "answer": "Gannon University Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Gannon MUN",
+    "GUMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1954",
+   "link_slug": null
+  },
+  {
+   "answer": "National Collegiate Security Conference",
+   "tier": 85,
+   "aliases": [
+    "NCSC",
+    "Georgetown NCSC"
+   ],
+   "country": "United States",
+   "note": "First held in 1972",
+   "link_slug": "ncsc2026"
+  },
+  {
+   "answer": "Security Council Simulation at Yale",
+   "tier": 85,
+   "aliases": [
+    "SCSY",
+    "Yale Security Council Simulation"
+   ],
+   "country": "United States",
+   "note": "First held in 1977",
+   "link_slug": null
+  },
+  {
+   "answer": "Harvard World Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "WorldMUN",
+    "World MUN",
+    "Harvard WorldMUN",
+    "HWMUN"
+   ],
+   "country": null,
+   "note": "First held in 1992",
+   "link_slug": "worldmun"
+  },
+  {
+   "answer": "American Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "AMUN",
+    "American MUN",
+    "AMUN Chicago"
+   ],
+   "country": "United States",
+   "note": "First held in 1989",
+   "link_slug": null
+  },
+  {
+   "answer": "McGill Model United Nations Assembly",
+   "tier": 60,
+   "aliases": [
+    "McMUN",
+    "MCMUN",
+    "McGill MUN"
+   ],
+   "country": "Canada",
+   "note": "First held in 1989",
+   "link_slug": "mcmun27"
+  },
+  {
+   "answer": "Secondary Schools' United Nations Symposium",
+   "tier": 100,
+   "aliases": [
+    "SSUNS",
+    "SSUNS McGill",
+    "Secondary Schools United Nations Symposium"
+   ],
+   "country": "Canada",
+   "note": "First held in 1993",
+   "link_slug": "ssuns2026"
+  },
+  {
+   "answer": "Hong Kong Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "HKMUN",
+    "Hong Kong MUN",
+    "HKMUN Hong Kong"
+   ],
+   "country": "Hong Kong",
+   "note": "First held in 1989",
+   "link_slug": "hkmun2027"
+  },
+  {
+   "answer": "The Hague International Model United Nations",
+   "tier": 10,
+   "aliases": [
+    "THIMUN",
+    "THIMUN The Hague",
+    "The Hague MUN",
+    "Hague MUN",
+    "THIMUN Hague"
+   ],
+   "country": "Netherlands",
+   "note": "First held in 1968",
+   "link_slug": "thimun2027"
+  },
+  {
+   "answer": "THIMUN Singapore",
+   "tier": 60,
+   "aliases": [
+    "THIMUN SG",
+    "Singapore THIMUN"
+   ],
+   "country": "Singapore",
+   "note": "First held in 2004",
+   "link_slug": null
+  },
+  {
+   "answer": "Cairo International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CIMUN Cairo",
+    "AUC CIMUN"
+   ],
+   "country": "Egypt",
+   "note": "First held in 1989",
+   "link_slug": null
+  },
+  {
+   "answer": "Cairo American College Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CACMUN",
+    "CAC MUN"
+   ],
+   "country": "Egypt",
+   "note": "First held in 1978",
+   "link_slug": null
+  },
+  {
+   "answer": "Cathedral Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CMUN Mumbai",
+    "Cathedral MUN",
+    "Cathedral and John Connon MUN"
+   ],
+   "country": "India",
+   "note": "First held in 1996",
+   "link_slug": null
+  },
+  {
+   "answer": "Rotary Indian International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "RIIMUN",
+    "RIIMUN Pune"
+   ],
+   "country": "India",
+   "note": "First held in 1999",
+   "link_slug": null
+  },
+  {
+   "answer": "Johns Hopkins University Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "JHUMUNC",
+    "JHU MUN",
+    "Johns Hopkins MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1997",
+   "link_slug": null
+  },
+  {
+   "answer": "Duke University Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "DUMUNC",
+    "DukeMUN",
+    "Duke MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1982",
+   "link_slug": "dumunc2027"
+  },
+  {
+   "answer": "Cornell Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "CMUNC",
+    "Cornell MUN",
+    "Cornell Model UN"
+   ],
+   "country": "United States",
+   "note": "First held in 2002",
+   "link_slug": "cmunc2027"
+  },
+  {
+   "answer": "Boston Invitational Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "BosMUN",
+    "Boston MUN",
+    "BosMUN Boston"
+   ],
+   "country": "United States",
+   "note": "First held in 2001",
+   "link_slug": "bosmun2027"
+  },
+  {
+   "answer": "Model United Nations of Lübeck",
+   "tier": 60,
+   "aliases": [
+    "MUNOL",
+    "MUN Lübeck",
+    "MUNOL Lübeck",
+    "MUNOL Luebeck"
+   ],
+   "country": "Germany",
+   "note": "First held in 1997",
+   "link_slug": "munol2027"
+  },
+  {
+   "answer": "Oldenburg Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "OLMUN",
+    "MUN Oldenburg"
+   ],
+   "country": "Germany",
+   "note": "First held in 2001",
+   "link_slug": "olmun2027"
+  },
+  {
+   "answer": "Vienna International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "VIMUN",
+    "Vienna MUN"
+   ],
+   "country": "Austria",
+   "note": "First held in 1995",
+   "link_slug": null
+  },
+  {
+   "answer": "Iberian Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IMUN Lisbon",
+    "Iberian MUN",
+    "CAISL IMUN"
+   ],
+   "country": "Portugal",
+   "note": "First held in 1995",
+   "link_slug": null
+  },
+  {
+   "answer": "Geneva International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GIMUN",
+    "Geneva MUN"
+   ],
+   "country": "Switzerland",
+   "note": "First held in 1999",
+   "link_slug": "gimun2027"
+  },
+  {
+   "answer": "London International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "LIMUN",
+    "London MUN",
+    "LoMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "First held in 2000",
+   "link_slug": "limun2027"
+  },
+  {
+   "answer": "Cambridge University International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "CUIMUN",
+    "Cambridge MUN",
+    "Cambridge IMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "First held in 1994",
+   "link_slug": null
+  },
+  {
+   "answer": "Oxford International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "OxIMUN",
+    "Oxford MUN",
+    "Oxford IMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "First held in 2003",
+   "link_slug": "oximun2026"
+  },
+  {
+   "answer": "International Model United Nations of Alkmaar",
+   "tier": 85,
+   "aliases": [
+    "IMUNA",
+    "MUN Alkmaar"
+   ],
+   "country": "Netherlands",
+   "note": "First held in 1994",
+   "link_slug": "imuna2027"
+  },
+  {
+   "answer": "Model United Nations of the International School of The Hague",
+   "tier": 85,
+   "aliases": [
+    "MUNISH",
+    "ISH MUN"
+   ],
+   "country": "Netherlands",
+   "note": "First held in 1991",
+   "link_slug": "munish2026"
+  },
+  {
+   "answer": "Beijing Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BEIMUN",
+    "ISB BEIMUN",
+    "Beijing MUN"
+   ],
+   "country": "China",
+   "note": "First held in 1993",
+   "link_slug": null
+  },
+  {
+   "answer": "Seoul Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SEOMUN",
+    "Seoul MUN"
+   ],
+   "country": "South Korea",
+   "note": "First held in 1997",
+   "link_slug": null
+  },
+  {
+   "answer": "Asia-Pacific Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "AMUNC",
+    "Asia Pacific MUN",
+    "APMUN"
+   ],
+   "country": "Malaysia",
+   "note": "First held in 1995",
+   "link_slug": null
+  },
+  {
+   "answer": "Benilde Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Benilde MUN"
+   ],
+   "country": "Philippines",
+   "note": "First held in 1998",
+   "link_slug": null
+  },
+  {
+   "answer": "Hamburg Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "HamMUN",
+    "Hamburg MUN"
+   ],
+   "country": "Germany",
+   "note": "First held in 1998",
+   "link_slug": null
+  },
+  {
+   "answer": "Bonn International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BIMUN",
+    "SINUB",
+    "BIMUN Bonn",
+    "SINUB Bonn"
+   ],
+   "country": "Germany",
+   "note": "First held in 2002",
+   "link_slug": null
+  },
+  {
+   "answer": "Bangladesh Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BANMUN",
+    "BANMUN Dhaka"
+   ],
+   "country": "Bangladesh",
+   "note": "First held in 2002",
+   "link_slug": null
+  },
+  {
+   "answer": "The Israel Middle East Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TIMEMUN",
+    "TIMEMUN Israel"
+   ],
+   "country": "Israel",
+   "note": "First held in 2000",
+   "link_slug": null
+  },
+  {
+   "answer": "Canadian International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CANIMUN",
+    "Canadian International MUN"
+   ],
+   "country": "Canada",
+   "note": "First held in 2003",
+   "link_slug": null
+  },
+  {
+   "answer": "Munich Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MunoM",
+    "MUN of Munich",
+    "MUNoM"
+   ],
+   "country": "Germany",
+   "note": "First held in 2004",
+   "link_slug": "munom2026"
+  },
+  {
+   "answer": "Helsinki International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "HELIMUN",
+    "Helsinki MUN"
+   ],
+   "country": "Finland",
+   "note": "First held in 2001",
+   "link_slug": null
+  },
+  {
+   "answer": "Leiden Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LEMUN",
+    "Leiden MUN"
+   ],
+   "country": "Netherlands",
+   "note": "First held in 2002",
+   "link_slug": "lemun2026"
+  },
+  {
+   "answer": "Stockholm Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Stockholm MUN",
+    "SMUN Stockholm"
+   ],
+   "country": "Sweden",
+   "note": "First held in 2004",
+   "link_slug": null
+  },
+  {
+   "answer": "Singapore Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SMUN Singapore",
+    "Singapore MUN"
+   ],
+   "country": "Singapore",
+   "note": "First held in 2003",
+   "link_slug": null
+  },
+  {
+   "answer": "University of Victoria Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "VICMUN",
+    "UVic MUN"
+   ],
+   "country": "Canada",
+   "note": "First held in 2004",
+   "link_slug": null
+  },
+  {
+   "answer": "Canadian High Schools Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CAHSMUN"
+   ],
+   "country": "Canada",
+   "note": "First held in 2004",
+   "link_slug": "cahsmun2027"
+  },
+  {
+   "answer": "Chicago International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CIMUN Chicago",
+    "Chicago IMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 2004",
+   "link_slug": null
+  },
+  {
+   "answer": "Vancouver Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "VMUN",
+    "Vancouver MUN"
+   ],
+   "country": "Canada",
+   "note": "First held in 2002",
+   "link_slug": "vmun2027"
+  },
+  {
+   "answer": "Bruin Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BruinMUN",
+    "UCLA MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1992",
+   "link_slug": "bruinmun2026"
+  },
+  {
+   "answer": "Brown University Simulation of the United Nations",
+   "tier": 85,
+   "aliases": [
+    "BUSUN",
+    "Brown MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1996",
+   "link_slug": "busun2026"
+  },
+  {
+   "answer": "Central Texas Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CTMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1994",
+   "link_slug": null
+  },
+  {
+   "answer": "Houston Area Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "HAMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1975",
+   "link_slug": "hamun2027"
+  },
+  {
+   "answer": "Model United Nations at Illinois",
+   "tier": 85,
+   "aliases": [
+    "MUNI",
+    "Illinois MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1995",
+   "link_slug": "muni2027"
+  },
+  {
+   "answer": "Model United Nations at the University of Michigan",
+   "tier": 85,
+   "aliases": [
+    "MUNUM",
+    "Michigan MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1987",
+   "link_slug": "munum2027"
+  },
+  {
+   "answer": "Maine Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "MeMUNC",
+    "Maine MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 2000",
+   "link_slug": null
+  },
+  {
+   "answer": "Ohio Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "OMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1992",
+   "link_slug": null
+  },
+  {
+   "answer": "Old Dominion University Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "ODUMUNC",
+    "ODU MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1977",
+   "link_slug": "odumunc27"
+  },
+  {
+   "answer": "Tennessee YMCA Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Tennessee YMCA MUN",
+    "YMCA MUN Tennessee"
+   ],
+   "country": "United States",
+   "note": "First held in 1980",
+   "link_slug": null
+  },
+  {
+   "answer": "Southern Ontario Model United Nations Assembly",
+   "tier": 85,
+   "aliases": [
+    "SOMA",
+    "SOMA Toronto"
+   ],
+   "country": "Canada",
+   "note": "First held in 1972",
+   "link_slug": "soma2027"
+  },
+  {
+   "answer": "North American Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "NAMUN",
+    "NAMUN Toronto"
+   ],
+   "country": "Canada",
+   "note": "First held in 1985",
+   "link_slug": "namun2027"
+  },
+  {
+   "answer": "Haileybury Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Haileybury MUN"
+   ],
+   "country": "United Kingdom",
+   "note": "First held in 1994",
+   "link_slug": null
+  },
+  {
+   "answer": "Royal Russell School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "RRSMUN",
+    "Royal Russell MUN"
+   ],
+   "country": "United Kingdom",
+   "note": "First held in 1981",
+   "link_slug": null
+  },
+  {
+   "answer": "Marist Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Marist MUN",
+    "Marist Brothers MUN"
+   ],
+   "country": "Japan",
+   "note": "First held in 1986",
+   "link_slug": null
+  },
+  {
+   "answer": "Kansai High School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KHSMUN"
+   ],
+   "country": "Japan",
+   "note": "First held in 1990",
+   "link_slug": null
+  },
+  {
+   "answer": "Georgia Tech High School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GTMUN",
+    "GT MUN Atlanta"
+   ],
+   "country": "United States",
+   "note": "First held in 1997",
+   "link_slug": null
+  },
+  {
+   "answer": "Washington Area Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "WAMUNC"
+   ],
+   "country": "United States",
+   "note": "First held in 1998",
+   "link_slug": "wamunc2027"
+  },
+  {
+   "answer": "Southern Regional Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SRMUN",
+    "SRMUN Atlanta"
+   ],
+   "country": "United States",
+   "note": "First held in 1990",
+   "link_slug": null
+  },
+  {
+   "answer": "University of California, Berkeley Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "UCBMUN",
+    "UC Berkeley MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1997",
+   "link_slug": "ucbmun2027"
+  },
+  {
+   "answer": "Virginia International Crisis Simulation",
+   "tier": 85,
+   "aliases": [
+    "VICS"
+   ],
+   "country": "United States",
+   "note": "First held in 1996",
+   "link_slug": null
+  },
+  {
+   "answer": "Chicago Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "ChoMUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1998",
+   "link_slug": "chomun2027"
+  },
+  {
+   "answer": "Karinthy Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KarMUN"
+   ],
+   "country": "Hungary",
+   "note": "First held in 2005",
+   "link_slug": "karmun2027"
+  },
+  {
+   "answer": "Conferencia Internacional de Las Américas",
+   "tier": 85,
+   "aliases": [
+    "CILA"
+   ],
+   "country": "Dominican Republic",
+   "note": "First held in 2005",
+   "link_slug": null
+  },
+  {
+   "answer": "Bahrain Universities Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BAHUMUN"
+   ],
+   "country": "Bahrain",
+   "note": "First held in 2005",
+   "link_slug": null
+  },
+  {
+   "answer": "Washington University Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "WUMUNC",
+    "WashU MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 2005",
+   "link_slug": null
+  },
+  {
+   "answer": "Danish Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DanMUN"
+   ],
+   "country": "Denmark",
+   "note": "First held in 2006",
+   "link_slug": null
+  },
+  {
+   "answer": "Swarthmore College Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Swarthmore MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1947",
+   "link_slug": null
+  },
+  {
+   "answer": "St. Lawrence University Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "St Lawrence MUN",
+    "SLU MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1949",
+   "link_slug": null
+  },
+  {
+   "answer": "Columbia Model United Nations Conference and Exposition",
+   "tier": 85,
+   "aliases": [
+    "CMUNCE",
+    "Columbia MUN"
+   ],
+   "country": "United States",
+   "note": "First held in 1997",
+   "link_slug": "cmunce2027"
+  },
+  {
+   "answer": "Americas Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Americas MUN"
+   ],
+   "country": "Brazil",
+   "note": "First held in 1997",
+   "link_slug": null
+  },
+  {
+   "answer": "Model UN Development Programme",
+   "tier": 85,
+   "aliases": [
+    "MUNDP"
+   ],
+   "country": "Türkiye",
+   "note": "First held in 2001",
+   "link_slug": "mundp2027"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "THIMUN Qatar",
+    "THIMUN Doha",
+    "Qatar THIMUN"
+   ],
+   "message": "THIMUN Qatar started in 2012"
+  },
+  {
+   "typed": [
+    "Harvard National Model United Nations Latin America",
+    "HNMUN-LA",
+    "HNMUN LA"
+   ],
+   "message": "Harvard National Model United Nations Latin America started in 2012"
+  },
+  {
+   "typed": [
+    "WFUNA International Model United Nations",
+    "WIMUN"
+   ],
+   "message": "WFUNA International Model United Nations started in 2014"
+  },
+  {
+   "typed": [
+    "European Model United Nations",
+    "EuroMUN",
+    "Maastricht MUN"
+   ],
+   "message": "European Model United Nations started in 2008"
+  },
+  {
+   "typed": [
+    "Gavelling"
+   ],
+   "message": "Gavelling is the platform, not a conference"
+  }
+ ]
+}

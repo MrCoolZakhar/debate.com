@@ -1,0 +1,402 @@
+{
+ "prompt": "Name a country in NATO",
+ "hint": null,
+ "source_note": "NATO's 32 member countries on 29 November 2026. Finland joined in 2023 and Sweden in 2024",
+ "source_url": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+ "answers": [
+  {
+   "answer": "United States",
+   "tier": 10,
+   "aliases": [
+    "USA",
+    "US",
+    "America",
+    "United States of America",
+    "U.S.",
+    "U.S.A."
+   ],
+   "country": "United States",
+   "note": null
+  },
+  {
+   "answer": "United Kingdom",
+   "tier": 10,
+   "aliases": [
+    "UK",
+    "Britain",
+    "Great Britain",
+    "England",
+    "U.K."
+   ],
+   "country": "United Kingdom",
+   "note": null
+  },
+  {
+   "answer": "France",
+   "tier": 10,
+   "aliases": [],
+   "country": "France",
+   "note": null
+  },
+  {
+   "answer": "Germany",
+   "tier": 30,
+   "aliases": [
+    "Deutschland"
+   ],
+   "country": "Germany",
+   "note": null
+  },
+  {
+   "answer": "Canada",
+   "tier": 30,
+   "aliases": [],
+   "country": "Canada",
+   "note": null
+  },
+  {
+   "answer": "Türkiye",
+   "tier": 30,
+   "aliases": [
+    "Turkey",
+    "Turkiye"
+   ],
+   "country": "Türkiye",
+   "note": null
+  },
+  {
+   "answer": "Poland",
+   "tier": 30,
+   "aliases": [],
+   "country": "Poland",
+   "note": null
+  },
+  {
+   "answer": "Italy",
+   "tier": 30,
+   "aliases": [],
+   "country": "Italy",
+   "note": null
+  },
+  {
+   "answer": "Spain",
+   "tier": 60,
+   "aliases": [
+    "Espana",
+    "España"
+   ],
+   "country": "Spain",
+   "note": null
+  },
+  {
+   "answer": "Netherlands",
+   "tier": 60,
+   "aliases": [
+    "Holland",
+    "The Netherlands"
+   ],
+   "country": "Netherlands",
+   "note": null
+  },
+  {
+   "answer": "Norway",
+   "tier": 60,
+   "aliases": [],
+   "country": "Norway",
+   "note": null
+  },
+  {
+   "answer": "Finland",
+   "tier": 60,
+   "aliases": [],
+   "country": "Finland",
+   "note": null
+  },
+  {
+   "answer": "Sweden",
+   "tier": 60,
+   "aliases": [],
+   "country": "Sweden",
+   "note": null
+  },
+  {
+   "answer": "Belgium",
+   "tier": 60,
+   "aliases": [],
+   "country": "Belgium",
+   "note": null
+  },
+  {
+   "answer": "Denmark",
+   "tier": 60,
+   "aliases": [],
+   "country": "Denmark",
+   "note": null
+  },
+  {
+   "answer": "Greece",
+   "tier": 60,
+   "aliases": [
+    "Hellas"
+   ],
+   "country": "Greece",
+   "note": null
+  },
+  {
+   "answer": "Iceland",
+   "tier": 60,
+   "aliases": [],
+   "country": "Iceland",
+   "note": null
+  },
+  {
+   "answer": "Portugal",
+   "tier": 85,
+   "aliases": [],
+   "country": "Portugal",
+   "note": null
+  },
+  {
+   "answer": "Estonia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Estonia",
+   "note": null
+  },
+  {
+   "answer": "Latvia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Latvia",
+   "note": null
+  },
+  {
+   "answer": "Lithuania",
+   "tier": 85,
+   "aliases": [],
+   "country": "Lithuania",
+   "note": null
+  },
+  {
+   "answer": "Czech Republic",
+   "tier": 85,
+   "aliases": [
+    "Czechia",
+    "Czech"
+   ],
+   "country": "Czech Republic",
+   "note": null
+  },
+  {
+   "answer": "Hungary",
+   "tier": 85,
+   "aliases": [],
+   "country": "Hungary",
+   "note": null
+  },
+  {
+   "answer": "Romania",
+   "tier": 85,
+   "aliases": [],
+   "country": "Romania",
+   "note": null
+  },
+  {
+   "answer": "Bulgaria",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bulgaria",
+   "note": null
+  },
+  {
+   "answer": "Croatia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Croatia",
+   "note": null
+  },
+  {
+   "answer": "Albania",
+   "tier": 60,
+   "aliases": [],
+   "country": "Albania",
+   "note": null
+  },
+  {
+   "answer": "Montenegro",
+   "tier": 60,
+   "aliases": [],
+   "country": "Montenegro",
+   "note": null
+  },
+  {
+   "answer": "North Macedonia",
+   "tier": 60,
+   "aliases": [
+    "Macedonia"
+   ],
+   "country": "North Macedonia",
+   "note": null
+  },
+  {
+   "answer": "Luxembourg",
+   "tier": 60,
+   "aliases": [
+    "Luxemburg"
+   ],
+   "country": "Luxembourg",
+   "note": null
+  },
+  {
+   "answer": "Slovakia",
+   "tier": 85,
+   "aliases": [
+    "Slovak Republic"
+   ],
+   "country": "Slovakia",
+   "note": null
+  },
+  {
+   "answer": "Slovenia",
+   "tier": 100,
+   "aliases": [],
+   "country": "Slovenia",
+   "note": null
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Ukraine"
+   ],
+   "message": "Ukraine is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "Russia",
+    "Russian Federation"
+   ],
+   "message": "Russia is not in NATO"
+  },
+  {
+   "typed": [
+    "Austria"
+   ],
+   "message": "Austria is neutral and not in NATO"
+  },
+  {
+   "typed": [
+    "Switzerland"
+   ],
+   "message": "Switzerland is neutral and not in NATO"
+  },
+  {
+   "typed": [
+    "Ireland"
+   ],
+   "message": "Ireland is neutral and not in NATO"
+  },
+  {
+   "typed": [
+    "Malta"
+   ],
+   "message": "Malta is neutral and not in NATO"
+  },
+  {
+   "typed": [
+    "Cyprus"
+   ],
+   "message": "Cyprus is in the EU but not in NATO"
+  },
+  {
+   "typed": [
+    "Serbia"
+   ],
+   "message": "Serbia is not in NATO"
+  },
+  {
+   "typed": [
+    "Georgia"
+   ],
+   "message": "Georgia is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "Moldova"
+   ],
+   "message": "Moldova is neutral and not in NATO"
+  },
+  {
+   "typed": [
+    "Bosnia",
+    "Bosnia and Herzegovina",
+    "Bosnia & Herzegovina"
+   ],
+   "message": "Bosnia and Herzegovina is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "Kosovo"
+   ],
+   "message": "Kosovo is not in NATO"
+  },
+  {
+   "typed": [
+    "Australia"
+   ],
+   "message": "Australia is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "Japan"
+   ],
+   "message": "Japan is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "South Korea",
+    "Korea",
+    "Republic of Korea"
+   ],
+   "message": "South Korea is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "New Zealand"
+   ],
+   "message": "New Zealand is a NATO partner, not a member"
+  },
+  {
+   "typed": [
+    "Israel"
+   ],
+   "message": "Israel is not in NATO"
+  },
+  {
+   "typed": [
+    "Belarus"
+   ],
+   "message": "Belarus is not in NATO"
+  },
+  {
+   "typed": [
+    "Mexico"
+   ],
+   "message": "Mexico is not in NATO"
+  },
+  {
+   "typed": [
+    "Greenland"
+   ],
+   "message": "Greenland is part of Denmark, which counts"
+  },
+  {
+   "typed": [
+    "Scotland",
+    "Wales",
+    "Northern Ireland"
+   ],
+   "message": "That is part of the United Kingdom, which counts"
+  }
+ ]
+}

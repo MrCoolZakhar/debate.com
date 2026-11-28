@@ -1,0 +1,537 @@
+{
+ "prompt": "Name a year with fewer than 20 UN Security Council resolutions",
+ "hint": "From 1946, when the Council first met",
+ "source_note": "Resolutions adopted per year, counted by adoption date from the lists of UN Security Council resolutions. Every year from 1988 on has had at least 20",
+ "source_url": "https://en.wikipedia.org/wiki/Lists_of_United_Nations_Security_Council_resolutions",
+ "answers": [
+  {
+   "answer": "1946",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": "15 resolutions"
+  },
+  {
+   "answer": "1949",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "12 resolutions"
+  },
+  {
+   "answer": "1950",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": "11 resolutions"
+  },
+  {
+   "answer": "1951",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "7 resolutions"
+  },
+  {
+   "answer": "1952",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "2 resolutions"
+  },
+  {
+   "answer": "1953",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "5 resolutions"
+  },
+  {
+   "answer": "1954",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "2 resolutions"
+  },
+  {
+   "answer": "1955",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": "5 resolutions"
+  },
+  {
+   "answer": "1956",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "11 resolutions"
+  },
+  {
+   "answer": "1957",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "5 resolutions"
+  },
+  {
+   "answer": "1958",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "5 resolutions"
+  },
+  {
+   "answer": "1959",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "1 resolution"
+  },
+  {
+   "answer": "1961",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "10 resolutions"
+  },
+  {
+   "answer": "1962",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "7 resolutions"
+  },
+  {
+   "answer": "1963",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "8 resolutions"
+  },
+  {
+   "answer": "1964",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "14 resolutions"
+  },
+  {
+   "answer": "1966",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "13 resolutions"
+  },
+  {
+   "answer": "1967",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "12 resolutions"
+  },
+  {
+   "answer": "1968",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "18 resolutions"
+  },
+  {
+   "answer": "1969",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "13 resolutions"
+  },
+  {
+   "answer": "1970",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "16 resolutions"
+  },
+  {
+   "answer": "1971",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "16 resolutions"
+  },
+  {
+   "answer": "1972",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "17 resolutions"
+  },
+  {
+   "answer": "1975",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "18 resolutions"
+  },
+  {
+   "answer": "1976",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "18 resolutions"
+  },
+  {
+   "answer": "1979",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "18 resolutions"
+  },
+  {
+   "answer": "1981",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "15 resolutions"
+  },
+  {
+   "answer": "1983",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "17 resolutions"
+  },
+  {
+   "answer": "1984",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "14 resolutions"
+  },
+  {
+   "answer": "1986",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "13 resolutions"
+  },
+  {
+   "answer": "1987",
+   "tier": 100,
+   "aliases": [],
+   "country": null,
+   "note": "13 resolutions"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "1947"
+   ],
+   "message": "1947 had 22 resolutions"
+  },
+  {
+   "typed": [
+    "1948"
+   ],
+   "message": "1948 had 29 resolutions"
+  },
+  {
+   "typed": [
+    "1960"
+   ],
+   "message": "1960 had 28 resolutions"
+  },
+  {
+   "typed": [
+    "1965"
+   ],
+   "message": "1965 had 20 resolutions"
+  },
+  {
+   "typed": [
+    "1973"
+   ],
+   "message": "1973 had 20 resolutions"
+  },
+  {
+   "typed": [
+    "1974"
+   ],
+   "message": "1974 had 22 resolutions"
+  },
+  {
+   "typed": [
+    "1977"
+   ],
+   "message": "1977 had 20 resolutions"
+  },
+  {
+   "typed": [
+    "1978"
+   ],
+   "message": "1978 had 21 resolutions"
+  },
+  {
+   "typed": [
+    "1980"
+   ],
+   "message": "1980 had 23 resolutions"
+  },
+  {
+   "typed": [
+    "1982"
+   ],
+   "message": "1982 had 29 resolutions"
+  },
+  {
+   "typed": [
+    "1985"
+   ],
+   "message": "1985 had 21 resolutions"
+  },
+  {
+   "typed": [
+    "1988"
+   ],
+   "message": "1988 had 20 resolutions"
+  },
+  {
+   "typed": [
+    "1989"
+   ],
+   "message": "1989 had 20 resolutions"
+  },
+  {
+   "typed": [
+    "1990"
+   ],
+   "message": "1990 had 37 resolutions"
+  },
+  {
+   "typed": [
+    "1991"
+   ],
+   "message": "1991 had 42 resolutions"
+  },
+  {
+   "typed": [
+    "1992"
+   ],
+   "message": "1992 had 74 resolutions"
+  },
+  {
+   "typed": [
+    "1993"
+   ],
+   "message": "1993 had 93 resolutions"
+  },
+  {
+   "typed": [
+    "1994"
+   ],
+   "message": "1994 had 77 resolutions"
+  },
+  {
+   "typed": [
+    "1995"
+   ],
+   "message": "1995 had 66 resolutions"
+  },
+  {
+   "typed": [
+    "1996"
+   ],
+   "message": "1996 had 57 resolutions"
+  },
+  {
+   "typed": [
+    "1997"
+   ],
+   "message": "1997 had 54 resolutions"
+  },
+  {
+   "typed": [
+    "1998"
+   ],
+   "message": "1998 had 73 resolutions"
+  },
+  {
+   "typed": [
+    "1999"
+   ],
+   "message": "1999 had 65 resolutions"
+  },
+  {
+   "typed": [
+    "2000"
+   ],
+   "message": "2000 had 50 resolutions"
+  },
+  {
+   "typed": [
+    "2001"
+   ],
+   "message": "2001 had 52 resolutions"
+  },
+  {
+   "typed": [
+    "2002"
+   ],
+   "message": "2002 had 68 resolutions"
+  },
+  {
+   "typed": [
+    "2003"
+   ],
+   "message": "2003 had 67 resolutions"
+  },
+  {
+   "typed": [
+    "2004"
+   ],
+   "message": "2004 had 59 resolutions"
+  },
+  {
+   "typed": [
+    "2005"
+   ],
+   "message": "2005 had 71 resolutions"
+  },
+  {
+   "typed": [
+    "2006"
+   ],
+   "message": "2006 had 87 resolutions"
+  },
+  {
+   "typed": [
+    "2007"
+   ],
+   "message": "2007 had 56 resolutions"
+  },
+  {
+   "typed": [
+    "2008"
+   ],
+   "message": "2008 had 65 resolutions"
+  },
+  {
+   "typed": [
+    "2009"
+   ],
+   "message": "2009 had 48 resolutions"
+  },
+  {
+   "typed": [
+    "2010"
+   ],
+   "message": "2010 had 59 resolutions"
+  },
+  {
+   "typed": [
+    "2011"
+   ],
+   "message": "2011 had 66 resolutions"
+  },
+  {
+   "typed": [
+    "2012"
+   ],
+   "message": "2012 had 53 resolutions"
+  },
+  {
+   "typed": [
+    "2013"
+   ],
+   "message": "2013 had 47 resolutions"
+  },
+  {
+   "typed": [
+    "2014"
+   ],
+   "message": "2014 had 63 resolutions"
+  },
+  {
+   "typed": [
+    "2015"
+   ],
+   "message": "2015 had 64 resolutions"
+  },
+  {
+   "typed": [
+    "2016"
+   ],
+   "message": "2016 had 77 resolutions"
+  },
+  {
+   "typed": [
+    "2017"
+   ],
+   "message": "2017 had 61 resolutions"
+  },
+  {
+   "typed": [
+    "2018"
+   ],
+   "message": "2018 had 54 resolutions"
+  },
+  {
+   "typed": [
+    "2019"
+   ],
+   "message": "2019 had 52 resolutions"
+  },
+  {
+   "typed": [
+    "2020"
+   ],
+   "message": "2020 had 57 resolutions"
+  },
+  {
+   "typed": [
+    "2021"
+   ],
+   "message": "2021 had 57 resolutions"
+  },
+  {
+   "typed": [
+    "2022"
+   ],
+   "message": "2022 had 54 resolutions"
+  },
+  {
+   "typed": [
+    "2023"
+   ],
+   "message": "2023 had 50 resolutions"
+  },
+  {
+   "typed": [
+    "2024"
+   ],
+   "message": "2024 had 46 resolutions"
+  },
+  {
+   "typed": [
+    "2025"
+   ],
+   "message": "2025 had 44 resolutions"
+  },
+  {
+   "typed": [
+    "2026"
+   ],
+   "message": "2026 already has 27 resolutions"
+  },
+  {
+   "typed": [],
+   "pattern": "^\\s*(1[0-8][0-9]{2}|19[0-3][0-9]|194[0-5])\\s*$",
+   "message": "The Security Council first met in 1946"
+  },
+  {
+   "typed": [],
+   "pattern": "^\\s*(202[7-9]|20[3-9][0-9]|2[1-9][0-9]{2})\\s*$",
+   "message": "{x} hasn't happened yet"
+  }
+ ]
+}

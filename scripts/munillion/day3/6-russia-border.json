@@ -1,0 +1,221 @@
+{
+ "prompt": "Name a country bordering Russia",
+ "hint": "A land or sea border both count",
+ "source_note": "Russia's 14 land neighbours, plus Japan and the United States, which share a sea border with it. Abkhazia and South Ossetia are not UN members",
+ "source_url": "https://en.wikipedia.org/wiki/Borders_of_Russia",
+ "answers": [
+  {
+   "answer": "Ukraine",
+   "tier": 10,
+   "aliases": [],
+   "country": "Ukraine",
+   "note": null
+  },
+  {
+   "answer": "China",
+   "tier": 10,
+   "aliases": [
+    "PRC",
+    "People's Republic of China"
+   ],
+   "country": "China",
+   "note": null
+  },
+  {
+   "answer": "Finland",
+   "tier": 10,
+   "aliases": [],
+   "country": "Finland",
+   "note": null
+  },
+  {
+   "answer": "Belarus",
+   "tier": 30,
+   "aliases": [
+    "Byelorussia",
+    "Belorussia"
+   ],
+   "country": "Belarus",
+   "note": null
+  },
+  {
+   "answer": "Kazakhstan",
+   "tier": 30,
+   "aliases": [
+    "Kazakstan"
+   ],
+   "country": "Kazakhstan",
+   "note": null
+  },
+  {
+   "answer": "Mongolia",
+   "tier": 30,
+   "aliases": [],
+   "country": "Mongolia",
+   "note": null
+  },
+  {
+   "answer": "Estonia",
+   "tier": 30,
+   "aliases": [],
+   "country": "Estonia",
+   "note": null
+  },
+  {
+   "answer": "Georgia",
+   "tier": 30,
+   "aliases": [],
+   "country": "Georgia",
+   "note": null
+  },
+  {
+   "answer": "Latvia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Latvia",
+   "note": null
+  },
+  {
+   "answer": "North Korea",
+   "tier": 60,
+   "aliases": [
+    "DPRK",
+    "Democratic People's Republic of Korea"
+   ],
+   "country": "North Korea",
+   "note": null
+  },
+  {
+   "answer": "United States",
+   "tier": 60,
+   "aliases": [
+    "USA",
+    "US",
+    "America",
+    "United States of America",
+    "Alaska"
+   ],
+   "country": "United States",
+   "note": null
+  },
+  {
+   "answer": "Norway",
+   "tier": 85,
+   "aliases": [],
+   "country": "Norway",
+   "note": null
+  },
+  {
+   "answer": "Poland",
+   "tier": 85,
+   "aliases": [],
+   "country": "Poland",
+   "note": null
+  },
+  {
+   "answer": "Lithuania",
+   "tier": 85,
+   "aliases": [],
+   "country": "Lithuania",
+   "note": null
+  },
+  {
+   "answer": "Japan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Japan",
+   "note": null
+  },
+  {
+   "answer": "Azerbaijan",
+   "tier": 100,
+   "aliases": [
+    "Azerbajan"
+   ],
+   "country": "Azerbaijan",
+   "note": null
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Abkhazia"
+   ],
+   "message": "Abkhazia is not a UN member; it is part of Georgia, which counts"
+  },
+  {
+   "typed": [
+    "South Ossetia"
+   ],
+   "message": "South Ossetia is not a UN member; it is part of Georgia, which counts"
+  },
+  {
+   "typed": [
+    "Kaliningrad"
+   ],
+   "message": "Kaliningrad is part of Russia"
+  },
+  {
+   "typed": [
+    "Crimea"
+   ],
+   "message": "Crimea is part of Ukraine, which counts"
+  },
+  {
+   "typed": [
+    "Armenia"
+   ],
+   "message": "Armenia does not border Russia"
+  },
+  {
+   "typed": [
+    "Moldova"
+   ],
+   "message": "Moldova does not border Russia"
+  },
+  {
+   "typed": [
+    "Uzbekistan"
+   ],
+   "message": "Uzbekistan does not border Russia"
+  },
+  {
+   "typed": [
+    "Kyrgyzstan"
+   ],
+   "message": "Kyrgyzstan does not border Russia"
+  },
+  {
+   "typed": [
+    "Afghanistan"
+   ],
+   "message": "Afghanistan does not border Russia"
+  },
+  {
+   "typed": [
+    "South Korea",
+    "Korea",
+    "Republic of Korea"
+   ],
+   "message": "South Korea does not border Russia; North Korea does"
+  },
+  {
+   "typed": [
+    "Canada"
+   ],
+   "message": "Canada does not border Russia"
+  },
+  {
+   "typed": [
+    "Romania"
+   ],
+   "message": "Romania does not border Russia"
+  },
+  {
+   "typed": [
+    "Russia"
+   ],
+   "message": "Russia cannot border itself"
+  }
+ ]
+}

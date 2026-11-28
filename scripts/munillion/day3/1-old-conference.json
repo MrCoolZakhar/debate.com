@@ -1,0 +1,1410 @@
+{
+ "answers": [
+  {
+   "answer": "Harvard Model United Nations",
+   "aliases": [
+    "HMUN",
+    "Harvard MUN",
+    "HMUN Boston",
+    "Harvard Model UN"
+   ],
+   "country": "United States",
+   "first_year": 1953,
+   "source": "https://www.harvardmun.org/about",
+   "popularity": 5,
+   "note": "Harvard's own site: first HMUN 1953 (Model League of Nations since 1927)",
+   "clash": "HMUN also used by Haileybury MUN (UK)"
+  },
+  {
+   "answer": "Berkeley Model United Nations",
+   "aliases": [
+    "BMUN",
+    "Berkeley MUN",
+    "Berkeley Model UN"
+   ],
+   "country": "United States",
+   "first_year": 1952,
+   "source": "https://bmun.org/secretary-general-welcome",
+   "popularity": 4,
+   "note": "BMUN site: founded 1952; 2026 session is the 74th",
+   "clash": "BMUN also used by Benilde MUN (Philippines)"
+  },
+  {
+   "answer": "Model United Nations of the Far West",
+   "aliases": [
+    "MUNFW",
+    "Model UN of the Far West",
+    "MUN Far West"
+   ],
+   "country": "United States",
+   "first_year": 1951,
+   "source": "https://www.munfw.org/about",
+   "popularity": 3,
+   "note": "First session at Stanford, April 1951"
+  },
+  {
+   "answer": "National Model United Nations",
+   "aliases": [
+    "NMUN",
+    "National Model UN",
+    "NMUN New York",
+    "NMUN-NY"
+   ],
+   "country": "United States",
+   "first_year": 1927,
+   "source": "https://www.nmun.org/about-nmun/mission-and-history.html",
+   "popularity": 5,
+   "note": "NMUN's own history: began 1927 as a Model League of Nations Assembly at Syracuse; became Model UN 1946; name 'National Model United Nations' official after 1967 (BestDelegate and Wikipedia list give 1967/68). Safest phrasing: 'over 55 years, with roots in 1927'."
+  },
+  {
+   "answer": "National High School Model United Nations",
+   "aliases": [
+    "NHSMUN",
+    "NHSMUN NYC",
+    "NHS MUN",
+    "IMUNA NHSMUN"
+   ],
+   "country": "United States",
+   "first_year": 1975,
+   "source": "https://www.nmun.org/about-nmun/mission-and-history.html",
+   "popularity": 5,
+   "note": "Developed 1974, first conference 15-18 May 1975"
+  },
+  {
+   "answer": "North American Invitational Model United Nations",
+   "aliases": [
+    "NAIMUN",
+    "Georgetown NAIMUN",
+    "Georgetown MUN",
+    "North American Invitational MUN"
+   ],
+   "country": "United States",
+   "first_year": 1963,
+   "source": "https://naimun.modelun.org/overview",
+   "popularity": 4,
+   "note": "Georgetown; official site says dating back to 1963",
+   "clash": "NAIMUN is also the acronym of North Africa International MUN (Morocco, 2012)"
+  },
+  {
+   "answer": "Yale Model United Nations",
+   "aliases": [
+    "YMUN",
+    "Yale MUN",
+    "Yale Model UN"
+   ],
+   "country": "United States",
+   "first_year": 1974,
+   "source": "https://yaledailynews.com/sjp2024/2025/04/11/beyond-the-conference-room-ymuns-lasting-impact-on-brazilian-young-minds/",
+   "popularity": 5,
+   "note": "First YMUN 1974 per Yale sources; Wikipedia list says 1975 (50th YMUN was 2024). Either way over 50 years."
+  },
+  {
+   "answer": "Model United Nations of the University of Chicago",
+   "aliases": [
+    "MUNUC",
+    "UChicago MUN",
+    "Chicago MUN"
+   ],
+   "country": "United States",
+   "first_year": 1988,
+   "source": "https://en.wikipedia.org/wiki/Model_United_Nations_of_the_University_of_Chicago",
+   "popularity": 4,
+   "note": "Wikipedia: established 1988"
+  },
+  {
+   "answer": "Ivy League Model United Nations Conference",
+   "aliases": [
+    "ILMUNC",
+    "Ivy League MUN",
+    "Penn ILMUNC"
+   ],
+   "country": "United States",
+   "first_year": 1985,
+   "source": "https://www.thedp.com/article/1995/01/teens-discuss-peace-at-model-u-n-conference",
+   "popularity": 4,
+   "note": "Inferred from edition counts: 11th annual in 1995, ~30th in 2014 (Daily Pennsylvanian); first conference ~1985"
+  },
+  {
+   "answer": "University of Pennsylvania Model United Nations Conference",
+   "aliases": [
+    "UPMUNC",
+    "Penn MUN",
+    "UPenn MUNC"
+   ],
+   "country": "United States",
+   "first_year": 1967,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Wikipedia list: 1967; 58th edition in 2025 implies 1968. Penn Career Services page gives a different (52 year) figure."
+  },
+  {
+   "answer": "Harvard National Model United Nations",
+   "aliases": [
+    "HNMUN",
+    "Harvard National MUN",
+    "HNMUN Boston"
+   ],
+   "country": "United States",
+   "first_year": 1955,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Kettering University and Wikipedia list: 1955; BestDelegate says 1954",
+   "clash": "HNMUN also used by Heidelberg National MUN (2011)"
+  },
+  {
+   "answer": "Gannon University Model United Nations",
+   "aliases": [
+    "Gannon MUN",
+    "GUMUN"
+   ],
+   "country": "United States",
+   "first_year": 1954,
+   "source": "https://bestdelegate.com/10-top-events-in-the-history-of-model-united-nations",
+   "popularity": 1,
+   "note": "BestDelegate history list"
+  },
+  {
+   "answer": "National Collegiate Security Conference",
+   "aliases": [
+    "NCSC",
+    "Georgetown NCSC"
+   ],
+   "country": "United States",
+   "first_year": 1972,
+   "source": "https://ncsc.modelun.org/",
+   "popularity": 2,
+   "note": "Conference site: since 1972"
+  },
+  {
+   "answer": "Security Council Simulation at Yale",
+   "aliases": [
+    "SCSY",
+    "Yale Security Council Simulation"
+   ],
+   "country": "United States",
+   "first_year": 1977,
+   "source": "https://bestdelegate.com/10-top-events-in-the-history-of-model-united-nations",
+   "popularity": 2
+  },
+  {
+   "answer": "Harvard World Model United Nations",
+   "aliases": [
+    "WorldMUN",
+    "World MUN",
+    "Harvard WorldMUN",
+    "HWMUN"
+   ],
+   "country": "Poland (first), travels the world",
+   "first_year": 1992,
+   "source": "https://en.wikipedia.org/wiki/WorldMUN",
+   "popularity": 5,
+   "note": "Wikipedia WorldMUN page: first held 1992 in Miedzyzdroje, Poland; Crimson reported it April 1992; BestDelegate and Wikipedia list say 1991. Rotates host country every year, so country is a hint only."
+  },
+  {
+   "answer": "American Model United Nations",
+   "aliases": [
+    "AMUN",
+    "American MUN",
+    "AMUN Chicago"
+   ],
+   "country": "United States",
+   "first_year": 1989,
+   "source": "https://amun.org/history",
+   "popularity": 3,
+   "note": "AMUN site: founded 1989, Chicago",
+   "clash": "AMUN also Americas MUN (Brazil), Alster MUN (Hamburg, 2016)"
+  },
+  {
+   "answer": "McGill Model United Nations Assembly",
+   "aliases": [
+    "McMUN",
+    "MCMUN",
+    "McGill MUN"
+   ],
+   "country": "Canada",
+   "first_year": 1989,
+   "source": "https://www.mcmun.org/about",
+   "popularity": 3,
+   "note": "McMUN: founded 1989, 38th iteration"
+  },
+  {
+   "answer": "Secondary Schools' United Nations Symposium",
+   "aliases": [
+    "SSUNS",
+    "SSUNS McGill",
+    "Secondary Schools United Nations Symposium"
+   ],
+   "country": "Canada",
+   "first_year": 1993,
+   "source": "https://www.ssuns.org/ssuns",
+   "popularity": 3,
+   "note": "Founded 1992 by McGill students; debut conference 1993 per registration page"
+  },
+  {
+   "answer": "Hong Kong Model United Nations",
+   "aliases": [
+    "HKMUN",
+    "Hong Kong MUN",
+    "HKMUN Hong Kong"
+   ],
+   "country": "Hong Kong",
+   "first_year": 1989,
+   "source": "https://mymun.com/conferences/hkmun-2027",
+   "popularity": 3,
+   "note": "Billed as since 1989; other sources say 1987/1988"
+  },
+  {
+   "answer": "The Hague International Model United Nations",
+   "aliases": [
+    "THIMUN",
+    "THIMUN The Hague",
+    "The Hague MUN",
+    "Hague MUN",
+    "THIMUN Hague"
+   ],
+   "country": "Netherlands",
+   "first_year": 1968,
+   "source": "https://storiesofpurpose.thehague.com/rule-law/58th-edition-annual-thimun-conference",
+   "popularity": 5,
+   "note": "Founded 1968 by Paul Sand, American School of The Hague; 58th edition in 2026"
+  },
+  {
+   "answer": "THIMUN Singapore",
+   "aliases": [
+    "THIMUN SG",
+    "Singapore THIMUN"
+   ],
+   "country": "Singapore",
+   "first_year": 2004,
+   "source": "https://www.munturkey.com/an-introduction-to-the-hauge-model-united-nations-by-simay-ozgenturk/",
+   "popularity": 3,
+   "note": "Several sources: founded 2004, at Hwa Chong Institution (22 years old)"
+  },
+  {
+   "answer": "Cairo International Model United Nations",
+   "aliases": [
+    "CIMUN Cairo",
+    "AUC CIMUN",
+    "CIMUN"
+   ],
+   "country": "Egypt",
+   "first_year": 1989,
+   "source": "https://www.dailynewsegypt.com/2008/03/16/model-un-celebrates-20-years-of-development/",
+   "popularity": 2,
+   "note": "2008 article: 20th CIMUN, so 1989; Wikipedia list says 1987",
+   "clash": "CIMUN also Chicago International MUN (2004)"
+  },
+  {
+   "answer": "Cairo American College Model United Nations",
+   "aliases": [
+    "CACMUN",
+    "CAC MUN"
+   ],
+   "country": "Egypt",
+   "first_year": 1978,
+   "source": "https://www.tieonline.com/article/2512/cairo-american-college-celebrates-cacmuns-40th",
+   "popularity": 1,
+   "note": "Celebrated its 40th in 2018"
+  },
+  {
+   "answer": "Cathedral Model United Nations",
+   "aliases": [
+    "CMUN Mumbai",
+    "Cathedral MUN",
+    "Cathedral and John Connon MUN"
+   ],
+   "country": "India",
+   "first_year": 1996,
+   "source": "https://bestdelegate.com/riimun-indias-oldest-mun-continues-to-fire-up-and-inspire-young-minds-2",
+   "popularity": 2,
+   "note": "BestDelegate: 1996; mymun lists 2026 as the 30th edition (would imply 1997)"
+  },
+  {
+   "answer": "Rotary Indian International Model United Nations",
+   "aliases": [
+    "RIIMUN",
+    "RIIMUN Pune"
+   ],
+   "country": "India",
+   "first_year": 1999,
+   "source": "https://bestdelegate.com/riimun-indias-oldest-mun-continues-to-fire-up-and-inspire-young-minds-2",
+   "popularity": 1,
+   "note": "BestDelegate: since inception in 1999, Pune"
+  },
+  {
+   "answer": "Johns Hopkins University Model United Nations Conference",
+   "aliases": [
+    "JHUMUNC",
+    "JHU MUN",
+    "Johns Hopkins MUN"
+   ],
+   "country": "United States",
+   "first_year": 1997,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Wikipedia list 1997; JHU Newsletter 2014: 17th annual, started 17 years ago"
+  },
+  {
+   "answer": "Duke University Model United Nations Conference",
+   "aliases": [
+    "DUMUNC",
+    "DukeMUN",
+    "Duke MUN"
+   ],
+   "country": "United States",
+   "first_year": 1982,
+   "source": "https://bestdelegate.com/dumunc-2013",
+   "popularity": 2,
+   "note": "Inferred from edition counts (30th in 2011, 32nd in 2013); first ~1982"
+  },
+  {
+   "answer": "Cornell Model United Nations Conference",
+   "aliases": [
+    "CMUNC",
+    "Cornell MUN",
+    "Cornell Model UN"
+   ],
+   "country": "United States",
+   "first_year": 2002,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Established 2002 by Cornell International Affairs Society (Cornell Sun 2005 called it 'third annual', implying 2003)",
+   "clash": "CMUNC is also used for other conferences"
+  },
+  {
+   "answer": "Boston Invitational Model United Nations",
+   "aliases": [
+    "BosMUN",
+    "Boston MUN",
+    "BosMUN Boston"
+   ],
+   "country": "United States",
+   "first_year": 2001,
+   "source": "https://bestdelegate.com/bosmun-2014-boston-invitational-model-united-nations-conference",
+   "popularity": 3,
+   "note": "Sources say 2000 or 2001; BosMUN XXIV in Feb 2026 would imply 2003, so edition numbers are unreliable. Started by Boston University IAA."
+  },
+  {
+   "answer": "Model United Nations of Lübeck",
+   "aliases": [
+    "MUNOL",
+    "MUN Lübeck",
+    "MUNOL Lübeck",
+    "MUNOL Luebeck"
+   ],
+   "country": "Germany",
+   "first_year": 1997,
+   "source": "https://25.munol.org/timeline.html",
+   "popularity": 3,
+   "note": "First conference 1997 per English Wikipedia/list; German Wikipedia says 1998"
+  },
+  {
+   "answer": "Oldenburg Model United Nations",
+   "aliases": [
+    "OLMUN",
+    "MUN Oldenburg"
+   ],
+   "country": "Germany",
+   "first_year": 2001,
+   "source": "https://hls-ol.de/images/Ankündigungen/Information Sheet - OLMUN 2025.pdf",
+   "popularity": 3,
+   "note": "Information sheet: established 2001; OLMUN 2026 billed as '25 Years'"
+  },
+  {
+   "answer": "Vienna International Model United Nations",
+   "aliases": [
+    "VIMUN",
+    "Vienna MUN"
+   ],
+   "country": "Austria",
+   "first_year": 1995,
+   "source": "https://unis.unvienna.org/unis/en/events/2014/vimun_2014.html",
+   "popularity": 2,
+   "note": "UN Vienna: held annually since 1995; 20th anniversary in 2014"
+  },
+  {
+   "answer": "Iberian Model United Nations",
+   "aliases": [
+    "IMUN",
+    "IMUN Lisbon",
+    "Iberian MUN",
+    "CAISL IMUN"
+   ],
+   "country": "Portugal",
+   "first_year": 1995,
+   "source": "https://www.caislisbon.org/home-page-posts/~board/news-and-announcements/post/celebrating-30-years-of-iberian-model-united-nations",
+   "popularity": 2,
+   "note": "CAISL celebrated 30 years in 2024",
+   "clash": "IMUN is a common acronym for other conferences"
+  },
+  {
+   "answer": "Geneva International Model United Nations",
+   "aliases": [
+    "GIMUN",
+    "Geneva MUN"
+   ],
+   "country": "Switzerland",
+   "first_year": 1999,
+   "source": "https://wikipedia.com/wiki/Geneva_International_Model_United_Nations",
+   "popularity": 2,
+   "note": "Founded 1999 by Graduate Institute students; first annual conference 2000 (20th edition 2019)"
+  },
+  {
+   "answer": "London International Model United Nations",
+   "aliases": [
+    "LIMUN",
+    "London MUN",
+    "LoMUN"
+   ],
+   "country": "United Kingdom",
+   "first_year": 2000,
+   "source": "https://www.limun.org.uk/about-us",
+   "popularity": 3,
+   "note": "First conference 2000 as LoMUN; renamed LIMUN 2002"
+  },
+  {
+   "answer": "Cambridge University International Model United Nations",
+   "aliases": [
+    "CUIMUN",
+    "Cambridge MUN",
+    "Cambridge IMUN"
+   ],
+   "country": "United Kingdom",
+   "first_year": 1994,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Wikipedia list: 1994; claimed oldest UK conference"
+  },
+  {
+   "answer": "Oxford International Model United Nations",
+   "aliases": [
+    "OxIMUN",
+    "Oxford MUN",
+    "Oxford IMUN"
+   ],
+   "country": "United Kingdom",
+   "first_year": 2003,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3,
+   "note": "Wikipedia list: 2003; OxIMUN 2024 is billed as the 20th edition. Roots in 1921 Oxford League of Nations simulation."
+  },
+  {
+   "answer": "International Model United Nations of Alkmaar",
+   "aliases": [
+    "IMUNA",
+    "MUN Alkmaar"
+   ],
+   "country": "Netherlands",
+   "first_year": 1994,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Model United Nations of the International School of The Hague",
+   "aliases": [
+    "MUNISH",
+    "ISH MUN"
+   ],
+   "country": "Netherlands",
+   "first_year": 1991,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Beijing Model United Nations",
+   "aliases": [
+    "BEIMUN",
+    "ISB BEIMUN",
+    "Beijing MUN"
+   ],
+   "country": "China",
+   "first_year": 1993,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2,
+   "note": "International School of Beijing"
+  },
+  {
+   "answer": "Seoul Model United Nations",
+   "aliases": [
+    "SEOMUN",
+    "Seoul MUN"
+   ],
+   "country": "South Korea",
+   "first_year": 1997,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2,
+   "note": "Korea International School"
+  },
+  {
+   "answer": "Asia-Pacific Model United Nations Conference",
+   "aliases": [
+    "AMUNC",
+    "Asia Pacific MUN",
+    "APMUN"
+   ],
+   "country": "Malaysia",
+   "first_year": 1995,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1,
+   "note": "Travelling university conference; list says Kuala Lumpur 1995. 22nd session in 2016 supports mid 1990s."
+  },
+  {
+   "answer": "Benilde Model United Nations",
+   "aliases": [
+    "Benilde MUN"
+   ],
+   "country": "Philippines",
+   "first_year": 1998,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1,
+   "note": "De La Salle-College of Saint Benilde",
+   "clash": "BMUN also Berkeley"
+  },
+  {
+   "answer": "Hamburg Model United Nations",
+   "aliases": [
+    "HamMUN",
+    "Hamburg MUN"
+   ],
+   "country": "Germany",
+   "first_year": 1998,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Bonn International Model United Nations",
+   "aliases": [
+    "BIMUN",
+    "SINUB",
+    "BIMUN Bonn",
+    "SINUB Bonn"
+   ],
+   "country": "Germany",
+   "first_year": 2002,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2
+  },
+  {
+   "answer": "Bangladesh Model United Nations",
+   "aliases": [
+    "BANMUN",
+    "BANMUN Dhaka"
+   ],
+   "country": "Bangladesh",
+   "first_year": 2002,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "The Israel Middle East Model United Nations",
+   "aliases": [
+    "TIMEMUN",
+    "TIMEMUN Israel"
+   ],
+   "country": "Israel",
+   "first_year": 2000,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2
+  },
+  {
+   "answer": "Canadian International Model United Nations",
+   "aliases": [
+    "CANIMUN",
+    "Canadian International MUN"
+   ],
+   "country": "Canada",
+   "first_year": 2003,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2,
+   "note": "Wikipedia article text says 2003, its table says 2002"
+  },
+  {
+   "answer": "Munich Model United Nations",
+   "aliases": [
+    "MunoM",
+    "MUN of Munich",
+    "MUNoM"
+   ],
+   "country": "Germany",
+   "first_year": 2004,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Helsinki International Model United Nations",
+   "aliases": [
+    "HELIMUN",
+    "Helsinki MUN"
+   ],
+   "country": "Finland",
+   "first_year": 2001,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Leiden Model United Nations",
+   "aliases": [
+    "LEMUN",
+    "Leiden MUN"
+   ],
+   "country": "Netherlands",
+   "first_year": 2002,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Stockholm Model United Nations",
+   "aliases": [
+    "Stockholm MUN",
+    "SMUN Stockholm"
+   ],
+   "country": "Sweden",
+   "first_year": 2004,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1,
+   "clash": "SMUN is shared with Singapore Model UN (2003) and others"
+  },
+  {
+   "answer": "Singapore Model United Nations",
+   "aliases": [
+    "SMUN Singapore",
+    "Singapore MUN"
+   ],
+   "country": "Singapore",
+   "first_year": 2003,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1,
+   "clash": "SMUN shared with Stockholm MUN"
+  },
+  {
+   "answer": "University of Victoria Model United Nations Conference",
+   "aliases": [
+    "VICMUN",
+    "UVic MUN"
+   ],
+   "country": "Canada",
+   "first_year": 2004,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Canadian High Schools Model United Nations",
+   "aliases": [
+    "CAHSMUN"
+   ],
+   "country": "Canada",
+   "first_year": 2004,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Chicago International Model United Nations",
+   "aliases": [
+    "CIMUN Chicago",
+    "CIMUN",
+    "Chicago IMUN"
+   ],
+   "country": "United States",
+   "first_year": 2004,
+   "source": "https://bestdelegate.com/chicago-international-model-united-nations-cimun-recap",
+   "popularity": 2,
+   "note": "Began 2004 as a MUNDO project",
+   "clash": "CIMUN also Cairo International MUN"
+  },
+  {
+   "answer": "Vancouver Model United Nations",
+   "aliases": [
+    "VMUN",
+    "Vancouver MUN"
+   ],
+   "country": "Canada",
+   "first_year": 2002,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 3
+  },
+  {
+   "answer": "Bruin Model United Nations",
+   "aliases": [
+    "BruinMUN",
+    "UCLA MUN"
+   ],
+   "country": "United States",
+   "first_year": 1992,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2
+  },
+  {
+   "answer": "Brown University Simulation of the United Nations",
+   "aliases": [
+    "BUSUN",
+    "Brown MUN"
+   ],
+   "country": "United States",
+   "first_year": 1996,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2
+  },
+  {
+   "answer": "Central Texas Model United Nations",
+   "aliases": [
+    "CTMUN"
+   ],
+   "country": "United States",
+   "first_year": 1994,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Houston Area Model United Nations",
+   "aliases": [
+    "HAMUN"
+   ],
+   "country": "United States",
+   "first_year": 1975,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Model United Nations at Illinois",
+   "aliases": [
+    "MUNI",
+    "Illinois MUN"
+   ],
+   "country": "United States",
+   "first_year": 1995,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Model United Nations at the University of Michigan",
+   "aliases": [
+    "MUNUM",
+    "Michigan MUN"
+   ],
+   "country": "United States",
+   "first_year": 1987,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Maine Model United Nations Conference",
+   "aliases": [
+    "MeMUNC",
+    "Maine MUN"
+   ],
+   "country": "United States",
+   "first_year": 2000,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Ohio Model United Nations",
+   "aliases": [
+    "OMUN"
+   ],
+   "country": "United States",
+   "first_year": 1992,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Old Dominion University Model United Nations Conference",
+   "aliases": [
+    "ODUMUNC",
+    "ODU MUN"
+   ],
+   "country": "United States",
+   "first_year": 1977,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Tennessee YMCA Model United Nations",
+   "aliases": [
+    "Tennessee YMCA MUN",
+    "YMCA MUN Tennessee"
+   ],
+   "country": "United States",
+   "first_year": 1980,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Southern Ontario Model United Nations Assembly",
+   "aliases": [
+    "SOMA",
+    "SOMA Toronto"
+   ],
+   "country": "Canada",
+   "first_year": 1972,
+   "source": "https://utschools.ca/news/2023-05-17/diplomatic-solutions-for-turbulent-times-at-50th-anniversary-of-soma",
+   "popularity": 1,
+   "note": "UTS article on 50th anniversary in 2023; list says 1972"
+  },
+  {
+   "answer": "North American Model United Nations",
+   "aliases": [
+    "NAMUN",
+    "NAMUN Toronto"
+   ],
+   "country": "Canada",
+   "first_year": 1985,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Haileybury Model United Nations",
+   "aliases": [
+    "Haileybury MUN"
+   ],
+   "country": "United Kingdom",
+   "first_year": 1994,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1,
+   "clash": "HMUN also Harvard; do not accept bare HMUN for this"
+  },
+  {
+   "answer": "Royal Russell School Model United Nations",
+   "aliases": [
+    "RRSMUN",
+    "Royal Russell MUN"
+   ],
+   "country": "United Kingdom",
+   "first_year": 1981,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Marist Model United Nations",
+   "aliases": [
+    "Marist MUN",
+    "Marist Brothers MUN"
+   ],
+   "country": "Japan",
+   "first_year": 1986,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Kansai High School Model United Nations",
+   "aliases": [
+    "KHSMUN"
+   ],
+   "country": "Japan",
+   "first_year": 1990,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Georgia Tech High School Model United Nations",
+   "aliases": [
+    "GTMUN",
+    "GT MUN Atlanta"
+   ],
+   "country": "United States",
+   "first_year": 1997,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Washington Area Model United Nations Conference",
+   "aliases": [
+    "WAMUNC"
+   ],
+   "country": "United States",
+   "first_year": 1998,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Southern Regional Model United Nations",
+   "aliases": [
+    "SRMUN",
+    "SRMUN Atlanta"
+   ],
+   "country": "United States",
+   "first_year": 1990,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "University of California, Berkeley Model United Nations",
+   "aliases": [
+    "UCBMUN",
+    "UC Berkeley MUN"
+   ],
+   "country": "United States",
+   "first_year": 1997,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 2,
+   "note": "Different from BMUN (Berkeley Model United Nations, 1952)"
+  },
+  {
+   "answer": "Virginia International Crisis Simulation",
+   "aliases": [
+    "VICS"
+   ],
+   "country": "United States",
+   "first_year": 1996,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Chicago Model United Nations Conference",
+   "aliases": [
+    "ChoMUN",
+    "Chicago MUN"
+   ],
+   "country": "United States",
+   "first_year": 1998,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Karinthy Model United Nations",
+   "aliases": [
+    "KarMUN"
+   ],
+   "country": "Hungary",
+   "first_year": 2005,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Conferencia Internacional de Las Américas",
+   "aliases": [
+    "CILA"
+   ],
+   "country": "Dominican Republic",
+   "first_year": 2005,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Bahrain Universities Model United Nations",
+   "aliases": [
+    "BAHUMUN"
+   ],
+   "country": "Bahrain",
+   "first_year": 2005,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Washington University Model United Nations Conference",
+   "aliases": [
+    "WUMUNC",
+    "WashU MUN"
+   ],
+   "country": "United States",
+   "first_year": 2005,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "popularity": 1
+  },
+  {
+   "answer": "Danish Model United Nations",
+   "aliases": [
+    "DanMUN"
+   ],
+   "country": "Denmark",
+   "first_year": 2006,
+   "source": "https://sites.google.com/site/danmunorg/history",
+   "popularity": 1,
+   "note": "First event 11 August 2006 at University of Southern Denmark (before Nov 2006, borderline)",
+   "borderline": true
+  }
+ ],
+ "unverified": [
+  {
+   "answer": "Columbia Model United Nations in New York",
+   "aliases": [
+    "CMUNNY",
+    "Columbia MUN"
+   ],
+   "claimed_year": 2005,
+   "why": "Wikipedia list says 2005 but a Columbia wiki says the 2nd annual was Oct 2007 (implying 2006); CMUNCE (high school, 15th in 2011, so ~1997) is a separate conference"
+  },
+  {
+   "answer": "Columbia Model United Nations Conference and Exposition",
+   "aliases": [
+    "CMUNCE"
+   ],
+   "claimed_year": 1997,
+   "why": "Only inferred from '15th annual' in a 2011 article"
+  },
+  {
+   "answer": "Americas Model United Nations",
+   "aliases": [
+    "AMUN Brazil"
+   ],
+   "claimed_year": 1997,
+   "why": "Wikipedia text says '21 years of history' in 2018; no first-party page found; acronym clashes with American MUN"
+  },
+  {
+   "answer": "All Japan Model United Nations",
+   "aliases": [
+    "AJMUN"
+   ],
+   "claimed_year": 1983,
+   "why": "1983 is when Japan MUN activity began at Sophia University, not this conference; the All-Japan conference numbering (5th in 2011) points to ~2007"
+  },
+  {
+   "answer": "Turkish International Model United Nations",
+   "aliases": [
+    "TIMUN"
+   ],
+   "claimed_year": 1995,
+   "why": "Only a MUNTurkey blog, Uskudar American Academy"
+  },
+  {
+   "answer": "Model UN Development Programme (MUNDP)",
+   "aliases": [
+    "MUNDP",
+    "MUNDP Istanbul"
+   ],
+   "claimed_year": 2001,
+   "why": "Koc School hosted the 14th in 2014; site says 'one of the oldest' with 23 years"
+  },
+  {
+   "answer": "Swarthmore College Model United Nations",
+   "aliases": [
+    "Swarthmore MUN"
+   ],
+   "claimed_year": 1947,
+   "why": "Historic first MUN (5 Apr 1947) but not a conference people would name today; verify it still runs"
+  },
+  {
+   "answer": "St. Lawrence University Model United Nations",
+   "aliases": [
+    "SLU MUN"
+   ],
+   "claimed_year": 1949,
+   "why": "Wikipedia article date only"
+  },
+  {
+   "answer": "Evatt Trophy (UN Youth Australia)",
+   "aliases": [
+    "Evatt",
+    "Evatt Competition"
+   ],
+   "claimed_year": null,
+   "why": "UN Youth Australia founded 1970 but the Evatt first year not found"
+  },
+  {
+   "answer": "Catalonia Model United Nations",
+   "aliases": [
+    "C'MUN",
+    "CMUN Catalonia"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 month unknown, may be after Nov 2006"
+  },
+  {
+   "answer": "Chennai Model United Nations",
+   "aliases": [
+    "CHEMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per Wikipedia list; month unknown"
+  },
+  {
+   "answer": "Mediterranean Model United Nations",
+   "aliases": [
+    "MEDIMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown"
+  },
+  {
+   "answer": "Lublin Model United Nations",
+   "aliases": [
+    "LubMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown"
+  },
+  {
+   "answer": "Milan International Model United Nations",
+   "aliases": [
+    "MILMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown"
+  },
+  {
+   "answer": "Munster University International Model United Nations",
+   "aliases": [
+    "MUIMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown"
+  },
+  {
+   "answer": "Los Angeles Model United Nations",
+   "aliases": [
+    "LAMUN"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown"
+  },
+  {
+   "answer": "Sanskriti Model United Nations",
+   "aliases": [
+    "ZuMUN Delhi"
+   ],
+   "claimed_year": 2006,
+   "why": "2006 per list; month unknown; ZuMUN also Zurich MUN"
+  }
+ ],
+ "too_young": [
+  {
+   "answer": "Princeton Model United Nations Conference",
+   "aliases": [
+    "PMUNC",
+    "Princeton MUN"
+   ],
+   "first_year": 2010,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United States",
+   "note": "2019 booklet calls it the 9th session, which would imply ~2011"
+  },
+  {
+   "answer": "Stanford Model United Nations Conference",
+   "aliases": [
+    "SMUNC",
+    "Stanford MUN"
+   ],
+   "first_year": 2008,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United States"
+  },
+  {
+   "answer": "Dartmouth Model United Nations",
+   "aliases": [
+    "DartMUN",
+    "Dartmouth MUN"
+   ],
+   "first_year": 2008,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United States"
+  },
+  {
+   "answer": "University of Toronto Model United Nations",
+   "aliases": [
+    "UTMUN",
+    "Toronto MUN"
+   ],
+   "first_year": 2008,
+   "source": "https://www.utmun.org/aboutus",
+   "country": "Canada",
+   "note": "20th session in 2027; archive lists 6th in 2013"
+  },
+  {
+   "answer": "European Model United Nations",
+   "aliases": [
+    "EuroMUN",
+    "Maastricht MUN"
+   ],
+   "first_year": 2008,
+   "source": "https://euromun.squarespace.com/about-us",
+   "country": "Netherlands",
+   "note": "Wikipedia list says 2007; EuroMUN's own pages say first edition 2008"
+  },
+  {
+   "answer": "Dubai International Academy Model United Nations",
+   "aliases": [
+    "DIAMUN"
+   ],
+   "first_year": 2008,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United Arab Emirates"
+  },
+  {
+   "answer": "The Doon School Model United Nations",
+   "aliases": [
+    "DSMUN",
+    "Doon MUN"
+   ],
+   "first_year": 2007,
+   "source": "https://www.wikipedia.org/wiki/The_Doon_School_Model_United_Nations",
+   "country": "India"
+  },
+  {
+   "answer": "New York University Model United Nations Conference",
+   "aliases": [
+    "NYUMUNC",
+    "NYU MUN"
+   ],
+   "first_year": 2010,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United States"
+  },
+  {
+   "answer": "Boston Area Model United Nations",
+   "aliases": [
+    "BarMUN",
+    "BU BarMUN"
+   ],
+   "first_year": 2008,
+   "source": "https://www.bu.edu/pardeeschool/?p=39591",
+   "country": "United States"
+  },
+  {
+   "answer": "Isar Model United Nations",
+   "aliases": [
+    "IsarMUN",
+    "Munich IsarMUN"
+   ],
+   "first_year": 2008,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Germany"
+  },
+  {
+   "answer": "THIMUN Qatar",
+   "aliases": [
+    "THIMUN Doha",
+    "Qatar THIMUN"
+   ],
+   "first_year": 2012,
+   "source": "https://gulf-times.com/story/478328/students-debate-global-issues-at-thimun-qatar",
+   "country": "Qatar",
+   "note": "One source says established 2011; 2018 was the 7th annual (first conference ~2012)"
+  },
+  {
+   "answer": "Harvard National Model United Nations Latin America",
+   "aliases": [
+    "HNMUN-LA",
+    "HNMUN LA"
+   ],
+   "first_year": 2012,
+   "source": "https://revista.drclas.harvard.edu/bienvenidos-a-la-familia/page/2",
+   "country": "Argentina (first session, Buenos Aires)"
+  },
+  {
+   "answer": "Lima Model United Nations",
+   "aliases": [
+    "LiMUN"
+   ],
+   "first_year": 2012,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Peru"
+  },
+  {
+   "answer": "North Africa International Model United Nations",
+   "aliases": [
+    "NAIMUN Morocco",
+    "NAIMUN Marrakesh"
+   ],
+   "first_year": 2012,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Morocco",
+   "note": "Acronym clash with Georgetown's NAIMUN"
+  },
+  {
+   "answer": "Lagos Model United Nations",
+   "aliases": [
+    "LMUN",
+    "Lagos MUN"
+   ],
+   "first_year": 2016,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Nigeria"
+  },
+  {
+   "answer": "Japan University English Model United Nations",
+   "aliases": [
+    "JUEMUN"
+   ],
+   "first_year": 2010,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Japan"
+  },
+  {
+   "answer": "MIT Model United Nations Conference",
+   "aliases": [
+    "MITMUNC",
+    "MIT MUN"
+   ],
+   "first_year": 2011,
+   "source": "https://mitadmissions.org/blogs/entry/mit_international/",
+   "country": "United States",
+   "note": "Approximate: MIT blog in 2014 said it had been around three years"
+  },
+  {
+   "answer": "Birkerod Gymnasium Model United Nations",
+   "aliases": [
+    "BIGMUN",
+    "BIGMUN Denmark"
+   ],
+   "first_year": 2011,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Denmark",
+   "note": "School article dates roots to 2009; 2026 is the 14th annual"
+  },
+  {
+   "answer": "Rome Model United Nations",
+   "aliases": [
+    "RomeMUN"
+   ],
+   "first_year": 2009,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Italy"
+  },
+  {
+   "answer": "Sao Paulo Model United Nations",
+   "aliases": [
+    "SPMUN"
+   ],
+   "first_year": 2009,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Brazil"
+  },
+  {
+   "answer": "WFUNA International Model United Nations",
+   "aliases": [
+    "WIMUN"
+   ],
+   "first_year": 2014,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "United States"
+  },
+  {
+   "answer": "Kabul Model United Nations",
+   "aliases": [
+    "KabulMUN"
+   ],
+   "first_year": 2012,
+   "source": "https://en.wikipedia.org/wiki/Model_United_Nations",
+   "country": "Afghanistan"
+  },
+  {
+   "answer": "Dhaka University National Model United Nations",
+   "aliases": [
+    "DUNMUN"
+   ],
+   "first_year": 2012,
+   "source": "https://en.wikipedia.org/wiki/Model_United_Nations",
+   "country": "Bangladesh"
+  },
+  {
+   "answer": "Aitchison College Model United Nations",
+   "aliases": [
+    "ACMUN"
+   ],
+   "first_year": 2008,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Pakistan",
+   "note": "Wikipedia Model UN article says society established 2009"
+  },
+  {
+   "answer": "Hamdard University Model United Nations",
+   "aliases": [
+    "HUMUN Karachi"
+   ],
+   "first_year": 2014,
+   "source": "https://en.wikipedia.org/wiki/List_of_Model_United_Nations_conferences",
+   "country": "Pakistan",
+   "note": "HUMUN is also Hacettepe University's acronym in Turkey"
+  }
+ ]
+}

@@ -68,6 +68,7 @@ The daily MUN trivia game (owner, 26 Nov 2026). It's modelled on Krillion's mech
   - `src/app/account/games`: the profile Games tab.
   - `src/app/admin/munillion`: the review page.
 - **Answer lists for game 1:** `scripts/munillion/day1/*.json`. The seed is `seed.json`.
+- **Game 3 (29 Nov 2026):** `scripts/munillion/day3/*.json`, built into `seed.sql` by `build_sql.py`. Old conferences (first held in 2005 or earlier), NATO, years with fewer than 20 UNSC resolutions (each other year has a note with its count), SDGs by name, historical dictators (leaders still in power get a note), countries bordering Russia (land or sea) and MUN staff positions (auto-add after 5 players).
 
 ## Adding a game
 

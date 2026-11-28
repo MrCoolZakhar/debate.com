@@ -1,0 +1,1716 @@
+{
+ "prompt": "Name a historical dictator",
+ "hint": "Someone no longer in power",
+ "source_note": "Rulers widely described as dictators by Britannica and Wikipedia, from the dictators of ancient Rome to the 21st century, who are no longer in power",
+ "source_url": null,
+ "answers": [
+  {
+   "answer": "Adolf Hitler",
+   "tier": 10,
+   "aliases": [
+    "Hitler",
+    "Adolph Hitler"
+   ],
+   "country": "Germany",
+   "note": "Germany"
+  },
+  {
+   "answer": "Joseph Stalin",
+   "tier": 10,
+   "aliases": [
+    "Stalin",
+    "Josef Stalin",
+    "Iosif Stalin"
+   ],
+   "country": "Russia",
+   "note": "Russia"
+  },
+  {
+   "answer": "Benito Mussolini",
+   "tier": 10,
+   "aliases": [
+    "Mussolini",
+    "Il Duce"
+   ],
+   "country": "Italy",
+   "note": "Italy"
+  },
+  {
+   "answer": "Mao Zedong",
+   "tier": 30,
+   "aliases": [
+    "Mao",
+    "Mao Tse-tung",
+    "Mao Tse Tung",
+    "Chairman Mao"
+   ],
+   "country": "China",
+   "note": "China"
+  },
+  {
+   "answer": "Saddam Hussein",
+   "tier": 30,
+   "aliases": [
+    "Saddam",
+    "Hussein Saddam"
+   ],
+   "country": "Iraq",
+   "note": "Iraq"
+  },
+  {
+   "answer": "Muammar Gaddafi",
+   "tier": 30,
+   "aliases": [
+    "Gaddafi",
+    "Qaddafi",
+    "Kadhafi",
+    "Gadhafi",
+    "Muammar Qaddafi",
+    "Moammar Gadhafi"
+   ],
+   "country": "Libya",
+   "note": "Libya"
+  },
+  {
+   "answer": "Francisco Franco",
+   "tier": 30,
+   "aliases": [
+    "Franco"
+   ],
+   "country": "Spain",
+   "note": "Spain"
+  },
+  {
+   "answer": "Pol Pot",
+   "tier": 30,
+   "aliases": [
+    "Pol-Pot"
+   ],
+   "country": "Cambodia",
+   "note": "Cambodia"
+  },
+  {
+   "answer": "Idi Amin",
+   "tier": 60,
+   "aliases": [
+    "Amin",
+    "Idi Amin Dada"
+   ],
+   "country": "Uganda",
+   "note": "Uganda"
+  },
+  {
+   "answer": "Augusto Pinochet",
+   "tier": 60,
+   "aliases": [
+    "Pinochet"
+   ],
+   "country": "Chile",
+   "note": "Chile"
+  },
+  {
+   "answer": "Kim Il Sung",
+   "tier": 60,
+   "aliases": [
+    "Kim Il-sung",
+    "Kim"
+   ],
+   "country": "North Korea",
+   "note": "North Korea"
+  },
+  {
+   "answer": "Kim Jong Il",
+   "tier": 60,
+   "aliases": [
+    "Kim Jong-il"
+   ],
+   "country": "North Korea",
+   "note": "North Korea"
+  },
+  {
+   "answer": "Bashar al-Assad",
+   "tier": 60,
+   "aliases": [
+    "Bashar Assad",
+    "Bashar al Assad",
+    "Assad",
+    "al-Assad"
+   ],
+   "country": "Syria",
+   "note": "Syria"
+  },
+  {
+   "answer": "Hafez al-Assad",
+   "tier": 60,
+   "aliases": [
+    "Hafez Assad",
+    "Hafez al Assad",
+    "Hafiz al-Assad"
+   ],
+   "country": "Syria",
+   "note": "Syria"
+  },
+  {
+   "answer": "Nicolae Ceaușescu",
+   "tier": 60,
+   "aliases": [
+    "Ceausescu",
+    "Nicolae Ceausescu"
+   ],
+   "country": "Romania",
+   "note": "Romania"
+  },
+  {
+   "answer": "Robert Mugabe",
+   "tier": 60,
+   "aliases": [
+    "Mugabe"
+   ],
+   "country": "Zimbabwe",
+   "note": "Zimbabwe"
+  },
+  {
+   "answer": "Mobutu Sese Seko",
+   "tier": 60,
+   "aliases": [
+    "Mobutu",
+    "Joseph Mobutu",
+    "Joseph-Désiré Mobutu"
+   ],
+   "country": "DR Congo",
+   "note": "DR Congo"
+  },
+  {
+   "answer": "Jean-Bédel Bokassa",
+   "tier": 60,
+   "aliases": [
+    "Bokassa",
+    "Jean-Bedel Bokassa"
+   ],
+   "country": "Central African Republic",
+   "note": "Central African Republic"
+  },
+  {
+   "answer": "Ferdinand Marcos",
+   "tier": 60,
+   "aliases": [
+    "Marcos Sr",
+    "Ferdinand Marcos Sr",
+    "Marcos"
+   ],
+   "country": "Philippines",
+   "note": "Philippines"
+  },
+  {
+   "answer": "Suharto",
+   "tier": 60,
+   "aliases": [
+    "Soeharto"
+   ],
+   "country": "Indonesia",
+   "note": "Indonesia"
+  },
+  {
+   "answer": "Manuel Noriega",
+   "tier": 60,
+   "aliases": [
+    "Noriega",
+    "Manuel Antonio Noriega"
+   ],
+   "country": "Panama",
+   "note": "Panama"
+  },
+  {
+   "answer": "Fulgencio Batista",
+   "tier": 60,
+   "aliases": [
+    "Batista"
+   ],
+   "country": "Cuba",
+   "note": "Cuba"
+  },
+  {
+   "answer": "Rafael Trujillo",
+   "tier": 60,
+   "aliases": [
+    "Trujillo",
+    "Rafael Leónidas Trujillo",
+    "Rafael Leonidas Trujillo"
+   ],
+   "country": "Dominican Republic",
+   "note": "Dominican Republic"
+  },
+  {
+   "answer": "François Duvalier",
+   "tier": 60,
+   "aliases": [
+    "Papa Doc",
+    "Francois Duvalier",
+    "Duvalier"
+   ],
+   "country": "Haiti",
+   "note": "Haiti"
+  },
+  {
+   "answer": "Jean-Claude Duvalier",
+   "tier": 60,
+   "aliases": [
+    "Baby Doc",
+    "Jean Claude Duvalier"
+   ],
+   "country": "Haiti",
+   "note": "Haiti"
+  },
+  {
+   "answer": "Anastasio Somoza García",
+   "tier": 85,
+   "aliases": [
+    "Anastasio Somoza Garcia",
+    "Somoza Garcia"
+   ],
+   "country": "Nicaragua",
+   "note": "Nicaragua"
+  },
+  {
+   "answer": "Anastasio Somoza Debayle",
+   "tier": 60,
+   "aliases": [
+    "Tachito Somoza",
+    "Somoza Debayle",
+    "Somoza"
+   ],
+   "country": "Nicaragua",
+   "note": "Nicaragua"
+  },
+  {
+   "answer": "Luis Somoza Debayle",
+   "tier": 85,
+   "aliases": [
+    "Luis Somoza"
+   ],
+   "country": "Nicaragua",
+   "note": "Nicaragua"
+  },
+  {
+   "answer": "Jorge Rafael Videla",
+   "tier": 60,
+   "aliases": [
+    "Videla",
+    "Jorge Videla"
+   ],
+   "country": "Argentina",
+   "note": "Argentina"
+  },
+  {
+   "answer": "Leopoldo Galtieri",
+   "tier": 85,
+   "aliases": [
+    "Galtieri"
+   ],
+   "country": "Argentina",
+   "note": "Argentina"
+  },
+  {
+   "answer": "Alfredo Stroessner",
+   "tier": 60,
+   "aliases": [
+    "Stroessner"
+   ],
+   "country": "Paraguay",
+   "note": "Paraguay"
+  },
+  {
+   "answer": "Efraín Ríos Montt",
+   "tier": 85,
+   "aliases": [
+    "Rios Montt",
+    "Efrain Rios Montt",
+    "Ríos Montt"
+   ],
+   "country": "Guatemala",
+   "note": "Guatemala"
+  },
+  {
+   "answer": "Hugo Banzer",
+   "tier": 85,
+   "aliases": [
+    "Banzer"
+   ],
+   "country": "Bolivia",
+   "note": "Bolivia"
+  },
+  {
+   "answer": "Luis García Meza",
+   "tier": 85,
+   "aliases": [
+    "Garcia Meza"
+   ],
+   "country": "Bolivia",
+   "note": "Bolivia"
+  },
+  {
+   "answer": "Marcos Pérez Jiménez",
+   "tier": 85,
+   "aliases": [
+    "Perez Jimenez",
+    "Marcos Perez Jimenez"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Juan Vicente Gómez",
+   "tier": 85,
+   "aliases": [
+    "Juan Vicente Gomez"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Gustavo Rojas Pinilla",
+   "tier": 85,
+   "aliases": [
+    "Rojas Pinilla"
+   ],
+   "country": "Colombia",
+   "note": "Colombia"
+  },
+  {
+   "answer": "Jorge Ubico",
+   "tier": 85,
+   "aliases": [
+    "Ubico"
+   ],
+   "country": "Guatemala",
+   "note": "Guatemala"
+  },
+  {
+   "answer": "Tiburcio Carías Andino",
+   "tier": 85,
+   "aliases": [
+    "Carias Andino",
+    "Tiburcio Carias"
+   ],
+   "country": "Honduras",
+   "note": "Honduras"
+  },
+  {
+   "answer": "Maximiliano Hernández Martínez",
+   "tier": 85,
+   "aliases": [
+    "Hernandez Martinez",
+    "Maximiliano Hernandez Martinez"
+   ],
+   "country": "El Salvador",
+   "note": "El Salvador"
+  },
+  {
+   "answer": "Gerardo Machado",
+   "tier": 85,
+   "aliases": [
+    "Machado"
+   ],
+   "country": "Cuba",
+   "note": "Cuba"
+  },
+  {
+   "answer": "Juan Velasco Alvarado",
+   "tier": 85,
+   "aliases": [
+    "Velasco Alvarado"
+   ],
+   "country": "Peru",
+   "note": "Peru"
+  },
+  {
+   "answer": "Manuel Odría",
+   "tier": 85,
+   "aliases": [
+    "Odria",
+    "Manuel Odria"
+   ],
+   "country": "Peru",
+   "note": "Peru"
+  },
+  {
+   "answer": "Emílio Garrastazu Médici",
+   "tier": 85,
+   "aliases": [
+    "Medici",
+    "Emilio Medici"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Juan María Bordaberry",
+   "tier": 85,
+   "aliases": [
+    "Bordaberry",
+    "Juan Maria Bordaberry"
+   ],
+   "country": "Uruguay",
+   "note": "Uruguay"
+  },
+  {
+   "answer": "Juan Manuel de Rosas",
+   "tier": 85,
+   "aliases": [
+    "Rosas"
+   ],
+   "country": "Argentina",
+   "note": "Argentina"
+  },
+  {
+   "answer": "Antonio López de Santa Anna",
+   "tier": 85,
+   "aliases": [
+    "Santa Anna",
+    "Antonio Lopez de Santa Anna"
+   ],
+   "country": "Mexico",
+   "note": "Mexico"
+  },
+  {
+   "answer": "Porfirio Díaz",
+   "tier": 60,
+   "aliases": [
+    "Porfirio Diaz",
+    "Diaz"
+   ],
+   "country": "Mexico",
+   "note": "Mexico"
+  },
+  {
+   "answer": "José Gaspar Rodríguez de Francia",
+   "tier": 85,
+   "aliases": [
+    "Dr Francia",
+    "El Supremo",
+    "Jose Gaspar Rodriguez de Francia"
+   ],
+   "country": "Paraguay",
+   "note": "Paraguay"
+  },
+  {
+   "answer": "Francisco Solano López",
+   "tier": 85,
+   "aliases": [
+    "Solano Lopez",
+    "Francisco Solano Lopez"
+   ],
+   "country": "Paraguay",
+   "note": "Paraguay"
+  },
+  {
+   "answer": "Mariano Melgarejo",
+   "tier": 85,
+   "aliases": [
+    "Melgarejo"
+   ],
+   "country": "Bolivia",
+   "note": "Bolivia"
+  },
+  {
+   "answer": "Sulla",
+   "tier": 60,
+   "aliases": [
+    "Lucius Cornelius Sulla",
+    "Lucius Sulla"
+   ],
+   "country": "Italy",
+   "note": "Italy"
+  },
+  {
+   "answer": "Julius Caesar",
+   "tier": 60,
+   "aliases": [
+    "Caesar",
+    "Gaius Julius Caesar"
+   ],
+   "country": "Italy",
+   "note": "Italy"
+  },
+  {
+   "answer": "Ioannis Metaxas",
+   "tier": 85,
+   "aliases": [
+    "Metaxas",
+    "John Metaxas"
+   ],
+   "country": "Greece",
+   "note": "Greece"
+  },
+  {
+   "answer": "Georgios Papadopoulos",
+   "tier": 85,
+   "aliases": [
+    "George Papadopoulos",
+    "Papadopoulos"
+   ],
+   "country": "Greece",
+   "note": "Greece"
+  },
+  {
+   "answer": "Dimitrios Ioannidis",
+   "tier": 85,
+   "aliases": [
+    "Ioannidis"
+   ],
+   "country": "Greece",
+   "note": "Greece"
+  },
+  {
+   "answer": "Theodoros Pangalos",
+   "tier": 85,
+   "aliases": [
+    "Pangalos"
+   ],
+   "country": "Greece",
+   "note": "Greece"
+  },
+  {
+   "answer": "António de Oliveira Salazar",
+   "tier": 100,
+   "aliases": [
+    "Salazar",
+    "Antonio Salazar",
+    "Antonio de Oliveira Salazar"
+   ],
+   "country": "Portugal",
+   "note": "Portugal"
+  },
+  {
+   "answer": "Marcello Caetano",
+   "tier": 85,
+   "aliases": [
+    "Caetano",
+    "Marcelo Caetano"
+   ],
+   "country": "Portugal",
+   "note": "Portugal"
+  },
+  {
+   "answer": "Miguel Primo de Rivera",
+   "tier": 85,
+   "aliases": [
+    "Primo de Rivera"
+   ],
+   "country": "Spain",
+   "note": "Spain"
+  },
+  {
+   "answer": "Engelbert Dollfuss",
+   "tier": 85,
+   "aliases": [
+    "Dollfuss"
+   ],
+   "country": "Austria",
+   "note": "Austria"
+  },
+  {
+   "answer": "Ante Pavelić",
+   "tier": 85,
+   "aliases": [
+    "Pavelic",
+    "Ante Pavelic"
+   ],
+   "country": "Croatia",
+   "note": "Croatia"
+  },
+  {
+   "answer": "Ferenc Szálasi",
+   "tier": 85,
+   "aliases": [
+    "Szalasi",
+    "Ferenc Szalasi"
+   ],
+   "country": "Hungary",
+   "note": "Hungary"
+  },
+  {
+   "answer": "Mátyás Rákosi",
+   "tier": 85,
+   "aliases": [
+    "Rakosi",
+    "Matyas Rakosi"
+   ],
+   "country": "Hungary",
+   "note": "Hungary"
+  },
+  {
+   "answer": "Ion Antonescu",
+   "tier": 85,
+   "aliases": [
+    "Antonescu"
+   ],
+   "country": "Romania",
+   "note": "Romania"
+  },
+  {
+   "answer": "Gheorghe Gheorghiu-Dej",
+   "tier": 85,
+   "aliases": [
+    "Gheorghiu-Dej",
+    "Gheorghiu Dej"
+   ],
+   "country": "Romania",
+   "note": "Romania"
+  },
+  {
+   "answer": "Enver Hoxha",
+   "tier": 60,
+   "aliases": [
+    "Hoxha",
+    "Enver Hodja"
+   ],
+   "country": "Albania",
+   "note": "Albania"
+  },
+  {
+   "answer": "Todor Zhivkov",
+   "tier": 85,
+   "aliases": [
+    "Zhivkov",
+    "Todor Jivkov",
+    "Jivkov"
+   ],
+   "country": "Bulgaria",
+   "note": "Bulgaria"
+  },
+  {
+   "answer": "Erich Honecker",
+   "tier": 85,
+   "aliases": [
+    "Honecker"
+   ],
+   "country": "Germany",
+   "note": "Germany"
+  },
+  {
+   "answer": "Walter Ulbricht",
+   "tier": 85,
+   "aliases": [
+    "Ulbricht"
+   ],
+   "country": "Germany",
+   "note": "Germany"
+  },
+  {
+   "answer": "Antanas Smetona",
+   "tier": 85,
+   "aliases": [
+    "Smetona"
+   ],
+   "country": "Lithuania",
+   "note": "Lithuania"
+  },
+  {
+   "answer": "Konstantin Päts",
+   "tier": 85,
+   "aliases": [
+    "Konstantin Pats",
+    "Pats"
+   ],
+   "country": "Estonia",
+   "note": "Estonia"
+  },
+  {
+   "answer": "Kārlis Ulmanis",
+   "tier": 85,
+   "aliases": [
+    "Karlis Ulmanis",
+    "Ulmanis"
+   ],
+   "country": "Latvia",
+   "note": "Latvia"
+  },
+  {
+   "answer": "Saparmurat Niyazov",
+   "tier": 85,
+   "aliases": [
+    "Niyazov",
+    "Turkmenbashi",
+    "Saparmurat Niyazov Turkmenbashi"
+   ],
+   "country": "Turkmenistan",
+   "note": "Turkmenistan"
+  },
+  {
+   "answer": "Islam Karimov",
+   "tier": 85,
+   "aliases": [
+    "Karimov"
+   ],
+   "country": "Uzbekistan",
+   "note": "Uzbekistan"
+  },
+  {
+   "answer": "Khorloogiin Choibalsan",
+   "tier": 85,
+   "aliases": [
+    "Choibalsan"
+   ],
+   "country": "Mongolia",
+   "note": "Mongolia"
+  },
+  {
+   "answer": "Kenan Evren",
+   "tier": 85,
+   "aliases": [
+    "Evren"
+   ],
+   "country": "Türkiye",
+   "note": "Türkiye"
+  },
+  {
+   "answer": "Park Chung-hee",
+   "tier": 60,
+   "aliases": [
+    "Park Chung Hee",
+    "Park Chunghee"
+   ],
+   "country": "South Korea",
+   "note": "South Korea"
+  },
+  {
+   "answer": "Chun Doo-hwan",
+   "tier": 85,
+   "aliases": [
+    "Chun Doo Hwan"
+   ],
+   "country": "South Korea",
+   "note": "South Korea"
+  },
+  {
+   "answer": "Ne Win",
+   "tier": 85,
+   "aliases": [
+    "Ne Win",
+    "General Ne Win"
+   ],
+   "country": "Myanmar",
+   "note": "Myanmar"
+  },
+  {
+   "answer": "Than Shwe",
+   "tier": 85,
+   "aliases": [
+    "Than Shwe"
+   ],
+   "country": "Myanmar",
+   "note": "Myanmar"
+  },
+  {
+   "answer": "Saw Maung",
+   "tier": 85,
+   "aliases": [
+    "Saw Maung"
+   ],
+   "country": "Myanmar",
+   "note": "Myanmar"
+  },
+  {
+   "answer": "Sarit Thanarat",
+   "tier": 85,
+   "aliases": [
+    "Sarit"
+   ],
+   "country": "Thailand",
+   "note": "Thailand"
+  },
+  {
+   "answer": "Plaek Phibunsongkhram",
+   "tier": 85,
+   "aliases": [
+    "Phibun",
+    "Phibunsongkhram",
+    "Plaek Phibun"
+   ],
+   "country": "Thailand",
+   "note": "Thailand"
+  },
+  {
+   "answer": "Thanom Kittikachorn",
+   "tier": 85,
+   "aliases": [
+    "Thanom"
+   ],
+   "country": "Thailand",
+   "note": "Thailand"
+  },
+  {
+   "answer": "Muhammad Zia-ul-Haq",
+   "tier": 60,
+   "aliases": [
+    "Zia-ul-Haq",
+    "Zia ul Haq",
+    "Zia-ul-Haq",
+    "General Zia"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan"
+  },
+  {
+   "answer": "Ayub Khan",
+   "tier": 85,
+   "aliases": [
+    "Muhammad Ayub Khan",
+    "Field Marshal Ayub Khan"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan"
+  },
+  {
+   "answer": "Yahya Khan",
+   "tier": 85,
+   "aliases": [
+    "Agha Muhammad Yahya Khan"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan"
+  },
+  {
+   "answer": "Pervez Musharraf",
+   "tier": 60,
+   "aliases": [
+    "Musharraf"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan"
+  },
+  {
+   "answer": "Hussain Muhammad Ershad",
+   "tier": 85,
+   "aliases": [
+    "Ershad",
+    "H M Ershad"
+   ],
+   "country": "Bangladesh",
+   "note": "Bangladesh"
+  },
+  {
+   "answer": "Lon Nol",
+   "tier": 85,
+   "aliases": [
+    "Lon Nol"
+   ],
+   "country": "Cambodia",
+   "note": "Cambodia"
+  },
+  {
+   "answer": "Adib Shishakli",
+   "tier": 85,
+   "aliases": [
+    "Shishakli"
+   ],
+   "country": "Syria",
+   "note": "Syria"
+  },
+  {
+   "answer": "Siad Barre",
+   "tier": 85,
+   "aliases": [
+    "Mohamed Siad Barre",
+    "Barre"
+   ],
+   "country": "Somalia",
+   "note": "Somalia"
+  },
+  {
+   "answer": "Mengistu Haile Mariam",
+   "tier": 85,
+   "aliases": [
+    "Mengistu"
+   ],
+   "country": "Ethiopia",
+   "note": "Ethiopia"
+  },
+  {
+   "answer": "Francisco Macías Nguema",
+   "tier": 85,
+   "aliases": [
+    "Macias Nguema",
+    "Francisco Macias Nguema"
+   ],
+   "country": "Equatorial Guinea",
+   "note": "Equatorial Guinea"
+  },
+  {
+   "answer": "Hastings Banda",
+   "tier": 85,
+   "aliases": [
+    "Kamuzu Banda",
+    "Hastings Kamuzu Banda"
+   ],
+   "country": "Malawi",
+   "note": "Malawi"
+  },
+  {
+   "answer": "Gnassingbé Eyadéma",
+   "tier": 85,
+   "aliases": [
+    "Eyadema",
+    "Gnassingbe Eyadema"
+   ],
+   "country": "Togo",
+   "note": "Togo"
+  },
+  {
+   "answer": "Sani Abacha",
+   "tier": 60,
+   "aliases": [
+    "Abacha"
+   ],
+   "country": "Nigeria",
+   "note": "Nigeria"
+  },
+  {
+   "answer": "Ibrahim Babangida",
+   "tier": 85,
+   "aliases": [
+    "Babangida"
+   ],
+   "country": "Nigeria",
+   "note": "Nigeria"
+  },
+  {
+   "answer": "Yahya Jammeh",
+   "tier": 85,
+   "aliases": [
+    "Jammeh"
+   ],
+   "country": "Gambia",
+   "note": "Gambia"
+  },
+  {
+   "answer": "Hissène Habré",
+   "tier": 85,
+   "aliases": [
+    "Hissene Habre",
+    "Habre"
+   ],
+   "country": "Chad",
+   "note": "Chad"
+  },
+  {
+   "answer": "Idriss Déby",
+   "tier": 85,
+   "aliases": [
+    "Idriss Deby",
+    "Deby"
+   ],
+   "country": "Chad",
+   "note": "Chad"
+  },
+  {
+   "answer": "Omar al-Bashir",
+   "tier": 60,
+   "aliases": [
+    "Bashir",
+    "Omar Bashir",
+    "Omar al Bashir"
+   ],
+   "country": "Sudan",
+   "note": "Sudan"
+  },
+  {
+   "answer": "Gaafar Nimeiry",
+   "tier": 85,
+   "aliases": [
+    "Nimeiry",
+    "Numeiri",
+    "Jaafar Nimeiri"
+   ],
+   "country": "Sudan",
+   "note": "Sudan"
+  },
+  {
+   "answer": "Sékou Touré",
+   "tier": 85,
+   "aliases": [
+    "Sekou Toure",
+    "Ahmed Sekou Toure"
+   ],
+   "country": "Guinea",
+   "note": "Guinea"
+  },
+  {
+   "answer": "Moussa Traoré",
+   "tier": 85,
+   "aliases": [
+    "Moussa Traore"
+   ],
+   "country": "Mali",
+   "note": "Mali"
+  },
+  {
+   "answer": "Blaise Compaoré",
+   "tier": 85,
+   "aliases": [
+    "Blaise Compaore",
+    "Compaore"
+   ],
+   "country": "Burkina Faso",
+   "note": "Burkina Faso"
+  },
+  {
+   "answer": "Samuel Doe",
+   "tier": 85,
+   "aliases": [
+    "Doe"
+   ],
+   "country": "Liberia",
+   "note": "Liberia"
+  },
+  {
+   "answer": "Juvénal Habyarimana",
+   "tier": 85,
+   "aliases": [
+    "Habyarimana",
+    "Juvenal Habyarimana"
+   ],
+   "country": "Rwanda",
+   "note": "Rwanda"
+  },
+  {
+   "answer": "Humberto Castelo Branco",
+   "tier": 85,
+   "aliases": [
+    "Castelo Branco"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Artur da Costa e Silva",
+   "tier": 85,
+   "aliases": [
+    "Costa e Silva"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Ernesto Geisel",
+   "tier": 85,
+   "aliases": [
+    "Geisel"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "João Figueiredo",
+   "tier": 85,
+   "aliases": [
+    "Joao Figueiredo",
+    "Figueiredo"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Juan Carlos Onganía",
+   "tier": 85,
+   "aliases": [
+    "Ongania",
+    "Juan Carlos Ongania"
+   ],
+   "country": "Argentina",
+   "note": "Argentina"
+  },
+  {
+   "answer": "Gregorio Álvarez",
+   "tier": 85,
+   "aliases": [
+    "Gregorio Alvarez"
+   ],
+   "country": "Uruguay",
+   "note": "Uruguay"
+  },
+  {
+   "answer": "René Barrientos",
+   "tier": 85,
+   "aliases": [
+    "Rene Barrientos"
+   ],
+   "country": "Bolivia",
+   "note": "Bolivia"
+  },
+  {
+   "answer": "Carlos Castillo Armas",
+   "tier": 85,
+   "aliases": [
+    "Castillo Armas"
+   ],
+   "country": "Guatemala",
+   "note": "Guatemala"
+  },
+  {
+   "answer": "Manuel Estrada Cabrera",
+   "tier": 85,
+   "aliases": [
+    "Estrada Cabrera"
+   ],
+   "country": "Guatemala",
+   "note": "Guatemala"
+  },
+  {
+   "answer": "José Santos Zelaya",
+   "tier": 85,
+   "aliases": [
+    "Jose Santos Zelaya",
+    "Santos Zelaya"
+   ],
+   "country": "Nicaragua",
+   "note": "Nicaragua"
+  },
+  {
+   "answer": "Antonio Guzmán Blanco",
+   "tier": 85,
+   "aliases": [
+    "Guzman Blanco",
+    "Antonio Guzman Blanco"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Cipriano Castro",
+   "tier": 85,
+   "aliases": [
+    "Cipriano Castro"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Ulises Heureaux",
+   "tier": 85,
+   "aliases": [
+    "Heureaux",
+    "Lilís"
+   ],
+   "country": "Dominican Republic",
+   "note": "Dominican Republic"
+  },
+  {
+   "answer": "Ahmadou Ahidjo",
+   "tier": 85,
+   "aliases": [
+    "Ahidjo"
+   ],
+   "country": "Cameroon",
+   "note": "Cameroon"
+  },
+  {
+   "answer": "Maaouya Ould Sid'Ahmed Taya",
+   "tier": 85,
+   "aliases": [
+    "Taya",
+    "Ould Taya"
+   ],
+   "country": "Mauritania",
+   "note": "Mauritania"
+  },
+  {
+   "answer": "Abd al-Karim Qasim",
+   "tier": 85,
+   "aliases": [
+    "Qasim",
+    "Abdul Karim Qasim",
+    "Kassem"
+   ],
+   "country": "Iraq",
+   "note": "Iraq"
+  },
+  {
+   "answer": "Ahmed Hassan al-Bakr",
+   "tier": 85,
+   "aliases": [
+    "al-Bakr",
+    "Hassan al-Bakr",
+    "Ahmed Hassan al Bakr"
+   ],
+   "country": "Iraq",
+   "note": "Iraq"
+  },
+  {
+   "answer": "Napoleon Bonaparte",
+   "tier": 60,
+   "aliases": [
+    "Napoleon",
+    "Napoleon I",
+    "Napoléon Bonaparte",
+    "Bonaparte"
+   ],
+   "country": "France",
+   "note": "France"
+  },
+  {
+   "answer": "Napoleon III",
+   "tier": 85,
+   "aliases": [
+    "Louis Napoleon",
+    "Louis-Napoléon Bonaparte",
+    "Louis Napoleon Bonaparte"
+   ],
+   "country": "France",
+   "note": "France"
+  },
+  {
+   "answer": "Oliver Cromwell",
+   "tier": 60,
+   "aliases": [
+    "Cromwell"
+   ],
+   "country": "United Kingdom",
+   "note": "United Kingdom"
+  },
+  {
+   "answer": "Fidel Castro",
+   "tier": 60,
+   "aliases": [
+    "Castro",
+    "Fidel"
+   ],
+   "country": "Cuba",
+   "note": "Cuba"
+  },
+  {
+   "answer": "Raúl Castro",
+   "tier": 85,
+   "aliases": [
+    "Raul Castro"
+   ],
+   "country": "Cuba",
+   "note": "Cuba"
+  },
+  {
+   "answer": "Vladimir Lenin",
+   "tier": 60,
+   "aliases": [
+    "Lenin",
+    "Vladimir Ilyich Lenin"
+   ],
+   "country": "Russia",
+   "note": "Russia"
+  },
+  {
+   "answer": "Josip Broz Tito",
+   "tier": 60,
+   "aliases": [
+    "Tito",
+    "Marshal Tito",
+    "Josip Tito"
+   ],
+   "country": "Serbia",
+   "note": "Serbia"
+  },
+  {
+   "answer": "Wojciech Jaruzelski",
+   "tier": 85,
+   "aliases": [
+    "Jaruzelski"
+   ],
+   "country": "Poland",
+   "note": "Poland"
+  },
+  {
+   "answer": "Slobodan Milošević",
+   "tier": 85,
+   "aliases": [
+    "Milosevic",
+    "Slobodan Milosevic",
+    "Milošević"
+   ],
+   "country": "Serbia",
+   "note": "Serbia"
+  },
+  {
+   "answer": "Cincinnatus",
+   "tier": 85,
+   "aliases": [
+    "Lucius Quinctius Cincinnatus"
+   ],
+   "country": "Italy",
+   "note": "Italy"
+  },
+  {
+   "answer": "Quintus Fabius Maximus",
+   "tier": 85,
+   "aliases": [
+    "Fabius Maximus",
+    "Fabius",
+    "Fabius Cunctator"
+   ],
+   "country": "Italy",
+   "note": "Italy"
+  },
+  {
+   "answer": "Chiang Kai-shek",
+   "tier": 85,
+   "aliases": [
+    "Chiang Kai shek",
+    "Chiang Kaishek",
+    "Generalissimo Chiang"
+   ],
+   "country": "Taiwan",
+   "note": "Taiwan"
+  },
+  {
+   "answer": "Yuan Shikai",
+   "tier": 85,
+   "aliases": [
+    "Yuan Shih-kai"
+   ],
+   "country": "China",
+   "note": "China"
+  },
+  {
+   "answer": "Hideki Tojo",
+   "tier": 85,
+   "aliases": [
+    "Tojo",
+    "Hideki Tōjō",
+    "Tōjō"
+   ],
+   "country": "Japan",
+   "note": "Japan"
+  },
+  {
+   "answer": "Ngo Dinh Diem",
+   "tier": 85,
+   "aliases": [
+    "Diem",
+    "Ngô Đình Diệm"
+   ],
+   "country": "Vietnam",
+   "note": "Vietnam"
+  },
+  {
+   "answer": "Mohammad Reza Pahlavi",
+   "tier": 85,
+   "aliases": [
+    "Shah of Iran",
+    "Mohammad Reza Shah",
+    "The Shah",
+    "Reza Pahlavi"
+   ],
+   "country": "Iran",
+   "note": "Iran"
+  },
+  {
+   "answer": "Hosni Mubarak",
+   "tier": 60,
+   "aliases": [
+    "Mubarak",
+    "Muhammad Hosni Mubarak"
+   ],
+   "country": "Egypt",
+   "note": "Egypt"
+  },
+  {
+   "answer": "Zine El Abidine Ben Ali",
+   "tier": 85,
+   "aliases": [
+    "Ben Ali"
+   ],
+   "country": "Tunisia",
+   "note": "Tunisia"
+  },
+  {
+   "answer": "Ali Abdullah Saleh",
+   "tier": 85,
+   "aliases": [
+    "Saleh"
+   ],
+   "country": "Yemen",
+   "note": "Yemen"
+  },
+  {
+   "answer": "Nicolás Maduro",
+   "tier": 60,
+   "aliases": [
+    "Maduro",
+    "Nicolas Maduro"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Alberto Fujimori",
+   "tier": 85,
+   "aliases": [
+    "Fujimori"
+   ],
+   "country": "Peru",
+   "note": "Peru"
+  },
+  {
+   "answer": "Getúlio Vargas",
+   "tier": 85,
+   "aliases": [
+    "Getulio Vargas",
+    "Vargas"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Ali Khamenei",
+   "tier": 60,
+   "aliases": [
+    "Khamenei",
+    "Ayatollah Khamenei",
+    "Ayatollah Ali Khamenei",
+    "Sayyid Ali Khamenei"
+   ],
+   "country": "Iran",
+   "note": "Iran"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Vladimir Putin",
+    "Putin"
+   ],
+   "message": "Vladimir Putin is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Kim Jong Un",
+    "Kim Jong-un"
+   ],
+   "message": "Kim Jong Un is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Alexander Lukashenko",
+    "Lukashenko",
+    "Lukashenka"
+   ],
+   "message": "Alexander Lukashenko is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Xi Jinping",
+    "Xi"
+   ],
+   "message": "Xi Jinping is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Daniel Ortega",
+    "Ortega"
+   ],
+   "message": "Daniel Ortega is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Isaias Afwerki",
+    "Afwerki"
+   ],
+   "message": "Isaias Afwerki is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Paul Biya",
+    "Biya"
+   ],
+   "message": "Paul Biya is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Teodoro Obiang",
+    "Obiang"
+   ],
+   "message": "Teodoro Obiang is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Yoweri Museveni",
+    "Museveni"
+   ],
+   "message": "Yoweri Museveni is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Paul Kagame",
+    "Kagame"
+   ],
+   "message": "Paul Kagame is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Abdel Fattah el-Sisi",
+    "Sisi",
+    "el-Sisi"
+   ],
+   "message": "Abdel Fattah el-Sisi is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Emomali Rahmon",
+    "Rahmon"
+   ],
+   "message": "Emomali Rahmon is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Ilham Aliyev",
+    "Ilham Aliyev"
+   ],
+   "message": "Ilham Aliyev is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Min Aung Hlaing",
+    "Min Aung Hlaing"
+   ],
+   "message": "Min Aung Hlaing is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Emmerson Mnangagwa",
+    "Mnangagwa"
+   ],
+   "message": "Emmerson Mnangagwa is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Denis Sassou Nguesso",
+    "Sassou Nguesso"
+   ],
+   "message": "Denis Sassou Nguesso is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Salva Kiir",
+    "Kiir"
+   ],
+   "message": "Salva Kiir is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Hibatullah Akhundzada",
+    "Akhundzada"
+   ],
+   "message": "Hibatullah Akhundzada is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Mohammed bin Salman",
+    "MBS"
+   ],
+   "message": "Mohammed bin Salman is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Mojtaba Khamenei"
+   ],
+   "message": "Mojtaba Khamenei is still in power, so not historical yet"
+  },
+  {
+   "typed": [
+    "Genghis Khan",
+    "Chinggis Khan",
+    "Ghengis Khan"
+   ],
+   "message": "Genghis Khan was a khan, an emperor, not a dictator"
+  },
+  {
+   "typed": [
+    "Alexander the Great"
+   ],
+   "message": "Alexander the Great was a king, not a dictator"
+  },
+  {
+   "typed": [
+    "Nero",
+    "Emperor Nero"
+   ],
+   "message": "Nero was a Roman emperor, not a dictator"
+  },
+  {
+   "typed": [
+    "Caligula"
+   ],
+   "message": "Caligula was a Roman emperor, not a dictator"
+  },
+  {
+   "typed": [
+    "Augustus",
+    "Caesar Augustus",
+    "Octavian"
+   ],
+   "message": "Augustus was the first Roman emperor, not a dictator"
+  },
+  {
+   "typed": [
+    "Ivan the Terrible",
+    "Ivan IV"
+   ],
+   "message": "Ivan the Terrible was a tsar, not a dictator"
+  },
+  {
+   "typed": [
+    "Leopold II",
+    "King Leopold",
+    "King Leopold II"
+   ],
+   "message": "Leopold II was a king, not a dictator"
+  },
+  {
+   "typed": [
+    "Louis XIV",
+    "Louis XVI"
+   ],
+   "message": "That was a king of France, not a dictator"
+  },
+  {
+   "typed": [
+    "Henry VIII"
+   ],
+   "message": "Henry VIII was a king, not a dictator"
+  },
+  {
+   "typed": [
+    "Vlad the Impaler",
+    "Vlad Dracula",
+    "Dracula"
+   ],
+   "message": "Vlad the Impaler was a prince, not a dictator"
+  },
+  {
+   "typed": [
+    "Attila",
+    "Attila the Hun"
+   ],
+   "message": "Attila was a king of the Huns, not a dictator"
+  },
+  {
+   "typed": [
+    "Nicholas II",
+    "Tsar Nicholas"
+   ],
+   "message": "Nicholas II was a tsar, not a dictator"
+  },
+  {
+   "typed": [
+    "Hirohito",
+    "Emperor Hirohito"
+   ],
+   "message": "Hirohito was an emperor, not a dictator"
+  },
+  {
+   "typed": [
+    "Kim Jung Un"
+   ],
+   "message": "Kim Jong Un is still in power, so not historical yet"
+  }
+ ]
+}

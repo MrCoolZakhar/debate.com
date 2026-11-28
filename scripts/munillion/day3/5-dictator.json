@@ -1,0 +1,1920 @@
+{
+ "answers": [
+  {
+   "answer": "Adolf Hitler",
+   "aliases": [
+    "Hitler",
+    "Adolph Hitler"
+   ],
+   "country": "Germany",
+   "modern_country": "Germany",
+   "years": "1933-1945",
+   "popularity": 5
+  },
+  {
+   "answer": "Joseph Stalin",
+   "aliases": [
+    "Stalin",
+    "Josef Stalin",
+    "Iosif Stalin"
+   ],
+   "country": "Soviet Union",
+   "modern_country": "Russia",
+   "years": "1924-1953",
+   "popularity": 5
+  },
+  {
+   "answer": "Benito Mussolini",
+   "aliases": [
+    "Mussolini",
+    "Il Duce"
+   ],
+   "country": "Italy",
+   "modern_country": "Italy",
+   "years": "1922-1943",
+   "popularity": 5
+  },
+  {
+   "answer": "Mao Zedong",
+   "aliases": [
+    "Mao",
+    "Mao Tse-tung",
+    "Mao Tse Tung",
+    "Chairman Mao"
+   ],
+   "country": "China",
+   "modern_country": "China",
+   "years": "1949-1976",
+   "popularity": 4
+  },
+  {
+   "answer": "Saddam Hussein",
+   "aliases": [
+    "Saddam",
+    "Hussein Saddam"
+   ],
+   "country": "Iraq",
+   "modern_country": "Iraq",
+   "years": "1979-2003",
+   "popularity": 4
+  },
+  {
+   "answer": "Muammar Gaddafi",
+   "aliases": [
+    "Gaddafi",
+    "Qaddafi",
+    "Kadhafi",
+    "Gadhafi",
+    "Muammar Qaddafi",
+    "Moammar Gadhafi"
+   ],
+   "country": "Libya",
+   "modern_country": "Libya",
+   "years": "1969-2011",
+   "popularity": 4
+  },
+  {
+   "answer": "Francisco Franco",
+   "aliases": [
+    "Franco"
+   ],
+   "country": "Spain",
+   "modern_country": "Spain",
+   "years": "1939-1975",
+   "popularity": 4
+  },
+  {
+   "answer": "Pol Pot",
+   "aliases": [
+    "Pol-Pot"
+   ],
+   "country": "Cambodia",
+   "modern_country": "Cambodia",
+   "years": "1975-1979",
+   "popularity": 4
+  },
+  {
+   "answer": "Idi Amin",
+   "aliases": [
+    "Amin",
+    "Idi Amin Dada"
+   ],
+   "country": "Uganda",
+   "modern_country": "Uganda",
+   "years": "1971-1979",
+   "popularity": 4
+  },
+  {
+   "answer": "Augusto Pinochet",
+   "aliases": [
+    "Pinochet"
+   ],
+   "country": "Chile",
+   "modern_country": "Chile",
+   "years": "1973-1990",
+   "popularity": 4
+  },
+  {
+   "answer": "Kim Il Sung",
+   "aliases": [
+    "Kim Il-sung"
+   ],
+   "country": "North Korea",
+   "modern_country": "North Korea",
+   "years": "1948-1994",
+   "popularity": 4
+  },
+  {
+   "answer": "Kim Jong Il",
+   "aliases": [
+    "Kim Jong-il"
+   ],
+   "country": "North Korea",
+   "modern_country": "North Korea",
+   "years": "1994-2011",
+   "popularity": 4
+  },
+  {
+   "answer": "Bashar al-Assad",
+   "aliases": [
+    "Bashar Assad",
+    "Bashar al Assad",
+    "Bashar"
+   ],
+   "country": "Syria",
+   "modern_country": "Syria",
+   "years": "2000-2024",
+   "popularity": 4
+  },
+  {
+   "answer": "Hafez al-Assad",
+   "aliases": [
+    "Hafez Assad",
+    "Hafez al Assad",
+    "Hafiz al-Assad"
+   ],
+   "country": "Syria",
+   "modern_country": "Syria",
+   "years": "1971-2000",
+   "popularity": 3
+  },
+  {
+   "answer": "Nicolae Ceaușescu",
+   "aliases": [
+    "Ceausescu",
+    "Nicolae Ceausescu"
+   ],
+   "country": "Socialist Republic of Romania",
+   "modern_country": "Romania",
+   "years": "1965-1989",
+   "popularity": 4
+  },
+  {
+   "answer": "Robert Mugabe",
+   "aliases": [
+    "Mugabe"
+   ],
+   "country": "Zimbabwe",
+   "modern_country": "Zimbabwe",
+   "years": "1980-2017",
+   "popularity": 4
+  },
+  {
+   "answer": "Mobutu Sese Seko",
+   "aliases": [
+    "Mobutu",
+    "Joseph Mobutu",
+    "Joseph-Désiré Mobutu"
+   ],
+   "country": "Zaire",
+   "modern_country": "DR Congo",
+   "years": "1965-1997",
+   "popularity": 3
+  },
+  {
+   "answer": "Jean-Bédel Bokassa",
+   "aliases": [
+    "Bokassa",
+    "Jean-Bedel Bokassa"
+   ],
+   "country": "Central African Empire",
+   "modern_country": "Central African Republic",
+   "years": "1966-1979",
+   "popularity": 3
+  },
+  {
+   "answer": "Ferdinand Marcos",
+   "aliases": [
+    "Marcos Sr",
+    "Ferdinand Marcos Sr"
+   ],
+   "country": "Philippines",
+   "modern_country": "Philippines",
+   "years": "1965-1986",
+   "popularity": 4
+  },
+  {
+   "answer": "Suharto",
+   "aliases": [
+    "Soeharto"
+   ],
+   "country": "Indonesia",
+   "modern_country": "Indonesia",
+   "years": "1967-1998",
+   "popularity": 3
+  },
+  {
+   "answer": "Manuel Noriega",
+   "aliases": [
+    "Noriega",
+    "Manuel Antonio Noriega"
+   ],
+   "country": "Panama",
+   "modern_country": "Panama",
+   "years": "1983-1989",
+   "popularity": 3
+  },
+  {
+   "answer": "Fulgencio Batista",
+   "aliases": [
+    "Batista"
+   ],
+   "country": "Cuba",
+   "modern_country": "Cuba",
+   "years": "1952-1959",
+   "popularity": 3
+  },
+  {
+   "answer": "Rafael Trujillo",
+   "aliases": [
+    "Trujillo",
+    "Rafael Leónidas Trujillo",
+    "Rafael Leonidas Trujillo"
+   ],
+   "country": "Dominican Republic",
+   "modern_country": "Dominican Republic",
+   "years": "1930-1961",
+   "popularity": 3
+  },
+  {
+   "answer": "François Duvalier",
+   "aliases": [
+    "Papa Doc",
+    "Francois Duvalier"
+   ],
+   "country": "Haiti",
+   "modern_country": "Haiti",
+   "years": "1957-1971",
+   "popularity": 3
+  },
+  {
+   "answer": "Jean-Claude Duvalier",
+   "aliases": [
+    "Baby Doc",
+    "Jean Claude Duvalier"
+   ],
+   "country": "Haiti",
+   "modern_country": "Haiti",
+   "years": "1971-1986",
+   "popularity": 3
+  },
+  {
+   "answer": "Anastasio Somoza García",
+   "aliases": [
+    "Anastasio Somoza Garcia",
+    "Somoza Garcia"
+   ],
+   "country": "Nicaragua",
+   "modern_country": "Nicaragua",
+   "years": "1937-1956",
+   "popularity": 2
+  },
+  {
+   "answer": "Anastasio Somoza Debayle",
+   "aliases": [
+    "Tachito Somoza",
+    "Somoza Debayle"
+   ],
+   "country": "Nicaragua",
+   "modern_country": "Nicaragua",
+   "years": "1967-1979",
+   "popularity": 3
+  },
+  {
+   "answer": "Luis Somoza Debayle",
+   "aliases": [
+    "Luis Somoza"
+   ],
+   "country": "Nicaragua",
+   "modern_country": "Nicaragua",
+   "years": "1956-1963",
+   "popularity": 1
+  },
+  {
+   "answer": "Jorge Rafael Videla",
+   "aliases": [
+    "Videla",
+    "Jorge Videla"
+   ],
+   "country": "Argentina",
+   "modern_country": "Argentina",
+   "years": "1976-1981",
+   "popularity": 3
+  },
+  {
+   "answer": "Leopoldo Galtieri",
+   "aliases": [
+    "Galtieri"
+   ],
+   "country": "Argentina",
+   "modern_country": "Argentina",
+   "years": "1981-1982",
+   "popularity": 2
+  },
+  {
+   "answer": "Alfredo Stroessner",
+   "aliases": [
+    "Stroessner"
+   ],
+   "country": "Paraguay",
+   "modern_country": "Paraguay",
+   "years": "1954-1989",
+   "popularity": 3
+  },
+  {
+   "answer": "Efraín Ríos Montt",
+   "aliases": [
+    "Rios Montt",
+    "Efrain Rios Montt",
+    "Ríos Montt"
+   ],
+   "country": "Guatemala",
+   "modern_country": "Guatemala",
+   "years": "1982-1983",
+   "popularity": 2
+  },
+  {
+   "answer": "Hugo Banzer",
+   "aliases": [
+    "Banzer"
+   ],
+   "country": "Bolivia",
+   "modern_country": "Bolivia",
+   "years": "1971-1978",
+   "popularity": 2
+  },
+  {
+   "answer": "Luis García Meza",
+   "aliases": [
+    "Garcia Meza"
+   ],
+   "country": "Bolivia",
+   "modern_country": "Bolivia",
+   "years": "1980-1981",
+   "popularity": 1
+  },
+  {
+   "answer": "Marcos Pérez Jiménez",
+   "aliases": [
+    "Perez Jimenez",
+    "Marcos Perez Jimenez"
+   ],
+   "country": "Venezuela",
+   "modern_country": "Venezuela",
+   "years": "1952-1958",
+   "popularity": 2
+  },
+  {
+   "answer": "Juan Vicente Gómez",
+   "aliases": [
+    "Juan Vicente Gomez"
+   ],
+   "country": "Venezuela",
+   "modern_country": "Venezuela",
+   "years": "1908-1935",
+   "popularity": 2
+  },
+  {
+   "answer": "Gustavo Rojas Pinilla",
+   "aliases": [
+    "Rojas Pinilla"
+   ],
+   "country": "Colombia",
+   "modern_country": "Colombia",
+   "years": "1953-1957",
+   "popularity": 1
+  },
+  {
+   "answer": "Jorge Ubico",
+   "aliases": [
+    "Ubico"
+   ],
+   "country": "Guatemala",
+   "modern_country": "Guatemala",
+   "years": "1931-1944",
+   "popularity": 2
+  },
+  {
+   "answer": "Tiburcio Carías Andino",
+   "aliases": [
+    "Carias Andino",
+    "Tiburcio Carias"
+   ],
+   "country": "Honduras",
+   "modern_country": "Honduras",
+   "years": "1933-1949",
+   "popularity": 1
+  },
+  {
+   "answer": "Maximiliano Hernández Martínez",
+   "aliases": [
+    "Hernandez Martinez",
+    "Maximiliano Hernandez Martinez"
+   ],
+   "country": "El Salvador",
+   "modern_country": "El Salvador",
+   "years": "1931-1944",
+   "popularity": 1
+  },
+  {
+   "answer": "Gerardo Machado",
+   "aliases": [
+    "Machado"
+   ],
+   "country": "Cuba",
+   "modern_country": "Cuba",
+   "years": "1925-1933",
+   "popularity": 1
+  },
+  {
+   "answer": "Juan Velasco Alvarado",
+   "aliases": [
+    "Velasco Alvarado"
+   ],
+   "country": "Peru",
+   "modern_country": "Peru",
+   "years": "1968-1975",
+   "popularity": 1
+  },
+  {
+   "answer": "Manuel Odría",
+   "aliases": [
+    "Odria",
+    "Manuel Odria"
+   ],
+   "country": "Peru",
+   "modern_country": "Peru",
+   "years": "1948-1956",
+   "popularity": 1
+  },
+  {
+   "answer": "Emílio Garrastazu Médici",
+   "aliases": [
+    "Medici",
+    "Emilio Medici"
+   ],
+   "country": "Brazil",
+   "modern_country": "Brazil",
+   "years": "1969-1974",
+   "popularity": 1
+  },
+  {
+   "answer": "Juan María Bordaberry",
+   "aliases": [
+    "Bordaberry",
+    "Juan Maria Bordaberry"
+   ],
+   "country": "Uruguay",
+   "modern_country": "Uruguay",
+   "years": "1972-1976",
+   "popularity": 1
+  },
+  {
+   "answer": "Juan Manuel de Rosas",
+   "aliases": [
+    "Rosas"
+   ],
+   "country": "Argentina",
+   "modern_country": "Argentina",
+   "years": "1829-1852",
+   "popularity": 2
+  },
+  {
+   "answer": "Antonio López de Santa Anna",
+   "aliases": [
+    "Santa Anna",
+    "Antonio Lopez de Santa Anna"
+   ],
+   "country": "Mexico",
+   "modern_country": "Mexico",
+   "years": "1833-1855",
+   "popularity": 2
+  },
+  {
+   "answer": "Porfirio Díaz",
+   "aliases": [
+    "Porfirio Diaz",
+    "Diaz"
+   ],
+   "country": "Mexico",
+   "modern_country": "Mexico",
+   "years": "1876-1911",
+   "popularity": 3
+  },
+  {
+   "answer": "José Gaspar Rodríguez de Francia",
+   "aliases": [
+    "Dr Francia",
+    "El Supremo",
+    "Jose Gaspar Rodriguez de Francia"
+   ],
+   "country": "Paraguay",
+   "modern_country": "Paraguay",
+   "years": "1814-1840",
+   "popularity": 1
+  },
+  {
+   "answer": "Francisco Solano López",
+   "aliases": [
+    "Solano Lopez",
+    "Francisco Solano Lopez"
+   ],
+   "country": "Paraguay",
+   "modern_country": "Paraguay",
+   "years": "1862-1870",
+   "popularity": 1
+  },
+  {
+   "answer": "Mariano Melgarejo",
+   "aliases": [
+    "Melgarejo"
+   ],
+   "country": "Bolivia",
+   "modern_country": "Bolivia",
+   "years": "1864-1871",
+   "popularity": 1
+  },
+  {
+   "answer": "Sulla",
+   "aliases": [
+    "Lucius Cornelius Sulla",
+    "Lucius Sulla"
+   ],
+   "country": "Roman Republic",
+   "modern_country": "Italy",
+   "years": "82-79 BC",
+   "popularity": 3
+  },
+  {
+   "answer": "Julius Caesar",
+   "aliases": [
+    "Caesar",
+    "Gaius Julius Caesar"
+   ],
+   "country": "Roman Republic",
+   "modern_country": "Italy",
+   "years": "49-44 BC",
+   "popularity": 5
+  },
+  {
+   "answer": "Ioannis Metaxas",
+   "aliases": [
+    "Metaxas",
+    "John Metaxas"
+   ],
+   "country": "Greece",
+   "modern_country": "Greece",
+   "years": "1936-1941",
+   "popularity": 2
+  },
+  {
+   "answer": "Georgios Papadopoulos",
+   "aliases": [
+    "George Papadopoulos",
+    "Papadopoulos"
+   ],
+   "country": "Greece",
+   "modern_country": "Greece",
+   "years": "1967-1973",
+   "popularity": 2
+  },
+  {
+   "answer": "Dimitrios Ioannidis",
+   "aliases": [
+    "Ioannidis"
+   ],
+   "country": "Greece",
+   "modern_country": "Greece",
+   "years": "1973-1974",
+   "popularity": 1
+  },
+  {
+   "answer": "Theodoros Pangalos",
+   "aliases": [
+    "Pangalos"
+   ],
+   "country": "Greece",
+   "modern_country": "Greece",
+   "years": "1925-1926",
+   "popularity": 1
+  },
+  {
+   "answer": "António de Oliveira Salazar",
+   "aliases": [
+    "Salazar",
+    "Antonio Salazar",
+    "Antonio de Oliveira Salazar"
+   ],
+   "country": "Portugal",
+   "modern_country": "Portugal",
+   "years": "1932-1968",
+   "popularity": 3
+  },
+  {
+   "answer": "Marcello Caetano",
+   "aliases": [
+    "Caetano",
+    "Marcelo Caetano"
+   ],
+   "country": "Portugal",
+   "modern_country": "Portugal",
+   "years": "1968-1974",
+   "popularity": 1
+  },
+  {
+   "answer": "Miguel Primo de Rivera",
+   "aliases": [
+    "Primo de Rivera"
+   ],
+   "country": "Spain",
+   "modern_country": "Spain",
+   "years": "1923-1930",
+   "popularity": 2
+  },
+  {
+   "answer": "Engelbert Dollfuss",
+   "aliases": [
+    "Dollfuss"
+   ],
+   "country": "Austria",
+   "modern_country": "Austria",
+   "years": "1932-1934",
+   "popularity": 2
+  },
+  {
+   "answer": "Ante Pavelić",
+   "aliases": [
+    "Pavelic",
+    "Ante Pavelic"
+   ],
+   "country": "Independent State of Croatia",
+   "modern_country": "Croatia",
+   "years": "1941-1945",
+   "popularity": 2
+  },
+  {
+   "answer": "Ferenc Szálasi",
+   "aliases": [
+    "Szalasi",
+    "Ferenc Szalasi"
+   ],
+   "country": "Hungary",
+   "modern_country": "Hungary",
+   "years": "1944-1945",
+   "popularity": 1
+  },
+  {
+   "answer": "Mátyás Rákosi",
+   "aliases": [
+    "Rakosi",
+    "Matyas Rakosi"
+   ],
+   "country": "Hungary",
+   "modern_country": "Hungary",
+   "years": "1947-1956",
+   "popularity": 1
+  },
+  {
+   "answer": "Ion Antonescu",
+   "aliases": [
+    "Antonescu"
+   ],
+   "country": "Romania",
+   "modern_country": "Romania",
+   "years": "1940-1944",
+   "popularity": 2
+  },
+  {
+   "answer": "Gheorghe Gheorghiu-Dej",
+   "aliases": [
+    "Gheorghiu-Dej",
+    "Gheorghiu Dej"
+   ],
+   "country": "Romania",
+   "modern_country": "Romania",
+   "years": "1947-1965",
+   "popularity": 1
+  },
+  {
+   "answer": "Enver Hoxha",
+   "aliases": [
+    "Hoxha",
+    "Enver Hodja"
+   ],
+   "country": "Albania",
+   "modern_country": "Albania",
+   "years": "1944-1985",
+   "popularity": 3
+  },
+  {
+   "answer": "Todor Zhivkov",
+   "aliases": [
+    "Zhivkov",
+    "Todor Jivkov",
+    "Jivkov"
+   ],
+   "country": "Bulgaria",
+   "modern_country": "Bulgaria",
+   "years": "1954-1989",
+   "popularity": 2
+  },
+  {
+   "answer": "Erich Honecker",
+   "aliases": [
+    "Honecker"
+   ],
+   "country": "East Germany",
+   "modern_country": "Germany",
+   "years": "1971-1989",
+   "popularity": 2
+  },
+  {
+   "answer": "Walter Ulbricht",
+   "aliases": [
+    "Ulbricht"
+   ],
+   "country": "East Germany",
+   "modern_country": "Germany",
+   "years": "1950-1971",
+   "popularity": 1
+  },
+  {
+   "answer": "Antanas Smetona",
+   "aliases": [
+    "Smetona"
+   ],
+   "country": "Lithuania",
+   "modern_country": "Lithuania",
+   "years": "1926-1940",
+   "popularity": 1
+  },
+  {
+   "answer": "Konstantin Päts",
+   "aliases": [
+    "Konstantin Pats",
+    "Pats"
+   ],
+   "country": "Estonia",
+   "modern_country": "Estonia",
+   "years": "1934-1940",
+   "popularity": 1
+  },
+  {
+   "answer": "Kārlis Ulmanis",
+   "aliases": [
+    "Karlis Ulmanis",
+    "Ulmanis"
+   ],
+   "country": "Latvia",
+   "modern_country": "Latvia",
+   "years": "1934-1940",
+   "popularity": 1
+  },
+  {
+   "answer": "Saparmurat Niyazov",
+   "aliases": [
+    "Niyazov",
+    "Turkmenbashi",
+    "Saparmurat Niyazov Turkmenbashi"
+   ],
+   "country": "Turkmenistan",
+   "modern_country": "Turkmenistan",
+   "years": "1985-2006",
+   "popularity": 2
+  },
+  {
+   "answer": "Islam Karimov",
+   "aliases": [
+    "Karimov"
+   ],
+   "country": "Uzbekistan",
+   "modern_country": "Uzbekistan",
+   "years": "1989-2016",
+   "popularity": 2
+  },
+  {
+   "answer": "Khorloogiin Choibalsan",
+   "aliases": [
+    "Choibalsan"
+   ],
+   "country": "Mongolia",
+   "modern_country": "Mongolia",
+   "years": "1939-1952",
+   "popularity": 1
+  },
+  {
+   "answer": "Kenan Evren",
+   "aliases": [
+    "Evren"
+   ],
+   "country": "Turkey",
+   "modern_country": "Turkey",
+   "years": "1980-1989",
+   "popularity": 1
+  },
+  {
+   "answer": "Park Chung-hee",
+   "aliases": [
+    "Park Chung Hee",
+    "Park Chunghee"
+   ],
+   "country": "South Korea",
+   "modern_country": "South Korea",
+   "years": "1961-1979",
+   "popularity": 3
+  },
+  {
+   "answer": "Chun Doo-hwan",
+   "aliases": [
+    "Chun Doo Hwan"
+   ],
+   "country": "South Korea",
+   "modern_country": "South Korea",
+   "years": "1980-1988",
+   "popularity": 2
+  },
+  {
+   "answer": "Ne Win",
+   "aliases": [
+    "Ne Win",
+    "General Ne Win"
+   ],
+   "country": "Myanmar",
+   "modern_country": "Myanmar",
+   "years": "1962-1988",
+   "popularity": 2
+  },
+  {
+   "answer": "Than Shwe",
+   "aliases": [
+    "Than Shwe"
+   ],
+   "country": "Myanmar",
+   "modern_country": "Myanmar",
+   "years": "1992-2011",
+   "popularity": 2
+  },
+  {
+   "answer": "Saw Maung",
+   "aliases": [
+    "Saw Maung"
+   ],
+   "country": "Myanmar",
+   "modern_country": "Myanmar",
+   "years": "1988-1992",
+   "popularity": 1
+  },
+  {
+   "answer": "Sarit Thanarat",
+   "aliases": [
+    "Sarit"
+   ],
+   "country": "Thailand",
+   "modern_country": "Thailand",
+   "years": "1957-1963",
+   "popularity": 1
+  },
+  {
+   "answer": "Plaek Phibunsongkhram",
+   "aliases": [
+    "Phibun",
+    "Phibunsongkhram",
+    "Plaek Phibun"
+   ],
+   "country": "Thailand",
+   "modern_country": "Thailand",
+   "years": "1938-1957",
+   "popularity": 1
+  },
+  {
+   "answer": "Thanom Kittikachorn",
+   "aliases": [
+    "Thanom"
+   ],
+   "country": "Thailand",
+   "modern_country": "Thailand",
+   "years": "1958-1973",
+   "popularity": 1
+  },
+  {
+   "answer": "Muhammad Zia-ul-Haq",
+   "aliases": [
+    "Zia-ul-Haq",
+    "Zia ul Haq",
+    "Zia-ul-Haq",
+    "General Zia"
+   ],
+   "country": "Pakistan",
+   "modern_country": "Pakistan",
+   "years": "1977-1988",
+   "popularity": 3
+  },
+  {
+   "answer": "Ayub Khan",
+   "aliases": [
+    "Muhammad Ayub Khan",
+    "Field Marshal Ayub Khan"
+   ],
+   "country": "Pakistan",
+   "modern_country": "Pakistan",
+   "years": "1958-1969",
+   "popularity": 2
+  },
+  {
+   "answer": "Yahya Khan",
+   "aliases": [
+    "Agha Muhammad Yahya Khan"
+   ],
+   "country": "Pakistan",
+   "modern_country": "Pakistan",
+   "years": "1969-1971",
+   "popularity": 2
+  },
+  {
+   "answer": "Pervez Musharraf",
+   "aliases": [
+    "Musharraf"
+   ],
+   "country": "Pakistan",
+   "modern_country": "Pakistan",
+   "years": "1999-2008",
+   "popularity": 3
+  },
+  {
+   "answer": "Hussain Muhammad Ershad",
+   "aliases": [
+    "Ershad",
+    "H M Ershad"
+   ],
+   "country": "Bangladesh",
+   "modern_country": "Bangladesh",
+   "years": "1982-1990",
+   "popularity": 1
+  },
+  {
+   "answer": "Lon Nol",
+   "aliases": [
+    "Lon Nol"
+   ],
+   "country": "Khmer Republic",
+   "modern_country": "Cambodia",
+   "years": "1970-1975",
+   "popularity": 1
+  },
+  {
+   "answer": "Adib Shishakli",
+   "aliases": [
+    "Shishakli"
+   ],
+   "country": "Syria",
+   "modern_country": "Syria",
+   "years": "1951-1954",
+   "popularity": 1
+  },
+  {
+   "answer": "Siad Barre",
+   "aliases": [
+    "Mohamed Siad Barre",
+    "Barre"
+   ],
+   "country": "Somalia",
+   "modern_country": "Somalia",
+   "years": "1969-1991",
+   "popularity": 2
+  },
+  {
+   "answer": "Mengistu Haile Mariam",
+   "aliases": [
+    "Mengistu"
+   ],
+   "country": "Ethiopia",
+   "modern_country": "Ethiopia",
+   "years": "1977-1991",
+   "popularity": 2
+  },
+  {
+   "answer": "Francisco Macías Nguema",
+   "aliases": [
+    "Macias Nguema",
+    "Francisco Macias Nguema"
+   ],
+   "country": "Equatorial Guinea",
+   "modern_country": "Equatorial Guinea",
+   "years": "1968-1979",
+   "popularity": 2
+  },
+  {
+   "answer": "Hastings Banda",
+   "aliases": [
+    "Kamuzu Banda",
+    "Hastings Kamuzu Banda"
+   ],
+   "country": "Malawi",
+   "modern_country": "Malawi",
+   "years": "1966-1994",
+   "popularity": 2
+  },
+  {
+   "answer": "Gnassingbé Eyadéma",
+   "aliases": [
+    "Eyadema",
+    "Gnassingbe Eyadema"
+   ],
+   "country": "Togo",
+   "modern_country": "Togo",
+   "years": "1967-2005",
+   "popularity": 2
+  },
+  {
+   "answer": "Sani Abacha",
+   "aliases": [
+    "Abacha"
+   ],
+   "country": "Nigeria",
+   "modern_country": "Nigeria",
+   "years": "1993-1998",
+   "popularity": 3
+  },
+  {
+   "answer": "Ibrahim Babangida",
+   "aliases": [
+    "Babangida"
+   ],
+   "country": "Nigeria",
+   "modern_country": "Nigeria",
+   "years": "1985-1993",
+   "popularity": 1
+  },
+  {
+   "answer": "Yahya Jammeh",
+   "aliases": [
+    "Jammeh"
+   ],
+   "country": "Gambia",
+   "modern_country": "Gambia",
+   "years": "1994-2017",
+   "popularity": 2
+  },
+  {
+   "answer": "Hissène Habré",
+   "aliases": [
+    "Hissene Habre",
+    "Habre"
+   ],
+   "country": "Chad",
+   "modern_country": "Chad",
+   "years": "1982-1990",
+   "popularity": 2
+  },
+  {
+   "answer": "Idriss Déby",
+   "aliases": [
+    "Idriss Deby",
+    "Deby"
+   ],
+   "country": "Chad",
+   "modern_country": "Chad",
+   "years": "1990-2021",
+   "popularity": 2
+  },
+  {
+   "answer": "Omar al-Bashir",
+   "aliases": [
+    "Bashir",
+    "Omar Bashir",
+    "Omar al Bashir"
+   ],
+   "country": "Sudan",
+   "modern_country": "Sudan",
+   "years": "1989-2019",
+   "popularity": 3
+  },
+  {
+   "answer": "Gaafar Nimeiry",
+   "aliases": [
+    "Nimeiry",
+    "Numeiri",
+    "Jaafar Nimeiri"
+   ],
+   "country": "Sudan",
+   "modern_country": "Sudan",
+   "years": "1969-1985",
+   "popularity": 1
+  },
+  {
+   "answer": "Sékou Touré",
+   "aliases": [
+    "Sekou Toure",
+    "Ahmed Sekou Toure"
+   ],
+   "country": "Guinea",
+   "modern_country": "Guinea",
+   "years": "1958-1984",
+   "popularity": 2
+  },
+  {
+   "answer": "Moussa Traoré",
+   "aliases": [
+    "Moussa Traore"
+   ],
+   "country": "Mali",
+   "modern_country": "Mali",
+   "years": "1968-1991",
+   "popularity": 1
+  },
+  {
+   "answer": "Blaise Compaoré",
+   "aliases": [
+    "Blaise Compaore",
+    "Compaore"
+   ],
+   "country": "Burkina Faso",
+   "modern_country": "Burkina Faso",
+   "years": "1987-2014",
+   "popularity": 1
+  },
+  {
+   "answer": "Samuel Doe",
+   "aliases": [
+    "Doe"
+   ],
+   "country": "Liberia",
+   "modern_country": "Liberia",
+   "years": "1980-1990",
+   "popularity": 1
+  },
+  {
+   "answer": "Juvénal Habyarimana",
+   "aliases": [
+    "Habyarimana",
+    "Juvenal Habyarimana"
+   ],
+   "country": "Rwanda",
+   "modern_country": "Rwanda",
+   "years": "1973-1994",
+   "popularity": 1
+  },
+  {
+   "answer": "Humberto Castelo Branco",
+   "aliases": [
+    "Castelo Branco"
+   ],
+   "country": "Brazil",
+   "modern_country": "Brazil",
+   "years": "1964-1967",
+   "popularity": 1
+  },
+  {
+   "answer": "Artur da Costa e Silva",
+   "aliases": [
+    "Costa e Silva"
+   ],
+   "country": "Brazil",
+   "modern_country": "Brazil",
+   "years": "1967-1969",
+   "popularity": 1
+  },
+  {
+   "answer": "Ernesto Geisel",
+   "aliases": [
+    "Geisel"
+   ],
+   "country": "Brazil",
+   "modern_country": "Brazil",
+   "years": "1974-1979",
+   "popularity": 1
+  },
+  {
+   "answer": "João Figueiredo",
+   "aliases": [
+    "Joao Figueiredo",
+    "Figueiredo"
+   ],
+   "country": "Brazil",
+   "modern_country": "Brazil",
+   "years": "1979-1985",
+   "popularity": 1
+  },
+  {
+   "answer": "Juan Carlos Onganía",
+   "aliases": [
+    "Ongania",
+    "Juan Carlos Ongania"
+   ],
+   "country": "Argentina",
+   "modern_country": "Argentina",
+   "years": "1966-1970",
+   "popularity": 1
+  },
+  {
+   "answer": "Gregorio Álvarez",
+   "aliases": [
+    "Gregorio Alvarez"
+   ],
+   "country": "Uruguay",
+   "modern_country": "Uruguay",
+   "years": "1981-1985",
+   "popularity": 1
+  },
+  {
+   "answer": "René Barrientos",
+   "aliases": [
+    "Rene Barrientos"
+   ],
+   "country": "Bolivia",
+   "modern_country": "Bolivia",
+   "years": "1964-1969",
+   "popularity": 1
+  },
+  {
+   "answer": "Carlos Castillo Armas",
+   "aliases": [
+    "Castillo Armas"
+   ],
+   "country": "Guatemala",
+   "modern_country": "Guatemala",
+   "years": "1954-1957",
+   "popularity": 1
+  },
+  {
+   "answer": "Manuel Estrada Cabrera",
+   "aliases": [
+    "Estrada Cabrera"
+   ],
+   "country": "Guatemala",
+   "modern_country": "Guatemala",
+   "years": "1898-1920",
+   "popularity": 1
+  },
+  {
+   "answer": "José Santos Zelaya",
+   "aliases": [
+    "Jose Santos Zelaya",
+    "Santos Zelaya"
+   ],
+   "country": "Nicaragua",
+   "modern_country": "Nicaragua",
+   "years": "1893-1909",
+   "popularity": 1
+  },
+  {
+   "answer": "Antonio Guzmán Blanco",
+   "aliases": [
+    "Guzman Blanco",
+    "Antonio Guzman Blanco"
+   ],
+   "country": "Venezuela",
+   "modern_country": "Venezuela",
+   "years": "1870-1888",
+   "popularity": 1
+  },
+  {
+   "answer": "Cipriano Castro",
+   "aliases": [
+    "Cipriano Castro"
+   ],
+   "country": "Venezuela",
+   "modern_country": "Venezuela",
+   "years": "1899-1908",
+   "popularity": 1
+  },
+  {
+   "answer": "Ulises Heureaux",
+   "aliases": [
+    "Heureaux",
+    "Lilís"
+   ],
+   "country": "Dominican Republic",
+   "modern_country": "Dominican Republic",
+   "years": "1882-1899",
+   "popularity": 1
+  },
+  {
+   "answer": "Ahmadou Ahidjo",
+   "aliases": [
+    "Ahidjo"
+   ],
+   "country": "Cameroon",
+   "modern_country": "Cameroon",
+   "years": "1960-1982",
+   "popularity": 1
+  },
+  {
+   "answer": "Maaouya Ould Sid'Ahmed Taya",
+   "aliases": [
+    "Taya",
+    "Ould Taya"
+   ],
+   "country": "Mauritania",
+   "modern_country": "Mauritania",
+   "years": "1984-2005",
+   "popularity": 1
+  },
+  {
+   "answer": "Abd al-Karim Qasim",
+   "aliases": [
+    "Qasim",
+    "Abdul Karim Qasim",
+    "Kassem"
+   ],
+   "country": "Iraq",
+   "modern_country": "Iraq",
+   "years": "1958-1963",
+   "popularity": 1
+  },
+  {
+   "answer": "Ahmed Hassan al-Bakr",
+   "aliases": [
+    "al-Bakr",
+    "Hassan al-Bakr",
+    "Ahmed Hassan al Bakr"
+   ],
+   "country": "Iraq",
+   "modern_country": "Iraq",
+   "years": "1968-1979",
+   "popularity": 1
+  }
+ ],
+ "borderline": [
+  {
+   "answer": "Napoleon Bonaparte",
+   "aliases": [
+    "Napoleon",
+    "Napoleon I"
+   ],
+   "why": "Emperor; many sources say 'dictator' but he is mostly called emperor or military dictator in some works"
+  },
+  {
+   "answer": "Napoleon III",
+   "aliases": [
+    "Louis-Napoleon",
+    "Louis Napoleon"
+   ],
+   "why": "Emperor of the French; called a dictator mainly for 1851-52"
+  },
+  {
+   "answer": "Oliver Cromwell",
+   "aliases": [
+    "Cromwell"
+   ],
+   "why": "Lord Protector; 'military dictator' is a common but contested label"
+  },
+  {
+   "answer": "Fidel Castro",
+   "aliases": [
+    "Castro",
+    "Fidel"
+   ],
+   "why": "Described as a dictator by many Western sources, but Cuba's state and many scholars reject the label"
+  },
+  {
+   "answer": "Raúl Castro",
+   "aliases": [
+    "Raul Castro"
+   ],
+   "why": "Same contested label as Fidel; also 'Castro' is shared by the two"
+  },
+  {
+   "answer": "Hugo Chávez",
+   "aliases": [
+    "Chavez",
+    "Hugo Chavez"
+   ],
+   "why": "Elected repeatedly; called authoritarian or a strongman more than a dictator"
+  },
+  {
+   "answer": "Nicolás Maduro",
+   "aliases": [
+    "Maduro",
+    "Nicolas Maduro"
+   ],
+   "why": "Ousted and captured by the US on 3 Jan 2026 but his legal status is disputed and the regime continues under Delcy Rodriguez; treat as recent, check before use"
+  },
+  {
+   "answer": "Mustafa Kemal Atatürk",
+   "aliases": [
+    "Ataturk",
+    "Kemal Ataturk",
+    "Mustafa Kemal"
+   ],
+   "why": "One-party rule but widely seen as a reformer; contested"
+  },
+  {
+   "answer": "Lee Kuan Yew",
+   "aliases": [
+    "Lee Kuan Yew",
+    "LKY"
+   ],
+   "why": "Often called authoritarian, rarely 'dictator' in reference works"
+  },
+  {
+   "answer": "Vladimir Lenin",
+   "aliases": [
+    "Lenin"
+   ],
+   "why": "Leader of one-party Soviet state; contested label"
+  },
+  {
+   "answer": "Josip Broz Tito",
+   "aliases": [
+    "Tito"
+   ],
+   "why": "One-party leader; often 'dictator' in popular use, 'authoritarian' in reference works"
+  },
+  {
+   "answer": "Józef Piłsudski",
+   "aliases": [
+    "Pilsudski",
+    "Jozef Pilsudski"
+   ],
+   "why": "Ruled after 1926 coup but kept parliamentary forms; contested"
+  },
+  {
+   "answer": "Miklós Horthy",
+   "aliases": [
+    "Horthy"
+   ],
+   "why": "Regent; authoritarian rather than dictator in most reference works"
+  },
+  {
+   "answer": "Wojciech Jaruzelski",
+   "aliases": [
+    "Jaruzelski"
+   ],
+   "why": "Martial law leader of communist Poland; contested"
+  },
+  {
+   "answer": "Slobodan Milošević",
+   "aliases": [
+    "Milosevic",
+    "Slobodan Milosevic"
+   ],
+   "why": "Elected president, often called a strongman or authoritarian"
+  },
+  {
+   "answer": "Franjo Tuđman",
+   "aliases": [
+    "Tudjman"
+   ],
+   "why": "Authoritarian leaning; rarely labelled dictator"
+  },
+  {
+   "answer": "Robespierre",
+   "aliases": [
+    "Maximilien Robespierre"
+   ],
+   "why": "Called a dictator of the Terror by some historians; contested"
+  },
+  {
+   "answer": "Cincinnatus",
+   "aliases": [
+    "Lucius Quinctius Cincinnatus"
+   ],
+   "why": "Held the Roman office of dictator (458 BC), a legal magistracy, not a tyrant"
+  },
+  {
+   "answer": "Quintus Fabius Maximus",
+   "aliases": [
+    "Fabius Maximus",
+    "Fabius Cunctator"
+   ],
+   "why": "Held the Roman office of dictator (217 BC)"
+  },
+  {
+   "answer": "Dionysius I of Syracuse",
+   "aliases": [
+    "Dionysius"
+   ],
+   "why": "Usually called a tyrant"
+  },
+  {
+   "answer": "Simón Bolívar",
+   "aliases": [
+    "Simon Bolivar",
+    "Bolivar"
+   ],
+   "why": "Assumed dictatorial powers in 1828; mostly seen as a liberator"
+  },
+  {
+   "answer": "Juan Perón",
+   "aliases": [
+    "Peron",
+    "Juan Peron"
+   ],
+   "why": "Elected; called authoritarian or populist"
+  },
+  {
+   "answer": "Getúlio Vargas",
+   "aliases": [
+    "Getulio Vargas",
+    "Vargas"
+   ],
+   "why": "Estado Novo 1937-1945 was dictatorial, but he is also an elected president"
+  },
+  {
+   "answer": "Alberto Fujimori",
+   "aliases": [
+    "Fujimori"
+   ],
+   "why": "Self-coup 1992; often 'authoritarian' or 'autocrat'"
+  },
+  {
+   "answer": "Omar Torrijos",
+   "aliases": [
+    "Torrijos"
+   ],
+   "why": "Panamanian military strongman; contested"
+  },
+  {
+   "answer": "Chiang Kai-shek",
+   "aliases": [
+    "Chiang Kai Shek",
+    "Jiang Jieshi"
+   ],
+   "why": "Authoritarian one-party ruler; 'dictator' is common but contested"
+  },
+  {
+   "answer": "Chiang Ching-kuo",
+   "aliases": [
+    "Chiang Ching Kuo"
+   ],
+   "why": "Authoritarian ruler of Taiwan who liberalised it"
+  },
+  {
+   "answer": "Yuan Shikai",
+   "aliases": [
+    "Yuan Shi-kai"
+   ],
+   "why": "Self-declared emperor; sometimes 'dictator'"
+  },
+  {
+   "answer": "Hideki Tojo",
+   "aliases": [
+    "Tojo",
+    "Tōjō"
+   ],
+   "why": "Military prime minister of Japan; 'dictator' contested"
+  },
+  {
+   "answer": "Sukarno",
+   "aliases": [
+    "Soekarno"
+   ],
+   "why": "Guided Democracy; authoritarian but more often 'president'"
+  },
+  {
+   "answer": "Ngo Dinh Diem",
+   "aliases": [
+    "Diem"
+   ],
+   "why": "Authoritarian president of South Vietnam; contested"
+  },
+  {
+   "answer": "Syngman Rhee",
+   "aliases": [
+    "Rhee"
+   ],
+   "why": "Authoritarian president of South Korea; contested"
+  },
+  {
+   "answer": "Deng Xiaoping",
+   "aliases": [
+    "Deng"
+   ],
+   "why": "Paramount leader; rarely called dictator"
+  },
+  {
+   "answer": "Mohammad Reza Pahlavi",
+   "aliases": [
+    "The Shah",
+    "Shah of Iran",
+    "Mohammad Reza Shah"
+   ],
+   "why": "Monarch; often 'autocrat'"
+  },
+  {
+   "answer": "Reza Shah",
+   "aliases": [
+    "Reza Pahlavi",
+    "Reza Khan"
+   ],
+   "why": "Monarch with dictatorial rule; contested"
+  },
+  {
+   "answer": "Ruhollah Khomeini",
+   "aliases": [
+    "Khomeini",
+    "Ayatollah Khomeini"
+   ],
+   "why": "Supreme Leader; contested"
+  },
+  {
+   "answer": "Hun Sen",
+   "aliases": [
+    "Hun Sen"
+   ],
+   "why": "Left the premiership in 2023 but still holds power as Senate president; not clearly historical"
+  },
+  {
+   "answer": "Nursultan Nazarbayev",
+   "aliases": [
+    "Nazarbayev"
+   ],
+   "why": "Left presidency 2019; usually 'authoritarian'"
+  },
+  {
+   "answer": "Heydar Aliyev",
+   "aliases": [
+    "Heydar Aliyev"
+   ],
+   "why": "Authoritarian ruler of Azerbaijan; 'dictator' contested"
+  },
+  {
+   "answer": "Gurbanguly Berdimuhamedow",
+   "aliases": [
+    "Berdimuhamedow",
+    "Berdymukhamedov"
+   ],
+   "why": "Left presidency 2022 but still holds power; not clearly historical"
+  },
+  {
+   "answer": "Mujibur Rahman",
+   "aliases": [
+    "Sheikh Mujib",
+    "Mujib"
+   ],
+   "why": "BAKSAL one-party rule 1975; contested"
+  },
+  {
+   "answer": "Gamal Abdel Nasser",
+   "aliases": [
+    "Nasser"
+   ],
+   "why": "Authoritarian; usually 'president'"
+  },
+  {
+   "answer": "Anwar Sadat",
+   "aliases": [
+    "Sadat"
+   ],
+   "why": "Contested"
+  },
+  {
+   "answer": "Hosni Mubarak",
+   "aliases": [
+    "Mubarak"
+   ],
+   "why": "Usually 'authoritarian president'; some sources 'dictator'"
+  },
+  {
+   "answer": "Zine El Abidine Ben Ali",
+   "aliases": [
+    "Ben Ali"
+   ],
+   "why": "Usually 'authoritarian president'"
+  },
+  {
+   "answer": "Habib Bourguiba",
+   "aliases": [
+    "Bourguiba"
+   ],
+   "why": "Authoritarian president for life; contested"
+  },
+  {
+   "answer": "Ali Abdullah Saleh",
+   "aliases": [
+    "Saleh"
+   ],
+   "why": "Usually 'authoritarian'"
+  },
+  {
+   "answer": "Ahmed Ben Bella",
+   "aliases": [
+    "Ben Bella"
+   ],
+   "why": "Contested"
+  },
+  {
+   "answer": "Houari Boumédiène",
+   "aliases": [
+    "Boumediene"
+   ],
+   "why": "Contested"
+  },
+  {
+   "answer": "Kwame Nkrumah",
+   "aliases": [
+    "Nkrumah"
+   ],
+   "why": "Declared one-party state; contested"
+  },
+  {
+   "answer": "Milton Obote",
+   "aliases": [
+    "Obote"
+   ],
+   "why": "Contested"
+  },
+  {
+   "answer": "Daniel arap Moi",
+   "aliases": [
+    "Moi"
+   ],
+   "why": "Authoritarian; contested"
+  },
+  {
+   "answer": "Mathieu Kérékou",
+   "aliases": [
+    "Kerekou"
+   ],
+   "why": "Marxist-Leninist ruler turned elected president; contested"
+  },
+  {
+   "answer": "Omar Bongo",
+   "aliases": [
+    "Bongo"
+   ],
+   "why": "Authoritarian; contested"
+  },
+  {
+   "answer": "Laurent-Désiré Kabila",
+   "aliases": [
+    "Laurent Kabila",
+    "Kabila"
+   ],
+   "why": "Contested"
+  },
+  {
+   "answer": "Charles Taylor",
+   "aliases": [
+    "Taylor"
+   ],
+   "why": "Warlord president; contested"
+  }
+ ],
+ "still_in_power": [
+  {
+   "answer": "Vladimir Putin",
+   "aliases": [
+    "Putin"
+   ],
+   "country": "Russia"
+  },
+  {
+   "answer": "Kim Jong Un",
+   "aliases": [
+    "Kim Jong-un"
+   ],
+   "country": "North Korea"
+  },
+  {
+   "answer": "Alexander Lukashenko",
+   "aliases": [
+    "Lukashenko",
+    "Lukashenka"
+   ],
+   "country": "Belarus"
+  },
+  {
+   "answer": "Xi Jinping",
+   "aliases": [
+    "Xi"
+   ],
+   "country": "China"
+  },
+  {
+   "answer": "Daniel Ortega",
+   "aliases": [
+    "Ortega"
+   ],
+   "country": "Nicaragua"
+  },
+  {
+   "answer": "Isaias Afwerki",
+   "aliases": [
+    "Afwerki"
+   ],
+   "country": "Eritrea"
+  },
+  {
+   "answer": "Paul Biya",
+   "aliases": [
+    "Biya"
+   ],
+   "country": "Cameroon"
+  },
+  {
+   "answer": "Teodoro Obiang",
+   "aliases": [
+    "Obiang"
+   ],
+   "country": "Equatorial Guinea"
+  },
+  {
+   "answer": "Yoweri Museveni",
+   "aliases": [
+    "Museveni"
+   ],
+   "country": "Uganda"
+  },
+  {
+   "answer": "Paul Kagame",
+   "aliases": [
+    "Kagame"
+   ],
+   "country": "Rwanda"
+  },
+  {
+   "answer": "Abdel Fattah el-Sisi",
+   "aliases": [
+    "Sisi",
+    "el-Sisi"
+   ],
+   "country": "Egypt"
+  },
+  {
+   "answer": "Emomali Rahmon",
+   "aliases": [
+    "Rahmon"
+   ],
+   "country": "Tajikistan"
+  },
+  {
+   "answer": "Ilham Aliyev",
+   "aliases": [
+    "Ilham Aliyev"
+   ],
+   "country": "Azerbaijan"
+  },
+  {
+   "answer": "Min Aung Hlaing",
+   "aliases": [
+    "Min Aung Hlaing"
+   ],
+   "country": "Myanmar"
+  },
+  {
+   "answer": "Emmerson Mnangagwa",
+   "aliases": [
+    "Mnangagwa"
+   ],
+   "country": "Zimbabwe"
+  },
+  {
+   "answer": "Denis Sassou Nguesso",
+   "aliases": [
+    "Sassou Nguesso"
+   ],
+   "country": "Republic of the Congo"
+  },
+  {
+   "answer": "Salva Kiir",
+   "aliases": [
+    "Kiir"
+   ],
+   "country": "South Sudan"
+  },
+  {
+   "answer": "Hibatullah Akhundzada",
+   "aliases": [
+    "Akhundzada"
+   ],
+   "country": "Afghanistan"
+  },
+  {
+   "answer": "Mohammed bin Salman",
+   "aliases": [
+    "MBS"
+   ],
+   "country": "Saudi Arabia"
+  }
+ ],
+ "alias_clash_note": "Bare surnames deliberately omitted because two or more listed dictators share them: Kim (Il Sung, Jong Il; Kim Jong Un is still in power), Somoza (3), Duvalier (2), Assad (Hafez, Bashar), Marcos (Ferdinand Sr; Sr/Jr clash), Castro (Fidel, Raul), Khan (Ayub, Yahya), Pahlavi (2 shahs), Napoleon (I, III), Aliyev (Heydar, Ilham). Where an alias is only a surname it is unique to one entry.",
+ "status_unverified": "Ali Khamenei (Iran) and Paul Biya (Cameroon) status in Nov 2026 not verified; Biya is listed as still in power, Khamenei left out. Maduro was captured by the US on 3 Jan 2026 (per Wikipedia); placed in borderline because his legal status is disputed and the system survives.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/List_of_dictators (not fetched, blocked; list built from general knowledge of Wikipedia/Britannica usage)",
+  "https://en.wikipedia.org/wiki/Nicol%C3%A1s_Maduro (fetched, status check)",
+  "https://www.britannica.com/topic/dictator"
+ ],
+ "notes": "Researched from knowledge, not page-by-page verification; only Maduro status was checked live. Review popularity scores."
+}

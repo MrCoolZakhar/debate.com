@@ -1,0 +1,229 @@
+{
+ "prompt": "Name a Sustainable Development Goal",
+ "hint": "By its name, not its number",
+ "source_note": "The 17 Sustainable Development Goals adopted by the UN General Assembly in 2015",
+ "source_url": "https://sdgs.un.org/goals",
+ "answers": [
+  {
+   "answer": "No Poverty",
+   "tier": 10,
+   "aliases": [
+    "Poverty",
+    "End Poverty",
+    "Zero Poverty",
+    "No poverty for all"
+   ],
+   "country": null,
+   "note": "Goal 1"
+  },
+  {
+   "answer": "Zero Hunger",
+   "tier": 10,
+   "aliases": [
+    "Hunger",
+    "No Hunger",
+    "End Hunger"
+   ],
+   "country": null,
+   "note": "Goal 2"
+  },
+  {
+   "answer": "Climate Action",
+   "tier": 10,
+   "aliases": [
+    "Climate",
+    "Climate Change",
+    "Climate change action"
+   ],
+   "country": null,
+   "note": "Goal 13"
+  },
+  {
+   "answer": "Quality Education",
+   "tier": 30,
+   "aliases": [
+    "Education",
+    "Good Education",
+    "Quality of Education"
+   ],
+   "country": null,
+   "note": "Goal 4"
+  },
+  {
+   "answer": "Gender Equality",
+   "tier": 30,
+   "aliases": [
+    "Gender",
+    "Gender Equity",
+    "Equality of Genders"
+   ],
+   "country": null,
+   "note": "Goal 5"
+  },
+  {
+   "answer": "Clean Water and Sanitation",
+   "tier": 30,
+   "aliases": [
+    "Clean Water",
+    "Water and Sanitation",
+    "Clean Water & Sanitation",
+    "Water",
+    "Sanitation"
+   ],
+   "country": null,
+   "note": "Goal 6"
+  },
+  {
+   "answer": "Good Health and Well-being",
+   "tier": 30,
+   "aliases": [
+    "Good Health",
+    "Health",
+    "Good Health and Wellbeing",
+    "Health and Well-being",
+    "Good Health & Well-being",
+    "Well-being",
+    "Wellbeing"
+   ],
+   "country": null,
+   "note": "Goal 3"
+  },
+  {
+   "answer": "Life Below Water",
+   "tier": 30,
+   "aliases": [
+    "Life Under Water",
+    "Life in Water",
+    "Life Underwater",
+    "Below Water"
+   ],
+   "country": null,
+   "note": "Goal 14"
+  },
+  {
+   "answer": "Affordable and Clean Energy",
+   "tier": 60,
+   "aliases": [
+    "Clean Energy",
+    "Affordable Energy",
+    "Affordable & Clean Energy",
+    "Energy"
+   ],
+   "country": null,
+   "note": "Goal 7"
+  },
+  {
+   "answer": "Life on Land",
+   "tier": 60,
+   "aliases": [
+    "Life On The Land"
+   ],
+   "country": null,
+   "note": "Goal 15"
+  },
+  {
+   "answer": "Reduced Inequalities",
+   "tier": 60,
+   "aliases": [
+    "Reduced Inequality",
+    "Inequality",
+    "Inequalities",
+    "Reducing Inequalities",
+    "Reduce Inequality"
+   ],
+   "country": null,
+   "note": "Goal 10"
+  },
+  {
+   "answer": "Peace, Justice and Strong Institutions",
+   "tier": 85,
+   "aliases": [
+    "Peace and Justice",
+    "Peace Justice and Strong Institutions",
+    "Strong Institutions",
+    "Peace",
+    "Justice",
+    "Peace & Justice"
+   ],
+   "country": null,
+   "note": "Goal 16"
+  },
+  {
+   "answer": "Decent Work and Economic Growth",
+   "tier": 60,
+   "aliases": [
+    "Decent Work",
+    "Economic Growth",
+    "Decent Work & Economic Growth"
+   ],
+   "country": null,
+   "note": "Goal 8"
+  },
+  {
+   "answer": "Sustainable Cities and Communities",
+   "tier": 85,
+   "aliases": [
+    "Sustainable Cities",
+    "Sustainable Communities",
+    "Sustainable Cities & Communities"
+   ],
+   "country": null,
+   "note": "Goal 11"
+  },
+  {
+   "answer": "Industry, Innovation and Infrastructure",
+   "tier": 85,
+   "aliases": [
+    "Industry Innovation and Infrastructure",
+    "Industry",
+    "Innovation",
+    "Infrastructure",
+    "Industry, Innovation & Infrastructure"
+   ],
+   "country": null,
+   "note": "Goal 9"
+  },
+  {
+   "answer": "Responsible Consumption and Production",
+   "tier": 100,
+   "aliases": [
+    "Responsible Consumption",
+    "Responsible Production",
+    "Responsible Consumption & Production"
+   ],
+   "country": null,
+   "note": "Goal 12"
+  },
+  {
+   "answer": "Partnerships for the Goals",
+   "tier": 60,
+   "aliases": [
+    "Partnerships",
+    "Partnership for the Goals",
+    "Partnerships for the Goal",
+    "Global Partnership",
+    "Partnership"
+   ],
+   "country": null,
+   "note": "Goal 17"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [],
+   "pattern": "^\\s*(sdg|goal)?\\s*#?\\s*[0-9]+\\s*$",
+   "message": "Name the goal, not its number"
+  },
+  {
+   "typed": [
+    "Eradicate extreme poverty and hunger",
+    "Achieve universal primary education",
+    "Combat HIV/AIDS, malaria and other diseases",
+    "Reduce child mortality",
+    "Improve maternal health",
+    "Ensure environmental sustainability"
+   ],
+   "message": "That was a Millennium Development Goal, the SDGs' older version"
+  }
+ ]
+}
