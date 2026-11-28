@@ -40,7 +40,7 @@ export function setReportIdentity(token: string | null): void {
 /** A per-tab id so the server can dedupe a SIGNED-OUT visitor hitting the same
  *  error repeatedly. Random and meaningless on its own: it identifies nobody,
  *  it just distinguishes one browser session from another. */
-function visitorId(): string | null {
+export function visitorId(): string | null {
   try {
     const existing = sessionStorage.getItem('gv-report-visitor');
     if (existing) return existing;

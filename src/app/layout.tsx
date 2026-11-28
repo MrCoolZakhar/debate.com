@@ -12,6 +12,7 @@ import LiveRoomsGate from '@/components/liveRooms/LiveRoomsGate';
 import CrisisGiftGate from '@/components/CrisisGiftGate';
 import SaleBar from '@/components/store/SaleBar';
 import SalePopupGate from '@/components/store/SalePopupGate';
+import SlowRequestWatch from '@/components/SlowRequestWatch';
 import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
@@ -182,6 +183,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* Anonymous site-wide page counter: { page, source } once per page
                 per session, nothing else (src/lib/siteView.ts). */}
             <SiteViewBeacon />
+            {/* Freeze alarm: reports database requests over 8 s; 6+ people in 10 minutes emails the team (src/components/SlowRequestWatch.tsx). */}
+            <SlowRequestWatch />
             <DemoGate />
             {/* Buying credits or Unlimited is a pop-up on every page
                 (src/lib/purchasePopup.ts). Mounted BEFORE the auth host so a
