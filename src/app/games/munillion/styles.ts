@@ -297,6 +297,12 @@ export const MUNILLION_CSS = `
   .mn-tagline { display: none; }
   .mn-hint { display: none; }
 }
+.mn-loading { margin: 0; font-size: clamp(11px, 1.6vh, 14px); letter-spacing: .06em; animation: mn-pulse 1.2s steps(2) infinite; }
+.mn-wait { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+  padding: 12px 16px; background: rgba(8,10,9,.92); border: 2px solid #E6DFCC; color: #E6DFCC; font-size: 11px; letter-spacing: .06em; white-space: nowrap; }
+.mn-wait-dots::after { content: ''; display: inline-block; width: 3ch; text-align: left; animation: mn-wait-dots 1.2s steps(4) infinite; }
+@keyframes mn-wait-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@keyframes mn-pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   .mn-mote, .mn-bob, .mn-timer.is-low, .mn-shake, .mn-bg, .mn-halo, .mn-shakeit, .mn-bit { animation: none; }
 }
