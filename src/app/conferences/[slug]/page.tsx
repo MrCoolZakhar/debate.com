@@ -5,7 +5,9 @@ import { absoluteUrl, pageMetadata } from '@/lib/seo';
 import { conferenceOgImageUrl, ogVersion } from '@/lib/ogVersion';
 import { conferenceCardPath, storedCardExists, storedCardUrl } from '@/lib/ogStore';
 import { warmOgImage } from '@/lib/ogWarm';
+import { unstable_cache } from 'next/cache';
 import { supabase } from '@/lib/supabase';
+import { cachedSupabase } from '@/lib/supabaseCachedServer';
 import ConferenceDetailClient from './ConferenceDetailClient';
 import ConferenceViewBeacon from '@/components/conferences/ConferenceViewBeacon';
 import { displayRolePrice, TBD_PRICE, type DelegatePrice, type DelegatePriceConfig } from '@/lib/publicFees';
@@ -45,30 +47,39 @@ import { listingOutboundLink } from './ListingParts';
 // 10 minutes, so an organiser's edit reaches crawlers and new link previews
 // soon after the page is next visited.
 export const revalidate = 600;
-/* Every PUBLIC conference is prebuilt at deploy (25 Oct 2026, owner): with []
-   each slug rendered on its first visit, and a deploy clears the cache, so the
-   first visitor after every deploy waited for that render (seen at ~30 s from
-   Explore). Same visibility as the page's server seed and the sitemap
-   (`is_public`, which includes a live Gavelling listing); test and demo
-   conferences are public too and are built like the rest. Any other slug (a
-   private conference, one published after the deploy) still renders on its
-   first visit (dynamicParams stays on). A failed read must never fail the
-   build: it falls back to [] and every page renders on demand as before.
-   Preview and local builds prebuild nothing and render each slug on its first
-   visit instead (28 Nov 2026: every build read the production database for
-   every public conference, and two such builds preceded two API outages). */
+/* Conferences that are still relevant are prebuilt at deploy (25 Oct 2026,
+   owner): with [] each slug rendered on its first visit, and a deploy clears
+   the cache, so the first visitor after every deploy waited for that render
+   (seen at ~30 s from Explore). Prebuilt: public conferences (`is_public`,
+   which includes a live Gavelling listing; test and demo conferences are
+   public too) that are upcoming, ended in the last 30 days, or have no dates
+   (dates to be decided, hasNoDates). Every older conference, and any other slug
+   (a private conference, one published after the deploy), renders on its first
+   visit and is then cached: dynamicParams stays on (28 Nov 2026: prebuilding
+   all ~1,500 public conferences read the database for every one of them on each
+   deploy, and two such builds preceded two API outages). The sitemap still
+   lists every public conference. A failed read must never fail the build: it
+   falls back to [] and every page renders on demand as before. Preview and
+   local builds prebuild nothing and render each slug on its first visit
+   instead. */
+export const dynamicParams = true;
+const PREBUILD_RECENT_DAYS = 30;
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   if (process.env.VERCEL_ENV !== 'production') return [];
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cachedSupabase
       .from('conferences')
-      .select('slug')
+      .select('slug, start_date, end_date, dates_tbd')
       .eq('is_public', true);
     if (error || !data) return [];
+    // 'YYYY-MM-DD' strings compare in date order; the last day is end_date, else start_date.
+    const cutoff = new Date(Date.now() - PREBUILD_RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
     const slugs = new Set<string>();
-    for (const row of data as { slug: string | null }[]) {
+    for (const row of data as { slug: string | null; start_date: string | null; end_date: string | null; dates_tbd: boolean | null }[]) {
       const slug = row.slug?.trim();
-      if (slug) slugs.add(slug);
+      if (!slug) continue;
+      const lastDay = (row.end_date || row.start_date || '').slice(0, 10);
+      if (hasNoDates(row) || lastDay >= cutoff) slugs.add(slug);
     }
     return [...slugs].map((slug) => ({ slug }));
   } catch {
@@ -123,7 +134,7 @@ interface ConfMeta {
 // the last good copy (or answers 500, never cached). `getConference` keeps
 // the old forgiving shape (null on any failure) for ../reviews and ../awards.
 const readConference = cache((slug: string): Promise<ConfMeta | null> => withOneRetry(async () => {
-  const { data, error } = await supabase
+  const { data, error } = await cachedSupabase
     .from('conferences')
     .select('id, fee_currency, full_name, acronym, description, banner_url, logo_url, city, country, start_date, end_date, is_public, format, dates_tbd, timezone, website_url, published_at, show_committees, instagram_url, listed_by, listing_meta')
     .eq('slug', slug)
@@ -166,7 +177,7 @@ const CONFERENCE_COLUMNS = `
 export const getConferenceFull = cache((slug: string) => withOneRetry(async () => {
   // Throws on a failed read for the same reason as readConference: a cached
   // copy without the seed would hide the page's content from crawlers.
-  const { data, error } = await supabase
+  const { data, error } = await cachedSupabase
     .from('conferences')
     .select(CONFERENCE_COLUMNS)
     .eq('slug', slug)
@@ -180,7 +191,7 @@ export const getConferenceFull = cache((slug: string) => withOneRetry(async () =
  *  committee actually matches, and they were reaching no crawler at all. */
 const getCommittees = cache(async (conferenceId: string) => {
   try {
-    const { data } = await supabase
+    const { data } = await cachedSupabase
       .from('conference_committees')
       // Same columns and order as the client's own committee fetch, so the
       // seed is shape-identical and its refetch reconciles to the same rows.
@@ -199,7 +210,7 @@ type PublicRoleRow = DelegatePriceConfig & { role: string; applications_close_at
  *  conference_public_fees view (prices and windows only). null on a failure. */
 const getPublicRoles = cache(async (id: string): Promise<PublicRoleRow[] | null> => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cachedSupabase
       .from('conference_public_fees')
       .select('role, fee_amount, fee_currency, fee_phases, is_enabled, applications_open_at, applications_close_at')
       .eq('conference_id', id);
@@ -239,17 +250,33 @@ const getAboutRoles = cache(async (id: string, currency: string | null): Promise
   return ((await getPublicRoles(id)) ?? []).map((r) => ({ role: r.role, ...roleView(r, currency) }));
 });
 
+type HubSourceRow = { slug: string; full_name: string; is_demo: boolean | null; country: string | null; format: string | null; dates_tbd: boolean | null; start_date: string | null; end_date: string | null };
+
+/** Every public conference, in the columns the hub rule needs. The same rows for
+ *  every conference page, so it is read ONCE an hour for all of them instead of
+ *  once per render (28 Nov 2026: about 1,500 rows a render on top of live
+ *  conference traffic). Throws on a failed read so a failure is never cached as
+ *  "no hubs"; the caller turns it into []. A new or changed conference reaches
+ *  the hub links within the hour. */
+const readHubSourceRows = unstable_cache(
+  async (): Promise<HubSourceRow[]> => {
+    const { data, error } = await supabase
+      .from('conferences')
+      .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date')
+      .eq('is_public', true);
+    if (error) throw new Error(`Hub read failed: ${error.code ?? 'unknown'}`);
+    return (data as HubSourceRow[]) ?? [];
+  },
+  ['conference-page-hub-rows'],
+  { revalidate: 3600 },
+);
+
 /** The hubs (/conferences/in/<slug>) this conference belongs to that exist,
  *  by the hubs' own rule (countryHubs.ts): its country, online, its month and
  *  its year, in that order. Empty on any failure. */
 const getPlaceHubs = cache(async (conf: ConfMeta): Promise<Hub[]> => {
   try {
-    const { data } = await supabase
-      .from('conferences')
-      .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date')
-      .eq('is_public', true);
-    const rows = ((data as { slug: string; full_name: string; is_demo: boolean | null; country: string | null; format: string | null; dates_tbd: boolean | null; start_date: string | null; end_date: string | null }[]) ?? [])
-      .filter(isListedConference);
+    const rows = (await readHubSourceRows()).filter(isListedConference);
     return hubsForConference(conf, allHubs(rows));
   } catch {
     return [];

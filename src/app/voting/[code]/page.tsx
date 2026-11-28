@@ -788,6 +788,9 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         committeeId: found.id,
         tables: ['committees', 'delegates', 'documents', 'messages', 'feedback', 'session_broadcasts'],
         slices: ['row', 'delegates', 'documents', 'messages'],
+        // Only a non-Moderator device is passive (jittered, rationed catch-ups); the Moderator behaves as always.
+        passive: () => isViewOnlyRef.current,
+        skipQuickReturn: true,
         onMessage: (m) => setCommittee((prev) => {
           if (!prev) return prev;
           const merged = mergeMessagesById(prev.messages, [m]);

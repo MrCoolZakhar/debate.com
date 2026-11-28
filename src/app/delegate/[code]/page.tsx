@@ -1067,6 +1067,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
           onCatchUp: (phase) => { if (phase === 'done') setBroadcastVersion((v) => v + 1); },
           slices: ['row', 'delegates', 'lists', 'currentSpeaker', 'motions', 'documents', 'messages'],
           onConnection: setConnection,
+          // A phone is always passive: jittered, rationed catch-ups.
+          passive: () => true,
           onMessage: (m) => setCommittee((prev) => {
             if (!prev) return prev;
             const merged = mergeMessagesById(prev.messages, [m]);
@@ -1310,7 +1312,10 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     // This counts as the page's first real claim (the load returned 'no_seat' before the
     // server reached the takeover step), so it takes over like a fresh open would.
     if (hasMySeatRow && seatNoSeat) check(true);
-    const id = setInterval(() => check(), 30_000);
+    // Every 90 s (it was 30 s). Kept under the 2 minutes Settings > People and the device-vote
+    // panel treat as "active", so an open phone never reads idle there; hidden tabs still
+    // check, as before, so a phone with the screen off keeps its seat marked active.
+    const id = setInterval(() => check(), 90_000);
     // Coming back to the tab, and coming back online, are both moments when this page may
     // have missed a removal while it was not listening. Forced, because a phone that slept
     // past the idle threshold would otherwise skip the check and keep the room on screen
@@ -1319,7 +1324,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     const onOnline = () => check(false, true);
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
-    // A chair removed a seat (Settings → People): re-verify now instead of within 30 s. The
+    // A chair removed a seat (Settings → People): re-verify now instead of within 2 minutes. The
     // broadcast is only a hint and is never trusted: the page stops only if the server
     // answers 'kicked' for THIS device, so a forged message costs one RPC and removes nobody.
     const kickChannel = seatCommitteeId

@@ -2403,6 +2403,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           slices: ALL_SYNC_SLICES,
           getLocalWriteSeq: () => localWriteSeq.current,
           onConnection: setConnection,
+          // Only a Commenter is passive (jittered, rationed catch-ups); the Moderator behaves as always.
+          passive: () => isViewOnlyRef.current,
+          skipQuickReturn: true,
           onCatchUp: (phase) => {
             if (phase !== 'done') return;
             setCatchUpTick((n) => n + 1);

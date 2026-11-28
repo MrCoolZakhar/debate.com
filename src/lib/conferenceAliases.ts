@@ -21,16 +21,25 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
  * one segment in front of it and MEMOISES the answer — including the "no such
  * alias" answer, which is what the vast majority of requests get. A live slug
  * therefore costs one lookup per minute per isolate, not one per request, and
- * bot probing cannot turn the middleware into a query amplifier.
+ * bot probing cannot turn the middleware into a query amplifier. A redirecting
+ * answer is kept 10 minutes, the "no alias" answer 60 seconds (see the TTL
+ * constants for why).
  *
  * Plain `fetch` against PostgREST rather than supabase-js: this runs in
  * middleware, where the smallest possible bundle and zero runtime assumptions
  * are worth more than the client's ergonomics.
  */
 
-const TTL_MS = 60_000;
+/** An answer that redirects (an OLD slug and its current one) is kept this long.
+ *  28 Nov 2026: raised from 60 s to cut lookups on the database. */
+const TTL_MS = 600_000;
+/** "No alias, this slug is current" is kept only 60 s, on purpose. Right after an
+ *  organiser renames a conference, its OLD slug is exactly the slug every isolate
+ *  has memoised as "live"; a long negative memo would keep the old link from
+ *  redirecting (a stale cached page or a 404) for the whole window. */
+const NEGATIVE_TTL_MS = 60_000;
 /** Bounded so a flood of invented paths cannot grow the map without limit. */
-const MAX_MEMO = 500;
+const MAX_MEMO = 5000;
 
 interface Memo {
   at: number;
@@ -43,7 +52,7 @@ const memo = new Map<string, Memo>();
 function readMemo(slug: string): Memo | null {
   const hit = memo.get(slug);
   if (!hit) return null;
-  if (Date.now() - hit.at >= TTL_MS) {
+  if (Date.now() - hit.at >= (hit.target ? TTL_MS : NEGATIVE_TTL_MS)) {
     memo.delete(slug);
     return null;
   }
@@ -98,6 +107,10 @@ export async function currentConferenceSlug(segment: string): Promise<string | n
     // alias). Nothing to do, and redirecting would be a loop.
     const target = current && current !== slug ? current : null;
     writeMemo(slug, target);
+    // The target IS the conference's current slug, so it never redirects: drop any
+    // older "this slug redirects" answer for it (a conference renamed A to B and
+    // back to A would otherwise bounce A to B to A until the old answer expired).
+    if (target) writeMemo(target, null);
     return target;
   } catch {
     return null;
