@@ -169,6 +169,14 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const [suggestion, setSuggestion] = useState<{ typed: string; to: string } | null>(null);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
+  // A request that hangs (a slow database) shows "Still connecting" instead of a frozen page.
+  const waiting = busy || phase === 'loading';
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) { setSlow(false); return; }
+    const id = window.setTimeout(() => setSlow(true), 2500);
+    return () => window.clearTimeout(id);
+  }, [waiting]);
   const [result, setResult] = useState<ResultView | null>(null);
   const [reveal, setReveal] = useState<MunReveal | null>(null);
   const [muted, setMuted] = useState(false);
@@ -659,7 +667,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   let bar: ReactNode = null;
 
   if (phase === 'loading') {
-    centre = <div className="mn-panel mn-card" aria-hidden style={{ minHeight: 120, opacity: 0.6 }} />;
+    centre = (
+      <div className="mn-panel mn-card" style={{ minHeight: 120, display: 'grid', placeItems: 'center' }}>
+        <p className="mn-p mn-px mn-loading" role="status">Loading Today&apos;s Game</p>
+      </div>
+    );
   } else if (phase === 'error') {
     centre = (
       <div className="mn-panel mn-card">
@@ -869,6 +881,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       </div>
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}
+      {slow && phase !== 'loading' ? <div className="mn-wait mn-px" role="status">Still connecting<span className="mn-wait-dots" aria-hidden /></div> : null}
     </div>
   );
 }

@@ -1,0 +1,10 @@
+-- APPLIED 28 Nov 2026 (migration slow_request_alerts, owner asked: "when more than 5 people get a freeze
+-- send the gavelling email an email"). Record only; the truth is the live database.
+--
+-- Browser: src/components/SlowRequestWatch.tsx (mounted in src/app/layout.tsx) reads the browser's own
+-- request timings and calls report_slow_request for a /rest/v1/ request over 8 s (not admin_ RPCs, only
+-- while the tab is visible, at most once per tab every 2 minutes, production domain only).
+-- Database: report_slow_request(p_visitor, p_path, p_ms, p_page) stores the report in slow_request_reports
+-- (paths without query strings, kept 2 days). When more than 5 different visitors report inside 10 minutes,
+-- one email goes to info@gavelling.com (slow_request_alerts, at most one an hour).
+-- To silence it: revoke execute on function public.report_slow_request(text,text,integer,text) from anon, authenticated;
