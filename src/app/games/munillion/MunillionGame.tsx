@@ -675,8 +675,10 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   } else if (phase === 'error') {
     centre = (
       <div className="mn-panel mn-card">
-        <h2 className="mn-h2 mn-px">Couldn&apos;t Load Today&apos;s Game</h2>
-        <p className="mn-p mn-tx">Check your connection and try again</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Otter/3D/otter_3d.png" alt="" aria-hidden width={72} height={72} className="mn-bob" style={{ display: 'block', margin: '0 auto 10px' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        <h2 className="mn-h2 mn-px">We&apos;re Doing Some Maintenance</h2>
+        <p className="mn-p mn-tx">We&apos;ll be back shortly</p>
       </div>
     );
     bar = <button type="button" className="mn-btn mn-px is-wide focus:outline-none" onClick={() => { setPhase('loading'); void load(); }}>Try again</button>;
