@@ -53,8 +53,12 @@ export const revalidate = 600;
    conferences are public too and are built like the rest. Any other slug (a
    private conference, one published after the deploy) still renders on its
    first visit (dynamicParams stays on). A failed read must never fail the
-   build: it falls back to [] and every page renders on demand as before. */
+   build: it falls back to [] and every page renders on demand as before.
+   Preview and local builds prebuild nothing and render each slug on its first
+   visit instead (28 Nov 2026: every build read the production database for
+   every public conference, and two such builds preceded two API outages). */
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  if (process.env.VERCEL_ENV !== 'production') return [];
   try {
     const { data, error } = await supabase
       .from('conferences')
