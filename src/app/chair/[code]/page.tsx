@@ -503,11 +503,11 @@ function RtrCountryInput({
 // anything else"): 164 -> 197 and the name 1.8rem -> 2.16rem. ONLY the flag and the name grow;
 // the clock, the progress bar, the strip and the buttons are untouched, and zone 2 still
 // centres inside `flex-1 min-h-0`, so nothing else on the floor moves.
-const FLOOR_FLAG_PX = 206;
+const FLOOR_FLAG_PX = 236;
 /** The name under the floor flag, grown with it. */
-const FLOOR_NAME_REM = '2.625rem';
+const FLOOR_NAME_REM = '2.875rem';
 /** The Room Order Tour de Table number disc, the floor "flag" of a numbered turn. */
-const FLOOR_DISC_PX = 180;
+const FLOOR_DISC_PX = 206;
 const FLOOR_FLAG_SHADOW = '0 0 0 6px #F0EBDD, 0 2px 6px rgba(27,56,40,0.12), 0 14px 32px rgba(27,56,40,0.22)';
 // The floor's centre (zone 2) is a size container (FLOOR_ZONE_STYLE, 22 Oct 2026). At the
 // fixed 820px FitToScreen height a moderated caucus (two-line topic, strip, total bar, add
@@ -521,9 +521,12 @@ const FLOOR_FLAG_SHADOW = '0 0 0 6px #F0EBDD, 0 2px 6px rgba(27,56,40,0.12), 0 1
 const FLOOR_ZONE_STYLE = { containerType: 'size' } as const;
 // R5 (Nov 2026): the progress bar moved down into the controls, so zone 2 is the flag, the
 // name and the clock only; 196px is the name, the on-deck line and the clock with slack.
-const FLOOR_FLAG_CSS = `clamp(96px, calc(100cqh - 196px), ${FLOOR_FLAG_PX}px)`;
-const FLOOR_DISC_CSS = `clamp(96px, calc(100cqh - 196px), ${FLOOR_DISC_PX}px)`;
-const FLOOR_CLOCK_FONT = 'clamp(3rem, calc(87cqh - 170px), 5.875rem)';
+// 29 Nov 2026 (owner): the speaker bigger again, the queue strip above smaller to make room.
+// 200px = the name (2.875rem at line-height 1.1, plus margins) and the 6.25rem clock, plus
+// room for the flag's 6px ring, so the ring is never clipped at the top of the zone.
+const FLOOR_FLAG_CSS = `clamp(96px, calc(100cqh - 200px), ${FLOOR_FLAG_PX}px)`;
+const FLOOR_DISC_CSS = `clamp(96px, calc(100cqh - 200px), ${FLOOR_DISC_PX}px)`;
+const FLOOR_CLOCK_FONT = 'clamp(3rem, calc(87cqh - 170px), 6.25rem)';
 const FLOOR_FLAG_FIT = { width: FLOOR_FLAG_CSS, height: FLOOR_FLAG_CSS, minWidth: FLOOR_FLAG_CSS } as const;
 // The unmoderated caucus and the Consultation of the Whole (28 Oct 2026): the same guarantee.
 // Their middle (clock, progress bar, delegation board) is a FLOOR_ZONE_STYLE container between
@@ -1552,7 +1555,7 @@ function ModeratedCaucusMain({
             )}
             {/* No X beside the caucus speaker's name (owner, 15 Sep 2026): taking a delegation
                 off the caucus floor stays on its sidebar row. */}
-            <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0' }}>
+            <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0', lineHeight: 1.1 }}>
               <FloorSeatName name={getCountryDisplayName(floorCountry, language)} />
             </h1>
             {onDeck && (
@@ -5825,8 +5828,10 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           the roll call card rises to just under it and shows more delegations. */}
       <div className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-[24px]"
         style={{ margin: 14, backgroundColor: '#EFE9DB', boxShadow: '0 0 0 1px rgba(27,56,40,0.12), 0 18px 40px rgba(27,56,40,0.16), 0 4px 12px rgba(27,56,40,0.10)' }}>
-      <header ref={topBarRef} className={`ps-2.5 pe-2.5 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${isPreSession && !docIntroActive ? ' absolute top-0 inset-x-0 z-[46] pointer-events-none' : docIntroActive ? ' relative z-[46]' : ''}`}
-        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX }} data-tutorial="topbar">
+      {/* The top bar keeps its white ground across the top of the card (owner, 29 Nov 2026), with
+          a soft shade under it instead of a line; the field below stays one colour. */}
+      <header ref={topBarRef} className={`ps-2.5 pe-2.5 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${isPreSession && !docIntroActive ? ' absolute top-0 inset-x-0 z-[46] pointer-events-none' : ` bg-[#FAF8F3]${docIntroActive ? ' relative z-[46]' : ' relative z-[2]'}`}`}
+        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX, boxShadow: isPreSession && !docIntroActive ? undefined : '0 1px 0 rgba(27,56,40,0.07), 0 4px 12px rgba(27,56,40,0.06)' }} data-tutorial="topbar">
         {docIntroActive ? (
           // During a document introduction the tabs step aside (the screen below is the
           // Documents flow); the right-hand cluster stays exactly as it is.
@@ -5880,7 +5885,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         )}
 
         {/* The icon cluster: always in row one, at the inline end. */}
-        <div ref={topBarClusterRef} className="ms-auto flex min-w-0 items-center gap-1.5 pointer-events-auto" style={{ height: TOP_BAR_ROW_PX }}>
+        <div ref={topBarClusterRef} className={`ms-auto flex min-w-0 items-center gap-1.5 pointer-events-auto${isPreSession && !docIntroActive ? ' bg-[#FAF8F3] rounded-[14px] ps-2.5 pe-1.5 mt-2' : ''}`}
+          // Pre-session: the bar floats over the roll call, so the cluster carries its own white pill.
+          style={{ height: isPreSession && !docIntroActive ? TOP_BAR_ROW_PX - 8 : TOP_BAR_ROW_PX, boxShadow: isPreSession && !docIntroActive ? '0 1px 2px rgba(27,56,40,0.08), 0 6px 16px rgba(27,56,40,0.10)' : undefined }}>
         {/* The gavel lives here, on the front page (chair console R5, Nov 2026). The Moderator
             gets the session code with a small "Moderator" tag on its top edge; the tag opens
             the gavel menu (hand the gavel to another chair). A Commenter gets no session code:
@@ -6400,7 +6407,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                           className="floor-emblem-anchor"
                           style={{ boxShadow: FLOOR_FLAG_SHADOW, ...FLOOR_FLAG_FIT }}
                         />
-                        <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0' }}><FloorSeatName name={getCountryDisplayName(gslFloor.country, language)} /></h1>
+                        <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0', lineHeight: 1.1 }}><FloorSeatName name={getCountryDisplayName(gslFloor.country, language)} /></h1>
                         {isViewOnly ? (
                           <div className="font-bold text-[#6A5A4A] text-center" style={{ fontSize: '1.5rem', marginBottom: '8px' }}>
                             {committee.currentSpeaker ? t('view_is_speaking') : t('gsl_on_deck')}
