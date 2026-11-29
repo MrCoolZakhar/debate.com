@@ -6,6 +6,7 @@
 // all five.
 export const chairConsoleTranslations = {
   en: {
+    cc_remove_seat: 'Remove {country}',
     cc_is_moderating: 'is moderating',
     cc_is_offline: 'is offline',
     cc_take_over: 'Take over',
@@ -25,6 +26,7 @@ export const chairConsoleTranslations = {
     cc_quorum_compact: '{present} present, 2/3 is {two}, majority {maj}',
   },
   es: {
+    cc_remove_seat: 'Quitar {country}',
     cc_is_moderating: 'está moderando',
     cc_is_offline: 'está desconectado',
     cc_take_over: 'Tomar el mazo',
@@ -44,6 +46,7 @@ export const chairConsoleTranslations = {
     cc_quorum_compact: '{present} presentes, 2/3 es {two}, mayoría {maj}',
   },
   fr: {
+    cc_remove_seat: 'Retirer {country}',
     cc_is_moderating: 'modère',
     cc_is_offline: 'est hors ligne',
     cc_take_over: 'Prendre la main',
@@ -63,6 +66,7 @@ export const chairConsoleTranslations = {
     cc_quorum_compact: '{present} présents, 2/3 font {two}, majorité {maj}',
   },
   ar: {
+    cc_remove_seat: 'إزالة {country}',
     cc_is_moderating: 'يدير الجلسة',
     cc_is_offline: 'غير متصل',
     cc_take_over: 'تولَّ الإدارة',
@@ -82,6 +86,7 @@ export const chairConsoleTranslations = {
     cc_quorum_compact: '{present} حاضرون، الثلثان {two}، الأغلبية {maj}',
   },
   pt: {
+    cc_remove_seat: 'Remover {country}',
     cc_is_moderating: 'está moderando',
     cc_is_offline: 'está offline',
     cc_take_over: 'Assumir',

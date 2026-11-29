@@ -33,6 +33,7 @@ export default function RollCallDialog({
   onStatusChange,
   onCycleStatus,
   onJoinRequestResolved,
+  onRemoveDelegate,
   isViewOnly = false,
   isReadOnly = false,
   onCommenterAttempt,
@@ -43,6 +44,8 @@ export default function RollCallDialog({
   onStatusChange: (delegateId: string, status: DelegateStatus) => void;
   onCycleStatus?: (delegateId: string) => void;
   onJoinRequestResolved?: (country: string) => void;
+  /** Roll Call's hover X on a flag: remove the seat (the chair page's handleDelegateRemove). */
+  onRemoveDelegate?: (delegateId: string, country: string) => void;
   isViewOnly?: boolean;
   isReadOnly?: boolean;
   /** Must be stable (RollCallPanel's memo comparator). */
@@ -85,6 +88,7 @@ export default function RollCallDialog({
                 onCycleStatus={onCycleStatus}
                 onStatusChange={onStatusChange}
                 onJoinRequestResolved={onJoinRequestResolved}
+                onRemoveDelegate={onRemoveDelegate}
                 isReadOnly={isReadOnly}
                 isViewOnly={isViewOnly}
                 onCommenterAttempt={onCommenterAttempt}

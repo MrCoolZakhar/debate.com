@@ -9,6 +9,7 @@ import FitToScreen from '@/components/FitToScreen';
 import CommitteeIdentityBadge, { emblemMonogram } from '@/components/CommitteeIdentityBadge';
 import SeatAddField from '@/components/SeatAddField';
 import SeatAddPopout from '@/components/chairConsole/SeatAddPopout';
+import { rememberRemovedSeat } from '@/lib/removedSeats';
 import ModeratorCodeButton from '@/components/chairConsole/ModeratorCodeButton';
 import CommenterGavelSwitch from '@/components/chairConsole/CommenterGavelSwitch';
 import RollCallDialog from '@/components/chairConsole/RollCallDialog';
@@ -156,6 +157,7 @@ import {
   gslDedupeApplies,
   type SessionBroadcast,
   resumePendingRollCall,
+  removeDelegate as removeDelegateInDB,
 } from '@/lib/committeeService';
 import { overlayPendingRollCall } from '@/lib/pendingRollCall';
 import { serverNow, serverNowIso } from '@/lib/serverClock';
@@ -3718,6 +3720,35 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [committee?.id]);
 
+  // Remove a seat from the room (Roll Call's hover X on the flag, owner 29 Nov 2026).
+  // Optimistic first: the seat leaves the roster and both lists at once (structural, like any
+  // list change), then ONE checked delete (removeDelegate: speakers_list rows cascade, seat
+  // claims are forgotten). A refused delete reads the roster and the lists back. Never the
+  // delegation holding the floor (RollCallPanel draws no X there, and this refuses it too),
+  // never during a vote, never on an ended room. The name is remembered on this device, so
+  // typing it again in Add a seat suggests it like any other name; the ledger is keyed by
+  // name, so its speeches and points come back with it.
+  const floorDelegateId = committee?.currentSpeaker?.delegateId ?? null;
+  const floorCaucusCountry = committee?.caucus?.currentSpeaker ?? null;
+  const handleDelegateRemove = useCallback((delegateId: string, country: string) => {
+    if (!committeeIdRef.current || sessionEnded || committee?.phase === 'voting') return;
+    if (delegateId === floorDelegateId || (floorCaucusCountry && floorCaucusCountry === country)) return;
+    const removed = committee?.delegates.find((d) => d.id === delegateId);
+    updateLocal(setCommittee, (c) => ({
+      ...c,
+      delegates: c.delegates.filter((d) => d.id !== delegateId),
+      speakersList: c.speakersList.filter((s) => s.delegateId !== delegateId),
+      caucusQueue: (c.caucusQueue ?? []).filter((s) => s.delegateId !== delegateId),
+    }), true);
+    rememberRemovedSeat(committeeCodeRef.current, { name: country, observer: removed?.isObserver === true });
+    void removeDelegateInDB(delegateId, committeeCodeRef.current, chairSuffixRef.current).then((ok) => {
+      if (ok) return;
+      syncRef.current?.mark('delegates', 0);
+      syncRef.current?.mark('lists', 0);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionEnded, committee?.phase, floorDelegateId, floorCaucusCountry, committee?.delegates]);
+
   // Prevent browser back button from leaving an active session.
   // When sessionEnded or sessionSuspended become true the effect re-runs,
   // the cleanup removes the listener, and the early return skips re-adding it.
@@ -4673,8 +4704,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           ? (inSidebar
             // The floating sidebar (R5): a gold "Add a seat" button opening the same search
             // as a pop-out beside the sidebar. Same add (handleDelegateAdd).
-            ? <SeatAddPopout delegates={committee.delegates} onAdd={handleDelegateAdd} locked={commenterLock} chairNames={committee.chairNames ?? []} />
-            : <SeatAddField delegates={committee.delegates} onAdd={handleDelegateAdd} large locked={commenterLock} chairNames={committee.chairNames ?? []} />)
+            ? <SeatAddPopout delegates={committee.delegates} onAdd={handleDelegateAdd} locked={commenterLock} chairNames={committee.chairNames ?? []} sessionCode={committee.code} />
+            : <SeatAddField delegates={committee.delegates} onAdd={handleDelegateAdd} large locked={commenterLock} chairNames={committee.chairNames ?? []} sessionCode={committee.code} />)
           : undefined}
         floating={inSidebar}
       />
@@ -6194,6 +6225,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                 onStatusChange={handleStatusChange}
                 onBulkStatusChange={handleBulkStatusChange}
                 onPhaseChange={handlePhaseChange}
+                onRemoveDelegate={isViewOnly || sessionEnded ? undefined : handleDelegateRemove}
                 isRollCallPhase={true}
                 showBulkActions={true}
                 onJoinRequestResolved={handleJoinRequestResolved}
@@ -6532,6 +6564,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           onStatusChange={handleStatusChange}
           onCycleStatus={handleCycleStatus}
           onJoinRequestResolved={handleJoinRequestResolved}
+          onRemoveDelegate={isViewOnly || sessionEnded ? undefined : handleDelegateRemove}
           isViewOnly={isViewOnly}
           isReadOnly={sessionEnded}
           onCommenterAttempt={isCommenter ? notifyCommenter : undefined}

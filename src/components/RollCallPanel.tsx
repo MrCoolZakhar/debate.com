@@ -13,7 +13,7 @@ import {
   resolveJoinRequestsOnAdmit,
 } from '@/lib/committeeService';
 import { liveCaucus } from '@/components/FeedbackLogPanel';
-import { GripVertical, Megaphone, Mic } from 'lucide-react';
+import { GripVertical, Megaphone, Mic, X } from 'lucide-react';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { notifyDelegationAbsent } from '@/lib/absentNotice';
 import { fitScaleNow } from '@/lib/fitScale';
@@ -202,6 +202,7 @@ function RollCallPanelInner({
   speechRunning = false,
   readyDelegateId = null,
   onJoinRequestResolved,
+  onRemoveDelegate,
   canAddToList,
   onRemoveCurrentSpeaker,
 }: {
@@ -276,6 +277,13 @@ function RollCallPanelInner({
    * (see setStatus).
    */
   onJoinRequestResolved?: (country: string) => void;
+  /**
+   * Roll call only (the pre-session roll call and the Roll Call pop-up): hovering a flag shows
+   * an X that removes the seat from the room (owner, 29 Nov 2026; the chair page's
+   * handleDelegateRemove). Never drawn for the delegation holding the floor, a Commenter, a
+   * read-only room or the queue view. Must be STABLE (memo comparator).
+   */
+  onRemoveDelegate?: (delegateId: string, country: string) => void;
   /**
    * Can the list take this delegate right now? The caucus queue answers with
    * caucusQueueCapacity and raises the queue-full notification (top right) itself when it
@@ -1004,7 +1012,7 @@ function RollCallPanelInner({
                     : isReadyRow ? 'inset 0 0 0 1px rgba(238,217,138,0.26)' : undefined,
                 } as React.CSSProperties}
               >
-                <div className="relative shrink-0">
+                <div className="group/flag relative shrink-0">
                   {isRoomOrderTdT && queuePos !== null ? (
                     <div className="rounded-full bg-[#DDD4C0] flex items-center justify-center" style={{ width: flagPx, height: flagPx }}>
                       <span className="font-black text-[#8B5A20] tabular-nums" style={{ fontSize: isUpNext ? qr(20) : qr(16) }}>{queuePos}</span>
@@ -1028,6 +1036,22 @@ function RollCallPanelInner({
                         // on the list, not the faintest.
                       }}
                     />
+                  )}
+                  {/* Remove the seat (roll call only): an X on the flag's top inline-start corner,
+                      shown on hover or keyboard focus (always faintly on touch screens). */}
+                  {sliderMode && onRemoveDelegate && !isViewOnly && !isReadOnly && !committee.endedAt
+                    && committee.currentSpeaker?.delegateId !== d.id && caucus?.currentSpeaker !== d.country && (
+                    <button
+                      type="button"
+                      aria-label={t('cc_remove_seat', { country: getCountryDisplayName(d.country, language) })}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); onRemoveDelegate(d.id, d.country); }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      className="absolute -top-1.5 -start-1.5 z-[2] rounded-full flex items-center justify-center opacity-0 group-hover/flag:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-70 transition-opacity duration-150 hover:bg-[#8B2020] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
+                      style={{ width: bigRoll ? 24 : 20, height: bigRoll ? 24 : 20, backgroundColor: '#FAF8F3', color: '#1C1410', boxShadow: '0 1px 4px rgba(0,0,0,0.35)' }}
+                    >
+                      <X size={bigRoll ? 14 : 12} strokeWidth={2.8} aria-hidden />
+                    </button>
                   )}
                   {/* Observer indicator OUTSIDE roll call (16 Sep 2026, owner): a small gold
                       megaphone on the flag's bottom inline-end edge, on observer rows only, never
@@ -1237,7 +1261,8 @@ const RollCallPanel = React.memo(RollCallPanelInner, (prev, next) => {
     prev.isRoomOrderTdT === next.isRoomOrderTdT &&
     prev.onListIds === next.onListIds &&
     prev.onReorderList === next.onReorderList &&
-    prev.onRemoveCurrentSpeaker === next.onRemoveCurrentSpeaker
+    prev.onRemoveCurrentSpeaker === next.onRemoveCurrentSpeaker &&
+    prev.onRemoveDelegate === next.onRemoveDelegate
   );
 });
 

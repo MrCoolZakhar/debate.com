@@ -26,11 +26,13 @@ const PANEL_W = 320;
 /** The caret's distance from the panel's top edge (its centre lines up with the button). */
 const CARET_TOP = 30;
 
-export default function SeatAddPopout({ delegates, onAdd, locked = null, chairNames = [] }: {
+export default function SeatAddPopout({ delegates, onAdd, locked = null, chairNames = [], sessionCode }: {
   delegates: { country: string }[];
   onAdd: (country: string, options: { observer: boolean }) => void;
   locked?: { reason: string; onAttempt: () => void } | null;
   chairNames?: string[];
+  /** The room code: names removed in Roll Call on this device come back as suggestions. */
+  sessionCode?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -141,7 +143,7 @@ export default function SeatAddPopout({ delegates, onAdd, locked = null, chairNa
             />
             <h3 className="m-0 relative" style={{ fontSize: 16, fontWeight: 800, color: '#1C1410', padding: '2px 4px 6px' }}>{t('cc_add_seat_title')}</h3>
             <div className="relative">
-              <SeatAddField delegates={delegates} onAdd={onAdd} chairNames={chairNames} variant="popout" onClose={close} />
+              <SeatAddField delegates={delegates} onAdd={onAdd} chairNames={chairNames} variant="popout" onClose={close} sessionCode={sessionCode} />
             </div>
           </div>
         </Portal>

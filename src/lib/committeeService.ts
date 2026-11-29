@@ -1181,6 +1181,23 @@ export async function addDelegate(
   return data.id as string;
 }
 
+/**
+ * Remove a seat from the room (Roll Call's hover X, owner 29 Nov 2026). Its speakers_list
+ * rows go with it (ON DELETE CASCADE) and its seat claims are forgotten (trigger
+ * `delegates_forget_seat_claims`). The scoring ledger is keyed by the seat's NAME, so adding
+ * the same name again brings its speeches and points back. Row-counted: a delete that
+ * removed nothing re-reads the row, gone = success, still there = refused (RULE 5).
+ */
+export async function removeDelegate(delegateId: string, code: string, chairSuffix?: string): Promise<boolean> {
+  const db = sessionClient(code, chairSuffix);
+  const { data, error } = await db.from('delegates').delete().eq('id', delegateId).select('id');
+  if (error) { console.error('Error removing delegate:', error); return false; }
+  if ((data?.length ?? 0) > 0) return true;
+  const { data: still, error: readError } = await db.from('delegates').select('id').eq('id', delegateId).maybeSingle();
+  if (readError) return false;
+  return !still;
+}
+
 // ============================================================
 // CURRENT SPEAKER + TIMER
 // ============================================================

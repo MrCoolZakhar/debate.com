@@ -29,16 +29,16 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Megaphone, Plus, Search } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { SeatCircleFlag } from '@/components/CircleFlag';
-import { UnknownSeatIcon } from '@/components/UnknownSeatIcon';
 import { anchorBox, place } from '@/components/voting/anchorPosition';
 import { UN_COUNTRIES, getCountryDisplayName, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
+import { removedSeatsFor } from '@/lib/removedSeats';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 
 const OUTFIT = "var(--font-brand), sans-serif";
 const LIST_W = 272;
 const LIST_MAX_H = 300;
 
-type Option = { kind: 'country'; name: string; code: string } | { kind: 'custom'; name: string };
+type Option = { kind: 'country'; name: string; code: string } | { kind: 'custom'; name: string } | { kind: 'remembered'; name: string; observer: boolean };
 
 export default function SeatAddField({
   delegates,
@@ -48,6 +48,7 @@ export default function SeatAddField({
   chairNames = [],
   variant = 'field',
   onClose,
+  sessionCode,
 }: {
   /** The roster, to leave out seats that already exist. */
   delegates: { country: string }[];
@@ -65,6 +66,9 @@ export default function SeatAddField({
   variant?: 'field' | 'popout';
   /** Popout only: Escape on an empty field closes the panel. */
   onClose?: () => void;
+  /** The room code: names removed in Roll Call on this device are suggested again, like any
+   *  other name (owner, 29 Nov 2026; src/lib/removedSeats.ts). */
+  sessionCode?: string;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -88,12 +92,21 @@ export default function SeatAddField({
     const matches = available.filter((c) => startsWithCountryQuery(c.name, rq, language))
       .concat(available.filter((c) => !startsWithCountryQuery(c.name, rq, language) && matchesCountryQuery(c.name, rq, language)));
     const out: Option[] = matches.map((c) => ({ kind: 'country', name: c.name, code: c.code }));
+    // Custom names removed in Roll Call on this device, when they match what is typed: an
+    // ordinary suggestion, nothing marks it as saved. Countries need no memory.
+    const countryNames = new Set(UN_COUNTRIES.map((c) => c.name.toLowerCase()));
+    const remembered = removedSeatsFor(sessionCode).filter((e) => {
+      const key = e.name.trim().toLowerCase();
+      return key.includes(rq) && !existing.has(key) && !countryNames.has(key);
+    });
+    remembered.sort((a, b) => Number(!a.name.toLowerCase().startsWith(rq)) - Number(!b.name.toLowerCase().startsWith(rq)));
+    for (const e of remembered) out.push({ kind: 'remembered', name: e.name, observer: e.observer });
     // The custom seat follows the countries it could be confused with, so Enter (top row)
     // and the list agree on what comes first.
-    const exact = matches[0] && matches[0].name.toLowerCase() === rq;
+    const exact = (matches[0] && matches[0].name.toLowerCase() === rq) || remembered.some((e) => e.name.trim().toLowerCase() === rq);
     if (trimmed && !existing.has(rq) && !exact) out.push({ kind: 'custom', name: trimmed });
     return out;
-  }, [existing, rq, trimmed, language]);
+  }, [existing, rq, trimmed, language, sessionCode]);
 
   const changeQuery = (next: string) => {
     setQuery(next);
@@ -167,7 +180,7 @@ export default function SeatAddField({
       setAnnounced(t('rollcall_add_seat_is_chair_body'));
       return;
     }
-    onAdd(name, { observer });
+    onAdd(name, { observer: observer || (opt.kind === 'remembered' && opt.observer) });
     const shown = getCountryDisplayName(name, language);
     setAnnounced(observer ? t('rollcall_add_seat_added_observer', { country: shown }) : t('rollcall_add_seat_added', { country: shown }));
     changeQuery('');
@@ -199,7 +212,7 @@ export default function SeatAddField({
     const label = opt.kind === 'country' ? getCountryDisplayName(opt.name, language) : opt.name;
     return (
       <div
-        key={opt.kind === 'country' ? opt.code : `custom:${opt.name}`}
+        key={opt.kind === 'country' ? opt.code : `${opt.kind}:${opt.name}`}
         id={`${listId}-${i}`}
         data-seat-index={i}
         role="option"
@@ -209,9 +222,8 @@ export default function SeatAddField({
         className="group/opt mx-1.5 flex items-center gap-2.5 rounded-xl ps-2 pe-1 cursor-pointer"
         style={{ minHeight: popout ? 50 : 40, backgroundColor: isActive ? 'rgba(27,56,40,0.09)' : 'transparent' }}
       >
-        {opt.kind === 'country'
-          ? <SeatCircleFlag country={opt.name} size={flagPx} decorative ring="rgba(28,20,16,0.14)" />
-          : <span className="shrink-0"><UnknownSeatIcon size={flagPx} /></span>}
+        {/* A country shows its flag; any other name the otter it will wear (src/lib/seatOtter.ts). */}
+        <SeatCircleFlag country={opt.name} size={flagPx} decorative ring="rgba(28,20,16,0.14)" />
         <span className="flex-1 min-w-0 flex flex-col">
           <span className="font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontSize: popout ? 15 : 14 }}>{label}</span>
           {opt.kind === 'custom' && (
