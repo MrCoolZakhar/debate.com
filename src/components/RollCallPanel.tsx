@@ -850,6 +850,11 @@ function RollCallPanelInner({
         style={{
           paddingBottom: 48,
           msOverflowStyle: 'none',
+          // No scroll anchoring (owner, 29 Nov 2026): the row a chair just added holds focus and
+          // jumps up the list (#1 on deck), and Chrome's anchoring then scrolled the whole list
+          // back up to it. Adding from further down must leave the list where it is; the scroll
+          // to the top on a speech start is an explicit scrollTo and is unaffected.
+          overflowAnchor: 'none',
           WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent 100%)',
           maskImage: 'linear-gradient(to bottom, transparent 0, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent 100%)',
         } as React.CSSProperties}

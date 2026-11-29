@@ -185,7 +185,7 @@ export default function CommitteeIdentityBadge({
     const el = fieldRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, (floating ? 19 : TOPIC_LINE) * 3)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, floating ? 17 * 2 : TOPIC_LINE * 3)}px`;
   };
 
   useEffect(() => {
@@ -219,14 +219,17 @@ export default function CommitteeIdentityBadge({
 
   const topicStyle: React.CSSProperties = {
     fontFamily: OUTFIT,
-    fontSize: floating ? 14 : 11.5,
+    fontSize: floating ? 13 : 11.5,
     fontWeight: 500,
     lineHeight: floating ? 1.3 : 1.28,
     color: floating ? 'rgba(238,217,138,0.9)' : 'rgba(238,217,138,0.86)',
     margin: 0,
     textWrap: 'pretty',
   };
-  const topicLine = floating ? 19 : TOPIC_LINE;
+  const topicLine = floating ? 17 : TOPIC_LINE;
+  // The floating masthead holds the topic to TWO lines (owner, 29 Nov 2026: a third line
+  // pushed the whole sidebar down); the full topic is its tooltip.
+  const topicClamp = floating ? 'line-clamp-2' : 'line-clamp-3';
 
   // The fixed "Topic:" prefix. Outside the editable control, so a click on it edits nothing
   // and the textarea never contains it.
@@ -278,7 +281,7 @@ export default function CommitteeIdentityBadge({
     // under the 3-line clamp. A span with role=button rather than a <button>: a button is
     // laid out as an inline-block and would break the text onto its own line.
     topicNode = (
-      <p className="line-clamp-3 mt-0.5" title={topic ?? undefined} style={topicStyle}>
+      <p className={`${topicClamp} mt-0.5`} title={topic ?? undefined} style={topicStyle}>
         {labelNode}
         <span
           role="button"
@@ -315,7 +318,7 @@ export default function CommitteeIdentityBadge({
     );
   } else if (topic) {
     topicNode = (
-      <p className="line-clamp-3 mt-0.5" title={topic} style={topicStyle}>
+      <p className={`${topicClamp} mt-0.5`} title={topic} style={topicStyle}>
         {labelNode}
         {topic}
       </p>

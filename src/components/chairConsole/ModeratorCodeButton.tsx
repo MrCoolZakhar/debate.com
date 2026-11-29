@@ -170,7 +170,7 @@ export default function ModeratorCodeButton({
   const codeLabel = t('chair_hdr_show_code', { code });
 
   return (
-    <div className="relative shrink-0" style={{ marginTop: 8, fontFamily: FONT }}>
+    <div className="relative shrink-0" style={{ marginTop: 7, fontFamily: FONT }}>
       <button
         ref={codeRef}
         type="button"
@@ -182,15 +182,15 @@ export default function ModeratorCodeButton({
         onClick={(e) => onShowCode(e.currentTarget.getBoundingClientRect())}
         className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
-          height: 42, borderRadius: 13, padding: '0 16px', maxWidth: '10rem',
+          height: 30, borderRadius: 10, padding: '0 12px', maxWidth: '9rem',
           background: '#FFFFFF', color: '#1C1410',
           border: '1px solid rgba(27,56,40,.12)',
           boxShadow: '0 1px 2px rgba(27,56,40,.06), 0 6px 14px rgba(27,56,40,.08)',
-          fontSize: 16, fontWeight: 900, letterSpacing: '.1em',
+          fontSize: 14, fontWeight: 900, letterSpacing: '.1em',
           fontVariantNumeric: 'tabular-nums', cursor: 'pointer',
         }}
       >
-        <Maximize2 size={14} strokeWidth={2} aria-hidden style={{ opacity: 0.55, flexShrink: 0 }} />
+        <Maximize2 size={12} strokeWidth={2} aria-hidden style={{ opacity: 0.55, flexShrink: 0 }} />
         <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{code}</span>
       </button>
 
@@ -203,13 +203,13 @@ export default function ModeratorCodeButton({
         onClick={() => setOpen((o) => !o)}
         className="absolute flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
-          top: -11, left: '50%', transform: 'translateX(-50%)',
-          height: 20, gap: 5, padding: '0 9px 0 4px', border: 'none', borderRadius: 999,
+          top: -10, left: '50%', transform: 'translateX(-50%)',
+          height: 18, gap: 5, padding: '0 9px 0 4px', border: 'none', borderRadius: 999,
           background: FOREST, color: GOLD, fontSize: 11, fontWeight: 800,
           whiteSpace: 'nowrap', cursor: 'pointer',
           boxShadow: open
-            ? '0 0 0 2px #FAF8F3, 0 0 0 4px #EED98A, 0 2px 6px rgba(27,56,40,.25)'
-            : '0 0 0 2px #FAF8F3, 0 2px 6px rgba(27,56,40,.25)',
+            ? '0 0 0 2px #EFE9DB, 0 0 0 4px #EED98A, 0 2px 6px rgba(27,56,40,.25)'
+            : '0 0 0 2px #EFE9DB, 0 2px 6px rgba(27,56,40,.25)',
         }}
       >
         <span

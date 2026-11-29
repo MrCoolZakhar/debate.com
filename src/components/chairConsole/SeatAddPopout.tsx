@@ -94,10 +94,9 @@ export default function SeatAddPopout({ delegates, onAdd, locked = null, chairNa
         aria-disabled={locked ? true : undefined}
         title={locked ? locked.reason : t('rollcall_add_seat_hint')}
         onClick={() => { if (locked) { locked.onAttempt(); return; } setOpen((v) => !v); }}
-        className={`inline-flex items-center gap-[7px] rounded-full transition-[background-color,box-shadow,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 ${locked ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.97] hover:bg-[rgba(238,217,138,0.20)]'}`}
+        className={`inline-flex items-center gap-[7px] ps-1 pe-3 @max-[318px]:gap-0 @max-[318px]:pe-1 rounded-full transition-[background-color,box-shadow,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 ${locked ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.97] hover:bg-[rgba(238,217,138,0.20)]'}`}
         style={{
           height: 34,
-          paddingInline: '4px 12px',
           backgroundColor: open ? 'rgba(238,217,138,0.22)' : 'rgba(238,217,138,0.12)',
           boxShadow: 'inset 0 0 0 1px rgba(238,217,138,0.35)',
           color: '#EED98A',
@@ -110,7 +109,8 @@ export default function SeatAddPopout({ delegates, onAdd, locked = null, chairNa
         <span aria-hidden className="shrink-0 rounded-full flex items-center justify-center" style={{ width: 26, height: 26, backgroundColor: '#EED98A', color: '#1B3828' }}>
           <Plus size={14} strokeWidth={3} />
         </span>
-        {t('rollcall_add_seat')}
+        {/* Only the + when the sidebar is narrow (owner, 29 Nov 2026); the words stay readable to screen readers. */}
+        <span className="@max-[318px]:sr-only">{t('rollcall_add_seat')}</span>
       </button>
       {open && !locked && (
         <Portal>

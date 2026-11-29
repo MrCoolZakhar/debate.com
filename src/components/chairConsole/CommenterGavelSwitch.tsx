@@ -50,8 +50,8 @@ export default function CommenterGavelSwitch({ holderName, holderOffline, heldEl
     <div
       className="shrink-0 flex items-stretch overflow-hidden"
       style={{
-        height: 48,
-        borderRadius: 14,
+        height: 36,
+        borderRadius: 12,
         backgroundColor: '#FFFFFF',
         border: '1px solid rgba(27,56,40,0.12)',
         boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 6px 14px rgba(27,56,40,0.08)',
@@ -62,26 +62,26 @@ export default function CommenterGavelSwitch({ holderName, holderOffline, heldEl
         <span
           aria-hidden
           className="relative shrink-0 rounded-full flex items-center justify-center"
-          style={{ width: 32, height: 32, backgroundColor: '#E4DCC8', color: '#1B3828', fontSize: 12, fontWeight: 800 }}
+          style={{ width: 26, height: 26, backgroundColor: '#E4DCC8', color: '#1B3828', fontSize: 10.5, fontWeight: 800 }}
         >
           {holderName ? initials(holderName) : '?'}
           <span
             className="absolute rounded-full flex items-center justify-center"
-            style={{ insetInlineEnd: -3, bottom: -3, width: 16, height: 16, backgroundColor: '#1B3828', color: '#EED98A', boxShadow: '0 0 0 2px #FFFFFF' }}
+            style={{ insetInlineEnd: -3, bottom: -3, width: 14, height: 14, backgroundColor: '#1B3828', color: '#EED98A', boxShadow: '0 0 0 2px #FFFFFF' }}
           >
             <GavelGlyph />
           </span>
         </span>
         <span className="flex flex-col min-w-0" style={{ lineHeight: 1.15 }}>
-          <span className="[overflow-wrap:anywhere]" style={{ fontSize: 13.5, fontWeight: 800, color: '#1C1410' }}>{name}</span>
-          <span style={{ fontSize: 12, fontWeight: 500, color: '#6A5A4A' }}>{sub}</span>
+          <span className="[overflow-wrap:anywhere]" style={{ fontSize: 12.5, fontWeight: 800, color: '#1C1410' }}>{name}</span>
+          <span style={{ fontSize: 11, fontWeight: 500, color: '#6A5A4A' }}>{sub}</span>
         </span>
       </span>
       <button
         type="button"
         onClick={onTake}
         className="shrink-0 transition-[background-color] duration-150 hover:bg-[#24503A] active:bg-[#16301F] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EED98A]"
-        style={{ padding: '0 16px', border: 'none', borderInlineStart: '1px solid rgba(27,56,40,0.12)', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap' }}
+        style={{ padding: '0 14px', border: 'none', borderInlineStart: '1px solid rgba(27,56,40,0.12)', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' }}
       >
         {label}
       </button>

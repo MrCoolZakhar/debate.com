@@ -12,7 +12,7 @@ import SeatAddPopout from '@/components/chairConsole/SeatAddPopout';
 import ModeratorCodeButton from '@/components/chairConsole/ModeratorCodeButton';
 import CommenterGavelSwitch from '@/components/chairConsole/CommenterGavelSwitch';
 import RollCallDialog from '@/components/chairConsole/RollCallDialog';
-import { TopBarTab, TopBarIconButton, TOP_BAR_ROW_PX, useTopBarTwoRows } from '@/components/ChairTopBar';
+import { TopBarTab, TopBarDivider, TopBarIconButton, TOP_BAR_ROW_PX, useTopBarTwoRows } from '@/components/ChairTopBar';
 import SpeakerControls, { SpeakerClock, FloorControlButton, POPOVER_TONES, SPEAKER_TONES, type ControlLock } from '@/components/SpeakerControls';
 import { moderatorNameOf, notifyCommenterOnly } from '@/lib/commenterNotice';
 import { notifyDelegationAbsent } from '@/lib/absentNotice';
@@ -5818,11 +5818,15 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       )}
       {/* Everything right of the sidebar: the top bar, the banners and the floor. The
           sidebar runs the full height of the screen, so this column starts at its edge. */}
-      {/* Floating (chair console R5): the column is inset from the window like the sidebar, the
-          top bar and the floor are cards inside it. */}
-      <div className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden p-[14px]">
-      <header ref={topBarRef} className={`bg-[#FAF8F3] rounded-[18px] mb-[14px] ps-2.5 pe-2.5 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${docIntroActive ? ' relative z-[46]' : ''}`}
-        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX, boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 6px 18px rgba(27,56,40,0.06)' }} data-tutorial="topbar">
+      {/* Floating (chair console, owner 29 Nov 2026): the top bar and the floor are ONE card in
+          one colour, no division between them, inset from the window like the sidebar card,
+          with a fine border and a soft forest shadow. It still widens when the sidebar folds.
+          In pre-session the top bar floats over the field (absolute, no ground of its own), so
+          the roll call card rises to just under it and shows more delegations. */}
+      <div className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-[24px]"
+        style={{ margin: 14, backgroundColor: '#EFE9DB', boxShadow: '0 0 0 1px rgba(27,56,40,0.12), 0 18px 40px rgba(27,56,40,0.16), 0 4px 12px rgba(27,56,40,0.10)' }}>
+      <header ref={topBarRef} className={`ps-2.5 pe-2.5 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${isPreSession && !docIntroActive ? ' absolute top-0 inset-x-0 z-[46] pointer-events-none' : docIntroActive ? ' relative z-[46]' : ''}`}
+        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX }} data-tutorial="topbar">
         {docIntroActive ? (
           // During a document introduction the tabs step aside (the screen below is the
           // Documents flow); the right-hand cluster stays exactly as it is.
@@ -5831,32 +5835,37 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           // Two rows when short of room (useTopBarTwoRows): the tabs drop to a full-width
           // second row under the icon cluster (order-last + basis-full).
           <nav ref={topBarNavRef} aria-label={t('chair_hdr_controls')}
-            className={`flex min-w-0 items-center gap-1 py-[7px] ${topBarTwoRows ? 'order-last basis-full w-full' : 'flex-1'}`}
+            className={`flex min-w-0 items-center gap-1 py-[5px] ${topBarTwoRows ? 'order-last basis-full w-full' : 'flex-1'}`}
             style={{ height: TOP_BAR_ROW_PX, boxShadow: topBarTwoRows ? 'inset 0 1px 0 rgba(28,20,16,0.06)' : undefined }}>
             <TopBarTab
               tutorial="tab-rollcall"
               label={t('tab_roll_call')}
-              icon={<Users size={23} strokeWidth={2.1} />}
+              icon={<Users size={19} strokeWidth={2.1} />}
               active={showRollCallDialog}
               // Roll Call opens its pop-up (R5): every delegation with its status, in place of
               // switching the sidebar into status mode.
               onClick={() => { setShowChat(false); setShowRollCall(true); setShowRollCallDialog(true); }}
             />
+            <TopBarDivider />
             {(() => {
               const n = (committee.pendingMotions ?? []).filter((m) => m.type !== ('join-request' as string) && (m.type as string) !== 'gsl-request').length;
               return (
-                <TopBarTab tutorial="tab-motions" label={t('tab_motions')} icon={<Gavel size={23} strokeWidth={2.1} />} active={showMotions} onClick={handleMotionsClick}
+                <TopBarTab tutorial="tab-motions" label={t('tab_motions')} icon={<Gavel size={19} strokeWidth={2.1} />} active={showMotions} onClick={handleMotionsClick}
                   count={n} countLabel={t('chair_hdr_tab_count', { label: t('tab_motions'), n })} />
               );
             })()}
+            <TopBarDivider />
             {(() => {
               const n = (committee.documents ?? []).filter((d) => d.status === 'submitted').length;
               return (
-                <TopBarTab tutorial="tab-documents" label={t('tab_documents')} icon={<FileText size={23} strokeWidth={2.1} />} active={showDocuments} onClick={handleDocumentsClick}
+                <TopBarTab tutorial="tab-documents" label={t('tab_documents')} icon={<FileText size={19} strokeWidth={2.1} />} active={showDocuments} onClick={handleDocumentsClick}
                   count={n} countLabel={t('chair_hdr_tab_count', { label: t('tab_documents'), n })} />
               );
             })()}
           </nav>
+        ) : isPreSession ? (
+          // Pre-session: the roll call card below already names the committee and its topic.
+          <div className="flex-1 min-w-0" />
         ) : agenda.canSwitch ? (
           <button type="button" onClick={agenda.openPicker} title={t('agenda_change_title')}
             className="text-[#6A5A4A] text-sm hidden sm:flex items-center gap-1 flex-1 min-w-0 px-2 text-start rounded cursor-pointer transition-colors hover:text-[#1B3828] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]/60">
@@ -5871,7 +5880,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         )}
 
         {/* The icon cluster: always in row one, at the inline end. */}
-        <div ref={topBarClusterRef} className="ms-auto flex min-w-0 items-center gap-1.5" style={{ height: TOP_BAR_ROW_PX }}>
+        <div ref={topBarClusterRef} className="ms-auto flex min-w-0 items-center gap-1.5 pointer-events-auto" style={{ height: TOP_BAR_ROW_PX }}>
         {/* The gavel lives here, on the front page (chair console R5, Nov 2026). The Moderator
             gets the session code with a small "Moderator" tag on its top edge; the tag opens
             the gavel menu (hand the gavel to another chair). A Commenter gets no session code:
@@ -5918,22 +5927,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         {codePresenterOrigin && (
           <SessionCodePresenter code={committee.code} origin={codePresenterOrigin} onClose={closeCodePresenter} />
         )}
-        {committee.phase !== 'pre-session' && !sessionEnded && (() => {
+        {!sessionEnded && (() => {
           // Organiser broadcasts are Secretariat messages in Everyone, counted like any other
           // received message. Chat off: only those, under their own read key.
           const totalUnread = showChat ? 0
             : getCommitteeFlags(committee).disableChat ? (secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0)
             : chatIconUnread;
           return (
-            <TopBarIconButton tutorial="tab-chat" onClick={() => { if (!isPreSession) handleToggleChat(); }} active={showChat}
+            <TopBarIconButton tutorial="tab-chat" onClick={handleToggleChat} active={showChat}
               count={totalUnread}
               label={totalUnread > 0 ? t('chair_hdr_chat_unread', { n: totalUnread }) : t('tab_chat')}>
-              <MessageCircle size={23} strokeWidth={2.1} aria-hidden />
+              <MessageCircle size={20} strokeWidth={2.1} aria-hidden />
             </TopBarIconButton>
           );
         })()}
         <TopBarIconButton tutorial="tab-scoreboard" onClick={() => setShowScoreboard(true)} label={t('chair_hdr_scoreboard')}>
-          <Trophy size={23} strokeWidth={2.1} aria-hidden />
+          <Trophy size={20} strokeWidth={2.1} aria-hidden />
         </TopBarIconButton>
         {/* Once the gavel has fallen, a conference chair's next job is the award slate: a
             subtle second affordance beside the scoreboard trophy. Conference sessions ONLY;
@@ -5947,7 +5956,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           />
         )}
         <TopBarIconButton tutorial="tab-settings" onClick={() => setShowSettings(true)} label={t('chair_hdr_settings')}>
-          <Settings size={23} strokeWidth={2.1} aria-hidden />
+          <Settings size={20} strokeWidth={2.1} aria-hidden />
         </TopBarIconButton>
         </div>
       </header>
@@ -6016,7 +6025,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         const joinReqs = (committee.pendingMotions ?? []).filter((m) => m.type === ('join-request' as string));
         if (joinReqs.length === 0 || silentViewer) return null;
         return (
-          <div className="shrink-0 rounded-2xl mb-[14px] px-4 py-2 flex flex-wrap items-center gap-3" style={{ backgroundColor: '#F3EEE2', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.18)' }}>
+          <div className="shrink-0 rounded-2xl mx-3 mb-2 px-4 py-2 flex flex-wrap items-center gap-3" style={{ backgroundColor: '#F3EEE2', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.18)' }}>
             {/* Style A: a fine-line door, then the count as a number with the word beside it
                 (CLAUDE.md §8 rules 8 and 9). */}
             <span className="shrink-0 inline-flex items-center gap-2" style={{ color: '#1B3828' }}>
@@ -6121,7 +6130,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           })()}
         </div>
       ) : (
-      <div className="relative flex-1 flex overflow-hidden min-h-0 rounded-[24px]" style={{ backgroundColor: '#EFE9DB' }}>
+      <div className="relative flex-1 flex overflow-hidden min-h-0">
         {/* Chat is a dialog that grows out of the chat icon (src/components/chat/ChatDialog.tsx);
             it portals, so where it sits in this tree does not matter. */}
         {showChat && !sessionEnded && (
@@ -6159,7 +6168,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             )}
           </ChatDialog>
         )}
-        {!showChat && committee.phase === 'pre-session' && (
+        {committee.phase === 'pre-session' && (
           // "Will delegates join on their phones?" sits on the LEFT of the roll call (the
           // compact strip above it when there is no room), with the session code and a QR
           // (src/components/RollCallJoinPanel.tsx). Pre-session only, so Begin Session removes it.

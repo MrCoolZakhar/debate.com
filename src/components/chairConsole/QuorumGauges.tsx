@@ -52,7 +52,8 @@ export default function QuorumGauges({ present, total, quorumNeeded = null, trai
   const majority = Math.floor(present / 2) + 1;
   const quorumMet = quorumNeeded !== null && present >= quorumNeeded;
   return (
-    <div className="flex flex-col gap-2">
+    // @container: the Add a seat button folds to its + when this row is narrow.
+    <div className="@container flex flex-col gap-2">
       {quorumNeeded !== null && (
         <p
           className="m-0 flex items-center gap-1"
