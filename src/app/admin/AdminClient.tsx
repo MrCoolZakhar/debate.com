@@ -1,6 +1,6 @@
 'use client';
 
-// Gavelling staff console — four tabs over the whole platform.
+// Gavelling staff console: one tab per area of the platform.
 //
 // SECURITY: this component holds no access logic worth trusting. The gate is
 // admin_conference_overview(), a SECURITY DEFINER function that raises
@@ -13,11 +13,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Activity, BarChart3, Briefcase, Building2, Radio, ShieldCheck, ShoppingBag, Users, TrendingUp } from 'lucide-react';
+import { BarChart3, Briefcase, Building2, Gamepad2, Radio, ShoppingBag, Users, TrendingUp } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
-import { NEU, OUTFIT, EASE, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
+import { NEU, OUTFIT, EASE } from '@/components/neu';
 import ConferencesTab, { type AdminConferenceRow } from './ConferencesTab';
 import { isPastConference } from './conferenceDates';
 import { outstandingPledgedSpotsByConference, type PledgeRow } from '@/lib/pledgedSpots';
@@ -27,7 +27,6 @@ import { outstandingPledgedSpotsByConference, type PledgeRow } from '@/lib/pledg
 // agents; if any of these three modules is missing the build fails on the
 // import alone, which is expected until they land.
 import UsersTab from './UsersTab';
-import ActivityTab from './ActivityTab';
 import LiveCommitteesTab from './LiveCommitteesTab';
 // The morning landing page: platform numbers, grouped for a founder read.
 // Same contract as the other siblings — no props, own fetch, own DB-side gate
@@ -35,6 +34,8 @@ import LiveCommitteesTab from './LiveCommitteesTab';
 import DataTab from './DataTab';
 import TrafficTab from './TrafficTab';
 import StoreTab from './StoreTab';
+// MUNillion and any later game: today in detail, every past day, the weeks (owner, 29 Nov 2026).
+import GamesTab from './GamesTab';
 // The Job Board: every listing (hide / unhide) and Gavelling's premium listings.
 import JobBoardTab from './JobBoardTab';
 // Gavelling's own conference listings: hand over to the organiser, hide, show again.
@@ -42,19 +43,18 @@ import JobBoardTab from './JobBoardTab';
 // Shared branded spinner (Gavelling green), built by a sibling agent.
 import Loader from '@/components/Loader';
 
-const MONO = 'ui-monospace, monospace';
-
-type TabKey = 'data' | 'traffic' | 'store' | 'conferences' | 'users' | 'activity' | 'live' | 'jobs';
+// Activity lives inside Traffic as its second view (owner, 29 Nov 2026).
+type TabKey = 'data' | 'traffic' | 'games' | 'store' | 'conferences' | 'users' | 'live' | 'jobs';
 
 // Data is first and is the default: this console is opened every morning to
 // read the numbers, and the other four tabs are what you go to afterwards.
 const TABS: { key: TabKey; label: string; icon: typeof Building2 }[] = [
   { key: 'data',        label: 'Data',        icon: BarChart3 },
   { key: 'traffic',     label: 'Traffic',     icon: TrendingUp },
+  { key: 'games',       label: 'Games',       icon: Gamepad2 },
   { key: 'store',       label: 'Store',       icon: ShoppingBag },
   { key: 'conferences', label: 'Conferences', icon: Building2 },
   { key: 'users',       label: 'Users',       icon: Users },
-  { key: 'activity',    label: 'Activity',    icon: Activity },
   { key: 'live',        label: 'Live',        icon: Radio },
   { key: 'jobs',        label: 'Job Board',   icon: Briefcase },
 ];
@@ -184,26 +184,25 @@ export default function AdminClient() {
     <div style={{ minHeight: '100vh', backgroundColor: NEU.base }}>
       <SiteNav />
       <main className="mx-auto w-full max-w-7xl px-5 md:px-8 py-9">
-        {/* Header */}
-        <div className="flex items-center gap-3.5 mb-6">
-          <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={ShieldCheck} emoji="Shield" size={46} />
+        {/* Header (owner, 29 Nov 2026 redesign): one plain title, no icon tile, no capitals eyebrow. */}
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
           <div>
-            <p className="flex items-center gap-1.5 mb-0.5" style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.16em', color: NEU.deepGold, fontWeight: 700 }}>
-              GAVELLING STAFF
-            </p>
-            <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 27, color: NEU.ink, letterSpacing: '-0.02em' }}>
-              Platform console
+            <h1 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(24px, 2.4vw, 32px)', color: NEU.ink, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+              Platform Console
             </h1>
+            <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.inkSoft }}>
+              Gavelling staff only
+            </p>
           </div>
         </div>
 
-        {/* Tab bar — a pressed-in track holding four extruded pills. Arrow keys
-            move between tabs (roving tabindex), matching the ARIA tabs pattern. */}
+        {/* Tab bar: one row of quiet tabs, the active one a forest underline and ink text. Arrow keys move between
+            tabs (roving tabindex), matching the ARIA tabs pattern. Sticky, with no band of its own at rest. */}
         <div
           role="tablist"
           aria-label="Staff console sections"
-          className="inline-flex items-center gap-1 mb-6 flex-wrap"
-          style={{ padding: 5, borderRadius: 999, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
+          className="flex items-center gap-1 mb-7 overflow-x-auto"
+          style={{ borderBottom: '1px solid rgba(27,56,40,0.12)', scrollbarWidth: 'none' }}
         >
           {TABS.map((t, i) => {
             const on = tab === t.key;
@@ -224,29 +223,19 @@ export default function AdminClient() {
                   setTab(next.key);
                   document.getElementById(`admin-tab-${next.key}`)?.focus();
                 }}
-                className="inline-flex items-center gap-2 focus:outline-none"
+                className="inline-flex items-center gap-2 flex-shrink-0 focus:outline-none focus-visible:ring-2"
                 style={{
-                  padding: '9px 17px', borderRadius: 999, border: 'none', cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.05em',
-                  textTransform: 'uppercase',
-                  color: on ? NEU.gold : NEU.ink,
-                  background: on ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : 'transparent',
-                  boxShadow: on ? `0 4px 12px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}` : 'none',
-                  transition: `box-shadow 240ms ${EASE}, color 240ms ${EASE}, background 240ms ${EASE}`,
+                  padding: '11px 14px 12px', border: 'none', background: 'transparent', cursor: 'pointer',
+                  fontFamily: OUTFIT, fontSize: 14, fontWeight: on ? 700 : 500,
+                  color: on ? NEU.ink : NEU.inkSoft,
+                  boxShadow: on ? `inset 0 -2.5px 0 ${NEU.forest}` : 'none',
+                  transition: `color 200ms ${EASE}, box-shadow 200ms ${EASE}`,
                 }}
               >
-                <Icon size={14} strokeWidth={2.5} style={{ color: on ? NEU.gold : NEU.deepGold }} />
+                <Icon size={16} strokeWidth={1.5} style={{ color: on ? NEU.forest : NEU.inkSoft }} />
                 {t.label}
                 {t.key === 'conferences' && (
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      minWidth: 20, height: 18, padding: '0 6px', borderRadius: 999,
-                      fontFamily: OUTFIT, fontSize: 10, fontWeight: 900, fontVariantNumeric: 'tabular-nums',
-                      color: on ? NEU.forest : '#FFFFFF',
-                      backgroundColor: on ? NEU.gold : NEU.forest,
-                    }}
-                  >
+                  <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: on ? NEU.forest : NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>
                     {counts.conferences}
                   </span>
                 )}
@@ -260,10 +249,10 @@ export default function AdminClient() {
         <div role="tabpanel" id={`admin-panel-${tab}`} aria-labelledby={`admin-tab-${tab}`}>
           {tab === 'data' && <DataTab />}
           {tab === 'traffic' && <TrafficTab />}
+          {tab === 'games' && <GamesTab />}
           {tab === 'store' && <StoreTab />}
           {tab === 'conferences' && <ConferencesTab rows={rows} logos={logos} avatars={avatars} pledged={pledged} organizerIds={organizerIds} onChanged={() => void load()} />}
           {tab === 'users' && <UsersTab />}
-          {tab === 'activity' && <ActivityTab />}
           {tab === 'live' && <LiveCommitteesTab />}
           {tab === 'jobs' && <JobBoardTab />}
         </div>
