@@ -31,6 +31,10 @@ const LEDGER_OVERLAP_MS = 30_000;
 /** A full ledger re-read, for a row that landed with an older stamp. */
 const LEDGER_FULL_MS = 4 * 60 * 1000;
 const POLL_MS = 15_000;
+/** While the realtime channel is SUBSCRIBED the poll is only a safety net. */
+export const POLL_HEALTHY_MS = 60_000;
+/** When the channel stops being subscribed, read again after this short wait. */
+const POLL_LOST_MS = 3_000;
 const COALESCE_MS = 300;
 
 // ── The room lookup the "Add a room" flow uses ──────────────────────────────
@@ -368,22 +372,36 @@ export function useBoardData(codes: string[]): BoardData {
     applyResult(res, null, key, seq);
   }, [applyResult]);
 
-  // First read of this code set, then a poll while the tab is visible.
+  // First read of this code set (and on tab visible / online).
   useEffect(() => {
     const first = window.setTimeout(() => { void fetchAll(); }, 0);
-    const tick = () => { if (document.visibilityState === 'visible') void fetchAll(); };
-    const iv = window.setInterval(tick, POLL_MS);
     const onVis = () => { if (document.visibilityState === 'visible') void fetchAll(); };
     const onOnline = () => { void fetchAll(); };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('online', onOnline);
     return () => {
       window.clearTimeout(first);
-      window.clearInterval(iv);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('online', onOnline);
     };
   }, [codesKey, fetchAll]);
+
+  // The poll while the tab is visible: every 60 s while the realtime channel is subscribed,
+  // every 15 s otherwise (not yet subscribed, errored, closed, or no rooms known). When a
+  // healthy channel drops, one read follows within POLL_LOST_MS instead of waiting out 60 s.
+  const healthy = subscribed && !!codesKey;
+  const wasHealthyRef = useRef(false);
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') void fetchAll(); };
+    let lostTimer: number | null = null;
+    if (wasHealthyRef.current && !healthy) lostTimer = window.setTimeout(tick, POLL_LOST_MS);
+    wasHealthyRef.current = healthy;
+    const iv = window.setInterval(tick, healthy ? POLL_HEALTHY_MS : POLL_MS);
+    return () => {
+      window.clearInterval(iv);
+      if (lostTimer !== null) window.clearTimeout(lostTimer);
+    };
+  }, [healthy, codesKey, fetchAll]);
 
   // One realtime channel for every followed room, rebuilt when the set of room ids changes.
   const idsKey = Object.values(rooms).map((r) => r.id).sort().join(',');

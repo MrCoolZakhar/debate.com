@@ -169,13 +169,14 @@ export default function LiveRoomsGate() {
   const onSessions = pathname === '/sessions';
 
   const userId = authLoading ? null : user?.id ?? null;
-  // Re-checked every 3 minutes while the tab is visible and when it comes back into view.
+  // Re-checked every 3 minutes while the last answer had a room, every 10 minutes while it had
+  // none (tab visible); coming back into view re-reads at most once per 3 minutes.
   // Not on a live session route: the prompt can never show there (excluded below), so the
   // 3-minute read would be pure load. Coming back off one reads again when the cached answer
   // is over 3 minutes old (maxAgeMs), so a stale room is never offered.
   const onSessionRoute = LIVE_SESSION_PREFIXES.some((p) => !!pathname && (pathname === p || pathname.startsWith(p + '/')));
   const { entries } = useLiveRooms(userId, session?.access_token ?? null, {
-    enabled: !onSessionRoute, maxAgeMs: 3 * 60 * 1000, recheckMs: 3 * 60 * 1000,
+    enabled: !onSessionRoute, maxAgeMs: 3 * 60 * 1000, recheckMs: 3 * 60 * 1000, idleRecheckMs: 10 * 60 * 1000,
   });
 
   // "Not now" for this page visit (the gate stays mounted across client-side navigation),

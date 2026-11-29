@@ -17,7 +17,7 @@
  * the list lives in its own state, never in the committee (RULES 3 to 5).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getBroadcastHistory, type SessionBroadcast } from './committeeService';
 
 // ── Card dismissal memory (moved here from the chair page, same key) ─────────
@@ -51,13 +51,24 @@ export function markBroadcastSeen(code: string, id: string): void {
  * Every broadcast of the committee, oldest first. Re-read when `version` changes. A failed
  * read keeps what was already shown (getBroadcastHistory answers null, never []).
  */
-export function useBroadcastHistory(committeeId: string | undefined, version: number, enabled = true): SessionBroadcast[] {
+export function useBroadcastHistory(
+  committeeId: string | undefined,
+  version: number,
+  enabled = true,
+  /** Called with every SUCCESSFUL read (before the same-list check), so a page can derive more
+   *  from this one read (the chair's active list) instead of reading the table again. */
+  onRead?: (rows: SessionBroadcast[]) => void,
+): SessionBroadcast[] {
   const [items, setItems] = useState<SessionBroadcast[]>([]);
+  const onReadRef = useRef(onRead);
+  // Kept current in an effect (never during render); it runs before the read effect below.
+  useEffect(() => { onReadRef.current = onRead; });
   useEffect(() => {
     if (!committeeId || !enabled) return;
     let cancelled = false;
     void getBroadcastHistory(committeeId).then((rows) => {
       if (cancelled || !rows) return;
+      onReadRef.current?.(rows);
       setItems((prev) => (sameList(prev, rows) ? prev : rows));
     });
     return () => { cancelled = true; };

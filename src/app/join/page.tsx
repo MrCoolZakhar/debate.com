@@ -67,6 +67,7 @@ import { getReservedSeatHint, setClaimMarker, takeClaimMarker, type ReservedSeat
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useMyAdvisorDelegation } from '@/lib/advisorDelegation';
 import { crisisForRoom } from '@/lib/crisis/api';
+import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 
 type JoinMode = 'delegate' | 'chair' | 'advisor';
 
@@ -249,6 +250,7 @@ function JoinPageInner() {
         try {
           const { data } = await getAuthedClient(session!.access_token).rpc('claim_my_imported_applications');
           if ((data as { claimed?: number } | null)?.claimed) {
+            refreshCreditsEverywhere();
             access = await verifyConferenceAccess(lookupCode.toUpperCase(), session!.access_token, user!.id);
           }
         } catch { /* the not-linked card below says what to do */ }
