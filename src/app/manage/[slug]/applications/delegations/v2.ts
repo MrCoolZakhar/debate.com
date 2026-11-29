@@ -164,8 +164,10 @@ export async function organiserSetHead(applicationId: string, head: boolean): Pr
 
 // ORGANISER_ADD_TO_DELEGATION_DB: Christian's organiser_add_to_delegation
 // (p_application uuid, p_society uuid) returns jsonb, live 21 Oct 2026. An
-// organiser adds an ACCEPTED individual delegate (role 'delegate', no
-// delegation) to a delegation and the money moves in the same step (a paid
+// organiser adds an ACCEPTED individual delegate, head delegate or faculty
+// advisor (no delegation; head delegates and advisors since 29 Nov 2026, their
+// role unchanged and their own ticket theirs, self_paid) to a delegation and
+// the money moves in the same step (a paid
 // role fee stays theirs, an unpaid one may be covered by a spare Delegate
 // Ticket; their registration fee never carries over). Success:
 // { ok: true, application_id, society_id, society_name, kept_own_payment,
@@ -177,7 +179,7 @@ export const ORGANISER_ADD_TO_DELEGATION_DB = true;
 
 export type AddToDelegationResult = { ok: true; message: string | null } | { ok: false; error: string };
 
-/** An organiser adds an individual delegate to a delegation; its sentence shown as given. */
+/** An organiser adds an individual delegate, head delegate or faculty advisor to a delegation; its sentence shown as given. */
 export async function organiserAddToDelegation(applicationId: string, societyId: string): Promise<AddToDelegationResult> {
   const fallback = 'They were not added to the delegation. Try again.';
   if (!ORGANISER_ADD_TO_DELEGATION_DB) return { ok: false, error: fallback };
