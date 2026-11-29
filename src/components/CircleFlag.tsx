@@ -46,6 +46,7 @@ import { useSeatArt, useSeatGroup } from '@/components/SeatFlag';
 import { partyTextColor } from '@/lib/sessionFlags';
 import type { SessionSeat } from '@/lib/sessionFlags';
 import { UnknownSeatIcon } from '@/components/UnknownSeatIcon';
+import { seatOtterUrl } from '@/lib/seatOtter';
 
 const OUTFIT = "var(--font-brand), sans-serif";
 const RING_DEFAULT = 'rgba(28,20,16,0.14)';
@@ -254,8 +255,15 @@ export function SeatCircleFlag({
       />
     );
   }
-  // A session seat that is not a country and has no crest (a custom speaker) draws the
-  // unknown-user glyph, not a monogram (15 Sep 2026). Callers can still pass their own.
+  // A session seat that is not a country and has no crest (a custom speaker) used to draw the
+  // unknown-user glyph (15 Sep 2026) or, in the chair sidebar, its initials. It now wears one
+  // of the four otter portraits (owner, 29 Nov 2026; src/lib/seatOtter.ts), the same otter for
+  // the same name everywhere. The glyph or the initials stay as the fallback if the picture
+  // cannot load. A caller that passes its own fallback node keeps it.
   const fallback = rest.fallback === 'initials' ? undefined : (rest.fallback ?? <UnknownSeatIcon size={rest.size ?? 24} bare />);
+  const ownFallback = rest.fallback !== undefined && rest.fallback !== 'initials';
+  if (art.kind === 'none' && !ownFallback && name.trim()) {
+    return <CircleFlag {...rest} art={{ kind: 'logo', url: seatOtterUrl(name), label: name }} label={rest.label ?? name} fallback={fallback} />;
+  }
   return <CircleFlag {...rest} art={art} label={rest.label ?? name} fallback={fallback} />;
 }

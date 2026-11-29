@@ -26,19 +26,19 @@
 import { normSeatName, isReservedChairName } from '@/lib/chairNameRules';
 import { notify, NOTIFY_TTL } from '@/lib/sessionNotifications';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Megaphone, Plus } from 'lucide-react';
+import { Megaphone, Plus, Search } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { SeatCircleFlag } from '@/components/CircleFlag';
-import { UnknownSeatIcon } from '@/components/UnknownSeatIcon';
 import { anchorBox, place } from '@/components/voting/anchorPosition';
 import { UN_COUNTRIES, getCountryDisplayName, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
+import { removedSeatsFor } from '@/lib/removedSeats';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 
 const OUTFIT = "var(--font-brand), sans-serif";
 const LIST_W = 272;
 const LIST_MAX_H = 300;
 
-type Option = { kind: 'country'; name: string; code: string } | { kind: 'custom'; name: string };
+type Option = { kind: 'country'; name: string; code: string } | { kind: 'custom'; name: string } | { kind: 'remembered'; name: string; observer: boolean };
 
 export default function SeatAddField({
   delegates,
@@ -46,6 +46,9 @@ export default function SeatAddField({
   large = false,
   locked = null,
   chairNames = [],
+  variant = 'field',
+  onClose,
+  sessionCode,
 }: {
   /** The roster, to leave out seats that already exist. */
   delegates: { country: string }[];
@@ -56,6 +59,16 @@ export default function SeatAddField({
   locked?: { reason: string; onAttempt: () => void } | null;
   /** The dais. A seat may never take a chair's name (chat keys chairs by name). */
   chairNames?: string[];
+  /** `popout`: drawn inside SeatAddPopout (the chair sidebar's Add a seat panel, R4b, Nov
+   *  2026): a light search field that takes focus, the matches listed INLINE under it (no
+   *  second floating layer: the panel itself is the pop-up) and the observer hint beneath.
+   *  Same matching, same commit, same add. */
+  variant?: 'field' | 'popout';
+  /** Popout only: Escape on an empty field closes the panel. */
+  onClose?: () => void;
+  /** The room code: names removed in Roll Call on this device are suggested again, like any
+   *  other name (owner, 29 Nov 2026; src/lib/removedSeats.ts). */
+  sessionCode?: string;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -79,19 +92,30 @@ export default function SeatAddField({
     const matches = available.filter((c) => startsWithCountryQuery(c.name, rq, language))
       .concat(available.filter((c) => !startsWithCountryQuery(c.name, rq, language) && matchesCountryQuery(c.name, rq, language)));
     const out: Option[] = matches.map((c) => ({ kind: 'country', name: c.name, code: c.code }));
+    // Custom names removed in Roll Call on this device, when they match what is typed: an
+    // ordinary suggestion, nothing marks it as saved. Countries need no memory.
+    const countryNames = new Set(UN_COUNTRIES.map((c) => c.name.toLowerCase()));
+    const remembered = removedSeatsFor(sessionCode).filter((e) => {
+      const key = e.name.trim().toLowerCase();
+      return key.includes(rq) && !existing.has(key) && !countryNames.has(key);
+    });
+    remembered.sort((a, b) => Number(!a.name.toLowerCase().startsWith(rq)) - Number(!b.name.toLowerCase().startsWith(rq)));
+    for (const e of remembered) out.push({ kind: 'remembered', name: e.name, observer: e.observer });
     // The custom seat follows the countries it could be confused with, so Enter (top row)
     // and the list agree on what comes first.
-    const exact = matches[0] && matches[0].name.toLowerCase() === rq;
+    const exact = (matches[0] && matches[0].name.toLowerCase() === rq) || remembered.some((e) => e.name.trim().toLowerCase() === rq);
     if (trimmed && !existing.has(rq) && !exact) out.push({ kind: 'custom', name: trimmed });
     return out;
-  }, [existing, rq, trimmed, language]);
+  }, [existing, rq, trimmed, language, sessionCode]);
 
   const changeQuery = (next: string) => {
     setQuery(next);
     setActive(0);
   };
-  // `open` = the field wants a list; it is only SHOWN once something is typed.
-  const listShown = open && trimmed.length > 0;
+  // `open` = the field wants a list; it is only SHOWN once something is typed. The popout
+  // lists inline, so it never opens the portaled list.
+  const popout = variant === 'popout';
+  const listShown = !popout && open && trimmed.length > 0;
 
   const reposition = useCallback(() => {
     const el = inputRef.current;
@@ -131,9 +155,14 @@ export default function SeatAddField({
 
   // Keep the highlighted row in view while arrowing through the list.
   useEffect(() => {
-    if (!listShown) return;
+    if (!listShown && !(popout && trimmed)) return;
     listRef.current?.querySelector<HTMLElement>(`[data-seat-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [active, listShown]);
+  }, [active, listShown, popout, trimmed]);
+
+  // The popout takes focus as it opens, so the chair can type at once.
+  useEffect(() => {
+    if (popout) inputRef.current?.focus();
+  }, [popout]);
 
   const commit = (opt: Option | undefined, observer: boolean) => {
     if (!opt) return;
@@ -151,7 +180,7 @@ export default function SeatAddField({
       setAnnounced(t('rollcall_add_seat_is_chair_body'));
       return;
     }
-    onAdd(name, { observer });
+    onAdd(name, { observer: observer || (opt.kind === 'remembered' && opt.observer) });
     const shown = getCountryDisplayName(name, language);
     setAnnounced(observer ? t('rollcall_add_seat_added_observer', { country: shown }) : t('rollcall_add_seat_added', { country: shown }));
     changeQuery('');
@@ -159,6 +188,117 @@ export default function SeatAddField({
   };
 
   const h = large ? 38 : 28;
+
+  const onFieldKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') { if (!trimmed) return; e.preventDefault(); setOpen(true); setActive((i) => Math.min(options.length - 1, i + 1)); }
+    else if (e.key === 'ArrowUp') { if (!trimmed) return; e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      // Nothing typed: nothing is suggested, so Enter adds nothing.
+      if (!trimmed) return;
+      setOpen(true);
+      commit(options[active], e.shiftKey);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (query) changeQuery('');
+      else if (popout) onClose?.();
+      else { setOpen(false); inputRef.current?.blur(); }
+    } else if (e.key === 'Tab' && !popout) setOpen(false);
+  };
+
+  const optionRows = (flagPx: number) => options.map((opt, i) => {
+    const isActive = i === active;
+    const label = opt.kind === 'country' ? getCountryDisplayName(opt.name, language) : opt.name;
+    return (
+      <div
+        key={opt.kind === 'country' ? opt.code : `${opt.kind}:${opt.name}`}
+        id={`${listId}-${i}`}
+        data-seat-index={i}
+        role="option"
+        aria-selected={isActive}
+        onMouseEnter={() => setActive(i)}
+        onClick={() => commit(opt, false)}
+        className="group/opt mx-1.5 flex items-center gap-2.5 rounded-xl ps-2 pe-1 cursor-pointer"
+        style={{ minHeight: popout ? 50 : 40, backgroundColor: isActive ? 'rgba(27,56,40,0.09)' : 'transparent' }}
+      >
+        {/* A country shows its flag; any other name the otter it will wear (src/lib/seatOtter.ts). */}
+        <SeatCircleFlag country={opt.name} size={flagPx} decorative ring="rgba(28,20,16,0.14)" />
+        <span className="flex-1 min-w-0 flex flex-col">
+          <span className="font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontSize: popout ? 15 : 14 }}>{label}</span>
+          {opt.kind === 'custom' && (
+            <span className="text-[11px] leading-tight [overflow-wrap:anywhere]" style={{ color: '#6A5A4A' }}>{t('rollcall_add_seat_custom', { name: opt.name })}</span>
+          )}
+        </span>
+        {popout && isActive && (
+          <span aria-hidden className="shrink-0 text-[12px] font-bold" style={{ color: '#6A5A4A' }}>Enter</span>
+        )}
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={(e) => { e.stopPropagation(); commit(opt, true); }}
+          aria-label={`${t('rollcall_add_seat_observer')}: ${label}`}
+          title={t('rollcall_add_seat_observer')}
+          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-[opacity,background-color] duration-150 hover:bg-[#1B3828] hover:text-[#EED98A] focus:outline-none ${isActive ? 'opacity-100' : 'opacity-0 group-hover/opt:opacity-100 [@media(hover:none)]:opacity-70'}`}
+          style={{ color: '#1B3828' }}
+        >
+          <Megaphone size={15} strokeWidth={2.4} aria-hidden />
+        </button>
+      </div>
+    );
+  });
+
+  if (popout) {
+    return (
+      <div className="flex flex-col gap-1.5" data-tutorial="seat-add" style={{ fontFamily: OUTFIT }}>
+        <label
+          className="flex items-center gap-2.5 rounded-xl cursor-text transition-shadow shadow-[inset_0_0_0_1.5px_rgba(27,56,40,0.18)] focus-within:shadow-[inset_0_0_0_2px_#1B3828]"
+          style={{ height: 46, paddingInline: 12, backgroundColor: '#F6F1E9' }}
+        >
+          <Search size={17} strokeWidth={2.1} aria-hidden className="shrink-0" style={{ color: '#6A5A4A' }} />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            role="combobox"
+            aria-expanded={!!trimmed}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={trimmed && options[active] ? `${listId}-${active}` : undefined}
+            aria-label={t('rollcall_add_seat_field')}
+            placeholder={t('rollcall_add_seat_field')}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => changeQuery(e.target.value)}
+            onKeyDown={onFieldKeyDown}
+            className="flex-1 min-w-0 bg-transparent focus:outline-none placeholder:text-[#9A8A78]"
+            style={{ fontSize: 16, fontWeight: 600, color: '#1C1410' }}
+          />
+        </label>
+        <span role="status" aria-live="polite" className="sr-only">{announced}</span>
+        {trimmed && (
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={t('rollcall_add_seat')}
+            // Pointer down inside keeps focus in the field.
+            onMouseDown={(e) => e.preventDefault()}
+            className="-mx-1.5 overflow-y-auto overscroll-contain"
+            style={{ maxHeight: LIST_MAX_H }}
+          >
+            {options.length === 0
+              ? <p className="m-0 px-4 py-3 text-center text-[13px]" style={{ color: '#6A5A4A' }}>{t('rollcall_add_seat_empty')}</p>
+              : optionRows(34)}
+          </div>
+        )}
+        <p className="m-0 mt-1 flex items-center gap-2 border-t pt-2.5 px-1.5" style={{ borderColor: '#EFE9DC', fontSize: 12.5, fontWeight: 600, color: '#6A5A4A' }}>
+          <Megaphone size={15} strokeWidth={2.1} aria-hidden className="shrink-0" />
+          {t('cc_add_seat_observer')}
+        </p>
+      </div>
+    );
+  }
 
   if (locked) {
     return (
@@ -205,22 +345,7 @@ export default function SeatAddField({
           spellCheck={false}
           onFocus={() => setOpen(true)}
           onChange={(e) => { changeQuery(e.target.value); setOpen(true); }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { if (!trimmed) return; e.preventDefault(); setOpen(true); setActive((i) => Math.min(options.length - 1, i + 1)); }
-            else if (e.key === 'ArrowUp') { if (!trimmed) return; e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
-            else if (e.key === 'Enter') {
-              e.preventDefault();
-              // Nothing typed: nothing is suggested, so Enter adds nothing.
-              if (!trimmed) return;
-              setOpen(true);
-              commit(options[active], e.shiftKey);
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              e.stopPropagation();
-              if (query) changeQuery('');
-              else { setOpen(false); inputRef.current?.blur(); }
-            } else if (e.key === 'Tab') setOpen(false);
-          }}
+          onKeyDown={onFieldKeyDown}
           className="flex-1 min-w-0 bg-transparent focus:outline-none placeholder:text-[rgba(237,231,216,0.55)]"
           style={{ fontFamily: OUTFIT, fontSize: large ? 15 : 12.5, fontWeight: 600, color: '#F4EFE3' }}
         />
@@ -249,44 +374,7 @@ export default function SeatAddField({
           >
             {options.length === 0 ? (
               <p className="m-0 px-4 py-4 text-center text-[13px]" style={{ color: '#6A5A4A' }}>{t('rollcall_add_seat_empty')}</p>
-            ) : options.map((opt, i) => {
-              const isActive = i === active;
-              const label = opt.kind === 'country' ? getCountryDisplayName(opt.name, language) : opt.name;
-              return (
-                <div
-                  key={opt.kind === 'country' ? opt.code : `custom:${opt.name}`}
-                  id={`${listId}-${i}`}
-                  data-seat-index={i}
-                  role="option"
-                  aria-selected={isActive}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => commit(opt, false)}
-                  className="group/opt mx-1.5 flex items-center gap-2.5 rounded-xl ps-2 pe-1 cursor-pointer"
-                  style={{ minHeight: 40, backgroundColor: isActive ? 'rgba(27,56,40,0.09)' : 'transparent' }}
-                >
-                  {opt.kind === 'country'
-                    ? <SeatCircleFlag country={opt.name} size={26} decorative ring="rgba(28,20,16,0.14)" />
-                    : <span className="shrink-0"><UnknownSeatIcon size={26} /></span>}
-                  <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="text-[14px] font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: '#1C1410' }}>{label}</span>
-                    {opt.kind === 'custom' && (
-                      <span className="text-[11px] leading-tight [overflow-wrap:anywhere]" style={{ color: '#6A5A4A' }}>{t('rollcall_add_seat_custom', { name: opt.name })}</span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={(e) => { e.stopPropagation(); commit(opt, true); }}
-                    aria-label={`${t('rollcall_add_seat_observer')}: ${label}`}
-                    title={t('rollcall_add_seat_observer')}
-                    className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-[opacity,background-color] duration-150 hover:bg-[#1B3828] hover:text-[#EED98A] focus:outline-none ${isActive ? 'opacity-100' : 'opacity-0 group-hover/opt:opacity-100 [@media(hover:none)]:opacity-70'}`}
-                    style={{ color: '#1B3828' }}
-                  >
-                    <Megaphone size={15} strokeWidth={2.4} aria-hidden />
-                  </button>
-                </div>
-              );
-            })}
+            ) : optionRows(26)}
           </div>
         </Portal>
       )}

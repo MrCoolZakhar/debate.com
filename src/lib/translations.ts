@@ -12,6 +12,7 @@ import { restartTranslations } from './translationsRestart';
 import { sessionsVideoTranslations } from './translationsSessionsVideo';
 import { seatAdmissionTranslations } from './translationsSeatAdmission';
 import { rollCallPickerTranslations } from './translationsRollCallPicker';
+import { chairConsoleTranslations } from './translationsChairConsole';
 import { tutorialTranslations } from './translationsTutorial';
 import { broadcastsTranslations } from './translationsBroadcasts';
 
@@ -34,6 +35,7 @@ export const enTranslations = {
     ...sessionsVideoTranslations.en,
     ...seatAdmissionTranslations.en,
     ...rollCallPickerTranslations.en,
+    ...chairConsoleTranslations.en,
     ...tutorialTranslations.en,
     ...broadcastsTranslations.en,
     ...placeholderTranslations.en,

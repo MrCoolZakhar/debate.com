@@ -68,3 +68,63 @@ export function Eyebrow({ children, style }: { children: React.ReactNode; style?
     </p>
   );
 }
+
+// ── Added for the Users redesign (29 Nov 2026) ──────────────────────────────
+
+const DOB_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The exact date of birth as "14 Mar 2008", read straight from the YYYY-MM-DD
+ *  text so no time zone can move it by a day. Null when missing or unreadable. */
+export function fmtDob(iso: string | null | undefined): string | null {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
+  return m ? `${+m[3]} ${DOB_MONTHS[+m[2] - 1]} ${m[1]}` : null;
+}
+
+/** A length of time in plain words: "45 min", "1 h 20 min", "2 h", "3 d 4 h". */
+export function fmtDuration(ms: number): string {
+  const mins = Math.round(Math.max(0, ms) / 60000);
+  if (mins < 1) return 'Under a minute';
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const rest = mins % 60;
+  if (h < 24) return rest ? `${h} h ${rest} min` : `${h} h`;
+  const d = Math.floor(h / 24);
+  const hh = h % 24;
+  return hh ? `${d} d ${hh} h` : `${d} d`;
+}
+
+/** One big number with its word beside it. The staff console's stat unit. */
+export function BigStat({
+  value, label, active, onClick,
+}: {
+  value: React.ReactNode; label: string; active?: boolean; onClick?: () => void;
+}) {
+  const body = (
+    <span className="flex items-baseline gap-1.5 flex-wrap">
+      <span style={{ fontFamily: OUTFIT, fontSize: 24, fontWeight: 900, letterSpacing: '-0.02em', color: NEU.ink, ...NUM }}>{value}</span>
+      <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: NEU.inkSoft }}>{label}</span>
+    </span>
+  );
+  if (!onClick) return <div style={{ padding: '12px 18px' }}>{body}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={!!active}
+      className="text-left focus:outline-none"
+      style={{
+        padding: '12px 18px', border: 'none', cursor: 'pointer', background: active ? NEU.wash : 'transparent',
+        boxShadow: active ? 'inset 0 -2px 0 var(--gv-main)' : 'none', transition: 'background 160ms ease',
+      }}
+    >
+      {body}
+    </button>
+  );
+}
+
+/** White card shell used by the redesigned staff lists. */
+export const WHITE_CARD: React.CSSProperties = {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 18,
+  boxShadow: '0 1px 2px color-mix(in srgb, var(--gv-main) 8%, transparent), 4px 6px 20px color-mix(in srgb, var(--gv-main) 10%, transparent)',
+};

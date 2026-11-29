@@ -97,8 +97,11 @@ export function FloorControlButton(props: Parameters<typeof ControlButton>[0]) {
 }
 
 function ControlButton({
-  tone, label, title, blockedReason, onClick, onBlockedClick, children, variant = 'normal', active = false, tutorial, className = '', stacked, anchor,
+  tone, label, title, blockedReason, onClick, onBlockedClick, children, variant = 'normal', active = false, tutorial, className = '', stacked, anchor, size = 'normal',
 }: {
+  /** `big`: the R5 floor row (58px, 17px type); `pill`: the R5 secondary pills (44px, icon
+   *  and word side by side). Other floors keep `normal`. */
+  size?: 'normal' | 'big' | 'pill';
   tone: Tone;
   label: string;
   /** Tooltip while the control can act. */
@@ -121,15 +124,16 @@ function ControlButton({
   stacked?: string;
 }) {
   const blocked = !!blockedReason;
-  const iconOnly = variant === 'icon' || !!stacked;
+  const iconOnly = variant === 'icon' || (!!stacked && size !== 'pill');
   // Basis `auto`: each flexible button starts at its own label's width and only then shares
   // the spare room, so a long label (fr "APPELER LE PREMIER ORATEUR") gets the space it
   // needs and truncates only when the row is genuinely too narrow.
   const sizing = variant === 'grow' ? 'flex-[1.4_1_auto] min-w-0 px-4'
     : variant === 'next' ? 'flex-[1_1_auto] min-w-0 px-4'
     : variant === 'tile' ? 'shrink-0 min-w-12 px-2.5 flex-col gap-0.5'
+    : size === 'pill' ? 'shrink-0 px-[18px]'
     : stacked ? 'shrink-0 w-12 flex-col gap-0.5'
-    : variant === 'icon' ? 'shrink-0 w-12' : 'shrink-0 px-4';
+    : variant === 'icon' ? (size === 'big' ? 'shrink-0 w-[60px]' : 'shrink-0 w-12') : 'shrink-0 px-4';
   return (
     <button
       type="button"
@@ -140,25 +144,25 @@ function ControlButton({
       aria-pressed={active || undefined}
       title={blocked ? blockedReason! : (title ?? (iconOnly ? label : undefined))}
       onClick={() => { if (!blocked) onClick(); else onBlockedClick?.(); }}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EDE7D8] ${
+      className={`inline-flex items-center justify-center ${size === 'big' ? 'gap-2.5 rounded-[15px]' : size === 'pill' ? 'gap-[9px] rounded-xl' : 'gap-2 rounded-xl'} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EDE7D8] ${
         blocked ? 'cursor-not-allowed opacity-45' : 'gv-lift cursor-pointer bg-[var(--ctl-bg)] hover:bg-[var(--ctl-hover)]'
       } ${sizing} ${className}`}
       style={{
-        height: 48,
+        height: size === 'big' ? 58 : size === 'pill' ? 44 : 48,
         ['--ctl-bg' as string]: tone.bg,
         ['--ctl-hover' as string]: tone.hover,
         backgroundColor: blocked ? tone.bg : undefined,
         color: tone.fg,
         fontFamily: OUTFIT,
-        fontSize: 15,
+        fontSize: size === 'big' ? 17 : size === 'pill' ? 14 : 15,
         fontWeight: 800,
         letterSpacing: '0.01em',
         boxShadow: active ? ACTIVE_RING(tone.fg) : undefined,
       } as CSSProperties}
     >
       {children}
-      {stacked && <span aria-hidden className={`leading-none ${variant === 'tile' ? 'whitespace-nowrap' : ''}`} style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>{stacked}</span>}
-      {!iconOnly && <span className="min-w-0 truncate">{label}</span>}
+      {stacked && size !== 'pill' && <span aria-hidden className={`leading-none ${variant === 'tile' ? 'whitespace-nowrap' : ''}`} style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>{stacked}</span>}
+      {!iconOnly && <span className={size === 'pill' ? 'whitespace-nowrap' : 'min-w-0 truncate'}>{label}</span>}
     </button>
   );
 }
@@ -287,7 +291,19 @@ export default function SpeakerControls({
   rightOfReplyActive = false,
   yieldControl,
   tutorialTargets = false,
+  progress,
+  rtr,
 }: {
+  /**
+   * The floor's progress bar, drawn ABOVE the button row at the row's width (chair console
+   * R5, Nov 2026: the controls sit together just above the bottom bar). Omitted = no bar.
+   */
+  progress?: { percent: number; barClassName: string } | null;
+  /**
+   * Right of Reply as a labelled pill under the row, beside Yield (R5). Takes precedence over
+   * `onRightOfReply`; either one draws the pill.
+   */
+  rtr?: { onClick: () => void; active: boolean; tutorial?: string; locked?: ControlLock | null } | null;
   /** Somebody holds the floor. Restart and Add time need one (they write `current_speaker`). */
   hasSpeaker: boolean;
   /**
@@ -331,15 +347,24 @@ export default function SpeakerControls({
   const needSpeaker = hasSpeaker ? null : t('speaker_ctl_need_speaker');
   const startReason = ((floorReady ?? hasSpeaker) ? null : needSpeaker) ?? startBlockedReason;
   const addTimeLabel = t('gsl_add_time').replace(/\s*\n\s*/g, ' ');
+  const rtrPill = rtr ?? (onRightOfReply ? { onClick: onRightOfReply, active: rightOfReplyActive, tutorial: tutorialTargets ? 'rtr-button' : undefined, locked: null } : null);
   return (
-    // No wrapping: two icon squares plus two flexible buttons always fit on one line, and
-    // a long label (fr "APPELER LE PREMIER ORATEUR") truncates with its full text in the
-    // tooltip instead of pushing Next onto a second row.
-    // relative z-[1]: nothing on the floor above (the flag, the clock, the progress bar) can
-    // ever paint over these buttons or take their clicks (22 Oct 2026).
-    <div className="relative z-[1] shrink-0 flex flex-nowrap items-center justify-center gap-2 w-full max-w-3xl px-4 pb-3 pt-1 mx-auto">
-      <ControlButton tone={TONES.neutral} label={t('speaker_ctl_restart')} variant="icon" blockedReason={needSpeaker} onClick={onRestart}>
-        <RotateCcw size={19} strokeWidth={2.4} aria-hidden className="rtl:-scale-x-100" />
+    // R5 (Nov 2026): one block just above the bottom bar. The progress bar, then the four
+    // main controls at the SAME width as the bar (Restart and Add time squares, Start / Pause
+    // and Next sharing the rest), then Yield and Right of Reply as smaller labelled pills.
+    // No wrapping in the main row: a long label (fr "APPELER LE PREMIER ORATEUR") truncates
+    // with its full text in the tooltip instead of pushing Next onto a second row.
+    // relative z-[1]: nothing on the floor above (the flag, the clock) can ever paint over
+    // these buttons or take their clicks (22 Oct 2026).
+    <div className="relative z-[1] shrink-0 flex flex-col items-center w-full px-4 mx-auto" style={{ paddingBottom: 18 }}>
+      {progress && (
+        <div className="w-full max-w-[41.25rem] rounded-full overflow-hidden" style={{ height: 9, backgroundColor: '#DDD4C0', marginBottom: 16 }}>
+          <div className={`h-full rounded-full transition-[width] duration-300 ${progress.barClassName}`} style={{ width: `${Math.max(0, Math.min(100, progress.percent))}%` }} />
+        </div>
+      )}
+      <div className="flex flex-nowrap items-center justify-center gap-2.5 w-full max-w-[41.25rem]">
+      <ControlButton tone={TONES.neutral} label={t('speaker_ctl_restart')} variant="icon" size="big" blockedReason={needSpeaker} onClick={onRestart}>
+        <RotateCcw size={22} strokeWidth={2.1} aria-hidden className="rtl:-scale-x-100" />
       </ControlButton>
       <ControlButton
         tone={timerRunning ? TONES.pause : TONES.start}
@@ -347,9 +372,10 @@ export default function SpeakerControls({
         blockedReason={timerRunning ? null : startReason}
         onClick={onToggleTimer}
         variant="grow"
+        size="big"
         tutorial={startTutorial ?? (tutorialTargets ? 'timer-toggle' : undefined)}
       >
-        {timerRunning ? <Pause size={18} strokeWidth={2.6} aria-hidden className="shrink-0" /> : <Play size={18} strokeWidth={2.6} aria-hidden className="shrink-0" />}
+        {timerRunning ? <Pause size={21} strokeWidth={2.4} aria-hidden className="shrink-0" /> : <Play size={21} strokeWidth={2.4} aria-hidden className="shrink-0" />}
       </ControlButton>
       <ControlButton
         tone={TONES.next}
@@ -361,8 +387,9 @@ export default function SpeakerControls({
         onClick={next.onClick}
         tutorial={next.tutorial}
         variant="next"
+        size="big"
       >
-        {next.finish ? <Flag size={17} strokeWidth={2.4} aria-hidden className="shrink-0" /> : <SkipForward size={18} strokeWidth={2.4} aria-hidden className="shrink-0 rtl:-scale-x-100" />}
+        {next.finish ? <Flag size={20} strokeWidth={2.2} aria-hidden className="shrink-0" /> : <SkipForward size={21} strokeWidth={2.2} aria-hidden className="shrink-0 rtl:-scale-x-100" />}
       </ControlButton>
       <ControlButton
         tone={TONES.time}
@@ -372,27 +399,46 @@ export default function SpeakerControls({
         onClick={onAddTime}
         active={addTimeActive}
         variant="icon"
+        size="big"
         tutorial={tutorialTargets ? 'add-time-button' : undefined}
         anchor="add-time"
       >
-        <ClockPlus size={20} strokeWidth={2.4} aria-hidden />
+        <ClockPlus size={23} strokeWidth={2.1} aria-hidden />
       </ControlButton>
-      {yieldControl && (
-        <ControlButton
-          tone={TONES.yield}
-          label={t('speaker_ctl_yield')}
-          title={t('speaker_ctl_yield_title')}
-          blockedReason={yieldControl.blockedReason ?? null}
-          onClick={yieldControl.onClick}
-          active={yieldControl.active}
-          anchor="yield"
-          stacked={t('speaker_ctl_yield_short')}
-        >
-          <Forward size={18} strokeWidth={2.4} aria-hidden className="rtl:-scale-x-100" />
-        </ControlButton>
-      )}
-      {onRightOfReply && (
-        <RtrButton onClick={onRightOfReply} active={rightOfReplyActive} tutorial={tutorialTargets ? 'rtr-button' : undefined} />
+      </div>
+      {(yieldControl || rtrPill) && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5" style={{ marginTop: 10 }}>
+          {yieldControl && (
+            <ControlButton
+              tone={TONES.yield}
+              label={t('speaker_ctl_yield')}
+              title={t('speaker_ctl_yield_title')}
+              blockedReason={yieldControl.blockedReason ?? null}
+              onClick={yieldControl.onClick}
+              active={yieldControl.active}
+              anchor="yield"
+              size="pill"
+            >
+              <Forward size={18} strokeWidth={2.1} aria-hidden className="shrink-0 rtl:-scale-x-100" />
+            </ControlButton>
+          )}
+          {rtrPill && (
+            <ControlButton
+              tone={TONES.reply}
+              label={t('gsl_right_to_reply')}
+              title={t('speaker_ctl_rtr_title')}
+              blockedReason={rtrPill.locked?.reason ?? null}
+              onBlockedClick={rtrPill.locked?.onAttempt}
+              onClick={rtrPill.onClick}
+              active={rtrPill.active}
+              tutorial={rtrPill.tutorial}
+              anchor="rtr"
+              size="pill"
+            >
+              <MessageSquareReply size={18} strokeWidth={2.2} aria-hidden className="shrink-0" />
+            </ControlButton>
+          )}
+        </div>
       )}
     </div>
   );

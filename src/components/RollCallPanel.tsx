@@ -13,7 +13,7 @@ import {
   resolveJoinRequestsOnAdmit,
 } from '@/lib/committeeService';
 import { liveCaucus } from '@/components/FeedbackLogPanel';
-import { GripVertical, Megaphone, Mic } from 'lucide-react';
+import { GripVertical, Megaphone, Mic, X } from 'lucide-react';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { notifyDelegationAbsent } from '@/lib/absentNotice';
 import { fitScaleNow } from '@/lib/fitScale';
@@ -57,28 +57,25 @@ function useQueueRowScale(): number {
 }
 
 // ── Direct status picker ──────────────────────────────────────────────────────
-// Owner, 21 Oct 2026: chairs pick a status DIRECTLY instead of cycling absent → present →
-// present-voting. Three segments (A / P / PV, the full names as titles and accessible
-// names); one press sets that status. Observers get two (A / P): an observer never votes.
-// Arrow keys (Home / End too) move between segments, Enter or Space sets the one focused,
-// so walking the control never writes on its own. The thumb still slides to the chosen
-// segment. Presentational: `onPick` is the panel's setStatus, the same write path as the
-// old cycle.
+// Owner, 29 Nov 2026 (reversing the 21 Oct 2026 direct picker): a press ANYWHERE on the
+// slider moves the status FORWARD one step, Absent -> Present -> Present and voting -> Absent,
+// whatever letter was under the pointer. An observer cycles Absent and Present only (an
+// observer never votes). The whole track is ONE button, so Enter or Space moves it on too.
+// The thumb still slides to the new segment. Presentational: `onPick` is the panel's
+// setStatus, the same write path as before (roll-call chain, join-request admit).
 const STATUS_SEGMENTS: { status: DelegateStatus; letter: string; key: 'rollcall_status_absent' | 'rollcall_status_present' | 'rollcall_status_pv' }[] = [
   { status: 'absent', letter: 'A', key: 'rollcall_status_absent' },
   { status: 'present', letter: 'P', key: 'rollcall_status_present' },
   { status: 'present-voting', letter: 'PV', key: 'rollcall_status_pv' },
 ];
 
-function StatusPicker({ status, onPick, country, isObserver = false, large = false, disabled = false }: {
+export function StatusPicker({ status, onPick, country, isObserver = false, large = false, disabled = false }: {
   status: DelegateStatus; onPick: (status: DelegateStatus) => void; country: string;
   isObserver?: boolean; large?: boolean; disabled?: boolean;
 }) {
   const t = useT();
-  const groupRef = useRef<HTMLDivElement>(null);
-  // `large`: the full-screen roll call (pre-session and the resume roll call), sized for a
-  // projector and a finger: 44px tall, 44px per segment. The mid-session Roll Call tab in
-  // the sidebar keeps the compact 30px control.
+  // `large`: the full-screen roll call (pre-session, the resume roll call and the Roll Call
+  // pop-up), sized for a projector and a finger: 44px tall, 44px per segment.
   const seg = large ? 44 : 30;       // width of one segment
   const h = large ? 44 : 30;         // track height (incl. the 1.5px border)
   const thumbW = large ? 40 : 26;
@@ -87,71 +84,47 @@ function StatusPicker({ status, onPick, country, isObserver = false, large = fal
   const segments = isObserver ? STATUS_SEGMENTS.slice(0, 2) : STATUS_SEGMENTS;
   const shown: DelegateStatus = isObserver && status === 'present-voting' ? 'present' : status;
   const index = Math.max(0, segments.findIndex((s) => s.status === shown));
+  const nextStatus = segments[(index + 1) % segments.length].status;
   const thumbColor = shown === 'absent' ? 'bg-[#8B2020]' : shown === 'present' ? 'bg-[#3D7A52]' : 'bg-[#B6871F]';
   // The thumb is centred on its SEGMENT, and the segments are the padding box (16 Sep 2026):
   // both divide the same inner width, so the thumb sits exactly under its letter.
   const innerW = seg * segments.length - 3;   // 1.5px border on each side
   const innerH = h - 3;
   const cellW = innerW / segments.length;
-
-  const focusSegment = (i: number) => {
-    const buttons = groupRef.current?.querySelectorAll<HTMLButtonElement>('button[data-seg]');
-    buttons?.[Math.max(0, Math.min(i, segments.length - 1))]?.focus();
-  };
-  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
-    const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
-    const fwd = rtl ? 'ArrowLeft' : 'ArrowRight';
-    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    if (e.key === fwd || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); focusSegment(i + 1); }
-    else if (e.key === back || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); focusSegment(i - 1); }
-    else if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); focusSegment(0); }
-    else if (e.key === 'End') { e.preventDefault(); e.stopPropagation(); focusSegment(segments.length - 1); }
-    else if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();   // the button's own click sets it
-  };
+  const name = t(segments[index].key);
+  const label = t('cc_status_button', { country, status: name });
 
   return (
-    <div
-      ref={groupRef}
-      role="group"
-      aria-label={t('rollcall_status_group', { country })}
-      className="relative rounded-full shrink-0 select-none"
-      style={{ width: seg * segments.length, height: h, backgroundColor: 'rgba(255,255,255,0.10)', border: '1.5px solid rgba(255,255,255,0.22)' }}
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      onClick={(e) => { e.stopPropagation(); onPick(nextStatus); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}
+      className="relative rounded-full shrink-0 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 disabled:cursor-default"
+      style={{ width: seg * segments.length, height: h, padding: 0, backgroundColor: 'rgba(255,255,255,0.10)', border: '1.5px solid rgba(255,255,255,0.22)' }}
     >
       {/* Keyed on the number of segments, and the track's width is never animated: the observer
           toggle turns three segments into two (or back); a new thumb lands on its segment at
           once, a press within the same segments still slides. */}
-      <div
+      <span
         key={segments.length}
         aria-hidden
         className={`absolute rounded-full transition-[inset-inline-start,background-color] duration-200 motion-reduce:transition-none shadow-sm pointer-events-none ${thumbColor}`}
         style={{ top: (innerH - thumbH) / 2, width: thumbW, height: thumbH, insetInlineStart: index * cellW + (cellW - thumbW) / 2 }}
       />
-      <div className="absolute inset-0 grid items-stretch" style={{ gridTemplateColumns: `repeat(${segments.length}, 1fr)` }}>
-        {segments.map((s, i) => {
-          const on = i === index;
-          const name = t(s.key);
-          return (
-            <button
-              key={s.status}
-              type="button"
-              data-seg
-              disabled={disabled}
-              tabIndex={on ? 0 : -1}
-              aria-pressed={on}
-              aria-label={name}
-              title={name}
-              onClick={(e) => { e.stopPropagation(); if (!on) onPick(s.status); }}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className={`${labelCls} relative z-[1] rounded-full text-center leading-none cursor-pointer transition-colors duration-150 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 disabled:cursor-default ${
-                on ? 'text-white' : 'text-white/45 hover:text-white/85'
-              }`}
-            >
-              {s.letter}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+      <span aria-hidden className="absolute inset-0 grid items-center pointer-events-none" style={{ gridTemplateColumns: `repeat(${segments.length}, 1fr)` }}>
+        {segments.map((s, i) => (
+          <span
+            key={s.status}
+            className={`${labelCls} relative z-[1] text-center leading-none transition-colors duration-150 motion-reduce:transition-none ${i === index ? 'text-white' : 'text-white/45'}`}
+          >
+            {s.letter}
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }
 
@@ -229,6 +202,7 @@ function RollCallPanelInner({
   speechRunning = false,
   readyDelegateId = null,
   onJoinRequestResolved,
+  onRemoveDelegate,
   canAddToList,
   onRemoveCurrentSpeaker,
 }: {
@@ -303,6 +277,13 @@ function RollCallPanelInner({
    * (see setStatus).
    */
   onJoinRequestResolved?: (country: string) => void;
+  /**
+   * Roll call only (the pre-session roll call and the Roll Call pop-up): hovering a flag shows
+   * an X that removes the seat from the room (owner, 29 Nov 2026; the chair page's
+   * handleDelegateRemove). Never drawn for the delegation holding the floor, a Commenter, a
+   * read-only room or the queue view. Must be STABLE (memo comparator).
+   */
+  onRemoveDelegate?: (delegateId: string, country: string) => void;
   /**
    * Can the list take this delegate right now? The caucus queue answers with
    * caucusQueueCapacity and raises the queue-full notification (top right) itself when it
@@ -877,6 +858,11 @@ function RollCallPanelInner({
         style={{
           paddingBottom: 48,
           msOverflowStyle: 'none',
+          // No scroll anchoring (owner, 29 Nov 2026): the row a chair just added holds focus and
+          // jumps up the list (#1 on deck), and Chrome's anchoring then scrolled the whole list
+          // back up to it. Adding from further down must leave the list where it is; the scroll
+          // to the top on a speech start is an explicit scrollTo and is unaffected.
+          overflowAnchor: 'none',
           WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent 100%)',
           maskImage: 'linear-gradient(to bottom, transparent 0, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent 100%)',
         } as React.CSSProperties}
@@ -1026,7 +1012,7 @@ function RollCallPanelInner({
                     : isReadyRow ? 'inset 0 0 0 1px rgba(238,217,138,0.26)' : undefined,
                 } as React.CSSProperties}
               >
-                <div className="relative shrink-0">
+                <div className="group/flag relative shrink-0">
                   {isRoomOrderTdT && queuePos !== null ? (
                     <div className="rounded-full bg-[#DDD4C0] flex items-center justify-center" style={{ width: flagPx, height: flagPx }}>
                       <span className="font-black text-[#8B5A20] tabular-nums" style={{ fontSize: isUpNext ? qr(20) : qr(16) }}>{queuePos}</span>
@@ -1050,6 +1036,22 @@ function RollCallPanelInner({
                         // on the list, not the faintest.
                       }}
                     />
+                  )}
+                  {/* Remove the seat (roll call only): an X on the flag's top inline-start corner,
+                      shown on hover or keyboard focus (always faintly on touch screens). */}
+                  {sliderMode && onRemoveDelegate && !isViewOnly && !isReadOnly && !committee.endedAt
+                    && committee.currentSpeaker?.delegateId !== d.id && caucus?.currentSpeaker !== d.country && (
+                    <button
+                      type="button"
+                      aria-label={t('cc_remove_seat', { country: getCountryDisplayName(d.country, language) })}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); onRemoveDelegate(d.id, d.country); }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      className="absolute -top-1.5 -start-1.5 z-[2] rounded-full flex items-center justify-center opacity-0 group-hover/flag:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-70 transition-opacity duration-150 hover:bg-[#8B2020] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
+                      style={{ width: bigRoll ? 24 : 20, height: bigRoll ? 24 : 20, backgroundColor: '#FAF8F3', color: '#1C1410', boxShadow: '0 1px 4px rgba(0,0,0,0.35)' }}
+                    >
+                      <X size={bigRoll ? 14 : 12} strokeWidth={2.8} aria-hidden />
+                    </button>
                   )}
                   {/* Observer indicator OUTSIDE roll call (16 Sep 2026, owner): a small gold
                       megaphone on the flag's bottom inline-end edge, on observer rows only, never
@@ -1089,7 +1091,7 @@ function RollCallPanelInner({
                     max={bigRoll ? 30 : sliderMode ? 14 : 18}
                     block
                     subScale={0.72}
-                    fit={{ basePx: isUpNext ? qr(19.5) : bigRoll ? 21 : sliderMode ? 15.5 : qr(17), lines: 2 }}
+                    fit={{ basePx: isUpNext ? qr(20) : bigRoll ? 21 : sliderMode ? 15.5 : qr(17.7), lines: 2 }}
                     style={{
                       fontWeight: isUpNext ? 800 : 600,
                       lineHeight: 1.2,
@@ -1259,7 +1261,8 @@ const RollCallPanel = React.memo(RollCallPanelInner, (prev, next) => {
     prev.isRoomOrderTdT === next.isRoomOrderTdT &&
     prev.onListIds === next.onListIds &&
     prev.onReorderList === next.onReorderList &&
-    prev.onRemoveCurrentSpeaker === next.onRemoveCurrentSpeaker
+    prev.onRemoveCurrentSpeaker === next.onRemoveCurrentSpeaker &&
+    prev.onRemoveDelegate === next.onRemoveDelegate
   );
 });
 

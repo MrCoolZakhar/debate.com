@@ -54,8 +54,11 @@ export function TopBarTab({
   count = 0,
   countLabel,
   tutorial,
+  icon,
 }: {
   label: string;
+  /** Leading icon (chair console R5: about 23px, fine line). */
+  icon?: ReactNode;
   active: boolean;
   onClick: () => void;
   /** Items waiting behind this control (pending motions, submitted documents). */
@@ -72,22 +75,23 @@ export function TopBarTab({
       onClick={onClick}
       aria-pressed={active}
       aria-label={count > 0 && countLabel ? countLabel : undefined}
-      className="group relative h-full min-w-0 flex-1 basis-0 flex items-center justify-center gap-2 px-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B6871F] rounded-lg transition-[background-color,color] duration-150 hover:bg-[rgba(27,56,40,0.05)] active:scale-[0.98] motion-reduce:transition-none"
+      className="group relative h-full min-w-0 flex-1 basis-0 flex items-center justify-center gap-2.5 px-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B6871F] rounded-[11px] transition-[background-color,color] duration-150 hover:bg-[rgba(27,56,40,0.05)] active:scale-[0.98] motion-reduce:transition-none"
       style={{
         fontFamily: OUTFIT,
-        fontSize: 17,
-        fontWeight: active ? 800 : 600,
-        color: active ? '#1B3828' : '#3A2E26',
+        fontSize: 16,
+        fontWeight: active ? 800 : 650,
+        color: active ? '#1B3828' : '#2E241D',
         backgroundColor: active ? 'rgba(27,56,40,0.08)' : undefined,
       }}
     >
+      {icon && <span data-topbar-icon aria-hidden className="inline-flex shrink-0">{icon}</span>}
       <span data-topbar-label className="truncate">{label}</span>
       {count > 0 && <span data-topbar-pill className="inline-flex shrink-0"><CountPill n={count} /></span>}
       <span
         aria-hidden
         className="absolute rounded-full motion-reduce:transition-none"
         style={{
-          insetInline: 14, bottom: 5, height: 3,
+          insetInline: 14, bottom: 3, height: 3,
           backgroundColor: '#B6871F',
           transform: active ? 'scaleX(1)' : 'scaleX(0)',
           transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)',
@@ -95,6 +99,11 @@ export function TopBarTab({
       />
     </button>
   );
+}
+
+/** A thin vertical rule between two top-bar tabs, centred in the gap (owner, 29 Nov 2026). */
+export function TopBarDivider() {
+  return <span aria-hidden className="shrink-0 self-center" style={{ width: 1, height: 20, backgroundColor: 'rgba(28,20,16,0.14)' }} />;
 }
 
 export function TopBarIconButton({
@@ -124,7 +133,7 @@ export function TopBarIconButton({
       title={label}
       className="relative shrink-0 inline-flex items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] transition-[background-color,color] duration-150 hover:bg-[rgba(27,56,40,0.07)] hover:text-[#1B3828] active:scale-[0.96] motion-reduce:transition-none"
       style={{
-        width: 40, height: 40,
+        width: 36, height: 36,
         color: active ? '#1B3828' : '#5E4E40',
         backgroundColor: active ? 'rgba(27,56,40,0.10)' : undefined,
         lineHeight: 0,
@@ -141,7 +150,7 @@ export function TopBarIconButton({
 }
 
 /** Height of one top-bar row in layout px (the header is one or two of these). */
-export const TOP_BAR_ROW_PX = 44;
+export const TOP_BAR_ROW_PX = 45;
 
 /**
  * True when the three tabs cannot show their full labels beside the icon cluster, i.e. the
@@ -173,7 +182,8 @@ export function useTopBarTwoRows(
         nav.querySelectorAll<HTMLElement>('[data-topbar-tab]').forEach((tab) => {
           const label = tab.querySelector<HTMLElement>('[data-topbar-label]');
           const pill = tab.querySelector<HTMLElement>('[data-topbar-pill]');
-          needed += 32 + (label?.scrollWidth ?? 0) + (pill ? pill.offsetWidth + 8 : 0) + 4;
+          const icon = tab.querySelector<HTMLElement>('[data-topbar-icon]');
+          needed += 32 + (label?.scrollWidth ?? 0) + (pill ? pill.offsetWidth + 8 : 0) + (icon ? icon.offsetWidth + 10 : 0) + 4;
         });
         next = available < needed;
       }

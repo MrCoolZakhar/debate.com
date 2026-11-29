@@ -125,11 +125,18 @@ async function aliasRedirect(req: NextRequest): Promise<NextResponse | null> {
 }
 
 export const config = {
-  // Every page, for the session refresh above; the alias redirect still
-  // matches only /conferences and /manage. Skipped: static assets, API routes,
-  // the auth callback (it writes its own cookies) and the anonymous session
-  // runtimes, which never carry an account.
+  // Literals only: Next reads the matcher statically at build time (a variable here would be ignored). The page
+  // pattern skips static assets, API routes, the auth callback (it writes its own cookies) and the anonymous
+  // session runtimes (they never carry an account), as before.
+  // Cost (owner, 29 Nov 2026: the Vercel bill): the middleware used to wake on every page request, bots and
+  // signed-out visitors included, although it only ever does something in two cases. Behaviour is unchanged:
+  //   1. /conferences/<slug>/... and /manage/<slug>/...: the old-slug 308 must answer everyone, prefetches too.
+  //   2. Every other page: only when the request carries the session cookie (whole, or its first chunk when
+  //      @supabase/ssr splits it). keepSessionFresh returns at once without that cookie, so skipping those
+  //      requests changes nothing.
   matcher: [
-    '/((?!_next/|api/|auth/callback|chair/|delegate/|voting/|r/|favicon|icon|apple-icon|robots\\.txt|sitemap|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)',
+    { source: '/(conferences|manage)/((?!.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)' },
+    { source: '/((?!_next/|api/|auth/callback|chair/|delegate/|voting/|r/|favicon|icon|apple-icon|robots\\.txt|sitemap|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)', has: [{ type: 'cookie', key: 'sb-luruhkwrgisytejswlas-auth-token' }] },
+    { source: '/((?!_next/|api/|auth/callback|chair/|delegate/|voting/|r/|favicon|icon|apple-icon|robots\\.txt|sitemap|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)', has: [{ type: 'cookie', key: 'sb-luruhkwrgisytejswlas-auth-token.0' }] },
   ],
 };

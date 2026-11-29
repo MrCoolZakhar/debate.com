@@ -3,7 +3,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Gavelling staff → Store (prompt 94, 28 Nov 2026). The Store at a glance:
 // the sale, visits to /store, /store/credits, /games and /jobs, credits sold,
-// new Unlimited plans, what credits were spent on, MUNillion and the waitlist.
+// new Unlimited plans, what credits were spent on and the waitlist. MUNillion
+// has its own Games tab.
 // One RPC, admin_store_stats(p_days), gated in the database on
 // is_platform_admin(). Days are UTC days, today included (p_days 1 = today).
 // Raw errors are kept on purpose here (/admin). In TrafficTab's manner and
@@ -11,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from 'react';
-import { BarChart3, Clock, Coins, Compass, Gamepad2, Infinity as InfinityIcon, ListChecks, RefreshCw, ShoppingBag, Wallet } from 'lucide-react';
+import { Clock, Coins, Compass, Infinity as InfinityIcon, ListChecks, RefreshCw, ShoppingBag, Wallet } from 'lucide-react';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -89,7 +90,6 @@ export default function StoreTab() {
   const windowWord = days === 1 ? 'today (UTC)' : `in ${days} days`;
   const ended = s.sale ? Date.parse(s.sale.ends_at) <= Date.now() : false;
   const creditsByDay = s.by_day.map((d) => ({ day: d.day, views: d.credits_bought }));
-  const playsByDay = s.by_day.map((d) => ({ day: d.day, views: d.plays }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -181,14 +181,6 @@ export default function StoreTab() {
       </Section>
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' }}>
-        <Section icon={Gamepad2} gradient={NEU_GRADIENTS.sage} title="MUNillion" kicker={windowWord}>
-          <StatStrip items={[
-            { label: 'Plays', value: int(s.munillion.plays) },
-            { label: 'Finished', value: int(s.munillion.finished) },
-            { label: 'Players', value: int(s.munillion.players) },
-            { label: 'Signed in', value: int(s.munillion.signed_in) },
-          ]} />
-        </Section>
         <Section icon={ListChecks} gradient={NEU_GRADIENTS.gold} title="Waitlist" kicker="Everyone on it so far">
           {s.waitlist.length === 0 ? (
             <p style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.inkSoft }}>Nobody on a waitlist yet.</p>
@@ -205,18 +197,12 @@ export default function StoreTab() {
             </div>
           )}
         </Section>
-      </div>
-
-      {days > 1 && (
-        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' }}>
+        {days > 1 && (
           <Section icon={ShoppingBag} gradient={NEU_GRADIENTS.forest} title="Credits bought per day">
             <DayChart points={creditsByDay} days={days} label="Credits bought" unit="credits" />
           </Section>
-          <Section icon={BarChart3} gradient={NEU_GRADIENTS.sage} title="MUNillion plays per day">
-            <DayChart points={playsByDay} days={days} label="MUNillion plays" unit="plays" />
-          </Section>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { restartTranslations } from '../translationsRestart';
 import { sessionsVideoTranslations } from '../translationsSessionsVideo';
 import { seatAdmissionTranslations } from '../translationsSeatAdmission';
 import { rollCallPickerTranslations } from '../translationsRollCallPicker';
+import { chairConsoleTranslations } from '../translationsChairConsole';
 import { tutorialTranslations } from '../translationsTutorial';
 import { broadcastsTranslations } from '../translationsBroadcasts';
 import type { LocaleStrings } from '../translations';
@@ -35,6 +36,7 @@ const ar: LocaleStrings = {
     ...sessionsVideoTranslations.ar,
     ...seatAdmissionTranslations.ar,
     ...rollCallPickerTranslations.ar,
+    ...chairConsoleTranslations.ar,
     ...tutorialTranslations.ar,
     ...broadcastsTranslations.ar,
     ...placeholderTranslations.ar,

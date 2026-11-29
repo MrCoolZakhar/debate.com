@@ -44,8 +44,14 @@
 
 import { fitLayoutWidthNow } from '@/lib/fitScale';
 
-export const SIDEBAR_DEFAULT_WIDTH = 352; // the historical w-[22rem]
-export const SIDEBAR_MIN_WIDTH = 288;
+/**
+ * The floating sidebar (chair console redesign, Nov 2026): the forest card is inset from the
+ * window by this gutter on its top, bottom and inline-start sides. Every width below is the
+ * SLOT width, gutter included, so the card itself is GUTTER narrower.
+ */
+export const SIDEBAR_GUTTER = 14;
+export const SIDEBAR_DEFAULT_WIDTH = 360 + SIDEBAR_GUTTER; // the R5 card is 360
+export const SIDEBAR_MIN_WIDTH = 288 + SIDEBAR_GUTTER;
 export const SIDEBAR_MAX_WIDTH = Math.round(SIDEBAR_DEFAULT_WIDTH * 1.2); // 422
 
 /**
@@ -61,8 +67,8 @@ export const SIDEBAR_MAX_WIDTH = Math.round(SIDEBAR_DEFAULT_WIDTH * 1.2); // 422
  * The stored preference is never rewritten by this: a width dragged on a big monitor is
  * shown capped on a small one and comes back when the chair returns to the big one.
  */
-export const SIDEBAR_DEFAULT_FRACTION = 0.24;
-export const SIDEBAR_MAX_FRACTION = 0.29;
+export const SIDEBAR_DEFAULT_FRACTION = 0.257;
+export const SIDEBAR_MAX_FRACTION = 0.30;
 
 export interface SidebarBounds { def: number; max: number }
 
@@ -90,17 +96,19 @@ export function effectiveSidebarWidth(preference: number | null, bounds: Sidebar
 }
 
 /**
- * Collapsed: the sidebar folds to a floating column of round flags (the queue in order)
- * under the committee emblem, with no panel behind it. This is its layout width.
+ * Collapsed: the sidebar folds to a floating forest column (SidebarFlagRail, R5Rail) of round
+ * flags (the queue in order) under the committee emblem. This is its slot width: a 94px card
+ * plus the gutter.
  */
-export const SIDEBAR_RAIL_WIDTH = 64;
+export const SIDEBAR_RAIL_CARD = 94;
+export const SIDEBAR_RAIL_WIDTH = SIDEBAR_RAIL_CARD + SIDEBAR_GUTTER;
 
 /**
  * Dragging the divider narrower than MIN previews the fold (the panel slides away under
  * the pointer); released below this width it collapses, above it it snaps back to MIN.
  * Dragging out from the collapsed column past it expands. Halfway between the rail and MIN.
  */
-export const SIDEBAR_COLLAPSE_AT = Math.round((SIDEBAR_RAIL_WIDTH + SIDEBAR_MIN_WIDTH) / 2); // 176
+export const SIDEBAR_COLLAPSE_AT = Math.round((SIDEBAR_RAIL_WIDTH + SIDEBAR_MIN_WIDTH) / 2); // 205
 
 /** Collapse / expand animation length. Reduced motion = instant. */
 export const SIDEBAR_ANIM_MS = 240;

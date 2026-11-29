@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import IntentLink from '@/app/conferences/IntentLink';
 import { formatConferenceDates, hasNoDates } from '@/lib/conferenceDates';
 import type { ListedConference } from '@/lib/listedConferences';
 import type { CountryHub } from '@/lib/countryHubs';
@@ -33,7 +34,7 @@ function DirectoryItem({ c, withDates }: { c: ListedConference; withDates: boole
   const title = conferenceTitle(c);
   return (
     <li style={{ breakInside: 'avoid', padding: '7px 8px' }}>
-      <Link href={`/conferences/${c.slug}`} className="gv-explore-dir-link focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded" style={{ textDecoration: 'none', display: 'block' }}>
+      <IntentLink href={`/conferences/${c.slug}`} className="gv-explore-dir-link focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded" style={{ textDecoration: 'none', display: 'block' }}>
         <span className="block [overflow-wrap:anywhere]" style={{ fontWeight: 800, fontSize: 15, color: INK, lineHeight: 1.3 }}>
           {title}
         </span>
@@ -46,7 +47,7 @@ function DirectoryItem({ c, withDates }: { c: ListedConference; withDates: boole
             {[place, dates, isGavellingListing(c) ? NOT_ON_GAVELLING : ''].filter(Boolean).join(' · ')}
           </span>
         )}
-      </Link>
+      </IntentLink>
     </li>
   );
 }

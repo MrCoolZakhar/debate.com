@@ -153,6 +153,12 @@ export function dropParkedWrites(committeeId: string, code?: string): void {
   emit();
 }
 
+/** Is any write parked, or backing off after a network-class failure, right now? (The chair
+ *  page asks before dropping a lost gavel's writes, to tell the chair they were not sent.) */
+export function hasOfflineWrites(): boolean {
+  return OFFLINE_RESILIENCE && (parkedWrites.size > 0 || offlineBackoff.size > 0);
+}
+
 // ── Speaker-write trouble (for the speech logger) ──
 // A current_speaker write that has failed at least one attempt and not ended yet (backing
 // off, or parked) means the persisted anchor may not hold what the Moderator pressed, so

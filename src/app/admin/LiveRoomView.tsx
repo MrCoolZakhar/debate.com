@@ -26,7 +26,9 @@ import Loader from '@/components/Loader';
 import { NEU, OUTFIT } from '@/components/neu';
 import { getAwardsConfig } from '@/lib/awards';
 import { RecapModal, ModalShell } from '@/app/manage/[slug]/live/LiveModals';
-import { FloorDetail } from '@/app/manage/[slug]/live/PhaseVariants';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import { FloorDetail, activeCaucus, cardVariant } from '@/app/manage/[slug]/live/PhaseVariants';
 import { BroadcastComposer, broadcastTargets } from '@/app/manage/[slug]/live/BroadcastComposer';
 import { CommitteeScoreboardModal } from '@/app/manage/[slug]/live/CommitteeScoreboardModal';
 import { SOFT } from '@/app/manage/[slug]/live/tokens';
@@ -42,8 +44,8 @@ type Mode = 'recap' | 'broadcast' | 'scoreboard';
 export default function LiveRoomView({ sessionId, conferenceId, nowPlaying, onClose }: {
   sessionId: string;
   conferenceId: string | null;
-  /** The board's own NOW PLAYING panel for this room (speaker, clocks, up next),
-   *  drawn above the organiser's phase detail on the Overview tab. */
+  /** The board's own NOW PLAYING panel for this room (speaker, clocks, up next), drawn at the top of the Overview
+   *  tab in every phase where the organiser's FloorDetail draws nothing of its own (one clock per phase). */
   nowPlaying: React.ReactNode;
   onClose: () => void;
 }) {
@@ -99,6 +101,14 @@ export default function LiveRoomView({ sessionId, conferenceId, nowPlaying, onCl
 
   const { data, conference } = room;
   const standalone = !conferenceId;
+
+  // ONE clock per phase (owner, 29 Nov 2026: an unmoderated caucus showed two timers). The organiser's FloorDetail
+  // draws the unmoderated countdown and the vote; the board's own panel draws everything else (the speaker, the
+  // moderated caucus with its speaker and queue, the GSL, roll call, a break). Never both.
+  const live = !!data.session && !data.session.endedAt;
+  const variant = live ? cardVariant(data) : null;
+  const caucus = live ? activeCaucus(data.session) : null;
+  const organiserFloor = (variant === 'unmoderated' && !!caucus) || variant === 'voting';
   const targets = broadcastTargets([data]);
   const canAddress = targets.length > 0;
   const broadcastReady = canAddress && (!standalone || ADMIN_STANDALONE_BROADCAST_DB) && (standalone || !!conference);
@@ -133,8 +143,27 @@ export default function LiveRoomView({ sessionId, conferenceId, nowPlaying, onCl
       onClose={onClose}
       floorDetail={(
         <>
-          <div className="mb-5">{nowPlaying}</div>
-          <FloorDetail data={data} />
+          {conference?.slug && (
+            <div className="flex flex-wrap items-center gap-2 mb-4" style={{ fontFamily: OUTFIT }}>
+              <Link
+                href={`/manage/${conference.slug}`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2"
+                style={{ padding: '8px 14px', borderRadius: 12, background: NEU.forest, color: '#FFFFFF', fontSize: 12.5, fontWeight: 700, textDecoration: 'none' }}
+              >
+                Open {conference.label} <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden />
+              </Link>
+              <Link
+                href={`/conferences/${conference.slug}`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2"
+                style={{ padding: '8px 14px', borderRadius: 12, background: '#FFFFFF', color: NEU.forest, fontSize: 12.5, fontWeight: 700, textDecoration: 'none', boxShadow: '0 1px 2px rgba(27,56,40,0.12), 0 4px 10px -4px rgba(27,56,40,0.18)' }}
+              >
+                Public page <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden />
+              </Link>
+            </div>
+          )}
+          {organiserFloor ? <FloorDetail data={data} /> : <div className="mb-5">{nowPlaying}</div>}
         </>
       )}
       onOpenScoreboard={() => setMode('scoreboard')}

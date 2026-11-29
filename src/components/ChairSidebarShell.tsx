@@ -32,11 +32,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import SidebarResizer from '@/components/SidebarResizer';
 import {
-  SIDEBAR_ANIM_MS, SIDEBAR_COLLAPSE_AT, SIDEBAR_MIN_WIDTH, SIDEBAR_RAIL_WIDTH, clampSidebarWidth,
+  SIDEBAR_ANIM_MS, SIDEBAR_COLLAPSE_AT, SIDEBAR_GUTTER, SIDEBAR_MIN_WIDTH, SIDEBAR_RAIL_WIDTH, clampSidebarWidth,
   consoleLayoutWidth, effectiveSidebarWidth, sidebarBoundsFor, type SidebarBounds,
 } from '@/lib/sidebarWidth';
 
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** The floating card's soft forest shadow (R5). */
+const CARD_SHADOW = '0 22px 48px rgba(27,56,40,0.36), 0 6px 14px rgba(27,56,40,0.20)';
 
 /** Drop a FLIP transform from the floor column. */
 function clearFlip(el: HTMLElement) {
@@ -154,7 +156,7 @@ export default function ChairSidebarShell({
     // restores the stored width once it is out of sight.
     const asideW = toCollapsed ? (prev?.asideW ?? toWidth) : toWidth;
     const target: Paint = toCollapsed
-      ? { slotW: SIDEBAR_RAIL_WIDTH, asideW, shift: asideW + 12, rail: 1 }
+      ? { slotW: SIDEBAR_RAIL_WIDTH, asideW, shift: asideW + 40, rail: 1 }
       : { slotW: toWidth, asideW: toWidth, shift: 0, rail: 0 };
 
     // Opening: visible and interactive before it moves. Folding: stays visible until it is gone.
@@ -193,8 +195,8 @@ export default function ChairSidebarShell({
         panel.inert = true;
         if (panel.style.width !== `${toWidth}px`) {
           panel.style.width = `${toWidth}px`;
-          panel.style.transform = `translate3d(${(isRtl() ? 1 : -1) * (toWidth + 12)}px,0,0)`;
-          paintedRef.current = { slotW: SIDEBAR_RAIL_WIDTH, asideW: toWidth, shift: toWidth + 12, rail: 1 };
+          panel.style.transform = `translate3d(${(isRtl() ? 1 : -1) * (toWidth + 40)}px,0,0)`;
+          paintedRef.current = { slotW: SIDEBAR_RAIL_WIDTH, asideW: toWidth, shift: toWidth + 40, rail: 1 };
         }
       } else {
         railEl.style.visibility = 'hidden';
@@ -264,19 +266,27 @@ export default function ChairSidebarShell({
         ref={panelRef}
         data-tutorial={collapsed ? undefined : 'speakers-sidebar'}
         aria-hidden={collapsed || undefined}
-        className="absolute inset-y-0 start-0 flex flex-col overflow-hidden"
+        className="absolute inset-y-0 start-0 flex flex-col"
         // No `contain`: it would make the panel the containing block of position:fixed
         // descendants. The transform is only set while folded or moving, for the same reason.
-        style={{ width: initialWidth, backgroundColor: '#1B3828' }}
+        // The aside is only the moving slot; the forest card floats inside it, inset by the
+        // gutter (R5, Nov 2026). No overflow clip here, so the card's shadow is not cut.
+        style={{ width: initialWidth, paddingBlock: SIDEBAR_GUTTER, paddingInlineStart: SIDEBAR_GUTTER }}
       >
-        {children}
+        <div
+          data-sidebar-card
+          className="flex-1 min-h-0 flex flex-col overflow-hidden"
+          style={{ backgroundColor: '#1B3828', borderRadius: 24, boxShadow: CARD_SHADOW }}
+        >
+          {children}
+        </div>
       </aside>
       <div
         ref={railRef}
         data-tutorial={collapsed ? 'speakers-sidebar' : undefined}
         aria-hidden={!collapsed || undefined}
         className="absolute inset-y-0 start-0"
-        style={{ width: SIDEBAR_RAIL_WIDTH, opacity: 0, visibility: 'hidden', pointerEvents: 'none' }}
+        style={{ width: SIDEBAR_RAIL_WIDTH, paddingBlock: SIDEBAR_GUTTER, paddingInlineStart: SIDEBAR_GUTTER, opacity: 0, visibility: 'hidden', pointerEvents: 'none' }}
       >
         {rail}
       </div>

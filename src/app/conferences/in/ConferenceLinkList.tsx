@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from '@/app/conferences/IntentLink';
 import { formatConferenceDates, hasNoDates, DATES_TO_BE_DECIDED } from '@/lib/conferenceDates';
 import { delegatePriceLabel } from '@/lib/publicFees';
 import type { ListedConference } from '@/lib/listedConferences';
@@ -42,7 +42,7 @@ export default function ConferenceLinkList({ conferences, wide = false }: { conf
         const logo = conferenceImageSrc(c, 'logo', c.logo_url);
         return (
           <li key={c.id}>
-            <Link
+            <IntentLink
               href={`/conferences/${c.slug}`}
               className="flex items-center gap-4 rounded-2xl px-4 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
               style={{ backgroundColor: '#FFFDF8', boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 8px 22px rgba(27,56,40,0.07)', textDecoration: 'none' }}
@@ -80,7 +80,7 @@ export default function ConferenceLinkList({ conferences, wide = false }: { conf
                   <span style={{ fontFamily: SANS, fontSize: 11.5, color: INK_SOFT }}>{windowLabel}</span>
                 )}
               </span>}
-            </Link>
+            </IntentLink>
           </li>
         );
       })}

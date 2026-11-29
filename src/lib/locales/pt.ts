@@ -20,6 +20,7 @@ import { restartTranslations } from '../translationsRestart';
 import { sessionsVideoTranslations } from '../translationsSessionsVideo';
 import { seatAdmissionTranslations } from '../translationsSeatAdmission';
 import { rollCallPickerTranslations } from '../translationsRollCallPicker';
+import { chairConsoleTranslations } from '../translationsChairConsole';
 import { tutorialTranslations } from '../translationsTutorial';
 import { broadcastsTranslations } from '../translationsBroadcasts';
 import { ptTranslationsA } from '../translationsPtA';
@@ -41,6 +42,7 @@ const pt: LocaleStrings = {
     ...sessionsVideoTranslations.pt,
     ...seatAdmissionTranslations.pt,
     ...rollCallPickerTranslations.pt,
+    ...chairConsoleTranslations.pt,
     ...tutorialTranslations.pt,
     ...broadcastsTranslations.pt,
     ...placeholderTranslations.pt,

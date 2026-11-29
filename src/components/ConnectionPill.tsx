@@ -8,6 +8,11 @@
 //    initial subscribe and a one-second socket blip never flash anything;
 //  * offline shows at once.
 // It never blocks a click: the pill is the only interactive part and it does nothing.
+//
+// `chairAway` (delegate phones, 29 Nov 2026): this phone is live but the Moderator's laptop
+// has dropped off the chairs' presence channel (src/lib/useModeratorAway.ts). The pill then
+// reads "Chair reconnecting" in amber, so a frozen clock has a reason on screen. It never
+// overrides this phone's own Reconnecting / Offline.
 
 import { useEffect, useState } from 'react';
 import { useT } from '@/contexts/LanguageContext';
@@ -25,9 +30,11 @@ const DOT: Record<ConnectionState, string> = {
 export default function ConnectionPill({
   state,
   placement = 'bottom-start',
+  chairAway = false,
 }: {
   state: ConnectionState;
   placement?: 'bottom-start' | 'bottom-end' | 'top-end';
+  chairAway?: boolean;
 }) {
   const t = useT();
   // `reconnecting` is held back for a grace period; the grace restarts on every change.
@@ -44,9 +51,10 @@ export default function ConnectionPill({
 
   const shown: ConnectionState = state === 'reconnecting' && !graceDone ? 'live' : state;
 
-  const expanded = shown !== 'live' || hover;
-  const label = shown === 'live' ? t('conn_live') : shown === 'offline' ? t('conn_offline') : t('conn_reconnecting');
-  const hint = shown === 'offline' ? t('conn_offline_hint') : shown === 'reconnecting' ? t('conn_reconnecting_hint') : t('conn_live');
+  const peer = shown === 'live' && chairAway;
+  const expanded = shown !== 'live' || hover || peer;
+  const label = peer ? t('cc_chair_reconnecting_short') : shown === 'live' ? t('conn_live') : shown === 'offline' ? t('conn_offline') : t('conn_reconnecting');
+  const hint = peer ? t('cc_chair_reconnecting') : shown === 'offline' ? t('conn_offline_hint') : shown === 'reconnecting' ? t('conn_reconnecting_hint') : t('conn_live');
 
   const bottom = 'calc(12px + env(safe-area-inset-bottom, 0px))';
   const pos: React.CSSProperties = placement === 'top-end'
@@ -80,7 +88,7 @@ export default function ConnectionPill({
           fontWeight: 700,
           letterSpacing: '0.02em',
           color: GLASS.inkSoft,
-          opacity: shown === 'live' && !hover ? 0.75 : 1,
+          opacity: shown === 'live' && !hover && !peer ? 0.75 : 1,
           transition: 'opacity 200ms ease, padding 200ms ease',
         }}
       >
@@ -89,8 +97,8 @@ export default function ConnectionPill({
           aria-hidden
           style={{
             width: 8, height: 8, borderRadius: 999, flexShrink: 0,
-            backgroundColor: DOT[shown],
-            animation: shown === 'reconnecting' ? 'gv-conn-pulse 1.2s ease-in-out infinite' : undefined,
+            backgroundColor: peer ? DOT.reconnecting : DOT[shown],
+            animation: shown === 'reconnecting' || peer ? 'gv-conn-pulse 1.2s ease-in-out infinite' : undefined,
           }}
         />
         {expanded ? <span style={{ whiteSpace: 'nowrap' }}>{label}</span> : <span className="sr-only">{label}</span>}

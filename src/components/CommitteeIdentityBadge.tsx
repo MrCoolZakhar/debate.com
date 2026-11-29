@@ -40,6 +40,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, PanelLeftClose, Pencil } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import QuorumRings from '@/components/QuorumRings';
+import QuorumGauges from '@/components/chairConsole/QuorumGauges';
 
 export const DEFAULT_EMBLEM = '/logos/un.svg';
 
@@ -126,7 +127,14 @@ export default function CommitteeIdentityBadge({
   total = 0,
   quorumNeeded = null,
   seatField,
+  floating = false,
 }: {
+  /** The floating chair sidebar's masthead (chair console R5, Nov 2026): a ~70px emblem, the
+   *  committee named ONCE (the acronym large in gold, or the full name sized to fit two lines
+   *  when there is no acronym), the topic beneath in smaller gold with the pencil, then the
+   *  quorum gauges (number above a thin arc) with `seatField` (the Add a seat button) beside
+   *  them. Off = the previous masthead, which the pre-session roll call card keeps. */
+  floating?: boolean;
   /** When set, clicking the topic turns it into an inline editor (the Moderator, session
    *  not ended). Resolves false when the write was refused; the caller has already rolled
    *  its optimistic topic back, and the badge says so. */
@@ -177,7 +185,7 @@ export default function CommitteeIdentityBadge({
     const el = fieldRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, TOPIC_LINE * 3)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, floating ? 17 * 2 : TOPIC_LINE * 3)}px`;
   };
 
   useEffect(() => {
@@ -211,18 +219,26 @@ export default function CommitteeIdentityBadge({
 
   const topicStyle: React.CSSProperties = {
     fontFamily: OUTFIT,
-    fontSize: 11.5,
+    fontSize: floating ? 13 : 11.5,
     fontWeight: 500,
-    lineHeight: 1.28,
-    color: 'rgba(238,217,138,0.86)',
+    lineHeight: floating ? 1.3 : 1.28,
+    color: floating ? 'rgba(238,217,138,0.9)' : 'rgba(238,217,138,0.86)',
     margin: 0,
     textWrap: 'pretty',
   };
+  const topicLine = floating ? 17 : TOPIC_LINE;
+  // The floating masthead holds the topic to TWO lines (owner, 29 Nov 2026: a third line
+  // pushed the whole sidebar down); the full topic is its tooltip.
+  const topicClamp = floating ? 'line-clamp-2' : 'line-clamp-3';
 
   // The fixed "Topic:" prefix. Outside the editable control, so a click on it edits nothing
   // and the textarea never contains it.
+  // The floating masthead draws no "Topic:" word (R5): the line under the committee is the
+  // topic by its place. Screen readers still hear the label.
   const labelNode = topicLabel ? (
-    <span style={{ fontWeight: 800, color: NEU.gold, letterSpacing: '0.01em' }}>{topicLabel} </span>
+    floating
+      ? <span className="sr-only">{topicLabel} </span>
+      : <span style={{ fontWeight: 800, color: NEU.gold, letterSpacing: '0.01em' }}>{topicLabel} </span>
   ) : null;
 
   let topicNode: React.ReactNode = null;
@@ -234,7 +250,7 @@ export default function CommitteeIdentityBadge({
     // 3-row textarea on a dark plate before.
     topicNode = (
       <div className="mt-0.5 flex items-start gap-1">
-        {topicLabel && (
+        {topicLabel && !floating && (
           <span className="shrink-0" style={{ ...topicStyle, fontWeight: 800, color: NEU.gold }}>{topicLabel}</span>
         )}
         <textarea
@@ -253,7 +269,7 @@ export default function CommitteeIdentityBadge({
           style={{
             ...topicStyle,
             color: '#F4EFE3',
-            height: TOPIC_LINE,
+            height: topicLine,
             border: 'none',
             borderBottom: '1px solid rgba(238,217,138,0.7)',
           }}
@@ -265,7 +281,7 @@ export default function CommitteeIdentityBadge({
     // under the 3-line clamp. A span with role=button rather than a <button>: a button is
     // laid out as an inline-block and would break the text onto its own line.
     topicNode = (
-      <p className="line-clamp-3 mt-0.5" title={topic ?? undefined} style={topicStyle}>
+      <p className={`${topicClamp} mt-0.5`} title={topic ?? undefined} style={topicStyle}>
         {labelNode}
         <span
           role="button"
@@ -294,18 +310,72 @@ export default function CommitteeIdentityBadge({
           aria-label={labels?.edit}
           title={labels?.edit}
           className="inline-flex items-center justify-center rounded opacity-60 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70 transition-opacity"
-          style={{ width: 13, height: 11.5 * 1.28, marginInlineStart: 2, verticalAlign: 'top', color: 'rgba(238,217,138,0.9)' }}
+          style={{ width: floating ? 18 : 13, height: floating ? topicLine : 11.5 * 1.28, marginInlineStart: floating ? 4 : 2, verticalAlign: 'top', color: 'rgba(238,217,138,0.9)' }}
         >
-          <Pencil size={10} aria-hidden />
+          <Pencil size={floating ? 13 : 10} aria-hidden />
         </button></span>
       </p>
     );
   } else if (topic) {
     topicNode = (
-      <p className="line-clamp-3 mt-0.5" title={topic} style={topicStyle}>
+      <p className={`${topicClamp} mt-0.5`} title={topic} style={topicStyle}>
         {labelNode}
         {topic}
       </p>
+    );
+  }
+
+  if (floating) {
+    // The committee named once: the acronym when there is one (the full name stays its
+    // tooltip and is read to screen readers), else the full name sized to fit two lines.
+    const nameSize = secondary ? (primary.length > 8 ? 27 : 34)
+      : primary.length <= 12 ? 30 : primary.length <= 20 ? 25 : primary.length <= 32 ? 20 : 17;
+    return (
+      <div className="shrink-0 relative flex flex-col" style={{ padding: '18px 16px 16px', gap: 18, backgroundColor: 'rgba(255,255,255,0.04)' }}>
+        <div className="flex items-center" style={{ gap: 14 }}>
+          <CommitteeEmblem src={logoSrc} monogram={monogram} alt={secondary ?? primary} size={64} />
+          <div className="min-w-0 flex-1 flex flex-col">
+            <h2
+              className="[overflow-wrap:anywhere]"
+              title={secondary ?? undefined}
+              style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: nameSize, lineHeight: 1, color: NEU.gold, margin: 0, textWrap: 'balance' }}
+            >
+              {primary}
+              {secondary && <span className="sr-only">, {secondary}</span>}
+            </h2>
+            {topicNode && <div style={{ marginTop: 5 }}>{topicNode}</div>}
+            {failed && !isEditing && labels?.failed && (
+              <p role="alert" className="m-0 mt-1" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: '#F2C77E' }}>{labels.failed}</p>
+            )}
+            {onSwitchAgenda && !isEditing && (
+              <button
+                type="button"
+                onClick={onSwitchAgenda}
+                className="self-start mt-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ms-1 transition-colors hover:bg-[rgba(238,217,138,0.10)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70"
+                style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: 'rgba(238,217,138,0.78)' }}
+              >
+                <ArrowLeftRight size={12} aria-hidden />
+                {switchAgendaLabel}
+              </button>
+            )}
+          </div>
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label={collapseLabel}
+              title={collapseLabel}
+              className="self-start shrink-0 rounded-[10px] flex items-center justify-center transition-[background-color,color,scale] duration-150 active:scale-[0.96] hover:bg-[rgba(237,231,216,0.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70"
+              style={{ width: 34, height: 34, backgroundColor: 'rgba(237,231,216,0.08)', color: 'rgba(237,231,216,0.75)' }}
+            >
+              <PanelLeftClose size={19} aria-hidden className="rtl:-scale-x-100" />
+            </button>
+          )}
+        </div>
+        {typeof present === 'number' && (
+          <QuorumGauges present={present} total={total} quorumNeeded={quorumNeeded} trailing={seatField} />
+        )}
+      </div>
     );
   }
 

@@ -6,11 +6,15 @@ import Portal from '@/components/Portal';
 import { anchorBox } from '@/components/voting/anchorPosition';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import FitToScreen from '@/components/FitToScreen';
-import GavelChip from '@/components/GavelChip';
 import CommitteeIdentityBadge, { emblemMonogram } from '@/components/CommitteeIdentityBadge';
 import SeatAddField from '@/components/SeatAddField';
-import { TopBarTab, TopBarIconButton, TOP_BAR_ROW_PX, useTopBarTwoRows } from '@/components/ChairTopBar';
-import SpeakerControls, { FloorProgress, SpeakerClock, FloorControlButton, POPOVER_TONES, SPEAKER_TONES, type ControlLock } from '@/components/SpeakerControls';
+import SeatAddPopout from '@/components/chairConsole/SeatAddPopout';
+import { rememberRemovedSeat } from '@/lib/removedSeats';
+import ModeratorCodeButton from '@/components/chairConsole/ModeratorCodeButton';
+import CommenterGavelSwitch from '@/components/chairConsole/CommenterGavelSwitch';
+import RollCallDialog from '@/components/chairConsole/RollCallDialog';
+import { TopBarTab, TopBarDivider, TopBarIconButton, TOP_BAR_ROW_PX, useTopBarTwoRows } from '@/components/ChairTopBar';
+import SpeakerControls, { SpeakerClock, FloorControlButton, POPOVER_TONES, SPEAKER_TONES, type ControlLock } from '@/components/SpeakerControls';
 import { moderatorNameOf, notifyCommenterOnly } from '@/lib/commenterNotice';
 import { notifyDelegationAbsent } from '@/lib/absentNotice';
 import DraggablePopover from '@/components/DraggablePopover';
@@ -24,7 +28,7 @@ import SessionCodePresenter from '@/components/SessionCodePresenter';
 import { RollCallWithJoin } from '@/components/RollCallJoinPanel';
 import FloorEmblemBackdrop from '@/components/FloorEmblemBackdrop';
 import ConferencePromoDialog from '@/components/ConferencePromoDialog';
-import { AlertTriangle, Ban, Check, ClockPlus, DoorOpen, FileSpreadsheet, ListOrdered, Maximize2, MessageCircle, MessageSquareReply, Pause, Play, RotateCcw, Settings, Square, Timer, Trophy, Users } from 'lucide-react';
+import { AlertTriangle, Ban, Check, ClockPlus, DoorOpen, FileSpreadsheet, FileText, Gavel, ListOrdered, Maximize2, MessageCircle, MessageSquareReply, Pause, Play, RotateCcw, Settings, Square, Timer, Trophy, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CaucusState, Committee, Delegate, DelegateStatus } from '@/lib/types';
@@ -66,7 +70,7 @@ import FloorBarExtent from '@/components/FloorBarExtent';
 import { loadSidebarWidth, saveSidebarWidth, loadSidebarCollapsed, saveSidebarCollapsed, consoleLayoutWidth } from '@/lib/sidebarWidth';
 import { startSessionSync, rowFields, withCurrentSpeaker, withLists, ALL_SYNC_SLICES, COALESCE_MS, type ConnectionState, type SessionSync, type FetchMeta } from '@/lib/sessionSync';
 import { OFFLINE_RESILIENCE, createPendingSliceGuard, PENDING_RECHECK_MS } from '@/lib/offlineResilience';
-import { dropParkedWrites } from '@/lib/writeStatus';
+import { dropParkedWrites, hasOfflineWrites } from '@/lib/writeStatus';
 import { endModeratedCaucusIfAnchorUnchanged } from '@/lib/caucusExpiryWrite';
 import {
   interruptedGslSpeaker, returnSpeakerToGslFront, holdInterruptedGslSpeaker, heldFloorFor, releaseHeldFloor,
@@ -153,7 +157,11 @@ import {
   gslDedupeApplies,
   type SessionBroadcast,
   resumePendingRollCall,
+  removeDelegate as removeDelegateInDB,
+  takePendingRoomWrites,
+  reissuePendingRoomWrites,
 } from '@/lib/committeeService';
+import { applyPendingRoomWrites, hasPendingRoomWrites, pendingRoomWriteCount } from '@/lib/pendingRoomWrites';
 import { overlayPendingRollCall } from '@/lib/pendingRollCall';
 import { serverNow, serverNowIso } from '@/lib/serverClock';
 import SaveStatusToast from '@/components/notifications/SaveStatusToast';
@@ -500,12 +508,12 @@ function RtrCountryInput({
 // anything else"): 164 -> 197 and the name 1.8rem -> 2.16rem. ONLY the flag and the name grow;
 // the clock, the progress bar, the strip and the buttons are untouched, and zone 2 still
 // centres inside `flex-1 min-h-0`, so nothing else on the floor moves.
-const FLOOR_FLAG_PX = 197;
+const FLOOR_FLAG_PX = 236;
 /** The name under the floor flag, grown with it. */
-const FLOOR_NAME_REM = '2.16rem';
+const FLOOR_NAME_REM = '2.875rem';
 /** The Room Order Tour de Table number disc, the floor "flag" of a numbered turn. */
-const FLOOR_DISC_PX = 173;
-const FLOOR_FLAG_SHADOW = '0 0 0 4px #F0EBDD, 0 2px 6px rgba(27,56,40,0.12), 0 12px 28px rgba(27,56,40,0.20)';
+const FLOOR_DISC_PX = 206;
+const FLOOR_FLAG_SHADOW = '0 0 0 6px #F0EBDD, 0 2px 6px rgba(27,56,40,0.12), 0 14px 32px rgba(27,56,40,0.22)';
 // The floor's centre (zone 2) is a size container (FLOOR_ZONE_STYLE, 22 Oct 2026). At the
 // fixed 820px FitToScreen height a moderated caucus (two-line topic, strip, total bar, add
 // bar) left zone 2 about 150px shorter than its content; `flex-1 min-h-0` + `justify-center`
@@ -516,9 +524,14 @@ const FLOOR_FLAG_SHADOW = '0 0 0 4px #F0EBDD, 0 2px 6px rgba(27,56,40,0.12), 0 1
 // is room. 246px / 214px are the rest of zone 2 (name, on-deck line, clock, progress + RTR)
 // with a little slack. Pure CSS: no state, no measuring, nothing per second.
 const FLOOR_ZONE_STYLE = { containerType: 'size' } as const;
-const FLOOR_FLAG_CSS = `clamp(96px, calc(100cqh - 246px), ${FLOOR_FLAG_PX}px)`;
-const FLOOR_DISC_CSS = `clamp(96px, calc(100cqh - 246px), ${FLOOR_DISC_PX}px)`;
-const FLOOR_CLOCK_FONT = 'clamp(3rem, calc(87cqh - 214px), 5rem)';
+// R5 (Nov 2026): the progress bar moved down into the controls, so zone 2 is the flag, the
+// name and the clock only; 196px is the name, the on-deck line and the clock with slack.
+// 29 Nov 2026 (owner): the speaker bigger again, the queue strip above smaller to make room.
+// 200px = the name (2.875rem at line-height 1.1, plus margins) and the 6.25rem clock, plus
+// room for the flag's 6px ring, so the ring is never clipped at the top of the zone.
+const FLOOR_FLAG_CSS = `clamp(96px, calc(100cqh - 200px), ${FLOOR_FLAG_PX}px)`;
+const FLOOR_DISC_CSS = `clamp(96px, calc(100cqh - 200px), ${FLOOR_DISC_PX}px)`;
+const FLOOR_CLOCK_FONT = 'clamp(3rem, calc(87cqh - 170px), 6.25rem)';
 const FLOOR_FLAG_FIT = { width: FLOOR_FLAG_CSS, height: FLOOR_FLAG_CSS, minWidth: FLOOR_FLAG_CSS } as const;
 // The unmoderated caucus and the Consultation of the Whole (28 Oct 2026): the same guarantee.
 // Their middle (clock, progress bar, delegation board) is a FLOOR_ZONE_STYLE container between
@@ -1445,8 +1458,10 @@ function ModeratedCaucusMain({
       }}
       onAddTime={() => setPopover('extraTime', 'toggle')}
       addTimeActive={openPopovers.extraTime}
-      onRightOfReply={isTdT || caucusHasSpeaker || onDeck ? undefined : toggleRtr}
-      rightOfReplyActive={openPopovers.rightToReply}
+      // R5: the progress bar above the row, Right of Reply a pill under it (never on a Tour
+      // de Table), the same values the floor drew before.
+      progress={floorCountry ? { percent: caucusHasSpeaker ? caucusProgress : 100, barClassName: !caucusHasSpeaker || caucusProgress > 20 ? 'bg-[#B6871F]' : 'bg-red-500' } : null}
+      rtr={isTdT ? null : { onClick: toggleRtr, active: openPopovers.rightToReply }}
     />
   ) : null;
 
@@ -1545,7 +1560,7 @@ function ModeratedCaucusMain({
             )}
             {/* No X beside the caucus speaker's name (owner, 15 Sep 2026): taking a delegation
                 off the caucus floor stays on its sidebar row. */}
-            <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0' }}>
+            <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0', lineHeight: 1.1 }}>
               <FloorSeatName name={getCountryDisplayName(floorCountry, language)} />
             </h1>
             {onDeck && (
@@ -1564,11 +1579,6 @@ function ModeratedCaucusMain({
               {formatTime(caucusHasSpeaker ? speakerTimeRemaining : onDeckSlot)}
               {caucusHasSpeaker && extraTimeAdded && <span className="text-base ms-2 font-normal text-[#1C1410]">{t('gsl_plus_time')}</span>}
             </SpeakerClock>
-            <FloorProgress
-              percent={caucusHasSpeaker ? caucusProgress : 100}
-              barClassName={!caucusHasSpeaker || caucusProgress > 20 ? 'bg-[#B6871F]' : 'bg-red-500'}
-              rtr={!sessionEnded && (!isViewOnly || commenterLock) && !isTdT ? { onClick: toggleRtr, active: openPopovers.rightToReply, locked: commenterLock } : null}
-            />
           </div>
           {/* ZONE 3 — Action buttons locked just above bottom bar */}
           {caucusControls}
@@ -1987,6 +1997,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   /** The sidebar folded to its floating flag column (per reader, localStorage). Same isolation as the width. */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showSliders, setShowSliders] = useState(false);
+  // The mid-session Roll Call is a pop-up now (RollCallDialog, chair console R5, Nov 2026);
+  // the sidebar no longer switches into status mode, so `showSliders` stays false.
+  const [showRollCallDialog, setShowRollCallDialog] = useState(false);
   const [showMotions, setShowMotions] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
   /** A document introduction (order of proceedings or a timed stage) is on screen. It sits
@@ -2303,6 +2316,39 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         });
         found.delegates = overlayPendingRollCall(found.code, found.delegates);
         unsubscribe = detachRollCall;
+      }
+      // Offline resilience (29 Nov 2026, the Philippines conference): phase, caucus and list
+      // writes this browser left unsent (a reload or a closed tab on a dropped connection) are
+      // sent again and shown at once, but ONLY while this device is still the Moderator, the
+      // gavel was not moved to another device meanwhile, and the room is live. Otherwise they
+      // are discarded and the chair is told, so nothing old lands on a room someone else ran.
+      if (found && OFFLINE_RESILIENCE && !silentViewer) {
+        const pendingRoom = takePendingRoomWrites(found.code, found.id);
+        if (pendingRoom) {
+          const role = deriveGavelRole(found, myChairName, getGavelDeviceId(found.code), null);
+          const live = !found.endedAt && !found.suspendedAt;
+          // A pre-session roll call, a vote or a break started after these writes: the row part is stale.
+          if (found.phase === 'pre-session' || found.phase === 'voting' || found.phase === 'adjourned') {
+            delete pendingRoom.row.phase;
+            delete pendingRoom.row.caucus;
+          }
+          if (live && myChairName && role.isModerator && pendingRoomWriteCount(pendingRoom) > 0) {
+            const overlaid = withRoomOrderQueue(applyPendingRoomWrites(found, pendingRoom), { floor: true });
+            found.phase = overlaid.phase;
+            found.caucus = overlaid.caucus;
+            found.speakersList = overlaid.speakersList;
+            found.caucusQueue = overlaid.caucusQueue;
+            reissuePendingRoomWrites(found.id, found.code, found.dbChairJoinSuffix ?? undefined, pendingRoom);
+            notify({ key: 'room-writes-restored', kind: 'info', title: t('cc_unsaved_restored_title'), body: t('cc_unsaved_restored_body'), ttlMs: NOTIFY_TTL.notice, urgent: true });
+          } else if (live && pendingRoomWriteCount(pendingRoom) > 0) {
+            const holder = found.dbHeadChair || found.chairNames?.[0] || '';
+            notify({
+              key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
+              body: role.heldElsewhere || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
+              ttlMs: null, urgent: true,
+            });
+          }
+        }
       }
       setCommittee(found ?? null);
       if (found) {
@@ -2806,7 +2852,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     const lost = roleFlip.lost;
     // Offline resilience: whatever this device still had parked, backing off or queued for
     // the room is no longer its to write (the gavel moved, or it was kicked). Log rows exempt.
-    if (lost && OFFLINE_RESILIENCE && committee?.id) dropParkedWrites(committee.id, committee.code);
+    // Unsent work is never thrown away in silence (29 Nov 2026): a co-chair who takes the
+    // gavel while this laptop is offline makes its unsent changes moot, and the chair is told.
+    if (lost && OFFLINE_RESILIENCE && committee?.id) {
+      // Offline only: a write merely in flight on a live connection (a hand-over pressed right
+      // after an add) is not reported as lost.
+      const hadUnsent = hasOfflineWrites() || (hasPendingRoomWrites(committee.code) && connection !== 'live');
+      dropParkedWrites(committee.id, committee.code);
+      if (hadUnsent && !deviceLock.kicked) {
+        const holder = committee.dbHeadChair || committee.chairNames?.[0] || '';
+        notify({
+          key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
+          body: roleFlip.device || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
+          ttlMs: null, urgent: true,
+        });
+      }
+    }
 
     // Stop owning the clock, and close anything that only makes sense while acting.
     setTimerRunning(false);
@@ -3709,6 +3770,35 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [committee?.id]);
+
+  // Remove a seat from the room (Roll Call's hover X on the flag, owner 29 Nov 2026).
+  // Optimistic first: the seat leaves the roster and both lists at once (structural, like any
+  // list change), then ONE checked delete (removeDelegate: speakers_list rows cascade, seat
+  // claims are forgotten). A refused delete reads the roster and the lists back. Never the
+  // delegation holding the floor (RollCallPanel draws no X there, and this refuses it too),
+  // never during a vote, never on an ended room. The name is remembered on this device, so
+  // typing it again in Add a seat suggests it like any other name; the ledger is keyed by
+  // name, so its speeches and points come back with it.
+  const floorDelegateId = committee?.currentSpeaker?.delegateId ?? null;
+  const floorCaucusCountry = committee?.caucus?.currentSpeaker ?? null;
+  const handleDelegateRemove = useCallback((delegateId: string, country: string) => {
+    if (!committeeIdRef.current || sessionEnded || committee?.phase === 'voting') return;
+    if (delegateId === floorDelegateId || (floorCaucusCountry && floorCaucusCountry === country)) return;
+    const removed = committee?.delegates.find((d) => d.id === delegateId);
+    updateLocal(setCommittee, (c) => ({
+      ...c,
+      delegates: c.delegates.filter((d) => d.id !== delegateId),
+      speakersList: c.speakersList.filter((s) => s.delegateId !== delegateId),
+      caucusQueue: (c.caucusQueue ?? []).filter((s) => s.delegateId !== delegateId),
+    }), true);
+    rememberRemovedSeat(committeeCodeRef.current, { name: country, observer: removed?.isObserver === true });
+    void removeDelegateInDB(delegateId, committeeCodeRef.current, chairSuffixRef.current).then((ok) => {
+      if (ok) return;
+      syncRef.current?.mark('delegates', 0);
+      syncRef.current?.mark('lists', 0);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionEnded, committee?.phase, floorDelegateId, floorCaucusCountry, committee?.delegates]);
 
   // Prevent browser back button from leaving an active session.
   // When sessionEnded or sessionSuspended become true the effect re-runs,
@@ -4662,8 +4752,13 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         // The inline seat field beside the quorum tabs (replaces the + button and its
         // picker). A write, so never for a Commenter or an ended session.
         seatField={!sessionEnded && (!isViewOnly || commenterLock)
-          ? <SeatAddField delegates={committee.delegates} onAdd={handleDelegateAdd} large={!inSidebar} locked={commenterLock} chairNames={committee.chairNames ?? []} />
+          ? (inSidebar
+            // The floating sidebar (R5): a gold "Add a seat" button opening the same search
+            // as a pop-out beside the sidebar. Same add (handleDelegateAdd).
+            ? <SeatAddPopout delegates={committee.delegates} onAdd={handleDelegateAdd} locked={commenterLock} chairNames={committee.chairNames ?? []} sessionCode={committee.code} />
+            : <SeatAddField delegates={committee.delegates} onAdd={handleDelegateAdd} large locked={commenterLock} chairNames={committee.chairNames ?? []} sessionCode={committee.code} />)
           : undefined}
+        floating={inSidebar}
       />
     );
   };
@@ -5642,8 +5737,10 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       next={gslNext}
       onAddTime={() => setPopover('extraTime', 'toggle')}
       addTimeActive={openPopovers.extraTime}
-      onRightOfReply={gslHasSpeaker || onDeck ? undefined : toggleGslRtr}
-      rightOfReplyActive={openPopovers.rightToReply}
+      // R5: the progress bar and Right of Reply ride with the controls (bar above the row,
+      // RTR a pill beside Yield), the same values the floor drew before.
+      progress={gslFloor ? { percent: committee.currentSpeaker ? progress : 100, barClassName: !committee.currentSpeaker || progress > 20 ? 'bg-[#B6871F]' : 'bg-[#B8844A]' } : null}
+      rtr={{ onClick: toggleGslRtr, active: openPopovers.rightToReply, tutorial: 'rtr-button' }}
       yieldControl={{
         onClick: () => setPopover('yield', 'toggle'),
         active: openPopovers.yield,
@@ -5729,6 +5826,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                   : (committee.phase === 'unmoderated-caucus' && committee.caucus) ? undefined
                   : handleReorderSpeakersList}
                 readyDelegateId={(caucusPanelLocked || committee.caucus?.type === 'moderated') ? caucusReadyDelegateId : gslReadyDelegateId}
+                label={primary}
+                present={presentCount}
               />
             );
           })()}
@@ -5804,9 +5903,17 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       )}
       {/* Everything right of the sidebar: the top bar, the banners and the floor. The
           sidebar runs the full height of the screen, so this column starts at its edge. */}
-      <div className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-      <header ref={topBarRef} className={`bg-[#FAF8F3] ps-2 pe-3 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${docIntroActive ? ' relative z-[46]' : ''}`}
-        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX }} data-tutorial="topbar">
+      {/* Floating (chair console, owner 29 Nov 2026): the top bar and the floor are ONE card in
+          one colour, no division between them, inset from the window like the sidebar card,
+          with a fine border and a soft forest shadow. It still widens when the sidebar folds.
+          In pre-session the top bar floats over the field (absolute, no ground of its own), so
+          the roll call card rises to just under it and shows more delegations. */}
+      <div className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-[24px]"
+        style={{ margin: 14, backgroundColor: '#EFE9DB', boxShadow: '0 0 0 1px rgba(27,56,40,0.12), 0 18px 40px rgba(27,56,40,0.16), 0 4px 12px rgba(27,56,40,0.10)' }}>
+      {/* The top bar keeps its white ground across the top of the card (owner, 29 Nov 2026), with
+          a soft shade under it instead of a line; the field below stays one colour. */}
+      <header ref={topBarRef} className={`ps-2.5 pe-2.5 flex flex-wrap items-center content-start gap-x-1.5 shrink-0${isPreSession && !docIntroActive ? ' absolute top-0 inset-x-0 z-[46] pointer-events-none' : ` bg-[#FAF8F3]${docIntroActive ? ' relative z-[46]' : ' relative z-[2]'}`}`}
+        style={{ height: topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX, boxShadow: isPreSession && !docIntroActive ? undefined : '0 1px 0 rgba(27,56,40,0.07), 0 4px 12px rgba(27,56,40,0.06)' }} data-tutorial="topbar">
         {docIntroActive ? (
           // During a document introduction the tabs step aside (the screen below is the
           // Documents flow); the right-hand cluster stays exactly as it is.
@@ -5815,35 +5922,37 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           // Two rows when short of room (useTopBarTwoRows): the tabs drop to a full-width
           // second row under the icon cluster (order-last + basis-full).
           <nav ref={topBarNavRef} aria-label={t('chair_hdr_controls')}
-            className={`flex min-w-0 items-center gap-1 py-1 ${topBarTwoRows ? 'order-last basis-full w-full' : 'flex-1'}`}
+            className={`flex min-w-0 items-center gap-1 py-[5px] ${topBarTwoRows ? 'order-last basis-full w-full' : 'flex-1'}`}
             style={{ height: TOP_BAR_ROW_PX, boxShadow: topBarTwoRows ? 'inset 0 1px 0 rgba(28,20,16,0.06)' : undefined }}>
             <TopBarTab
               tutorial="tab-rollcall"
               label={t('tab_roll_call')}
-              active={showSliders}
-              // Roll Call brings the roster back with it (18 Sep 2026, owner: "clicking Roll
-              // Call should expand the sidebar if it is collapsed"): with the sidebar folded
-              // to the flag rail, a press expands it AND opens the Roll Call tab, never closes it.
-              onClick={() => {
-                if (sidebarCollapsed) { toggleSidebarCollapsed(false); setShowSliders(true); setShowChat(false); setShowRollCall(true); return; }
-                const opening = !showSliders; setShowSliders(opening); if (opening) setShowChat(false); setShowRollCall(true);
-              }}
+              icon={<Users size={19} strokeWidth={2.1} />}
+              active={showRollCallDialog}
+              // Roll Call opens its pop-up (R5): every delegation with its status, in place of
+              // switching the sidebar into status mode.
+              onClick={() => { setShowChat(false); setShowRollCall(true); setShowRollCallDialog(true); }}
             />
+            <TopBarDivider />
             {(() => {
               const n = (committee.pendingMotions ?? []).filter((m) => m.type !== ('join-request' as string) && (m.type as string) !== 'gsl-request').length;
               return (
-                <TopBarTab tutorial="tab-motions" label={t('tab_motions')} active={showMotions} onClick={handleMotionsClick}
+                <TopBarTab tutorial="tab-motions" label={t('tab_motions')} icon={<Gavel size={19} strokeWidth={2.1} />} active={showMotions} onClick={handleMotionsClick}
                   count={n} countLabel={t('chair_hdr_tab_count', { label: t('tab_motions'), n })} />
               );
             })()}
+            <TopBarDivider />
             {(() => {
               const n = (committee.documents ?? []).filter((d) => d.status === 'submitted').length;
               return (
-                <TopBarTab tutorial="tab-documents" label={t('tab_documents')} active={showDocuments} onClick={handleDocumentsClick}
+                <TopBarTab tutorial="tab-documents" label={t('tab_documents')} icon={<FileText size={19} strokeWidth={2.1} />} active={showDocuments} onClick={handleDocumentsClick}
                   count={n} countLabel={t('chair_hdr_tab_count', { label: t('tab_documents'), n })} />
               );
             })()}
           </nav>
+        ) : isPreSession ? (
+          // Pre-session: the roll call card below already names the committee and its topic.
+          <div className="flex-1 min-w-0" />
         ) : agenda.canSwitch ? (
           <button type="button" onClick={agenda.openPicker} title={t('agenda_change_title')}
             className="text-[#6A5A4A] text-sm hidden sm:flex items-center gap-1 flex-1 min-w-0 px-2 text-start rounded cursor-pointer transition-colors hover:text-[#1B3828] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]/60">
@@ -5858,28 +5967,36 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         )}
 
         {/* The icon cluster: always in row one, at the inline end. */}
-        <div ref={topBarClusterRef} className="ms-auto flex min-w-0 items-center gap-1.5" style={{ height: TOP_BAR_ROW_PX }}>
-        {/* The gavel lives here, on the front page, not buried in Settings, and shows for
-            EVERY chair in BOTH states, so handover reads as a one-tap switch rather than an
-            error. A genuinely solo chair has nobody to hand to, so the affordance stays hidden,
-            but a view-only device always gets it, including the organiser's ?chairName=Secretariat
-            deep link, whose name may not be in chair_names yet. In the top bar now (`inline`),
-            so it no longer floats over the floor view. */}
-        {!sessionEnded && !silentViewer && ((committee.chairNames?.length ?? 0) > 1 || isViewOnly) && (
-          <GavelChip
-            inline
+        <div ref={topBarClusterRef} className={`ms-auto flex min-w-0 items-center gap-1.5 pointer-events-auto${isPreSession && !docIntroActive ? ' bg-[#FAF8F3] rounded-[14px] ps-2.5 pe-1.5 mt-2' : ''}`}
+          // Pre-session: the bar floats over the roll call, so the cluster carries its own white pill.
+          style={{ height: isPreSession && !docIntroActive ? TOP_BAR_ROW_PX - 8 : TOP_BAR_ROW_PX, boxShadow: isPreSession && !docIntroActive ? '0 1px 2px rgba(27,56,40,0.08), 0 6px 16px rgba(27,56,40,0.10)' : undefined }}>
+        {/* The gavel lives here, on the front page (chair console R5, Nov 2026). The Moderator
+            gets the session code with a small "Moderator" tag on its top edge; the tag opens
+            the gavel menu (hand the gavel to another chair). A Commenter gets no session code:
+            in its place the take-the-gavel switch (CommenterGavelSwitch, option 1 of R5Switch,
+            its own file so it can be swapped). Both call the SAME handleSetHeadChair the
+            GavelChip called. The secretariat's silent view and an ended session keep the plain
+            code button. */}
+        {!sessionEnded && !silentViewer && !isViewOnly ? (
+          <ModeratorCodeButton
+            code={committee.code}
+            onShowCode={(rect) => setCodePresenterOrigin(rect)}
+            codeExpanded={!!codePresenterOrigin}
             chairNames={committee.chairNames ?? []}
-            headChairName={headChairName}
             myChairName={myChairName}
             onlineChairs={onlineChairs}
-            headOffline={headOffline}
-            heldElsewhere={gavelElsewhere}
-            onTakeGavel={() => handleSetHeadChair(myChairName)}
             onHandOver={(name) => handleSetHeadChair(name)}
           />
-        )}
-        {/* The SESSION code only (never the chair code). A click presents it to the room,
-            full screen, growing out of this button; Copy lives inside the presenter. */}
+        ) : !sessionEnded && !silentViewer ? (
+          <CommenterGavelSwitch
+            holderName={headChairName}
+            holderOffline={headOffline}
+            heldElsewhere={gavelElsewhere}
+            onTake={() => handleSetHeadChair(myChairName)}
+          />
+        ) : (
+        /* The SESSION code only (never the chair code). A click presents it to the room,
+            full screen, growing out of this button; Copy lives inside the presenter. */
         <button type="button"
           onClick={(e) => setCodePresenterOrigin(e.currentTarget.getBoundingClientRect())}
           data-tutorial="join-code"
@@ -5895,25 +6012,26 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           <Maximize2 size={13} strokeWidth={2.4} aria-hidden className="shrink-0" style={{ opacity: 0.6 }} />
           <span className="tabular-nums truncate min-w-0">{committee.code}</span>
         </button>
+        )}
         {codePresenterOrigin && (
           <SessionCodePresenter code={committee.code} origin={codePresenterOrigin} onClose={closeCodePresenter} />
         )}
-        {committee.phase !== 'pre-session' && !sessionEnded && (() => {
+        {!sessionEnded && (() => {
           // Organiser broadcasts are Secretariat messages in Everyone, counted like any other
           // received message. Chat off: only those, under their own read key.
           const totalUnread = showChat ? 0
             : getCommitteeFlags(committee).disableChat ? (secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0)
             : chatIconUnread;
           return (
-            <TopBarIconButton tutorial="tab-chat" onClick={() => { if (!isPreSession) handleToggleChat(); }} active={showChat}
+            <TopBarIconButton tutorial="tab-chat" onClick={handleToggleChat} active={showChat}
               count={totalUnread}
               label={totalUnread > 0 ? t('chair_hdr_chat_unread', { n: totalUnread }) : t('tab_chat')}>
-              <MessageCircle size={21} strokeWidth={2} aria-hidden />
+              <MessageCircle size={20} strokeWidth={2.1} aria-hidden />
             </TopBarIconButton>
           );
         })()}
         <TopBarIconButton tutorial="tab-scoreboard" onClick={() => setShowScoreboard(true)} label={t('chair_hdr_scoreboard')}>
-          <Trophy size={21} strokeWidth={2} aria-hidden />
+          <Trophy size={20} strokeWidth={2.1} aria-hidden />
         </TopBarIconButton>
         {/* Once the gavel has fallen, a conference chair's next job is the award slate: a
             subtle second affordance beside the scoreboard trophy. Conference sessions ONLY;
@@ -5927,7 +6045,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           />
         )}
         <TopBarIconButton tutorial="tab-settings" onClick={() => setShowSettings(true)} label={t('chair_hdr_settings')}>
-          <Settings size={21} strokeWidth={2} aria-hidden />
+          <Settings size={20} strokeWidth={2.1} aria-hidden />
         </TopBarIconButton>
         </div>
       </header>
@@ -5996,7 +6114,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         const joinReqs = (committee.pendingMotions ?? []).filter((m) => m.type === ('join-request' as string));
         if (joinReqs.length === 0 || silentViewer) return null;
         return (
-          <div className="shrink-0 border-b border-[#1B3828]/40 px-4 py-2 flex flex-wrap items-center gap-3" style={{ backgroundColor: '#F3EEE2' }}>
+          <div className="shrink-0 rounded-2xl mx-3 mb-2 px-4 py-2 flex flex-wrap items-center gap-3" style={{ backgroundColor: '#F3EEE2', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.18)' }}>
             {/* Style A: a fine-line door, then the count as a number with the word beside it
                 (CLAUDE.md §8 rules 8 and 9). */}
             <span className="shrink-0 inline-flex items-center gap-2" style={{ color: '#1B3828' }}>
@@ -6139,7 +6257,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             )}
           </ChatDialog>
         )}
-        {!showChat && committee.phase === 'pre-session' && (
+        {committee.phase === 'pre-session' && (
           // "Will delegates join on their phones?" sits on the LEFT of the roll call (the
           // compact strip above it when there is no room), with the session code and a QR
           // (src/components/RollCallJoinPanel.tsx). Pre-session only, so Begin Session removes it.
@@ -6158,6 +6276,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                 onStatusChange={handleStatusChange}
                 onBulkStatusChange={handleBulkStatusChange}
                 onPhaseChange={handlePhaseChange}
+                onRemoveDelegate={isViewOnly || sessionEnded ? undefined : handleDelegateRemove}
                 isRollCallPhase={true}
                 showBulkActions={true}
                 onJoinRequestResolved={handleJoinRequestResolved}
@@ -6371,7 +6490,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                           className="floor-emblem-anchor"
                           style={{ boxShadow: FLOOR_FLAG_SHADOW, ...FLOOR_FLAG_FIT }}
                         />
-                        <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0' }}><FloorSeatName name={getCountryDisplayName(gslFloor.country, language)} /></h1>
+                        <h1 className="font-black text-[#1C1410] text-center" style={{ fontSize: FLOOR_NAME_REM, margin: '8px 0', lineHeight: 1.1 }}><FloorSeatName name={getCountryDisplayName(gslFloor.country, language)} /></h1>
                         {isViewOnly ? (
                           <div className="font-bold text-[#6A5A4A] text-center" style={{ fontSize: '1.5rem', marginBottom: '8px' }}>
                             {committee.currentSpeaker ? t('view_is_speaking') : t('gsl_on_deck')}
@@ -6391,11 +6510,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                               {formatTime(committee.currentSpeaker ? speakerTimeRemaining : onDeckBase + onDeckGrantSecs)}
                               {(committee.currentSpeaker ? extraTimeAdded : onDeckGrantSecs > 0) && <span className="text-base ms-2 font-normal text-[#1C1410]">{t('gsl_plus_time')}</span>}
                             </SpeakerClock>
-                            <FloorProgress
-                              percent={committee.currentSpeaker ? progress : 100}
-                              barClassName={!committee.currentSpeaker || progress > 20 ? 'bg-[#B6871F]' : 'bg-[#B8844A]'}
-                              rtr={!sessionEnded ? { onClick: toggleGslRtr, active: openPopovers.rightToReply, tutorial: 'rtr-button' } : null}
-                            />
                           </>
                         )}
                       </div>
@@ -6422,7 +6536,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                 {!sessionEnded && !isViewOnly && (
                 // FloorBarExtent publishes this bar's height: the collapsed sidebar column
                 // continues its ground under itself so the bar runs the full page width.
-                <FloorBarExtent className="border-t border-[#DDD4C0] px-6 py-2.5 shrink-0" style={{ backgroundColor: '#F6F1E9' }}>
+                <FloorBarExtent className="border-t border-[#DDD4C0] px-[22px] py-3 shrink-0" style={{ backgroundColor: 'rgba(246,241,233,0.9)' }}>
                   {belowQuorum && (
                     <p className="text-xs text-[#8B2020] text-center pb-2 inline-flex w-full items-center justify-center gap-1.5">
                       <AlertTriangle size={14} strokeWidth={1.5} aria-hidden className="shrink-0" />
@@ -6441,7 +6555,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                       <span className="text-xs font-semibold text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] shrink-0 me-0.5">{t('gsl_time')}</span>
                       {[45, 60, 75, 90].map((preset) => (
                         <button key={preset} onClick={() => handleSetSpeakerTimeLimit(preset)} title={t('gsl_time_preset_title').replace('{n}', String(preset))}
-                          className={`gv-lift h-9 min-w-[2.9rem] px-2 rounded-lg text-xs font-black tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] ${speakerTimeLimit === preset ? 'bg-[#1B3828] text-[#EED98A]' : 'bg-[#E4DCC8] text-[#5A4E3E] hover:bg-[#D8CDB4] hover:text-[#1B3828]'}`}>
+                          className={`gv-lift h-10 min-w-[3.125rem] px-2 rounded-[10px] text-[13px] font-black tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] ${speakerTimeLimit === preset ? 'bg-[#1B3828] text-[#EED98A]' : 'bg-[#E4DCC8] text-[#5A4E3E] hover:bg-[#D8CDB4] hover:text-[#1B3828]'}`}>
                           {preset}s
                         </button>
                       ))}
@@ -6462,7 +6576,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                           }
                         }}
                         style={{ MozAppearance: 'textfield' } as React.CSSProperties}
-                        className="w-16 h-9 bg-[#FAF8F3] border border-[#DDD4C0] focus:border-[#1B3828] rounded-lg px-2 text-[#1C1410] text-xs font-bold tabular-nums text-center transition-colors focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                        className="w-16 h-10 bg-[#FAF8F3] border border-[#DDD4C0] focus:border-[#1B3828] rounded-[10px] px-2 text-[#1C1410] text-[13px] font-bold tabular-nums text-center transition-colors focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                     </div>
                   </div>
                   )}
@@ -6493,6 +6607,19 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           </>
         )}
       </div>
+      )}
+      {showRollCallDialog && !isPreSession && !sessionEnded && (
+        <RollCallDialog
+          committee={committee}
+          onClose={() => setShowRollCallDialog(false)}
+          onStatusChange={handleStatusChange}
+          onCycleStatus={handleCycleStatus}
+          onJoinRequestResolved={handleJoinRequestResolved}
+          onRemoveDelegate={isViewOnly || sessionEnded ? undefined : handleDelegateRemove}
+          isViewOnly={isViewOnly}
+          isReadOnly={sessionEnded}
+          onCommenterAttempt={isCommenter ? notifyCommenter : undefined}
+        />
       )}
       {showMotions && !isPreSession && !sessionEnded && (
         <MotionsModal
@@ -6611,7 +6738,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         blocked={showMotions || showDocuments || showSettings || showScoreboard || showChat || showTutorial || !!codePresenterOrigin}
       />
       {settingsSync.notice}
-      <NotificationStack extras={broadcastExtras} topPx={(topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX) + 8} />
+      <NotificationStack extras={broadcastExtras} topPx={(topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX) + 14 + 8} />
       {showTutorial && committee && (
         <TutorialOverlay
           committee={committee}

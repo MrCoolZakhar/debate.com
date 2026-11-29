@@ -3,8 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SidebarFlagRail: the chair sidebar, collapsed (15 Sep 2026).
 //
-// No panel and no rail background: a narrow column that floats on the page ground with
-// the committee emblem at the top, then the round flags of the queue in speaking order,
+// A narrow card with the committee emblem at the top, then the round flags of the queue in speaking order,
 // the delegation holding the floor first (gold ring + microphone), then the list with
 // small order numbers. Every item is a button that reopens the sidebar, and so is the
 // emblem; the divider beside the column (SidebarResizer) drags it back open too.
@@ -26,25 +25,23 @@
 // the DOM through a ref; React state changes only when the drop slot changes. Nothing here
 // touches the committee object directly, updateLocal or localUpdateTime (RULES 3/4).
 //
-// The column stops above the floor's bottom add bar: its bottom padding reads
-// `--floor-bar-h`, which the chair page publishes, and while collapsed it paints that
-// bar's ground under itself so the bar reads as running the full width of the page.
+// R5Rail (29 Nov 2026): a floating forest card that FILLS its parent box (the shell sets the
+// gutters). The emblem and the committee's short name sit on top, every queued delegation is
+// drawn in one scrollable column (no cap, no connecting line), and a compact quorum readout and
+// the gold reopen button sit under it. It no longer reads `--floor-bar-h`.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Mic } from 'lucide-react';
+import { ChevronRight, Mic } from 'lucide-react';
 import type { Committee } from '@/lib/types';
 import { getCountryDisplayName } from '@/lib/countries';
 import { SeatCircleFlag, RAIL_MONOGRAM } from '@/components/CircleFlag';
 import { CommitteeEmblem } from '@/components/CommitteeIdentityBadge';
 import { liveCaucus } from '@/components/FeedbackLogPanel';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
-import { SIDEBAR_RAIL_WIDTH } from '@/lib/sidebarWidth';
 
-const FLAG = 40;
-const SPEAKER_FLAG = 44;
-/** Flags drawn before the column says "+N more": keeps it inside an 820px-tall console. */
-const MAX_FLAGS = 12;
+const FLAG = 48;
+const SPEAKER_FLAG = 56;
 /** Mouse / pen movement before a flag lifts (below it, the press is a click). */
 const ROW_SLOP = 5;
 /** Touch: hold this long without moving to lift a flag. */
@@ -54,9 +51,6 @@ const TOUCH_CANCEL = 8;
 /** How far a lifted flag moves toward the floor, clear of the drop line. 10 keeps it and its
  *  number badge inside the column, which clips (overflow-y: auto). */
 const LIFT_NUDGE = 10;
-/** The chair page's paper grain (the same SVG noise the console root draws). */
-const PAPER_GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`;
-
 type ListEntry = { delegateId: string; country: string };
 
 interface DragState {
@@ -81,6 +75,8 @@ function SidebarFlagRailInner({
   onExpand,
   onReorderList,
   readyDelegateId = null,
+  label: shortName,
+  present,
 }: {
   committee: Committee;
   emblem: { src: string | null; monogram: string; alt: string };
@@ -91,6 +87,10 @@ function SidebarFlagRailInner({
   /** The first GSL delegate drawn "Ready to speak" on an empty floor (chair page `onDeck`).
    *  Presentation only: #1, still draggable, a quiet gold ring, no microphone. */
   readyDelegateId?: string | null;
+  /** The committee's short name, drawn in gold under the emblem. Nothing when absent. */
+  label?: string;
+  /** Delegations present (observers included, like QuorumRings). No readout when undefined. */
+  present?: number;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -111,15 +111,12 @@ function SidebarFlagRailInner({
     ...(speaker ? [{ d: speaker, speaking: true }] : []),
     ...queue.map((d) => ({ d, speaking: false })),
   ];
-  const shown = entries.slice(0, MAX_FLAGS);
-  const more = entries.length - shown.length;
   const expandLabel = t('sidebar_expand');
 
   // ── Reorder ────────────────────────────────────────────────────────────────
   const canReorder = !!onReorderList;
-  // Every queued delegation behind the floor, in order (the drop maths), and the ones drawn.
+  // Every queued delegation behind the floor, in order (the drop maths); all of them are drawn.
   const reorderIds = canReorder ? queue.map((d) => d.id) : [];
-  const shownReorderIds = new Set(shown.filter((e) => !e.speaking).map((e) => e.d.id));
 
   /** The full list with `id` placed in front of `beforeId` (or after the last queued
    *  delegation when null), built exactly like RollCallPanel's. Null when nothing changes. */
@@ -166,7 +163,7 @@ function SidebarFlagRailInner({
       for (const id of latestRef.current.reorderIds) {
         if (id === st.id) continue;
         const li = list.querySelector<HTMLElement>(`[data-rail-id="${CSS.escape(id)}"]`);
-        if (!li) break; // not drawn (beyond MAX_FLAGS): nothing below can be a target
+        if (!li) break;
         const r = li.getBoundingClientRect();
         if (st.lastY > r.top + r.height / 2) slot++;
       }
@@ -303,40 +300,62 @@ function SidebarFlagRailInner({
     if (drag.slot === origin) return null;
     const others = reorderIds.filter((x) => x !== drag.id);
     const target = others[drag.slot];
-    if (target && shownReorderIds.has(target)) return { id: target, where: 'before' as const };
-    const lastShown = [...others].reverse().find((x) => shownReorderIds.has(x));
-    return lastShown ? { id: lastShown, where: 'after' as const } : null;
+    if (target) return { id: target, where: 'before' as const };
+    const last = others[others.length - 1];
+    return last ? { id: last, where: 'after' as const } : null;
   })();
+
+  const hasPresent = typeof present === 'number';
+  const two = hasPresent ? Math.ceil((present as number) * 2 / 3) : 0;
+  const maj = hasPresent ? Math.floor((present as number) / 2) + 1 : 0;
 
   return (
     <nav
       aria-label={t('sidebar_rail_label')}
-      className="relative h-full flex flex-col items-center"
-      style={{ width: SIDEBAR_RAIL_WIDTH, paddingTop: 12, paddingBottom: 'calc(var(--floor-bar-h, 0px) + 12px)' }}
+      className="relative h-full w-full flex flex-col items-center overflow-hidden"
+      style={{
+        borderRadius: 26,
+        padding: '16px 0 14px',
+        background: 'radial-gradient(120% 55% at 50% 0%, #30654A 0%, #1B3828 58%), #1B3828',
+        boxShadow: '0 22px 48px rgba(27,56,40,.38), 0 6px 14px rgba(27,56,40,.22), inset 0 1px 0 rgba(255,255,255,.10)',
+      }}
     >
-      {/* The floor's bottom add bar, continued under this column so it runs the full page
-          width. Height and presence follow the bar itself (--floor-bar-h, 0 when absent). */}
+      {/* The faint gold gavel mark, as a mask (same cut-out the floor emblem uses). */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0"
-        style={{ height: 'var(--floor-bar-h, 0px)', backgroundColor: '#F6F1E9', boxShadow: 'inset 0 1px 0 #DDD4C0' }}
-      >
-        {/* The page's paper grain sits BELOW this column (the slot is stacked above it), so
-            the strip carries the same grain itself, or it reads lighter than the bar. */}
-        <span className="absolute inset-0" style={{ backgroundImage: PAPER_GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
-      </span>
+        className="pointer-events-none absolute"
+        style={{
+          bottom: -34, left: '50%', width: 180, height: 180, transform: 'translateX(-50%)',
+          background: 'rgba(238,217,138,.07)',
+          WebkitMask: 'url(/gavelling-mark.png) center/contain no-repeat',
+          mask: 'url(/gavelling-mark.png) center/contain no-repeat',
+        }}
+      />
       <button
         type="button"
         onClick={expand}
         aria-label={expandLabel}
         title={expandLabel}
         aria-expanded={false}
-        className="shrink-0 rounded-full p-1 transition-transform duration-150 hover:scale-[1.04] active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+        className="relative shrink-0 flex flex-col items-center rounded-2xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
       >
-        <CommitteeEmblem src={emblem.src} monogram={emblem.monogram} alt="" size={46} onLight />
+        <CommitteeEmblem src={emblem.src} monogram={emblem.monogram} alt="" size={52} />
+        {shortName ? (
+          <span className="mt-1.5 max-w-[88px] text-center leading-tight [overflow-wrap:anywhere]" style={{ fontSize: 13, fontWeight: 900, color: '#EED98A' }}>
+            {shortName}
+          </span>
+        ) : null}
       </button>
-      <ol ref={listRef} className="m-0 p-0 list-none flex flex-col items-center gap-2.5 mt-4 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ paddingBlock: 6, paddingInline: 8 }}>
-        {shown.map(({ d, speaking }, i) => {
+      <ol
+        ref={listRef}
+        className="relative m-0 list-none flex flex-col items-center w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          marginTop: 16, gap: 14, padding: '10px 0 30px',
+          WebkitMask: 'linear-gradient(to bottom, #000 calc(100% - 30px), transparent)',
+          mask: 'linear-gradient(to bottom, #000 calc(100% - 30px), transparent)',
+        }}
+      >
+        {entries.map(({ d, speaking }, i) => {
           // Same numbering as the expanded list: the floor is #1, the queue follows.
           const n = i + 1;
           const name = getCountryDisplayName(d.country, language);
@@ -360,10 +379,10 @@ function SidebarFlagRailInner({
                 <span
                   aria-hidden
                   className="pointer-events-none absolute flex items-center"
-                  style={{ insetInline: -10, height: 3, zIndex: 30, ...(line === 'before' ? { top: -7 } : { bottom: -7 }) }}
+                  style={{ insetInline: -14, height: 3, zIndex: 30, ...(line === 'before' ? { top: -9 } : { bottom: -9 }) }}
                 >
-                  <span className="shrink-0 w-2 h-2 rounded-full" style={{ backgroundColor: '#B6871F', marginInlineStart: -1 }} />
-                  <span className="flex-1 h-[2.5px] rounded-full" style={{ backgroundColor: '#B6871F' }} />
+                  <span className="shrink-0 w-2 h-2 rounded-full" style={{ backgroundColor: '#EED98A', marginInlineStart: -1 }} />
+                  <span className="flex-1 h-[2.5px] rounded-full" style={{ backgroundColor: '#EED98A' }} />
                 </span>
               )}
               <button
@@ -375,9 +394,10 @@ function SidebarFlagRailInner({
                 onContextMenu={draggable ? (e) => { if (dragRef.current) e.preventDefault(); } : undefined}
                 aria-label={`${label}. ${expandLabel}`}
                 title={label}
-                className={`relative block rounded-full transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EDE7D8] [-webkit-touch-callout:none] ${
+                className={`relative flex items-center justify-center rounded-full transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B3828] [-webkit-touch-callout:none] ${
                   lifted ? 'scale-[1.08] cursor-grabbing' : `hover:scale-[1.06] active:scale-[0.96] ${draggable ? 'cursor-grab' : ''}`
                 }`}
+                style={{ width: px, height: px }}
               >
                 <SeatCircleFlag
                   country={d.country}
@@ -385,43 +405,64 @@ function SidebarFlagRailInner({
                   decorative
                   fallback="initials"
                   monogramColors={RAIL_MONOGRAM}
-                  ring={speaking ? false : 'rgba(28,20,16,0.14)'}
+                  ring={false}
                   style={{
                     boxShadow: speaking
-                      ? '0 0 0 2.5px #EED98A, 0 0 0 4px #1B3828, 0 3px 10px rgba(27,56,40,0.35)'
+                      ? '0 0 0 3px #EED98A, 0 0 18px rgba(238,217,138,.45)'
                       : lifted
-                        ? '0 0 0 2px #B6871F, 0 8px 18px rgba(27,56,40,0.38)'
+                        ? '0 0 0 2px #EED98A, 0 8px 18px rgba(0,0,0,.4)'
                         : ready
-                          ? '0 0 0 2px rgba(182,135,31,0.55), 0 1px 2px rgba(27,56,40,0.28), 0 3px 9px rgba(27,56,40,0.20)'
-                          : '0 1px 2px rgba(27,56,40,0.28), 0 3px 9px rgba(27,56,40,0.20)',
+                          ? '0 0 0 2px rgba(238,217,138,.7), 0 1px 2px rgba(0,0,0,.3), 0 2px 7px rgba(0,0,0,.22)'
+                          : 'inset 0 0 0 1px rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.3), 0 2px 7px rgba(0,0,0,.22)',
                     opacity: d.status === 'absent' ? 0.55 : 1,
                   }}
                 />
-                <span
-                  aria-hidden
-                  className="absolute -top-1 -end-1.5 min-w-[19px] h-[19px] px-1 rounded-full flex items-center justify-center font-black leading-none text-[10.5px] tabular-nums"
-                  style={{ backgroundColor: speaking ? '#EED98A' : '#1B3828', color: speaking ? '#1B3828' : '#EDE7D8', boxShadow: '0 0 0 1.5px #EDE7D8, 0 1px 3px rgba(0,0,0,0.25)' }}
-                >
-                  {speaking ? <Mic size={10} strokeWidth={3} /> : n}
-                </span>
+                {speaking ? (
+                  <span
+                    aria-hidden
+                    className="absolute flex items-center justify-center rounded-full"
+                    style={{ bottom: -6, insetInlineEnd: -8, width: 22, height: 22, backgroundColor: '#EED98A', color: '#1B3828', boxShadow: '0 0 0 2px #1B3828' }}
+                  >
+                    <Mic size={12} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="absolute flex items-center justify-center font-black leading-none tabular-nums"
+                    style={{ top: -5, insetInlineEnd: -8, minWidth: 22, height: 22, padding: '0 5px', borderRadius: 11, backgroundColor: '#EDE7D8', color: '#1B3828', fontSize: 11.5, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }}
+                  >
+                    {n}
+                  </span>
+                )}
               </button>
             </li>
           );
         })}
-        {more > 0 && (
-          <li className="shrink-0">
-            <button
-              type="button"
-              onClick={expand}
-              aria-label={`${t('sidebar_rail_more', { n: more })}. ${expandLabel}`}
-              className="rounded-full px-2 py-1 tabular-nums transition-colors hover:bg-[rgba(27,56,40,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
-              style={{ fontSize: 11, fontWeight: 800, color: '#1B3828' }}
-            >
-              {t('sidebar_rail_more', { n: more })}
-            </button>
-          </li>
-        )}
       </ol>
+      <div className="relative shrink-0 flex flex-col items-center" style={{ gap: 6, paddingTop: 8 }}>
+        {hasPresent && (
+          <div className="flex flex-col items-center" style={{ gap: 6 }} role="img" aria-label={t('cc_quorum_compact', { present: present as number, two, maj })}>
+            <div className="flex items-end" style={{ gap: 3 }} aria-hidden>
+              <span style={{ width: 6, height: 22, borderRadius: 3, background: '#5FA877' }} />
+              <span style={{ width: 6, height: 16, borderRadius: 3, background: '#E3C166' }} />
+              <span style={{ width: 6, height: 12, borderRadius: 3, background: 'rgba(237,231,216,.6)' }} />
+            </div>
+            <span aria-hidden className="tabular-nums" style={{ fontSize: 12, fontWeight: 800, color: '#F4EFE3' }}>
+              {present} · {two} · {maj}
+            </span>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={expand}
+          aria-label={expandLabel}
+          aria-expanded={false}
+          className="flex items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.05] active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EDE7D8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B3828]"
+          style={{ marginTop: 4, width: 52, height: 52, backgroundColor: '#EED98A', color: '#1B3828', boxShadow: '0 6px 16px rgba(0,0,0,.3)' }}
+        >
+          <ChevronRight size={20} strokeWidth={2.6} className="rtl:-scale-x-100" aria-hidden />
+        </button>
+      </div>
     </nav>
   );
 }
@@ -434,6 +475,8 @@ const SidebarFlagRail = React.memo(SidebarFlagRailInner, (a, b) =>
   && a.committee.phase === b.committee.phase
   && a.onReorderList === b.onReorderList
   && a.readyDelegateId === b.readyDelegateId
+  && a.label === b.label
+  && a.present === b.present
   && a.emblem.src === b.emblem.src
   && a.emblem.monogram === b.emblem.monogram,
 );

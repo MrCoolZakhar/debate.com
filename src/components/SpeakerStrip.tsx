@@ -40,7 +40,9 @@ import FloorModeHeader, { type StripHeader } from '@/components/FloorModeHeader'
 type Entry = { delegateId: string; country: string };
 
 // Round seat flags (crest, flag, monogram), like the sidebar and the speaker card.
-const CHIP_PX = 52;
+// Smaller than the floor speaker by design (owner, 29 Nov 2026: the queue on top smaller,
+// the speaker in the middle bigger).
+const CHIP_PX = 42;
 const PICKUP_PX = 6;
 /** Up to ten upcoming speakers (owner, 16 Sep 2026). The flags keep their size; the strip
  *  gets wider and the names clamp narrower instead. */
@@ -224,7 +226,9 @@ export default function SpeakerStrip({
   // Ten flags have to fit the floor at 1280px too, and the owner asked for the same flag
   // size: the names clamp and the gaps tighten instead.
   const dense = visible.length > 7;
-  const nameMax = dense ? 64 : 80;
+  // R5 (Nov 2026): the flags sit closer together, each cell about 66px wide.
+  // Names keep their old room (64 / 80) so a long word never breaks; the cell's minimum is 66.
+  const nameMax = dense ? 66 : 74;
 
   return (
     <div className="flex flex-col items-center w-full mb-1 shrink-0 pt-2" data-tutorial="speakers-queue">
@@ -235,7 +239,7 @@ export default function SpeakerStrip({
         ref={rowRef}
         // pt-2: the X and the grip hang 8px above each flag (-top-2); the padding keeps them
         // inside the row, clear of the header's topic above (22 Oct 2026).
-        className={`flex flex-nowrap items-start justify-center min-w-0 px-2 pt-2 ${dense ? 'gap-2' : 'gap-3'}`}
+        className={`flex flex-nowrap items-start justify-center min-w-0 px-2 pt-2 ${dense ? 'gap-0.5' : 'gap-1'}`}
         onClickCapture={(e) => { if (suppressClick.current) { e.stopPropagation(); e.preventDefault(); } }}
       >
         {visible.map((s, i) => {
@@ -251,6 +255,7 @@ export default function SpeakerStrip({
               ref={(el) => { if (el) itemRefs.current.set(s.delegateId, el); else itemRefs.current.delete(s.delegateId); }}
               className={`group relative flex flex-col items-center gap-1 shrink-0 select-none ${movable ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
               style={{
+                minWidth: 58,
                 touchAction: movable ? 'none' : undefined,
                 transform: dragging ? `translate(${drag!.dx}px, ${drag!.dy * 0.35}px) scale(1.06)` : undefined,
                 zIndex: dragging ? 20 : undefined,
@@ -260,14 +265,14 @@ export default function SpeakerStrip({
               onPointerDown={movable ? (e) => onPointerDown(e, s.delegateId) : undefined}
             >
               {barBeforeId === s.delegateId && (
-                <span aria-hidden className="absolute rounded-full" style={{ insetInlineStart: -8, top: -2, height: 52, width: 4, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.22)' }} />
+                <span aria-hidden className="absolute rounded-full" style={{ insetInlineStart: -4, top: -2, height: CHIP_PX, width: 4, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.22)' }} />
               )}
               {barAtEnd && lastVisibleId === s.delegateId && (
-                <span aria-hidden className="absolute rounded-full" style={{ insetInlineEnd: -8, top: -2, height: 52, width: 4, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.22)' }} />
+                <span aria-hidden className="absolute rounded-full" style={{ insetInlineEnd: -4, top: -2, height: CHIP_PX, width: 4, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.22)' }} />
               )}
               {isRoomOrderTdT ? (
-                <div className={`w-14 h-14 rounded-full bg-[#DDD4C0] flex items-center justify-center ${isCurrent ? 'ring-4 ring-[#1B3828]' : ''}`}>
-                  <span className="text-2xl font-black" style={{ color: '#1B3828' }}>{i + 2}</span>
+                <div className={`w-[42px] h-[42px] rounded-full bg-[#DDD4C0] flex items-center justify-center ${isCurrent ? 'ring-4 ring-[#1B3828]' : ''}`}>
+                  <span className="text-xl font-black" style={{ color: '#1B3828' }}>{i + 2}</span>
                 </div>
               ) : (
                 <SeatCircleFlag
@@ -278,9 +283,9 @@ export default function SpeakerStrip({
                   style={{
                     pointerEvents: 'none',
                     boxShadow: isCurrent
-                      ? '0 0 0 3px #EDE7D8, 0 0 0 5.5px #B6871F'
+                      ? '0 0 0 3px #EFE9DB, 0 0 0 5.5px #B6871F'
                       : isOnDeck
-                        ? '0 0 0 3px #EDE7D8, 0 0 0 5.5px rgba(182,135,31,0.55)'
+                        ? '0 0 0 3px #EFE9DB, 0 0 0 5.5px rgba(182,135,31,0.55)'
                         : '0 1px 2px rgba(27,56,40,0.10), 0 3px 8px rgba(27,56,40,0.14)',
                   }}
                 />
@@ -297,7 +302,7 @@ export default function SpeakerStrip({
                   subScale={0.8}
                   className="[hyphens:auto] whitespace-normal leading-[1.12] font-semibold text-center"
                   style={{ color: '#1C1410', maxWidth: nameMax }}
-                  fit={{ basePx: 12, minPx: 9, lines: 2, widthPx: nameMax }}
+                  fit={{ basePx: 11, minPx: 9, lines: 2, widthPx: nameMax }}
                 />
               )}
               {isCurrent && <span className="text-sm font-semibold" style={{ color: '#8B5A20' }}>{t('gsl_speaking')}</span>}

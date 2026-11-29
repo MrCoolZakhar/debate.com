@@ -10,6 +10,7 @@ import { serverNow, serverNowIso } from './serverClock';
 import { runWrite, rowsOf, cancelPendingRetries, cancelWritesIssuedBefore, issueMark, failedFrom, issueChainTicket, runWithChainTicket, rollCallScope, type WriteResult, type AttemptResult } from './writeStatus';
 import { OFFLINE_RESILIENCE, beginPendingWrite, newRowId } from './offlineResilience';
 import { claimRollCall, ownsRollCall, settleRollCall, attachPendingRollCall, type PendingRollCallItem } from './pendingRollCall';
+import { oweRow, settleRow, rowOwed, claimListOp, settleListOp, takePendingRoomWrites, type OwedRow, type PendingRoomWrites } from './pendingRoomWrites';
 import { sessionReadClient } from './sessionClient';
 
 /** Session slice reads and the read-backs inside session writes: the timeout client while
@@ -698,14 +699,7 @@ async function lifecycleGuardOutcome(committeeId: string): Promise<AttemptResult
 // the resume path goes through startResumeRollCall / beginSessionAfterRollCall, and the
 // break itself through suspendDebate / endDebate.
 export async function setPhase(committeeId: string, phase: SessionPhase, code: string, chairSuffix?: string): Promise<boolean> {
-  const r = await runWrite(phaseKey(committeeId), async () => {
-    const { data, error } = await sessionClient(code, chairSuffix).from('committees')
-      .update({ phase }).eq('id', committeeId).is('ended_at', null).is('suspended_at', null).select('id');
-    if (error) { return failedFrom(error, 'Error setting phase:'); }
-    return rowsOf(data) > 0 ? 'ok' : lifecycleGuardOutcome(committeeId);
-  }, { retry: true });
-  if (r === 'ok' && CLOCKLESS_PHASES.includes(phase)) void pauseSpeakerClockLive(committeeId, code, chairSuffix);
-  return r !== 'failed';
+  return (await writeRow(committeeId, { phase }, code, chairSuffix, 'Error setting phase:')) !== 'failed';
 }
 
 /** Phase and caucus in ONE update (audit R-7), so no reader ever sees a caucus phase
@@ -716,14 +710,40 @@ export async function setPhaseAndCaucus(
   committeeId: string, phase: SessionPhase, caucus: CaucusState | null,
   code: string, chairSuffix?: string,
 ): Promise<boolean> {
-  const r = await runWrite([phaseKey(committeeId), caucusKey(committeeId)], async () => {
-    const { data, error } = await sessionClient(code, chairSuffix).from('committees')
-      .update({ phase, caucus }).eq('id', committeeId).is('ended_at', null).is('suspended_at', null).select('id');
-    if (error) { return failedFrom(error, 'Error setting phase and caucus:'); }
-    return rowsOf(data) > 0 ? 'ok' : lifecycleGuardOutcome(committeeId);
-  }, { retry: true });
-  if (r === 'ok' && CLOCKLESS_PHASES.includes(phase)) void pauseSpeakerClockLive(committeeId, code, chairSuffix);
-  return r !== 'failed';
+  return (await writeRow(committeeId, { phase, caucus }, code, chairSuffix, 'Error setting phase and caucus:')) !== 'failed';
+}
+
+/**
+ * The one unconditional writer of `committees.phase` / `committees.caucus` (setPhase,
+ * setPhaseAndCaucus, updateCaucus). Offline resilience (29 Nov 2026, the Philippines
+ * conference): it sends every field an EARLIER unlanded write still owes, beside its own
+ * (src/lib/pendingRoomWrites.ts), on the keys of every field it sends. Before, a caucus-only
+ * write (a Start or a Pause on the caucus clock) superseded an unlanded phase + caucus write
+ * on the shared caucus key, so the accepted caucus's PHASE was never sent and every screen
+ * left the caucus once the connection came back. The ledger also survives a reload.
+ * Conditional on `ended_at is null and suspended_at is null` (S2), as before.
+ */
+async function writeRow(
+  committeeId: string, fields: OwedRow, code: string, chairSuffix: string | undefined, label: string,
+): Promise<WriteResult> {
+  const { seq, send } = oweRow(code, committeeId, fields, !!chairSuffix);
+  const keys = [
+    ...('phase' in send ? [phaseKey(committeeId)] : []),
+    ...('caucus' in send ? [caucusKey(committeeId)] : []),
+  ];
+  let r: WriteResult;
+  try {
+    r = await runWrite(keys, async () => {
+      const { data, error } = await sessionClient(code, chairSuffix).from('committees')
+        .update(send).eq('id', committeeId).is('ended_at', null).is('suspended_at', null).select('id');
+      if (error) { return failedFrom(error, label); }
+      return rowsOf(data) > 0 ? 'ok' : lifecycleGuardOutcome(committeeId);
+    }, { retry: true });
+  } finally {
+    settleRow(code, seq);
+  }
+  if (r === 'ok' && send.phase && CLOCKLESS_PHASES.includes(send.phase)) void pauseSpeakerClockLive(committeeId, code, chairSuffix);
+  return r;
 }
 
 /** R-6: end a moderated caucus by EXPIRY only while the stored row is still the caucus the
@@ -746,6 +766,12 @@ export const CAUCUS_PAUSED_SPENT_BELOW = 1;
 export async function endModeratedCaucusIfAnchorUnchanged(
   committeeId: string, expectedTotalStartedAt: string | null, code: string, chairSuffix?: string,
 ): Promise<boolean> {
+  // A phase or caucus write of this device has not landed yet: the stored row is behind this
+  // device, so the anchor test would fail on it and drop that write's fields. This device's
+  // state is the truth here: end it unconditionally, carrying what is owed.
+  if (rowOwed(code, committeeId)) {
+    return (await writeRow(committeeId, { phase: 'speakers-list', caucus: null }, code, chairSuffix, 'Error ending caucus:')) === 'ok';
+  }
   const r = await runWrite([phaseKey(committeeId), caucusKey(committeeId)], async () => {
     let q = sessionClient(code, chairSuffix).from('committees')
       .update({ phase: 'speakers-list', caucus: null })
@@ -908,6 +934,32 @@ export function resumePendingRollCall(
   }, hooks.onAdopted);
 }
 
+/**
+ * Offline resilience (29 Nov 2026): send again what this browser left unsent for a room (a
+ * reload, or a tab closed, while phase, caucus or list writes were in flight), through the
+ * ordinary writers, which record each one again until it lands. The CALLER decides whether
+ * this device may (it is still the Moderator, the room is live); see the chair page loader.
+ * Row fields first (one statement), then the list writes in the order they were pressed.
+ */
+export function reissuePendingRoomWrites(
+  committeeId: string, code: string, chairSuffix: string | undefined, pending: PendingRoomWrites,
+): void {
+  if (!chairSuffix) return;
+  const { row } = pending;
+  if ('phase' in row && 'caucus' in row) void setPhaseAndCaucus(committeeId, row.phase as SessionPhase, row.caucus ?? null, code, chairSuffix);
+  else if ('phase' in row) void setPhase(committeeId, row.phase as SessionPhase, code, chairSuffix);
+  else if ('caucus' in row) void updateCaucus(committeeId, row.caucus ?? null, code, chairSuffix);
+  for (const op of pending.lists) {
+    if (op.op === 'add') void (op.list === 'gsl' ? addToSpeakersList : addToCaucusList)(committeeId, op.delegateId, op.country, code, chairSuffix, op.at);
+    else if (op.op === 'remove') void (op.list === 'gsl' ? removeFromSpeakersList : removeFromCaucusList)(committeeId, op.delegateId, code, chairSuffix);
+    else if (op.op === 'order') void reorderSpeakersList(committeeId, op.entries, code, chairSuffix, op.list);
+    else void clearCaucusList(committeeId, code, chairSuffix);
+  }
+}
+
+/** Re-exported for the chair page loader. */
+export { takePendingRoomWrites };
+
 export async function batchSetDelegateStatuses(
   updates: { id: string; status: DelegateStatus }[],
   code: string,
@@ -982,12 +1034,16 @@ async function addToQueue(
   // inside the list chain, so a later drag still cannot run before this insert exists.
   // Room-Order placeholders cannot be stored (uuid column); that is known, not a failure.
   if (!UUID_RE.test(delegateId)) return false;
-  const r = await chained(listChainKey(committeeId, listType), () => runWrite(
-    `${committeeId}:list:${listType}:${delegateId}`,
-    () => addToQueueNow(committeeId, delegateId, country, listType, at, code, chairSuffix),
-    { retry: true },
-  ), 'failed' as WriteResult);
-  return r !== 'failed';
+  // Offline resilience: recorded until it ends, so a reload re-issues it (pendingRoomWrites.ts).
+  const seq = claimListOp(code, committeeId, { op: 'add', list: listType, delegateId, country, at }, !!chairSuffix);
+  try {
+    const r = await chained(listChainKey(committeeId, listType), () => runWrite(
+      `${committeeId}:list:${listType}:${delegateId}`,
+      () => addToQueueNow(committeeId, delegateId, country, listType, at, code, chairSuffix),
+      { retry: true },
+    ), 'failed' as WriteResult);
+    return r !== 'failed';
+  } finally { settleListOp(code, seq); }
 }
 
 async function addToQueueNow(
@@ -1029,17 +1085,20 @@ async function removeFromQueue(committeeId: string, delegateId: string, listType
   // delegate waits behind it on the chain, so the order still holds.
   // Room-Order placeholders ("room-order-3") were never stored (uuid column): nothing to do.
   if (!UUID_RE.test(delegateId)) return true;
-  const r = await chained(listChainKey(committeeId, listType), () => runWrite(
-    `${committeeId}:list:${listType}:${delegateId}`,
-    async () => {
-      const { data, error } = await sessionClient(code, chairSuffix).from('speakers_list').delete()
-        .eq('committee_id', committeeId).eq('delegate_id', delegateId).eq('list_type', listType).select('id');
-      return deleteOutcome(data, error, `removing from ${listType} list`, () => readDb().from('speakers_list').select('id')
-        .eq('committee_id', committeeId).eq('delegate_id', delegateId).eq('list_type', listType).limit(1));
-    },
-    { retry: OFFLINE_RESILIENCE },
-  ), 'failed' as WriteResult);
-  return r !== 'failed';
+  const seq = claimListOp(code, committeeId, { op: 'remove', list: listType, delegateId }, !!chairSuffix);
+  try {
+    const r = await chained(listChainKey(committeeId, listType), () => runWrite(
+      `${committeeId}:list:${listType}:${delegateId}`,
+      async () => {
+        const { data, error } = await sessionClient(code, chairSuffix).from('speakers_list').delete()
+          .eq('committee_id', committeeId).eq('delegate_id', delegateId).eq('list_type', listType).select('id');
+        return deleteOutcome(data, error, `removing from ${listType} list`, () => readDb().from('speakers_list').select('id')
+          .eq('committee_id', committeeId).eq('delegate_id', delegateId).eq('list_type', listType).limit(1));
+      },
+      { retry: OFFLINE_RESILIENCE },
+    ), 'failed' as WriteResult);
+    return r !== 'failed';
+  } finally { settleListOp(code, seq); }
 }
 
 export async function removeFromSpeakersList(committeeId: string, delegateId: string, code: string, chairSuffix?: string): Promise<boolean> {
@@ -1084,18 +1143,21 @@ export async function removeFromCaucusList(committeeId: string, delegateId: stri
 
 export async function clearCaucusList(committeeId: string, code: string, chairSuffix?: string): Promise<boolean> {
   // Idempotent (clearing an empty queue is still a cleared queue), so retried.
-  const r = await chained(listChainKey(committeeId, 'caucus'), () => runWrite(
-    `${committeeId}:list:caucus:clear`,
-    async () => {
-      const { data, error } = await sessionClient(code, chairSuffix).from('speakers_list').delete()
-        .eq('committee_id', committeeId).eq('list_type', 'caucus').select('id');
-      return deleteOutcome(data, error, 'clearing caucus list', () => readDb().from('speakers_list').select('id')
-        .eq('committee_id', committeeId).eq('list_type', 'caucus').limit(1));
-    },
-    // Never re-run from the toast (S3): minutes later it would wipe a NEW caucus queue.
-    { retry: true, rerunnable: false },
-  ), 'failed' as WriteResult);
-  return r !== 'failed';
+  const seq = claimListOp(code, committeeId, { op: 'clear', list: 'caucus' }, !!chairSuffix);
+  try {
+    const r = await chained(listChainKey(committeeId, 'caucus'), () => runWrite(
+      `${committeeId}:list:caucus:clear`,
+      async () => {
+        const { data, error } = await sessionClient(code, chairSuffix).from('speakers_list').delete()
+          .eq('committee_id', committeeId).eq('list_type', 'caucus').select('id');
+        return deleteOutcome(data, error, 'clearing caucus list', () => readDb().from('speakers_list').select('id')
+          .eq('committee_id', committeeId).eq('list_type', 'caucus').limit(1));
+      },
+      // Never re-run from the toast (S3): minutes later it would wipe a NEW caucus queue.
+      { retry: true, rerunnable: false },
+    ), 'failed' as WriteResult);
+    return r !== 'failed';
+  } finally { settleListOp(code, seq); }
 }
 
 export async function reorderSpeakersList(
@@ -1124,40 +1186,43 @@ export async function reorderSpeakersList(
   // toast) and retried. Rows that vanished meanwhile (a Next, a removal) are ignored.
   const ids = entries.map((e) => e.delegateId).filter((id) => UUID_RE.test(id));
   if (ids.length === 0) return true;
-  const r = await chained(listChainKey(committeeId, listType), () => runWrite(
-    `${committeeId}:list:${listType}:order`,
-    async () => {
-      const client = sessionClient(code, chairSuffix);
-      const { error } = await client.rpc('speakers_list_reorder', {
-        p_committee: committeeId, p_delegate_ids: ids, p_list_type: listType,
-      });
-      if (!error) {
-        const { data: rows, error: readErr } = await readDb().from('speakers_list')
-          .select('delegate_id').eq('committee_id', committeeId).eq('list_type', listType)
-          .order('position', { ascending: true });
-        if (readErr || !rows) return 'ok';   // cannot verify: do not invent a failure
-        const wanted = new Set(ids);
-        const stored = (rows as { delegate_id: string }[]).map((x) => x.delegate_id).filter((id) => wanted.has(id));
-        const present = new Set(stored);
-        const expected = ids.filter((id, i) => ids.indexOf(id) === i && present.has(id));
-        if (stored.every((id, i) => id === expected[i])) return 'ok';
-        console.error('Reorder did not land (refused, or overtaken by another device).');
-        return 'failed';
-      }
-      if (error.code === 'PGRST202' || error.code === '42883') {
-        // RPC unavailable: sequential (not parallel) updates, so at least no interleaving.
-        for (let i = 0; i < ids.length; i++) {
-          const { error: upErr } = await client.from('speakers_list').update({ position: i + 1 })
-            .eq('committee_id', committeeId).eq('delegate_id', ids[i]).eq('list_type', listType);
-          if (upErr) return failedFrom(upErr);
+  const seq = claimListOp(code, committeeId, { op: 'order', list: listType, entries: entries.filter((e) => UUID_RE.test(e.delegateId)) }, !!chairSuffix);
+  try {
+    const r = await chained(listChainKey(committeeId, listType), () => runWrite(
+      `${committeeId}:list:${listType}:order`,
+      async () => {
+        const client = sessionClient(code, chairSuffix);
+        const { error } = await client.rpc('speakers_list_reorder', {
+          p_committee: committeeId, p_delegate_ids: ids, p_list_type: listType,
+        });
+        if (!error) {
+          const { data: rows, error: readErr } = await readDb().from('speakers_list')
+            .select('delegate_id').eq('committee_id', committeeId).eq('list_type', listType)
+            .order('position', { ascending: true });
+          if (readErr || !rows) return 'ok';   // cannot verify: do not invent a failure
+          const wanted = new Set(ids);
+          const stored = (rows as { delegate_id: string }[]).map((x) => x.delegate_id).filter((id) => wanted.has(id));
+          const present = new Set(stored);
+          const expected = ids.filter((id, i) => ids.indexOf(id) === i && present.has(id));
+          if (stored.every((id, i) => id === expected[i])) return 'ok';
+          console.error('Reorder did not land (refused, or overtaken by another device).');
+          return 'failed';
         }
-        return 'ok';
-      }
-      return failedFrom(error, 'Error reordering speakers list');
-    },
-    { retry: true },
-  ), 'failed' as WriteResult);
-  return r !== 'failed';
+        if (error.code === 'PGRST202' || error.code === '42883') {
+          // RPC unavailable: sequential (not parallel) updates, so at least no interleaving.
+          for (let i = 0; i < ids.length; i++) {
+            const { error: upErr } = await client.from('speakers_list').update({ position: i + 1 })
+              .eq('committee_id', committeeId).eq('delegate_id', ids[i]).eq('list_type', listType);
+            if (upErr) return failedFrom(upErr);
+          }
+          return 'ok';
+        }
+        return failedFrom(error, 'Error reordering speakers list');
+      },
+      { retry: true },
+    ), 'failed' as WriteResult);
+    return r !== 'failed';
+  } finally { settleListOp(code, seq); }
 }
 
 // ============================================================
@@ -1179,6 +1244,23 @@ export async function addDelegate(
     .select('id').single();
   if (error) { console.error('Error adding delegate:', error); return null; }
   return data.id as string;
+}
+
+/**
+ * Remove a seat from the room (Roll Call's hover X, owner 29 Nov 2026). Its speakers_list
+ * rows go with it (ON DELETE CASCADE) and its seat claims are forgotten (trigger
+ * `delegates_forget_seat_claims`). The scoring ledger is keyed by the seat's NAME, so adding
+ * the same name again brings its speeches and points back. Row-counted: a delete that
+ * removed nothing re-reads the row, gone = success, still there = refused (RULE 5).
+ */
+export async function removeDelegate(delegateId: string, code: string, chairSuffix?: string): Promise<boolean> {
+  const db = sessionClient(code, chairSuffix);
+  const { data, error } = await db.from('delegates').delete().eq('id', delegateId).select('id');
+  if (error) { console.error('Error removing delegate:', error); return false; }
+  if ((data?.length ?? 0) > 0) return true;
+  const { data: still, error: readError } = await db.from('delegates').select('id').eq('id', delegateId).maybeSingle();
+  if (readError) return false;
+  return !still;
 }
 
 // ============================================================
@@ -1836,13 +1918,7 @@ export async function clearPendingMotions(committeeId: string, code: string, cha
 /** Write the caucus alone (a clock re-anchor, a queue advance, an extension). When the
  *  PHASE changes too, use `setPhaseAndCaucus` instead (audit R-7). */
 export async function updateCaucus(committeeId: string, caucus: CaucusState | null, code: string, chairSuffix?: string): Promise<boolean> {
-  const r = await runWrite(caucusKey(committeeId), async () => {
-    const { data, error } = await sessionClient(code, chairSuffix).from('committees')
-      .update({ caucus }).eq('id', committeeId).is('ended_at', null).is('suspended_at', null).select('id');
-    if (error) { return failedFrom(error, 'Error updating caucus:'); }
-    return rowsOf(data) > 0 ? 'ok' : lifecycleGuardOutcome(committeeId);
-  }, { retry: true });
-  return r !== 'failed';
+  return (await writeRow(committeeId, { caucus }, code, chairSuffix, 'Error updating caucus:')) !== 'failed';
 }
 
 /** Write the caucus ONLY IF the stored caucus still names `expected.currentSpeaker` and
@@ -1854,6 +1930,11 @@ export async function updateCaucusIfUnchanged(
   expected: { currentSpeaker: string | null; totalStartedAt: string },
   code: string, chairSuffix?: string,
 ): Promise<boolean> {
+  // An unlanded phase or caucus write of this device: the stored row is behind it, so the
+  // anchor test would fail and drop that write's fields (see endModeratedCaucusIfAnchorUnchanged).
+  if (rowOwed(code, committeeId)) {
+    return (await writeRow(committeeId, { caucus }, code, chairSuffix, 'Error updating caucus:')) !== 'failed';
+  }
   // Zero rows is either "the caucus moved on" (a correct no-op, silent) or a refusal (RLS,
   // reported). The row is re-read to tell them apart.
   const r = await runWrite(caucusKey(committeeId), async () => {
