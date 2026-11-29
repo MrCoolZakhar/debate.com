@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import IntentLink from '@/app/conferences/IntentLink';
 import { MapPin } from 'lucide-react';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { supabase } from '@/lib/supabase';
@@ -179,7 +180,7 @@ export default async function AllConferencesPage() {
             >
               {hubs.map((h) => (
                 <li key={h.slug}>
-                  <Link
+                  <IntentLink
                     href={hubPath(h.slug)}
                     className="group inline-flex items-center gap-2 py-1.5 focus:outline-none focus-visible:underline"
                     style={{ color: FOREST, textDecoration: 'none', fontSize: 15, fontWeight: 600 }}
@@ -189,7 +190,7 @@ export default async function AllConferencesPage() {
                     <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
                       {h.count} upcoming
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -212,7 +213,7 @@ export default async function AllConferencesPage() {
             >
               {datedHubs.map((h) => (
                 <li key={h.slug}>
-                  <Link
+                  <IntentLink
                     href={hubPath(h.slug)}
                     className="group inline-flex items-center gap-2 py-1.5 focus:outline-none focus-visible:underline"
                     style={{ color: FOREST, textDecoration: 'none', fontSize: 15, fontWeight: 600 }}
@@ -221,7 +222,7 @@ export default async function AllConferencesPage() {
                     <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
                       {h.count} upcoming
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -300,13 +301,13 @@ export default async function AllConferencesPage() {
                       const line = [place, isGavellingListing(c) ? NOT_ON_GAVELLING : ''].filter(Boolean).join(' · ');
                       return (
                         <li key={c.slug} style={{ lineHeight: 1.45 }}>
-                          <Link
+                          <IntentLink
                             href={`/conferences/${c.slug}`}
                             className="hover:underline focus:outline-none focus-visible:underline"
                             style={{ fontSize: 15, fontWeight: 600, color: FOREST, textDecoration: 'none' }}
                           >
                             {c.full_name}
-                          </Link>
+                          </IntentLink>
                           {line && (
                             <span style={{ display: 'block', fontSize: 13, color: INK_SOFT }}>{line}</span>
                           )}

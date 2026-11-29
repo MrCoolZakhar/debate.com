@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "feature/conferences-auth": false
+    }
+  },
   "rewrites": [
     {
       "source": "/frenchtest/:path*",
