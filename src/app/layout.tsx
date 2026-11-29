@@ -12,6 +12,7 @@ import LiveRoomsGate from '@/components/liveRooms/LiveRoomsGate';
 import CrisisGiftGate from '@/components/CrisisGiftGate';
 import SaleBar from '@/components/store/SaleBar';
 import SalePopupGate from '@/components/store/SalePopupGate';
+import AllocationRevealGate from '@/components/allocationReveal/AllocationRevealGate';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
@@ -207,6 +208,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <CrisisGiftGate />
             {/* The sale pop-up, once per sale, after every gate above. */}
             <SalePopupGate />
+            {/* "You Are Spain": a delegate's sent allocation, once, last in line and never
+                over another gate or a live room (src/components/allocationReveal). */}
+            <AllocationRevealGate />
           </LanguageProvider>
         </AuthProvider>
       </body>
