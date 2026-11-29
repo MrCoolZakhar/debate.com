@@ -670,12 +670,9 @@ export function CVEntryModal({
             .eq('is_public', true)
             .or(`full_name.ilike.${like},acronym.ilike.${like}`)
             .limit(5),
-          anonClient
-            .from('mun_cv_entries')
-            .select('conference_name, logo_url')
-            .ilike('conference_name', like)
-            .neq('user_id', userId)
-            .limit(20),
+          // Names first through a trigram index, only entries a signed-out visitor could see
+          // (prompt 98: the RLS read ran cv_entry_visible() on every entry, about 0.4 s a lookup).
+          anonClient.rpc('cv_name_suggestions', { p_q: q, p_exclude: userId || null, p_limit: 20 }),
         ]);
 
         const results: ConferenceSuggestion[] = [];
@@ -758,12 +755,7 @@ export function CVEntryModal({
       if (pick?.logo_url) return pick.logo_url;
       // Fall back to a matching community CV entry's logo.
       const { data: cv } = await anonClient
-        .from('mun_cv_entries')
-        .select('logo_url')
-        .ilike('conference_name', `%${clean(base)}%`)
-        .not('logo_url', 'is', null)
-        .neq('user_id', userId)
-        .limit(1);
+        .rpc('cv_name_suggestions', { p_q: base, p_exclude: userId || null, p_with_logo: true, p_limit: 1 });
       const cvRow = (cv ?? [])[0] as { logo_url: string | null } | undefined;
       return cvRow?.logo_url ?? null;
     } catch {
