@@ -249,6 +249,21 @@ export const MUNILLION_CSS = `
 @keyframes mn-throb { 50% { transform: translateX(-50%) scale(1.12); } }
 .mn-gold { color: #EED98A; font-weight: 400; }
 
+/* today's leaderboard pop-up (Leaderboard.tsx) */
+.mn-modal.is-board { width: min(100%, 560px); max-height: calc(100% - 40px); display: flex; flex-direction: column; text-align: left; }
+.mn-modal.is-board .mn-h2, .mn-modal.is-board .mn-kicker { text-align: center; }
+.mn-board-list { list-style: none; margin: 12px 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.mn-board-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 2px dashed rgba(238,217,138,.18); }
+.mn-board-row.is-me { background: rgba(123,201,160,.16); }
+.mn-board-place { color: #8D846F; font-size: 9px; }
+.mn-board-place.is-top { color: #EED98A; }
+.mn-board-who { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
+.mn-board-av { width: 36px; height: 36px; border: 2px solid #0B0E13; background: #2A2F38; object-fit: cover; display: flex; align-items: center; justify-content: center; color: #EED98A; font-size: 9px; }
+.mn-board-name { display: block; color: #F3EEDF; font-size: 20px; overflow-wrap: anywhere; }
+.mn-board-from { display: flex; gap: 6px; align-items: center; color: #B9B09A; font-size: 15px; overflow-wrap: anywhere; margin-top: 2px; }
+.mn-board-pts { color: #EED98A; font-size: 10px; }
+.mn-board-foot { margin: 10px 0 0; text-align: center; color: #E6DFCC; font-size: 17px; }
+
 /* "Add <name>" on the end screen */
 .mn-add-cta { margin: 4px 0 10px 30px; display: flex; flex-wrap: wrap; gap: 8px; }
 .mn-add-big { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; background: #7BC9A0; color: #0B0E13; border: 3px solid #0B0E13; box-shadow: 4px 4px 0 #0B0E13;

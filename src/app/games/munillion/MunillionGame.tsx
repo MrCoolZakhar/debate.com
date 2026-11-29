@@ -45,6 +45,7 @@ import {
 } from '@/lib/munillion';
 import { isBlockedText } from '@/lib/munillionProfanity';
 import RevealList from './RevealList';
+import Leaderboard from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
 import {
@@ -184,6 +185,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const [burst, setBurst] = useState<{ key: number; bits: Bit[]; flash: boolean; quake: boolean } | null>(null);
   const [confMisses, setConfMisses] = useState<string[]>([]);
   const [addPrompt, setAddPrompt] = useState<string | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
   const pendingRef = useRef<{ total: number; tier: number } | null>(null);
   const climbRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
@@ -707,6 +709,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
             </button>{' '}to keep your streak on every device
           </p>
         ) : null}
+        {!started ? (
+          <div className="mn-row is-center">
+            <button type="button" className="mn-btn mn-px is-ghost is-small focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
+          </div>
+        ) : null}
       </div>
     );
     bar = (
@@ -823,6 +830,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         </div>
         <div className="mn-row is-center">
           <button type="button" className="mn-btn mn-px focus:outline-none" onClick={() => void share()}>Share your score</button>
+          <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
           {!signedIn ? (
             <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => openAuth({ next: '/games' })}>Sign in to save your streak</button>
           ) : (
@@ -883,6 +891,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       </div>
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}
+      {boardOpen && (phase === 'intro' || phase === 'summary') ? (
+        <Leaderboard signedIn={signedIn} preview={!!(preview && game?.preview)} onClose={() => setBoardOpen(false)} />
+      ) : null}
       {slow && phase !== 'loading' ? <div className="mn-wait mn-px" role="status">Still connecting<span className="mn-wait-dots" aria-hidden /></div> : null}
     </div>
   );

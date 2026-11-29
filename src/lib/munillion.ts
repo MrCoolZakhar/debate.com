@@ -208,6 +208,29 @@ export function munHistory() {
   return rpc<MunHistory>('munillion_history', { p_token: munillionToken() });
 }
 
+export interface MunBoardRow {
+  place: number;
+  id: string;
+  name: string;
+  avatar: string | null;
+  country: string | null;
+  total: number;
+  me: boolean;
+}
+export interface MunBoard {
+  ok: boolean;
+  reason?: 'signin' | 'no_game' | 'in_play';
+  game?: { number: number; date: string };
+  players?: number;
+  rows?: MunBoardRow[];
+  played?: boolean;
+  me?: { place: number | null; total: number; off_board?: boolean } | null;
+}
+/** Today's leaderboard (signed in only, never mid-game; the database decides who counts). */
+export function munLeaderboard(preview = false) {
+  return rpc<MunBoard>('munillion_leaderboard', { p_token: munillionToken(), p_preview: preview, p_limit: 50 });
+}
+
 /** Records that a player wants a conference listed ('now' / 'later' from the pop-up, 'reveal' from the end screen, 'dismiss'). */
 export function munConfAdd(typed: string, choice: 'now' | 'later' | 'dismiss' | 'reveal') {
   return rpc<{ ok: boolean }>('munillion_conf_add', { p_token: munillionToken(), p_typed: typed, p_choice: choice });

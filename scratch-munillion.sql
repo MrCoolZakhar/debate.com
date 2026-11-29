@@ -820,3 +820,121 @@ grant execute on function public.munillion_reset_preview_play(text) to anon, aut
 -- non-members and admission years) and the committee answers HCC, FCC, HOC, UPU, PNA, CPC, CCC, GA (alias of UNGA).
 
 -- 28 Nov 2026: cron job 52 (munillion-conf-index) moved from every 10 minutes to hourly at :07 (cron.alter_job).
+
+-- 28 Nov 2026, live-committee freezes (memory stalls on Small compute): cron trimmed during conferences.
+-- Was: job 4 drain-email-outbox '* * * * *', 5 study-guide-release-drain '* * * * *',
+--      31 event-email-queue '* * * * *', 46 crisis-meetings-forward '* * * * *', 52 munillion-conf-index '7 * * * *'.
+-- Now: 4 '*/2 * * * *', 31 '1-59/2 * * * *', 5 '*/10 * * * *', 46 '*/10 * * * *', 52 '7 4 * * *'.
+-- Restore with: select cron.alter_job(<id>, schedule := '<was>');
+-- 28 Nov 2026 20:58 UTC: job 14 refresh-conference-verifications moved from '20 * * * *' to '20 4 * * *'
+-- (it rewrites all 1,209 conference_setup_snapshot rows in one go; the 19:20 and 20:20 freezes began seconds after it).
+-- Restore with: select cron.alter_job(14, schedule := '20 * * * *');
+-- 28 Nov 2026 21:00 UTC: job 14 paused entirely on Peter's word (active false). Turn back on with:
+-- select cron.alter_job(14, schedule := '20 * * * *', active := true);
+
+-- ── 29 Nov 2026 (00:00 UTC): game 3 seeded, game_date 2026-11-29; published 28 Nov 23:50 UTC on Peter's word ──
+-- Lists and generator: scripts/munillion/day3 (seed.sql is the full record; applied per question with
+-- execute_sql). Questions: 1 conference over 20 years (list, 89), 2 NATO (32), 3 UNSC year under 20
+-- resolutions (31, plus a note per other year), 4 SDG (17), 5 historical dictator (149), 6 bordering
+-- Russia (16, land or sea), 7 MUN staff position (74, auto_add_after 5). 140 wrong notes.
+-- Publish with: select munillion_admin_publish(3, true);
+
+-- ── 29 Nov 2026: the daily leaderboard (owner: signed-in players only, seen before you start or after you
+-- finish, never mid-game; profile name, where they are from, score; 700 never counts) ──
+-- migration munillion_leaderboard. Read only: munillion_leaderboard() writes nothing.
+-- A finished signed-in play is on the board unless:
+--   * it scored 700 (owner) or holds more than 3 Gavels (honest top plays hold 0 to 2; 4+ are copied keys);
+--   * its median correct answer took under 3 seconds (reading and typing takes longer; pasted keys don't);
+--   * the same browser finished today's game earlier under another player (play signed out or on a second
+--     account, see the answers, play again);
+--   * the account is on munillion_board_hidden (added by hand, from the chat);
+--   * the profile has no name, or its name trips the game's word filter.
+-- Ties share a place; within a tie the quicker player (total answer seconds) is listed first.
+-- A player whose own play is excluded is told only that it is not on the board, never why.
+
+create table if not exists public.munillion_board_hidden (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  reason text,
+  hidden_at timestamptz not null default now()
+);
+alter table public.munillion_board_hidden enable row level security;
+revoke all on public.munillion_board_hidden from public, anon, authenticated;
+
+create or replace function public.munillion_leaderboard(p_token text, p_preview boolean default false, p_limit int default 50)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to 'public', 'extensions', 'pg_temp'
+as $function$
+declare
+  v record; g public.munillion_games; pl public.munillion_plays;
+  v_limit int := least(greatest(coalesce(p_limit, 50), 1), 100);
+  v_rows jsonb; v_me jsonb; v_count int;
+begin
+  select * into v from public._munillion_player(p_token);
+  if v.user_id is null then return jsonb_build_object('ok', false, 'reason', 'signin'); end if;
+  g := public._munillion_current_game(p_preview);
+  if g.id is null then return jsonb_build_object('ok', false, 'reason', 'no_game'); end if;
+
+  select * into pl from public.munillion_plays where game_id = g.id and player_key = v.player_key;
+  if pl.id is not null and pl.finished_at is null then
+    return jsonb_build_object('ok', false, 'reason', 'in_play');
+  end if;
+
+  with s as (
+    select p.id, p.user_id, p.total, p.device_hash, p.started_at,
+           count(*) filter (where a.tier = 100) as gavels,
+           percentile_cont(0.5) within group (order by extract(epoch from a.answered_at - a.opened_at))
+             filter (where a.answer_id is not null) as med,
+           coalesce(sum(extract(epoch from a.answered_at - a.opened_at)), 0) as secs
+      from public.munillion_plays p
+      join public.munillion_play_answers a on a.play_id = p.id
+     where p.game_id = g.id and p.finished_at is not null and p.user_id is not null
+     group by p.id
+  ), ok as (
+    select s.*, pr.display_name, pr.avatar_url,
+           case when coalesce(pr.cv_hide_nationality, false) then null else nullif(trim(pr.nationality), '') end as country
+      from s
+      join public.profiles pr on pr.id = s.user_id
+     where s.total < 700
+       and s.gavels <= 3
+       and coalesce(s.med, 99) >= 3
+       and nullif(trim(pr.display_name), '') is not null
+       and not public._munillion_is_blocked_text(pr.display_name)
+       and not exists (select 1 from public.munillion_board_hidden h where h.user_id = s.user_id)
+       and not (s.device_hash is not null and exists (
+             select 1 from public.munillion_plays o
+              where o.game_id = g.id and o.device_hash = s.device_hash and o.id <> s.id
+                and o.finished_at is not null and o.started_at < s.started_at
+                and o.player_key <> 'u:' || s.user_id::text))
+  ), ranked as (
+    select ok.*, rank() over (order by total desc) as place,
+           row_number() over (order by total desc, secs asc, started_at asc) as n
+      from ok
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'place', r.place, 'id', r.user_id, 'name', trim(r.display_name), 'avatar', r.avatar_url,
+           'country', r.country, 'total', r.total, 'me', r.user_id = v.user_id) order by r.n)
+           filter (where r.n <= v_limit), '[]'::jsonb),
+         count(*)::int,
+         (select jsonb_build_object('place', m.place, 'total', m.total) from ranked m where m.user_id = v.user_id)
+    into v_rows, v_count, v_me
+    from ranked r;
+
+  return jsonb_build_object('ok', true,
+    'game', jsonb_build_object('number', g.number, 'date', g.game_date),
+    'players', v_count,
+    'rows', v_rows,
+    'played', pl.id is not null,
+    'me', case when pl.id is null then null
+               when v_me is not null then v_me
+               else jsonb_build_object('place', null, 'total', pl.total, 'off_board', true) end);
+end $function$;
+
+revoke all on function public.munillion_leaderboard(text, boolean, int) from public, anon;
+grant execute on function public.munillion_leaderboard(text, boolean, int) to authenticated;
+
+-- migration munillion_plays_device_index (same day): the same-browser check above took 1.5 s without it, 36 ms with it.
+create index if not exists munillion_plays_game_device on public.munillion_plays (game_id, device_hash) where device_hash is not null;
+-- Hide someone from the board: insert into munillion_board_hidden (user_id, reason) values ('<uuid>', '<why>');
