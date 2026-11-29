@@ -1,0 +1,2040 @@
+{
+ "prompt": "Name a woman who has led a country as president or prime minister",
+ "hint": "Past or present",
+ "source_note": "Women heads of state and government of sovereign countries, from Wikipedia's list of elected and appointed female heads of state and government, checked to late November 2026",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_elected_and_appointed_female_heads_of_state_and_government",
+ "answers": [
+  {
+   "answer": "Margaret Thatcher",
+   "tier": 10,
+   "aliases": [
+    "Thatcher",
+    "Maggie Thatcher",
+    "Margaret Hilda Thatcher",
+    "Baroness Thatcher",
+    "Iron Lady"
+   ],
+   "country": "United Kingdom",
+   "note": "Prime Minister of the UK, 1979 to 1990"
+  },
+  {
+   "answer": "Angela Merkel",
+   "tier": 10,
+   "aliases": [
+    "Merkel",
+    "Angela Dorothea Merkel"
+   ],
+   "country": "Germany",
+   "note": "Chancellor of Germany, 2005 to 2021"
+  },
+  {
+   "answer": "Jacinda Ardern",
+   "tier": 10,
+   "aliases": [
+    "Ardern",
+    "Jacinda Kate Laurell Ardern"
+   ],
+   "country": "New Zealand",
+   "note": "Prime Minister of New Zealand, 2017 to 2023"
+  },
+  {
+   "answer": "Indira Gandhi",
+   "tier": 30,
+   "aliases": [
+    "Gandhi",
+    "Indira Priyadarshini Gandhi",
+    "Mrs Gandhi"
+   ],
+   "country": "India",
+   "note": "Prime Minister of India, 1966 to 1977, 1980 to 1984"
+  },
+  {
+   "answer": "Theresa May",
+   "tier": 30,
+   "aliases": [
+    "Theresa Mary May",
+    "Theresa Brasier"
+   ],
+   "country": "United Kingdom",
+   "note": "Prime Minister of the UK, 2016 to 2019"
+  },
+  {
+   "answer": "Benazir Bhutto",
+   "tier": 30,
+   "aliases": [
+    "Bhutto",
+    "Benazir"
+   ],
+   "country": "Pakistan",
+   "note": "Prime Minister of Pakistan, 1988 to 1990, 1993 to 1996"
+  },
+  {
+   "answer": "Giorgia Meloni",
+   "tier": 30,
+   "aliases": [
+    "Meloni"
+   ],
+   "country": "Italy",
+   "note": "Prime Minister of Italy, 2022 to present"
+  },
+  {
+   "answer": "Liz Truss",
+   "tier": 30,
+   "aliases": [
+    "Truss",
+    "Elizabeth Truss",
+    "Mary Elizabeth Truss"
+   ],
+   "country": "United Kingdom",
+   "note": "Prime Minister of the UK, 2022 (49 days)"
+  },
+  {
+   "answer": "Sirimavo Bandaranaike",
+   "tier": 100,
+   "aliases": [
+    "Bandaranaike",
+    "Sirimavo Ratwatte Dias Bandaranaike",
+    "Sirima Bandaranaike",
+    "Sirimavo Ratwatte"
+   ],
+   "country": "Sri Lanka",
+   "note": "First female PM in the world, Ceylon, 1960"
+  },
+  {
+   "answer": "Golda Meir",
+   "tier": 60,
+   "aliases": [
+    "Meir",
+    "Golda Meyerson",
+    "Golda Mabovitch"
+   ],
+   "country": "Israel",
+   "note": "Prime Minister of Israel, 1969 to 1974"
+  },
+  {
+   "answer": "Ellen Johnson Sirleaf",
+   "tier": 60,
+   "aliases": [
+    "Sirleaf",
+    "Ellen Sirleaf",
+    "Johnson Sirleaf"
+   ],
+   "country": "Liberia",
+   "note": "President of Liberia, 2006 to 2018"
+  },
+  {
+   "answer": "Vigdís Finnbogadóttir",
+   "tier": 60,
+   "aliases": [
+    "Vigdis Finnbogadottir",
+    "Finnbogadóttir",
+    "Vigdis"
+   ],
+   "country": "Iceland",
+   "note": "President of Iceland, 1980 to 1996"
+  },
+  {
+   "answer": "Sheikh Hasina",
+   "tier": 60,
+   "aliases": [
+    "Hasina",
+    "Hasina Wazed",
+    "Sheikh Hasina Wazed"
+   ],
+   "country": "Bangladesh",
+   "note": "Prime Minister of Bangladesh, 1996 to 2001, 2009 to 2024"
+  },
+  {
+   "answer": "Corazon Aquino",
+   "tier": 60,
+   "aliases": [
+    "Aquino",
+    "Cory Aquino",
+    "Corazon Cojuangco Aquino",
+    "Maria Corazon Aquino"
+   ],
+   "country": "Philippines",
+   "note": "President of the Philippines, 1986 to 1992"
+  },
+  {
+   "answer": "Claudia Sheinbaum",
+   "tier": 60,
+   "aliases": [
+    "Sheinbaum",
+    "Claudia Sheinbaum Pardo"
+   ],
+   "country": "Mexico",
+   "note": "President of Mexico, 2024 to present"
+  },
+  {
+   "answer": "Kamla Persad-Bissessar",
+   "tier": 60,
+   "aliases": [
+    "Kamla Persad Bissessar",
+    "Persad-Bissessar",
+    "Kamla Bissessar",
+    "Kamla"
+   ],
+   "country": "Trinidad and Tobago",
+   "note": "PM of Trinidad and Tobago, 2010 to 2015, 2025 to present"
+  },
+  {
+   "answer": "Mette Frederiksen",
+   "tier": 60,
+   "aliases": [
+    "Frederiksen"
+   ],
+   "country": "Denmark",
+   "note": "Prime Minister of Denmark, 2019 to present"
+  },
+  {
+   "answer": "Sanna Marin",
+   "tier": 60,
+   "aliases": [
+    "Marin",
+    "Sanna Mirella Marin"
+   ],
+   "country": "Finland",
+   "note": "Prime Minister of Finland, 2019 to 2023"
+  },
+  {
+   "answer": "Julia Gillard",
+   "tier": 60,
+   "aliases": [
+    "Gillard",
+    "Julia Eileen Gillard"
+   ],
+   "country": "Australia",
+   "note": "Prime Minister of Australia, 2010 to 2013"
+  },
+  {
+   "answer": "Kim Campbell",
+   "tier": 60,
+   "aliases": [
+    "Campbell",
+    "Avril Phaedra Campbell"
+   ],
+   "country": "Canada",
+   "note": "Prime Minister of Canada, 1993"
+  },
+  {
+   "answer": "Dilma Rousseff",
+   "tier": 60,
+   "aliases": [
+    "Rousseff",
+    "Dilma Vana Rousseff",
+    "Dilma"
+   ],
+   "country": "Brazil",
+   "note": "President of Brazil, 2011 to 2016"
+  },
+  {
+   "answer": "Cristina Fernández de Kirchner",
+   "tier": 60,
+   "aliases": [
+    "Cristina Fernandez de Kirchner",
+    "Cristina Kirchner",
+    "Kirchner",
+    "Cristina Fernandez",
+    "Cristina Fernández"
+   ],
+   "country": "Argentina",
+   "note": "President of Argentina, 2007 to 2015"
+  },
+  {
+   "answer": "Michelle Bachelet",
+   "tier": 60,
+   "aliases": [
+    "Bachelet",
+    "Verónica Michelle Bachelet Jeria",
+    "Michelle Bachelet Jeria"
+   ],
+   "country": "Chile",
+   "note": "President of Chile, 2006 to 2010, 2014 to 2018"
+  },
+  {
+   "answer": "Yulia Tymoshenko",
+   "tier": 60,
+   "aliases": [
+    "Tymoshenko",
+    "Yuliya Tymoshenko",
+    "Julia Tymoshenko",
+    "Yulia Timoshenko",
+    "Timoshenko"
+   ],
+   "country": "Ukraine",
+   "note": "Prime Minister of Ukraine, 2005, 2007 to 2010"
+  },
+  {
+   "answer": "Sanae Takaichi",
+   "tier": 60,
+   "aliases": [
+    "Takaichi",
+    "Sanae Takaichi Japan"
+   ],
+   "country": "Japan",
+   "note": "Prime Minister of Japan, 2025 to present"
+  },
+  {
+   "answer": "Tsai Ing-wen",
+   "tier": 60,
+   "aliases": [
+    "Tsai Ing wen",
+    "Tsai",
+    "Ing-wen Tsai",
+    "Tsai Yingwen",
+    "Cai Yingwen"
+   ],
+   "country": null,
+   "note": "President of Taiwan, 2016 to 2024"
+  },
+  {
+   "answer": "Park Geun-hye",
+   "tier": 60,
+   "aliases": [
+    "Park Geun hye",
+    "Park Geunhye",
+    "Geun-hye Park",
+    "Park"
+   ],
+   "country": "South Korea",
+   "note": "President of South Korea, 2013 to 2017"
+  },
+  {
+   "answer": "Gro Harlem Brundtland",
+   "tier": 60,
+   "aliases": [
+    "Brundtland",
+    "Gro Brundtland",
+    "Gro Harlem"
+   ],
+   "country": "Norway",
+   "note": "Prime Minister of Norway, 1981, 1986 to 1996"
+  },
+  {
+   "answer": "Helen Clark",
+   "tier": 60,
+   "aliases": [
+    "Helen Elizabeth Clark"
+   ],
+   "country": "New Zealand",
+   "note": "Prime Minister of New Zealand, 1999 to 2008"
+  },
+  {
+   "answer": "Aung San Suu Kyi",
+   "tier": 60,
+   "aliases": [
+    "Suu Kyi",
+    "Aung San Suu Kyi Myanmar",
+    "Aung Sang Suu Kyi",
+    "San Suu Kyi"
+   ],
+   "country": "Myanmar",
+   "note": "State Counsellor of Myanmar, 2016 to 2021"
+  },
+  {
+   "answer": "Mary Robinson",
+   "tier": 60,
+   "aliases": [
+    "Mary Therese Winifred Robinson"
+   ],
+   "country": "Ireland",
+   "note": "President of Ireland, 1990 to 1997"
+  },
+  {
+   "answer": "Mia Mottley",
+   "tier": 60,
+   "aliases": [
+    "Mottley",
+    "Mia Amor Mottley"
+   ],
+   "country": "Barbados",
+   "note": "Prime Minister of Barbados, 2018 to present"
+  },
+  {
+   "answer": "Violeta Chamorro",
+   "tier": 60,
+   "aliases": [
+    "Chamorro",
+    "Violeta Barrios de Chamorro"
+   ],
+   "country": "Nicaragua",
+   "note": "President of Nicaragua, 1990 to 1997"
+  },
+  {
+   "answer": "Kaja Kallas",
+   "tier": 60,
+   "aliases": [
+    "Kallas"
+   ],
+   "country": "Estonia",
+   "note": "Prime Minister of Estonia, 2021 to 2024"
+  },
+  {
+   "answer": "Édith Cresson",
+   "tier": 60,
+   "aliases": [
+    "Edith Cresson",
+    "Cresson"
+   ],
+   "country": "France",
+   "note": "Prime Minister of France, 1991 to 1992"
+  },
+  {
+   "answer": "Tansu Çiller",
+   "tier": 60,
+   "aliases": [
+    "Tansu Ciller",
+    "Ciller",
+    "Çiller"
+   ],
+   "country": "Türkiye",
+   "note": "Prime Minister of Turkey, 1993 to 1996"
+  },
+  {
+   "answer": "Khaleda Zia",
+   "tier": 60,
+   "aliases": [
+    "Zia",
+    "Begum Khaleda Zia",
+    "Khaleda Zia Bangladesh"
+   ],
+   "country": "Bangladesh",
+   "note": "Prime Minister of Bangladesh, 1991 to 1996, 2001 to 2006"
+  },
+  {
+   "answer": "Megawati Sukarnoputri",
+   "tier": 60,
+   "aliases": [
+    "Megawati",
+    "Megawati Soekarnoputri",
+    "Megawati Sukarno"
+   ],
+   "country": "Indonesia",
+   "note": "President of Indonesia, 2001 to 2004"
+  },
+  {
+   "answer": "Yingluck Shinawatra",
+   "tier": 60,
+   "aliases": [
+    "Yingluck"
+   ],
+   "country": "Thailand",
+   "note": "Prime Minister of Thailand, 2011 to 2014"
+  },
+  {
+   "answer": "Isabel Perón",
+   "tier": 60,
+   "aliases": [
+    "Isabel Peron",
+    "Isabelita Perón",
+    "Isabelita Peron",
+    "Maria Estela Martinez de Peron",
+    "María Estela Martínez de Perón"
+   ],
+   "country": "Argentina",
+   "note": "President of Argentina, 1974 to 1976"
+  },
+  {
+   "answer": "Mary McAleese",
+   "tier": 85,
+   "aliases": [
+    "McAleese"
+   ],
+   "country": "Ireland",
+   "note": "President of Ireland, 1997 to 2011"
+  },
+  {
+   "answer": "Gloria Macapagal Arroyo",
+   "tier": 60,
+   "aliases": [
+    "Gloria Arroyo",
+    "Macapagal Arroyo",
+    "Arroyo",
+    "Gloria Macapagal-Arroyo"
+   ],
+   "country": "Philippines",
+   "note": "President of the Philippines, 2001 to 2010"
+  },
+  {
+   "answer": "Erna Solberg",
+   "tier": 85,
+   "aliases": [
+    "Solberg"
+   ],
+   "country": "Norway",
+   "note": "Prime Minister of Norway, 2013 to 2021"
+  },
+  {
+   "answer": "Katrín Jakobsdóttir",
+   "tier": 60,
+   "aliases": [
+    "Katrin Jakobsdottir",
+    "Jakobsdóttir",
+    "Katrin Jakobsdottir"
+   ],
+   "country": "Iceland",
+   "note": "Prime Minister of Iceland, 2017 to 2024"
+  },
+  {
+   "answer": "Kristrún Frostadóttir",
+   "tier": 60,
+   "aliases": [
+    "Kristrun Frostadottir",
+    "Frostadóttir",
+    "Frostadottir"
+   ],
+   "country": "Iceland",
+   "note": "Prime Minister of Iceland, 2024 to present"
+  },
+  {
+   "answer": "Netumbo Nandi-Ndaitwah",
+   "tier": 60,
+   "aliases": [
+    "Netumbo Nandi Ndaitwah",
+    "Nandi-Ndaitwah",
+    "Netumbo"
+   ],
+   "country": "Namibia",
+   "note": "President of Namibia, 2025 to present"
+  },
+  {
+   "answer": "Maia Sandu",
+   "tier": 60,
+   "aliases": [
+    "Sandu"
+   ],
+   "country": "Moldova",
+   "note": "President of Moldova, 2020 to present"
+  },
+  {
+   "answer": "Droupadi Murmu",
+   "tier": 30,
+   "aliases": [
+    "Murmu",
+    "Draupadi Murmu"
+   ],
+   "country": "India",
+   "note": "President of India, 2022 to present"
+  },
+  {
+   "answer": "Samia Suluhu Hassan",
+   "tier": 85,
+   "aliases": [
+    "Samia Hassan",
+    "Suluhu Hassan",
+    "Samia Suluhu"
+   ],
+   "country": "Tanzania",
+   "note": "President of Tanzania, 2021 to present"
+  },
+  {
+   "answer": "Magdalena Andersson",
+   "tier": 85,
+   "aliases": [
+    "Andersson"
+   ],
+   "country": "Sweden",
+   "note": "Prime Minister of Sweden, 2021 to 2022"
+  },
+  {
+   "answer": "Jóhanna Sigurðardóttir",
+   "tier": 85,
+   "aliases": [
+    "Johanna Sigurdardottir",
+    "Sigurðardóttir",
+    "Johanna Sigurdardottir"
+   ],
+   "country": "Iceland",
+   "note": "Prime Minister of Iceland, 2009 to 2013"
+  },
+  {
+   "answer": "Mireya Moscoso",
+   "tier": 85,
+   "aliases": [
+    "Moscoso"
+   ],
+   "country": "Panama",
+   "note": "President of Panama, 1999 to 2004"
+  },
+  {
+   "answer": "Tarja Halonen",
+   "tier": 85,
+   "aliases": [
+    "Halonen"
+   ],
+   "country": "Finland",
+   "note": "President of Finland, 2000 to 2012"
+  },
+  {
+   "answer": "Helle Thorning-Schmidt",
+   "tier": 85,
+   "aliases": [
+    "Helle Thorning Schmidt",
+    "Thorning-Schmidt",
+    "Thorning Schmidt"
+   ],
+   "country": "Denmark",
+   "note": "Prime Minister of Denmark, 2011 to 2015"
+  },
+  {
+   "answer": "Paetongtarn Shinawatra",
+   "tier": 85,
+   "aliases": [
+    "Paetongtarn",
+    "Ung Ing",
+    "Paetongtarn Shinawatra Thailand"
+   ],
+   "country": "Thailand",
+   "note": "Prime Minister of Thailand, 2024 to 2025"
+  },
+  {
+   "answer": "Elisabeth Domitien",
+   "tier": 85,
+   "aliases": [
+    "Domitien",
+    "Elisabeth Domitién"
+   ],
+   "country": "Central African Republic",
+   "note": "Prime Minister of the CAR, 1975 to 1976"
+  },
+  {
+   "answer": "Maria de Lourdes Pintasilgo",
+   "tier": 85,
+   "aliases": [
+    "Pintasilgo",
+    "Maria Pintasilgo",
+    "Maria de Lurdes Pintasilgo"
+   ],
+   "country": "Portugal",
+   "note": "Prime Minister of Portugal, 1979 to 1980"
+  },
+  {
+   "answer": "Lidia Gueiler Tejada",
+   "tier": 85,
+   "aliases": [
+    "Lidia Gueiler",
+    "Gueiler Tejada",
+    "Gueiler"
+   ],
+   "country": "Bolivia",
+   "note": "Interim President of Bolivia, 1979 to 1980"
+  },
+  {
+   "answer": "Eugenia Charles",
+   "tier": 85,
+   "aliases": [
+    "Dame Eugenia Charles",
+    "Mary Eugenia Charles"
+   ],
+   "country": "Dominica",
+   "note": "Prime Minister of Dominica, 1980 to 1995"
+  },
+  {
+   "answer": "Agatha Barbara",
+   "tier": 85,
+   "aliases": [
+    "Agatha Barbara Malta"
+   ],
+   "country": "Malta",
+   "note": "President of Malta, 1982 to 1987"
+  },
+  {
+   "answer": "Milka Planinc",
+   "tier": 85,
+   "aliases": [
+    "Planinc"
+   ],
+   "country": null,
+   "note": "Prime Minister of Yugoslavia, 1982 to 1986"
+  },
+  {
+   "answer": "Ertha Pascal-Trouillot",
+   "tier": 85,
+   "aliases": [
+    "Ertha Pascal Trouillot",
+    "Pascal-Trouillot",
+    "Pascal Trouillot"
+   ],
+   "country": "Haiti",
+   "note": "President of Haiti, 1990 to 1991"
+  },
+  {
+   "answer": "Kazimira Prunskienė",
+   "tier": 85,
+   "aliases": [
+    "Kazimira Prunskiene",
+    "Prunskiene",
+    "Prunskienė"
+   ],
+   "country": "Lithuania",
+   "note": "Prime Minister of Lithuania, 1990 to 1991"
+  },
+  {
+   "answer": "Sabine Bergmann-Pohl",
+   "tier": 85,
+   "aliases": [
+    "Sabine Bergmann Pohl",
+    "Bergmann-Pohl"
+   ],
+   "country": null,
+   "note": "Head of state of East Germany, 1990"
+  },
+  {
+   "answer": "Hanna Suchocka",
+   "tier": 85,
+   "aliases": [
+    "Suchocka"
+   ],
+   "country": "Poland",
+   "note": "Prime Minister of Poland, 1992 to 1993"
+  },
+  {
+   "answer": "Sylvie Kinigi",
+   "tier": 85,
+   "aliases": [
+    "Kinigi"
+   ],
+   "country": "Burundi",
+   "note": "Prime Minister of Burundi, 1993 to 1994"
+  },
+  {
+   "answer": "Agathe Uwilingiyimana",
+   "tier": 85,
+   "aliases": [
+    "Uwilingiyimana"
+   ],
+   "country": "Rwanda",
+   "note": "Prime Minister of Rwanda, 1993 to 1994"
+  },
+  {
+   "answer": "Chandrika Kumaratunga",
+   "tier": 85,
+   "aliases": [
+    "Kumaratunga",
+    "Chandrika Bandaranaike Kumaratunga"
+   ],
+   "country": "Sri Lanka",
+   "note": "President of Sri Lanka, 1994 to 2005"
+  },
+  {
+   "answer": "Claudette Werleigh",
+   "tier": 85,
+   "aliases": [
+    "Werleigh"
+   ],
+   "country": "Haiti",
+   "note": "Prime Minister of Haiti, 1995 to 1996"
+  },
+  {
+   "answer": "Ruth Perry",
+   "tier": 85,
+   "aliases": [
+    "Ruth Sando Perry"
+   ],
+   "country": "Liberia",
+   "note": "Chair of the Council of State of Liberia, 1996 to 1997"
+  },
+  {
+   "answer": "Jenny Shipley",
+   "tier": 85,
+   "aliases": [
+    "Shipley",
+    "Jennifer Shipley"
+   ],
+   "country": "New Zealand",
+   "note": "Prime Minister of New Zealand, 1997 to 1999"
+  },
+  {
+   "answer": "Janet Jagan",
+   "tier": 85,
+   "aliases": [
+    "Janet Rosenberg Jagan"
+   ],
+   "country": "Guyana",
+   "note": "President of Guyana, 1997 to 1999"
+  },
+  {
+   "answer": "Vaira Vīķe-Freiberga",
+   "tier": 85,
+   "aliases": [
+    "Vaira Vike-Freiberga",
+    "Vike-Freiberga",
+    "Vīķe-Freiberga",
+    "Vaira Vike Freiberga"
+   ],
+   "country": "Latvia",
+   "note": "President of Latvia, 1999 to 2007"
+  },
+  {
+   "answer": "Mame Madior Boye",
+   "tier": 85,
+   "aliases": [
+    "Madior Boye",
+    "Mame Boye"
+   ],
+   "country": "Senegal",
+   "note": "Prime Minister of Senegal, 2001 to 2002"
+  },
+  {
+   "answer": "Maria das Neves",
+   "tier": 85,
+   "aliases": [
+    "Maria das Neves Ceita Batista de Sousa",
+    "das Neves"
+   ],
+   "country": "São Tomé and Príncipe",
+   "note": "Prime Minister of Sao Tome, 2002 to 2004"
+  },
+  {
+   "answer": "Anneli Jäätteenmäki",
+   "tier": 85,
+   "aliases": [
+    "Anneli Jaatteenmaki",
+    "Jaatteenmaki",
+    "Jäätteenmäki"
+   ],
+   "country": "Finland",
+   "note": "Prime Minister of Finland, 2003 (two months)"
+  },
+  {
+   "answer": "Beatriz Merino",
+   "tier": 85,
+   "aliases": [
+    "Beatriz Merino Lucero"
+   ],
+   "country": "Peru",
+   "note": "Prime Minister of Peru, 2003"
+  },
+  {
+   "answer": "Luísa Diogo",
+   "tier": 85,
+   "aliases": [
+    "Luisa Diogo",
+    "Luisa Dias Diogo",
+    "Luísa Dias Diogo"
+   ],
+   "country": "Mozambique",
+   "note": "Prime Minister of Mozambique, 2004 to 2010"
+  },
+  {
+   "answer": "Maria do Carmo Silveira",
+   "tier": 85,
+   "aliases": [
+    "Carmo Silveira",
+    "Maria do Carmo"
+   ],
+   "country": "São Tomé and Príncipe",
+   "note": "Prime Minister of Sao Tome, 2005 to 2006"
+  },
+  {
+   "answer": "Portia Simpson-Miller",
+   "tier": 85,
+   "aliases": [
+    "Portia Simpson Miller",
+    "Simpson-Miller",
+    "Simpson Miller",
+    "Portia Miller"
+   ],
+   "country": "Jamaica",
+   "note": "Prime Minister of Jamaica, 2006 to 2007, 2012 to 2016"
+  },
+  {
+   "answer": "Pratibha Patil",
+   "tier": 60,
+   "aliases": [
+    "Patil",
+    "Pratibha Devisingh Patil"
+   ],
+   "country": "India",
+   "note": "President of India, 2007 to 2012"
+  },
+  {
+   "answer": "Zinaida Greceanîi",
+   "tier": 85,
+   "aliases": [
+    "Zinaida Greceanii",
+    "Greceanii",
+    "Zinaida Grechanaya"
+   ],
+   "country": "Moldova",
+   "note": "Prime Minister of Moldova, 2008 to 2009"
+  },
+  {
+   "answer": "Michèle Pierre-Louis",
+   "tier": 85,
+   "aliases": [
+    "Michele Pierre-Louis",
+    "Michele Pierre Louis",
+    "Pierre-Louis"
+   ],
+   "country": "Haiti",
+   "note": "Prime Minister of Haiti, 2008 to 2009"
+  },
+  {
+   "answer": "Rose Francine Rogombé",
+   "tier": 85,
+   "aliases": [
+    "Rose Rogombe",
+    "Rogombe",
+    "Rose Francine Rogombe"
+   ],
+   "country": "Gabon",
+   "note": "Interim President of Gabon, 2009"
+  },
+  {
+   "answer": "Jadranka Kosor",
+   "tier": 85,
+   "aliases": [
+    "Kosor"
+   ],
+   "country": "Croatia",
+   "note": "Prime Minister of Croatia, 2009 to 2011"
+  },
+  {
+   "answer": "Dalia Grybauskaitė",
+   "tier": 85,
+   "aliases": [
+    "Dalia Grybauskaite",
+    "Grybauskaite",
+    "Grybauskaitė"
+   ],
+   "country": "Lithuania",
+   "note": "President of Lithuania, 2009 to 2019"
+  },
+  {
+   "answer": "Roza Otunbayeva",
+   "tier": 85,
+   "aliases": [
+    "Otunbayeva",
+    "Rosa Otunbayeva"
+   ],
+   "country": "Kyrgyzstan",
+   "note": "President of Kyrgyzstan, 2010 to 2011"
+  },
+  {
+   "answer": "Laura Chinchilla",
+   "tier": 85,
+   "aliases": [
+    "Chinchilla",
+    "Laura Chinchilla Miranda"
+   ],
+   "country": "Costa Rica",
+   "note": "President of Costa Rica, 2010 to 2014"
+  },
+  {
+   "answer": "Mari Kiviniemi",
+   "tier": 85,
+   "aliases": [
+    "Kiviniemi"
+   ],
+   "country": "Finland",
+   "note": "Prime Minister of Finland, 2010 to 2011"
+  },
+  {
+   "answer": "Iveta Radičová",
+   "tier": 85,
+   "aliases": [
+    "Iveta Radicova",
+    "Radicova",
+    "Radičová"
+   ],
+   "country": "Slovakia",
+   "note": "Prime Minister of Slovakia, 2010 to 2012"
+  },
+  {
+   "answer": "Cissé Mariam Kaïdama Sidibé",
+   "tier": 85,
+   "aliases": [
+    "Cisse Mariam Kaidama Sidibe",
+    "Sidibé",
+    "Sidibe",
+    "Mariam Kaidama Sidibe",
+    "Cisse Mariam Sidibe"
+   ],
+   "country": "Mali",
+   "note": "Prime Minister of Mali, 2011 to 2012"
+  },
+  {
+   "answer": "Atifete Jahjaga",
+   "tier": 85,
+   "aliases": [
+    "Jahjaga"
+   ],
+   "country": "Kosovo",
+   "note": "President of Kosovo, 2011 to 2016"
+  },
+  {
+   "answer": "Monique Ohsan Bellepeau",
+   "tier": 85,
+   "aliases": [
+    "Ohsan Bellepeau",
+    "Monique Bellepeau",
+    "Bellepeau"
+   ],
+   "country": "Mauritius",
+   "note": "Acting President of Mauritius, 2012 and 2015"
+  },
+  {
+   "answer": "Joyce Banda",
+   "tier": 85,
+   "aliases": [
+    "Joyce Hilda Banda",
+    "Joyce Mtila Banda"
+   ],
+   "country": "Malawi",
+   "note": "President of Malawi, 2012 to 2014"
+  },
+  {
+   "answer": "Alenka Bratušek",
+   "tier": 85,
+   "aliases": [
+    "Alenka Bratusek",
+    "Bratusek",
+    "Bratušek"
+   ],
+   "country": "Slovenia",
+   "note": "Prime Minister of Slovenia, 2013 to 2014"
+  },
+  {
+   "answer": "Aminata Touré",
+   "tier": 85,
+   "aliases": [
+    "Aminata Toure",
+    "Mimi Touré",
+    "Mimi Toure"
+   ],
+   "country": "Senegal",
+   "note": "Prime Minister of Senegal, 2013 to 2014"
+  },
+  {
+   "answer": "Laimdota Straujuma",
+   "tier": 85,
+   "aliases": [
+    "Straujuma"
+   ],
+   "country": "Latvia",
+   "note": "Prime Minister of Latvia, 2014 to 2016"
+  },
+  {
+   "answer": "Catherine Samba-Panza",
+   "tier": 85,
+   "aliases": [
+    "Catherine Samba Panza",
+    "Samba-Panza",
+    "Samba Panza"
+   ],
+   "country": "Central African Republic",
+   "note": "Interim President of the CAR, 2014 to 2016"
+  },
+  {
+   "answer": "Marie-Louise Coleiro Preca",
+   "tier": 85,
+   "aliases": [
+    "Marie Louise Coleiro Preca",
+    "Coleiro Preca",
+    "Marie-Louise Preca"
+   ],
+   "country": "Malta",
+   "note": "President of Malta, 2014 to 2019"
+  },
+  {
+   "answer": "Ewa Kopacz",
+   "tier": 85,
+   "aliases": [
+    "Kopacz"
+   ],
+   "country": "Poland",
+   "note": "Prime Minister of Poland, 2014 to 2015"
+  },
+  {
+   "answer": "Kolinda Grabar-Kitarović",
+   "tier": 85,
+   "aliases": [
+    "Kolinda Grabar-Kitarovic",
+    "Grabar-Kitarovic",
+    "Kolinda Grabar Kitarovic",
+    "Kolinda Kitarovic",
+    "Grabar-Kitarović"
+   ],
+   "country": "Croatia",
+   "note": "President of Croatia, 2015 to 2020"
+  },
+  {
+   "answer": "Vasiliki Thanou-Christophilou",
+   "tier": 85,
+   "aliases": [
+    "Vasiliki Thanou",
+    "Thanou-Christophilou",
+    "Vassiliki Thanou"
+   ],
+   "country": "Greece",
+   "note": "Caretaker PM of Greece, 2015 (a month)"
+  },
+  {
+   "answer": "Ameenah Gurib-Fakim",
+   "tier": 85,
+   "aliases": [
+    "Ameenah Gurib Fakim",
+    "Gurib-Fakim",
+    "Ameenah Gurib"
+   ],
+   "country": "Mauritius",
+   "note": "President of Mauritius, 2015 to 2018"
+  },
+  {
+   "answer": "Saara Kuugongelwa",
+   "tier": 85,
+   "aliases": [
+    "Saara Kuugongelwa-Amadhila",
+    "Kuugongelwa",
+    "Saara Kuugongelwa Amadhila"
+   ],
+   "country": "Namibia",
+   "note": "Prime Minister of Namibia, 2015 to 2025"
+  },
+  {
+   "answer": "Bidya Devi Bhandari",
+   "tier": 85,
+   "aliases": [
+    "Bidhya Devi Bhandari",
+    "Bhandari",
+    "Bidhya Bhandari"
+   ],
+   "country": "Nepal",
+   "note": "President of Nepal, 2015 to 2023"
+  },
+  {
+   "answer": "Beata Szydło",
+   "tier": 85,
+   "aliases": [
+    "Beata Szydlo",
+    "Szydlo",
+    "Szydło"
+   ],
+   "country": "Poland",
+   "note": "Prime Minister of Poland, 2015 to 2017"
+  },
+  {
+   "answer": "Hilda Heine",
+   "tier": 85,
+   "aliases": [
+    "Heine",
+    "Hilda C. Heine"
+   ],
+   "country": "Marshall Islands",
+   "note": "President of the Marshall Islands, 2016 to 2020, 2024 on"
+  },
+  {
+   "answer": "Kersti Kaljulaid",
+   "tier": 85,
+   "aliases": [
+    "Kaljulaid"
+   ],
+   "country": "Estonia",
+   "note": "President of Estonia, 2016 to 2021"
+  },
+  {
+   "answer": "Ana Brnabić",
+   "tier": 85,
+   "aliases": [
+    "Ana Brnabic",
+    "Brnabic",
+    "Brnabić"
+   ],
+   "country": "Serbia",
+   "note": "PM of Serbia 2017 to 2024, acting president 2026"
+  },
+  {
+   "answer": "Halimah Yacob",
+   "tier": 85,
+   "aliases": [
+    "Yacob",
+    "Halimah"
+   ],
+   "country": "Singapore",
+   "note": "President of Singapore, 2017 to 2023"
+  },
+  {
+   "answer": "Viorica Dăncilă",
+   "tier": 85,
+   "aliases": [
+    "Viorica Dancila",
+    "Dancila",
+    "Dăncilă"
+   ],
+   "country": "Romania",
+   "note": "Prime Minister of Romania, 2018 to 2019"
+  },
+  {
+   "answer": "Paula-Mae Weekes",
+   "tier": 85,
+   "aliases": [
+    "Paula Mae Weekes",
+    "Weekes"
+   ],
+   "country": "Trinidad and Tobago",
+   "note": "President of Trinidad and Tobago, 2018 to 2023"
+  },
+  {
+   "answer": "Sahle-Work Zewde",
+   "tier": 85,
+   "aliases": [
+    "Sahle Work Zewde",
+    "Sahlework Zewde",
+    "Zewde"
+   ],
+   "country": "Ethiopia",
+   "note": "President of Ethiopia, 2018 to 2024"
+  },
+  {
+   "answer": "Salome Zourabichvili",
+   "tier": 85,
+   "aliases": [
+    "Salomé Zurabishvili",
+    "Salome Zurabishvili",
+    "Zurabishvili",
+    "Zourabichvili",
+    "Salome Zurabichvili"
+   ],
+   "country": "Georgia",
+   "note": "President of Georgia, 2018 to 2024"
+  },
+  {
+   "answer": "Brigitte Bierlein",
+   "tier": 85,
+   "aliases": [
+    "Bierlein"
+   ],
+   "country": "Austria",
+   "note": "Chancellor of Austria, 2019 to 2020"
+  },
+  {
+   "answer": "Zuzana Čaputová",
+   "tier": 85,
+   "aliases": [
+    "Zuzana Caputova",
+    "Caputova",
+    "Čaputová"
+   ],
+   "country": "Slovakia",
+   "note": "President of Slovakia, 2019 to 2024"
+  },
+  {
+   "answer": "Sophie Wilmès",
+   "tier": 85,
+   "aliases": [
+    "Sophie Wilmes",
+    "Wilmes",
+    "Wilmès"
+   ],
+   "country": "Belgium",
+   "note": "Prime Minister of Belgium, 2019 to 2020"
+  },
+  {
+   "answer": "Jeanine Áñez",
+   "tier": 85,
+   "aliases": [
+    "Jeanine Anez",
+    "Anez",
+    "Jeanine Áñez Chávez",
+    "Áñez"
+   ],
+   "country": "Bolivia",
+   "note": "President of Bolivia, 2019 to 2020"
+  },
+  {
+   "answer": "Katerina Sakellaropoulou",
+   "tier": 85,
+   "aliases": [
+    "Katerina Sakellaropoulou",
+    "Sakellaropoulou",
+    "Aikaterini Sakellaropoulou"
+   ],
+   "country": "Greece",
+   "note": "President of Greece, 2020 to 2025"
+  },
+  {
+   "answer": "Rose Christiane Raponda",
+   "tier": 85,
+   "aliases": [
+    "Rose Raponda",
+    "Raponda",
+    "Christiane Raponda"
+   ],
+   "country": "Gabon",
+   "note": "Prime Minister of Gabon, 2020 to 2023"
+  },
+  {
+   "answer": "Victoire Tomegah Dogbé",
+   "tier": 85,
+   "aliases": [
+    "Victoire Dogbe",
+    "Victoire Tomegah Dogbe",
+    "Tomegah Dogbe",
+    "Dogbé"
+   ],
+   "country": "Togo",
+   "note": "Prime Minister of Togo, 2020 to 2025"
+  },
+  {
+   "answer": "Ingrida Šimonytė",
+   "tier": 85,
+   "aliases": [
+    "Ingrida Simonyte",
+    "Simonyte",
+    "Šimonytė"
+   ],
+   "country": "Lithuania",
+   "note": "Prime Minister of Lithuania, 2020 to 2024"
+  },
+  {
+   "answer": "Vjosa Osmani",
+   "tier": 85,
+   "aliases": [
+    "Osmani",
+    "Vjosa Osmani-Sadriu"
+   ],
+   "country": "Kosovo",
+   "note": "President of Kosovo, 2021 to 2026"
+  },
+  {
+   "answer": "Fiamē Naomi Mataʻafa",
+   "tier": 85,
+   "aliases": [
+    "Fiame Naomi Mataafa",
+    "Fiame Mataafa",
+    "Mataafa",
+    "Fiamē Naomi Mata'afa"
+   ],
+   "country": "Samoa",
+   "note": "Prime Minister of Samoa, 2021 to 2025"
+  },
+  {
+   "answer": "Natalia Gavrilița",
+   "tier": 85,
+   "aliases": [
+    "Natalia Gavrilita",
+    "Gavrilita",
+    "Gavrilița"
+   ],
+   "country": "Moldova",
+   "note": "Prime Minister of Moldova, 2021 to 2023"
+  },
+  {
+   "answer": "Najla Bouden",
+   "tier": 85,
+   "aliases": [
+    "Najla Bouden Romdhane",
+    "Bouden"
+   ],
+   "country": "Tunisia",
+   "note": "Prime Minister of Tunisia, 2021 to 2023"
+  },
+  {
+   "answer": "Sandra Mason",
+   "tier": 85,
+   "aliases": [
+    "Dame Sandra Mason"
+   ],
+   "country": "Barbados",
+   "note": "President of Barbados, 2021 to 2025"
+  },
+  {
+   "answer": "Xiomara Castro",
+   "tier": 85,
+   "aliases": [
+    "Xiomara Castro de Zelaya",
+    "Xiomara"
+   ],
+   "country": "Honduras",
+   "note": "President of Honduras, 2022 to 2026"
+  },
+  {
+   "answer": "Katalin Novák",
+   "tier": 85,
+   "aliases": [
+    "Katalin Novak",
+    "Novak"
+   ],
+   "country": "Hungary",
+   "note": "President of Hungary, 2022 to 2024"
+  },
+  {
+   "answer": "Élisabeth Borne",
+   "tier": 85,
+   "aliases": [
+    "Elisabeth Borne",
+    "Borne"
+   ],
+   "country": "France",
+   "note": "Prime Minister of France, 2022 to 2024"
+  },
+  {
+   "answer": "Dina Boluarte",
+   "tier": 85,
+   "aliases": [
+    "Boluarte",
+    "Dina Ercilia Boluarte Zegarra"
+   ],
+   "country": "Peru",
+   "note": "President of Peru, 2022 to 2025"
+  },
+  {
+   "answer": "Nataša Pirc Musar",
+   "tier": 85,
+   "aliases": [
+    "Natasa Pirc Musar",
+    "Pirc Musar"
+   ],
+   "country": "Slovenia",
+   "note": "President of Slovenia, 2022 to present"
+  },
+  {
+   "answer": "Mirtha Vásquez",
+   "tier": 85,
+   "aliases": [
+    "Mirtha Vasquez"
+   ],
+   "country": "Peru",
+   "note": "Prime Minister of Peru, 2021 to 2022"
+  },
+  {
+   "answer": "Borjana Krišto",
+   "tier": 85,
+   "aliases": [
+    "Borjana Kristo",
+    "Kristo",
+    "Krišto"
+   ],
+   "country": "Bosnia and Herzegovina",
+   "note": "Chair of the Council of Ministers, 2023 to present"
+  },
+  {
+   "answer": "Christine Kangaloo",
+   "tier": 85,
+   "aliases": [
+    "Kangaloo",
+    "Christine Carla Kangaloo"
+   ],
+   "country": "Trinidad and Tobago",
+   "note": "President of Trinidad and Tobago, 2023 to present"
+  },
+  {
+   "answer": "Evika Siliņa",
+   "tier": 85,
+   "aliases": [
+    "Evika Silina",
+    "Silina",
+    "Siliņa"
+   ],
+   "country": "Latvia",
+   "note": "Prime Minister of Latvia, 2023 to 2026"
+  },
+  {
+   "answer": "Sylvanie Burton",
+   "tier": 85,
+   "aliases": [
+    "Burton"
+   ],
+   "country": "Dominica",
+   "note": "President of Dominica, 2023 to present"
+  },
+  {
+   "answer": "Myriam Spiteri Debono",
+   "tier": 85,
+   "aliases": [
+    "Spiteri Debono",
+    "Myriam Debono"
+   ],
+   "country": "Malta",
+   "note": "President of Malta, 2024 to present"
+  },
+  {
+   "answer": "Gordana Siljanovska-Davkova",
+   "tier": 85,
+   "aliases": [
+    "Gordana Siljanovska Davkova",
+    "Siljanovska-Davkova",
+    "Siljanovska"
+   ],
+   "country": "North Macedonia",
+   "note": "President of North Macedonia, 2024 to present"
+  },
+  {
+   "answer": "Judith Suminwa",
+   "tier": 85,
+   "aliases": [
+    "Suminwa",
+    "Judith Suminwa Tuluka"
+   ],
+   "country": "DR Congo",
+   "note": "Prime Minister of DR Congo, 2024 to present"
+  },
+  {
+   "answer": "Halla Tómasdóttir",
+   "tier": 85,
+   "aliases": [
+    "Halla Tomasdottir",
+    "Tomasdottir",
+    "Tómasdóttir"
+   ],
+   "country": "Iceland",
+   "note": "President of Iceland, 2024 to present"
+  },
+  {
+   "answer": "Harini Amarasuriya",
+   "tier": 85,
+   "aliases": [
+    "Amarasuriya"
+   ],
+   "country": "Sri Lanka",
+   "note": "Prime Minister of Sri Lanka, 2024 to present"
+  },
+  {
+   "answer": "Sara Zaafarani",
+   "tier": 85,
+   "aliases": [
+    "Sara Zaafrani",
+    "Zaafarani",
+    "Sara Zaafrani Zenzri",
+    "Zaafrani"
+   ],
+   "country": "Tunisia",
+   "note": "Prime Minister of Tunisia, 2025 to present"
+  },
+  {
+   "answer": "Brigitte Haas",
+   "tier": 85,
+   "aliases": [
+    "Haas"
+   ],
+   "country": "Liechtenstein",
+   "note": "Prime Minister of Liechtenstein, 2025 to present"
+  },
+  {
+   "answer": "Jennifer Geerlings-Simons",
+   "tier": 85,
+   "aliases": [
+    "Jennifer Geerlings Simons",
+    "Geerlings-Simons",
+    "Jennifer Simons"
+   ],
+   "country": "Suriname",
+   "note": "President of Suriname, 2025 to present"
+  },
+  {
+   "answer": "Yulia Svyrydenko",
+   "tier": 85,
+   "aliases": [
+    "Yuliia Svyrydenko",
+    "Svyrydenko",
+    "Yulia Sviridenko",
+    "Sviridenko"
+   ],
+   "country": "Ukraine",
+   "note": "Prime Minister of Ukraine, 2025 to 2026"
+  },
+  {
+   "answer": "Inga Ruginienė",
+   "tier": 85,
+   "aliases": [
+    "Inga Ruginiene",
+    "Ruginiene",
+    "Ruginienė"
+   ],
+   "country": "Lithuania",
+   "note": "Prime Minister of Lithuania, 2025 to 2026"
+  },
+  {
+   "answer": "Sushila Karki",
+   "tier": 85,
+   "aliases": [
+    "Karki"
+   ],
+   "country": "Nepal",
+   "note": "Interim PM of Nepal, 2025 to 2026"
+  },
+  {
+   "answer": "Rosario Murillo",
+   "tier": 85,
+   "aliases": [
+    "Murillo"
+   ],
+   "country": "Nicaragua",
+   "note": "Co-President of Nicaragua, 2025 to present"
+  },
+  {
+   "answer": "Catherine Connolly",
+   "tier": 85,
+   "aliases": [
+    "Connolly"
+   ],
+   "country": "Ireland",
+   "note": "President of Ireland, 2025 to present"
+  },
+  {
+   "answer": "Iliana Iotova",
+   "tier": 85,
+   "aliases": [
+    "Iotova",
+    "Iliana Malinova Iotova"
+   ],
+   "country": "Bulgaria",
+   "note": "President of Bulgaria, 2026 to present"
+  },
+  {
+   "answer": "Laura Fernández Delgado",
+   "tier": 85,
+   "aliases": [
+    "Laura Fernandez Delgado",
+    "Laura Fernandez",
+    "Laura Fernández"
+   ],
+   "country": "Costa Rica",
+   "note": "President of Costa Rica, 2026 to present"
+  },
+  {
+   "answer": "Keiko Fujimori",
+   "tier": 85,
+   "aliases": [
+    "Keiko Sofía Fujimori",
+    "Keiko Sofia Fujimori"
+   ],
+   "country": "Peru",
+   "note": "President of Peru, 2026 to present"
+  },
+  {
+   "answer": "Fatima Ezzahra El Mansouri",
+   "tier": 85,
+   "aliases": [
+    "Fatima Zahra Mansouri",
+    "Fatima Zahra El Mansouri",
+    "El Mansouri",
+    "Mansouri",
+    "Fatima Ezzahra Mansouri"
+   ],
+   "country": "Morocco",
+   "note": "Prime Minister of Morocco, 2026 to present"
+  },
+  {
+   "answer": "Justina Shiroka Pula",
+   "tier": 85,
+   "aliases": [
+    "Justina Pula",
+    "Shiroka Pula",
+    "Justina Shiroka"
+   ],
+   "country": "Kosovo",
+   "note": "President of Kosovo, 2026 to present"
+  },
+  {
+   "answer": "Ülle Madise",
+   "tier": 85,
+   "aliases": [
+    "Ulle Madise",
+    "Madise"
+   ],
+   "country": "Estonia",
+   "note": "President of Estonia, 2026 to present"
+  },
+  {
+   "answer": "Delcy Rodríguez",
+   "tier": 85,
+   "aliases": [
+    "Delcy Rodriguez",
+    "Delcy Eloína Rodríguez Gómez"
+   ],
+   "country": "Venezuela",
+   "note": "Acting President of Venezuela, 2026"
+  },
+  {
+   "answer": "Albulena Haxhiu",
+   "tier": 85,
+   "aliases": [
+    "Haxhiu"
+   ],
+   "country": "Kosovo",
+   "note": "Acting President of Kosovo, 2026"
+  },
+  {
+   "answer": "Janira Hopffer Almada",
+   "tier": 85,
+   "aliases": [
+    "Hopffer Almada",
+    "Janira Almada",
+    "Janira Hopffer",
+    "Almada"
+   ],
+   "country": "Cabo Verde",
+   "note": "Acting President of Cabo Verde, 2026"
+  },
+  {
+   "answer": "Ágnes Forsthoffer",
+   "tier": 85,
+   "aliases": [
+    "Agnes Forsthoffer",
+    "Forsthoffer"
+   ],
+   "country": "Hungary",
+   "note": "Acting President of Hungary, 2026"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Hillary Clinton",
+    "Hilary Clinton",
+    "Hillary Rodham Clinton",
+    "Clinton",
+    "Hillary"
+   ],
+   "message": "Hillary Clinton ran for president but never led a country"
+  },
+  {
+   "typed": [
+    "Kamala Harris",
+    "Kamala",
+    "Harris"
+   ],
+   "message": "Kamala Harris was Vice President, never President"
+  },
+  {
+   "typed": [
+    "Michelle Obama",
+    "Obama"
+   ],
+   "message": "Michelle Obama was First Lady, never a leader"
+  },
+  {
+   "typed": [
+    "Eleanor Roosevelt",
+    "Roosevelt"
+   ],
+   "message": "Eleanor Roosevelt was a First Lady, never a leader"
+  },
+  {
+   "typed": [
+    "Jill Biden"
+   ],
+   "message": "Jill Biden is a First Lady, never a leader"
+  },
+  {
+   "typed": [
+    "Melania Trump",
+    "Melania"
+   ],
+   "message": "Melania Trump is a First Lady, never a leader"
+  },
+  {
+   "typed": [
+    "Eva Perón",
+    "Eva Peron",
+    "Evita",
+    "Evita Perón",
+    "Evita Peron",
+    "Eva Duarte",
+    "Peron",
+    "Perón"
+   ],
+   "message": "Eva Perón was a First Lady; Isabel Perón was the president"
+  },
+  {
+   "typed": [
+    "Queen Elizabeth II",
+    "Queen Elizabeth",
+    "Elizabeth II",
+    "Queen Elizabeth 2",
+    "Elizabeth the Second"
+   ],
+   "message": "Queen Elizabeth II was a monarch, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Queen Victoria",
+    "Victoria"
+   ],
+   "message": "Queen Victoria was a monarch, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Cleopatra",
+    "Cleopatra VII"
+   ],
+   "message": "Cleopatra was a monarch, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Catherine the Great",
+    "Catherine II",
+    "Empress Catherine"
+   ],
+   "message": "Catherine the Great was an empress, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Elizabeth I",
+    "Queen Elizabeth I",
+    "Elizabeth the First"
+   ],
+   "message": "Elizabeth I was a monarch, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Marie Antoinette"
+   ],
+   "message": "Marie Antoinette was a queen, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Ursula von der Leyen",
+    "Von der Leyen",
+    "Ursula"
+   ],
+   "message": "Ursula von der Leyen leads the European Commission, not a country"
+  },
+  {
+   "typed": [
+    "Christine Lagarde",
+    "Lagarde"
+   ],
+   "message": "Christine Lagarde is a central banker, not a country's leader"
+  },
+  {
+   "typed": [
+    "Nancy Pelosi",
+    "Pelosi"
+   ],
+   "message": "Nancy Pelosi was Speaker of the House, not President"
+  },
+  {
+   "typed": [
+    "Sonia Gandhi"
+   ],
+   "message": "Sonia Gandhi led a party, never Prime Minister"
+  },
+  {
+   "typed": [
+    "Malala Yousafzai",
+    "Malala"
+   ],
+   "message": "Malala is an activist, not a head of government"
+  },
+  {
+   "typed": [
+    "Mother Teresa"
+   ],
+   "message": "Mother Teresa was a nun, not a leader of a country"
+  },
+  {
+   "typed": [
+    "Marie Curie",
+    "Madame Curie"
+   ],
+   "message": "Marie Curie was a scientist, not a head of government"
+  },
+  {
+   "typed": [
+    "Princess Diana",
+    "Diana",
+    "Lady Diana"
+   ],
+   "message": "Princess Diana was a royal, not a head of government"
+  },
+  {
+   "typed": [
+    "Greta Thunberg",
+    "Greta"
+   ],
+   "message": "Greta Thunberg is a climate activist, not a head of government"
+  },
+  {
+   "typed": [
+    "Alexandria Ocasio-Cortez",
+    "AOC",
+    "Alexandria Ocasio Cortez"
+   ],
+   "message": "AOC is a member of Congress, not a head of government"
+  },
+  {
+   "typed": [
+    "Taylor Swift"
+   ],
+   "message": "Taylor Swift is a singer, not a head of government"
+  },
+  {
+   "typed": [
+    "Joan of Arc"
+   ],
+   "message": "Joan of Arc was a military leader, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Queen Margrethe II",
+    "Margrethe II",
+    "Queen Margrethe"
+   ],
+   "message": "Queen Margrethe II was a monarch, not a prime minister"
+  },
+  {
+   "typed": [
+    "Queen Beatrix",
+    "Beatrix"
+   ],
+   "message": "Queen Beatrix was a monarch, not a prime minister"
+  },
+  {
+   "typed": [
+    "Queen Mary"
+   ],
+   "message": "Queen Mary was a monarch, not a prime minister"
+  },
+  {
+   "typed": [
+    "Maria Theresa",
+    "Empress Maria Theresa"
+   ],
+   "message": "Maria Theresa was an empress, not a prime minister"
+  },
+  {
+   "typed": [
+    "Wu Zetian",
+    "Empress Wu"
+   ],
+   "message": "Wu Zetian was an empress, not a president or prime minister"
+  },
+  {
+   "typed": [
+    "Nefertiti",
+    "Hatshepsut"
+   ],
+   "message": "Egyptian queens were monarchs, not presidents or prime ministers"
+  },
+  {
+   "typed": [
+    "Condoleezza Rice",
+    "Condoleeza Rice"
+   ],
+   "message": "Condoleezza Rice was Secretary of State, not President"
+  },
+  {
+   "typed": [
+    "Madeleine Albright"
+   ],
+   "message": "Madeleine Albright was Secretary of State, not President"
+  },
+  {
+   "typed": [
+    "Nikki Haley"
+   ],
+   "message": "Nikki Haley was a governor and ambassador, never President"
+  },
+  {
+   "typed": [
+    "Elizabeth Warren",
+    "Liz Cheney"
+   ],
+   "message": "{x} is a US politician who never led a country"
+  },
+  {
+   "typed": [
+    "Emmeline Pankhurst",
+    "Rosa Parks"
+   ],
+   "message": "She was a campaigner, not a head of government"
+  },
+  {
+   "typed": [
+    "Oprah Winfrey",
+    "Oprah"
+   ],
+   "message": "Oprah is a TV host, not a head of government"
+  },
+  {
+   "typed": [
+    "Angela Davis"
+   ],
+   "message": "Angela Davis is an activist, not a head of government"
+  },
+  {
+   "typed": [
+    "Lady Gaga",
+    "Beyonce",
+    "Beyoncé"
+   ],
+   "message": "She is a singer, not a head of government"
+  },
+  {
+   "typed": [
+    "Sonia Sotomayor",
+    "Ruth Bader Ginsburg"
+   ],
+   "message": "She is a judge, not a head of government"
+  },
+  {
+   "typed": [
+    "Penny Wong",
+    "Julie Bishop"
+   ],
+   "message": "She is a minister, not a prime minister"
+  },
+  {
+   "typed": [
+    "Nicola Sturgeon",
+    "Sturgeon"
+   ],
+   "message": "Nicola Sturgeon was First Minister of Scotland, which is not a sovereign country"
+  },
+  {
+   "typed": [
+    "Mary Queen of Scots",
+    "Queen of Scots"
+   ],
+   "message": "Mary Queen of Scots was a monarch, not a prime minister"
+  },
+  {
+   "typed": [
+    "Lady Jane Grey",
+    "Jane Grey"
+   ],
+   "message": "Lady Jane Grey was a queen, not a prime minister"
+  },
+  {
+   "typed": [
+    "Eva Braun"
+   ],
+   "message": "Eva Braun was Hitler's partner, not a leader"
+  },
+  {
+   "typed": [
+    "Imelda Marcos"
+   ],
+   "message": "Imelda Marcos was First Lady of the Philippines, never President"
+  },
+  {
+   "typed": [
+    "Ruth Dreifuss",
+    "Dreifuss",
+    "Micheline Calmy-Rey",
+    "Micheline Calmy Rey",
+    "Calmy-Rey",
+    "Calmy Rey",
+    "Doris Leuthard",
+    "Leuthard",
+    "Eveline Widmer-Schlumpf",
+    "Eveline Widmer Schlumpf",
+    "Widmer-Schlumpf",
+    "Widmer Schlumpf",
+    "Simonetta Sommaruga",
+    "Sommaruga",
+    "Viola Amherd",
+    "Amherd",
+    "Karin Keller-Sutter",
+    "Karin Keller Sutter",
+    "Keller-Sutter",
+    "Keller Sutter"
+   ],
+   "message": "{x} was President of the Swiss Confederation, a one-year rotating role, not the country's leader"
+  }
+ ]
+}

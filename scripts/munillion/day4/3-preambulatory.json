@@ -1,0 +1,903 @@
+{
+ "prompt": "Name a preambulatory clause opener",
+ "hint": "The phrases that open a resolution's preamble",
+ "source_note": "Preambulatory phrase lists used by MUN training resources such as Best Delegate, UNA-USA, THIMUN and BMUN",
+ "source_url": "https://bestdelegate.com/",
+ "answers": [
+  {
+   "answer": "Recalling",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Recognizing",
+   "tier": 10,
+   "aliases": [
+    "Recognising"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Acknowledging",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Reaffirming",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Emphasizing",
+   "tier": 30,
+   "aliases": [
+    "Emphasising"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Bearing in mind",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deeply concerned",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Fully aware",
+   "tier": 60,
+   "aliases": [
+    "Fully aware of"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Guided by",
+   "tier": 60,
+   "aliases": [
+    "Guided"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Keeping in mind",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Taking into consideration",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Alarmed by",
+   "tier": 60,
+   "aliases": [
+    "Alarmed"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Desiring",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Mindful of",
+   "tier": 60,
+   "aliases": [
+    "Mindful"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Convinced",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deploring",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Welcoming",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Affirming",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Approving",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Aware of",
+   "tier": 85,
+   "aliases": [
+    "Aware"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Believing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Confident",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Declaring",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deeply conscious",
+   "tier": 85,
+   "aliases": [
+    "Deeply conscious of"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deeply convinced",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deeply disturbed",
+   "tier": 85,
+   "aliases": [
+    "Deeply disturbed by"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Deeply regretting",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Expecting",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Expressing its appreciation",
+   "tier": 85,
+   "aliases": [
+    "Expressing appreciation",
+    "Expressing its appreciation of"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Expressing its satisfaction",
+   "tier": 85,
+   "aliases": [
+    "Expressing satisfaction"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Fulfilling",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Fully alarmed",
+   "tier": 85,
+   "aliases": [
+    "Fully alarmed by"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Fully believing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Further deploring",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Further recalling",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having adopted",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having considered",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having examined",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having received",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having heard",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having studied",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having devoted attention",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having regard to",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Having considered further",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting with deep concern",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting with regret",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting with satisfaction",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting with appreciation",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting with approval",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting further",
+   "tier": 85,
+   "aliases": [
+    "Further noting"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Observing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Realizing",
+   "tier": 85,
+   "aliases": [
+    "Realising"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Recognizing also",
+   "tier": 85,
+   "aliases": [
+    "Recognising also",
+    "Also recognizing",
+    "Also recognising"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Referring",
+   "tier": 85,
+   "aliases": [
+    "Referring to"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Seeking",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Taking into account",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Taking note",
+   "tier": 85,
+   "aliases": [
+    "Taking note of"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Viewing with appreciation",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Concerned",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Conscious",
+   "tier": 85,
+   "aliases": [
+    "Conscious of"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Considering",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Determined",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Regretting",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Stressing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Underlining",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Highlighting",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Reiterating",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Encouraged",
+   "tier": 85,
+   "aliases": [
+    "Encouraged by"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Gravely concerned",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Appreciating",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Commending",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Cognizant of",
+   "tier": 85,
+   "aliases": [
+    "Cognizant",
+    "Cognisant of",
+    "Cognisant"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Contemplating",
+   "tier": 100,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Fully bearing in mind",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Noting also",
+   "tier": 85,
+   "aliases": [
+    "Also noting"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Pointing out",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Recalling also",
+   "tier": 85,
+   "aliases": [
+    "Also recalling"
+   ],
+   "country": null,
+   "note": null
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Accepts"
+   ],
+   "message": "Accepts is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Acknowledges"
+   ],
+   "message": "Acknowledges is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Adopts"
+   ],
+   "message": "Adopts is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Affirms"
+   ],
+   "message": "Affirms is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Approves"
+   ],
+   "message": "Approves is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Asks"
+   ],
+   "message": "Asks is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Authorizes"
+   ],
+   "message": "Authorizes is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Calls for"
+   ],
+   "message": "Calls for is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Calls upon"
+   ],
+   "message": "Calls upon is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Commends"
+   ],
+   "message": "Commends is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Condemns"
+   ],
+   "message": "Condemns is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Confirms"
+   ],
+   "message": "Confirms is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Congratulates"
+   ],
+   "message": "Congratulates is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Considers"
+   ],
+   "message": "Considers is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Decides"
+   ],
+   "message": "Decides is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Declares"
+   ],
+   "message": "Declares is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Demands"
+   ],
+   "message": "Demands is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Deplores"
+   ],
+   "message": "Deplores is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Designates"
+   ],
+   "message": "Designates is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Draws the attention"
+   ],
+   "message": "Draws the attention is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Emphasizes"
+   ],
+   "message": "Emphasizes is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Encourages"
+   ],
+   "message": "Encourages is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Endorses"
+   ],
+   "message": "Endorses is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Expresses its appreciation"
+   ],
+   "message": "Expresses its appreciation is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Expresses its hope"
+   ],
+   "message": "Expresses its hope is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Further invites"
+   ],
+   "message": "Further invites is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Further recommends"
+   ],
+   "message": "Further recommends is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Further requests"
+   ],
+   "message": "Further requests is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Further resolves"
+   ],
+   "message": "Further resolves is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Has resolved"
+   ],
+   "message": "Has resolved is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Invites"
+   ],
+   "message": "Invites is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Notes"
+   ],
+   "message": "Notes is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Proclaims"
+   ],
+   "message": "Proclaims is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Reaffirms"
+   ],
+   "message": "Reaffirms is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Recommends"
+   ],
+   "message": "Recommends is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Regrets"
+   ],
+   "message": "Regrets is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Reminds"
+   ],
+   "message": "Reminds is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Requests"
+   ],
+   "message": "Requests is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Resolves"
+   ],
+   "message": "Resolves is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Solemnly affirms"
+   ],
+   "message": "Solemnly affirms is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Strongly condemns"
+   ],
+   "message": "Strongly condemns is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Supports"
+   ],
+   "message": "Supports is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Takes note of"
+   ],
+   "message": "Takes note of is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Trusts"
+   ],
+   "message": "Trusts is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Urges"
+   ],
+   "message": "Urges is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Welcomes"
+   ],
+   "message": "Welcomes is an operative clause. Preambulatory ones usually end in -ing, like Recalling"
+  },
+  {
+   "typed": [
+    "Whereas"
+   ],
+   "message": "Whereas is used in national laws. UN resolutions open with phrases like Recalling"
+  },
+  {
+   "typed": [
+    "Preamble",
+    "Preambulatory",
+    "Preambulatory clause"
+   ],
+   "message": "That is the name of the section. Try a phrase that opens it, like Recalling"
+  },
+  {
+   "typed": [
+    "Operative",
+    "Operative clause",
+    "Be it resolved"
+   ],
+   "message": "Operative clauses come after the preamble. Try an opener like Recalling"
+  }
+ ]
+}

@@ -1,0 +1,899 @@
+{
+ "prompt": "Name a UN agency, fund or programme",
+ "hint": "By its name or its acronym",
+ "source_note": "The UN System Chart, covering specialized agencies, funds and programmes, research bodies, related organizations, regional commissions and Secretariat offices",
+ "source_url": "https://www.un.org/en/delegate/page/un-system-chart",
+ "answers": [
+  {
+   "answer": "UNICEF",
+   "tier": 10,
+   "aliases": [
+    "United Nations Children's Fund",
+    "UN Children's Fund",
+    "United Nations International Children's Emergency Fund"
+   ],
+   "country": null,
+   "note": "Protects children's rights and health"
+  },
+  {
+   "answer": "WHO",
+   "tier": 10,
+   "aliases": [
+    "World Health Organization",
+    "World Health Organisation"
+   ],
+   "country": null,
+   "note": "Leads global public health"
+  },
+  {
+   "answer": "UNESCO",
+   "tier": 10,
+   "aliases": [
+    "United Nations Educational, Scientific and Cultural Organization",
+    "UN Educational Scientific and Cultural Organization"
+   ],
+   "country": null,
+   "note": "Education, science, culture, heritage"
+  },
+  {
+   "answer": "UNHCR",
+   "tier": 30,
+   "aliases": [
+    "UN Refugee Agency",
+    "United Nations High Commissioner for Refugees",
+    "UN High Commissioner for Refugees"
+   ],
+   "country": null,
+   "note": "Protects refugees"
+  },
+  {
+   "answer": "WFP",
+   "tier": 30,
+   "aliases": [
+    "World Food Programme",
+    "World Food Program"
+   ],
+   "country": null,
+   "note": "Delivers food aid"
+  },
+  {
+   "answer": "UNDP",
+   "tier": 30,
+   "aliases": [
+    "United Nations Development Programme",
+    "United Nations Development Program",
+    "UN Development Programme"
+   ],
+   "country": null,
+   "note": "Fights poverty, supports development"
+  },
+  {
+   "answer": "World Bank Group",
+   "tier": 30,
+   "aliases": [
+    "World Bank",
+    "WBG",
+    "The World Bank"
+   ],
+   "country": null,
+   "note": "Development loans and grants"
+  },
+  {
+   "answer": "IMF",
+   "tier": 30,
+   "aliases": [
+    "International Monetary Fund"
+   ],
+   "country": null,
+   "note": "Global financial stability, lending"
+  },
+  {
+   "answer": "IAEA",
+   "tier": 60,
+   "aliases": [
+    "International Atomic Energy Agency"
+   ],
+   "country": null,
+   "note": "Nuclear safety and inspections"
+  },
+  {
+   "answer": "UNRWA",
+   "tier": 60,
+   "aliases": [
+    "United Nations Relief and Works Agency",
+    "UN Relief and Works Agency for Palestine Refugees"
+   ],
+   "country": null,
+   "note": "Aids Palestine refugees"
+  },
+  {
+   "answer": "WIPO",
+   "tier": 60,
+   "aliases": [
+    "World Intellectual Property Organization",
+    "World Intellectual Property Organisation"
+   ],
+   "country": null,
+   "note": "Patents, trademarks, copyright"
+  },
+  {
+   "answer": "ILO",
+   "tier": 60,
+   "aliases": [
+    "International Labour Organization",
+    "International Labor Organization",
+    "International Labour Organisation"
+   ],
+   "country": null,
+   "note": "Labour standards and workers' rights"
+  },
+  {
+   "answer": "UN Women",
+   "tier": 60,
+   "aliases": [
+    "UNWomen",
+    "United Nations Entity for Gender Equality and the Empowerment of Women"
+   ],
+   "country": null,
+   "note": "Gender equality"
+  },
+  {
+   "answer": "FAO",
+   "tier": 60,
+   "aliases": [
+    "Food and Agriculture Organization",
+    "Food and Agriculture Organisation"
+   ],
+   "country": null,
+   "note": "Fights hunger, supports farming"
+  },
+  {
+   "answer": "UNEP",
+   "tier": 60,
+   "aliases": [
+    "United Nations Environment Programme",
+    "UN Environment Programme",
+    "UN Environment"
+   ],
+   "country": null,
+   "note": "Environmental policy"
+  },
+  {
+   "answer": "WTO",
+   "tier": 60,
+   "aliases": [
+    "World Trade Organization",
+    "World Trade Organisation"
+   ],
+   "country": null,
+   "note": "Rules of global trade"
+  },
+  {
+   "answer": "UNFPA",
+   "tier": 60,
+   "aliases": [
+    "United Nations Population Fund",
+    "UN Population Fund"
+   ],
+   "country": null,
+   "note": "Reproductive health, population"
+  },
+  {
+   "answer": "UNODC",
+   "tier": 60,
+   "aliases": [
+    "United Nations Office on Drugs and Crime",
+    "UN Office on Drugs and Crime"
+   ],
+   "country": null,
+   "note": "Drugs, crime and terrorism"
+  },
+  {
+   "answer": "OHCHR",
+   "tier": 60,
+   "aliases": [
+    "Office of the High Commissioner for Human Rights",
+    "UN Human Rights Office",
+    "UN Human Rights",
+    "UN High Commissioner for Human Rights"
+   ],
+   "country": null,
+   "note": "Leads UN human rights work"
+  },
+  {
+   "answer": "IFAD",
+   "tier": 85,
+   "aliases": [
+    "International Fund for Agricultural Development"
+   ],
+   "country": null,
+   "note": "Funds rural farming"
+  },
+  {
+   "answer": "ICAO",
+   "tier": 85,
+   "aliases": [
+    "International Civil Aviation Organization",
+    "International Civil Aviation Organisation"
+   ],
+   "country": null,
+   "note": "Air travel standards"
+  },
+  {
+   "answer": "IMO",
+   "tier": 85,
+   "aliases": [
+    "International Maritime Organization",
+    "International Maritime Organisation"
+   ],
+   "country": null,
+   "note": "Shipping safety and rules"
+  },
+  {
+   "answer": "ITU",
+   "tier": 85,
+   "aliases": [
+    "International Telecommunication Union",
+    "International Telecommunications Union"
+   ],
+   "country": null,
+   "note": "Telecoms and radio spectrum"
+  },
+  {
+   "answer": "UNIDO",
+   "tier": 85,
+   "aliases": [
+    "United Nations Industrial Development Organization"
+   ],
+   "country": null,
+   "note": "Industrial development"
+  },
+  {
+   "answer": "UN Tourism",
+   "tier": 85,
+   "aliases": [
+    "UNWTO",
+    "World Tourism Organization",
+    "World Tourism Organisation",
+    "United Nations World Tourism Organization",
+    "UN World Tourism Organization"
+   ],
+   "country": null,
+   "note": "Tourism, formerly UNWTO"
+  },
+  {
+   "answer": "WMO",
+   "tier": 85,
+   "aliases": [
+    "World Meteorological Organization",
+    "World Meteorological Organisation"
+   ],
+   "country": null,
+   "note": "Weather and climate"
+  },
+  {
+   "answer": "IBRD",
+   "tier": 85,
+   "aliases": [
+    "International Bank for Reconstruction and Development"
+   ],
+   "country": null,
+   "note": "World Bank lender to countries"
+  },
+  {
+   "answer": "IDA",
+   "tier": 85,
+   "aliases": [
+    "International Development Association"
+   ],
+   "country": null,
+   "note": "World Bank fund for poorest countries"
+  },
+  {
+   "answer": "IFC",
+   "tier": 85,
+   "aliases": [
+    "International Finance Corporation"
+   ],
+   "country": null,
+   "note": "World Bank private-sector arm"
+  },
+  {
+   "answer": "MIGA",
+   "tier": 85,
+   "aliases": [
+    "Multilateral Investment Guarantee Agency"
+   ],
+   "country": null,
+   "note": "Insures foreign investment"
+  },
+  {
+   "answer": "ICSID",
+   "tier": 85,
+   "aliases": [
+    "International Centre for Settlement of Investment Disputes",
+    "International Center for Settlement of Investment Disputes"
+   ],
+   "country": null,
+   "note": "Investment dispute arbitration"
+  },
+  {
+   "answer": "UN-Habitat",
+   "tier": 85,
+   "aliases": [
+    "UN Habitat",
+    "UNHabitat",
+    "United Nations Human Settlements Programme",
+    "UN Human Settlements Programme"
+   ],
+   "country": null,
+   "note": "Cities and housing"
+  },
+  {
+   "answer": "UNIDIR",
+   "tier": 85,
+   "aliases": [
+    "United Nations Institute for Disarmament Research"
+   ],
+   "country": null,
+   "note": "Disarmament research"
+  },
+  {
+   "answer": "UNITAR",
+   "tier": 85,
+   "aliases": [
+    "United Nations Institute for Training and Research"
+   ],
+   "country": null,
+   "note": "UN training and research"
+  },
+  {
+   "answer": "UNSSC",
+   "tier": 85,
+   "aliases": [
+    "United Nations System Staff College",
+    "UN System Staff College"
+   ],
+   "country": null,
+   "note": "Trains UN staff"
+  },
+  {
+   "answer": "UNU",
+   "tier": 85,
+   "aliases": [
+    "United Nations University",
+    "UN University"
+   ],
+   "country": null,
+   "note": "UN's think tank and university"
+  },
+  {
+   "answer": "UNRISD",
+   "tier": 85,
+   "aliases": [
+    "United Nations Research Institute for Social Development"
+   ],
+   "country": null,
+   "note": "Social development research"
+  },
+  {
+   "answer": "UNICRI",
+   "tier": 85,
+   "aliases": [
+    "United Nations Interregional Crime and Justice Research Institute"
+   ],
+   "country": null,
+   "note": "Crime and justice research"
+  },
+  {
+   "answer": "UNAIDS",
+   "tier": 85,
+   "aliases": [
+    "Joint United Nations Programme on HIV/AIDS",
+    "UN AIDS"
+   ],
+   "country": null,
+   "note": "Leads the HIV/AIDS response"
+  },
+  {
+   "answer": "UNOPS",
+   "tier": 85,
+   "aliases": [
+    "United Nations Office for Project Services"
+   ],
+   "country": null,
+   "note": "Project and procurement services"
+  },
+  {
+   "answer": "ITC",
+   "tier": 85,
+   "aliases": [
+    "International Trade Centre",
+    "International Trade Center"
+   ],
+   "country": null,
+   "note": "Helps small firms trade"
+  },
+  {
+   "answer": "UNCTAD",
+   "tier": 85,
+   "aliases": [
+    "United Nations Conference on Trade and Development"
+   ],
+   "country": null,
+   "note": "Trade and development"
+  },
+  {
+   "answer": "UNCDF",
+   "tier": 85,
+   "aliases": [
+    "United Nations Capital Development Fund"
+   ],
+   "country": null,
+   "note": "Finance for least developed countries"
+  },
+  {
+   "answer": "UNV",
+   "tier": 85,
+   "aliases": [
+    "United Nations Volunteers",
+    "UN Volunteers"
+   ],
+   "country": null,
+   "note": "Volunteers for development"
+  },
+  {
+   "answer": "IOM",
+   "tier": 85,
+   "aliases": [
+    "International Organization for Migration",
+    "International Organisation for Migration",
+    "UN Migration"
+   ],
+   "country": null,
+   "note": "Migration agency"
+  },
+  {
+   "answer": "OPCW",
+   "tier": 85,
+   "aliases": [
+    "Organisation for the Prohibition of Chemical Weapons",
+    "Organization for the Prohibition of Chemical Weapons"
+   ],
+   "country": null,
+   "note": "Bans chemical weapons"
+  },
+  {
+   "answer": "CTBTO",
+   "tier": 85,
+   "aliases": [
+    "CTBTO Preparatory Commission",
+    "Comprehensive Nuclear-Test-Ban Treaty Organization",
+    "Comprehensive Nuclear Test Ban Treaty Organization"
+   ],
+   "country": null,
+   "note": "Monitors nuclear test ban"
+  },
+  {
+   "answer": "ISA",
+   "tier": 85,
+   "aliases": [
+    "International Seabed Authority"
+   ],
+   "country": null,
+   "note": "Regulates deep seabed mining"
+  },
+  {
+   "answer": "ITLOS",
+   "tier": 85,
+   "aliases": [
+    "International Tribunal for the Law of the Sea"
+   ],
+   "country": null,
+   "note": "Law of the sea disputes"
+  },
+  {
+   "answer": "ECA",
+   "tier": 85,
+   "aliases": [
+    "UNECA",
+    "Economic Commission for Africa",
+    "UN Economic Commission for Africa"
+   ],
+   "country": null,
+   "note": "Regional commission for Africa"
+  },
+  {
+   "answer": "ECE",
+   "tier": 85,
+   "aliases": [
+    "UNECE",
+    "Economic Commission for Europe",
+    "UN Economic Commission for Europe"
+   ],
+   "country": null,
+   "note": "Regional commission for Europe"
+  },
+  {
+   "answer": "ECLAC",
+   "tier": 85,
+   "aliases": [
+    "CEPAL",
+    "Economic Commission for Latin America and the Caribbean"
+   ],
+   "country": null,
+   "note": "Regional commission, Latin America"
+  },
+  {
+   "answer": "ESCAP",
+   "tier": 85,
+   "aliases": [
+    "Economic and Social Commission for Asia and the Pacific",
+    "UN ESCAP"
+   ],
+   "country": null,
+   "note": "Regional commission, Asia-Pacific"
+  },
+  {
+   "answer": "ESCWA",
+   "tier": 85,
+   "aliases": [
+    "Economic and Social Commission for Western Asia",
+    "UN ESCWA"
+   ],
+   "country": null,
+   "note": "Regional commission, Western Asia"
+  },
+  {
+   "answer": "OCHA",
+   "tier": 85,
+   "aliases": [
+    "Office for the Coordination of Humanitarian Affairs",
+    "UN Office for the Coordination of Humanitarian Affairs"
+   ],
+   "country": null,
+   "note": "Coordinates humanitarian aid"
+  },
+  {
+   "answer": "UNOOSA",
+   "tier": 85,
+   "aliases": [
+    "Office for Outer Space Affairs",
+    "United Nations Office for Outer Space Affairs"
+   ],
+   "country": null,
+   "note": "Space affairs"
+  },
+  {
+   "answer": "UNDRR",
+   "tier": 85,
+   "aliases": [
+    "Office for Disaster Risk Reduction",
+    "United Nations Office for Disaster Risk Reduction"
+   ],
+   "country": null,
+   "note": "Disaster risk reduction"
+  },
+  {
+   "answer": "DPPA",
+   "tier": 85,
+   "aliases": [
+    "Department of Political and Peacebuilding Affairs"
+   ],
+   "country": null,
+   "note": "Political affairs and peacebuilding"
+  },
+  {
+   "answer": "DPO",
+   "tier": 85,
+   "aliases": [
+    "Department of Peace Operations"
+   ],
+   "country": null,
+   "note": "Runs peacekeeping missions"
+  },
+  {
+   "answer": "UNOCT",
+   "tier": 85,
+   "aliases": [
+    "Office of Counter-Terrorism",
+    "United Nations Office of Counter-Terrorism"
+   ],
+   "country": null,
+   "note": "Counter-terrorism"
+  },
+  {
+   "answer": "UNFCCC",
+   "tier": 85,
+   "aliases": [
+    "UN Climate Change",
+    "United Nations Framework Convention on Climate Change"
+   ],
+   "country": null,
+   "note": "Climate treaty secretariat"
+  },
+  {
+   "answer": "UPU",
+   "tier": 100,
+   "aliases": [
+    "Universal Postal Union"
+   ],
+   "country": null,
+   "note": "Global postal cooperation"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "NATO",
+    "North Atlantic Treaty Organization"
+   ],
+   "message": "NATO is a military alliance, not part of the UN"
+  },
+  {
+   "typed": [
+    "European Union",
+    "EU"
+   ],
+   "message": "The European Union is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "African Union",
+    "AU"
+   ],
+   "message": "The African Union is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "ASEAN"
+   ],
+   "message": "ASEAN is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "OPEC"
+   ],
+   "message": "OPEC is an oil-producers' group, not part of the UN"
+  },
+  {
+   "typed": [
+    "OECD"
+   ],
+   "message": "The OECD is a separate organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "G20",
+    "G-20"
+   ],
+   "message": "The G20 is a forum of big economies, not part of the UN"
+  },
+  {
+   "typed": [
+    "G7",
+    "G-7"
+   ],
+   "message": "The G7 is a forum of big economies, not part of the UN"
+  },
+  {
+   "typed": [
+    "Commonwealth",
+    "Commonwealth of Nations"
+   ],
+   "message": "The Commonwealth is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "Arab League",
+    "League of Arab States"
+   ],
+   "message": "The Arab League is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "Organization of American States",
+    "OAS"
+   ],
+   "message": "The OAS is a regional organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "BRICS"
+   ],
+   "message": "BRICS is a group of countries, not part of the UN"
+  },
+  {
+   "typed": [
+    "Red Cross",
+    "ICRC",
+    "International Committee of the Red Cross",
+    "Red Crescent",
+    "Red Cross and Red Crescent"
+   ],
+   "message": "The Red Cross and Red Crescent are independent humanitarian organisations, not part of the UN"
+  },
+  {
+   "typed": [
+    "Amnesty International",
+    "Amnesty"
+   ],
+   "message": "Amnesty International is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Greenpeace"
+   ],
+   "message": "Greenpeace is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Human Rights Watch",
+    "HRW"
+   ],
+   "message": "Human Rights Watch is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Doctors Without Borders",
+    "MSF",
+    "Medecins Sans Frontieres"
+   ],
+   "message": "Doctors Without Borders is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Oxfam"
+   ],
+   "message": "Oxfam is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Save the Children"
+   ],
+   "message": "Save the Children is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "World Wildlife Fund",
+    "WWF"
+   ],
+   "message": "WWF is an NGO, not part of the UN"
+  },
+  {
+   "typed": [
+    "Interpol",
+    "INTERPOL"
+   ],
+   "message": "Interpol is its own international organisation, not part of the UN"
+  },
+  {
+   "typed": [
+    "International Criminal Court",
+    "ICC"
+   ],
+   "message": "The ICC is an independent court. The UN's court is the ICJ"
+  },
+  {
+   "typed": [
+    "Security Council",
+    "UN Security Council",
+    "UNSC"
+   ],
+   "message": "The Security Council is a main organ of the UN, not an agency"
+  },
+  {
+   "typed": [
+    "General Assembly",
+    "UN General Assembly",
+    "UNGA"
+   ],
+   "message": "The General Assembly is a main organ of the UN, not an agency"
+  },
+  {
+   "typed": [
+    "ECOSOC",
+    "Economic and Social Council"
+   ],
+   "message": "ECOSOC is a main organ of the UN, not an agency"
+  },
+  {
+   "typed": [
+    "International Court of Justice",
+    "ICJ",
+    "World Court"
+   ],
+   "message": "The ICJ is a main organ of the UN, not an agency"
+  },
+  {
+   "typed": [
+    "Secretariat",
+    "UN Secretariat"
+   ],
+   "message": "The Secretariat is the UN's own administration. Try one of its offices, like OCHA"
+  },
+  {
+   "typed": [
+    "Trusteeship Council"
+   ],
+   "message": "The Trusteeship Council is a main organ of the UN, not an agency"
+  },
+  {
+   "typed": [
+    "Human Rights Council",
+    "UNHRC",
+    "HRC",
+    "UN Human Rights Council"
+   ],
+   "message": "The Human Rights Council is one of the UN's councils, not an agency. Try OHCHR"
+  },
+  {
+   "typed": [
+    "DISEC",
+    "SOCHUM",
+    "SPECPOL",
+    "UNGA First Committee",
+    "Legal Committee"
+   ],
+   "message": "That is a committee, not an agency"
+  },
+  {
+   "typed": [
+    "United Nations",
+    "UN",
+    "The UN",
+    "UNO"
+   ],
+   "message": "Name one of its agencies, funds or programmes"
+  },
+  {
+   "typed": [
+    "League of Nations"
+   ],
+   "message": "The League of Nations closed in 1946"
+  },
+  {
+   "typed": [
+    "FIFA"
+   ],
+   "message": "FIFA runs world football and isn't part of the UN"
+  },
+  {
+   "typed": [
+    "IOC",
+    "International Olympic Committee"
+   ],
+   "message": "The IOC runs the Olympics and isn't part of the UN"
+  },
+  {
+   "typed": [
+    "World Economic Forum",
+    "WEF"
+   ],
+   "message": "The World Economic Forum is a private foundation, not part of the UN"
+  },
+  {
+   "typed": [
+    "Gavi",
+    "GAVI",
+    "Gavi the Vaccine Alliance"
+   ],
+   "message": "Gavi is a partner of the UN, not a UN agency"
+  },
+  {
+   "typed": [
+    "Global Fund",
+    "The Global Fund"
+   ],
+   "message": "The Global Fund is a partner of the UN, not a UN agency"
+  },
+  {
+   "typed": [
+    "United Nations Peacekeepers",
+    "Peacekeepers",
+    "Blue Helmets"
+   ],
+   "message": "Peacekeeping is run by DPO. Try that"
+  }
+ ]
+}
