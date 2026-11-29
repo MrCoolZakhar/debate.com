@@ -1,0 +1,787 @@
+{
+ "prompt": "Name a country with a star on its flag",
+ "hint": "A UN member state",
+ "source_note": "Current national flags of UN member states, checked against Wikipedia's list of national flags and the flag articles for Syria, Paraguay, Slovenia, Croatia, Tajikistan and Zimbabwe",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_national_flags_of_sovereign_states",
+ "answers": [
+  {
+   "answer": "United States",
+   "tier": 10,
+   "aliases": [
+    "USA",
+    "US",
+    "America",
+    "United States of America",
+    "U.S.",
+    "U.S.A.",
+    "The United States"
+   ],
+   "country": "United States",
+   "note": "50 stars, one for each state"
+  },
+  {
+   "answer": "China",
+   "tier": 10,
+   "aliases": [
+    "People's Republic of China",
+    "PRC"
+   ],
+   "country": "China",
+   "note": "One large star and four small ones"
+  },
+  {
+   "answer": "Vietnam",
+   "tier": 10,
+   "aliases": [
+    "Viet Nam"
+   ],
+   "country": "Vietnam",
+   "note": "One yellow star on red"
+  },
+  {
+   "answer": "Israel",
+   "tier": 30,
+   "aliases": [],
+   "country": "Israel",
+   "note": "The Star of David"
+  },
+  {
+   "answer": "Türkiye",
+   "tier": 30,
+   "aliases": [
+    "Turkey",
+    "Turkiye"
+   ],
+   "country": "Türkiye",
+   "note": "A star beside a crescent"
+  },
+  {
+   "answer": "North Korea",
+   "tier": 30,
+   "aliases": [
+    "DPRK",
+    "Democratic People's Republic of Korea"
+   ],
+   "country": "North Korea",
+   "note": "A red star in a white disc"
+  },
+  {
+   "answer": "Chile",
+   "tier": 30,
+   "aliases": [],
+   "country": "Chile",
+   "note": "One white star in a blue square"
+  },
+  {
+   "answer": "Cuba",
+   "tier": 30,
+   "aliases": [],
+   "country": "Cuba",
+   "note": "One white star in a red triangle"
+  },
+  {
+   "answer": "Brazil",
+   "tier": 60,
+   "aliases": [],
+   "country": "Brazil",
+   "note": "27 stars, one for each state"
+  },
+  {
+   "answer": "Australia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Australia",
+   "note": "Seven-pointed Commonwealth Star and the Southern Cross"
+  },
+  {
+   "answer": "New Zealand",
+   "tier": 60,
+   "aliases": [
+    "NZ"
+   ],
+   "country": "New Zealand",
+   "note": "Four red stars of the Southern Cross"
+  },
+  {
+   "answer": "Singapore",
+   "tier": 60,
+   "aliases": [],
+   "country": "Singapore",
+   "note": "Five stars beside a crescent"
+  },
+  {
+   "answer": "Malaysia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Malaysia",
+   "note": "A 14-pointed star beside a crescent"
+  },
+  {
+   "answer": "Philippines",
+   "tier": 60,
+   "aliases": [
+    "The Philippines"
+   ],
+   "country": "Philippines",
+   "note": "Three stars and a sun"
+  },
+  {
+   "answer": "Venezuela",
+   "tier": 60,
+   "aliases": [],
+   "country": "Venezuela",
+   "note": "An arc of eight stars"
+  },
+  {
+   "answer": "Bosnia and Herzegovina",
+   "tier": 60,
+   "aliases": [
+    "Bosnia",
+    "BiH"
+   ],
+   "country": "Bosnia and Herzegovina",
+   "note": "A row of white stars on a blue field"
+  },
+  {
+   "answer": "Ghana",
+   "tier": 60,
+   "aliases": [],
+   "country": "Ghana",
+   "note": "A black star"
+  },
+  {
+   "answer": "Ethiopia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Ethiopia",
+   "note": "A star on a blue disc"
+  },
+  {
+   "answer": "Somalia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Somalia",
+   "note": "A white star on light blue"
+  },
+  {
+   "answer": "Morocco",
+   "tier": 60,
+   "aliases": [],
+   "country": "Morocco",
+   "note": "A green pentagram on red"
+  },
+  {
+   "answer": "Pakistan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Pakistan",
+   "note": "A star beside a crescent"
+  },
+  {
+   "answer": "Algeria",
+   "tier": 60,
+   "aliases": [],
+   "country": "Algeria",
+   "note": "A star inside a red crescent"
+  },
+  {
+   "answer": "Syria",
+   "tier": 60,
+   "aliases": [],
+   "country": "Syria",
+   "note": "Three red stars (flag adopted in 2025)"
+  },
+  {
+   "answer": "Jordan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Jordan",
+   "note": "A seven-pointed white star"
+  },
+  {
+   "answer": "Tunisia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Tunisia",
+   "note": "A star inside a crescent"
+  },
+  {
+   "answer": "Angola",
+   "tier": 85,
+   "aliases": [],
+   "country": "Angola",
+   "note": "A star on a half cogwheel emblem"
+  },
+  {
+   "answer": "Azerbaijan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Azerbaijan",
+   "note": "An eight-pointed star beside a crescent"
+  },
+  {
+   "answer": "Burkina Faso",
+   "tier": 85,
+   "aliases": [],
+   "country": "Burkina Faso",
+   "note": "A yellow star"
+  },
+  {
+   "answer": "Burundi",
+   "tier": 100,
+   "aliases": [],
+   "country": "Burundi",
+   "note": "Three red stars on a white saltire"
+  },
+  {
+   "answer": "Cameroon",
+   "tier": 85,
+   "aliases": [],
+   "country": "Cameroon",
+   "note": "A yellow star"
+  },
+  {
+   "answer": "Cabo Verde",
+   "tier": 85,
+   "aliases": [
+    "Cape Verde"
+   ],
+   "country": "Cabo Verde",
+   "note": "A ring of ten stars"
+  },
+  {
+   "answer": "Central African Republic",
+   "tier": 85,
+   "aliases": [
+    "CAR"
+   ],
+   "country": "Central African Republic",
+   "note": "A yellow star"
+  },
+  {
+   "answer": "Comoros",
+   "tier": 85,
+   "aliases": [
+    "Comores"
+   ],
+   "country": "Comoros",
+   "note": "Four stars and a crescent"
+  },
+  {
+   "answer": "DR Congo",
+   "tier": 85,
+   "aliases": [
+    "DRC",
+    "Democratic Republic of the Congo",
+    "Congo-Kinshasa",
+    "DR of Congo",
+    "Democratic Republic of Congo"
+   ],
+   "country": "DR Congo",
+   "note": "A large yellow star"
+  },
+  {
+   "answer": "Djibouti",
+   "tier": 85,
+   "aliases": [],
+   "country": "Djibouti",
+   "note": "A red star in a white triangle"
+  },
+  {
+   "answer": "Dominica",
+   "tier": 85,
+   "aliases": [],
+   "country": "Dominica",
+   "note": "Ten green stars around a parrot"
+  },
+  {
+   "answer": "Equatorial Guinea",
+   "tier": 85,
+   "aliases": [
+    "Guinea Ecuatorial"
+   ],
+   "country": "Equatorial Guinea",
+   "note": "Six stars on the coat of arms"
+  },
+  {
+   "answer": "Grenada",
+   "tier": 85,
+   "aliases": [],
+   "country": "Grenada",
+   "note": "Seven stars"
+  },
+  {
+   "answer": "Guinea-Bissau",
+   "tier": 85,
+   "aliases": [
+    "Guinea Bissau"
+   ],
+   "country": "Guinea-Bissau",
+   "note": "A black star"
+  },
+  {
+   "answer": "Honduras",
+   "tier": 85,
+   "aliases": [],
+   "country": "Honduras",
+   "note": "Five blue stars"
+  },
+  {
+   "answer": "Liberia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Liberia",
+   "note": "One white star"
+  },
+  {
+   "answer": "Libya",
+   "tier": 85,
+   "aliases": [],
+   "country": "Libya",
+   "note": "A star beside a crescent"
+  },
+  {
+   "answer": "Marshall Islands",
+   "tier": 85,
+   "aliases": [
+    "The Marshall Islands"
+   ],
+   "country": "Marshall Islands",
+   "note": "A star with long rays"
+  },
+  {
+   "answer": "Mauritania",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mauritania",
+   "note": "A star and a crescent"
+  },
+  {
+   "answer": "Micronesia",
+   "tier": 85,
+   "aliases": [
+    "Federated States of Micronesia",
+    "FSM"
+   ],
+   "country": "Micronesia",
+   "note": "Four stars"
+  },
+  {
+   "answer": "Mozambique",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mozambique",
+   "note": "A yellow star in a red triangle"
+  },
+  {
+   "answer": "Myanmar",
+   "tier": 85,
+   "aliases": [
+    "Burma"
+   ],
+   "country": "Myanmar",
+   "note": "A large white star"
+  },
+  {
+   "answer": "Nauru",
+   "tier": 85,
+   "aliases": [],
+   "country": "Nauru",
+   "note": "A 12-pointed star"
+  },
+  {
+   "answer": "Panama",
+   "tier": 85,
+   "aliases": [],
+   "country": "Panama",
+   "note": "Two stars, one blue and one red"
+  },
+  {
+   "answer": "Papua New Guinea",
+   "tier": 85,
+   "aliases": [
+    "PNG"
+   ],
+   "country": "Papua New Guinea",
+   "note": "Five stars of the Southern Cross"
+  },
+  {
+   "answer": "Paraguay",
+   "tier": 85,
+   "aliases": [],
+   "country": "Paraguay",
+   "note": "A yellow star in a wreath on the front"
+  },
+  {
+   "answer": "Saint Kitts and Nevis",
+   "tier": 85,
+   "aliases": [
+    "St Kitts and Nevis",
+    "Saint Kitts",
+    "St Kitts",
+    "St. Kitts and Nevis"
+   ],
+   "country": "Saint Kitts and Nevis",
+   "note": "Two white stars"
+  },
+  {
+   "answer": "Samoa",
+   "tier": 85,
+   "aliases": [],
+   "country": "Samoa",
+   "note": "The Southern Cross"
+  },
+  {
+   "answer": "São Tomé and Príncipe",
+   "tier": 85,
+   "aliases": [
+    "Sao Tome and Principe",
+    "Sao Tome"
+   ],
+   "country": "São Tomé and Príncipe",
+   "note": "Two black stars"
+  },
+  {
+   "answer": "Senegal",
+   "tier": 85,
+   "aliases": [],
+   "country": "Senegal",
+   "note": "A green star"
+  },
+  {
+   "answer": "Slovenia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Slovenia",
+   "note": "Three stars on the coat of arms"
+  },
+  {
+   "answer": "Solomon Islands",
+   "tier": 85,
+   "aliases": [
+    "The Solomon Islands"
+   ],
+   "country": "Solomon Islands",
+   "note": "Five stars"
+  },
+  {
+   "answer": "South Sudan",
+   "tier": 85,
+   "aliases": [],
+   "country": "South Sudan",
+   "note": "A yellow star"
+  },
+  {
+   "answer": "Suriname",
+   "tier": 85,
+   "aliases": [
+    "Surinam"
+   ],
+   "country": "Suriname",
+   "note": "A yellow star"
+  },
+  {
+   "answer": "Tajikistan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tajikistan",
+   "note": "A crown with seven stars"
+  },
+  {
+   "answer": "Timor-Leste",
+   "tier": 85,
+   "aliases": [
+    "East Timor",
+    "Timor Leste"
+   ],
+   "country": "Timor-Leste",
+   "note": "A white star in a black triangle"
+  },
+  {
+   "answer": "Togo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Togo",
+   "note": "A white star on a red square"
+  },
+  {
+   "answer": "Turkmenistan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Turkmenistan",
+   "note": "Five stars beside a crescent"
+  },
+  {
+   "answer": "Tuvalu",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tuvalu",
+   "note": "Nine stars"
+  },
+  {
+   "answer": "Uzbekistan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Uzbekistan",
+   "note": "Twelve stars and a crescent"
+  },
+  {
+   "answer": "Zimbabwe",
+   "tier": 85,
+   "aliases": [],
+   "country": "Zimbabwe",
+   "note": "A red star on the Zimbabwe Bird"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Japan"
+   ],
+   "message": "Japan's flag has a red sun, not a star"
+  },
+  {
+   "typed": [
+    "Argentina"
+   ],
+   "message": "Argentina's flag has the Sun of May, not a star"
+  },
+  {
+   "typed": [
+    "Uruguay"
+   ],
+   "message": "Uruguay's flag has the Sun of May, not a star"
+  },
+  {
+   "typed": [
+    "Kazakhstan"
+   ],
+   "message": "Kazakhstan's flag has a sun and an eagle, not a star"
+  },
+  {
+   "typed": [
+    "Kyrgyzstan"
+   ],
+   "message": "Kyrgyzstan's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Malawi"
+   ],
+   "message": "Malawi's flag has a rising sun, not a star"
+  },
+  {
+   "typed": [
+    "Rwanda"
+   ],
+   "message": "Rwanda's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Namibia"
+   ],
+   "message": "Namibia's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Taiwan"
+   ],
+   "message": "Taiwan's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Nepal"
+   ],
+   "message": "Nepal's flag has a moon and a sun, not a star"
+  },
+  {
+   "typed": [
+    "Canada"
+   ],
+   "message": "Canada's flag has a maple leaf"
+  },
+  {
+   "typed": [
+    "India"
+   ],
+   "message": "India's flag has the Ashoka wheel"
+  },
+  {
+   "typed": [
+    "South Korea",
+    "Korea",
+    "Republic of Korea"
+   ],
+   "message": "South Korea's flag has a taegeuk and four trigrams, not a star"
+  },
+  {
+   "typed": [
+    "Bangladesh"
+   ],
+   "message": "Bangladesh's flag has a red disc"
+  },
+  {
+   "typed": [
+    "Laos"
+   ],
+   "message": "Laos's flag has a white disc"
+  },
+  {
+   "typed": [
+    "Palau"
+   ],
+   "message": "Palau's flag has a yellow disc, the moon"
+  },
+  {
+   "typed": [
+    "Mongolia"
+   ],
+   "message": "Mongolia's flag has the Soyombo symbol, not a star"
+  },
+  {
+   "typed": [
+    "Iraq"
+   ],
+   "message": "Iraq's stars were removed from its flag in 2008"
+  },
+  {
+   "typed": [
+    "Kosovo"
+   ],
+   "message": "Kosovo's flag has stars, but it is not a UN member"
+  },
+  {
+   "typed": [
+    "European Union",
+    "EU",
+    "Europe"
+   ],
+   "message": "The European Union's flag has stars, but it is not a country"
+  },
+  {
+   "typed": [
+    "Puerto Rico"
+   ],
+   "message": "Puerto Rico's flag has a star, but it is not a UN member"
+  },
+  {
+   "typed": [
+    "Texas"
+   ],
+   "message": "Texas has a star, but it is a US state, not a country"
+  },
+  {
+   "typed": [
+    "Cook Islands"
+   ],
+   "message": "The Cook Islands' flag has stars, but it is not a UN member"
+  },
+  {
+   "typed": [
+    "Hong Kong"
+   ],
+   "message": "Hong Kong's flag has stars, but it is not a UN member"
+  },
+  {
+   "typed": [
+    "Macau",
+    "Macao"
+   ],
+   "message": "Macau's flag has stars, but it is not a UN member"
+  },
+  {
+   "typed": [
+    "Russia"
+   ],
+   "message": "Russia's flag has no star"
+  },
+  {
+   "typed": [
+    "United Kingdom",
+    "UK",
+    "Britain",
+    "England",
+    "Great Britain"
+   ],
+   "message": "The UK's flag has no star"
+  },
+  {
+   "typed": [
+    "France"
+   ],
+   "message": "France's flag has no star"
+  },
+  {
+   "typed": [
+    "Germany"
+   ],
+   "message": "Germany's flag has no star"
+  },
+  {
+   "typed": [
+    "Antigua and Barbuda",
+    "Antigua"
+   ],
+   "message": "Antigua and Barbuda's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Kiribati"
+   ],
+   "message": "Kiribati's flag has a sun and a bird, not a star"
+  },
+  {
+   "typed": [
+    "North Macedonia",
+    "Macedonia"
+   ],
+   "message": "North Macedonia's flag has a sun, not a star"
+  },
+  {
+   "typed": [
+    "Republic of the Congo",
+    "Congo-Brazzaville",
+    "Congo Brazzaville",
+    "Congo"
+   ],
+   "message": "The Republic of the Congo's flag has no star, but the DR Congo's does"
+  },
+  {
+   "typed": [
+    "Egypt"
+   ],
+   "message": "Egypt's flag has an eagle, not a star"
+  },
+  {
+   "typed": [
+    "Mexico"
+   ],
+   "message": "Mexico's flag has an eagle, not a star"
+  },
+  {
+   "typed": [
+    "Greece",
+    "Italy",
+    "Spain",
+    "Ireland",
+    "Sweden",
+    "Norway",
+    "Switzerland"
+   ],
+   "message": "That flag has no star"
+  },
+  {
+   "typed": [
+    "Saint Vincent and the Grenadines"
+   ],
+   "message": "Its flag has three diamonds, not a star"
+  },
+  {
+   "typed": [
+    "Thailand",
+    "Indonesia"
+   ],
+   "message": "That flag has stripes and no star"
+  }
+ ]
+}

@@ -1,0 +1,407 @@
+{
+ "prompt": "Name a UN member with no letter A in its name",
+ "hint": "Every letter counts, in English",
+ "source_note": "The 193 UN member states by their common English names (an official name counts too, like Kyrgyz Republic)",
+ "source_url": "https://www.un.org/en/about-us/member-states",
+ "answers": [
+  {
+   "answer": "Mexico",
+   "tier": 10,
+   "aliases": [],
+   "country": "Mexico",
+   "note": null
+  },
+  {
+   "answer": "Peru",
+   "tier": 10,
+   "aliases": [],
+   "country": "Peru",
+   "note": null
+  },
+  {
+   "answer": "Chile",
+   "tier": 10,
+   "aliases": [],
+   "country": "Chile",
+   "note": null
+  },
+  {
+   "answer": "Egypt",
+   "tier": 30,
+   "aliases": [],
+   "country": "Egypt",
+   "note": null
+  },
+  {
+   "answer": "Sweden",
+   "tier": 30,
+   "aliases": [],
+   "country": "Sweden",
+   "note": null
+  },
+  {
+   "answer": "Greece",
+   "tier": 30,
+   "aliases": [],
+   "country": "Greece",
+   "note": null
+  },
+  {
+   "answer": "Belgium",
+   "tier": 30,
+   "aliases": [],
+   "country": "Belgium",
+   "note": null
+  },
+  {
+   "answer": "United Kingdom",
+   "tier": 30,
+   "aliases": [
+    "UK",
+    "U.K."
+   ],
+   "country": "United Kingdom",
+   "note": null
+  },
+  {
+   "answer": "Luxembourg",
+   "tier": 60,
+   "aliases": [],
+   "country": "Luxembourg",
+   "note": null
+  },
+  {
+   "answer": "Liechtenstein",
+   "tier": 60,
+   "aliases": [],
+   "country": "Liechtenstein",
+   "note": null
+  },
+  {
+   "answer": "Djibouti",
+   "tier": 60,
+   "aliases": [],
+   "country": "Djibouti",
+   "note": null
+  },
+  {
+   "answer": "Seychelles",
+   "tier": 60,
+   "aliases": [],
+   "country": "Seychelles",
+   "note": null
+  },
+  {
+   "answer": "Philippines",
+   "tier": 60,
+   "aliases": [],
+   "country": "Philippines",
+   "note": null
+  },
+  {
+   "answer": "Montenegro",
+   "tier": 60,
+   "aliases": [],
+   "country": "Montenegro",
+   "note": null
+  },
+  {
+   "answer": "Yemen",
+   "tier": 60,
+   "aliases": [],
+   "country": "Yemen",
+   "note": null
+  },
+  {
+   "answer": "Morocco",
+   "tier": 60,
+   "aliases": [],
+   "country": "Morocco",
+   "note": null
+  },
+  {
+   "answer": "Cyprus",
+   "tier": 60,
+   "aliases": [],
+   "country": "Cyprus",
+   "note": null
+  },
+  {
+   "answer": "Fiji",
+   "tier": 60,
+   "aliases": [],
+   "country": "Fiji",
+   "note": null
+  },
+  {
+   "answer": "Türkiye",
+   "tier": 60,
+   "aliases": [
+    "Turkey",
+    "Turkiye"
+   ],
+   "country": "Türkiye",
+   "note": "Also called Turkey; neither name has an A"
+  },
+  {
+   "answer": "Comoros",
+   "tier": 100,
+   "aliases": [
+    "Union of the Comoros",
+    "The Comoros",
+    "Comores"
+   ],
+   "country": "Comoros",
+   "note": "Islands between Mozambique and Madagascar"
+  },
+  {
+   "answer": "Belize",
+   "tier": 85,
+   "aliases": [],
+   "country": "Belize",
+   "note": null
+  },
+  {
+   "answer": "Benin",
+   "tier": 85,
+   "aliases": [],
+   "country": "Benin",
+   "note": null
+  },
+  {
+   "answer": "Brunei",
+   "tier": 85,
+   "aliases": [],
+   "country": "Brunei",
+   "note": "Its full name, Brunei Darussalam, has an A"
+  },
+  {
+   "answer": "Burundi",
+   "tier": 85,
+   "aliases": [],
+   "country": "Burundi",
+   "note": null
+  },
+  {
+   "answer": "Niger",
+   "tier": 85,
+   "aliases": [],
+   "country": "Niger",
+   "note": null
+  },
+  {
+   "answer": "Togo",
+   "tier": 85,
+   "aliases": [
+    "Togolese Republic"
+   ],
+   "country": "Togo",
+   "note": null
+  },
+  {
+   "answer": "Lesotho",
+   "tier": 85,
+   "aliases": [],
+   "country": "Lesotho",
+   "note": null
+  },
+  {
+   "answer": "Congo",
+   "tier": 85,
+   "aliases": [
+    "Republic of the Congo",
+    "Congo Republic",
+    "Republic of Congo",
+    "The Congo"
+   ],
+   "country": "Congo",
+   "note": "The Republic of the Congo, capital Brazzaville"
+  },
+  {
+   "answer": "DR Congo",
+   "tier": 85,
+   "aliases": [
+    "DRC",
+    "D.R. Congo",
+    "DR of the Congo",
+    "DR of Congo"
+   ],
+   "country": "DR Congo",
+   "note": "Its full name, Democratic Republic of the Congo, has an A"
+  },
+  {
+   "answer": "Côte d'Ivoire",
+   "tier": 85,
+   "aliases": [
+    "Cote d'Ivoire",
+    "Cote dIvoire",
+    "Côte dIvoire",
+    "Cote d Ivoire"
+   ],
+   "country": "Côte d'Ivoire",
+   "note": "Its English name, Ivory Coast, has an A"
+  },
+  {
+   "answer": "Czech Republic",
+   "tier": 85,
+   "aliases": [
+    "The Czech Republic"
+   ],
+   "country": "Czech Republic",
+   "note": "Its short name, Czechia, has an A"
+  },
+  {
+   "answer": "Timor-Leste",
+   "tier": 85,
+   "aliases": [
+    "Timor Leste",
+    "Timor"
+   ],
+   "country": "Timor-Leste",
+   "note": "Also called East Timor, which has an A"
+  },
+  {
+   "answer": "Kyrgyz Republic",
+   "tier": 85,
+   "aliases": [
+    "The Kyrgyz Republic"
+   ],
+   "country": "Kyrgyzstan",
+   "note": "Kyrgyzstan's official name"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Czechia"
+   ],
+   "message": "Czechia has an A, but the Czech Republic doesn't"
+  },
+  {
+   "typed": [
+    "Ivory Coast"
+   ],
+   "message": "Ivory Coast has an A, but Côte d'Ivoire doesn't"
+  },
+  {
+   "typed": [
+    "East Timor"
+   ],
+   "message": "East Timor has an A, but Timor-Leste doesn't"
+  },
+  {
+   "typed": [
+    "Kyrgyzstan"
+   ],
+   "message": "Kyrgyzstan has an A, but its official name, the Kyrgyz Republic, doesn't"
+  },
+  {
+   "typed": [
+    "Democratic Republic of the Congo",
+    "Democratic Republic of Congo"
+   ],
+   "message": "That has an A, but DR Congo doesn't"
+  },
+  {
+   "typed": [
+    "Brunei Darussalam"
+   ],
+   "message": "Brunei Darussalam has an A, but plain Brunei doesn't"
+  },
+  {
+   "typed": [
+    "England",
+    "Britain",
+    "Great Britain",
+    "Scotland",
+    "Wales",
+    "Northern Ireland"
+   ],
+   "message": "{x} has an A, but the United Kingdom doesn't"
+  },
+  {
+   "typed": [
+    "Kosovo"
+   ],
+   "message": "Kosovo has no A, but it isn't a UN member"
+  },
+  {
+   "typed": [
+    "Hong Kong"
+   ],
+   "message": "Hong Kong has no A, but it's part of China, not a UN member"
+  },
+  {
+   "typed": [
+    "Holy See",
+    "Vatican"
+   ],
+   "message": "The Holy See is a UN observer state, not a member"
+  },
+  {
+   "typed": [
+    "Niue"
+   ],
+   "message": "Niue has no A, but it isn't a UN member"
+  },
+  {
+   "typed": [
+    "Puerto Rico"
+   ],
+   "message": "Puerto Rico has no A, but it's a US territory, not a UN member"
+  },
+  {
+   "typed": [
+    "Tokelau",
+    "Guernsey",
+    "Jersey"
+   ],
+   "message": "{x} isn't a UN member"
+  },
+  {
+   "typed": [
+    "Europe"
+   ],
+   "message": "Europe is a continent, not a country"
+  },
+  {
+   "typed": [
+    "Burma"
+   ],
+   "message": "Burma has an A, and so does Myanmar"
+  },
+  {
+   "typed": [
+    "Holland"
+   ],
+   "message": "Holland has an A, and so do the Netherlands"
+  },
+  {
+   "typed": [
+    "Swaziland"
+   ],
+   "message": "Swaziland has an A, and so does Eswatini"
+  },
+  {
+   "typed": [
+    "USA",
+    "United States",
+    "America",
+    "United States of America"
+   ],
+   "message": "{x} has an A in it"
+  },
+  {
+   "typed": [
+    "US",
+    "U.S."
+   ],
+   "message": "US is short for United States, which has an A"
+  },
+  {
+   "pattern": "[aáàâäãå]",
+   "typed": [],
+   "message": "{x} has an A in it"
+  }
+ ]
+}

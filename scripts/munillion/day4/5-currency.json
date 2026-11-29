@@ -1,0 +1,1773 @@
+{
+ "prompt": "Name a currency",
+ "hint": "One in use today",
+ "source_note": "ISO 4217's current list of currencies for UN member states, with Bulgaria on the euro since 1 January 2026",
+ "source_url": "https://www.iso.org/iso-4217-currency-codes.html",
+ "answers": [
+  {
+   "answer": "Euro",
+   "tier": 10,
+   "aliases": [
+    "Euros",
+    "EUR",
+    "€"
+   ],
+   "country": null,
+   "note": "21 EU countries and more"
+  },
+  {
+   "answer": "US dollar",
+   "tier": 10,
+   "aliases": [
+    "Dollar",
+    "Dollars",
+    "USD",
+    "American dollar",
+    "US dollars",
+    "United States dollar",
+    "U.S. dollar",
+    "$",
+    "Greenback"
+   ],
+   "country": "United States",
+   "note": "Also Ecuador, El Salvador, Timor-Leste"
+  },
+  {
+   "answer": "Pound sterling",
+   "tier": 10,
+   "aliases": [
+    "Pound",
+    "Pounds",
+    "GBP",
+    "Sterling",
+    "British pound",
+    "Great British pound",
+    "£"
+   ],
+   "country": "United Kingdom",
+   "note": "United Kingdom"
+  },
+  {
+   "answer": "Japanese yen",
+   "tier": 30,
+   "aliases": [
+    "Yen",
+    "JPY",
+    "¥"
+   ],
+   "country": "Japan",
+   "note": "Japan"
+  },
+  {
+   "answer": "Indian rupee",
+   "tier": 30,
+   "aliases": [
+    "Rupee",
+    "Rupees",
+    "INR",
+    "Indian rupees"
+   ],
+   "country": "India",
+   "note": "India"
+  },
+  {
+   "answer": "Renminbi",
+   "tier": 30,
+   "aliases": [
+    "Yuan",
+    "Chinese yuan",
+    "RMB",
+    "CNY",
+    "Chinese renminbi",
+    "Yuan renminbi"
+   ],
+   "country": "China",
+   "note": "China"
+  },
+  {
+   "answer": "Russian ruble",
+   "tier": 30,
+   "aliases": [
+    "Ruble",
+    "Rouble",
+    "Rubles",
+    "Roubles",
+    "Russian rouble",
+    "RUB"
+   ],
+   "country": "Russia",
+   "note": "Russia"
+  },
+  {
+   "answer": "Swiss franc",
+   "tier": 30,
+   "aliases": [
+    "Franc",
+    "Francs",
+    "CHF",
+    "Swiss francs"
+   ],
+   "country": "Switzerland",
+   "note": "Switzerland and Liechtenstein"
+  },
+  {
+   "answer": "Canadian dollar",
+   "tier": 60,
+   "aliases": [
+    "CAD"
+   ],
+   "country": "Canada",
+   "note": "Canada"
+  },
+  {
+   "answer": "Australian dollar",
+   "tier": 60,
+   "aliases": [
+    "AUD",
+    "Aussie dollar"
+   ],
+   "country": "Australia",
+   "note": "Also Kiribati, Nauru and Tuvalu"
+  },
+  {
+   "answer": "South African rand",
+   "tier": 60,
+   "aliases": [
+    "Rand",
+    "ZAR"
+   ],
+   "country": "South Africa",
+   "note": "Also used in Lesotho, Namibia and Eswatini"
+  },
+  {
+   "answer": "Brazilian real",
+   "tier": 60,
+   "aliases": [
+    "Real",
+    "Reais",
+    "BRL"
+   ],
+   "country": "Brazil",
+   "note": "Brazil"
+  },
+  {
+   "answer": "Mexican peso",
+   "tier": 60,
+   "aliases": [
+    "Peso",
+    "Pesos",
+    "MXN"
+   ],
+   "country": "Mexico",
+   "note": "Mexico"
+  },
+  {
+   "answer": "South Korean won",
+   "tier": 60,
+   "aliases": [
+    "Won",
+    "KRW",
+    "Korean won"
+   ],
+   "country": "South Korea",
+   "note": "South Korea"
+  },
+  {
+   "answer": "Turkish lira",
+   "tier": 60,
+   "aliases": [
+    "Lira",
+    "Liras",
+    "TRY",
+    "Turkish liras"
+   ],
+   "country": "Türkiye",
+   "note": "Türkiye"
+  },
+  {
+   "answer": "Swedish krona",
+   "tier": 60,
+   "aliases": [
+    "Krona",
+    "Kronor",
+    "SEK"
+   ],
+   "country": "Sweden",
+   "note": "Sweden"
+  },
+  {
+   "answer": "Norwegian krone",
+   "tier": 60,
+   "aliases": [
+    "Krone",
+    "Kroner",
+    "NOK"
+   ],
+   "country": "Norway",
+   "note": "Norway"
+  },
+  {
+   "answer": "Danish krone",
+   "tier": 60,
+   "aliases": [
+    "DKK"
+   ],
+   "country": "Denmark",
+   "note": "Denmark"
+  },
+  {
+   "answer": "Singapore dollar",
+   "tier": 60,
+   "aliases": [
+    "SGD",
+    "Singaporean dollar"
+   ],
+   "country": "Singapore",
+   "note": "Singapore"
+  },
+  {
+   "answer": "New Zealand dollar",
+   "tier": 60,
+   "aliases": [
+    "NZD",
+    "Kiwi dollar"
+   ],
+   "country": "New Zealand",
+   "note": "New Zealand"
+  },
+  {
+   "answer": "Saudi riyal",
+   "tier": 60,
+   "aliases": [
+    "Riyal",
+    "Riyals",
+    "SAR"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Saudi Arabia"
+  },
+  {
+   "answer": "UAE dirham",
+   "tier": 60,
+   "aliases": [
+    "Dirham",
+    "Dirhams",
+    "AED",
+    "Emirati dirham"
+   ],
+   "country": "United Arab Emirates",
+   "note": "United Arab Emirates"
+  },
+  {
+   "answer": "Thai baht",
+   "tier": 60,
+   "aliases": [
+    "Baht",
+    "THB"
+   ],
+   "country": "Thailand",
+   "note": "Thailand"
+  },
+  {
+   "answer": "Kuwaiti dinar",
+   "tier": 60,
+   "aliases": [
+    "Dinar",
+    "Dinars",
+    "KWD"
+   ],
+   "country": "Kuwait",
+   "note": "Kuwait"
+  },
+  {
+   "answer": "Polish zloty",
+   "tier": 60,
+   "aliases": [
+    "Zloty",
+    "Złoty",
+    "Polish złoty",
+    "PLN"
+   ],
+   "country": "Poland",
+   "note": "Poland"
+  },
+  {
+   "answer": "Israeli new shekel",
+   "tier": 60,
+   "aliases": [
+    "Shekel",
+    "New shekel",
+    "Israeli shekel",
+    "Shekels",
+    "ILS",
+    "Sheqel"
+   ],
+   "country": "Israel",
+   "note": "Israel"
+  },
+  {
+   "answer": "Nigerian naira",
+   "tier": 60,
+   "aliases": [
+    "Naira",
+    "NGN"
+   ],
+   "country": "Nigeria",
+   "note": "Nigeria"
+  },
+  {
+   "answer": "Egyptian pound",
+   "tier": 60,
+   "aliases": [
+    "EGP"
+   ],
+   "country": "Egypt",
+   "note": "Egypt"
+  },
+  {
+   "answer": "Indonesian rupiah",
+   "tier": 60,
+   "aliases": [
+    "Rupiah",
+    "IDR"
+   ],
+   "country": "Indonesia",
+   "note": "Indonesia"
+  },
+  {
+   "answer": "Iranian rial",
+   "tier": 85,
+   "aliases": [
+    "Rial",
+    "Rials",
+    "IRR"
+   ],
+   "country": "Iran",
+   "note": "Iran"
+  },
+  {
+   "answer": "Bhutanese ngultrum",
+   "tier": 100,
+   "aliases": [
+    "Ngultrum",
+    "BTN"
+   ],
+   "country": "Bhutan",
+   "note": "Bhutan"
+  },
+  {
+   "answer": "Afghan afghani",
+   "tier": 85,
+   "aliases": [
+    "Afghani",
+    "AFN"
+   ],
+   "country": "Afghanistan",
+   "note": "Afghanistan"
+  },
+  {
+   "answer": "Albanian lek",
+   "tier": 85,
+   "aliases": [
+    "Lek",
+    "ALL"
+   ],
+   "country": "Albania",
+   "note": "Albania"
+  },
+  {
+   "answer": "Algerian dinar",
+   "tier": 85,
+   "aliases": [
+    "DZD"
+   ],
+   "country": "Algeria",
+   "note": "Algeria"
+  },
+  {
+   "answer": "Angolan kwanza",
+   "tier": 85,
+   "aliases": [
+    "Kwanza",
+    "AOA"
+   ],
+   "country": "Angola",
+   "note": "Angola"
+  },
+  {
+   "answer": "Argentine peso",
+   "tier": 85,
+   "aliases": [
+    "ARS",
+    "Argentinian peso"
+   ],
+   "country": "Argentina",
+   "note": "Argentina"
+  },
+  {
+   "answer": "Armenian dram",
+   "tier": 85,
+   "aliases": [
+    "Dram",
+    "AMD"
+   ],
+   "country": "Armenia",
+   "note": "Armenia"
+  },
+  {
+   "answer": "Azerbaijani manat",
+   "tier": 85,
+   "aliases": [
+    "AZN",
+    "Azeri manat"
+   ],
+   "country": "Azerbaijan",
+   "note": "Azerbaijan"
+  },
+  {
+   "answer": "Bahamian dollar",
+   "tier": 85,
+   "aliases": [
+    "BSD"
+   ],
+   "country": "Bahamas",
+   "note": "Bahamas"
+  },
+  {
+   "answer": "Bahraini dinar",
+   "tier": 85,
+   "aliases": [
+    "BHD"
+   ],
+   "country": "Bahrain",
+   "note": "Bahrain"
+  },
+  {
+   "answer": "Bangladeshi taka",
+   "tier": 85,
+   "aliases": [
+    "Taka",
+    "BDT"
+   ],
+   "country": "Bangladesh",
+   "note": "Bangladesh"
+  },
+  {
+   "answer": "Barbadian dollar",
+   "tier": 85,
+   "aliases": [
+    "Barbados dollar",
+    "BBD"
+   ],
+   "country": "Barbados",
+   "note": "Barbados"
+  },
+  {
+   "answer": "Belarusian ruble",
+   "tier": 85,
+   "aliases": [
+    "Belarusian rouble",
+    "BYN"
+   ],
+   "country": "Belarus",
+   "note": "Belarus"
+  },
+  {
+   "answer": "Belize dollar",
+   "tier": 85,
+   "aliases": [
+    "BZD"
+   ],
+   "country": "Belize",
+   "note": "Belize"
+  },
+  {
+   "answer": "Bolivian boliviano",
+   "tier": 85,
+   "aliases": [
+    "Boliviano",
+    "BOB"
+   ],
+   "country": "Bolivia",
+   "note": "Bolivia"
+  },
+  {
+   "answer": "Convertible mark",
+   "tier": 85,
+   "aliases": [
+    "Bosnian mark",
+    "Bosnian convertible mark",
+    "BAM",
+    "KM"
+   ],
+   "country": "Bosnia and Herzegovina",
+   "note": "Bosnia and Herzegovina"
+  },
+  {
+   "answer": "Botswana pula",
+   "tier": 85,
+   "aliases": [
+    "Pula",
+    "BWP",
+    "Botswanan pula"
+   ],
+   "country": "Botswana",
+   "note": "Botswana"
+  },
+  {
+   "answer": "Brunei dollar",
+   "tier": 85,
+   "aliases": [
+    "BND"
+   ],
+   "country": "Brunei",
+   "note": "Brunei"
+  },
+  {
+   "answer": "Burundian franc",
+   "tier": 85,
+   "aliases": [
+    "BIF"
+   ],
+   "country": "Burundi",
+   "note": "Burundi"
+  },
+  {
+   "answer": "Cambodian riel",
+   "tier": 85,
+   "aliases": [
+    "Riel",
+    "KHR"
+   ],
+   "country": "Cambodia",
+   "note": "Cambodia"
+  },
+  {
+   "answer": "Cape Verdean escudo",
+   "tier": 85,
+   "aliases": [
+    "Cabo Verdean escudo",
+    "CVE"
+   ],
+   "country": "Cabo Verde",
+   "note": "Cabo Verde"
+  },
+  {
+   "answer": "Chilean peso",
+   "tier": 85,
+   "aliases": [
+    "CLP"
+   ],
+   "country": "Chile",
+   "note": "Chile"
+  },
+  {
+   "answer": "Colombian peso",
+   "tier": 85,
+   "aliases": [
+    "COP"
+   ],
+   "country": "Colombia",
+   "note": "Colombia"
+  },
+  {
+   "answer": "Comorian franc",
+   "tier": 85,
+   "aliases": [
+    "KMF"
+   ],
+   "country": "Comoros",
+   "note": "Comoros"
+  },
+  {
+   "answer": "Congolese franc",
+   "tier": 85,
+   "aliases": [
+    "CDF"
+   ],
+   "country": "DR Congo",
+   "note": "DR Congo"
+  },
+  {
+   "answer": "Costa Rican colón",
+   "tier": 85,
+   "aliases": [
+    "Colon",
+    "Colón",
+    "Costa Rican colon",
+    "CRC"
+   ],
+   "country": "Costa Rica",
+   "note": "Costa Rica"
+  },
+  {
+   "answer": "Cuban peso",
+   "tier": 85,
+   "aliases": [
+    "CUP"
+   ],
+   "country": "Cuba",
+   "note": "Cuba"
+  },
+  {
+   "answer": "Czech koruna",
+   "tier": 85,
+   "aliases": [
+    "Koruna",
+    "Czech crown",
+    "Crown",
+    "CZK"
+   ],
+   "country": "Czech Republic",
+   "note": "Czech Republic"
+  },
+  {
+   "answer": "Djiboutian franc",
+   "tier": 85,
+   "aliases": [
+    "DJF"
+   ],
+   "country": "Djibouti",
+   "note": "Djibouti"
+  },
+  {
+   "answer": "Dominican peso",
+   "tier": 85,
+   "aliases": [
+    "DOP"
+   ],
+   "country": "Dominican Republic",
+   "note": "Dominican Republic"
+  },
+  {
+   "answer": "Eritrean nakfa",
+   "tier": 85,
+   "aliases": [
+    "Nakfa",
+    "ERN"
+   ],
+   "country": "Eritrea",
+   "note": "Eritrea"
+  },
+  {
+   "answer": "Swazi lilangeni",
+   "tier": 85,
+   "aliases": [
+    "Lilangeni",
+    "Emalangeni",
+    "SZL",
+    "Eswatini lilangeni"
+   ],
+   "country": "Eswatini",
+   "note": "Eswatini"
+  },
+  {
+   "answer": "Ethiopian birr",
+   "tier": 85,
+   "aliases": [
+    "Birr",
+    "ETB"
+   ],
+   "country": "Ethiopia",
+   "note": "Ethiopia"
+  },
+  {
+   "answer": "Fijian dollar",
+   "tier": 85,
+   "aliases": [
+    "Fiji dollar",
+    "FJD"
+   ],
+   "country": "Fiji",
+   "note": "Fiji"
+  },
+  {
+   "answer": "Gambian dalasi",
+   "tier": 85,
+   "aliases": [
+    "Dalasi",
+    "GMD"
+   ],
+   "country": "Gambia",
+   "note": "Gambia"
+  },
+  {
+   "answer": "Georgian lari",
+   "tier": 85,
+   "aliases": [
+    "Lari",
+    "GEL"
+   ],
+   "country": "Georgia",
+   "note": "Georgia"
+  },
+  {
+   "answer": "Ghanaian cedi",
+   "tier": 85,
+   "aliases": [
+    "Cedi",
+    "GHS"
+   ],
+   "country": "Ghana",
+   "note": "Ghana"
+  },
+  {
+   "answer": "Guatemalan quetzal",
+   "tier": 85,
+   "aliases": [
+    "Quetzal",
+    "GTQ"
+   ],
+   "country": "Guatemala",
+   "note": "Guatemala"
+  },
+  {
+   "answer": "Guinean franc",
+   "tier": 85,
+   "aliases": [
+    "GNF"
+   ],
+   "country": "Guinea",
+   "note": "Guinea"
+  },
+  {
+   "answer": "Guyanese dollar",
+   "tier": 85,
+   "aliases": [
+    "Guyana dollar",
+    "GYD"
+   ],
+   "country": "Guyana",
+   "note": "Guyana"
+  },
+  {
+   "answer": "Haitian gourde",
+   "tier": 85,
+   "aliases": [
+    "Gourde",
+    "HTG"
+   ],
+   "country": "Haiti",
+   "note": "Haiti"
+  },
+  {
+   "answer": "Honduran lempira",
+   "tier": 85,
+   "aliases": [
+    "Lempira",
+    "HNL"
+   ],
+   "country": "Honduras",
+   "note": "Honduras"
+  },
+  {
+   "answer": "Hungarian forint",
+   "tier": 85,
+   "aliases": [
+    "Forint",
+    "HUF"
+   ],
+   "country": "Hungary",
+   "note": "Hungary"
+  },
+  {
+   "answer": "Icelandic króna",
+   "tier": 85,
+   "aliases": [
+    "Icelandic krona",
+    "Icelandic krone",
+    "ISK"
+   ],
+   "country": "Iceland",
+   "note": "Iceland"
+  },
+  {
+   "answer": "Iraqi dinar",
+   "tier": 85,
+   "aliases": [
+    "IQD"
+   ],
+   "country": "Iraq",
+   "note": "Iraq"
+  },
+  {
+   "answer": "Jamaican dollar",
+   "tier": 85,
+   "aliases": [
+    "JMD"
+   ],
+   "country": "Jamaica",
+   "note": "Jamaica"
+  },
+  {
+   "answer": "Jordanian dinar",
+   "tier": 85,
+   "aliases": [
+    "JOD"
+   ],
+   "country": "Jordan",
+   "note": "Jordan"
+  },
+  {
+   "answer": "Kazakhstani tenge",
+   "tier": 85,
+   "aliases": [
+    "Tenge",
+    "Kazakh tenge",
+    "KZT"
+   ],
+   "country": "Kazakhstan",
+   "note": "Kazakhstan"
+  },
+  {
+   "answer": "Kenyan shilling",
+   "tier": 85,
+   "aliases": [
+    "Shilling",
+    "Shillings",
+    "KES"
+   ],
+   "country": "Kenya",
+   "note": "Kenya"
+  },
+  {
+   "answer": "Kyrgyzstani som",
+   "tier": 85,
+   "aliases": [
+    "Kyrgyz som",
+    "KGS"
+   ],
+   "country": "Kyrgyzstan",
+   "note": "Kyrgyzstan"
+  },
+  {
+   "answer": "Lao kip",
+   "tier": 85,
+   "aliases": [
+    "Kip",
+    "Laotian kip",
+    "LAK"
+   ],
+   "country": "Laos",
+   "note": "Laos"
+  },
+  {
+   "answer": "Lebanese pound",
+   "tier": 85,
+   "aliases": [
+    "Lebanese lira",
+    "LBP"
+   ],
+   "country": "Lebanon",
+   "note": "Lebanon"
+  },
+  {
+   "answer": "Lesotho loti",
+   "tier": 85,
+   "aliases": [
+    "Loti",
+    "Maloti",
+    "LSL"
+   ],
+   "country": "Lesotho",
+   "note": "Lesotho"
+  },
+  {
+   "answer": "Liberian dollar",
+   "tier": 85,
+   "aliases": [
+    "LRD"
+   ],
+   "country": "Liberia",
+   "note": "Liberia"
+  },
+  {
+   "answer": "Libyan dinar",
+   "tier": 85,
+   "aliases": [
+    "LYD"
+   ],
+   "country": "Libya",
+   "note": "Libya"
+  },
+  {
+   "answer": "Malagasy ariary",
+   "tier": 85,
+   "aliases": [
+    "Ariary",
+    "MGA"
+   ],
+   "country": "Madagascar",
+   "note": "Madagascar"
+  },
+  {
+   "answer": "Malawian kwacha",
+   "tier": 85,
+   "aliases": [
+    "MWK"
+   ],
+   "country": "Malawi",
+   "note": "Malawi"
+  },
+  {
+   "answer": "Malaysian ringgit",
+   "tier": 85,
+   "aliases": [
+    "Ringgit",
+    "MYR"
+   ],
+   "country": "Malaysia",
+   "note": "Malaysia"
+  },
+  {
+   "answer": "Maldivian rufiyaa",
+   "tier": 85,
+   "aliases": [
+    "Rufiyaa",
+    "MVR"
+   ],
+   "country": "Maldives",
+   "note": "Maldives"
+  },
+  {
+   "answer": "Mauritanian ouguiya",
+   "tier": 85,
+   "aliases": [
+    "Ouguiya",
+    "MRU"
+   ],
+   "country": "Mauritania",
+   "note": "Mauritania"
+  },
+  {
+   "answer": "Mauritian rupee",
+   "tier": 85,
+   "aliases": [
+    "MUR"
+   ],
+   "country": "Mauritius",
+   "note": "Mauritius"
+  },
+  {
+   "answer": "Moldovan leu",
+   "tier": 85,
+   "aliases": [
+    "MDL"
+   ],
+   "country": "Moldova",
+   "note": "Moldova"
+  },
+  {
+   "answer": "Mongolian tögrög",
+   "tier": 85,
+   "aliases": [
+    "Tugrik",
+    "Togrog",
+    "Tögrög",
+    "Mongolian tugrik",
+    "Mongolian togrog",
+    "MNT"
+   ],
+   "country": "Mongolia",
+   "note": "Mongolia"
+  },
+  {
+   "answer": "Moroccan dirham",
+   "tier": 85,
+   "aliases": [
+    "MAD"
+   ],
+   "country": "Morocco",
+   "note": "Morocco"
+  },
+  {
+   "answer": "Mozambican metical",
+   "tier": 85,
+   "aliases": [
+    "Metical",
+    "MZN"
+   ],
+   "country": "Mozambique",
+   "note": "Mozambique"
+  },
+  {
+   "answer": "Myanmar kyat",
+   "tier": 85,
+   "aliases": [
+    "Kyat",
+    "Burmese kyat",
+    "MMK"
+   ],
+   "country": "Myanmar",
+   "note": "Myanmar"
+  },
+  {
+   "answer": "Namibian dollar",
+   "tier": 85,
+   "aliases": [
+    "NAD"
+   ],
+   "country": "Namibia",
+   "note": "Namibia"
+  },
+  {
+   "answer": "Nepalese rupee",
+   "tier": 85,
+   "aliases": [
+    "NPR",
+    "Nepali rupee"
+   ],
+   "country": "Nepal",
+   "note": "Nepal"
+  },
+  {
+   "answer": "Nicaraguan córdoba",
+   "tier": 85,
+   "aliases": [
+    "Cordoba",
+    "Córdoba",
+    "Nicaraguan cordoba",
+    "NIO"
+   ],
+   "country": "Nicaragua",
+   "note": "Nicaragua"
+  },
+  {
+   "answer": "North Korean won",
+   "tier": 85,
+   "aliases": [
+    "KPW"
+   ],
+   "country": "North Korea",
+   "note": "North Korea"
+  },
+  {
+   "answer": "Macedonian denar",
+   "tier": 85,
+   "aliases": [
+    "Denar",
+    "MKD"
+   ],
+   "country": "North Macedonia",
+   "note": "North Macedonia"
+  },
+  {
+   "answer": "Omani rial",
+   "tier": 85,
+   "aliases": [
+    "OMR"
+   ],
+   "country": "Oman",
+   "note": "Oman"
+  },
+  {
+   "answer": "Pakistani rupee",
+   "tier": 85,
+   "aliases": [
+    "PKR"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan"
+  },
+  {
+   "answer": "Panamanian balboa",
+   "tier": 85,
+   "aliases": [
+    "Balboa",
+    "PAB"
+   ],
+   "country": "Panama",
+   "note": "Panama, which also uses the US dollar"
+  },
+  {
+   "answer": "Papua New Guinean kina",
+   "tier": 85,
+   "aliases": [
+    "Kina",
+    "PGK"
+   ],
+   "country": "Papua New Guinea",
+   "note": "Papua New Guinea"
+  },
+  {
+   "answer": "Paraguayan guaraní",
+   "tier": 85,
+   "aliases": [
+    "Guarani",
+    "Guaraní",
+    "Paraguayan guarani",
+    "PYG"
+   ],
+   "country": "Paraguay",
+   "note": "Paraguay"
+  },
+  {
+   "answer": "Peruvian sol",
+   "tier": 85,
+   "aliases": [
+    "Sol",
+    "Soles",
+    "Nuevo sol",
+    "PEN"
+   ],
+   "country": "Peru",
+   "note": "Peru"
+  },
+  {
+   "answer": "Philippine peso",
+   "tier": 85,
+   "aliases": [
+    "Philippine pesos",
+    "Filipino peso",
+    "PHP"
+   ],
+   "country": "Philippines",
+   "note": "Philippines"
+  },
+  {
+   "answer": "Qatari riyal",
+   "tier": 85,
+   "aliases": [
+    "QAR"
+   ],
+   "country": "Qatar",
+   "note": "Qatar"
+  },
+  {
+   "answer": "Romanian leu",
+   "tier": 85,
+   "aliases": [
+    "Leu",
+    "Lei",
+    "Romanian lei",
+    "RON"
+   ],
+   "country": "Romania",
+   "note": "Romania"
+  },
+  {
+   "answer": "Rwandan franc",
+   "tier": 85,
+   "aliases": [
+    "RWF"
+   ],
+   "country": "Rwanda",
+   "note": "Rwanda"
+  },
+  {
+   "answer": "Samoan tālā",
+   "tier": 85,
+   "aliases": [
+    "Tala",
+    "Tālā",
+    "Samoan tala",
+    "WST"
+   ],
+   "country": "Samoa",
+   "note": "Samoa"
+  },
+  {
+   "answer": "São Tomé and Príncipe dobra",
+   "tier": 85,
+   "aliases": [
+    "Dobra",
+    "Sao Tome dobra",
+    "STN"
+   ],
+   "country": "São Tomé and Príncipe",
+   "note": "São Tomé and Príncipe"
+  },
+  {
+   "answer": "Serbian dinar",
+   "tier": 85,
+   "aliases": [
+    "RSD"
+   ],
+   "country": "Serbia",
+   "note": "Serbia"
+  },
+  {
+   "answer": "Seychellois rupee",
+   "tier": 85,
+   "aliases": [
+    "Seychelles rupee",
+    "SCR"
+   ],
+   "country": "Seychelles",
+   "note": "Seychelles"
+  },
+  {
+   "answer": "Sierra Leonean leone",
+   "tier": 85,
+   "aliases": [
+    "Leone",
+    "SLE"
+   ],
+   "country": "Sierra Leone",
+   "note": "Sierra Leone"
+  },
+  {
+   "answer": "Solomon Islands dollar",
+   "tier": 85,
+   "aliases": [
+    "SBD"
+   ],
+   "country": "Solomon Islands",
+   "note": "Solomon Islands"
+  },
+  {
+   "answer": "Somali shilling",
+   "tier": 85,
+   "aliases": [
+    "SOS"
+   ],
+   "country": "Somalia",
+   "note": "Somalia"
+  },
+  {
+   "answer": "South Sudanese pound",
+   "tier": 85,
+   "aliases": [
+    "SSP"
+   ],
+   "country": "South Sudan",
+   "note": "South Sudan"
+  },
+  {
+   "answer": "Sri Lankan rupee",
+   "tier": 85,
+   "aliases": [
+    "LKR"
+   ],
+   "country": "Sri Lanka",
+   "note": "Sri Lanka"
+  },
+  {
+   "answer": "Sudanese pound",
+   "tier": 85,
+   "aliases": [
+    "SDG"
+   ],
+   "country": "Sudan",
+   "note": "Sudan"
+  },
+  {
+   "answer": "Surinamese dollar",
+   "tier": 85,
+   "aliases": [
+    "SRD"
+   ],
+   "country": "Suriname",
+   "note": "Suriname"
+  },
+  {
+   "answer": "Syrian pound",
+   "tier": 85,
+   "aliases": [
+    "SYP"
+   ],
+   "country": "Syria",
+   "note": "Syria"
+  },
+  {
+   "answer": "Tajikistani somoni",
+   "tier": 85,
+   "aliases": [
+    "Somoni",
+    "TJS"
+   ],
+   "country": "Tajikistan",
+   "note": "Tajikistan"
+  },
+  {
+   "answer": "Tanzanian shilling",
+   "tier": 85,
+   "aliases": [
+    "TZS"
+   ],
+   "country": "Tanzania",
+   "note": "Tanzania"
+  },
+  {
+   "answer": "Tongan paʻanga",
+   "tier": 85,
+   "aliases": [
+    "Paanga",
+    "Pa'anga",
+    "Paʻanga",
+    "Tongan paanga",
+    "TOP"
+   ],
+   "country": "Tonga",
+   "note": "Tonga"
+  },
+  {
+   "answer": "Trinidad and Tobago dollar",
+   "tier": 85,
+   "aliases": [
+    "TT dollar",
+    "TTD"
+   ],
+   "country": "Trinidad and Tobago",
+   "note": "Trinidad and Tobago"
+  },
+  {
+   "answer": "Tunisian dinar",
+   "tier": 85,
+   "aliases": [
+    "TND"
+   ],
+   "country": "Tunisia",
+   "note": "Tunisia"
+  },
+  {
+   "answer": "Turkmenistan manat",
+   "tier": 85,
+   "aliases": [
+    "Turkmen manat",
+    "TMT"
+   ],
+   "country": "Turkmenistan",
+   "note": "Turkmenistan"
+  },
+  {
+   "answer": "Ugandan shilling",
+   "tier": 85,
+   "aliases": [
+    "UGX"
+   ],
+   "country": "Uganda",
+   "note": "Uganda"
+  },
+  {
+   "answer": "Ukrainian hryvnia",
+   "tier": 85,
+   "aliases": [
+    "Hryvnia",
+    "Hryvnya",
+    "UAH"
+   ],
+   "country": "Ukraine",
+   "note": "Ukraine"
+  },
+  {
+   "answer": "Uruguayan peso",
+   "tier": 85,
+   "aliases": [
+    "UYU"
+   ],
+   "country": "Uruguay",
+   "note": "Uruguay"
+  },
+  {
+   "answer": "Uzbekistani som",
+   "tier": 85,
+   "aliases": [
+    "Uzbek som",
+    "UZS",
+    "Uzbekistani sum",
+    "Uzbek sum",
+    "Sum"
+   ],
+   "country": "Uzbekistan",
+   "note": "Uzbekistan"
+  },
+  {
+   "answer": "Vanuatu vatu",
+   "tier": 85,
+   "aliases": [
+    "Vatu",
+    "VUV"
+   ],
+   "country": "Vanuatu",
+   "note": "Vanuatu"
+  },
+  {
+   "answer": "Venezuelan bolívar",
+   "tier": 85,
+   "aliases": [
+    "Bolivar",
+    "Bolívar",
+    "Venezuelan bolivar",
+    "VES",
+    "VED"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela"
+  },
+  {
+   "answer": "Vietnamese đồng",
+   "tier": 85,
+   "aliases": [
+    "Dong",
+    "Đồng",
+    "Vietnamese dong",
+    "Dong Vietnam",
+    "VND"
+   ],
+   "country": "Vietnam",
+   "note": "Vietnam"
+  },
+  {
+   "answer": "Yemeni rial",
+   "tier": 85,
+   "aliases": [
+    "YER"
+   ],
+   "country": "Yemen",
+   "note": "Yemen"
+  },
+  {
+   "answer": "Zambian kwacha",
+   "tier": 85,
+   "aliases": [
+    "ZMW"
+   ],
+   "country": "Zambia",
+   "note": "Zambia"
+  },
+  {
+   "answer": "Zimbabwe Gold",
+   "tier": 85,
+   "aliases": [
+    "ZiG",
+    "ZWG",
+    "Zimbabwean gold"
+   ],
+   "country": "Zimbabwe",
+   "note": "Zimbabwe"
+  },
+  {
+   "answer": "CFA franc",
+   "tier": 85,
+   "aliases": [
+    "CFA",
+    "Franc CFA",
+    "West African CFA franc",
+    "Central African CFA franc",
+    "XOF",
+    "XAF",
+    "CFA francs"
+   ],
+   "country": null,
+   "note": "14 countries in West and Central Africa"
+  },
+  {
+   "answer": "East Caribbean dollar",
+   "tier": 85,
+   "aliases": [
+    "EC dollar",
+    "XCD",
+    "Eastern Caribbean dollar",
+    "EC$"
+   ],
+   "country": null,
+   "note": "8 Caribbean countries and territories"
+  },
+  {
+   "answer": "Salvadoran colón",
+   "tier": 85,
+   "aliases": [
+    "Salvadoran colon",
+    "SVC",
+    "El Salvador colon"
+   ],
+   "country": "El Salvador",
+   "note": "El Salvador, which also uses the US dollar"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Bitcoin",
+    "BTC",
+    "Bit coin"
+   ],
+   "message": "Bitcoin is a cryptocurrency, not a country's currency"
+  },
+  {
+   "typed": [
+    "Ethereum",
+    "Ether",
+    "ETH"
+   ],
+   "message": "Ethereum is a cryptocurrency, not a country's currency"
+  },
+  {
+   "typed": [
+    "Dogecoin",
+    "Doge"
+   ],
+   "message": "Dogecoin is a cryptocurrency, not a country's currency"
+  },
+  {
+   "typed": [
+    "Litecoin",
+    "Solana",
+    "XRP",
+    "Ripple",
+    "Tether",
+    "USDT",
+    "Monero"
+   ],
+   "message": "That is a cryptocurrency, not a country's currency"
+  },
+  {
+   "typed": [
+    "Crypto",
+    "Cryptocurrency",
+    "Crypto currency",
+    "Coin",
+    "Coins"
+   ],
+   "message": "Crypto is not issued by a country, so it does not count"
+  },
+  {
+   "typed": [
+    "Robux"
+   ],
+   "message": "Robux is a game currency, not a country's currency"
+  },
+  {
+   "typed": [
+    "V-Bucks",
+    "Vbucks",
+    "V bucks"
+   ],
+   "message": "V-Bucks is a game currency, not a country's currency"
+  },
+  {
+   "typed": [
+    "Gold",
+    "Silver",
+    "Platinum"
+   ],
+   "message": "That is a metal, not a currency"
+  },
+  {
+   "typed": [
+    "Cent",
+    "Cents",
+    "Penny",
+    "Pennies",
+    "Nickel",
+    "Dime",
+    "Quarter",
+    "Coin money"
+   ],
+   "message": "That is a coin, not a currency"
+  },
+  {
+   "typed": [
+    "Deutsche Mark",
+    "Deutschmark",
+    "German mark",
+    "D-Mark",
+    "Mark"
+   ],
+   "message": "The Deutsche Mark was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "French franc"
+   ],
+   "message": "The French franc was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Italian lira"
+   ],
+   "message": "The Italian lira was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Peseta",
+    "Spanish peseta"
+   ],
+   "message": "The peseta was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Drachma",
+    "Greek drachma"
+   ],
+   "message": "The drachma was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Guilder",
+    "Dutch guilder",
+    "Gulden"
+   ],
+   "message": "The guilder was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Portuguese escudo",
+    "Escudo"
+   ],
+   "message": "The Portuguese escudo was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Markka",
+    "Finnish markka"
+   ],
+   "message": "The markka was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Schilling",
+    "Austrian schilling"
+   ],
+   "message": "The Austrian schilling was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Belgian franc"
+   ],
+   "message": "The Belgian franc was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Irish pound",
+    "Punt",
+    "Irish punt"
+   ],
+   "message": "The Irish pound was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Luxembourg franc",
+    "Luxembourgish franc"
+   ],
+   "message": "The Luxembourg franc was replaced by the euro in 2002"
+  },
+  {
+   "typed": [
+    "Tolar",
+    "Slovenian tolar"
+   ],
+   "message": "The Slovenian tolar was replaced by the euro in 2007"
+  },
+  {
+   "typed": [
+    "Cypriot pound"
+   ],
+   "message": "The Cypriot pound was replaced by the euro in 2008"
+  },
+  {
+   "typed": [
+    "Maltese lira"
+   ],
+   "message": "The Maltese lira was replaced by the euro in 2008"
+  },
+  {
+   "typed": [
+    "Slovak koruna",
+    "Slovakian koruna"
+   ],
+   "message": "The Slovak koruna was replaced by the euro in 2009"
+  },
+  {
+   "typed": [
+    "Kroon",
+    "Estonian kroon"
+   ],
+   "message": "The Estonian kroon was replaced by the euro in 2011"
+  },
+  {
+   "typed": [
+    "Lats",
+    "Latvian lats"
+   ],
+   "message": "The Latvian lats was replaced by the euro in 2014"
+  },
+  {
+   "typed": [
+    "Litas",
+    "Lithuanian litas"
+   ],
+   "message": "The Lithuanian litas was replaced by the euro in 2015"
+  },
+  {
+   "typed": [
+    "Kuna",
+    "Croatian kuna"
+   ],
+   "message": "The Croatian kuna was replaced by the euro in 2023"
+  },
+  {
+   "typed": [
+    "Lev",
+    "Leva",
+    "Bulgarian lev"
+   ],
+   "message": "The Bulgarian lev was replaced by the euro in 2026"
+  },
+  {
+   "typed": [
+    "Zimbabwe dollar",
+    "Zimbabwean dollar"
+   ],
+   "message": "The Zimbabwe dollar was replaced by the ZiG in 2024"
+  },
+  {
+   "typed": [
+    "Soviet ruble",
+    "Soviet rouble"
+   ],
+   "message": "The Soviet ruble ended with the USSR in 1991"
+  },
+  {
+   "typed": [
+    "Reichsmark",
+    "Rentenmark"
+   ],
+   "message": "The Reichsmark was retired in 1948"
+  },
+  {
+   "typed": [
+    "Yugoslav dinar"
+   ],
+   "message": "The Yugoslav dinar ended with Yugoslavia"
+  },
+  {
+   "typed": [
+    "Hong Kong dollar",
+    "HKD"
+   ],
+   "message": "Hong Kong is not a UN member state"
+  },
+  {
+   "typed": [
+    "Taiwan dollar",
+    "New Taiwan dollar",
+    "Taiwanese dollar",
+    "TWD"
+   ],
+   "message": "Taiwan is not a UN member state"
+  },
+  {
+   "typed": [
+    "Pataca",
+    "Macanese pataca"
+   ],
+   "message": "Macau is not a UN member state"
+  },
+  {
+   "typed": [
+    "SDR",
+    "Special drawing rights"
+   ],
+   "message": "That is an IMF unit, not a country's currency"
+  },
+  {
+   "typed": [
+    "Monopoly money",
+    "Play money"
+   ],
+   "message": "That is pretend money, not a country's currency"
+  }
+ ]
+}

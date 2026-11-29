@@ -938,3 +938,8 @@ grant execute on function public.munillion_leaderboard(text, boolean, int) to au
 -- migration munillion_plays_device_index (same day): the same-browser check above took 1.5 s without it, 36 ms with it.
 create index if not exists munillion_plays_game_device on public.munillion_plays (game_id, device_hash) where device_hash is not null;
 -- Hide someone from the board: insert into munillion_board_hidden (user_id, reason) values ('<uuid>', '<why>');
+
+-- ── 29 Nov 2026: game 4 seeded UNPUBLISHED, game_date 2026-11-30 (scripts/munillion/day4, README there). Questions: 1 UN agency (62),
+-- 2 star on its flag (66), 3 preambulatory opener (78), 4 UN member with no letter A (33), 5 currency (142), 6 MUN conference in a
+-- capital city (268, notes for 666 non-capital conferences), 7 woman who led a country as president or PM (160). Gavels: UPU, Burundi,
+-- Contemplating, Comoros, Bhutanese ngultrum, MEDIMUN, Sirimavo Bandaranaike. Publish with: select munillion_admin_publish(4, true);

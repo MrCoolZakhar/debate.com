@@ -1,0 +1,3167 @@
+{
+ "prompt": "Name a MUN conference held in a capital city",
+ "hint": "Its next edition, as listed on Gavelling",
+ "source_note": "Conferences on Gavelling whose next edition is in a national capital (Jerusalem, whose status is disputed, is left out)",
+ "source_url": "https://gavelling.com/conferences/explore",
+ "answers": [
+  {
+   "answer": "North American Invitational Model United Nations",
+   "tier": 10,
+   "aliases": [
+    "NAIMUN"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "naimun2027"
+  },
+  {
+   "answer": "Islamabad International Model United Nations",
+   "tier": 10,
+   "aliases": [
+    "IIMUN",
+    "Islamabad International Model UN",
+    "Islamabad International MUN"
+   ],
+   "country": "Pakistan",
+   "note": "Held in Islamabad",
+   "link_slug": "islamabad-international-model-united-nations-6htdl"
+  },
+  {
+   "answer": "S.MUN ASEAN Championship",
+   "tier": 10,
+   "aliases": [
+    "S.MUN"
+   ],
+   "country": "Vietnam",
+   "note": "Held in Hanoi",
+   "link_slug": "smun2027"
+  },
+  {
+   "answer": "Prepa Ibero Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "PIMUN",
+    "Prepa Ibero Model UN",
+    "Prepa Ibero MUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "pimun2027"
+  },
+  {
+   "answer": "United Nations International School of Hanoi Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "UNISMUN"
+   ],
+   "country": "Vietnam",
+   "note": "Held in Hanoi",
+   "link_slug": "unismun2027"
+  },
+  {
+   "answer": "Harvard WorldMUN",
+   "tier": 30,
+   "aliases": [
+    "WORLDMUN",
+    "WorldMUN",
+    "World MUN",
+    "Harvard World Model United Nations",
+    "World Model United Nations"
+   ],
+   "country": "Latvia",
+   "note": "Held in Riga",
+   "link_slug": "worldmun"
+  },
+  {
+   "answer": "United Global Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "UGMUN",
+    "United Global Model UN",
+    "United Global MUN"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "united-global-model-united-nations-2026-83k57"
+  },
+  {
+   "answer": "Japan Educational International Model United Nations",
+   "tier": 30,
+   "aliases": [
+    "JEIMUN"
+   ],
+   "country": "Japan",
+   "note": "Held in Tokyo",
+   "link_slug": "jeimun2027"
+  },
+  {
+   "answer": "Jakarta International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "JMUN Jakarta",
+    "Jakarta International Model UN",
+    "Jakarta International MUN",
+    "JMUNJakarta"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "jmunjakarta"
+  },
+  {
+   "answer": "The Canadian International School of Egypt Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "CISEMUN"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "the-canadian-international-school-of-egypt-model-united-nati-pz4n8"
+  },
+  {
+   "answer": "Thebullysmun",
+   "tier": 60,
+   "aliases": [
+    "TBMUN"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "thebullysmun-cn8ai"
+  },
+  {
+   "answer": "Aspire Model United nation",
+   "tier": 60,
+   "aliases": [
+    "ASMUN"
+   ],
+   "country": "Pakistan",
+   "note": "Held in Islamabad",
+   "link_slug": "asmun2027"
+  },
+  {
+   "answer": "Cikal Setu Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "CSMUN",
+    "Cikal Setu Model UN",
+    "Cikal Setu MUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "cikal-setu-model-united-nations-2026-qxj7j"
+  },
+  {
+   "answer": "National Collegiate Security Conference",
+   "tier": 60,
+   "aliases": [
+    "NCSC"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "ncsc2026"
+  },
+  {
+   "answer": "Consensus International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "CIMUN",
+    "Consensus International Model UN",
+    "Consensus International MUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "cimun"
+  },
+  {
+   "answer": "Copenhagen Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "COPMUN",
+    "Copenhagen Model UN",
+    "Copenhagen MUN"
+   ],
+   "country": "Denmark",
+   "note": "Held in Copenhagen",
+   "link_slug": "copmun2027"
+  },
+  {
+   "answer": "Yale Model African Union VI",
+   "tier": 60,
+   "aliases": [
+    "YMAU"
+   ],
+   "country": "Ethiopia",
+   "note": "Held in Addis Ababa",
+   "link_slug": "ymau2027"
+  },
+  {
+   "answer": "Nanyang Technological University Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "NTUMUN"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "ntumun2027"
+  },
+  {
+   "answer": "Berlin Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "BERMUN",
+    "Berlin Model UN",
+    "Berlin MUN"
+   ],
+   "country": "Germany",
+   "note": "Held in Berlin",
+   "link_slug": "bermun2026"
+  },
+  {
+   "answer": "Washington Area Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "WAMUNC",
+    "Washington Area Model UN Conference",
+    "Washington Area MUN Conference"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "wamunc2027"
+  },
+  {
+   "answer": "Southbridge International School Cambodia Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "SISCMUN"
+   ],
+   "country": "Cambodia",
+   "note": "Held in Phnom Penh",
+   "link_slug": "siscmun2027"
+  },
+  {
+   "answer": "Gems International School Cairo",
+   "tier": 60,
+   "aliases": [
+    "GISCMUN"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "gems-international-school-cairo-4ssbl"
+  },
+  {
+   "answer": "Oasis International School Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "OISMUN"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "oismun"
+  },
+  {
+   "answer": "National Model United Nations Washington, D.C.",
+   "tier": 60,
+   "aliases": [
+    "NMUN DC",
+    "National Model UN Washington, D.C.",
+    "National MUN Washington, D.C.",
+    "NMUNDC"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "nmundc2027"
+  },
+  {
+   "answer": "Budapest International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "BIMUN",
+    "Budapest International Model UN",
+    "Budapest International MUN"
+   ],
+   "country": "Hungary",
+   "note": "Held in Budapest",
+   "link_slug": "bimun2027"
+  },
+  {
+   "answer": "Glenrich International School, Satarkul MUN",
+   "tier": 60,
+   "aliases": [
+    "GISSMUN"
+   ],
+   "country": "Bangladesh",
+   "note": "Held in Dhaka",
+   "link_slug": "gissmun2026"
+  },
+  {
+   "answer": "British Model United Nations 11.0",
+   "tier": 60,
+   "aliases": [
+    "BMUN 11.0",
+    "BMUN 11.0 2026",
+    "British Model UN 11.0",
+    "British MUN 11.0",
+    "BMUN11.0"
+   ],
+   "country": "Nepal",
+   "note": "Held in Kathmandu",
+   "link_slug": "bmun1102026"
+  },
+  {
+   "answer": "Frontline international model united nations",
+   "tier": 60,
+   "aliases": [
+    "FIMUN"
+   ],
+   "country": "Pakistan",
+   "note": "Held in Islamabad",
+   "link_slug": "fimun"
+  },
+  {
+   "answer": "London International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "LIMUN",
+    "London International Model UN",
+    "London International MUN"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "limun2027"
+  },
+  {
+   "answer": "American University of Beirut Model United Nations Conference",
+   "tier": 60,
+   "aliases": [
+    "AUBMUNC"
+   ],
+   "country": "Lebanon",
+   "note": "Held in Beirut",
+   "link_slug": "aubmunc2027"
+  },
+  {
+   "answer": "Prus High School Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "PrusMUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "prusmun2027"
+  },
+  {
+   "answer": "Arc Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "Arc MUN",
+    "Arc Model UN",
+    "ArcMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "arcmun2026"
+  },
+  {
+   "answer": "Prague Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "PRAMUN",
+    "Prague Model UN",
+    "Prague MUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "pramun2027"
+  },
+  {
+   "answer": "The Chanakya Council Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "Chanakya MUN",
+    "ChanakyaMUN"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "chanakyamun2027"
+  },
+  {
+   "answer": "Trinity International Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "TIMUN",
+    "Trinity International Model UN",
+    "Trinity International MUN"
+   ],
+   "country": "Nepal",
+   "note": "Held in Kathmandu",
+   "link_slug": "timun2027"
+  },
+  {
+   "answer": "Lite Model United Nations",
+   "tier": 60,
+   "aliases": [
+    "LitMUN",
+    "Lite Model UN",
+    "Lite MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "litmun2027"
+  },
+  {
+   "answer": "AUMUN",
+   "tier": 60,
+   "aliases": [
+    "AUMUN X",
+    "AUMUNX"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "aumunx"
+  },
+  {
+   "answer": "International Affairs Convention",
+   "tier": 85,
+   "aliases": [
+    "IAC"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "iac2027"
+  },
+  {
+   "answer": "Leo Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LeoMUN",
+    "Leo Model UN",
+    "Leo MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "leomun2027"
+  },
+  {
+   "answer": "Warsaw Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "WawMUN",
+    "Warsaw Model UN",
+    "Warsaw MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "wawmun2026"
+  },
+  {
+   "answer": "Alshouf International School Model United Nation",
+   "tier": 85,
+   "aliases": [
+    "SIS MUN",
+    "SISMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "sismun2027"
+  },
+  {
+   "answer": "Yüce College Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "YCMUN",
+    "Yüce College Model UN",
+    "Yüce College MUN"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "yce-college-morel-united-nations-0e37j"
+  },
+  {
+   "answer": "Trojské gymnázium Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TROJMUN",
+    "Trojské gymnázium Model UN",
+    "Trojské gymnázium MUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "trojmun2027"
+  },
+  {
+   "answer": "Escuela Tomás Alva Edison Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TAEMUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "taemun2027"
+  },
+  {
+   "answer": "Le Collège Bilingue de Dakar Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LCB MUN",
+    "LCBMUN"
+   ],
+   "country": "Senegal",
+   "note": "Held in Dakar",
+   "link_slug": "lcbmun2027"
+  },
+  {
+   "answer": "Canadian International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CISMUN"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "cismun2027"
+  },
+  {
+   "answer": "Gymnázium U Libeňského zámku Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LIBEMUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "libemun2027"
+  },
+  {
+   "answer": "American College of Greece Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "ACGMUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "acgmun2027"
+  },
+  {
+   "answer": "Karinthy Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KarMUN",
+    "Karinthy Model UN",
+    "Karinthy MUN"
+   ],
+   "country": "Hungary",
+   "note": "Held in Budapest",
+   "link_slug": "karmun2027"
+  },
+  {
+   "answer": "Lycée International Balzac MUN",
+   "tier": 85,
+   "aliases": [
+    "LIBMUN IV",
+    "LIBMUN IV 2027",
+    "LIBMUNIV"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "libmuniv2027"
+  },
+  {
+   "answer": "Paris International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PIMUN Paris",
+    "Paris International Model UN",
+    "Paris International MUN",
+    "PIMUNParis"
+   ],
+   "country": "France",
+   "note": "Held in Paris",
+   "link_slug": "pimunparis2027"
+  },
+  {
+   "answer": "Global Model UN Singapore",
+   "tier": 85,
+   "aliases": [
+    "GlobalModel SG",
+    "GlobalModelSG"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "globalmodelsg2027"
+  },
+  {
+   "answer": "St. Andrew's International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SAIMUN"
+   ],
+   "country": "Ireland",
+   "note": "Held in Dublin",
+   "link_slug": "saimun2027"
+  },
+  {
+   "answer": "Delegate Modern Grounds Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DMGMUN"
+   ],
+   "country": "Lebanon",
+   "note": "Held in Beirut",
+   "link_slug": "dmgmun2027"
+  },
+  {
+   "answer": "Modelo Latinomericano de Naciones Unidas (Todo Sobre RRII)",
+   "tier": 85,
+   "aliases": [
+    "LATAMUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "modelo-latinomericano-de-naciones-unidas-todo-sobre-rrii-e6s5g"
+  },
+  {
+   "answer": "International Moroccan Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IMMUN",
+    "International Moroccan Model UN",
+    "International Moroccan MUN"
+   ],
+   "country": "Morocco",
+   "note": "Held in Rabat",
+   "link_slug": "immun2027"
+  },
+  {
+   "answer": "Beaconhouse Karakoram Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BKMUN II",
+    "Beaconhouse Karakoram Model UN",
+    "Beaconhouse Karakoram MUN",
+    "BKMUNII"
+   ],
+   "country": "Pakistan",
+   "note": "Held in Islamabad",
+   "link_slug": "bkmunii2026"
+  },
+  {
+   "answer": "SEK Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SEKMUN",
+    "SEK Model UN",
+    "SEK MUN"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "sekmun2027"
+  },
+  {
+   "answer": "Hult Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "HULTMUN",
+    "Hult Model UN Conference",
+    "Hult MUN Conference"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "hult-model-united-nations-conference-2026-9gg4z"
+  },
+  {
+   "answer": "International Model African Union",
+   "tier": 85,
+   "aliases": [
+    "IMAU"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "imau2027"
+  },
+  {
+   "answer": "Modelo de Naciones Unidas de la Universidad Central de Venezuela",
+   "tier": 85,
+   "aliases": [
+    "MUN UCV",
+    "MUNUCV"
+   ],
+   "country": "Venezuela",
+   "note": "Held in Caracas",
+   "link_slug": "munucv2027"
+  },
+  {
+   "answer": "Costeas-Geitonas School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CGS MUN",
+    "Costeas-Geitonas School Model UN",
+    "Costeas-Geitonas School MUN",
+    "CGSMUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "cgsmun2026"
+  },
+  {
+   "answer": "Blackrock College Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "ROCKMUN",
+    "Blackrock College Model UN Conference",
+    "Blackrock College MUN Conference"
+   ],
+   "country": "Ireland",
+   "note": "Held in Dublin",
+   "link_slug": "rockmun2027"
+  },
+  {
+   "answer": "Summit of the Americas (Harvard Association Cultivating Inter-American Democracy Conference)",
+   "tier": 85,
+   "aliases": [
+    "HACIA"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "hacia2027"
+  },
+  {
+   "answer": "Justitia Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "JMUN",
+    "Justitia Model UN",
+    "Justitia MUN"
+   ],
+   "country": "Mongolia",
+   "note": "Held in Ulaanbaatar",
+   "link_slug": "justitia-model-united-nations-vo9am"
+  },
+  {
+   "answer": "Rongotai College Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "RongMUN",
+    "Rongotai College Model UN",
+    "Rongotai College MUN"
+   ],
+   "country": "New Zealand",
+   "note": "Held in Wellington",
+   "link_slug": "rongmun2027"
+  },
+  {
+   "answer": "Bratislava Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BratMUN",
+    "Bratislava Model UN",
+    "Bratislava MUN"
+   ],
+   "country": "Slovakia",
+   "note": "Held in Bratislava",
+   "link_slug": "bratmun2026"
+  },
+  {
+   "answer": "Global Leaders Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GLMUN",
+    "Global Leaders Model UN",
+    "Global Leaders MUN"
+   ],
+   "country": "South Korea",
+   "note": "Held in Seoul",
+   "link_slug": "glmun2027"
+  },
+  {
+   "answer": "HalcyonMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "halcyonmun2027"
+  },
+  {
+   "answer": "St Paul's School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SPSMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "spsmun2027"
+  },
+  {
+   "answer": "Dasoupoli Lyceum Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DazooMUN",
+    "Dasoupoli Lyceum Model UN",
+    "Dasoupoli Lyceum MUN"
+   ],
+   "country": "Cyprus",
+   "note": "Held in Nicosia",
+   "link_slug": "dazoomun2026"
+  },
+  {
+   "answer": "AlejMUN Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "AlejMUN",
+    "AlejMUN Model UN Conference",
+    "AlejMUN MUN Conference"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "alejmun2027"
+  },
+  {
+   "answer": "Park Lane International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PLISMUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "plismun2027"
+  },
+  {
+   "answer": "Pink Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PINKMUN",
+    "Pink Model UN",
+    "Pink MUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "pink-model-united-nations-1nwtg"
+  },
+  {
+   "answer": "Tirta Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TIRTAMUN",
+    "Tirta Model UN",
+    "Tirta MUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "tirta-model-united-nations-cq00g"
+  },
+  {
+   "answer": "Wesley College Dublin Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "WCDMUN"
+   ],
+   "country": "Ireland",
+   "note": "Held in Dublin",
+   "link_slug": "wcdmun2027"
+  },
+  {
+   "answer": "Santa Fe Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Santa Fe MUN",
+    "Santa Fe Model UN",
+    "SantaFeMUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "santafemun2026"
+  },
+  {
+   "answer": "Bohaterki Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CLVMUN",
+    "Bohaterki Model UN",
+    "Bohaterki MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "clvmun2027"
+  },
+  {
+   "answer": "DOVERMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "dovermun2027"
+  },
+  {
+   "answer": "Sri Lakan Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SLMUN",
+    "Sri Lakan Model UN",
+    "Sri Lakan MUN"
+   ],
+   "country": "Sri Lanka",
+   "note": "Held in Colombo",
+   "link_slug": "slmun2026"
+  },
+  {
+   "answer": "Taiwan Capital Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TCMUN",
+    "TCMUN 2027",
+    "Taiwan Capital Model UN",
+    "Taiwan Capital MUN"
+   ],
+   "country": "Taiwan",
+   "note": "Held in Taipei",
+   "link_slug": "tcmun20272027"
+  },
+  {
+   "answer": "MUNEA Ankara Erman Ilıcak Science High School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MUNEA"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "munea"
+  },
+  {
+   "answer": "TED Ankara College International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TEDMUN"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "tedmun"
+  },
+  {
+   "answer": "Spark International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SparkIMUN",
+    "Spark International Model UN",
+    "Spark International MUN"
+   ],
+   "country": "Azerbaijan",
+   "note": "Held in Baku",
+   "link_slug": "sparkimun2027"
+  },
+  {
+   "answer": "Yale Model United Nations Europe",
+   "tier": 85,
+   "aliases": [
+    "YMUNE",
+    "Yale Model UN Europe",
+    "Yale MUN Europe"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "ymune2027"
+  },
+  {
+   "answer": "German Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GerMUN",
+    "German Model UN",
+    "German MUN"
+   ],
+   "country": "Germany",
+   "note": "Held in Berlin",
+   "link_slug": "germun2027"
+  },
+  {
+   "answer": "Byron College International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BCIMUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "byron-college-international-model-united-nations-3jldh"
+  },
+  {
+   "answer": "Moraitis Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MoMUN",
+    "Moraitis Model UN",
+    "Moraitis MUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "momun2026"
+  },
+  {
+   "answer": "Olinca Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "OLINMUN",
+    "Olinca Model UN",
+    "Olinca MUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "olinmun2027"
+  },
+  {
+   "answer": "Universidad Rey Juan Carlos Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "URJCmun"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "urjcmun2027"
+  },
+  {
+   "answer": "United Diplomats Global Assembly",
+   "tier": 85,
+   "aliases": [
+    "UDGA"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "udga2027"
+  },
+  {
+   "answer": "Greater Washington Conference on International Affairs",
+   "tier": 85,
+   "aliases": [
+    "GWCIA"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "gwcia2026"
+  },
+  {
+   "answer": "Woodrow Wilson International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "WIMUN"
+   ],
+   "country": "Albania",
+   "note": "Held in Tirana",
+   "link_slug": "wimun2027"
+  },
+  {
+   "answer": "Model United Nations of Vienna",
+   "tier": 85,
+   "aliases": [
+    "MUNoV",
+    "Model UN of Vienna",
+    "MUN of Vienna"
+   ],
+   "country": "Austria",
+   "note": "Held in Vienna",
+   "link_slug": "munov2027"
+  },
+  {
+   "answer": "Galabov Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GALMUN",
+    "Galabov Model UN",
+    "Galabov MUN"
+   ],
+   "country": "Bulgaria",
+   "note": "Held in Sofia",
+   "link_slug": "galmun"
+  },
+  {
+   "answer": "Copenhagen Business School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CBSMUN"
+   ],
+   "country": "Denmark",
+   "note": "Held in Copenhagen",
+   "link_slug": "cbsmun2027"
+  },
+  {
+   "answer": "SHAKESMUN II",
+   "tier": 85,
+   "aliases": [
+    "SHAKESMUN"
+   ],
+   "country": "Ecuador",
+   "note": "Held in Quito",
+   "link_slug": "shakesmun2026"
+  },
+  {
+   "answer": "Yale Model UN Latin America IV",
+   "tier": 85,
+   "aliases": [
+    "YMUN LATAM",
+    "YMUNLATAM"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "ymunlatam2027"
+  },
+  {
+   "answer": "Advancing Nations Vision Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "ANVMUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "anvmun2027"
+  },
+  {
+   "answer": "International European School Warsaw Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IESMUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "iesmun2027"
+  },
+  {
+   "answer": "Marie Sklodowska-Curie Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MarieMUN",
+    "Marie Sklodowska-Curie Model UN",
+    "Marie Sklodowska-Curie MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "mariemun2026"
+  },
+  {
+   "answer": "The British School Warsaw Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TBSMUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "tbsmun2027"
+  },
+  {
+   "answer": "COBIS-St. Julian's School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "COBIS-SJSMUN"
+   ],
+   "country": "Portugal",
+   "note": "Held in Lisbon",
+   "link_slug": "cobissjsmun2026"
+  },
+  {
+   "answer": "Model United Nations of Bucharest",
+   "tier": 85,
+   "aliases": [
+    "MUNOB",
+    "Model UN of Bucharest",
+    "MUN of Bucharest"
+   ],
+   "country": "Romania",
+   "note": "Held in Bucharest",
+   "link_slug": "munob2027"
+  },
+  {
+   "answer": "Global International Online Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GIOMUN"
+   ],
+   "country": "Russia",
+   "note": "Held in Moscow",
+   "link_slug": "giomun2026"
+  },
+  {
+   "answer": "APBS Model United Nations Conference on Responsible AI",
+   "tier": 85,
+   "aliases": [
+    "APBSMUN",
+    "APBS Model UN Conference on Responsible AI",
+    "APBS MUN Conference on Responsible AI"
+   ],
+   "country": "Tunisia",
+   "note": "Held in Tunis",
+   "link_slug": "apbsmun2027"
+  },
+  {
+   "answer": "London School of Economics Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LSEMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "lsemun2027"
+  },
+  {
+   "answer": "LPFA Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LPFA MUN",
+    "LPFA Model UN",
+    "LPFAMUN"
+   ],
+   "country": "Armenia",
+   "note": "Held in Yerevan",
+   "link_slug": "lpfamun2027"
+  },
+  {
+   "answer": "Duhovka High School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DUMUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "dumun2027"
+  },
+  {
+   "answer": "Prague British International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PBISMUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "pbismun2027"
+  },
+  {
+   "answer": "Model NATO Germany",
+   "tier": 85,
+   "aliases": [
+    "Model NATO Germany 2026",
+    "ModelNATOGermany"
+   ],
+   "country": "Germany",
+   "note": "Held in Berlin",
+   "link_slug": "model-nato-germany-2026-5nfzp"
+  },
+  {
+   "answer": "MSK Model United Nations International Student Conference",
+   "tier": 85,
+   "aliases": [
+    "MSKMUN",
+    "MSK Model UN International Student Conference",
+    "MSK MUN International Student Conference"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "mskmun2027"
+  },
+  {
+   "answer": "The Alchemy Summit",
+   "tier": 85,
+   "aliases": [],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "as2026"
+  },
+  {
+   "answer": "Unify MUN",
+   "tier": 85,
+   "aliases": [
+    "UMUN"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "umun"
+  },
+  {
+   "answer": "The MaanVarta Mun",
+   "tier": 85,
+   "aliases": [
+    "MAANVARTAMUN"
+   ],
+   "country": "India",
+   "note": "Held in New Delhi",
+   "link_slug": "the-maanvarta-mun-xvdc9"
+  },
+  {
+   "answer": "The Regional Union of Youth Assemblies Model United Nations - Amman",
+   "tier": 85,
+   "aliases": [
+    "RUYAMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "the-regional-union-of-youth-assemblies-model-united-nations--5uljq"
+  },
+  {
+   "answer": "FACULTÉ DE MÉDECINE ET DE PHARMACIE DE RABAT MODEL UNITED NATIONS",
+   "tier": 85,
+   "aliases": [
+    "FMPRMUN"
+   ],
+   "country": "Morocco",
+   "note": "Held in Rabat",
+   "link_slug": "facult-de-medecine-et-de-pharmacie-de-rabat-model-united-nat-829m1"
+  },
+  {
+   "answer": "Doha International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DIMUN",
+    "Doha International Model UN",
+    "Doha International MUN"
+   ],
+   "country": "Qatar",
+   "note": "Held in Doha",
+   "link_slug": "doha-international-model-united-nation-52aum"
+  },
+  {
+   "answer": "Doha Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Doha MUN",
+    "Doha Model UN",
+    "DohaMUN"
+   ],
+   "country": "Qatar",
+   "note": "Held in Doha",
+   "link_slug": "dohamun2027"
+  },
+  {
+   "answer": "Qatar Youth Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "QYMUN",
+    "Qatar Youth Model UN",
+    "Qatar Youth MUN"
+   ],
+   "country": "Qatar",
+   "note": "Held in Doha",
+   "link_slug": "qymun"
+  },
+  {
+   "answer": "Model United Nations Slovenia",
+   "tier": 85,
+   "aliases": [
+    "MUNLawS",
+    "Model UN Slovenia",
+    "MUN Slovenia"
+   ],
+   "country": "Slovenia",
+   "note": "Held in Ljubljana",
+   "link_slug": "munlaws2026"
+  },
+  {
+   "answer": "Yale Model United Nations Taiwan",
+   "tier": 85,
+   "aliases": [
+    "YMUNT",
+    "Yale Model UN Taiwan",
+    "Yale MUN Taiwan"
+   ],
+   "country": "Taiwan",
+   "note": "Held in Taipei",
+   "link_slug": "ymunt2027"
+  },
+  {
+   "answer": "Model United Nations of Bilkent University",
+   "tier": 85,
+   "aliases": [
+    "MUNBU",
+    "Model UN of Bilkent University",
+    "MUN of Bilkent University"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "model-united-nations-of-bilkent-university-69867"
+  },
+  {
+   "answer": "London YouthMUN",
+   "tier": 85,
+   "aliases": [
+    "LYMUN"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "lymun2027"
+  },
+  {
+   "answer": "West London Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "WLMUN",
+    "West London Model UN",
+    "West London MUN"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "wlmun2027"
+  },
+  {
+   "answer": "DistrictMUN VII",
+   "tier": 85,
+   "aliases": [
+    "DistrictMUN"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "districtmun2027"
+  },
+  {
+   "answer": "Arabian Pearl Gulf School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "APG MUN",
+    "APGMUN"
+   ],
+   "country": "Bahrain",
+   "note": "Held in Manama",
+   "link_slug": "apgmun2026"
+  },
+  {
+   "answer": "Al Rawabi Private School",
+   "tier": 85,
+   "aliases": [
+    "ARPSMUN"
+   ],
+   "country": "Bahrain",
+   "note": "Held in Manama",
+   "link_slug": "al-rawabi-private-school-vcr74"
+  },
+  {
+   "answer": "Omni Model United Nations conference",
+   "tier": 85,
+   "aliases": [
+    "Omni MUNC",
+    "Omni MUNC'26",
+    "Omni Model United Nations Conference",
+    "Omni Model UN Conference",
+    "Omni MUN Conference",
+    "Omni Model UN conference",
+    "Omni MUN conference",
+    "OmniMUNC"
+   ],
+   "country": "Bangladesh",
+   "note": "Held in Dhaka",
+   "link_slug": "omnimunc2026"
+  },
+  {
+   "answer": "Pancyprian Gymnasium Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PGLMUN",
+    "Pancyprian Gymnasium Model UN",
+    "Pancyprian Gymnasium MUN"
+   ],
+   "country": "Cyprus",
+   "note": "Held in Nicosia",
+   "link_slug": "pglmun2027"
+  },
+  {
+   "answer": "Independent Prague Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "IPMUN",
+    "Independent Prague Model UN Conference",
+    "Independent Prague MUN Conference"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "ipmun2026"
+  },
+  {
+   "answer": "Rudolf Steiner United Nations Model",
+   "tier": 85,
+   "aliases": [
+    "RSMUN"
+   ],
+   "country": "Ecuador",
+   "note": "Held in Quito",
+   "link_slug": "rsmun2026"
+  },
+  {
+   "answer": "TOMONU XXVII",
+   "tier": 85,
+   "aliases": [
+    "TOMONU"
+   ],
+   "country": "Ecuador",
+   "note": "Held in Quito",
+   "link_slug": "tomonu2027"
+  },
+  {
+   "answer": "John-Lennon-Gymnasium Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "jlgMUN",
+    "John-Lennon-Gymnasium Model UN",
+    "John-Lennon-Gymnasium MUN"
+   ],
+   "country": "Germany",
+   "note": "Held in Berlin",
+   "link_slug": "jlgmun2027"
+  },
+  {
+   "answer": "Anavryta Model Lyceum Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "AMLMUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "amlmun2026"
+  },
+  {
+   "answer": "Platon School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "PS-MUN",
+    "Platon School Model UN",
+    "Platon School MUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "psmun2027"
+  },
+  {
+   "answer": "Elevate module United Nation",
+   "tier": 85,
+   "aliases": [
+    "Elevate"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "elevate"
+  },
+  {
+   "answer": "Uthan Youth Parliament and MUN Season 8",
+   "tier": 85,
+   "aliases": [
+    "Uthan YP",
+    "UthanYP"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "uthanyp2027"
+  },
+  {
+   "answer": "Beyond Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BEYONDMUN",
+    "Beyond Model UN",
+    "Beyond MUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "beyondmun2027"
+  },
+  {
+   "answer": "Dreaming Tides MUN",
+   "tier": 85,
+   "aliases": [
+    "DTMUN"
+   ],
+   "country": "Indonesia",
+   "note": "Held in Jakarta",
+   "link_slug": "dtmun"
+  },
+  {
+   "answer": "Global Model FAO",
+   "tier": 85,
+   "aliases": [
+    "GlobalModelFAO"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "globalmodelfao2026"
+  },
+  {
+   "answer": "International Independent School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IISMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "iismun"
+  },
+  {
+   "answer": "American Baccalaureate School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "ABSMUN"
+   ],
+   "country": "Kuwait",
+   "note": "Held in Kuwait City",
+   "link_slug": "absmun2027"
+  },
+  {
+   "answer": "Luxembourg International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "LUXMUN",
+    "Luxembourg International Model UN",
+    "Luxembourg International MUN"
+   ],
+   "country": "Luxembourg",
+   "note": "Held in Luxembourg City",
+   "link_slug": "luxmun2027"
+  },
+  {
+   "answer": "Summit Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Summit MUN",
+    "Summit Model UN",
+    "SummitMUN"
+   ],
+   "country": "Malaysia",
+   "note": "Held in Kuala Lumpur",
+   "link_slug": "summitmun2026"
+  },
+  {
+   "answer": "National Model United Nations New Zealand",
+   "tier": 85,
+   "aliases": [
+    "NMUN New Zealand",
+    "National Model UN New Zealand",
+    "National MUN New Zealand",
+    "NMUNNewZealand"
+   ],
+   "country": "New Zealand",
+   "note": "Held in Wellington",
+   "link_slug": "nmunnewzealand2027"
+  },
+  {
+   "answer": "LibertyModelUN",
+   "tier": 85,
+   "aliases": [
+    "LIMUN’27"
+   ],
+   "country": "Oman",
+   "note": "Held in Muscat",
+   "link_slug": "limun27"
+  },
+  {
+   "answer": "Harvard National Model United Nations - Latin America",
+   "tier": 85,
+   "aliases": [
+    "HNMUN Latin America",
+    "Harvard National Model UN - Latin America",
+    "Harvard National MUN - Latin America",
+    "HNMUNLatinAmerica"
+   ],
+   "country": "Panama",
+   "note": "Held in Panama City",
+   "link_slug": "hnmunlatinamerica2027"
+  },
+  {
+   "answer": "Santa María Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SMMUN Lima",
+    "Santa María Model UN",
+    "Santa María MUN",
+    "SMMUNLima"
+   ],
+   "country": "Peru",
+   "note": "Held in Lima",
+   "link_slug": "smmunlima2027"
+  },
+  {
+   "answer": "Akademeia Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "AKAMUN",
+    "Akademeia Model UN",
+    "Akademeia MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "akamun2027"
+  },
+  {
+   "answer": "Forward College Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "FWMUN",
+    "Forward College Model UN",
+    "Forward College MUN"
+   ],
+   "country": "Portugal",
+   "note": "Held in Lisbon",
+   "link_slug": "fwmun2027"
+  },
+  {
+   "answer": "VianuMoot",
+   "tier": 85,
+   "aliases": [
+    "VIANUMOOT"
+   ],
+   "country": "Romania",
+   "note": "Held in Bucharest",
+   "link_slug": "vianumoot-t1nju"
+  },
+  {
+   "answer": "EVOLVE Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "EVOLVE MUN",
+    "EVOLVE Model UN",
+    "EVOLVEMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "evolvemun2027"
+  },
+  {
+   "answer": "Model Global Economic Summit Spring Edition",
+   "tier": 85,
+   "aliases": [
+    "MGES Spring",
+    "MGESSpring"
+   ],
+   "country": "Slovakia",
+   "note": "Held in Bratislava",
+   "link_slug": "mgesspring2027"
+  },
+  {
+   "answer": "Universidad Europea Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "UEMUN",
+    "Universidad Europea Model UN",
+    "Universidad Europea MUN"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "uemun2027"
+  },
+  {
+   "answer": "South East Asian Model United Nations I",
+   "tier": 85,
+   "aliases": [
+    "SEAMUNI",
+    "SEAMUNI2027"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "seamuni2027"
+  },
+  {
+   "answer": "TED University Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TEDUMUN",
+    "TED University Model UN",
+    "TED University MUN"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "tedumun"
+  },
+  {
+   "answer": "Model Organization of American States for High Schools",
+   "tier": 85,
+   "aliases": [
+    "MOAS High School",
+    "MOASHighSchool"
+   ],
+   "country": "United States",
+   "note": "Held in Washington, D.C.",
+   "link_slug": "moashighschool2026"
+  },
+  {
+   "answer": "Harry T. Fultz Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "HTFMUN"
+   ],
+   "country": "Albania",
+   "note": "Held in Tirana",
+   "link_slug": "htfmun2026"
+  },
+  {
+   "answer": "Modell UNO Wien",
+   "tier": 85,
+   "aliases": [
+    "MUNW"
+   ],
+   "country": "Austria",
+   "note": "Held in Vienna",
+   "link_slug": "munw2027"
+  },
+  {
+   "answer": "Carleton Model NATO",
+   "tier": 85,
+   "aliases": [
+    "Carleton MNATO",
+    "CarletonMNATO"
+   ],
+   "country": "Canada",
+   "note": "Held in Ottawa",
+   "link_slug": "carletonmnato2027"
+  },
+  {
+   "answer": "Modelo de Naciones Unidas de la Universidad del Desarrollo",
+   "tier": 85,
+   "aliases": [
+    "MUN UDD",
+    "MUNUDD"
+   ],
+   "country": "Chile",
+   "note": "Held in Santiago",
+   "link_slug": "munudd"
+  },
+  {
+   "answer": "StolaMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "stolamun2026"
+  },
+  {
+   "answer": "Model United Nations of Tallinn",
+   "tier": 85,
+   "aliases": [
+    "MUNOT",
+    "Model UN of Tallinn",
+    "MUN of Tallinn"
+   ],
+   "country": "Estonia",
+   "note": "Held in Tallinn",
+   "link_slug": "munot2027"
+  },
+  {
+   "answer": "St. Catherine's Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SCMUN",
+    "St. Catherine's Model UN",
+    "St. Catherine's MUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "scmun2027"
+  },
+  {
+   "answer": "Global Organization for Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GMUN V India",
+    "GMUNVIndia"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "gmunvindia2026"
+  },
+  {
+   "answer": "Speak boldly ~ Lead fearlessly",
+   "tier": 85,
+   "aliases": [
+    "NAVCHETNA MUN",
+    "NAVCHETNAMUN"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "navchetnamun"
+  },
+  {
+   "answer": "Montessori Model United Nations Rome Conference",
+   "tier": 85,
+   "aliases": [
+    "MMUN Rome",
+    "Montessori Model UN Rome Conference",
+    "Montessori MUN Rome Conference",
+    "MMUNRome"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "mmunrome2027"
+  },
+  {
+   "answer": "FDIMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "fm"
+  },
+  {
+   "answer": "University of jordan school model United Nations",
+   "tier": 85,
+   "aliases": [
+    "UJSMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "ujsmun"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Nairobi",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Nairobi",
+    "FWWMUNNairobi"
+   ],
+   "country": "Kenya",
+   "note": "Held in Nairobi",
+   "link_slug": "fwwmunnairobi2027"
+  },
+  {
+   "answer": "KISC LIFE-PREP MODEL UNITED NATIONS",
+   "tier": 85,
+   "aliases": [
+    "KL-MUN"
+   ],
+   "country": "Nepal",
+   "note": "Held in Kathmandu",
+   "link_slug": "klmun"
+  },
+  {
+   "answer": "UNITEDMUN",
+   "tier": 85,
+   "aliases": [
+    "UNITEDMUN 2026"
+   ],
+   "country": "Peru",
+   "note": "Held in Lima",
+   "link_slug": "union-por-la-negociacion-internacional-y-transformacion-del--ptokx"
+  },
+  {
+   "answer": "International American School of Warsaw Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IASMUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "iasmun2026"
+  },
+  {
+   "answer": "Kochanowski Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KOCHMUN",
+    "Kochanowski Model UN",
+    "Kochanowski MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "kochmun2027"
+  },
+  {
+   "answer": "Zygmunt Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "ZYGMUN",
+    "Zygmunt Model UN",
+    "Zygmunt MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "zygmun2027"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Lisbon",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Lisbon",
+    "FWWMUNLisbon"
+   ],
+   "country": "Portugal",
+   "note": "Held in Lisbon",
+   "link_slug": "fwwmunlisbon2027"
+  },
+  {
+   "answer": "Harvard Model Congress Middle East",
+   "tier": 85,
+   "aliases": [
+    "HMCME"
+   ],
+   "country": "Qatar",
+   "note": "Held in Doha",
+   "link_slug": "hmcme2027"
+  },
+  {
+   "answer": "PHESMUN X",
+   "tier": 85,
+   "aliases": [],
+   "country": "Qatar",
+   "note": "Held in Doha",
+   "link_slug": "px2026"
+  },
+  {
+   "answer": "AL-ALSON Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "AAMUN",
+    "AL-ALSON Model UN",
+    "AL-ALSON MUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "aamun"
+  },
+  {
+   "answer": "Tremor Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Tremor MUN",
+    "Tremor Model UN",
+    "TremorMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "tremormun2026"
+  },
+  {
+   "answer": "NPS International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "NPSiMUN",
+    "NPS International Model UN",
+    "NPS International MUN"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "npsimun2026"
+  },
+  {
+   "answer": "Singapore International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SIMUN Singapore",
+    "Singapore International Model UN",
+    "Singapore International MUN",
+    "SIMUNSingapore"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "simunsingapore2027"
+  },
+  {
+   "answer": "Gimnazija Bežigrad Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GimBMUN",
+    "Gimnazija Bežigrad Model UN",
+    "Gimnazija Bežigrad MUN"
+   ],
+   "country": "Slovenia",
+   "note": "Held in Ljubljana",
+   "link_slug": "gimbmun2027"
+  },
+  {
+   "answer": "Brains Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BrainsMUN",
+    "Brains Model UN",
+    "Brains MUN"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "brainsmun2026"
+  },
+  {
+   "answer": "Stockholm International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SISMUN Stockholm",
+    "SISMUNStockholm"
+   ],
+   "country": "Sweden",
+   "note": "Held in Stockholm",
+   "link_slug": "sismunstockholm2027"
+  },
+  {
+   "answer": "St. Andrews International School Bangkok Model United Nations XII",
+   "tier": 85,
+   "aliases": [
+    "STAMUN XII",
+    "STAMUNXII"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "stamunxii2026"
+  },
+  {
+   "answer": "Cezeri Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "CEZERIMUN",
+    "Cezeri Model UN",
+    "Cezeri MUN"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "cezerimun"
+  },
+  {
+   "answer": "Hacettepe University Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "HUMUN",
+    "Hacettepe University Model UN Conference",
+    "Hacettepe University MUN Conference"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "humun"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Abu Dhabi",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Abu Dhabi",
+    "FWWMUNAbuDhabi"
+   ],
+   "country": "United Arab Emirates",
+   "note": "Held in Abu Dhabi",
+   "link_slug": "fwwmunabudhabi2027"
+  },
+  {
+   "answer": "Queen Mary Model United Nations Conference",
+   "tier": 85,
+   "aliases": [
+    "QMUN London",
+    "Queen Mary Model UN Conference",
+    "Queen Mary MUN Conference",
+    "QMUNLondon"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "qmunlondon2027"
+  },
+  {
+   "answer": "The European Model Of The Nations",
+   "tier": 85,
+   "aliases": [
+    "BMDS"
+   ],
+   "country": "Argentina",
+   "note": "Held in Buenos Aires",
+   "link_slug": "bmds2026"
+  },
+  {
+   "answer": "Vienna International Centre Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "VICMUN"
+   ],
+   "country": "Austria",
+   "note": "Held in Vienna",
+   "link_slug": "vicmun2027"
+  },
+  {
+   "answer": "Baku Oxford School International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BAKU IMUN",
+    "BAKUIMUN"
+   ],
+   "country": "Azerbaijan",
+   "note": "Held in Baku",
+   "link_slug": "bakuimun2027"
+  },
+  {
+   "answer": "International Model United Nations of Colegio Nueva York",
+   "tier": 85,
+   "aliases": [
+    "IMUN CNY",
+    "International Model UN of Colegio Nueva York",
+    "International MUN of Colegio Nueva York",
+    "IMUNCNY"
+   ],
+   "country": "Colombia",
+   "note": "Held in Bogotá",
+   "link_slug": "imuncny2027"
+  },
+  {
+   "answer": "Blue Valley School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BVSMUN",
+    "Blue Valley School MUN"
+   ],
+   "country": "Costa Rica",
+   "note": "Held in San Jose",
+   "link_slug": "bvsmun26"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Prague",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Prague",
+    "FWWMUNPrague"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "fwwmunprague2027"
+  },
+  {
+   "answer": "Gymnázium Omská Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GOMUN",
+    "Gymnázium Omská Model UN",
+    "Gymnázium Omská MUN"
+   ],
+   "country": "Czech Republic",
+   "note": "Held in Prague",
+   "link_slug": "gomun2026"
+  },
+  {
+   "answer": "NEWTONU XVI",
+   "tier": 85,
+   "aliases": [
+    "NEWTONU"
+   ],
+   "country": "Ecuador",
+   "note": "Held in Quito",
+   "link_slug": "newtonu2027"
+  },
+  {
+   "answer": "Jésuites Model United Nations IV",
+   "tier": 85,
+   "aliases": [
+    "JMUN Jésuites Cairo",
+    "Jésuites Model UN IV",
+    "Jésuites MUN IV",
+    "JMUNJésuitesCairo"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "jmunjsuitescairo2027"
+  },
+  {
+   "answer": "The Royal College International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "RCMUN"
+   ],
+   "country": "Egypt",
+   "note": "Held in Cairo",
+   "link_slug": "rcmun"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Paris",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Paris",
+    "FWWMUNParis"
+   ],
+   "country": "France",
+   "note": "Held in Paris",
+   "link_slug": "fwwmunparis2027"
+  },
+  {
+   "answer": "International Model Parliament Paris",
+   "tier": 85,
+   "aliases": [
+    "IMP Paris",
+    "IMPParis"
+   ],
+   "country": "France",
+   "note": "Held in Paris",
+   "link_slug": "impparis2027"
+  },
+  {
+   "answer": "BüchnerMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Germany",
+   "note": "Held in Berlin",
+   "link_slug": "bchnermun2027"
+  },
+  {
+   "answer": "Agora Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "AgoraMUN",
+    "Agora Model UN",
+    "Agora MUN"
+   ],
+   "country": "Greece",
+   "note": "Held in Athens",
+   "link_slug": "agoramun2027"
+  },
+  {
+   "answer": "Kőrösi Csoma Sándor Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KCSMUN"
+   ],
+   "country": "Hungary",
+   "note": "Held in Budapest",
+   "link_slug": "kcsmun2027"
+  },
+  {
+   "answer": "AUVREO INTERNATIONAL YOUTH SUMMIT",
+   "tier": 85,
+   "aliases": [
+    "AIYS"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "aiys2026"
+  },
+  {
+   "answer": "ETHOS MUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "em2026"
+  },
+  {
+   "answer": "Frontier Diplomatic Summit",
+   "tier": 85,
+   "aliases": [
+    "FDS"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "fds2026"
+  },
+  {
+   "answer": "Univario International MUN",
+   "tier": 85,
+   "aliases": [
+    "UIMUN"
+   ],
+   "country": "India",
+   "note": "Held in Delhi",
+   "link_slug": "uimun2026"
+  },
+  {
+   "answer": "Vartaa Youth Summit",
+   "tier": 85,
+   "aliases": [
+    "VYS"
+   ],
+   "country": "India",
+   "note": "Held in New Delhi",
+   "link_slug": "vys"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Rome",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Rome",
+    "FWWMUNRome"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "fwwmunrome2027"
+  },
+  {
+   "answer": "IMUN Middle School Roma (Italian Model United Nations)",
+   "tier": 85,
+   "aliases": [
+    "IMS Roma",
+    "IMSRoma"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "imsroma2027"
+  },
+  {
+   "answer": "IMUN Roma (Italian Model United Nations)",
+   "tier": 85,
+   "aliases": [
+    "IMUN Roma",
+    "IMUNRoma"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "imunroma2027"
+  },
+  {
+   "answer": "Rome International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "RIMUN",
+    "Rome International Model UN",
+    "Rome International MUN"
+   ],
+   "country": "Italy",
+   "note": "Held in Rome",
+   "link_slug": "rimun2027"
+  },
+  {
+   "answer": "British International Academy Model United Nations IV",
+   "tier": 85,
+   "aliases": [
+    "BIAMUN Amman",
+    "BIAMUNAmman"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "biamunamman2027"
+  },
+  {
+   "answer": "Closure Summit",
+   "tier": 85,
+   "aliases": [
+    "CSMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "closure-summit-oxaau"
+  },
+  {
+   "answer": "German Jordanian University Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GJUMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "gjumun2027"
+  },
+  {
+   "answer": "Icdl model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "imun26"
+  },
+  {
+   "answer": "Alshouf International School Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "SISMUN"
+   ],
+   "country": "Jordan",
+   "note": "Held in Amman",
+   "link_slug": "sismun27"
+  },
+  {
+   "answer": "Kenya Model Unite Nation SMD",
+   "tier": 85,
+   "aliases": [
+    "KMUN"
+   ],
+   "country": "Kenya",
+   "note": "Held in Nairobi",
+   "link_slug": "kmun26"
+  },
+  {
+   "answer": "PAUSTI MODEL AFRICAN UNION",
+   "tier": 85,
+   "aliases": [
+    "PMAU"
+   ],
+   "country": "Kenya",
+   "note": "Held in Nairobi",
+   "link_slug": "pmau2026"
+  },
+  {
+   "answer": "Kuwaiti Royal Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KRMUN",
+    "Kuwaiti Royal Model UN",
+    "Kuwaiti Royal MUN"
+   ],
+   "country": "Kuwait",
+   "note": "Held in Kuwait city",
+   "link_slug": "krmun2026"
+  },
+  {
+   "answer": "Geopolitical Dynamics Assembly Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "GDAMUN"
+   ],
+   "country": "Lebanon",
+   "note": "Held in Beirut",
+   "link_slug": "gdamun2027"
+  },
+  {
+   "answer": "Collège Notre Dame de Nazareth Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "NDNMUNC"
+   ],
+   "country": "Lebanon",
+   "note": "Held in Beirut",
+   "link_slug": "ndnmunc2027"
+  },
+  {
+   "answer": "Taylor's International School Kuala Lumpur Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TISKLMUN"
+   ],
+   "country": "Malaysia",
+   "note": "Held in Kuala Lumpur",
+   "link_slug": "tisklmun2027"
+  },
+  {
+   "answer": "Humboldt-MUN XV (Colegio Alemán Alexander von Humboldt)",
+   "tier": 85,
+   "aliases": [
+    "Humboldt-MUN"
+   ],
+   "country": "Mexico",
+   "note": "Held in Mexico City",
+   "link_slug": "humboldtmun2027"
+  },
+  {
+   "answer": "Youth Connected Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "YCMUN",
+    "Youth Connected Model UN",
+    "Youth Connected MUN"
+   ],
+   "country": "Mongolia",
+   "note": "Held in Ulaanbaatar",
+   "link_slug": "ycmun"
+  },
+  {
+   "answer": "Jacques Chirac Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "JCMUN",
+    "Jacques Chirac Model UN",
+    "Jacques Chirac MUN"
+   ],
+   "country": "Morocco",
+   "note": "Held in Rabat",
+   "link_slug": "jcmun2027"
+  },
+  {
+   "answer": "Moroccan International Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MIMUN",
+    "Moroccan International Model UN",
+    "Moroccan International MUN"
+   ],
+   "country": "Morocco",
+   "note": "Held in Rabat",
+   "link_slug": "mimun"
+  },
+  {
+   "answer": "AmsterMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Netherlands",
+   "note": "Held in Amsterdam",
+   "link_slug": "amstermun2026"
+  },
+  {
+   "answer": "British School of Amsterdam Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "BSAMUN"
+   ],
+   "country": "Netherlands",
+   "note": "Held in Amsterdam",
+   "link_slug": "bsamun2027"
+  },
+  {
+   "answer": "University of Amsterdam Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "UvAMUN"
+   ],
+   "country": "Netherlands",
+   "note": "Held in Amsterdam",
+   "link_slug": "uvamun2027"
+  },
+  {
+   "answer": "Vienna International Online Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Vienna IOMUN",
+    "ViennaIOMUN"
+   ],
+   "country": "Netherlands",
+   "note": "Held in Amsterdam",
+   "link_slug": "viennaiomun2026"
+  },
+  {
+   "answer": "International Virtual Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "IVMUN",
+    "International Virtual Model UN",
+    "International Virtual MUN"
+   ],
+   "country": "Pakistan",
+   "note": "Held in Islamabad",
+   "link_slug": "ivmun2026"
+  },
+  {
+   "answer": "Lidenn MUN",
+   "tier": 85,
+   "aliases": [
+    "LIDENN MUN",
+    "LIDENN MUN 2027",
+    "LIDENNMUN"
+   ],
+   "country": "Peru",
+   "note": "Held in Lima",
+   "link_slug": "lidennmun2027"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Warsaw",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Warsaw",
+    "FWWMUNWarsaw"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "fwwmunwarsaw2027"
+  },
+  {
+   "answer": "Jasienica Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "JASMUN",
+    "Jasienica Model UN",
+    "Jasienica MUN"
+   ],
+   "country": "Poland",
+   "note": "Held in Warsaw",
+   "link_slug": "jasmun"
+  },
+  {
+   "answer": "Elpetha Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Elpetha MUN",
+    "Elpetha Model UN",
+    "ElpethaMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "elpethamun2026"
+  },
+  {
+   "answer": "Global Accord Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Global Accord MUN",
+    "Global Accord Model UN",
+    "GlobalAccordMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "globalaccordmun2027"
+  },
+  {
+   "answer": "Monument MUN",
+   "tier": 85,
+   "aliases": [
+    "Monument"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "monument"
+  },
+  {
+   "answer": "Najd Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "NAJDMUN",
+    "Najd Model UN",
+    "Najd MUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "najdmun2026"
+  },
+  {
+   "answer": "Vanguard Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "VANUN",
+    "Vanguard Model UN",
+    "Vanguard MUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "vanun2027"
+  },
+  {
+   "answer": "Willow Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "WILLOW",
+    "Willow Model UN",
+    "Willow MUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "willow2027"
+  },
+  {
+   "answer": "Youth educational leadership",
+   "tier": 85,
+   "aliases": [
+    "YELMUN"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Held in Riyadh",
+   "link_slug": "yelmun2027"
+  },
+  {
+   "answer": "UNGDS - The Diplomatic Summit",
+   "tier": 85,
+   "aliases": [
+    "UNGDS"
+   ],
+   "country": "Senegal",
+   "note": "Held in Dakar",
+   "link_slug": "ungds2026"
+  },
+  {
+   "answer": "Sustainable Development Youth Convention",
+   "tier": 85,
+   "aliases": [
+    "SDYC"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "sdyc"
+  },
+  {
+   "answer": "World Diplomats Model United Nations Singapore",
+   "tier": 85,
+   "aliases": [
+    "WD Singapore",
+    "World Diplomats Model UN Singapore",
+    "World Diplomats MUN Singapore",
+    "WDSingapore"
+   ],
+   "country": "Singapore",
+   "note": "Held in Singapore",
+   "link_slug": "wdsingapore2026"
+  },
+  {
+   "answer": "Cornerstone Model United Nations II",
+   "tier": 85,
+   "aliases": [
+    "CCASMUN",
+    "Cornerstone Model UN II",
+    "Cornerstone MUN II"
+   ],
+   "country": "South Korea",
+   "note": "Held in Seoul",
+   "link_slug": "ccasmun2027"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Seoul",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Seoul",
+    "FWWMUNSeoul"
+   ],
+   "country": "South Korea",
+   "note": "Held in Seoul",
+   "link_slug": "fwwmunseoul2027"
+  },
+  {
+   "answer": "Korea Concord Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KCMUN",
+    "Korea Concord Model UN",
+    "Korea Concord MUN"
+   ],
+   "country": "South Korea",
+   "note": "Held in Seoul",
+   "link_slug": "kcmun2027"
+  },
+  {
+   "answer": "Korea Students Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "KSMUN",
+    "Korea Students Model UN",
+    "Korea Students MUN"
+   ],
+   "country": "South Korea",
+   "note": "Held in Seoul",
+   "link_slug": "ksmun2026"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Madrid",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Madrid",
+    "FWWMUNMadrid"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "fwwmunmadrid2027"
+  },
+  {
+   "answer": "URJCmun TEEN VIII Edition",
+   "tier": 85,
+   "aliases": [
+    "URJCmun TEEN VIII",
+    "URJCmunTEENVIII"
+   ],
+   "country": "Spain",
+   "note": "Held in Madrid",
+   "link_slug": "urjcmunteenviii2027"
+  },
+  {
+   "answer": "Onyx Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "OnyxMUN",
+    "Onyx Model UN",
+    "Onyx MUN"
+   ],
+   "country": "Sri Lanka",
+   "note": "Held in Colombo",
+   "link_slug": "onyxmun2026"
+  },
+  {
+   "answer": "HSNUMUN",
+   "tier": 85,
+   "aliases": [],
+   "country": "Taiwan",
+   "note": "Held in Taipei",
+   "link_slug": "hsnumun2027"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference Bangkok",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN Bangkok",
+    "FWWMUNBangkok"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "fwwmunbangkok2027"
+  },
+  {
+   "answer": "Montessori Model United Nations Bangkok Conference",
+   "tier": 85,
+   "aliases": [
+    "MMUN Bangkok",
+    "Montessori Model UN Bangkok Conference",
+    "Montessori MUN Bangkok Conference",
+    "MMUNBangkok"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "mmunbangkok2026"
+  },
+  {
+   "answer": "Siam Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "Siam MUN",
+    "Siam Model UN",
+    "SiamMUN"
+   ],
+   "country": "Thailand",
+   "note": "Held in Bangkok",
+   "link_slug": "siammun2027"
+  },
+  {
+   "answer": "Diplomacy and Youth Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "DYMUN",
+    "DYMUN'27"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "dymun27"
+  },
+  {
+   "answer": "European Union Simulation in Ankara",
+   "tier": 85,
+   "aliases": [
+    "EUROsimA"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "eurosima"
+  },
+  {
+   "answer": "MKAMUN Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "MKAMUN",
+    "MKAMUN Model UN",
+    "MKAMUN MUN"
+   ],
+   "country": "Türkiye",
+   "note": "Held in Ankara",
+   "link_slug": "mkamun"
+  },
+  {
+   "answer": "Turkmenistan World Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "TWMUN",
+    "Turkmenistan World Model UN",
+    "Turkmenistan World MUN"
+   ],
+   "country": "Turkmenistan",
+   "note": "Held in Ashgabat",
+   "link_slug": "turkmenistan-world-model-united-nations-lqivs"
+  },
+  {
+   "answer": "Voice of Nations Model United Nations Sorbonne University Abu Dhabi",
+   "tier": 85,
+   "aliases": [
+    "VNMUN"
+   ],
+   "country": "United Arab Emirates",
+   "note": "Held in Abu Dhabi",
+   "link_slug": "vnmun2027"
+  },
+  {
+   "answer": "F6th Model UN",
+   "tier": 85,
+   "aliases": [
+    "FMU"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "fmu"
+  },
+  {
+   "answer": "Future We Want Model United Nations Conference London",
+   "tier": 85,
+   "aliases": [
+    "FWWMUN London",
+    "FWWMUNLondon"
+   ],
+   "country": "United Kingdom",
+   "note": "Held in London",
+   "link_slug": "fwwmunlondon2027"
+  },
+  {
+   "answer": "New Uzbekistan University Model United Nations",
+   "tier": 85,
+   "aliases": [
+    "NewUU MUN",
+    "NewUUMUN"
+   ],
+   "country": "Uzbekistan",
+   "note": "Held in Tashkent",
+   "link_slug": "newuumun2026"
+  },
+  {
+   "answer": "Mediterranean Model United Nations",
+   "tier": 100,
+   "aliases": [
+    "MEDIMUN",
+    "Mediterranean Model UN",
+    "Mediterranean MUN"
+   ],
+   "country": "Cyprus",
+   "note": "Held in Nicosia",
+   "link_slug": "medimun2027"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "THIMUN",
+    "The Hague International Model United Nations",
+    "THIMUN The Hague"
+   ],
+   "message": "THIMUN is in The Hague. The Netherlands’ capital is Amsterdam"
+  },
+  {
+   "typed": [
+    "HMUN",
+    "Harvard Model United Nations",
+    "Harvard MUN",
+    "HNMUN",
+    "Harvard National Model United Nations"
+   ],
+   "message": "{x} is in Boston, not a capital city"
+  },
+  {
+   "typed": [
+    "SSUNS"
+   ],
+   "message": "SSUNS is in Montreal. Canada’s capital is Ottawa"
+  },
+  {
+   "typed": [
+    "GEMUN",
+    "Geneva MUN",
+    "GIMUN"
+   ],
+   "message": "{x} is in Geneva. Switzerland’s capital is Bern"
+  },
+  {
+   "typed": [
+    "MUNISH"
+   ],
+   "message": "MUNISH is in The Hague. The Netherlands’ capital is Amsterdam"
+  },
+  {
+   "typed": [
+    "UNSC",
+    "UNHRC",
+    "DISEC",
+    "SOCHUM",
+    "SPECPOL",
+    "ECOSOC",
+    "UNGA",
+    "Security Council",
+    "General Assembly",
+    "WHO",
+    "UNICEF"
+   ],
+   "message": "{x} is a committee or a UN body, not a conference"
+  },
+  {
+   "typed": [
+    "Abu Dhabi",
+    "Abuja",
+    "Accra",
+    "Addis Ababa",
+    "Algiers",
+    "Amman",
+    "Amsterdam",
+    "Ankara",
+    "Ashgabat",
+    "Astana",
+    "Asuncion",
+    "Asunción",
+    "Athens",
+    "Baghdad",
+    "Baku",
+    "Bangkok",
+    "Beijing",
+    "Beirut",
+    "Belgrade",
+    "Berlin",
+    "Bern",
+    "Bishkek",
+    "Bogota",
+    "Bogotá",
+    "Brasilia",
+    "Brasília",
+    "Bratislava",
+    "Brussels",
+    "Bucharest",
+    "Budapest",
+    "Buenos Aires",
+    "Cairo",
+    "Canberra",
+    "Cape Town",
+    "Caracas",
+    "Chisinau",
+    "Colombo",
+    "Copenhagen",
+    "Dakar",
+    "Delhi",
+    "Dhaka",
+    "Dodoma",
+    "Doha",
+    "Dublin",
+    "Dushanbe",
+    "Gaborone",
+    "Georgetown",
+    "Guatemala City",
+    "Hanoi",
+    "Harare",
+    "Havana",
+    "Helsinki",
+    "Islamabad",
+    "Jakarta",
+    "Kabul",
+    "Kampala",
+    "Kathmandu",
+    "Khartoum",
+    "Kigali",
+    "Kingston",
+    "Kuala Lumpur",
+    "Kuwait City",
+    "Kyiv",
+    "La Paz",
+    "Lima",
+    "Lisbon",
+    "Ljubljana",
+    "London",
+    "Lusaka",
+    "Luxembourg City",
+    "Madrid",
+    "Male",
+    "Malé",
+    "Managua",
+    "Manama",
+    "Manila",
+    "Maputo",
+    "Mexico City",
+    "Minsk",
+    "Montevideo",
+    "Moscow",
+    "Muscat",
+    "Nairobi",
+    "New Delhi",
+    "Nicosia",
+    "Oslo",
+    "Ottawa",
+    "Panama City",
+    "Paris",
+    "Phnom Penh",
+    "Podgorica",
+    "Port Louis",
+    "Port Of Spain",
+    "Prague",
+    "Pretoria",
+    "Quito",
+    "Rabat",
+    "Reykjavik",
+    "Riga",
+    "Riyadh",
+    "Rome",
+    "San Jose",
+    "San José",
+    "San Salvador",
+    "Santiago",
+    "Santo Domingo",
+    "Sarajevo",
+    "Seoul",
+    "Singapore",
+    "Skopje",
+    "Sofia",
+    "Stockholm",
+    "Sucre",
+    "Taipei",
+    "Tallinn",
+    "Tashkent",
+    "Tbilisi",
+    "Tegucigalpa",
+    "Tehran",
+    "Thimphu",
+    "Tirana",
+    "Tokyo",
+    "Tripoli",
+    "Tunis",
+    "Ulaanbaatar",
+    "Valletta",
+    "Vienna",
+    "Vientiane",
+    "Vilnius",
+    "Warsaw",
+    "Washington, D.C.",
+    "Wellington",
+    "Windhoek",
+    "Yerevan",
+    "Zagreb"
+   ],
+   "message": "{x} is a city. Name a MUN conference held there"
+  }
+ ]
+}
