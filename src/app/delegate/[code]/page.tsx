@@ -37,6 +37,7 @@ import { loadChatReadCounts, saveChatReadCounts } from '@/lib/chatReadKey';
 import { startSessionSync, rowFields, withCurrentSpeaker, withLists, type ConnectionState } from '@/lib/sessionSync';
 import { withRoomOrderQueue, roomOrderNumber, isRoomOrderCaucus, ROOM_ORDER_ID_PREFIX } from '@/lib/roomOrderQueue';
 import ConnectionPill from '@/components/ConnectionPill';
+import { useModeratorAway } from '@/lib/useModeratorAway';
 import CaucusProposer from '@/components/CaucusProposer';
 import {
   getCommitteeByCodeWithRetry,
@@ -1728,6 +1729,16 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
      into the flag. Small and constant-ish is the honest bound here. */
   const arcDepth = Math.round(Math.max(4, Math.min(9, 640 / Math.max(discSize, 1))));
 
+  // "Chair reconnecting" (29 Nov 2026): the Moderator's laptop has dropped off the chairs'
+  // presence channel while the room is live, so what it does reaches this phone late. Read
+  // only; above every early return (hooks).
+  const moderatorName = committee ? (committee.dbHeadChair || committee.chairNames?.[0] || null) : null;
+  const chairAway = useModeratorAway(
+    committee?.id,
+    moderatorName,
+    accessState === 'allowed' && !!committee && !sessionEnded && !sessionSuspended && committee.phase !== 'pre-session',
+  ) && connection === 'live';
+
   if (loading || authLoading || accessState === 'checking' || idleLoggedOut || leaving) return <GavelLoader />;
 
   // Seat guard screens (see the claim effect above). Every one of them has a way back.
@@ -2612,7 +2623,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
       style={{ background: DG.ivory }}
     >
       <DelegateStyles />
-      <ConnectionPill state={connection} />
+      <ConnectionPill state={connection} chairAway={chairAway} />
       {header}
 
       {/* Ended tab bar */}

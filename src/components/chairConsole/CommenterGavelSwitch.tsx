@@ -10,8 +10,14 @@
 // Kept in its own file on purpose: the owner may swap it for another option on R5Switch.
 // Presentational only: `onTake` is the chair page's existing take-the-gavel action
 // (handleSetHeadChair(myChairName), which claims the gavel for this device). No writes here.
+//
+// While the Moderator is OFFLINE, the first press asks in place (29 Nov 2026, the Philippines
+// conference): taking the gavel from a laptop that is offline throws away whatever it has not
+// sent yet. The sub line says so and the button reads "Take over anyway" for 6 seconds; a
+// second press takes it.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useEffect, useState } from 'react';
 import { useT } from '@/contexts/LanguageContext';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -43,9 +49,21 @@ export default function CommenterGavelSwitch({ holderName, holderOffline, heldEl
   onTake: () => void;
 }) {
   const t = useT();
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const id = setTimeout(() => setConfirming(false), 6000);
+    return () => clearTimeout(id);
+  }, [confirming]);
+  const asking = confirming && holderOffline && !heldElsewhere;
   const name = holderName ?? t('gavel_nobody');
-  const sub = heldElsewhere ? t('cc_elsewhere') : holderOffline ? t('cc_is_offline') : t('cc_is_moderating');
-  const label = heldElsewhere ? t('gavel_use_this_device') : t('cc_take_over');
+  const sub = heldElsewhere ? t('cc_elsewhere') : asking ? t('cc_takeover_confirm') : holderOffline ? t('cc_is_offline') : t('cc_is_moderating');
+  const label = heldElsewhere ? t('gavel_use_this_device') : asking ? t('cc_takeover_anyway') : t('cc_take_over');
+  const press = () => {
+    if (holderOffline && !heldElsewhere && !confirming) { setConfirming(true); return; }
+    setConfirming(false);
+    onTake();
+  };
   return (
     <div
       className="shrink-0 flex items-stretch overflow-hidden"
@@ -79,7 +97,7 @@ export default function CommenterGavelSwitch({ holderName, holderOffline, heldEl
       </span>
       <button
         type="button"
-        onClick={onTake}
+        onClick={press}
         className="shrink-0 transition-[background-color] duration-150 hover:bg-[#24503A] active:bg-[#16301F] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EED98A]"
         style={{ padding: '0 14px', border: 'none', borderInlineStart: '1px solid rgba(27,56,40,0.12)', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' }}
       >

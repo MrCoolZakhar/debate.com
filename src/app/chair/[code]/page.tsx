@@ -70,7 +70,7 @@ import FloorBarExtent from '@/components/FloorBarExtent';
 import { loadSidebarWidth, saveSidebarWidth, loadSidebarCollapsed, saveSidebarCollapsed, consoleLayoutWidth } from '@/lib/sidebarWidth';
 import { startSessionSync, rowFields, withCurrentSpeaker, withLists, ALL_SYNC_SLICES, COALESCE_MS, type ConnectionState, type SessionSync, type FetchMeta } from '@/lib/sessionSync';
 import { OFFLINE_RESILIENCE, createPendingSliceGuard, PENDING_RECHECK_MS } from '@/lib/offlineResilience';
-import { dropParkedWrites } from '@/lib/writeStatus';
+import { dropParkedWrites, hasOfflineWrites } from '@/lib/writeStatus';
 import { endModeratedCaucusIfAnchorUnchanged } from '@/lib/caucusExpiryWrite';
 import {
   interruptedGslSpeaker, returnSpeakerToGslFront, holdInterruptedGslSpeaker, heldFloorFor, releaseHeldFloor,
@@ -158,7 +158,10 @@ import {
   type SessionBroadcast,
   resumePendingRollCall,
   removeDelegate as removeDelegateInDB,
+  takePendingRoomWrites,
+  reissuePendingRoomWrites,
 } from '@/lib/committeeService';
+import { applyPendingRoomWrites, hasPendingRoomWrites, pendingRoomWriteCount } from '@/lib/pendingRoomWrites';
 import { overlayPendingRollCall } from '@/lib/pendingRollCall';
 import { serverNow, serverNowIso } from '@/lib/serverClock';
 import SaveStatusToast from '@/components/notifications/SaveStatusToast';
@@ -2314,6 +2317,39 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         found.delegates = overlayPendingRollCall(found.code, found.delegates);
         unsubscribe = detachRollCall;
       }
+      // Offline resilience (29 Nov 2026, the Philippines conference): phase, caucus and list
+      // writes this browser left unsent (a reload or a closed tab on a dropped connection) are
+      // sent again and shown at once, but ONLY while this device is still the Moderator, the
+      // gavel was not moved to another device meanwhile, and the room is live. Otherwise they
+      // are discarded and the chair is told, so nothing old lands on a room someone else ran.
+      if (found && OFFLINE_RESILIENCE && !silentViewer) {
+        const pendingRoom = takePendingRoomWrites(found.code, found.id);
+        if (pendingRoom) {
+          const role = deriveGavelRole(found, myChairName, getGavelDeviceId(found.code), null);
+          const live = !found.endedAt && !found.suspendedAt;
+          // A pre-session roll call, a vote or a break started after these writes: the row part is stale.
+          if (found.phase === 'pre-session' || found.phase === 'voting' || found.phase === 'adjourned') {
+            delete pendingRoom.row.phase;
+            delete pendingRoom.row.caucus;
+          }
+          if (live && myChairName && role.isModerator && pendingRoomWriteCount(pendingRoom) > 0) {
+            const overlaid = withRoomOrderQueue(applyPendingRoomWrites(found, pendingRoom), { floor: true });
+            found.phase = overlaid.phase;
+            found.caucus = overlaid.caucus;
+            found.speakersList = overlaid.speakersList;
+            found.caucusQueue = overlaid.caucusQueue;
+            reissuePendingRoomWrites(found.id, found.code, found.dbChairJoinSuffix ?? undefined, pendingRoom);
+            notify({ key: 'room-writes-restored', kind: 'info', title: t('cc_unsaved_restored_title'), body: t('cc_unsaved_restored_body'), ttlMs: NOTIFY_TTL.notice, urgent: true });
+          } else if (live && pendingRoomWriteCount(pendingRoom) > 0) {
+            const holder = found.dbHeadChair || found.chairNames?.[0] || '';
+            notify({
+              key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
+              body: role.heldElsewhere || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
+              ttlMs: null, urgent: true,
+            });
+          }
+        }
+      }
       setCommittee(found ?? null);
       if (found) {
         setSpeakerTimeLimitLocal(found.speakerTimeLimit);
@@ -2816,7 +2852,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     const lost = roleFlip.lost;
     // Offline resilience: whatever this device still had parked, backing off or queued for
     // the room is no longer its to write (the gavel moved, or it was kicked). Log rows exempt.
-    if (lost && OFFLINE_RESILIENCE && committee?.id) dropParkedWrites(committee.id, committee.code);
+    // Unsent work is never thrown away in silence (29 Nov 2026): a co-chair who takes the
+    // gavel while this laptop is offline makes its unsent changes moot, and the chair is told.
+    if (lost && OFFLINE_RESILIENCE && committee?.id) {
+      // Offline only: a write merely in flight on a live connection (a hand-over pressed right
+      // after an add) is not reported as lost.
+      const hadUnsent = hasOfflineWrites() || (hasPendingRoomWrites(committee.code) && connection !== 'live');
+      dropParkedWrites(committee.id, committee.code);
+      if (hadUnsent && !deviceLock.kicked) {
+        const holder = committee.dbHeadChair || committee.chairNames?.[0] || '';
+        notify({
+          key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
+          body: roleFlip.device || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
+          ttlMs: null, urgent: true,
+        });
+      }
+    }
 
     // Stop owning the clock, and close anything that only makes sense while acting.
     setTimerRunning(false);
