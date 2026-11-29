@@ -12,6 +12,7 @@
 
 import { useEffect } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
+import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 
 const KEY = 'gavelling-import-claim:';
 
@@ -26,7 +27,9 @@ export function useClaimImportedOnLoad(userId: string | null) {
     (async () => {
       const client = await getFreshAuthedClient();
       if (!client || cancelled) return;
-      const { error } = await client.rpc('claim_my_imported_applications');
+      const { data, error } = await client.rpc('claim_my_imported_applications');
+      // A claim takes the claimant's credit when they have one: show it at once.
+      if (!error && (data as { claimed?: number } | null)?.claimed) refreshCreditsEverywhere();
       if (error) {
         // Not answered: let the next page load try again.
         try { sessionStorage.removeItem(KEY + userId); } catch { /* ignore */ }

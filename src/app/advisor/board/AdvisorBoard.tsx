@@ -35,7 +35,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import { getCountryDisplayName } from '@/lib/countries';
 import { getCommitteeDisplayName, committeeDisplayName } from '@/lib/presetNames';
 import { serverNow } from '@/lib/serverClock';
-import { useBoardData } from '@/lib/advisorBoard/data';
+import { useBoardData, POLL_HEALTHY_MS } from '@/lib/advisorBoard/data';
 import { conferenceWindow, formatStartDay, type ConferenceWindowState } from '@/lib/advisorBoard/conferenceWindow';
 import { deriveSeat, groupOf, inSession, queueRank, roomFloor, roomMode, type BoardGroup } from '@/lib/advisorBoard/derive';
 import { useAdvisorReminders, type ActiveReminder, type BoardSeatView } from '@/lib/advisorBoard/reminders';
@@ -533,7 +533,8 @@ function Freshness({ lastOkAt, subscribed, active }: { lastOkAt: number; subscri
   // reconnects, so a brief realtime drop does not flash "Reconnecting"; a dead connection
   // (no read for 30 s) does. Reminders separately require the channel (reminders.ts).
   const age = now - lastOkAt;
-  const fresh = lastOkAt > 0 && age <= STALE_AFTER_MS && (subscribed || age <= 20_000);
+  // With realtime up the board polls only every POLL_HEALTHY_MS, so a quiet room reads Live until a poll is overdue.
+  const fresh = lastOkAt > 0 && (subscribed ? age <= POLL_HEALTHY_MS + 15_000 : age <= Math.min(STALE_AFTER_MS, 20_000));
   const label = lastOkAt === 0 ? t('adv_loading') : fresh ? t('adv_live') : t('adv_reconnecting');
   return (
     <span className="mt-0.5 flex items-center gap-1.5" role="status" style={{ fontSize: 12, fontWeight: 600, color: fresh ? C.forestSoft : C.inkSoft }}>

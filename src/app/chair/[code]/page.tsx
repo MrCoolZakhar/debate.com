@@ -141,7 +141,7 @@ import {
   updateCommitteeTopicInDB,
   COMMITTEE_TOPIC_MAX,
   updateCommitteeHeadChairInDB,
-  getActiveBroadcasts,
+  activeBroadcastsFrom,
   suspendDebate as suspendDebateInDB,
   endDebate as endDebateInDB,
   reopenEndedSession,
@@ -2360,9 +2360,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       if (cancelled) return;
       if (found) {
         // A chair who joins late, or reloads mid-session, still gets any live organiser
-        // broadcast — realtime only ever delivers what arrives AFTER the socket opens.
-        // Fire-and-forget: nothing about the session waits on an announcement.
-        getActiveBroadcasts(found.id).then((b) => { if (!cancelled) setBroadcasts(b); });
+        // broadcast — realtime only ever delivers what arrives AFTER the socket opens. The
+        // active list is derived from the broadcast history read (`useBroadcastHistory`, which
+        // reads once the committee id is set), so there is no second read of the table here.
         const cid = found.id;
         // Milliseconds left in RULE 4's debounce window. A Commenter owns no session state and
         // writes none, so it never debounces: doing so would silently drop phase/caucus changes
@@ -2411,8 +2411,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             setCatchUpTick((n) => n + 1);
             // Broadcasts are never fetched by the sync's slices: an organiser broadcast sent
             // while this device was offline would raise no card and miss the chat until a
-            // reload. Re-read both (organiser-owned, outside RULE 4's debounce like the event).
-            getActiveBroadcasts(cid).then(setBroadcasts);
+            // reload. Re-read (organiser-owned, outside RULE 4's debounce like the event): ONE
+            // history read, which also refreshes the active list.
             setBroadcastVersion((v) => v + 1);
             // feedback rows are never refetched by the sync itself (its events only bump this
             // counter), so a note written by another chair while this device was offline would
@@ -2425,7 +2425,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             // and swallowing one because the chair happened to press Next three seconds ago
             // would drop the message that pauses the committee.
             if (table === 'session_broadcasts') {
-              getActiveBroadcasts(cid).then(setBroadcasts);
               setBroadcastVersion((v) => v + 1);
               return true;
             }
@@ -3976,7 +3975,10 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // Every broadcast this committee received, expired or not, shown in the Everyone thread
   // (src/lib/broadcastHistory.ts, src/lib/broadcastMessages.ts). One read on mount and one per
   // `broadcastVersion` bump; never written. Counted like any received Everyone message.
-  const broadcastHistory = useBroadcastHistory(committee?.id, broadcastVersion);
+  // The same read also refreshes `broadcasts` (the unexpired, non-press subset that drives the
+  // cards and the scheduled Pause / End), as a NEW array on every read like the dedicated
+  // read it replaced.
+  const broadcastHistory = useBroadcastHistory(committee?.id, broadcastVersion, true, (rows) => setBroadcasts(activeBroadcastsFrom(rows, serverNow())));
   // Chat off: a chair still reads the Secretariat messages, in a conference room (organisers
   // can broadcast to it) or any room that has received one.
   const secretariatChatShown = committee?.sessionOrigin === 'conference' || broadcastHistory.length > 0;

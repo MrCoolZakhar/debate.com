@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
 import { supabase } from '@/lib/supabase';
 import { articles } from './blog/posts';
 import { SITE_URL } from '@/lib/seo';
@@ -70,21 +71,42 @@ interface ConfRow {
   awards_published_at?: string | null;
 }
 
-// Failure here must never break the sitemap: degrade to the static list.
+// The database read is cached for 15 minutes and shared by every crawl
+// (28 Nov 2026: the database ran short of memory during live conferences and
+// each crawl re-read every public conference). Only the READ is cached: the
+// route itself stays force-dynamic, because `revalidate` on the route once
+// served a 5-day-old sitemap (see above). A failed read THROWS inside the
+// cache, so a failure is never stored; the caller then degrades below.
 // Test and demo conferences ("test mun", "TestMUN7", is_demo) are public but
 // never advertised (src/lib/publicConferences.ts): they stay reachable by link.
-async function publicConferences(): Promise<ConfRow[]> {
-  try {
+const SITEMAP_CONFERENCES_REVALIDATE = 900;
+
+const readPublicConferences = unstable_cache(
+  async (): Promise<ConfRow[]> => {
     const { data, error } = await supabase
       .from('conferences')
       .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date, updated_at, awards_published_at')
       .eq('is_public', true)
       .order('updated_at', { ascending: false });
-    if (!error) return ((data as ConfRow[]) ?? []).filter(isListedConference);
-    const fallback = await supabase.from('conferences').select('slug, full_name, is_demo, updated_at').eq('is_public', true);
-    return ((fallback.data as ConfRow[]) ?? []).filter(isListedConference);
+    if (error) throw error;
+    return (data as ConfRow[]) ?? [];
+  },
+  ['sitemap-public-conferences'],
+  { revalidate: SITEMAP_CONFERENCES_REVALIDATE },
+);
+
+// Failure here must never break the sitemap: degrade to a smaller read (never
+// cached), then to the static list.
+async function publicConferences(): Promise<ConfRow[]> {
+  try {
+    return (await readPublicConferences()).filter(isListedConference);
   } catch {
-    return [];
+    try {
+      const fallback = await supabase.from('conferences').select('slug, full_name, is_demo, updated_at').eq('is_public', true);
+      return ((fallback.data as ConfRow[]) ?? []).filter(isListedConference);
+    } catch {
+      return [];
+    }
   }
 }
 

@@ -1513,15 +1513,21 @@ export async function clearCurrentSpeakerIfUnchanged(
 
 // Lightweight single-row fetch of just the current speaker — used by Commenter views
 // to react to current_speaker realtime events without a full committee refetch.
-export async function getCurrentSpeakerRow(committeeId: string): Promise<{
-  currentSpeaker: SpeakerEntry | null; speakerTimeRemaining: number; speakerStartedAt: string | null;
-  speakerSeatedAt: string | null;
-} | null> {
+export async function getCurrentSpeakerRow(committeeId: string): Promise<CurrentSpeakerSlice | null> {
   const { data, error } = await readDb().from('current_speaker')
     .select('delegate_id, country, time_remaining, started_at, seated_at')
     .eq('committee_id', committeeId).maybeSingle();
   if (error) { console.error('Error fetching current speaker:', error); return null; }
-  const row = data as DbRow | null;
+  return currentSpeakerFromRow(data as DbRow | null);
+}
+
+export interface CurrentSpeakerSlice {
+  currentSpeaker: SpeakerEntry | null; speakerTimeRemaining: number; speakerStartedAt: string | null;
+  speakerSeatedAt: string | null;
+}
+
+/** The one mapping of a `current_speaker` row to the slice (fetch AND realtime payload). */
+export function currentSpeakerFromRow(row: DbRow | null): CurrentSpeakerSlice {
   return {
     currentSpeaker: row?.country
       ? { delegateId: row.delegate_id as string, country: row.country as string }
@@ -1530,6 +1536,36 @@ export async function getCurrentSpeakerRow(committeeId: string): Promise<{
     speakerStartedAt: (row?.started_at as string | null) ?? null,
     speakerSeatedAt: row?.country ? ((row?.seated_at as string | null) ?? null) : null,
   };
+}
+
+/**
+ * A realtime `current_speaker` INSERT / UPDATE payload as the slice, or null when it cannot be
+ * trusted as the whole row (another committee, a column missing, a value of the wrong type, a
+ * timestamp that does not parse): the caller then fetches the row instead. The table has
+ * REPLICA IDENTITY FULL, so a complete payload IS the row. Timestamps are put in the shape a
+ * fetch returns (`T` separator, `+00:00`), whatever form the realtime service used.
+ */
+export function currentSpeakerFromPayload(committeeId: string, payload: CommitteeChangePayload | undefined): CurrentSpeakerSlice | null {
+  if (!payload || payload.eventType === 'DELETE' || !payload.new) return null;
+  const n = payload.new;
+  for (const k of ['committee_id', 'delegate_id', 'country', 'time_remaining', 'started_at', 'seated_at']) if (!(k in n)) return null;
+  if (n.committee_id !== committeeId) return null;
+  if (typeof n.time_remaining !== 'number' || !Number.isFinite(n.time_remaining)) return null;
+  if (n.country !== null && typeof n.country !== 'string') return null;
+  if (n.delegate_id !== null && typeof n.delegate_id !== 'string') return null;
+  const ts = (v: unknown): string | null | undefined => {
+    if (v === null) return null;
+    if (typeof v !== 'string') return undefined;
+    let t = v.trim().replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T');
+    if (/[+-]\d{2}$/.test(t)) t += ':00';
+    // No offset = unknown zone: never guess, fetch instead.
+    if (!/(Z|[+-]\d{2}:\d{2})$/.test(t)) return undefined;
+    return Number.isFinite(Date.parse(t)) ? t : undefined;
+  };
+  const started = ts(n.started_at);
+  const seated = ts(n.seated_at);
+  if (started === undefined || seated === undefined) return null;
+  return currentSpeakerFromRow({ ...n, started_at: started, seated_at: seated } as DbRow);
 }
 
 // ============================================================
@@ -1586,12 +1622,22 @@ export async function getSpeakersLists(committeeId: string): Promise<{ speakersL
   };
 }
 
-export async function getMessagesList(committeeId: string): Promise<Committee['messages'] | null> {
+/**
+ * Every message of the room (a FULL read), or with `sinceMs` only the rows created at or after
+ * it (an INCREMENTAL read, used by the session sync's catch-ups: the ledger shares this table,
+ * so a busy room's history is thousands of rows). Callers merge by id and never replace, so a
+ * partial answer can only add. A failed read is null, never [].
+ */
+export async function getMessagesList(committeeId: string, sinceMs?: number | null): Promise<Committee['messages'] | null> {
+  const since = typeof sinceMs === 'number' && Number.isFinite(sinceMs) ? new Date(sinceMs).toISOString() : null;
   // Paged like the room load: a single request stops at 1,000 rows.
-  const { data, error } = await fetchAllRows<DbRow>((from, to) => supabase.from('messages')
-    .select('id, sender, content, created_at, is_private, recipient')
-    .eq('committee_id', committeeId).order('created_at', { ascending: true }).order('id', { ascending: true })
-    .range(from, to));
+  const { data, error } = await fetchAllRows<DbRow>((from, to) => {
+    let q = supabase.from('messages')
+      .select('id, sender, content, created_at, is_private, recipient')
+      .eq('committee_id', committeeId);
+    if (since) q = q.gte('created_at', since);
+    return q.order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to);
+  });
   if (error) { console.error('Error fetching messages:', error); return null; }
   return (data ?? []).map((m: DbRow) => ({
     id: m.id as string, sender: m.sender as string, content: m.content as string,
@@ -2867,6 +2913,15 @@ export async function getActiveBroadcasts(committeeId: string): Promise<SessionB
   // Press releases are chat-only: never a sticky card on the dais. Filtered here, on the
   // client, so it holds before and after scratch-press.sql (the column may not exist yet).
   return (data ?? []).map((r) => rowToBroadcast(r as Record<string, unknown>)).filter((b) => b.source !== 'press');
+}
+
+/**
+ * The ACTIVE list (what getActiveBroadcasts returns) derived from a history read, so one read of
+ * `session_broadcasts` serves both: not expired at `nowMs` (database clock) and never a press
+ * release, oldest first. Same two filters as getActiveBroadcasts.
+ */
+export function activeBroadcastsFrom(history: SessionBroadcast[], nowMs: number): SessionBroadcast[] {
+  return history.filter((b) => b.source !== 'press' && (!b.expiresAt || new Date(b.expiresAt).getTime() > nowMs));
 }
 
 /** How many broadcasts the chat keeps (newest). A committee gets a handful. */

@@ -35,6 +35,7 @@ import {
   getMessagesList,
   subscribeToCommittee,
   messageFromRow,
+  currentSpeakerFromPayload,
   type CommitteeTable,
   type CommitteeChangePayload,
   type RealtimeStatus,
@@ -83,7 +84,7 @@ export function rowFields(fresh: Committee): CommitteeRowFields {
   return out as CommitteeRowFields;
 }
 
-async function fetchSlice<S extends SyncSlice>(committeeId: string, slice: S): Promise<SliceData[S] | null> {
+async function fetchSlice<S extends SyncSlice>(committeeId: string, slice: S, messagesSinceMs?: number | null): Promise<SliceData[S] | null> {
   switch (slice) {
     case 'row': return (await getCommitteeRowById(committeeId)) as SliceData[S] | null;
     case 'delegates': return (await getDelegatesList(committeeId)) as SliceData[S] | null;
@@ -91,7 +92,7 @@ async function fetchSlice<S extends SyncSlice>(committeeId: string, slice: S): P
     case 'currentSpeaker': return (await getCurrentSpeakerRow(committeeId)) as SliceData[S] | null;
     case 'motions': return (await getPendingMotionsList(committeeId)) as SliceData[S] | null;
     case 'documents': return (await getDocumentsList(committeeId)) as SliceData[S] | null;
-    case 'messages': return (await getMessagesList(committeeId)) as SliceData[S] | null;
+    case 'messages': return (await getMessagesList(committeeId, messagesSinceMs)) as SliceData[S] | null;
     default: return null;
   }
 }
@@ -181,6 +182,10 @@ const ONLINE_SETTLE_MS = 8000;
 const HIDDEN_CATCH_UP_MS = 20000;
 // How far a passive device spreads its automatic catch-ups.
 const PASSIVE_JITTER_MS = 2500;
+// Incremental messages reads: how far before the newest row a read has returned the next one
+// starts (commit lateness, ties), and how often a FULL read is made anyway.
+const MESSAGES_OVERLAP_MS = 60000;
+const MESSAGES_FULL_READ_MS = 15 * 60 * 1000;
 
 export function startSessionSync(opts: SessionSyncOptions): SessionSync {
   const { committeeId } = opts;
@@ -203,6 +208,29 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
   let catchUpSawData = false;
   /** The last catch-up settled with every read failed: local state is not known fresh. */
   let lastCatchUpFailed = false;
+
+  // Messages reads are INCREMENTAL once one read has succeeded: the room's history (the
+  // scoring ledger shares the table) is thousands of rows, and the page merges by id and
+  // never replaces, so only rows newer than what a READ last returned are needed. The cursor
+  // is the newest created_at a read returned (a DATABASE timestamp, so no device clock is
+  // involved), never a realtime payload: rows missed while the socket was down must stay
+  // inside the next read even when a fresh message arrives first. A FULL read is made when
+  // there is no cursor (the first one, or after any failed read) and every 15 minutes.
+  let messagesCursorMs: number | null = null;
+  let lastFullMessagesAt = 0;
+  async function fetchMessagesSlice(): Promise<SliceData['messages'] | null> {
+    const now = Date.now();
+    const full = messagesCursorMs === null || now - lastFullMessagesAt >= MESSAGES_FULL_READ_MS;
+    let rows: SliceData['messages'] | null = null;
+    try { rows = await fetchSlice(committeeId, 'messages', full ? null : (messagesCursorMs as number) - MESSAGES_OVERLAP_MS); } catch (e) { messagesCursorMs = null; throw e; }
+    if (rows === null) { messagesCursorMs = null; return null; }
+    if (full) lastFullMessagesAt = now;
+    for (const m of rows) {
+      const t = new Date(m.timestamp).getTime();
+      if (Number.isFinite(t) && (messagesCursorMs === null || t > messagesCursorMs)) messagesCursorMs = t;
+    }
+    return rows;
+  }
 
   const arm = () => {
     if (stopped) return;
@@ -239,14 +267,19 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
     seq.set(slice, my);
     const meta: FetchMeta = { startedAt: Date.now(), localWriteSeqAtStart: opts.getLocalWriteSeq?.() ?? 0, catchUp: isCatchUp };
     let data: SliceData[SyncSlice] | null = null;
-    try { data = await fetchSlice(committeeId, slice); } catch (e) { console.error(`session sync: ${slice} fetch failed`, e); }
+    try { data = slice === 'messages' ? await fetchMessagesSlice() : await fetchSlice(committeeId, slice); } catch (e) { console.error(`session sync: ${slice} fetch failed`, e); }
     if (stopped) return;
     // S1: drop this result only if a NEWER result of this slice has already been applied.
     // Merely being overtaken by a fetch that STARTED later is not enough: under a burst of
     // events every fetch is overtaken by the next one before it returns, and dropping each
     // of them starved the slice until the burst ended. An older result applied first is
     // simply overwritten when the newer one lands. Other slices are never affected.
-    if (my < (appliedSeq.get(slice) ?? 0)) return;   // the newer applied result settled its own catch-up
+    if (my < (appliedSeq.get(slice) ?? 0)) {
+      // A newer FETCH that was applied has settled its own catch-up (this is then a no-op); a
+      // newer realtime PAYLOAD (landPayload) settles nothing, so this read counts for it here.
+      settleCatchUp(slice, meta.startedAt, data !== null);
+      return;
+    }
     const superseded = seq.get(slice) !== my;
     if (data === null) {
       // A newer fetch is already in flight: it carries the retry budget.
@@ -269,6 +302,23 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
       return;
     }
     settleCatchUp(slice, meta.startedAt);
+  }
+
+  /** A realtime row that IS the whole slice (current_speaker, REPLICA IDENTITY FULL), landed
+   *  through the SAME per-slice sequencing as a fetch result: it takes the next sequence
+   *  number and counts as applied once `apply` took it, so a fetch that started before it
+   *  (a lower number) is dropped when it returns, and any fetch that starts after it is
+   *  newer than it. It settles no catch-up: catch-ups still read the row. When `apply`
+   *  asks for a later re-fetch (a chair's debounce / stale guard) the slice is fetched. */
+  function landPayload(slice: 'currentSpeaker', data: SliceData['currentSpeaker']) {
+    const my = (seq.get(slice) ?? 0) + 1;
+    seq.set(slice, my);
+    nullRetries.delete(slice);
+    const meta: FetchMeta = { startedAt: Date.now(), localWriteSeqAtStart: opts.getLocalWriteSeq?.() ?? 0, catchUp: false };
+    let retry: number | void = undefined;
+    try { retry = opts.apply(slice, data, meta); } catch (e) { console.error(`session sync: applying ${slice} payload failed`, e); }
+    if (typeof retry === 'number') mark(slice, retry);
+    else appliedSeq.set(slice, Math.max(appliedSeq.get(slice) ?? 0, my));
   }
 
   function flush() {
@@ -390,6 +440,12 @@ export function startSessionSync(opts: SessionSyncOptions): SessionSync {
     }
     const slice = SLICE_OF_TABLE[table];
     if (!slice) return;
+    // The realtime row is the whole current_speaker row: land it without a request. Anything
+    // short of a complete, well-typed INSERT / UPDATE (a DELETE, a missing column) is fetched.
+    if (table === 'current_speaker' && enabled.has(slice)) {
+      const cs = currentSpeakerFromPayload(committeeId, payload);
+      if (cs) { landPayload('currentSpeaker', cs); return; }
+    }
     nullRetries.delete(slice);
     mark(slice, opts.delayFor ? opts.delayFor(slice, table) : COALESCE_MS);
   }, onStatus, opts.tables);

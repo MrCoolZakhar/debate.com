@@ -38,6 +38,7 @@ import DelegationOverview from './delegation/overview/DelegationOverview';
 import LeaderUnderReviewCard from './LeaderUnderReviewCard';
 import type { ParticipantApplication, ParticipantRoleConfig, ParticipantAllocation, ParticipantCommittee } from './types';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
+import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 
 const DELEGATE_ROLES = new Set(['delegate', 'head-delegate']);
 
@@ -325,6 +326,7 @@ export default function ParticipantView({
       const result = data as { ok?: boolean; error?: string } | null;
       if (!result?.ok) throw new UserFacingError(result?.error ?? 'Could not withdraw your application. Please try again.');
       setWithdrawConfirm(false);
+      refreshCreditsEverywhere();
       onApplicationWithdrawn?.(applicationId);
     } catch (err: unknown) {
       setWithdrawError(friendlyError(err, 'Could not withdraw your application. Please try again.'));

@@ -28,6 +28,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Landmark } from 'lucide-react';
+import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { useAuth } from '@/components/AuthProvider';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
@@ -178,6 +179,7 @@ export default function ImportInvitePage() {
       return;
     }
     if (result.ok && result.slug) {
+      refreshCreditsEverywhere();
       router.replace(`/conferences/${result.slug}/role`);
       return;
     }

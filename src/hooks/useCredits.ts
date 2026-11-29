@@ -1,21 +1,101 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { pollWithSchedule } from '@/lib/purchaseActivation';
 
-// ── One balance, many readers ────────────────────────────────────────────────
+// ── One balance, one read, many readers ──────────────────────────────────────
 // The header counter, the profile menu row, the pop-up's "Your credits" and
-// Manage account all read the same number through this hook. A purchase or a
-// promo code changes it in ONE place, so `refreshCreditsEverywhere()` tells
-// every mounted reader to re-read at once, instead of each page keeping a
-// private copy that goes stale until a reload.
+// Manage account all read the same number through this hook. It used to be a
+// private fetch per hook instance, re-run on every token refresh (8,100 calls
+// in 6.5 h on 28 Nov 2026, when the database ran short of memory). Now there is
+// ONE module-level store for the signed-in account: one in-flight read shared
+// by every instance, the answer cached and shared, and the read starts when the
+// account CHANGES (keyed on the user id, never the token or the session object),
+// not when a token is renewed.
+//
+// What re-reads it: `refreshCreditsEverywhere()` (after a purchase, claim,
+// transfer, spend or promo code: ONE read for every reader, however many
+// listen), a hook mounting more than CREDITS_TTL_MS after the last good read,
+// and an account change. A failed read is never stored (a number we could not
+// read is not 0): the previous value stays, or null while there is none.
+// Sign-out and a switch of account clear it.
 
-const listeners = new Set<() => void>();
+interface Snapshot { balance: number | null; loading: boolean }
 
+const CREDITS_TTL_MS = 5_000;
+const SERVER_SNAPSHOT: Snapshot = { balance: null, loading: false };
+
+let snapshot: Snapshot = SERVER_SNAPSHOT;
+let storeUid: string | null = null;
+let generation = 0;        // bumped when the account changes: late answers are dropped
+let inflight: Promise<void> | null = null;
+let queued = false;        // a refresh arrived during a read: read once more after it
+let readAt = 0;            // when the last GOOD read landed (0 = none for this account)
+const subscribers = new Set<() => void>();
+
+function setSnapshot(next: Snapshot) {
+  if (next.balance === snapshot.balance && next.loading === snapshot.loading) return;
+  snapshot = next;
+  subscribers.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  subscribers.add(l);
+  return () => { subscribers.delete(l); };
+}
+
+/** Point the store at an account. A different account (or none) clears it. */
+function pointStoreAt(uid: string | null) {
+  if (storeUid === uid) return;
+  storeUid = uid;
+  generation += 1;
+  inflight = null;
+  queued = false;
+  readAt = 0;
+  setSnapshot(SERVER_SNAPSHOT);
+}
+
+async function runReads(gen: number): Promise<void> {
+  try {
+    do {
+      queued = false;
+      let value: number | null = null;
+      try { value = await readCreditBalance(); } catch { value = null; }
+      if (gen !== generation) return;
+      if (value !== null) {
+        readAt = Date.now();
+        setSnapshot({ balance: value, loading: true });
+      }
+    } while (queued && gen === generation);
+  } finally {
+    if (gen === generation) {
+      inflight = null;
+      setSnapshot({ balance: snapshot.balance, loading: false });
+    }
+  }
+}
+
+/** Read now, or ask the read already running to go once more after it. */
+function readShared(): Promise<void> {
+  if (!storeUid) return Promise.resolve();
+  if (inflight) { queued = true; return inflight; }
+  setSnapshot({ balance: snapshot.balance, loading: true });
+  inflight = runReads(generation);
+  return inflight;
+}
+
+/** Tell every reader the number moved: ONE read, shared by all of them. */
 export function refreshCreditsEverywhere(): void {
-  listeners.forEach((l) => l());
+  if (!storeUid) return;
+  if (subscribers.size === 0) {
+    // Nobody is showing it: forget the number, the next reader reads fresh.
+    readAt = 0;
+    setSnapshot(SERVER_SNAPSHOT);
+    return;
+  }
+  void readShared();
 }
 
 /** Reads the balance fresh, off the SDK's current token (never a captured one). */
@@ -44,35 +124,26 @@ export async function pollCreditsUntilChanged(previous: number | null): Promise<
 }
 
 export function useCredits() {
-  const { user, session } = useAuth();
-  const [balance, setBalance] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const snap = useSyncExternalStore(subscribe, () => snapshot, () => SERVER_SNAPSHOT);
+
+  // Keyed on the user id only: a token refresh or a new session object changes
+  // nothing here.
+  useEffect(() => {
+    pointStoreAt(uid);
+    if (!uid) return;
+    if (inflight) return;
+    if (readAt === 0 || Date.now() - readAt > CREDITS_TTL_MS) void readShared();
+  }, [uid]);
 
   const refresh = useCallback(async () => {
-    if (!user || !session) {
-      setBalance(null);
-      return;
-    }
-    setLoading(true);
-    const supabase = getAuthedClient(session.access_token);
-    const { data, error } = await supabase.rpc('credit_balance');
-    if (!error && typeof data === 'number') {
-      setBalance(data);
-    }
-    setLoading(false);
-  }, [user, session]);
+    pointStoreAt(uid);
+    await readShared();
+  }, [uid]);
 
-  useEffect(() => {
-    const id = setTimeout(refresh, 0);
-    return () => clearTimeout(id);
-  }, [refresh]);
-
-  // Re-read when any purchase, refund or promo code says the number moved.
-  useEffect(() => {
-    const l = () => { void refresh(); };
-    listeners.add(l);
-    return () => { listeners.delete(l); };
-  }, [refresh]);
-
-  return { balance, loading, refresh };
+  // Until the effect has pointed the store at this account, show nothing
+  // rather than the previous account's number.
+  const mine = storeUid === uid;
+  return { balance: mine ? snap.balance : null, loading: mine ? snap.loading : false, refresh };
 }
