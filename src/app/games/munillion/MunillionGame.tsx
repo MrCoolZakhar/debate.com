@@ -995,7 +995,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
 
   return (
     // phones: before the first answer the empty Points and Streak boxes step aside to give the card room
-    <div className={`mn-stage${phase === 'intro' && streak === 0 && answeredCount === 0 ? ' is-quiet-hud' : ''}`} ref={stageRef}>
+    <div className={`mn-stage${phase === 'intro' && streak === 0 && answeredCount === 0 ? ' is-quiet-hud' : ''}${phase === 'summary' ? ' is-done' : ''}`} ref={stageRef}>
       <div className="mn-bg" aria-hidden />
       <div className="mn-shade" aria-hidden />
       <div className="mn-motes" aria-hidden>
