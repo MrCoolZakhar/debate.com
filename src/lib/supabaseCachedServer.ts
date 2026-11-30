@@ -17,22 +17,23 @@ import { realtimeFallback } from '@/lib/realtimeTransport';
  *
  * THE WINDOW MATCHES THE ROUTE'S. Next lowers a route's `revalidate` to the
  * shortest fetch revalidate it makes. `/conferences/[slug]` revalidates every
- * 600 s, so a shorter window here (the 300 s first asked for) would silently halve
- * its ISR period and make it render, and read, twice as often. Keep this equal
+ * 86400 s (a day, since 29 Nov 2026), so a shorter window here would silently
+ * shorten its ISR period and make it render, and read, more often. Keep this equal
  * to that route's `revalidate`; never lower it without lowering the route's.
  * (During an ISR regeneration a stale data-cache entry is refetched in the
  * foreground, so staleness does not stack: a page is never older than its window.)
  *
  * ONLY PURE PUBLIC READS. Never for anything that needs the signed-in user, never
  * for a write, and never for a read that must be fresh (money, applications,
- * live rooms). Only GET is cached; an RPC (POST) goes through untouched. There is
- * NO on-demand revalidation in the repo (no revalidatePath / revalidateTag), so an
- * organiser's edit reaches these pages when the window ends, not sooner.
+ * live rooms). Only GET is cached; an RPC (POST) goes through untouched. An
+ * organiser's edit reaches these pages within about a minute through the
+ * on-demand refresh (/api/revalidate-conferences: revalidatePath also refreshes
+ * every fetch made while rendering that path on its next visit).
  *
  * No cookies(), headers() or `cache: 'no-store'` here or in any caller: any of
  * them would make the conference pages dynamic (CLAUDE.md section 3, link previews).
  */
-export const PUBLIC_READ_REVALIDATE = 600;
+export const PUBLIC_READ_REVALIDATE = 86400;
 
 const cachedFetch: typeof fetch = (input, init) => {
   const method = (init?.method ?? (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET')).toUpperCase();
