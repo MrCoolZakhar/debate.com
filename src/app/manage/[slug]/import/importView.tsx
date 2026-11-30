@@ -22,6 +22,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import GSelect from '@/components/GSelect';
 import HowImportWorksPopup from './HowImportWorksPopup';
 import type { ClassifiedImportRow, CommitteeLite, ImportableRole, ParsedImportRow } from '@/lib/applicantImport';
+import { asciiEmailSuggestion } from '@/lib/emailAscii';
 
 export const OUTFIT = "var(--font-brand), sans-serif";
 
@@ -50,6 +51,7 @@ const MARK_COLOR: Record<Mark, string> = { ready: GREEN, noSeat: AMBER, skipped:
 /** The short, plain form of one classifier sentence. Unknown ones pass through. */
 function shortReason(m: string): string {
   let x: RegExpMatchArray | null;
+  if (m.startsWith('Invalid email address') && m.includes('without accents')) return 'Email has accents or special characters';
   if (m.startsWith('Invalid email address')) return "Email can't receive mail";
   if (m === 'Missing name.') return 'No name';
   if (m.startsWith("Chairs aren't importable")) return 'Chairs apply through Team Applications';
@@ -243,6 +245,8 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
   const r = row.resolved;
   const isDouble = !!r.committeeId && committees.some(c => c.id === r.committeeId && c.delegation_size === 2);
   const emailBad = row.reasons.some(m => m.startsWith('Invalid email address'));
+  // Accented letters: offer the plain spelling as one tap, never applied alone.
+  const emailFix = onFix && emailBad ? asciiEmailSuggestion(row.raw.email) : null;
   const sub = [r.societyName, r.paymentStatus !== 'unpaid' ? (r.paymentStatus === 'paid' ? 'Paid' : 'Waived') : null].filter(Boolean).join(' · ');
 
   function startFix() {
@@ -333,6 +337,11 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
             >
               {reason}
             </p>
+          )}
+          {emailFix && !editing && (
+            <button type="button" className="gv-imp-link" style={{ minHeight: 32, fontSize: 14, overflowWrap: 'anywhere' }} onClick={() => onFix?.({ email: emailFix })}>
+              <Check size={13} aria-hidden /> Use {emailFix}
+            </button>
           )}
           {fields.length > 0 && !editing && (
             <button type="button" className="gv-imp-link" style={{ minHeight: 32, fontSize: 14 }} onClick={startFix}>

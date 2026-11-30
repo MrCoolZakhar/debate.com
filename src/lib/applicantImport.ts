@@ -7,6 +7,7 @@ import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { fold, getCountryByName, getCountryByCode } from '@/lib/countries';
 import { matchCommitteeCell, type CommitteeMatchVia } from '@/lib/committeeMatch';
+import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
 
 // ── Canonical columns ────────────────────────────────────────────────────────
 
@@ -291,7 +292,10 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
     const reasons: Reason[] = [];
     const emailLower = raw.email.trim().toLowerCase();
 
-    if (!EMAIL_PATTERN.test(raw.email.trim())) {
+    if (hasSpecialEmailChars(raw.email)) {
+      const fix = asciiEmailSuggestion(raw.email);
+      reasons.push({ severity: 'error', message: `Invalid email address "${raw.email.trim()}". Emails can only use plain letters, numbers and signs, without accents or spaces.${fix ? ` Did you mean ${fix}?` : ''}` });
+    } else if (!EMAIL_PATTERN.test(raw.email.trim())) {
       reasons.push({ severity: 'error', message: `Invalid email address "${raw.email.trim()}". Check for a missing ending such as .com or .edu.in.` });
     }
     if (!raw.name.trim()) {

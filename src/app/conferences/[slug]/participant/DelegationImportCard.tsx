@@ -22,7 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeCheck, ClipboardPaste, Mail, Plus, RotateCcw, Undo2, UserCheck, UserX, X,
+  BadgeCheck, Check, ClipboardPaste, Mail, Plus, RotateCcw, Undo2, UserCheck, UserX, X,
 } from 'lucide-react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import GSelect from '@/components/GSelect';
@@ -31,6 +31,7 @@ import { openCreditsPopup } from '@/lib/purchasePopup';
 import { leaderImportsArePaid } from '@/app/manage/[slug]/import/importQuote';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { friendlyError, plainOrFallback, UserFacingError } from '@/lib/friendlyError';
+import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
 import { SectionCard, OUTFIT } from './shared';
 
 const MAX_ROWS = 200;
@@ -291,6 +292,7 @@ export default function DelegationImportCard({
       if (!r.name.trim() && !r.email.trim()) continue;
       const e = norm(r.email);
       if (!r.name.trim()) errs[r.key] = "Add this delegate's name";
+      else if (hasSpecialEmailChars(e)) errs[r.key] = 'Emails can only use plain letters, numbers and signs, without accents or spaces';
       else if (!EMAIL_RE.test(e)) errs[r.key] = 'Check this email address';
       else if (mine && e === mine) errs[r.key] = 'That is your own email';
       else if (seen.has(e)) errs[r.key] = 'This email is already on your list';
@@ -624,6 +626,20 @@ export default function DelegationImportCard({
                   {err}
                 </p>
               )}
+              {err && (() => {
+                const fix = asciiEmailSuggestion(r.email);
+                return fix ? (
+                  <button
+                    type="button"
+                    onClick={() => edit(r.key, 'email', fix)}
+                    className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 font-bold ${FOCUS}`}
+                    style={{ minHeight: 34, fontSize: 13, backgroundColor: '#EDE7D8', border: 'none', color: FOREST, fontFamily: OUTFIT, cursor: 'pointer', overflowWrap: 'anywhere', textAlign: 'left' }}
+                  >
+                    <Check size={14} strokeWidth={2.4} aria-hidden />
+                    Use {fix}
+                  </button>
+                ) : null;
+              })()}
             </li>
           );
         })}
