@@ -37,6 +37,8 @@ export interface AppPref {
 
 export interface AcceptedApp {
   id: string;
+  /** The application's own account (applications.user_id): what a seat saves (prompt 101). Null for an imported applicant who has not registered. */
+  user_id: string | null;
   submitted_at?: string | null;
   /** When the application was accepted (applications.decided_at): the seat
    *  board's default order, oldest first. Rewritten when someone is unseated. */

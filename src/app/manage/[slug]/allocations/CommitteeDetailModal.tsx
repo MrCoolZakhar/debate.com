@@ -46,6 +46,7 @@ import {
 export function allocationToApp(a: AllocationRow): AcceptedApp {
   return {
     id: a.application_id ?? a.id,
+    user_id: a.user_id ?? null,
     role: a.applications?.role ?? 'delegate',
     experience_level: a.applications?.experience_level ?? null,
     is_head_delegate: a.applications?.is_head_delegate ?? false,
