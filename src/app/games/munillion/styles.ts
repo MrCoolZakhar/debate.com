@@ -334,6 +334,13 @@ export const MUNILLION_CSS = `
   html.mn-playing body { padding-bottom: 0 !important; }
   html.mn-playing .mn-stage { padding-top: max(14px, env(safe-area-inset-top, 0px)); height: 100vh; height: 100dvh; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 }
+/* phones, end screen (owner, 30 Nov 2026: scrolling felt strange and laggy): ONE scroll, the end screen itself, so an
+   answer list never catches the finger as a second scroll box; and the hall holds still behind it, so scrolling only
+   moves the panel (paused, not removed, so nothing jumps) */
+@media (max-width: 1023px) {
+  .mn-list { max-height: none; overflow: visible; }
+  .mn-stage.is-done .mn-bg, .mn-stage.is-done .mn-mote, .mn-stage.is-done .mn-bob, .mn-stage.is-done .mn-halo { animation-play-state: paused; }
+}
 /* phones, keyboard up (MunillionGame sets is-keyboard from the visual viewport): the stage covers exactly the screen
    above the keys, so the browser has nothing to scroll and the hall never slides while typing */
 .mn-stage.is-keyboard { position: fixed; left: 0; right: 0; top: var(--mn-kb-top, 0px); z-index: 40;
