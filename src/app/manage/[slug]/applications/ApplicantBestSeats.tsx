@@ -38,7 +38,7 @@ const COMMITTEES_FRESH_MS = 60_000;
 type PersonRow = AcceptedApp & { conference_id: string; status: string };
 
 const PERSON_SELECT = `
-  id, conference_id, status, role, experience_level, is_head_delegate, society_id, payment_status,
+  id, user_id, conference_id, status, role, experience_level, is_head_delegate, society_id, payment_status,
   attending, invited_email, invited_name, submitted_at, decided_at,
   profiles (id, display_name, email, nationality, date_of_birth, mun_experience_level, avatar_url),
   societies (name),

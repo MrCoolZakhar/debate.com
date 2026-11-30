@@ -40,7 +40,8 @@
 // delegation (delegation_remove_member). Both wait for DELEGATIONS_MONEY_DB (v2.ts).
 //
 // "Add a person" in the header opens AddPersonStep as a second step: the
-// conference's accepted individual delegates, added through
+// conference's accepted individual delegates, head delegates and faculty
+// advisors (the last two since 29 Nov 2026, their own ticket stays theirs), added through
 // organiser_add_to_delegation (Christian's, live 21 Oct 2026:
 // ORGANISER_ADD_TO_DELEGATION_DB in v2.ts); after a success the step closes
 // and the delegation and the page's applications are re-read.

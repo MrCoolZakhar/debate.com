@@ -281,7 +281,7 @@ async function findExistingSeat(
   conferenceId: string,
   app: AcceptedApp,
 ): Promise<ExistingSeat | null> {
-  const userId = app.profiles?.id ?? null;
+  const userId = app.user_id ?? app.profiles?.id ?? null;
   const filter = userId
     ? `application_id.eq.${app.id},user_id.eq.${userId}`
     : `application_id.eq.${app.id}`;
@@ -341,12 +341,14 @@ async function insertAllocation(
   emailNow: boolean,
   pushDraftNotice?: (eventKey: string, outcome: 'unconfigured' | 'sent-default') => void,
 ): Promise<string | null> {
-  // An imported applicant has no account yet, so app.profiles is null and
+  // The seat takes the APPLICATION's account first (prompt 101: a profile that
+  // did not load left 57 seats with no account). An imported applicant has no
+  // account yet, so app.user_id and app.profiles are null and the seat's
   // user_id stays null until they claim their invite. conference_allocations
   // .user_id is nullable and the importer already writes nulls, so this is a
   // perfectly valid allocation. Never block on a missing profile: doing so
   // strands every imported delegate until they happen to register.
-  const userId = app.profiles?.id ?? null;
+  const userId = app.user_id ?? app.profiles?.id ?? null;
 
   // Pre-flight. Until now the ONLY thing that noticed a delegate already had a
   // room was the unique index, so the organiser learned it from a failed write
@@ -2292,7 +2294,7 @@ export default function AssignmentPage() {
       supabase
         .from('applications')
         .select(`
-          id, role, experience_level, is_head_delegate, society_id, payment_status,
+          id, user_id, role, experience_level, is_head_delegate, society_id, payment_status,
           attending, invited_email, invited_name, submitted_at, decided_at,
           profiles (id, display_name, email, nationality, date_of_birth, mun_experience_level, avatar_url),
           societies (name, city),
@@ -2527,7 +2529,7 @@ export default function AssignmentPage() {
       id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       // null, not '': AllocationRow.user_id is string | null, and an imported
       // delegate genuinely has no user id until they claim their account.
-      user_id: app.profiles?.id ?? null,
+      user_id: app.user_id ?? app.profiles?.id ?? null,
       country_code: slot.country_code,
       country_name: slot.country_name,
       allocation_sent: sent,

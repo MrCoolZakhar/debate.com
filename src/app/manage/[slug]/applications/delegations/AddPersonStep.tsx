@@ -3,9 +3,10 @@
 // "Add a person" (owner, 21 Oct 2026): the second step of the delegation
 // pop-up's People tab, drawn in place of the tab with the pop-up's back button.
 // Lists only the people organiser_add_to_delegation accepts (Christian's, live
-// 21 Oct 2026): the conference's ACCEPTED individual delegates (role
-// 'delegate', status accepted, assigned or checked-in, no delegation; head
-// delegates and advisors join through the invite), with a search, their
+// 21 Oct 2026): the conference's ACCEPTED individual delegates, head
+// delegates and faculty advisors (status accepted, assigned or checked-in, no
+// delegation; head delegates and advisors since 29 Nov 2026, when
+// organiser_add_to_delegation keeps their own ticket theirs), with a search, their
 // avatar, name and, when they have one, the country and committee of their
 // allocation. Picking one asks in place "Add NAME to DELEGATION?"; the
 // function's own sentence is shown as given (success `message`, refusal
@@ -19,6 +20,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { memberName } from '../delegationRows';
+import { roleLabelFull } from '@/app/manage/[slug]/financials/shared';
 import { organiserAddToDelegation } from './v2';
 import {
   BTN_CLASS, CommitteeTag, FONT, HAIRLINE, INK, INK_SOFT, ROW_LINE, RoundAvatar, SkeletonRows, smallPrimaryBtn, smallSecondaryBtn,
@@ -72,7 +74,7 @@ export default function AddPersonStep({ conferenceId, societyId, delegationName,
           `)
           .eq('conference_id', conferenceId)
           .is('society_id', null)
-          .eq('role', 'delegate')
+          .in('role', ['delegate', 'head-delegate', 'faculty-advisor'])
           .in('status', ['accepted', 'assigned', 'checked-in'])
           .order('id', { ascending: true })
           .range(from, from + 999);
@@ -139,7 +141,7 @@ export default function AddPersonStep({ conferenceId, societyId, delegationName,
       ) : people === null ? (
         <SkeletonRows rows={5} height={56} />
       ) : people.length === 0 ? (
-        <p style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT }}>No accepted delegate is outside a delegation right now. Accept an individual delegate first, then add them here.</p>
+        <p style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT }}>Nobody accepted is outside a delegation right now. Accept them first, then add them here.</p>
       ) : shown.length === 0 ? (
         <p style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT }}>Nobody matches that search.</p>
       ) : (
@@ -163,6 +165,9 @@ export default function AddPersonStep({ conferenceId, societyId, delegationName,
                       <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>{name}</span>
                       {email && email !== name && (
                         <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 12, color: INK_SOFT }}>{email}</span>
+                      )}
+                      {p.role !== 'delegate' && (
+                        <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 12, color: INK_SOFT }}>{roleLabelFull(p.role)}</span>
                       )}
                     </span>
                   </span>

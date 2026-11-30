@@ -19,6 +19,7 @@ import {
 } from '@/lib/applicantImport';
 import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
+import { asciiEmailSuggestion } from '@/lib/emailAscii';
 import {
   AMBER, BigCount, GREEN, IMPORT_CSS, ImportDropZone, ImportReview, OUTFIT, RED, roleLabel,
   type ImportFilter, type ResultRow,
@@ -854,7 +855,10 @@ const STATUS_LABEL: Record<string, string> = {
 // Same rule as applicantImport.ts's EMAIL_PATTERN and Postgres
 // is_sendable_email(): a real multi-character TLD, so a truncated address is
 // caught in the roster editor exactly as it is at paste time.
-const SENDABLE_EMAIL = /^[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/;
+// Plain printable ASCII only: Resend refuses an address with accents
+// ("sofía.rübel@..."), so an imported one shows as unsendable here and can be
+// fixed with the same edit.
+const SENDABLE_EMAIL = /^(?=[\x21-\x7E]+$)[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/;
 
 function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }: {
   conference: Conference;
@@ -898,7 +902,7 @@ function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }
     autoFixedRef.current = true;
     if (!target.user_id) {
       setEditingId(target.id);
-      setDraftEmail(target.invited_email);
+      setDraftEmail(asciiEmailSuggestion(target.invited_email) ?? target.invited_email);
     }
     requestAnimationFrame(() => {
       document.getElementById(`imported-row-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1059,7 +1063,7 @@ function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }
                             )}
                           </span>
                           <button
-                            onClick={() => { setEditingId(r.id); setDraftEmail(r.invited_email); setRowError(null); }}
+                            onClick={() => { setEditingId(r.id); setDraftEmail(asciiEmailSuggestion(r.invited_email) ?? r.invited_email); setRowError(null); }}
                             aria-label="Edit email"
                             className="inline-flex items-center justify-center rounded-lg p-1 focus:outline-none"
                             style={{ border: '1px solid #DDD4C0', color: '#6B5F52', backgroundColor: 'transparent', cursor: 'pointer' }}

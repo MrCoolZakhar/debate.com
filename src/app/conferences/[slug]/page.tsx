@@ -44,9 +44,12 @@ import { listingOutboundLink } from './ListingParts';
 // fetched with `cache: 'no-store'`, which opts the whole route into dynamic
 // rendering. Both fixed; keep it that way (no cookies(), headers(),
 // searchParams or no-store fetches anywhere in this page or its metadata).
-// 10 minutes, so an organiser's edit reaches crawlers and new link previews
-// soon after the page is next visited.
-export const revalidate = 600;
+// Rebuilt ON DEMAND when its conference changes (database triggers queue the
+// slug, send_public_page_refreshes() posts it to /api/revalidate-conferences,
+// which calls revalidatePath: Vercel cost, 29 Nov 2026), and once a day at
+// most as a safety net. Visitors always get live data from the client fetch in
+// ConferenceDetailClient; this cached HTML only feeds crawlers and link previews.
+export const revalidate = 86400;
 /* Conferences that are still relevant are prebuilt at deploy (25 Oct 2026,
    owner): with [] each slug rendered on its first visit, and a deploy clears
    the cache, so the first visitor after every deploy waited for that render
@@ -253,11 +256,12 @@ const getAboutRoles = cache(async (id: string, currency: string | null): Promise
 type HubSourceRow = { slug: string; full_name: string; is_demo: boolean | null; country: string | null; format: string | null; dates_tbd: boolean | null; start_date: string | null; end_date: string | null };
 
 /** Every public conference, in the columns the hub rule needs. The same rows for
- *  every conference page, so it is read ONCE an hour for all of them instead of
+ *  every conference page, so it is read ONCE a day for all of them instead of
  *  once per render (28 Nov 2026: about 1,500 rows a render on top of live
  *  conference traffic). Throws on a failed read so a failure is never cached as
- *  "no hubs"; the caller turns it into []. A new or changed conference reaches
- *  the hub links within the hour. */
+ *  "no hubs"; the caller turns it into []. A day, like the page: unstable_cache's
+ *  window lowers the route's own, so 3600 here made every page rebuild hourly.
+ *  The hub links list other conferences, so a day old is fine. */
 const readHubSourceRows = unstable_cache(
   async (): Promise<HubSourceRow[]> => {
     const { data, error } = await supabase
@@ -268,7 +272,7 @@ const readHubSourceRows = unstable_cache(
     return (data as HubSourceRow[]) ?? [];
   },
   ['conference-page-hub-rows'],
-  { revalidate: 3600 },
+  { revalidate: 86400 },
 );
 
 /** The hubs (/conferences/in/<slug>) this conference belongs to that exist,
