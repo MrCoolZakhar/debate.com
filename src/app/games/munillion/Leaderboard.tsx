@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Trophy } from 'lucide-react';
 import { openAuth } from '@/lib/authModal';
 import { friendlyError } from '@/lib/friendlyError';
-import { munLeaderboard, type MunBoard, type MunBoardRow } from '@/lib/munillion';
+import { munLeaderboard, rememberSaveAfterAuth, type MunBoard, type MunBoardRow } from '@/lib/munillion';
 import ProfileLink from '@/components/ProfileLink';
 import CountryFlag from './Flag';
 
@@ -117,7 +117,7 @@ export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false
     foot = (
       <div className="mn-board-cta">
         <p className="mn-tx">Sign in to see who is on top and where you place</p>
-        <button type="button" className="mn-btn mn-px is-gold is-small focus:outline-none" onClick={() => openAuth({ title: 'Sign In to See the Leaderboard' })}>Sign in</button>
+        <button type="button" className="mn-btn mn-px is-gold is-small focus:outline-none" onClick={() => { rememberSaveAfterAuth(); openAuth({ title: 'Sign In to See the Leaderboard' }); }}>Sign in</button>
       </div>
     );
   } else if (playing || board?.reason === 'in_play') {

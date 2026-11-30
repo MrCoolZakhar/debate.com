@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';
+import { useBasicsGateBlocking } from '@/lib/basicsGateState';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { ArmSprite, TierIcon } from '@/components/munillion/PixelArt';
@@ -31,6 +32,8 @@ import {
   munConfAdd,
   munOpen,
   munMyPlace,
+  rememberSaveAfterAuth,
+  takeSaveAfterAuth,
   munReplayStart,
   munResetPreview,
   munReveal,
@@ -200,6 +203,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   // Play again waits on this page until Start is pressed, so leaving or refreshing before that shows the first play again.
   const [pendingReplay, setPendingReplay] = useState<{ run: number; boardTotal: number | null } | null>(null);
   const [placePopup, setPlacePopup] = useState<{ place: number | null; players: number; total: number } | null>(null);
+  const [savedPopup, setSavedPopup] = useState<{ place: number | null; players: number; total: number } | null>(null);
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => false);
   const pendingRef = useRef<{ total: number; tier: number } | null>(null);
   const climbRef = useRef<HTMLDivElement>(null);
@@ -655,6 +659,18 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     if (phase === 'summary' && num === game.number && Date.now() - at < 30 * 60 * 1000) enterReplay();
   }, [signedInNow, game, phase, enterReplay]);
 
+  // Signed in from the game: their score is on the account now, so say so and show their place (owner, 30 Nov 2026).
+  // Waits for the end screen of a first play; a sign-in for Play again starts the replay instead.
+  // It waits for the sign-up pop-up, its questions and the name and basics gates to close, so it never stacks on them.
+  const gatesBlocking = useBasicsGateBlocking();
+  useEffect(() => {
+    if (gatesBlocking || !signedInNow || !game || game.preview || phase !== 'summary' || today?.replay || preview === null) return;
+    if (!takeSaveAfterAuth()) return;
+    munMyPlace(preview)
+      .then((r) => { if (r.ok && typeof r.players === 'number') setSavedPopup({ place: r.place ?? null, players: r.players, total: r.total ?? 0 }); })
+      .catch(() => { /* the end screen already shows the score */ });
+  }, [gatesBlocking, signedInNow, game, phase, today?.replay, preview]);
+
   const toggleSound = useCallback(() => {
     unlockSound();
     setMuted((m) => { setSoundMuted(!m); return !m; });
@@ -747,8 +763,33 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         {placePopup.place ? <p className="mn-place-of mn-px">Out of {fmt(placePopup.players)} players today</p> : null}
         <p className="mn-p mn-tx">Save your score and streak by creating an account</p>
         <div className="mn-row is-center" style={{ marginTop: 16 }}>
-          <button type="button" className="mn-btn mn-px is-gold focus:outline-none" onClick={() => { setPlacePopup(null); openAuth({ step: 'signup', title: 'Save Your Score and Streak' }); }}>Create an account</button>
+          <button type="button" className="mn-btn mn-px is-gold focus:outline-none" onClick={() => { setPlacePopup(null); rememberSaveAfterAuth(); openAuth({ step: 'signup', title: 'Save Your Score and Streak' }); }}>Create an account</button>
           <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => setPlacePopup(null)}>Not now</button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const savedModal = savedPopup ? (
+    <div className="mn-modal-back" role="presentation" onClick={() => setSavedPopup(null)}>
+      <div className="mn-panel mn-modal" role="dialog" aria-modal="true" aria-labelledby="mn-saved-title" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="mn-modal-x mn-px focus:outline-none" aria-label="Close" onClick={() => setSavedPopup(null)}>X</button>
+        <div className="mn-modal-trophy" aria-hidden><Trophy size={30} strokeWidth={1.5} /></div>
+        <h2 id="mn-saved-title" className="mn-h2 mn-px">Score Saved</h2>
+        <p className="mn-place-of mn-px">
+          {savedPopup.place
+            ? `You're #${fmt(savedPopup.place)} on today's leaderboard, out of ${fmt(savedPopup.players)} players`
+            : `Your ${savedPopup.total} points are on your account`}
+        </p>
+        <p className="mn-p mn-tx">
+          {streak > 0
+            ? `Your streak is ${streak} day${streak === 1 ? '' : 's'} and now follows you on every device. Play tomorrow to keep it going`
+            : 'Your streak now follows you on every device. Play tomorrow to keep it going'}
+        </p>
+        <Countdown prefix="Next game in" />
+        <div className="mn-row is-center" style={{ marginTop: 16 }}>
+          <button type="button" className="mn-btn mn-px is-gold focus:outline-none" onClick={() => { setSavedPopup(null); setBoardOpen(true); }}><Trophy size={15} strokeWidth={1.5} aria-hidden />See the leaderboard</button>
+          <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => setSavedPopup(null)}>Done</button>
         </div>
       </div>
     </div>
@@ -844,7 +885,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         )}
         {!signedIn ? (
           <p className="mn-p mn-tx">
-            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => openAuth({ next: '/games' })}>
+            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>
               Sign in
             </button>{' '}to keep your streak on every device
           </p>
@@ -979,7 +1020,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           ) : null}
           <button type="button" className="mn-btn mn-px is-gold mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}><Trophy size={16} strokeWidth={1.5} aria-hidden />Leaderboard</button>
           {!signedIn ? (
-            <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => openAuth({ next: '/games' })}>Sign in to save your streak</button>
+            <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>Sign in to save your streak</button>
           ) : (
             <Link className="mn-btn mn-px is-ghost focus:outline-none" href="/account/games">Your past games</Link>
           )}
@@ -1040,6 +1081,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       {addPopup}
       {replayPopup}
       {placeModal}
+      {gatesBlocking ? null : savedModal}
       {boardOpen && (phase === 'intro' || phase === 'summary') ? (
         <Leaderboard signedIn={signedIn} preview={!!(preview && game?.preview)} refreshKey={boardKey} onClose={() => setBoardOpen(false)} />
       ) : null}
