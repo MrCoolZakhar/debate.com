@@ -68,6 +68,10 @@ export interface MunToday {
   play?: { total: number; finished: boolean; answers: MunPlayAnswer[] } | null;
   streak: number;
   signed_in?: boolean;
+  /** Set while the player is on a replay of today's game (1, 2, ...); their first play keeps its place on the board. */
+  replay?: number | null;
+  /** The first play's score, given while on a replay. */
+  board_total?: number | null;
 }
 
 /** Where a question's answers come from, shown as an "i" once the question is over. */
@@ -224,11 +228,26 @@ export interface MunBoard {
   players?: number;
   rows?: MunBoardRow[];
   played?: boolean;
-  me?: { place: number | null; total: number; off_board?: boolean } | null;
+  me?: {
+    place: number | null;
+    total: number;
+    off_board?: boolean;
+    id?: string;
+    name?: string | null;
+    avatar?: string | null;
+    country?: string | null;
+    /** true when the player's own row is among the rows sent */
+    listed?: boolean;
+  } | null;
 }
-/** Today's leaderboard (signed in only, never mid-game; the database decides who counts). */
+/** Today's leaderboard, the top 100 and the caller's own place (signed in only, never mid-game; the database decides who counts). */
 export function munLeaderboard(preview = false) {
-  return rpc<MunBoard>('munillion_leaderboard', { p_token: munillionToken(), p_preview: preview, p_limit: 50 });
+  return rpc<MunBoard>('munillion_leaderboard', { p_token: munillionToken(), p_preview: preview, p_limit: 100 });
+}
+
+/** Play today's game again (signed in, first play finished). Only the first play places on the board. */
+export function munReplayStart() {
+  return rpc<{ ok: boolean; run?: number; reason?: 'signin' | 'no_game' | 'not_finished' | 'limit' }>('munillion_replay_start', { p_token: munillionToken() });
 }
 
 /** Records that a player wants a conference listed ('now' / 'later' from the pop-up, 'reveal' from the end screen, 'dismiss'). */

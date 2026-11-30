@@ -14,7 +14,7 @@
 // Sounds are synthesised chiptune (sound.ts). A near miss is autocorrected:
 // the box fills with the answer the game means and submitting again confirms.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
@@ -26,11 +26,11 @@ import CountryFlag from './Flag';
 import {
   ADD_CONFERENCE_HREF,
   MAX_POINTS,
-  TIER_ORDER,
   conferenceHref,
   munAnswer,
   munConfAdd,
   munOpen,
+  munReplayStart,
   munResetPreview,
   munReveal,
   munSkip,
@@ -45,7 +45,7 @@ import {
 } from '@/lib/munillion';
 import { isBlockedText } from '@/lib/munillionProfanity';
 import RevealList from './RevealList';
-import Leaderboard from './Leaderboard';
+import Leaderboard, { SideBoard } from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
 import {
@@ -153,6 +153,15 @@ function makeBurst(tier: number): Bit[] {
   });
 }
 
+const REPLAY_AFTER_AUTH = 'gv-munillion-replay-after-auth';
+// The side scoreboard only exists on wide screens (the same width the CSS shows .mn-side at), so phones never read it twice.
+const WIDE_QUERY = '(min-width: 1240px)';
+function subscribeWide(cb: () => void) {
+  const mq = window.matchMedia(WIDE_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
 export default function MunillionGame({ header }: { header?: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
@@ -186,6 +195,8 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const [confMisses, setConfMisses] = useState<string[]>([]);
   const [addPrompt, setAddPrompt] = useState<string | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
+  const [replayAsk, setReplayAsk] = useState(false);
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => false);
   const pendingRef = useRef<{ total: number; tier: number } | null>(null);
   const climbRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
@@ -543,6 +554,48 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     }
   }, [load]);
 
+  // Play again (owner, 30 Nov 2026): signed-in players start a fresh round of today's questions; only the
+  // first play places on the board. A signed-out player is asked to sign in first and the round starts once
+  // they are back on this page signed in (the flag lives 30 minutes in this tab).
+  const startReplay = useCallback(async () => {
+    setBusy(true);
+    try {
+      const r = await munReplayStart();
+      if (!r.ok) {
+        notifyErr(r.reason === 'limit' ? "That's every replay for today" : r.reason === 'signin' ? 'Sign in to play again' : "Couldn't start a new round");
+        return;
+      }
+      setReveal(null);
+      setResult(null);
+      setBurst(null);
+      setGrowKey(0);
+      await load();
+    } catch (e) {
+      notifyErr(friendlyError(e, "Couldn't start a new round"));
+    } finally {
+      setBusy(false);
+    }
+  }, [load]);
+
+  const askToSignInForReplay = useCallback(() => {
+    if (game) {
+      try { sessionStorage.setItem(REPLAY_AFTER_AUTH, `${game.number}:${Date.now()}`); } catch { /* storage blocked: they press Play again once more */ }
+    }
+    setReplayAsk(false);
+    openAuth({ title: 'Sign In to Play Again' });
+  }, [game]);
+
+  const signedInNow = !!today?.signed_in;
+  useEffect(() => {
+    if (!signedInNow || !game || phase === 'loading') return;
+    let pending: string | null = null;
+    try { pending = sessionStorage.getItem(REPLAY_AFTER_AUTH); } catch { return; }
+    if (!pending) return;
+    try { sessionStorage.removeItem(REPLAY_AFTER_AUTH); } catch { /* ignore */ }
+    const [num, at] = pending.split(':').map(Number);
+    if (phase === 'summary' && num === game.number && Date.now() - at < 30 * 60 * 1000) void startReplay();
+  }, [signedInNow, game, phase, startReplay]);
+
   const toggleSound = useCallback(() => {
     unlockSound();
     setMuted((m) => { setSoundMuted(!m); return !m; });
@@ -617,22 +670,25 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     </div>
   );
 
-  const side = (
-    <aside className="mn-side" aria-label="Scoring">
-      <div className="mn-panel">
-        <h2 className="mn-px">Scoring</h2>
-        <ul className="mn-mini">
-          {TIER_ORDER.map((t) => (
-            <li key={t} className="mn-tx">
-              <TierIcon tier={t} size={20} label={tierMeta(t).name} />
-              <span>{tierMeta(t).name}</span>
-              <span className="mn-px">{t}</span>
-            </li>
-          ))}
-        </ul>
+  const playing = phase === 'question' || phase === 'growing' || phase === 'result';
+  const boardKey = `${phase === 'summary' ? 'done' : 'open'}-${userId ?? ''}-${game?.number ?? 0}-${today?.replay ?? 0}`;
+  const side = wide && phase !== 'loading' && phase !== 'error' ? (
+    <SideBoard signedIn={signedIn} preview={!!(preview && game?.preview)} playing={playing} refreshKey={boardKey} />
+  ) : null;
+
+  const replayPopup = replayAsk ? (
+    <div className="mn-modal-back" role="presentation" onClick={() => setReplayAsk(false)}>
+      <div className="mn-panel mn-modal" role="dialog" aria-modal="true" aria-labelledby="mn-replay-title" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="mn-modal-x mn-px focus:outline-none" aria-label="Close" onClick={() => setReplayAsk(false)}>X</button>
+        <h2 id="mn-replay-title" className="mn-h2 mn-px">Sign In to Play Again</h2>
+        <p className="mn-p mn-tx">Make a free account or sign in to play today&apos;s questions again. Your first score is the one on the leaderboard</p>
+        <div className="mn-row is-center" style={{ marginTop: 16 }}>
+          <button type="button" className="mn-btn mn-px is-gold focus:outline-none" onClick={askToSignInForReplay}>Sign in or sign up</button>
+          <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => setReplayAsk(false)}>Not now</button>
+        </div>
       </div>
-    </aside>
-  );
+    </div>
+  ) : null;
 
   const openAddConference = (name: string, choice: 'now' | 'later') => {
     // the tab opens inside the click, before anything is awaited (pop-up blockers)
@@ -694,14 +750,19 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     );
   } else if (phase === 'intro' && game) {
     const started = answeredCount > 0;
+    const replay = today?.replay ?? null;
     centre = (
       <div className="mn-panel mn-card">
-        <div className="mn-kicker mn-px">MUNillion #{game.number} · {formatDate(game.date)}</div>
-        <h2 className="mn-h2 mn-px" style={{ marginTop: '1vh' }}>{started ? 'Pick Up Where You Left Off' : "Today's 7 Questions"}</h2>
-        <p className="mn-p mn-tx">
-          <span className="mn-wide-only">Thirty seconds each, one answer per question. Rare answers make your placard grow, and one answer on every list wins The Gavel</span>
-          <span className="mn-phone-only">Thirty seconds each. One answer on every list wins The Gavel</span>
-        </p>
+        <div className="mn-kicker mn-px">MUNillion #{game.number} · {replay ? `Replay ${replay}` : formatDate(game.date)}</div>
+        <h2 className="mn-h2 mn-px" style={{ marginTop: '1vh' }}>{started ? 'Pick Up Where You Left Off' : replay ? 'Play Again' : "Today's 7 Questions"}</h2>
+        {replay ? (
+          <p className="mn-p mn-tx">Just for fun this time. Your first score{typeof today?.board_total === 'number' ? ` of ${today.board_total}` : ''} keeps your place on the leaderboard</p>
+        ) : (
+          <p className="mn-p mn-tx">
+            <span className="mn-wide-only">Thirty seconds each, one answer per question. Rare answers make your placard grow, and one answer on every list wins The Gavel</span>
+            <span className="mn-phone-only">Thirty seconds each. One answer on every list wins The Gavel</span>
+          </p>
+        )}
         {!signedIn ? (
           <p className="mn-p mn-tx">
             <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => openAuth({ next: '/games' })}>
@@ -711,14 +772,14 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         ) : null}
         {!started ? (
           <div className="mn-row is-center">
-            <button type="button" className="mn-btn mn-px is-ghost is-small focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
+            <button type="button" className="mn-btn mn-px is-ghost is-small mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
           </div>
         ) : null}
       </div>
     );
     bar = (
       <button type="button" className="mn-btn mn-px is-wide focus:outline-none" disabled={busy} onClick={() => void openQuestion(pos)}>
-        {started ? `Continue with question ${pos}` : "Start today's game"}
+        {started ? `Continue with question ${pos}` : today?.replay ? 'Start again' : "Start today's game"}
       </button>
     );
   } else if (phase === 'question' && q) {
@@ -814,9 +875,13 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   } else if (phase === 'summary' && game) {
     centre = (
       <div className="mn-panel mn-summary">
-        <div className="mn-kicker mn-px">MUNillion #{game.number} · {formatDate(game.date)}</div>
+        <div className="mn-kicker mn-px">MUNillion #{game.number} · {today?.replay ? `Replay ${today.replay}` : formatDate(game.date)}</div>
         <div className="mn-total mn-px">{total}<small> / {MAX_POINTS}</small></div>
-        <p className="mn-p mn-tx" style={{ marginTop: 6 }}>{streak} day{streak === 1 ? '' : 's'} in a row</p>
+        <p className="mn-p mn-tx" style={{ marginTop: 6 }}>
+          {today?.replay && typeof today.board_total === 'number'
+            ? `Your leaderboard score stays ${today.board_total}`
+            : `${streak} day${streak === 1 ? '' : 's'} in a row`}
+        </p>
         <div className="mn-icons">
           {questions.map((x) => {
             const t = answers[x.position]?.tier ?? 0;
@@ -829,8 +894,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           })}
         </div>
         <div className="mn-row is-center">
-          <button type="button" className="mn-btn mn-px focus:outline-none" onClick={() => void share()}>Share your score</button>
-          <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
+          {!today?.replay ? <button type="button" className="mn-btn mn-px focus:outline-none" onClick={() => void share()}>Share your score</button> : null}
+          {!game.preview ? (
+            <button type="button" className={`mn-btn mn-px focus:outline-none${today?.replay ? '' : ' is-ghost'}`} disabled={busy} onClick={() => (signedIn ? void startReplay() : setReplayAsk(true))}>Play again</button>
+          ) : null}
+          <button type="button" className="mn-btn mn-px is-ghost mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}>Leaderboard</button>
           {!signedIn ? (
             <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => openAuth({ next: '/games' })}>Sign in to save your streak</button>
           ) : (
@@ -891,8 +959,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       </div>
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}
+      {replayPopup}
       {boardOpen && (phase === 'intro' || phase === 'summary') ? (
-        <Leaderboard signedIn={signedIn} preview={!!(preview && game?.preview)} onClose={() => setBoardOpen(false)} />
+        <Leaderboard signedIn={signedIn} preview={!!(preview && game?.preview)} refreshKey={boardKey} onClose={() => setBoardOpen(false)} />
       ) : null}
       {slow && phase !== 'loading' ? <div className="mn-wait mn-px" role="status">Still connecting<span className="mn-wait-dots" aria-hidden /></div> : null}
     </div>
