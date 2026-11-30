@@ -1,0 +1,1954 @@
+{
+ "prompt": "Name a news outlet you could represent in a press committee",
+ "hint": "A real newspaper, magazine, news channel or news agency",
+ "source_note": "Real news organisations: newspapers, news magazines, TV and radio news and news agencies",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_news_agencies",
+ "answers": [
+  {
+   "answer": "BBC",
+   "tier": 10,
+   "aliases": [
+    "BBC News",
+    "British Broadcasting Corporation",
+    "BBC World Service"
+   ],
+   "country": "United Kingdom",
+   "note": "UK public broadcaster"
+  },
+  {
+   "answer": "CNN",
+   "tier": 10,
+   "aliases": [
+    "Cable News Network",
+    "CNN International"
+   ],
+   "country": "United States",
+   "note": "US news channel, Atlanta"
+  },
+  {
+   "answer": "Al Jazeera",
+   "tier": 10,
+   "aliases": [
+    "Al-Jazeera",
+    "Aljazeera",
+    "Al Jazeera English",
+    "Al Jazeera News"
+   ],
+   "country": "Qatar",
+   "note": "News channel, Doha"
+  },
+  {
+   "answer": "Reuters",
+   "tier": 30,
+   "aliases": [
+    "Thomson Reuters"
+   ],
+   "country": "United Kingdom",
+   "note": "News agency, London"
+  },
+  {
+   "answer": "The Guardian",
+   "tier": 30,
+   "aliases": [
+    "Guardian",
+    "The Guardian UK",
+    "Guardian News"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper"
+  },
+  {
+   "answer": "Fox News",
+   "tier": 30,
+   "aliases": [
+    "Fox",
+    "Fox News Channel",
+    "FNC"
+   ],
+   "country": "United States",
+   "note": "US cable news channel"
+  },
+  {
+   "answer": "The New York Times",
+   "tier": 30,
+   "aliases": [
+    "New York Times",
+    "NYT",
+    "NY Times",
+    "NYTimes"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, New York"
+  },
+  {
+   "answer": "The Washington Post",
+   "tier": 30,
+   "aliases": [
+    "Washington Post",
+    "WaPo",
+    "The Post"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, Washington"
+  },
+  {
+   "answer": "The Economist",
+   "tier": 60,
+   "aliases": [
+    "Economist"
+   ],
+   "country": "United Kingdom",
+   "note": "Weekly news magazine, London"
+  },
+  {
+   "answer": "Associated Press",
+   "tier": 60,
+   "aliases": [
+    "AP",
+    "AP News",
+    "The Associated Press"
+   ],
+   "country": "United States",
+   "note": "US news agency"
+  },
+  {
+   "answer": "Agence France-Presse",
+   "tier": 60,
+   "aliases": [
+    "AFP",
+    "Agence France Presse"
+   ],
+   "country": "France",
+   "note": "News agency, Paris"
+  },
+  {
+   "answer": "Xinhua",
+   "tier": 60,
+   "aliases": [
+    "Xinhua News Agency",
+    "Xinhua News",
+    "New China News Agency"
+   ],
+   "country": "China",
+   "note": "Chinese state news agency"
+  },
+  {
+   "answer": "RT",
+   "tier": 60,
+   "aliases": [
+    "Russia Today",
+    "RT News"
+   ],
+   "country": "Russia",
+   "note": "Russian state-funded channel"
+  },
+  {
+   "answer": "Der Spiegel",
+   "tier": 60,
+   "aliases": [
+    "Spiegel",
+    "Spiegel Online"
+   ],
+   "country": "Germany",
+   "note": "News magazine, Hamburg"
+  },
+  {
+   "answer": "Le Monde",
+   "tier": 60,
+   "aliases": [
+    "Le Monde Diplomatique"
+   ],
+   "country": "France",
+   "note": "French daily newspaper"
+  },
+  {
+   "answer": "Bloomberg",
+   "tier": 60,
+   "aliases": [
+    "Bloomberg News",
+    "Bloomberg L.P.",
+    "Bloomberg Businessweek"
+   ],
+   "country": "United States",
+   "note": "Business news, New York"
+  },
+  {
+   "answer": "Financial Times",
+   "tier": 60,
+   "aliases": [
+    "The Financial Times",
+    "FT"
+   ],
+   "country": "United Kingdom",
+   "note": "Business newspaper, London"
+  },
+  {
+   "answer": "Deutsche Welle",
+   "tier": 60,
+   "aliases": [
+    "DW",
+    "DW News"
+   ],
+   "country": "Germany",
+   "note": "German international broadcaster"
+  },
+  {
+   "answer": "NHK",
+   "tier": 60,
+   "aliases": [
+    "Nippon Hoso Kyokai",
+    "Japan Broadcasting Corporation",
+    "NHK World"
+   ],
+   "country": "Japan",
+   "note": "Japan public broadcaster"
+  },
+  {
+   "answer": "Haaretz",
+   "tier": 60,
+   "aliases": [
+    "Ha'aretz",
+    "Haaretz Daily"
+   ],
+   "country": "Israel",
+   "note": "Israeli daily newspaper"
+  },
+  {
+   "answer": "Politico",
+   "tier": 60,
+   "aliases": [
+    "Politico News"
+   ],
+   "country": "United States",
+   "note": "Political news site, Virginia"
+  },
+  {
+   "answer": "TASS",
+   "tier": 60,
+   "aliases": [
+    "ITAR-TASS",
+    "TASS News Agency"
+   ],
+   "country": "Russia",
+   "note": "Russian state news agency"
+  },
+  {
+   "answer": "The Wall Street Journal",
+   "tier": 60,
+   "aliases": [
+    "Wall Street Journal",
+    "WSJ",
+    "The WSJ"
+   ],
+   "country": "United States",
+   "note": "US business newspaper"
+  },
+  {
+   "answer": "South China Morning Post",
+   "tier": 60,
+   "aliases": [
+    "SCMP",
+    "The South China Morning Post"
+   ],
+   "country": "Hong Kong",
+   "note": "English daily, Hong Kong"
+  },
+  {
+   "answer": "Sky News",
+   "tier": 60,
+   "aliases": [
+    "Sky"
+   ],
+   "country": "United Kingdom",
+   "note": "UK news channel"
+  },
+  {
+   "answer": "France 24",
+   "tier": 60,
+   "aliases": [
+    "France24"
+   ],
+   "country": "France",
+   "note": "French international news channel"
+  },
+  {
+   "answer": "CGTN",
+   "tier": 60,
+   "aliases": [
+    "China Global Television Network",
+    "CCTV",
+    "China Central Television"
+   ],
+   "country": "China",
+   "note": "Chinese state TV news"
+  },
+  {
+   "answer": "NPR",
+   "tier": 60,
+   "aliases": [
+    "National Public Radio"
+   ],
+   "country": "United States",
+   "note": "US public radio"
+  },
+  {
+   "answer": "The Times of India",
+   "tier": 60,
+   "aliases": [
+    "Times of India",
+    "TOI"
+   ],
+   "country": "India",
+   "note": "Indian English daily"
+  },
+  {
+   "answer": "The Hindu",
+   "tier": 60,
+   "aliases": [
+    "Hindu"
+   ],
+   "country": "India",
+   "note": "Indian English daily, Chennai"
+  },
+  {
+   "answer": "Anadolu Agency",
+   "tier": 60,
+   "aliases": [
+    "Anadolu",
+    "Anadolu Ajansi"
+   ],
+   "country": "Türkiye",
+   "note": "Turkish state news agency"
+  },
+  {
+   "answer": "The Telegraph",
+   "tier": 60,
+   "aliases": [
+    "Telegraph",
+    "Daily Telegraph",
+    "The Daily Telegraph"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper"
+  },
+  {
+   "answer": "Time",
+   "tier": 60,
+   "aliases": [
+    "Time Magazine",
+    "TIME",
+    "Time magazine"
+   ],
+   "country": "United States",
+   "note": "US news magazine"
+  },
+  {
+   "answer": "Euronews",
+   "tier": 60,
+   "aliases": [
+    "Euro News"
+   ],
+   "country": "France",
+   "note": "European news channel, Lyon"
+  },
+  {
+   "answer": "NBC News",
+   "tier": 85,
+   "aliases": [
+    "NBC"
+   ],
+   "country": "United States",
+   "note": "US TV news network"
+  },
+  {
+   "answer": "CBS News",
+   "tier": 85,
+   "aliases": [
+    "CBS"
+   ],
+   "country": "United States",
+   "note": "US TV news network"
+  },
+  {
+   "answer": "ABC News",
+   "tier": 85,
+   "aliases": [
+    "ABC",
+    "American Broadcasting Company",
+    "ABC News US"
+   ],
+   "country": "United States",
+   "note": "US TV news (Australia's ABC is separate)"
+  },
+  {
+   "answer": "MSNBC",
+   "tier": 85,
+   "aliases": [
+    "MS NOW",
+    "MSNBC News"
+   ],
+   "country": "United States",
+   "note": "US cable news channel (now MS NOW)"
+  },
+  {
+   "answer": "CNBC",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US business news channel"
+  },
+  {
+   "answer": "PBS",
+   "tier": 85,
+   "aliases": [
+    "PBS NewsHour",
+    "Public Broadcasting Service",
+    "PBS News"
+   ],
+   "country": "United States",
+   "note": "US public TV network"
+  },
+  {
+   "answer": "Axios",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US news site, Virginia"
+  },
+  {
+   "answer": "Newsweek",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US news magazine"
+  },
+  {
+   "answer": "The Atlantic",
+   "tier": 85,
+   "aliases": [
+    "Atlantic",
+    "The Atlantic Monthly"
+   ],
+   "country": "United States",
+   "note": "US magazine"
+  },
+  {
+   "answer": "The New Yorker",
+   "tier": 85,
+   "aliases": [
+    "New Yorker"
+   ],
+   "country": "United States",
+   "note": "US magazine, New York"
+  },
+  {
+   "answer": "Vice News",
+   "tier": 85,
+   "aliases": [
+    "Vice",
+    "VICE",
+    "Vice Media"
+   ],
+   "country": "United States",
+   "note": "News outlet (Vice Media), US"
+  },
+  {
+   "answer": "BuzzFeed News",
+   "tier": 85,
+   "aliases": [
+    "BuzzFeed",
+    "Buzzfeed"
+   ],
+   "country": "United States",
+   "note": "US news site, news arm closed 2023"
+  },
+  {
+   "answer": "HuffPost",
+   "tier": 85,
+   "aliases": [
+    "Huffington Post",
+    "The Huffington Post",
+    "Huff Post"
+   ],
+   "country": "United States",
+   "note": "US news site"
+  },
+  {
+   "answer": "USA Today",
+   "tier": 85,
+   "aliases": [
+    "USA TODAY"
+   ],
+   "country": "United States",
+   "note": "US national daily newspaper"
+  },
+  {
+   "answer": "Los Angeles Times",
+   "tier": 85,
+   "aliases": [
+    "LA Times",
+    "L.A. Times",
+    "LAT"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, California"
+  },
+  {
+   "answer": "Chicago Tribune",
+   "tier": 85,
+   "aliases": [
+    "Tribune"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, Chicago"
+  },
+  {
+   "answer": "The Boston Globe",
+   "tier": 85,
+   "aliases": [
+    "Boston Globe"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, Boston"
+  },
+  {
+   "answer": "New York Post",
+   "tier": 85,
+   "aliases": [
+    "NY Post",
+    "NYPost"
+   ],
+   "country": "United States",
+   "note": "US tabloid, New York"
+  },
+  {
+   "answer": "The Hill",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US political news outlet"
+  },
+  {
+   "answer": "Forbes",
+   "tier": 85,
+   "aliases": [
+    "Forbes Magazine"
+   ],
+   "country": "United States",
+   "note": "US business magazine"
+  },
+  {
+   "answer": "Fortune",
+   "tier": 85,
+   "aliases": [
+    "Fortune Magazine"
+   ],
+   "country": "United States",
+   "note": "US business magazine"
+  },
+  {
+   "answer": "Business Insider",
+   "tier": 85,
+   "aliases": [
+    "Insider"
+   ],
+   "country": "United States",
+   "note": "US business news site"
+  },
+  {
+   "answer": "The Daily Beast",
+   "tier": 85,
+   "aliases": [
+    "Daily Beast"
+   ],
+   "country": "United States",
+   "note": "US news site, New York"
+  },
+  {
+   "answer": "Slate",
+   "tier": 85,
+   "aliases": [
+    "Slate Magazine"
+   ],
+   "country": "United States",
+   "note": "US online magazine"
+  },
+  {
+   "answer": "Vox",
+   "tier": 85,
+   "aliases": [
+    "Vox Media"
+   ],
+   "country": "United States",
+   "note": "US explanatory news site"
+  },
+  {
+   "answer": "Mother Jones",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US investigative magazine"
+  },
+  {
+   "answer": "National Review",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US conservative magazine"
+  },
+  {
+   "answer": "Foreign Policy",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US magazine on world affairs"
+  },
+  {
+   "answer": "Foreign Affairs",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US magazine on world affairs"
+  },
+  {
+   "answer": "The Intercept",
+   "tier": 85,
+   "aliases": [
+    "Intercept"
+   ],
+   "country": "United States",
+   "note": "US investigative news site"
+  },
+  {
+   "answer": "ProPublica",
+   "tier": 85,
+   "aliases": [
+    "Pro Publica"
+   ],
+   "country": "United States",
+   "note": "US investigative newsroom"
+  },
+  {
+   "answer": "The Christian Science Monitor",
+   "tier": 85,
+   "aliases": [
+    "Christian Science Monitor",
+    "CSM"
+   ],
+   "country": "United States",
+   "note": "US news outlet, Boston"
+  },
+  {
+   "answer": "Voice of America",
+   "tier": 85,
+   "aliases": [
+    "VOA"
+   ],
+   "country": "United States",
+   "note": "US government international broadcaster"
+  },
+  {
+   "answer": "Radio Free Europe",
+   "tier": 85,
+   "aliases": [
+    "RFE/RL",
+    "Radio Free Europe/Radio Liberty",
+    "RFE"
+   ],
+   "country": "Czech Republic",
+   "note": "US-funded broadcaster, Prague"
+  },
+  {
+   "answer": "C-SPAN",
+   "tier": 85,
+   "aliases": [
+    "CSPAN",
+    "C SPAN"
+   ],
+   "country": "United States",
+   "note": "US TV channel for politics"
+  },
+  {
+   "answer": "Telemundo",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US Spanish-language TV network"
+  },
+  {
+   "answer": "Univision",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US Spanish-language TV network"
+  },
+  {
+   "answer": "The Times",
+   "tier": 85,
+   "aliases": [
+    "Times of London",
+    "The London Times",
+    "The Times UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper, London"
+  },
+  {
+   "answer": "The Independent",
+   "tier": 85,
+   "aliases": [
+    "Independent",
+    "The Independent UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK online news outlet"
+  },
+  {
+   "answer": "Daily Mail",
+   "tier": 85,
+   "aliases": [
+    "The Daily Mail",
+    "Mail Online",
+    "MailOnline"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily tabloid"
+  },
+  {
+   "answer": "The Sun",
+   "tier": 85,
+   "aliases": [
+    "The Sun UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily tabloid"
+  },
+  {
+   "answer": "Daily Mirror",
+   "tier": 85,
+   "aliases": [
+    "The Mirror",
+    "Mirror"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily tabloid"
+  },
+  {
+   "answer": "Daily Express",
+   "tier": 85,
+   "aliases": [
+    "The Express",
+    "Express"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily tabloid"
+  },
+  {
+   "answer": "Evening Standard",
+   "tier": 85,
+   "aliases": [
+    "London Evening Standard",
+    "The Standard"
+   ],
+   "country": "United Kingdom",
+   "note": "London daily newspaper"
+  },
+  {
+   "answer": "Channel 4 News",
+   "tier": 85,
+   "aliases": [
+    "Channel 4"
+   ],
+   "country": "United Kingdom",
+   "note": "UK TV news"
+  },
+  {
+   "answer": "ITV News",
+   "tier": 85,
+   "aliases": [
+    "ITV"
+   ],
+   "country": "United Kingdom",
+   "note": "UK TV news"
+  },
+  {
+   "answer": "The Spectator",
+   "tier": 85,
+   "aliases": [
+    "Spectator"
+   ],
+   "country": "United Kingdom",
+   "note": "UK weekly magazine"
+  },
+  {
+   "answer": "New Statesman",
+   "tier": 85,
+   "aliases": [
+    "The New Statesman"
+   ],
+   "country": "United Kingdom",
+   "note": "UK weekly magazine"
+  },
+  {
+   "answer": "PA Media",
+   "tier": 85,
+   "aliases": [
+    "Press Association"
+   ],
+   "country": "United Kingdom",
+   "note": "UK news agency"
+  },
+  {
+   "answer": "The Irish Times",
+   "tier": 85,
+   "aliases": [
+    "Irish Times"
+   ],
+   "country": "Ireland",
+   "note": "Irish daily newspaper, Dublin"
+  },
+  {
+   "answer": "RTE",
+   "tier": 85,
+   "aliases": [
+    "RTÉ",
+    "Raidió Teilifís Éireann",
+    "Radio Telefis Eireann"
+   ],
+   "country": "Ireland",
+   "note": "Irish public broadcaster"
+  },
+  {
+   "answer": "Le Figaro",
+   "tier": 85,
+   "aliases": [
+    "Figaro"
+   ],
+   "country": "France",
+   "note": "French daily newspaper"
+  },
+  {
+   "answer": "Libération",
+   "tier": 85,
+   "aliases": [
+    "Liberation"
+   ],
+   "country": "France",
+   "note": "French daily newspaper"
+  },
+  {
+   "answer": "RFI",
+   "tier": 85,
+   "aliases": [
+    "Radio France Internationale"
+   ],
+   "country": "France",
+   "note": "French international radio"
+  },
+  {
+   "answer": "Die Zeit",
+   "tier": 85,
+   "aliases": [
+    "Zeit",
+    "The Zeit"
+   ],
+   "country": "Germany",
+   "note": "German weekly newspaper"
+  },
+  {
+   "answer": "Frankfurter Allgemeine Zeitung",
+   "tier": 85,
+   "aliases": [
+    "FAZ",
+    "Frankfurter Allgemeine"
+   ],
+   "country": "Germany",
+   "note": "German daily newspaper"
+  },
+  {
+   "answer": "Süddeutsche Zeitung",
+   "tier": 85,
+   "aliases": [
+    "Suddeutsche Zeitung",
+    "Sueddeutsche Zeitung"
+   ],
+   "country": "Germany",
+   "note": "German daily newspaper, Munich"
+  },
+  {
+   "answer": "Bild",
+   "tier": 85,
+   "aliases": [
+    "Bild Zeitung",
+    "BILD"
+   ],
+   "country": "Germany",
+   "note": "German tabloid"
+  },
+  {
+   "answer": "El País",
+   "tier": 85,
+   "aliases": [
+    "El Pais"
+   ],
+   "country": "Spain",
+   "note": "Spanish daily newspaper"
+  },
+  {
+   "answer": "El Mundo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Spain",
+   "note": "Spanish daily newspaper"
+  },
+  {
+   "answer": "La Vanguardia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Spain",
+   "note": "Spanish daily, Barcelona"
+  },
+  {
+   "answer": "Corriere della Sera",
+   "tier": 85,
+   "aliases": [
+    "Corriere",
+    "Il Corriere della Sera"
+   ],
+   "country": "Italy",
+   "note": "Italian daily, Milan"
+  },
+  {
+   "answer": "La Repubblica",
+   "tier": 85,
+   "aliases": [
+    "Repubblica"
+   ],
+   "country": "Italy",
+   "note": "Italian daily, Rome"
+  },
+  {
+   "answer": "La Stampa",
+   "tier": 85,
+   "aliases": [],
+   "country": "Italy",
+   "note": "Italian daily, Turin"
+  },
+  {
+   "answer": "NRC",
+   "tier": 85,
+   "aliases": [
+    "NRC Handelsblad"
+   ],
+   "country": "Netherlands",
+   "note": "Dutch daily newspaper"
+  },
+  {
+   "answer": "NOS",
+   "tier": 85,
+   "aliases": [
+    "Nederlandse Omroep Stichting"
+   ],
+   "country": "Netherlands",
+   "note": "Dutch public broadcaster"
+  },
+  {
+   "answer": "Neue Zürcher Zeitung",
+   "tier": 85,
+   "aliases": [
+    "NZZ",
+    "Neue Zurcher Zeitung"
+   ],
+   "country": "Switzerland",
+   "note": "Swiss daily newspaper, Zurich"
+  },
+  {
+   "answer": "Le Temps",
+   "tier": 85,
+   "aliases": [],
+   "country": "Switzerland",
+   "note": "Swiss French-language daily"
+  },
+  {
+   "answer": "Aftenposten",
+   "tier": 85,
+   "aliases": [],
+   "country": "Norway",
+   "note": "Norwegian daily newspaper"
+  },
+  {
+   "answer": "Dagens Nyheter",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sweden",
+   "note": "Swedish daily newspaper"
+  },
+  {
+   "answer": "Gazeta Wyborcza",
+   "tier": 85,
+   "aliases": [
+    "Wyborcza"
+   ],
+   "country": "Poland",
+   "note": "Polish daily newspaper"
+  },
+  {
+   "answer": "Kyiv Independent",
+   "tier": 85,
+   "aliases": [
+    "The Kyiv Independent"
+   ],
+   "country": "Ukraine",
+   "note": "English-language news outlet, Kyiv"
+  },
+  {
+   "answer": "Ukrinform",
+   "tier": 85,
+   "aliases": [],
+   "country": "Ukraine",
+   "note": "Ukrainian state news agency"
+  },
+  {
+   "answer": "Interfax",
+   "tier": 85,
+   "aliases": [],
+   "country": "Russia",
+   "note": "Russian news agency"
+  },
+  {
+   "answer": "Pravda",
+   "tier": 85,
+   "aliases": [],
+   "country": "Russia",
+   "note": "Russian newspaper, Moscow"
+  },
+  {
+   "answer": "Kommersant",
+   "tier": 85,
+   "aliases": [
+    "Kommersant Daily"
+   ],
+   "country": "Russia",
+   "note": "Russian business daily"
+  },
+  {
+   "answer": "Izvestia",
+   "tier": 85,
+   "aliases": [
+    "Izvestiya"
+   ],
+   "country": "Russia",
+   "note": "Russian daily newspaper"
+  },
+  {
+   "answer": "Sputnik",
+   "tier": 85,
+   "aliases": [
+    "Sputnik News"
+   ],
+   "country": "Russia",
+   "note": "Russian state media"
+  },
+  {
+   "answer": "RIA Novosti",
+   "tier": 85,
+   "aliases": [
+    "RIA"
+   ],
+   "country": "Russia",
+   "note": "Russian state news agency"
+  },
+  {
+   "answer": "Times of Israel",
+   "tier": 85,
+   "aliases": [
+    "The Times of Israel"
+   ],
+   "country": "Israel",
+   "note": "Israeli online news outlet"
+  },
+  {
+   "answer": "The Jerusalem Post",
+   "tier": 85,
+   "aliases": [
+    "Jerusalem Post"
+   ],
+   "country": "Israel",
+   "note": "Israeli English daily"
+  },
+  {
+   "answer": "Al Arabiya",
+   "tier": 85,
+   "aliases": [
+    "Al-Arabiya",
+    "Alarabiya"
+   ],
+   "country": "United Arab Emirates",
+   "note": "Arabic news channel, Dubai"
+  },
+  {
+   "answer": "Gulf News",
+   "tier": 85,
+   "aliases": [],
+   "country": "United Arab Emirates",
+   "note": "English daily, Dubai"
+  },
+  {
+   "answer": "Khaleej Times",
+   "tier": 85,
+   "aliases": [],
+   "country": "United Arab Emirates",
+   "note": "English daily, Dubai"
+  },
+  {
+   "answer": "The National",
+   "tier": 85,
+   "aliases": [
+    "The National UAE"
+   ],
+   "country": "United Arab Emirates",
+   "note": "English daily, Abu Dhabi"
+  },
+  {
+   "answer": "Arab News",
+   "tier": 85,
+   "aliases": [],
+   "country": "Saudi Arabia",
+   "note": "English daily, Saudi Arabia"
+  },
+  {
+   "answer": "TRT World",
+   "tier": 85,
+   "aliases": [
+    "TRT"
+   ],
+   "country": "Türkiye",
+   "note": "Turkish state broadcaster"
+  },
+  {
+   "answer": "Hurriyet",
+   "tier": 85,
+   "aliases": [
+    "Hürriyet",
+    "Hurriyet Daily News"
+   ],
+   "country": "Türkiye",
+   "note": "Turkish daily newspaper"
+  },
+  {
+   "answer": "Press TV",
+   "tier": 85,
+   "aliases": [
+    "PressTV"
+   ],
+   "country": "Iran",
+   "note": "Iranian state English channel"
+  },
+  {
+   "answer": "IRNA",
+   "tier": 85,
+   "aliases": [
+    "Islamic Republic News Agency"
+   ],
+   "country": "Iran",
+   "note": "Iranian state news agency"
+  },
+  {
+   "answer": "Al-Ahram",
+   "tier": 85,
+   "aliases": [
+    "Al Ahram",
+    "Ahram"
+   ],
+   "country": "Egypt",
+   "note": "Egyptian daily newspaper"
+  },
+  {
+   "answer": "The Daily Star",
+   "tier": 85,
+   "aliases": [
+    "Daily Star Lebanon"
+   ],
+   "country": "Lebanon",
+   "note": "English daily, Beirut"
+  },
+  {
+   "answer": "L'Orient-Le Jour",
+   "tier": 85,
+   "aliases": [
+    "L'Orient Le Jour",
+    "L Orient Le Jour"
+   ],
+   "country": "Lebanon",
+   "note": "French-language daily, Beirut"
+  },
+  {
+   "answer": "Jordan Times",
+   "tier": 85,
+   "aliases": [
+    "The Jordan Times"
+   ],
+   "country": "Jordan",
+   "note": "English daily, Amman"
+  },
+  {
+   "answer": "Dawn",
+   "tier": 85,
+   "aliases": [
+    "Dawn News"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistani English daily"
+  },
+  {
+   "answer": "Geo News",
+   "tier": 85,
+   "aliases": [
+    "Geo TV",
+    "Geo"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistani news channel"
+  },
+  {
+   "answer": "The Express Tribune",
+   "tier": 85,
+   "aliases": [
+    "Express Tribune"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistani English daily"
+  },
+  {
+   "answer": "NDTV",
+   "tier": 85,
+   "aliases": [
+    "New Delhi Television"
+   ],
+   "country": "India",
+   "note": "Indian news channel"
+  },
+  {
+   "answer": "Hindustan Times",
+   "tier": 85,
+   "aliases": [],
+   "country": "India",
+   "note": "Indian English daily"
+  },
+  {
+   "answer": "The Indian Express",
+   "tier": 85,
+   "aliases": [
+    "Indian Express"
+   ],
+   "country": "India",
+   "note": "Indian English daily"
+  },
+  {
+   "answer": "India Today",
+   "tier": 85,
+   "aliases": [],
+   "country": "India",
+   "note": "Indian news magazine"
+  },
+  {
+   "answer": "Press Trust of India",
+   "tier": 85,
+   "aliases": [
+    "PTI"
+   ],
+   "country": "India",
+   "note": "Indian news agency"
+  },
+  {
+   "answer": "The Kathmandu Post",
+   "tier": 85,
+   "aliases": [
+    "Kathmandu Post"
+   ],
+   "country": "Nepal",
+   "note": "Nepali English daily"
+  },
+  {
+   "answer": "Prothom Alo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bangladesh",
+   "note": "Bangladeshi daily newspaper"
+  },
+  {
+   "answer": "Kyodo News",
+   "tier": 85,
+   "aliases": [
+    "Kyodo",
+    "Kyodo News Agency"
+   ],
+   "country": "Japan",
+   "note": "Japanese news agency"
+  },
+  {
+   "answer": "Asahi Shimbun",
+   "tier": 85,
+   "aliases": [
+    "Asahi",
+    "The Asahi Shimbun"
+   ],
+   "country": "Japan",
+   "note": "Japanese daily newspaper"
+  },
+  {
+   "answer": "Yomiuri Shimbun",
+   "tier": 85,
+   "aliases": [
+    "Yomiuri",
+    "The Yomiuri Shimbun"
+   ],
+   "country": "Japan",
+   "note": "Japanese daily newspaper"
+  },
+  {
+   "answer": "Mainichi Shimbun",
+   "tier": 85,
+   "aliases": [
+    "Mainichi"
+   ],
+   "country": "Japan",
+   "note": "Japanese daily newspaper"
+  },
+  {
+   "answer": "The Japan Times",
+   "tier": 85,
+   "aliases": [
+    "Japan Times"
+   ],
+   "country": "Japan",
+   "note": "Japanese English daily"
+  },
+  {
+   "answer": "Nikkei",
+   "tier": 85,
+   "aliases": [
+    "Nikkei Asia",
+    "Nihon Keizai Shimbun"
+   ],
+   "country": "Japan",
+   "note": "Japanese business newspaper"
+  },
+  {
+   "answer": "Yonhap",
+   "tier": 85,
+   "aliases": [
+    "Yonhap News Agency",
+    "Yonhap News"
+   ],
+   "country": "South Korea",
+   "note": "South Korean news agency"
+  },
+  {
+   "answer": "The Korea Herald",
+   "tier": 85,
+   "aliases": [
+    "Korea Herald"
+   ],
+   "country": "South Korea",
+   "note": "South Korean English daily"
+  },
+  {
+   "answer": "The Korea Times",
+   "tier": 85,
+   "aliases": [
+    "Korea Times"
+   ],
+   "country": "South Korea",
+   "note": "South Korean English daily"
+  },
+  {
+   "answer": "Chosun Ilbo",
+   "tier": 85,
+   "aliases": [
+    "The Chosun Ilbo",
+    "Chosun"
+   ],
+   "country": "South Korea",
+   "note": "South Korean daily newspaper"
+  },
+  {
+   "answer": "China Daily",
+   "tier": 85,
+   "aliases": [],
+   "country": "China",
+   "note": "Chinese state English daily"
+  },
+  {
+   "answer": "People's Daily",
+   "tier": 85,
+   "aliases": [
+    "Peoples Daily",
+    "Renmin Ribao"
+   ],
+   "country": "China",
+   "note": "Chinese Communist Party paper"
+  },
+  {
+   "answer": "Global Times",
+   "tier": 85,
+   "aliases": [],
+   "country": "China",
+   "note": "Chinese state-run tabloid"
+  },
+  {
+   "answer": "Caixin",
+   "tier": 85,
+   "aliases": [],
+   "country": "China",
+   "note": "Chinese business news outlet"
+  },
+  {
+   "answer": "Taipei Times",
+   "tier": 85,
+   "aliases": [],
+   "country": "Taiwan",
+   "note": "Taiwanese English daily"
+  },
+  {
+   "answer": "The Straits Times",
+   "tier": 85,
+   "aliases": [
+    "Straits Times"
+   ],
+   "country": "Singapore",
+   "note": "Singapore English daily"
+  },
+  {
+   "answer": "Channel NewsAsia",
+   "tier": 85,
+   "aliases": [
+    "CNA",
+    "Channel News Asia"
+   ],
+   "country": "Singapore",
+   "note": "Singapore news channel"
+  },
+  {
+   "answer": "The Jakarta Post",
+   "tier": 85,
+   "aliases": [
+    "Jakarta Post"
+   ],
+   "country": "Indonesia",
+   "note": "Indonesian English daily"
+  },
+  {
+   "answer": "Bangkok Post",
+   "tier": 85,
+   "aliases": [
+    "The Bangkok Post"
+   ],
+   "country": "Thailand",
+   "note": "Thai English daily"
+  },
+  {
+   "answer": "Rappler",
+   "tier": 85,
+   "aliases": [],
+   "country": "Philippines",
+   "note": "Philippine news site"
+  },
+  {
+   "answer": "Philippine Daily Inquirer",
+   "tier": 85,
+   "aliases": [
+    "Inquirer",
+    "PDI"
+   ],
+   "country": "Philippines",
+   "note": "Philippine daily newspaper"
+  },
+  {
+   "answer": "ABC Australia",
+   "tier": 85,
+   "aliases": [
+    "Australian Broadcasting Corporation",
+    "ABC News Australia",
+    "ABC News (Australia)"
+   ],
+   "country": "Australia",
+   "note": "Australia public broadcaster"
+  },
+  {
+   "answer": "The Sydney Morning Herald",
+   "tier": 85,
+   "aliases": [
+    "Sydney Morning Herald",
+    "SMH"
+   ],
+   "country": "Australia",
+   "note": "Australian daily, Sydney"
+  },
+  {
+   "answer": "The Age",
+   "tier": 85,
+   "aliases": [],
+   "country": "Australia",
+   "note": "Australian daily, Melbourne"
+  },
+  {
+   "answer": "The Australian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Australia",
+   "note": "Australian national daily"
+  },
+  {
+   "answer": "New Zealand Herald",
+   "tier": 85,
+   "aliases": [
+    "NZ Herald",
+    "The New Zealand Herald"
+   ],
+   "country": "New Zealand",
+   "note": "NZ daily newspaper, Auckland"
+  },
+  {
+   "answer": "CBC",
+   "tier": 85,
+   "aliases": [
+    "CBC News",
+    "Canadian Broadcasting Corporation"
+   ],
+   "country": "Canada",
+   "note": "Canada public broadcaster"
+  },
+  {
+   "answer": "The Globe and Mail",
+   "tier": 85,
+   "aliases": [
+    "Globe and Mail",
+    "Globe & Mail"
+   ],
+   "country": "Canada",
+   "note": "Canadian national daily"
+  },
+  {
+   "answer": "Toronto Star",
+   "tier": 85,
+   "aliases": [
+    "The Toronto Star"
+   ],
+   "country": "Canada",
+   "note": "Canadian daily, Toronto"
+  },
+  {
+   "answer": "National Post",
+   "tier": 85,
+   "aliases": [
+    "The National Post"
+   ],
+   "country": "Canada",
+   "note": "Canadian daily newspaper"
+  },
+  {
+   "answer": "O Globo",
+   "tier": 85,
+   "aliases": [
+    "Globo",
+    "Rede Globo",
+    "TV Globo"
+   ],
+   "country": "Brazil",
+   "note": "Brazilian daily, Rio"
+  },
+  {
+   "answer": "Folha de S.Paulo",
+   "tier": 85,
+   "aliases": [
+    "Folha de Sao Paulo",
+    "Folha",
+    "Folha de S. Paulo"
+   ],
+   "country": "Brazil",
+   "note": "Brazilian daily, Sao Paulo"
+  },
+  {
+   "answer": "Clarín",
+   "tier": 85,
+   "aliases": [
+    "Clarin"
+   ],
+   "country": "Argentina",
+   "note": "Argentine daily newspaper"
+  },
+  {
+   "answer": "La Nación",
+   "tier": 85,
+   "aliases": [
+    "La Nacion"
+   ],
+   "country": "Argentina",
+   "note": "Argentine daily, Buenos Aires"
+  },
+  {
+   "answer": "Televisa",
+   "tier": 85,
+   "aliases": [
+    "Noticieros Televisa"
+   ],
+   "country": "Mexico",
+   "note": "Mexican media, news channel"
+  },
+  {
+   "answer": "teleSUR",
+   "tier": 85,
+   "aliases": [
+    "Telesur",
+    "Tele Sur"
+   ],
+   "country": "Venezuela",
+   "note": "Latin American news channel"
+  },
+  {
+   "answer": "Prensa Latina",
+   "tier": 85,
+   "aliases": [],
+   "country": "Cuba",
+   "note": "Cuban state news agency"
+  },
+  {
+   "answer": "Granma",
+   "tier": 85,
+   "aliases": [],
+   "country": "Cuba",
+   "note": "Cuban Communist Party paper"
+  },
+  {
+   "answer": "El Tiempo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Colombia",
+   "note": "Colombian daily newspaper"
+  },
+  {
+   "answer": "El Comercio",
+   "tier": 85,
+   "aliases": [],
+   "country": "Peru",
+   "note": "Peruvian daily newspaper"
+  },
+  {
+   "answer": "Mail & Guardian",
+   "tier": 85,
+   "aliases": [
+    "Mail and Guardian",
+    "M&G"
+   ],
+   "country": "South Africa",
+   "note": "South African weekly"
+  },
+  {
+   "answer": "News24",
+   "tier": 85,
+   "aliases": [
+    "News 24"
+   ],
+   "country": "South Africa",
+   "note": "South African news site"
+  },
+  {
+   "answer": "Daily Maverick",
+   "tier": 85,
+   "aliases": [],
+   "country": "South Africa",
+   "note": "South African news site"
+  },
+  {
+   "answer": "Daily Nation",
+   "tier": 85,
+   "aliases": [
+    "The Nation Kenya",
+    "Nation Media"
+   ],
+   "country": "Kenya",
+   "note": "Kenyan daily newspaper"
+  },
+  {
+   "answer": "Punch",
+   "tier": 85,
+   "aliases": [
+    "The Punch",
+    "Punch Nigeria"
+   ],
+   "country": "Nigeria",
+   "note": "Nigerian daily newspaper"
+  },
+  {
+   "answer": "Premium Times",
+   "tier": 85,
+   "aliases": [],
+   "country": "Nigeria",
+   "note": "Nigerian news outlet"
+  },
+  {
+   "answer": "The East African",
+   "tier": 85,
+   "aliases": [],
+   "country": "Kenya",
+   "note": "Regional weekly, Nairobi"
+  },
+  {
+   "answer": "EFE",
+   "tier": 85,
+   "aliases": [
+    "Agencia EFE",
+    "EFE News"
+   ],
+   "country": "Spain",
+   "note": "Spanish news agency, Madrid"
+  },
+  {
+   "answer": "ANSA",
+   "tier": 100,
+   "aliases": [
+    "Agenzia Nazionale Stampa Associata",
+    "ANSA News"
+   ],
+   "country": "Italy",
+   "note": "Italian news agency, Rome"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "TikTok",
+    "Tik Tok"
+   ],
+   "message": "TikTok is a social media app, not a news outlet"
+  },
+  {
+   "typed": [
+    "Instagram",
+    "Insta"
+   ],
+   "message": "Instagram is a social media app, not a news outlet"
+  },
+  {
+   "typed": [
+    "Twitter",
+    "X",
+    "X (Twitter)",
+    "X.com"
+   ],
+   "message": "X is a social media platform, not a news outlet"
+  },
+  {
+   "typed": [
+    "Facebook",
+    "Meta"
+   ],
+   "message": "Facebook is a social network, not a news outlet"
+  },
+  {
+   "typed": [
+    "YouTube",
+    "You Tube"
+   ],
+   "message": "YouTube is a video platform, not a news outlet"
+  },
+  {
+   "typed": [
+    "Reddit"
+   ],
+   "message": "Reddit is a forum site, not a news outlet"
+  },
+  {
+   "typed": [
+    "Snapchat",
+    "Snap"
+   ],
+   "message": "Snapchat is a social media app, not a news outlet"
+  },
+  {
+   "typed": [
+    "WhatsApp"
+   ],
+   "message": "WhatsApp is a messaging app, not a news outlet"
+  },
+  {
+   "typed": [
+    "Telegram"
+   ],
+   "message": "Telegram is a messaging app, not a news outlet"
+  },
+  {
+   "typed": [
+    "LinkedIn"
+   ],
+   "message": "LinkedIn is a social network, not a news outlet"
+  },
+  {
+   "typed": [
+    "Pinterest"
+   ],
+   "message": "Pinterest is a social media site, not a news outlet"
+  },
+  {
+   "typed": [
+    "Twitch"
+   ],
+   "message": "Twitch is a streaming platform, not a news outlet"
+  },
+  {
+   "typed": [
+    "Substack",
+    "Medium"
+   ],
+   "message": "Substack and Medium are publishing platforms, not news outlets"
+  },
+  {
+   "typed": [
+    "Wikipedia",
+    "Wiki"
+   ],
+   "message": "Wikipedia is an encyclopedia, not a news outlet"
+  },
+  {
+   "typed": [
+    "WikiLeaks",
+    "Wikileaks"
+   ],
+   "message": "WikiLeaks publishes leaked documents. It is not a news outlet"
+  },
+  {
+   "typed": [
+    "Google",
+    "Google Search"
+   ],
+   "message": "Google is a search engine, not a news outlet"
+  },
+  {
+   "typed": [
+    "Google News"
+   ],
+   "message": "Google News is an aggregator, not a news outlet"
+  },
+  {
+   "typed": [
+    "Apple News",
+    "Flipboard",
+    "Yahoo"
+   ],
+   "message": "That is an aggregator or portal, not an outlet with its own reporters"
+  },
+  {
+   "typed": [
+    "Netflix",
+    "Spotify"
+   ],
+   "message": "That is an entertainment service, not a news outlet"
+  },
+  {
+   "typed": [
+    "Daily Planet",
+    "The Daily Planet"
+   ],
+   "message": "The Daily Planet is Superman's fictional newspaper"
+  },
+  {
+   "typed": [
+    "Daily Bugle",
+    "The Daily Bugle"
+   ],
+   "message": "The Daily Bugle is Spider-Man's fictional newspaper"
+  },
+  {
+   "typed": [
+    "Daily Prophet",
+    "The Daily Prophet"
+   ],
+   "message": "The Daily Prophet is a newspaper from Harry Potter"
+  },
+  {
+   "typed": [
+    "Gossip Girl"
+   ],
+   "message": "Gossip Girl is a TV show, not a news outlet"
+  },
+  {
+   "typed": [
+    "The Onion",
+    "Onion"
+   ],
+   "message": "The Onion is satire, not a real news outlet"
+  },
+  {
+   "typed": [
+    "The Daily Show",
+    "Daily Show"
+   ],
+   "message": "The Daily Show is a comedy show, not a news outlet"
+  },
+  {
+   "typed": [
+    "Babylon Bee"
+   ],
+   "message": "The Babylon Bee is satire, not a real news outlet"
+  },
+  {
+   "typed": [
+    "UN News",
+    "United Nations",
+    "UN",
+    "UN Radio"
+   ],
+   "message": "UN News is the UN's own service, not an independent outlet"
+  },
+  {
+   "typed": [
+    "Press",
+    "The Press"
+   ],
+   "message": "Press is the committee, not an outlet in it"
+  },
+  {
+   "typed": [
+    "Journalist",
+    "Reporter",
+    "Media",
+    "News",
+    "Newspaper"
+   ],
+   "message": "That is a word for the job or the field, not a named outlet"
+  },
+  {
+   "typed": [
+    "Times"
+   ],
+   "message": "Which Times? Try the full name of the paper, like The New York Times"
+  },
+  {
+   "typed": [
+    "Post"
+   ],
+   "message": "Which Post? Try the full name, like The Washington Post"
+  },
+  {
+   "typed": [
+    "Pulitzer",
+    "Pulitzer Prize"
+   ],
+   "message": "The Pulitzer is a prize for journalism, not an outlet"
+  },
+  {
+   "typed": [
+    "Pew Research",
+    "Pew"
+   ],
+   "message": "Pew is a research centre, not a news outlet"
+  },
+  {
+   "typed": [
+    "Gallup"
+   ],
+   "message": "Gallup is a polling company, not a news outlet"
+  }
+ ]
+}

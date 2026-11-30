@@ -78,7 +78,7 @@ short = build('Name a country with 5 letters or fewer', 'A UN member state, by i
    {'typed': ['Asia', 'Africa', 'Europe'], 'message': '{x} is a continent, not a country'},
    {'typed': ['Russia', 'Brazil', 'France', 'Canada', 'Mexico', 'Israel', 'Jordan', 'Kuwait', 'Gambia', 'Guinea', 'Greece', 'Sweden', 'Norway', 'Poland', 'Serbia', 'Bhutan', 'Brunei', 'Belize', 'Cyprus', 'Guyana', 'Latvia', 'Malawi', 'Monaco', 'Panama', 'Rwanda', 'Uganda', 'Zambia', 'Tuvalu', 'Turkey', 'Taiwan'], 'message': '{x} has 6 letters, one too many'},
    {'typed': ['Vietnam', 'Ukraine', 'Germany', 'Morocco', 'Nigeria', 'Somalia', 'Albania', 'Armenia', 'Austria', 'Bahrain', 'Belarus', 'Belgium', 'Bolivia', 'Croatia', 'Denmark', 'Ecuador', 'Eritrea', 'Estonia', 'Finland', 'Georgia', 'Grenada', 'Hungary', 'Iceland', 'Ireland', 'Jamaica', 'Lebanon', 'Lesotho', 'Liberia', 'Moldova', 'Myanmar', 'Namibia', 'Romania', 'Senegal', 'Algeria', 'Andorra', 'Lebanon', 'Tunisia', 'Vanuatu', 'Comoros', 'Uruguay', 'Pakistan', 'Thailand'], 'message': '{x} has more than 5 letters'}],
-  '3-short-name.json')
+  '../bank/short-name-5-letters.json')
 
 # ---------- Q7 landlocked ----------
 land = build('Name a landlocked country', 'A UN member state with no sea coast',

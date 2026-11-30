@@ -1,0 +1,1835 @@
+{
+ "prompt": "Name an empire",
+ "hint": "A real one from history",
+ "source_note": "Wikipedia's List of empires",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_empires",
+ "answers": [
+  {
+   "answer": "Roman Empire",
+   "tier": 10,
+   "aliases": [
+    "Roman",
+    "Romans",
+    "Rome Empire",
+    "Ancient Rome",
+    "Imperial Rome",
+    "Western Roman Empire"
+   ],
+   "country": "Italy",
+   "note": "27 BC to AD 476 in the West"
+  },
+  {
+   "answer": "Ottoman Empire",
+   "tier": 10,
+   "aliases": [
+    "Ottoman",
+    "Ottomans",
+    "Ottoman Turks",
+    "Turkish Empire",
+    "Osmanli"
+   ],
+   "country": "Türkiye",
+   "note": "c. 1299 to 1922"
+  },
+  {
+   "answer": "British Empire",
+   "tier": 10,
+   "aliases": [
+    "British",
+    "Britain Empire",
+    "English Empire",
+    "Empire of Britain"
+   ],
+   "country": "United Kingdom",
+   "note": "Largest empire in history, until the 1900s"
+  },
+  {
+   "answer": "Mongol Empire",
+   "tier": 30,
+   "aliases": [
+    "Mongol",
+    "Mongols",
+    "Mongolian Empire",
+    "Genghis Khan Empire",
+    "Mongolian",
+    "Empire of Genghis Khan"
+   ],
+   "country": "Mongolia",
+   "note": "1206 to 1368, Genghis Khan's empire"
+  },
+  {
+   "answer": "Byzantine Empire",
+   "tier": 30,
+   "aliases": [
+    "Byzantine",
+    "Byzantines",
+    "Eastern Roman Empire",
+    "East Roman Empire",
+    "Byzantium",
+    "Eastern Roman"
+   ],
+   "country": "Türkiye",
+   "note": "AD 330 to 1453, capital Constantinople"
+  },
+  {
+   "answer": "Persian Empire",
+   "tier": 30,
+   "aliases": [
+    "Persian",
+    "Persians",
+    "Persia",
+    "Achaemenid Empire",
+    "Achaemenid",
+    "First Persian Empire",
+    "Cyrus the Great Empire"
+   ],
+   "country": "Iran",
+   "note": "550 to 330 BC, founded by Cyrus the Great"
+  },
+  {
+   "answer": "Russian Empire",
+   "tier": 30,
+   "aliases": [
+    "Russian",
+    "Russians",
+    "Tsarist Russia",
+    "Imperial Russia",
+    "Tsardom",
+    "Czarist Russia",
+    "Empire of Russia"
+   ],
+   "country": "Russia",
+   "note": "1721 to 1917, ruled by the tsars"
+  },
+  {
+   "answer": "Holy Roman Empire",
+   "tier": 30,
+   "aliases": [
+    "Holy Roman",
+    "HRE",
+    "Holy Roman Emperor",
+    "The Holy Roman Empire"
+   ],
+   "country": "Germany",
+   "note": "962 to 1806, mostly German lands"
+  },
+  {
+   "answer": "Spanish Empire",
+   "tier": 60,
+   "aliases": [
+    "Spanish",
+    "Spain Empire",
+    "Hispanic Empire",
+    "Spaniards"
+   ],
+   "country": "Spain",
+   "note": "Americas and more, 1400s to 1800s"
+  },
+  {
+   "answer": "Aztec Empire",
+   "tier": 60,
+   "aliases": [
+    "Aztec",
+    "Aztecs",
+    "Mexica",
+    "Triple Alliance",
+    "Mexica Empire"
+   ],
+   "country": "Mexico",
+   "note": "1428 to 1521, capital Tenochtitlan"
+  },
+  {
+   "answer": "Inca Empire",
+   "tier": 60,
+   "aliases": [
+    "Inca",
+    "Incas",
+    "Incan Empire",
+    "Incan",
+    "Tawantinsuyu"
+   ],
+   "country": "Peru",
+   "note": "c. 1438 to 1533, Andes, capital Cusco"
+  },
+  {
+   "answer": "Mughal Empire",
+   "tier": 60,
+   "aliases": [
+    "Mughal",
+    "Mughals",
+    "Mogul Empire",
+    "Moghul Empire",
+    "Mogul",
+    "Moghul"
+   ],
+   "country": "India",
+   "note": "1526 to 1857, built the Taj Mahal"
+  },
+  {
+   "answer": "Austro-Hungarian Empire",
+   "tier": 60,
+   "aliases": [
+    "Austria-Hungary",
+    "Austria Hungary",
+    "Austro Hungarian",
+    "Austro-Hungarian",
+    "Austrian-Hungarian Empire",
+    "Dual Monarchy",
+    "Habsburg Empire",
+    "Habsburg Monarchy",
+    "Hapsburg Empire",
+    "Austrian Empire",
+    "Austria"
+   ],
+   "country": "Austria",
+   "note": "1867 to 1918, ruled by the Habsburgs"
+  },
+  {
+   "answer": "Mali Empire",
+   "tier": 60,
+   "aliases": [
+    "Malian Empire",
+    "Empire of Mali",
+    "Mansa Musa Empire"
+   ],
+   "country": "Mali",
+   "note": "c. 1235 to 1670s, West Africa"
+  },
+  {
+   "answer": "Qing Dynasty",
+   "tier": 60,
+   "aliases": [
+    "Qing",
+    "Qing Empire",
+    "Manchu Dynasty",
+    "Manchu",
+    "Manchu Empire",
+    "Great Qing",
+    "Ch'ing",
+    "Ching Dynasty"
+   ],
+   "country": "China",
+   "note": "1644 to 1912, the last Chinese dynasty"
+  },
+  {
+   "answer": "Han Dynasty",
+   "tier": 60,
+   "aliases": [
+    "Han",
+    "Han Empire",
+    "Han China",
+    "Han Chinese Empire"
+   ],
+   "country": "China",
+   "note": "206 BC to AD 220"
+  },
+  {
+   "answer": "Japanese Empire",
+   "tier": 60,
+   "aliases": [
+    "Japanese",
+    "Japan Empire",
+    "Empire of Japan",
+    "Imperial Japan",
+    "Japan"
+   ],
+   "country": "Japan",
+   "note": "1868 to 1947"
+  },
+  {
+   "answer": "German Empire",
+   "tier": 60,
+   "aliases": [
+    "German",
+    "Germans",
+    "Second Reich",
+    "Kaiserreich",
+    "Imperial Germany",
+    "Wilhelmine Germany",
+    "Empire of Germany"
+   ],
+   "country": "Germany",
+   "note": "1871 to 1918, ruled by the Kaiser"
+  },
+  {
+   "answer": "French Empire",
+   "tier": 60,
+   "aliases": [
+    "French",
+    "France Empire",
+    "Napoleonic Empire",
+    "First French Empire",
+    "Second French Empire",
+    "French Colonial Empire",
+    "Napoleon's Empire",
+    "Napoleonic France",
+    "Empire of France",
+    "Napoleon Empire"
+   ],
+   "country": "France",
+   "note": "Napoleon and the French colonies"
+  },
+  {
+   "answer": "Portuguese Empire",
+   "tier": 60,
+   "aliases": [
+    "Portuguese",
+    "Portugal Empire",
+    "Empire of Portugal"
+   ],
+   "country": "Portugal",
+   "note": "1415 to 1999, the first global empire"
+  },
+  {
+   "answer": "Khmer Empire",
+   "tier": 60,
+   "aliases": [
+    "Khmer",
+    "Khmers",
+    "Angkor Empire",
+    "Angkor",
+    "Angkorian Empire",
+    "Cambodian Empire"
+   ],
+   "country": "Cambodia",
+   "note": "802 to 1431, built Angkor Wat"
+  },
+  {
+   "answer": "Assyrian Empire",
+   "tier": 60,
+   "aliases": [
+    "Assyrian",
+    "Assyrians",
+    "Assyria",
+    "Neo-Assyrian Empire",
+    "Neo Assyrian Empire"
+   ],
+   "country": "Iraq",
+   "note": "Mesopotamia, c. 911 to 609 BC"
+  },
+  {
+   "answer": "Babylonian Empire",
+   "tier": 60,
+   "aliases": [
+    "Babylonian",
+    "Babylonians",
+    "Babylon",
+    "Babylonia",
+    "Neo-Babylonian Empire",
+    "Neo Babylonian Empire",
+    "Chaldean Empire"
+   ],
+   "country": "Iraq",
+   "note": "Hanging Gardens, c. 626 to 539 BC"
+  },
+  {
+   "answer": "Macedonian Empire",
+   "tier": 60,
+   "aliases": [
+    "Macedonian",
+    "Alexander's Empire",
+    "Empire of Alexander",
+    "Empire of Alexander the Great",
+    "Alexander the Great's Empire",
+    "Alexandrian Empire",
+    "Argead Empire"
+   ],
+   "country": "Greece",
+   "note": "Alexander the Great, 336 to 323 BC"
+  },
+  {
+   "answer": "Egyptian Empire",
+   "tier": 60,
+   "aliases": [
+    "Egyptian",
+    "Egyptians",
+    "Ancient Egypt",
+    "Egypt Empire",
+    "New Kingdom of Egypt",
+    "New Kingdom",
+    "Pharaoh's Empire",
+    "Pharaonic Egypt"
+   ],
+   "country": "Egypt",
+   "note": "New Kingdom, c. 1550 to 1070 BC"
+  },
+  {
+   "answer": "Ming Dynasty",
+   "tier": 60,
+   "aliases": [
+    "Ming",
+    "Ming Empire",
+    "Ming China",
+    "Great Ming"
+   ],
+   "country": "China",
+   "note": "1368 to 1644"
+  },
+  {
+   "answer": "Tang Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Tang",
+    "Tang Empire",
+    "Tang China",
+    "T'ang Dynasty"
+   ],
+   "country": "China",
+   "note": "618 to 907"
+  },
+  {
+   "answer": "Qin Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Qin",
+    "Qin Empire",
+    "Ch'in Dynasty",
+    "Chin Dynasty",
+    "Qin Shi Huang Empire"
+   ],
+   "country": "China",
+   "note": "221 to 206 BC, first emperor of China"
+  },
+  {
+   "answer": "Carthaginian Empire",
+   "tier": 60,
+   "aliases": [
+    "Carthaginian",
+    "Carthage",
+    "Carthaginians",
+    "Punic Empire",
+    "Carthage Empire"
+   ],
+   "country": null,
+   "note": "Based in Tunisia, c. 650 to 146 BC"
+  },
+  {
+   "answer": "Songhai Empire",
+   "tier": 85,
+   "aliases": [
+    "Songhai",
+    "Songhay Empire",
+    "Songhay",
+    "Songai Empire",
+    "Songai"
+   ],
+   "country": "Mali",
+   "note": "c. 1464 to 1591, West Africa"
+  },
+  {
+   "answer": "Ghana Empire",
+   "tier": 85,
+   "aliases": [
+    "Wagadou",
+    "Wagadou Empire",
+    "Ancient Ghana",
+    "Empire of Ghana"
+   ],
+   "country": "Mali",
+   "note": "c. 300 to 1100, West Africa, gold trade"
+  },
+  {
+   "answer": "Ethiopian Empire",
+   "tier": 85,
+   "aliases": [
+    "Ethiopian",
+    "Abyssinian Empire",
+    "Abyssinia",
+    "Empire of Ethiopia",
+    "Aksumite Empire",
+    "Axumite Empire",
+    "Aksum",
+    "Axum",
+    "Kingdom of Aksum"
+   ],
+   "country": "Ethiopia",
+   "note": "Ruled by emperors until 1974"
+  },
+  {
+   "answer": "Maurya Empire",
+   "tier": 85,
+   "aliases": [
+    "Maurya",
+    "Mauryan Empire",
+    "Mauryan",
+    "Maurya Dynasty",
+    "Ashoka Empire",
+    "Empire of Ashoka"
+   ],
+   "country": "India",
+   "note": "c. 322 to 185 BC, Ashoka"
+  },
+  {
+   "answer": "Gupta Empire",
+   "tier": 85,
+   "aliases": [
+    "Gupta",
+    "Guptas",
+    "Gupta Dynasty",
+    "Golden Age of India"
+   ],
+   "country": "India",
+   "note": "c. 320 to 550, a golden age of India"
+  },
+  {
+   "answer": "Dutch Empire",
+   "tier": 85,
+   "aliases": [
+    "Dutch",
+    "Netherlands Empire",
+    "Holland Empire",
+    "Dutch Colonial Empire",
+    "Dutch East India Company Empire"
+   ],
+   "country": "Netherlands",
+   "note": "1600s to 1975"
+  },
+  {
+   "answer": "Belgian Empire",
+   "tier": 85,
+   "aliases": [
+    "Belgian",
+    "Belgium Empire",
+    "Belgian Colonial Empire",
+    "Belgian Congo"
+   ],
+   "country": "Belgium",
+   "note": "Belgian Congo, 1908 to 1960"
+  },
+  {
+   "answer": "Sasanian Empire",
+   "tier": 85,
+   "aliases": [
+    "Sasanian",
+    "Sassanid Empire",
+    "Sassanid",
+    "Sasanid Empire",
+    "Sassanian Empire",
+    "Sassanian",
+    "Second Persian Empire",
+    "Sassanids",
+    "Neo-Persian Empire"
+   ],
+   "country": "Iran",
+   "note": "AD 224 to 651"
+  },
+  {
+   "answer": "Parthian Empire",
+   "tier": 85,
+   "aliases": [
+    "Parthian",
+    "Parthians",
+    "Parthia",
+    "Arsacid Empire",
+    "Arsacid",
+    "Arsacid Dynasty"
+   ],
+   "country": "Iran",
+   "note": "c. 247 BC to AD 224"
+  },
+  {
+   "answer": "Seleucid Empire",
+   "tier": 85,
+   "aliases": [
+    "Seleucid",
+    "Seleucids",
+    "Seleucia",
+    "Seleucid Kingdom"
+   ],
+   "country": "Syria",
+   "note": "312 to 63 BC, from Alexander's generals"
+  },
+  {
+   "answer": "Umayyad Caliphate",
+   "tier": 85,
+   "aliases": [
+    "Umayyad",
+    "Umayyad Empire",
+    "Umayyads",
+    "Ummayad Empire",
+    "Omayyad Caliphate",
+    "Umayyad Dynasty",
+    "Ummayad Caliphate",
+    "Umayyad Califate"
+   ],
+   "country": "Syria",
+   "note": "661 to 750, capital Damascus"
+  },
+  {
+   "answer": "Abbasid Caliphate",
+   "tier": 85,
+   "aliases": [
+    "Abbasid",
+    "Abbasid Empire",
+    "Abbasids",
+    "Abbassid Caliphate",
+    "Abbasid Dynasty",
+    "Abbasid Califate"
+   ],
+   "country": "Iraq",
+   "note": "750 to 1258, capital Baghdad"
+  },
+  {
+   "answer": "Rashidun Caliphate",
+   "tier": 85,
+   "aliases": [
+    "Rashidun",
+    "Rashidun Empire",
+    "Rightly Guided Caliphate",
+    "Rashidun Caliphs"
+   ],
+   "country": null,
+   "note": "632 to 661, the first caliphs"
+  },
+  {
+   "answer": "Fatimid Caliphate",
+   "tier": 85,
+   "aliases": [
+    "Fatimid",
+    "Fatimid Empire",
+    "Fatimids",
+    "Fatimid Dynasty"
+   ],
+   "country": "Egypt",
+   "note": "909 to 1171, founded Cairo"
+  },
+  {
+   "answer": "Timurid Empire",
+   "tier": 85,
+   "aliases": [
+    "Timurid",
+    "Timurids",
+    "Timur's Empire",
+    "Tamerlane's Empire",
+    "Timurid Dynasty",
+    "Empire of Tamerlane",
+    "Empire of Timur"
+   ],
+   "country": "Uzbekistan",
+   "note": "1370 to 1507, founded by Timur"
+  },
+  {
+   "answer": "Safavid Empire",
+   "tier": 85,
+   "aliases": [
+    "Safavid",
+    "Safavids",
+    "Safavid Dynasty",
+    "Safavid Iran",
+    "Safavid Persia"
+   ],
+   "country": "Iran",
+   "note": "1501 to 1736, Persia"
+  },
+  {
+   "answer": "Seljuk Empire",
+   "tier": 85,
+   "aliases": [
+    "Seljuk",
+    "Seljuks",
+    "Seljuq Empire",
+    "Seljuq",
+    "Great Seljuk Empire",
+    "Seljuk Turks",
+    "Seljuk Sultanate"
+   ],
+   "country": null,
+   "note": "11th to 12th century, Turkic Muslims"
+  },
+  {
+   "answer": "Golden Horde",
+   "tier": 85,
+   "aliases": [
+    "Golden Horde Empire",
+    "Kipchak Khanate",
+    "Khanate of the Golden Horde",
+    "Ulus of Jochi"
+   ],
+   "country": "Russia",
+   "note": "1240s to 1502, Mongol western khanate"
+  },
+  {
+   "answer": "Carolingian Empire",
+   "tier": 85,
+   "aliases": [
+    "Carolingian",
+    "Carolingians",
+    "Charlemagne's Empire",
+    "Empire of Charlemagne",
+    "Frankish Empire",
+    "Charlemagne Empire",
+    "Franks",
+    "Carolingian Dynasty"
+   ],
+   "country": "France",
+   "note": "800 to 888, Charlemagne"
+  },
+  {
+   "answer": "Bulgarian Empire",
+   "tier": 85,
+   "aliases": [
+    "Bulgarian",
+    "First Bulgarian Empire",
+    "Second Bulgarian Empire",
+    "Bulgarian Tsardom"
+   ],
+   "country": "Bulgaria",
+   "note": "681 to 1396, medieval Balkans"
+  },
+  {
+   "answer": "Serbian Empire",
+   "tier": 85,
+   "aliases": [
+    "Serbian",
+    "Empire of Serbia",
+    "Dusan's Empire",
+    "Stefan Dusan Empire"
+   ],
+   "country": "Serbia",
+   "note": "1346 to 1371, Stefan Dusan"
+  },
+  {
+   "answer": "Vijayanagara Empire",
+   "tier": 85,
+   "aliases": [
+    "Vijayanagara",
+    "Vijayanagar Empire",
+    "Vijayanagar",
+    "Vijayanagara Kingdom"
+   ],
+   "country": "India",
+   "note": "1336 to 1646, South India"
+  },
+  {
+   "answer": "Maratha Empire",
+   "tier": 85,
+   "aliases": [
+    "Maratha",
+    "Marathas",
+    "Maratha Confederacy",
+    "Maratha Kingdom"
+   ],
+   "country": "India",
+   "note": "1674 to 1818, western India"
+  },
+  {
+   "answer": "Sikh Empire",
+   "tier": 85,
+   "aliases": [
+    "Sikh",
+    "Sikhs",
+    "Sikh Kingdom",
+    "Sikh Raj",
+    "Kingdom of Lahore",
+    "Punjab Empire",
+    "Sikh Confederacy",
+    "Sarkar-i-Khalsa"
+   ],
+   "country": "India",
+   "note": "1799 to 1849, Punjab, Ranjit Singh"
+  },
+  {
+   "answer": "Chola Empire",
+   "tier": 85,
+   "aliases": [
+    "Chola",
+    "Cholas",
+    "Chola Dynasty",
+    "Chola Kingdom"
+   ],
+   "country": "India",
+   "note": "c. 300 BC to 1279, South India"
+  },
+  {
+   "answer": "Majapahit Empire",
+   "tier": 85,
+   "aliases": [
+    "Majapahit",
+    "Majapahit Kingdom",
+    "Mojopahit"
+   ],
+   "country": "Indonesia",
+   "note": "1293 to c. 1500, Java"
+  },
+  {
+   "answer": "Benin Empire",
+   "tier": 85,
+   "aliases": [
+    "Kingdom of Benin",
+    "Edo Empire",
+    "Benin Kingdom"
+   ],
+   "country": "Nigeria",
+   "note": "c. 1180 to 1897, famous bronzes"
+  },
+  {
+   "answer": "Oyo Empire",
+   "tier": 85,
+   "aliases": [
+    "Oyo",
+    "Yoruba Empire",
+    "Old Oyo",
+    "Oyo Kingdom"
+   ],
+   "country": "Nigeria",
+   "note": "c. 1300s to 1896, Yoruba lands"
+  },
+  {
+   "answer": "Zulu Empire",
+   "tier": 85,
+   "aliases": [
+    "Zulu",
+    "Zulus",
+    "Zulu Kingdom",
+    "Zululand",
+    "Zulu Nation"
+   ],
+   "country": null,
+   "note": "1816 to 1897, founded by Shaka"
+  },
+  {
+   "answer": "Ashanti Empire",
+   "tier": 85,
+   "aliases": [
+    "Ashanti",
+    "Asante Empire",
+    "Asante",
+    "Ashanti Kingdom",
+    "Asante Kingdom",
+    "Ashanti Confederacy"
+   ],
+   "country": "Ghana",
+   "note": "1701 to 1901, gold and the Golden Stool"
+  },
+  {
+   "answer": "Brazilian Empire",
+   "tier": 85,
+   "aliases": [
+    "Brazilian",
+    "Empire of Brazil",
+    "Imperial Brazil",
+    "Brazil Empire",
+    "Brazil"
+   ],
+   "country": "Brazil",
+   "note": "1822 to 1889"
+  },
+  {
+   "answer": "Mexican Empire",
+   "tier": 85,
+   "aliases": [
+    "Mexican",
+    "First Mexican Empire",
+    "Second Mexican Empire",
+    "Empire of Mexico",
+    "Maximilian's Empire"
+   ],
+   "country": "Mexico",
+   "note": "1822 to 1823, and 1864 to 1867"
+  },
+  {
+   "answer": "Korean Empire",
+   "tier": 85,
+   "aliases": [
+    "Korean",
+    "Korea Empire",
+    "Daehan Empire",
+    "Empire of Korea",
+    "Great Korean Empire",
+    "Daehan Jeguk"
+   ],
+   "country": "South Korea",
+   "note": "1897 to 1910"
+  },
+  {
+   "answer": "Hittite Empire",
+   "tier": 85,
+   "aliases": [
+    "Hittite",
+    "Hittites",
+    "Hatti",
+    "Hittite Kingdom",
+    "Hittite Old Kingdom",
+    "Hittite New Kingdom"
+   ],
+   "country": "Türkiye",
+   "note": "c. 1600 to 1180 BC, Bronze Age Anatolia"
+  },
+  {
+   "answer": "Kushan Empire",
+   "tier": 85,
+   "aliases": [
+    "Kushan",
+    "Kushans",
+    "Kushana Empire",
+    "Kushan Kingdom",
+    "Kushan Dynasty"
+   ],
+   "country": "Afghanistan",
+   "note": "c. AD 30 to 375, Silk Road"
+  },
+  {
+   "answer": "Hunnic Empire",
+   "tier": 85,
+   "aliases": [
+    "Hunnic",
+    "Huns",
+    "The Huns",
+    "Hun Empire",
+    "Hunnish Empire",
+    "Attila's Empire",
+    "Empire of Attila",
+    "Attila the Hun's Empire",
+    "Hunnic Kingdom",
+    "Hunnic Confederation"
+   ],
+   "country": null,
+   "note": "c. 370 to 469, Attila"
+  },
+  {
+   "answer": "Angevin Empire",
+   "tier": 85,
+   "aliases": [
+    "Angevin",
+    "Angevins",
+    "Plantagenet Empire",
+    "Angevin Kingdom",
+    "House of Anjou Empire",
+    "Plantagenet"
+   ],
+   "country": "France",
+   "note": "1154 to 1214, England and western France"
+  },
+  {
+   "answer": "Swedish Empire",
+   "tier": 85,
+   "aliases": [
+    "Swedish",
+    "Sweden Empire",
+    "Empire of Sweden",
+    "Swedish Baltic Empire",
+    "Stormaktstiden",
+    "Swedish Great Power"
+   ],
+   "country": "Sweden",
+   "note": "1611 to 1721, Baltic Sea power"
+  },
+  {
+   "answer": "North Sea Empire",
+   "tier": 85,
+   "aliases": [
+    "Danish Empire",
+    "Anglo-Scandinavian Empire",
+    "Cnut's Empire",
+    "Canute's Empire",
+    "Danish North Sea Empire",
+    "Empire of Cnut",
+    "Empire of Canute",
+    "Cnut the Great Empire",
+    "Anglo-Danish Empire"
+   ],
+   "country": "Denmark",
+   "note": "1016 to 1035, Cnut the Great"
+  },
+  {
+   "answer": "Latin Empire",
+   "tier": 85,
+   "aliases": [
+    "Latin",
+    "Latin Empire of Constantinople",
+    "Empire of Romania",
+    "Latin Empire of Byzantium",
+    "Latin Empire Constantinople"
+   ],
+   "country": "Türkiye",
+   "note": "1204 to 1261, set up by the Crusaders"
+  },
+  {
+   "answer": "Empire of Trebizond",
+   "tier": 100,
+   "aliases": [
+    "Trebizond",
+    "Trebizond Empire",
+    "Trapezuntine Empire",
+    "Empire of Trapezunt",
+    "Trapezunt",
+    "Trabzon Empire",
+    "Trebizond Kingdom",
+    "Pontic Greek Empire"
+   ],
+   "country": "Türkiye",
+   "note": "1204 to 1461, a Byzantine splinter on the Black Sea"
+  },
+  {
+   "answer": "Empire of Nicaea",
+   "tier": 85,
+   "aliases": [
+    "Nicaea",
+    "Nicaean Empire",
+    "Nicene Empire",
+    "Nicaea Empire",
+    "Empire of Nicea",
+    "Nicea",
+    "Nicea Empire",
+    "Nicaean"
+   ],
+   "country": "Türkiye",
+   "note": "1204 to 1261, Byzantine government in exile"
+  },
+  {
+   "answer": "Srivijaya Empire",
+   "tier": 85,
+   "aliases": [
+    "Srivijaya",
+    "Sriwijaya",
+    "Srivijaya Kingdom",
+    "Sriwijaya Empire",
+    "Srivijayan Empire"
+   ],
+   "country": "Indonesia",
+   "note": "7th to 13th century, Sumatra"
+  },
+  {
+   "answer": "Kanem-Bornu Empire",
+   "tier": 85,
+   "aliases": [
+    "Kanem-Bornu",
+    "Kanem Bornu",
+    "Kanem Empire",
+    "Bornu Empire",
+    "Kanem",
+    "Bornu",
+    "Kanem-Bornu Kingdom"
+   ],
+   "country": "Chad",
+   "note": "c. 700 to 1900, around Lake Chad"
+  },
+  {
+   "answer": "Sumerian Empire",
+   "tier": 85,
+   "aliases": [
+    "Sumerian",
+    "Sumerians",
+    "Sumer",
+    "Sumer Empire",
+    "Ur III Empire",
+    "Third Dynasty of Ur"
+   ],
+   "country": "Iraq",
+   "note": "c. 2100 BC, Ur, Mesopotamia"
+  },
+  {
+   "answer": "Akkadian Empire",
+   "tier": 85,
+   "aliases": [
+    "Akkadian",
+    "Akkadians",
+    "Akkad",
+    "Akkad Empire",
+    "Sargon's Empire",
+    "Empire of Sargon",
+    "Sargon of Akkad Empire"
+   ],
+   "country": "Iraq",
+   "note": "c. 2334 to 2154 BC, first empire"
+  },
+  {
+   "answer": "Median Empire",
+   "tier": 85,
+   "aliases": [
+    "Median",
+    "Medes",
+    "Media",
+    "Medes Empire",
+    "Medean Empire",
+    "Medic Empire"
+   ],
+   "country": "Iran",
+   "note": "c. 678 to 550 BC, before the Persians"
+  },
+  {
+   "answer": "Elamite Empire",
+   "tier": 85,
+   "aliases": [
+    "Elamite",
+    "Elam",
+    "Elamites",
+    "Elam Empire",
+    "Elamite Kingdom"
+   ],
+   "country": "Iran",
+   "note": "c. 2700 to 539 BC, southwest Iran"
+  },
+  {
+   "answer": "Nubian Empire",
+   "tier": 85,
+   "aliases": [
+    "Nubian",
+    "Kingdom of Kush",
+    "Kushite Empire",
+    "Kush",
+    "Kush Empire",
+    "Kushite",
+    "Nubia",
+    "Napatan Empire"
+   ],
+   "country": null,
+   "note": "Kush ruled Egypt c. 744 to 656 BC"
+  },
+  {
+   "answer": "Toltec Empire",
+   "tier": 85,
+   "aliases": [
+    "Toltec",
+    "Toltecs",
+    "Tula Empire",
+    "Toltec Kingdom"
+   ],
+   "country": "Mexico",
+   "note": "c. 900 to 1150, Tula"
+  },
+  {
+   "answer": "Gokturk Empire",
+   "tier": 85,
+   "aliases": [
+    "Gokturk",
+    "Göktürk Empire",
+    "Gokturks",
+    "Göktürks",
+    "First Turkic Khaganate",
+    "Turkic Khaganate",
+    "Celestial Turk Empire",
+    "Kok Turk Empire",
+    "Blue Turk Empire",
+    "Turkic Empire"
+   ],
+   "country": "Mongolia",
+   "note": "552 to 744, first Turkic empire"
+  },
+  {
+   "answer": "Xiongnu Empire",
+   "tier": 85,
+   "aliases": [
+    "Xiongnu",
+    "Xiongnu Confederation",
+    "Hsiung-nu",
+    "Hsiungnu",
+    "Xiongnu Empire",
+    "Xiongnu Confederacy"
+   ],
+   "country": "Mongolia",
+   "note": "c. 209 BC to AD 93, nomads of the steppe"
+  },
+  {
+   "answer": "Tibetan Empire",
+   "tier": 85,
+   "aliases": [
+    "Tibetan",
+    "Tibet Empire",
+    "Tibet",
+    "Tubo Empire",
+    "Yarlung Empire",
+    "Empire of Tibet"
+   ],
+   "country": "China",
+   "note": "c. 618 to 842, Himalayan power"
+  },
+  {
+   "answer": "Yuan Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Yuan",
+    "Yuan Empire",
+    "Yuan China",
+    "Great Yuan",
+    "Kublai Khan Empire",
+    "Kublai Khan's Empire",
+    "Mongol Yuan Dynasty"
+   ],
+   "country": "China",
+   "note": "1271 to 1368, Mongols in China"
+  },
+  {
+   "answer": "Song Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Song",
+    "Song Empire",
+    "Sung Dynasty",
+    "Sung",
+    "Song China",
+    "Northern Song",
+    "Southern Song"
+   ],
+   "country": "China",
+   "note": "960 to 1279"
+  },
+  {
+   "answer": "Sui Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Sui",
+    "Sui Empire",
+    "Sui China"
+   ],
+   "country": "China",
+   "note": "581 to 618, reunified China"
+  },
+  {
+   "answer": "Zhou Dynasty",
+   "tier": 85,
+   "aliases": [
+    "Zhou",
+    "Zhou Empire",
+    "Chou Dynasty",
+    "Chou",
+    "Zhou China",
+    "Western Zhou",
+    "Eastern Zhou"
+   ],
+   "country": "China",
+   "note": "c. 1046 to 256 BC"
+  },
+  {
+   "answer": "Ayyubid Sultanate",
+   "tier": 85,
+   "aliases": [
+    "Ayyubid",
+    "Ayyubid Empire",
+    "Ayyubids",
+    "Ayyubid Dynasty",
+    "Saladin's Empire",
+    "Saladin Empire",
+    "Empire of Saladin"
+   ],
+   "country": "Egypt",
+   "note": "1171 to 1260, founded by Saladin"
+  },
+  {
+   "answer": "Mamluk Sultanate",
+   "tier": 85,
+   "aliases": [
+    "Mamluk",
+    "Mamluks",
+    "Mamluk Empire",
+    "Mameluke Empire",
+    "Mamelukes",
+    "Mameluke",
+    "Mamluk Dynasty"
+   ],
+   "country": "Egypt",
+   "note": "1250 to 1517, Egypt and Syria"
+  },
+  {
+   "answer": "Ghaznavid Empire",
+   "tier": 85,
+   "aliases": [
+    "Ghaznavid",
+    "Ghaznavids",
+    "Ghaznavid Dynasty",
+    "Ghaznavid Sultanate",
+    "Ghazni Empire"
+   ],
+   "country": "Afghanistan",
+   "note": "977 to 1186"
+  },
+  {
+   "answer": "Delhi Sultanate",
+   "tier": 85,
+   "aliases": [
+    "Delhi Empire",
+    "Sultanate of Delhi",
+    "Delhi Sultan",
+    "Delhi Sultanate Empire"
+   ],
+   "country": "India",
+   "note": "1206 to 1526, North India"
+  },
+  {
+   "answer": "Pala Empire",
+   "tier": 85,
+   "aliases": [
+    "Pala",
+    "Pala Dynasty",
+    "Pala Kingdom",
+    "Palas"
+   ],
+   "country": null,
+   "note": "8th to 12th century, Bengal"
+  },
+  {
+   "answer": "Kongo Empire",
+   "tier": 85,
+   "aliases": [
+    "Kongo",
+    "Kingdom of Kongo",
+    "Kongo Kingdom",
+    "Congo Empire",
+    "Kingdom of the Kongo"
+   ],
+   "country": null,
+   "note": "c. 1390 to 1914, Central Africa"
+  },
+  {
+   "answer": "Great Zimbabwe Empire",
+   "tier": 85,
+   "aliases": [
+    "Great Zimbabwe",
+    "Zimbabwe Empire",
+    "Kingdom of Zimbabwe",
+    "Zimbabwe Kingdom"
+   ],
+   "country": null,
+   "note": "c. 1100 to 1450, southern Africa"
+  },
+  {
+   "answer": "Almoravid Empire",
+   "tier": 85,
+   "aliases": [
+    "Almoravid",
+    "Almoravids",
+    "Almoravid Dynasty",
+    "Almoravid Sultanate",
+    "Murabit Empire"
+   ],
+   "country": null,
+   "note": "1040 to 1147, Morocco and Spain"
+  },
+  {
+   "answer": "Almohad Empire",
+   "tier": 85,
+   "aliases": [
+    "Almohad",
+    "Almohads",
+    "Almohad Caliphate",
+    "Almohad Dynasty",
+    "Almohad Sultanate"
+   ],
+   "country": null,
+   "note": "1121 to 1269, Morocco and Spain"
+  },
+  {
+   "answer": "Sokoto Caliphate",
+   "tier": 85,
+   "aliases": [
+    "Sokoto",
+    "Sokoto Empire",
+    "Fulani Empire",
+    "Fulani Caliphate",
+    "Sokoto Sultanate"
+   ],
+   "country": "Nigeria",
+   "note": "1804 to 1903, West Africa"
+  },
+  {
+   "answer": "Wassoulou Empire",
+   "tier": 85,
+   "aliases": [
+    "Wassoulou",
+    "Wassoulou Empire",
+    "Samori Empire",
+    "Samori's Empire",
+    "Mandinka Empire",
+    "Wassulu Empire",
+    "Wassulu"
+   ],
+   "country": null,
+   "note": "1878 to 1898, Samori Toure"
+  },
+  {
+   "answer": "Omani Empire",
+   "tier": 85,
+   "aliases": [
+    "Omani",
+    "Oman Empire",
+    "Omani Sultanate",
+    "Zanzibar Empire",
+    "Sultanate of Zanzibar"
+   ],
+   "country": null,
+   "note": "1600s to 1800s, Oman and East Africa"
+  },
+  {
+   "answer": "Toungoo Empire",
+   "tier": 85,
+   "aliases": [
+    "Toungoo",
+    "Taungoo Empire",
+    "Taungoo",
+    "Burmese Empire",
+    "Burman Empire",
+    "Second Burmese Empire",
+    "First Toungoo Empire"
+   ],
+   "country": null,
+   "note": "1500s, Burma"
+  },
+  {
+   "answer": "Konbaung Empire",
+   "tier": 85,
+   "aliases": [
+    "Konbaung",
+    "Konbaung Dynasty",
+    "Third Burmese Empire",
+    "Konbaung Kingdom",
+    "Alaungpaya Empire"
+   ],
+   "country": null,
+   "note": "1752 to 1885, Burma"
+  },
+  {
+   "answer": "Italian Empire",
+   "tier": 85,
+   "aliases": [
+    "Italian",
+    "Italy Empire",
+    "Italian Colonial Empire",
+    "Italian Empire of Mussolini",
+    "Empire of Italy",
+    "Kingdom of Italy Empire"
+   ],
+   "country": "Italy",
+   "note": "Colonies in Africa, 1880s to 1940s"
+  },
+  {
+   "answer": "Chinese Empire",
+   "tier": 60,
+   "aliases": [
+    "China Empire",
+    "Chinese",
+    "Imperial China",
+    "Empire of China",
+    "Chinese Dynasty",
+    "China"
+   ],
+   "country": "China",
+   "note": "Ruled by emperors from 221 BC to 1912"
+  },
+  {
+   "answer": "Armenian Empire",
+   "tier": 85,
+   "aliases": [
+    "Armenian",
+    "Armenia Empire",
+    "Tigranes Empire",
+    "Empire of Tigranes",
+    "Greater Armenia",
+    "Armenian Kingdom of Tigranes"
+   ],
+   "country": "Armenia",
+   "note": "c. 95 to 55 BC, Tigranes the Great"
+  },
+  {
+   "answer": "Ptolemaic Empire",
+   "tier": 85,
+   "aliases": [
+    "Ptolemaic",
+    "Ptolemaic Kingdom",
+    "Ptolemies",
+    "Ptolemaic Egypt",
+    "Ptolemy Empire",
+    "Cleopatra's Empire",
+    "Ptolemaic Dynasty"
+   ],
+   "country": "Egypt",
+   "note": "305 to 30 BC, Cleopatra's dynasty"
+  },
+  {
+   "answer": "Hephthalite Empire",
+   "tier": 85,
+   "aliases": [
+    "Hephthalite",
+    "Hephthalites",
+    "White Huns",
+    "Hephthalite Kingdom",
+    "Hephthalite Confederacy"
+   ],
+   "country": null,
+   "note": "c. 400s to 560s, Central Asia"
+  },
+  {
+   "answer": "Avar Empire",
+   "tier": 85,
+   "aliases": [
+    "Avar",
+    "Avars",
+    "Avar Khaganate",
+    "Avar Khanate",
+    "Avar Kingdom"
+   ],
+   "country": "Hungary",
+   "note": "567 to 822, Central Europe"
+  },
+  {
+   "answer": "Ayutthaya Empire",
+   "tier": 85,
+   "aliases": [
+    "Ayutthaya",
+    "Ayutthaya Kingdom",
+    "Siamese Empire",
+    "Siam Empire",
+    "Siam",
+    "Thai Empire",
+    "Thailand Empire",
+    "Thai"
+   ],
+   "country": "Thailand",
+   "note": "1351 to 1767, Siam"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Rome",
+    "Roma"
+   ],
+   "message": "Rome is a city. Did you mean the Roman Empire?"
+  },
+  {
+   "typed": [
+    "Roman Republic",
+    "The Roman Republic",
+    "Republic of Rome"
+   ],
+   "message": "The Roman Republic came before the empire, so it is not an empire"
+  },
+  {
+   "typed": [
+    "Soviet Union",
+    "USSR",
+    "The Soviet Union",
+    "CCCP",
+    "Soviet Empire"
+   ],
+   "message": "The Soviet Union was a union of republics, not an empire"
+  },
+  {
+   "typed": [
+    "United States",
+    "USA",
+    "America",
+    "United States of America",
+    "American Empire",
+    "US Empire",
+    "The US"
+   ],
+   "message": "The United States is a republic, not an empire"
+  },
+  {
+   "typed": [
+    "European Union",
+    "EU",
+    "The EU"
+   ],
+   "message": "The European Union is a union of countries, not an empire"
+  },
+  {
+   "typed": [
+    "Nazi Germany",
+    "Third Reich",
+    "The Third Reich",
+    "Nazi Empire",
+    "Nazis",
+    "Nazi Reich",
+    "Germany"
+   ],
+   "message": "Nazi Germany is usually called a regime, not an empire. The German Empire lasted from 1871 to 1918"
+  },
+  {
+   "typed": [
+    "Empire State",
+    "Empire State Building",
+    "Empire State of Mind"
+   ],
+   "message": "The Empire State Building is a skyscraper in New York, not an empire"
+  },
+  {
+   "typed": [
+    "Galactic Empire",
+    "The Galactic Empire",
+    "Star Wars Empire",
+    "Empire Star Wars",
+    "Imperial Empire",
+    "Sith Empire",
+    "The Empire Strikes Back"
+   ],
+   "message": "The Galactic Empire is from Star Wars, and the question asks for a real one"
+  },
+  {
+   "typed": [
+    "Fire Nation",
+    "The Fire Nation",
+    "Avatar Empire"
+   ],
+   "message": "The Fire Nation is from Avatar, not real history"
+  },
+  {
+   "typed": [
+    "Klingon Empire",
+    "Klingon",
+    "Romulan Empire",
+    "Romulan",
+    "Star Trek Empire"
+   ],
+   "message": "Klingons and Romulans are from Star Trek, not real history"
+  },
+  {
+   "typed": [
+    "Wakanda",
+    "Mordor",
+    "Gondor",
+    "Westeros",
+    "Narnia",
+    "Atlantis",
+    "Galactic Federation",
+    "Mandalorian Empire"
+   ],
+   "message": "That is a fictional place, and the question asks for a real empire"
+  },
+  {
+   "typed": [
+    "Vikings",
+    "Viking Empire",
+    "Viking",
+    "The Vikings",
+    "Norse Empire",
+    "Norsemen"
+   ],
+   "message": "The Vikings were peoples, not one empire"
+  },
+  {
+   "typed": [
+    "Sparta",
+    "Spartan Empire",
+    "Spartans",
+    "Spartan"
+   ],
+   "message": "Sparta was a city-state, not an empire"
+  },
+  {
+   "typed": [
+    "Athens"
+   ],
+   "message": "Athens was a city-state, not an empire"
+  },
+  {
+   "typed": [
+    "Greece",
+    "Greek Empire",
+    "Ancient Greece",
+    "Greeks",
+    "Greek"
+   ],
+   "message": "Ancient Greece was many city-states, not one empire"
+  },
+  {
+   "typed": [
+    "Turkey",
+    "Türkiye",
+    "Turkiye"
+   ],
+   "message": "Turkey is a modern country. Did you mean the Ottoman Empire?"
+  },
+  {
+   "typed": [
+    "Britain",
+    "England",
+    "United Kingdom",
+    "UK",
+    "Great Britain"
+   ],
+   "message": "That is a country, not an empire. Did you mean the British Empire?"
+  },
+  {
+   "typed": [
+    "Mongolia"
+   ],
+   "message": "Mongolia is a modern country. Did you mean the Mongol Empire?"
+  },
+  {
+   "typed": [
+    "Egypt"
+   ],
+   "message": "Egypt is a modern country. Did you mean the Egyptian Empire?"
+  },
+  {
+   "typed": [
+    "Hawaii",
+    "Kingdom of Hawaii",
+    "Hawaiian Empire"
+   ],
+   "message": "Hawaii was a kingdom, not an empire"
+  },
+  {
+   "typed": [
+    "Kingdom of England",
+    "English Kingdom",
+    "Kingdom of France",
+    "Kingdom of Spain",
+    "Kingdom of Italy"
+   ],
+   "message": "A kingdom is not an empire unless it ruled many lands"
+  },
+  {
+   "typed": [
+    "Tudor",
+    "Tudors",
+    "Tudor Dynasty",
+    "House of Tudor",
+    "Stuart",
+    "Windsor",
+    "Habsburg",
+    "Hapsburg",
+    "House of Habsburg",
+    "Bourbon",
+    "Romanov",
+    "Romanovs",
+    "Plantagenet Dynasty"
+   ],
+   "message": "That is a royal family, not an empire"
+  },
+  {
+   "typed": [
+    "Rome Republic",
+    "Byzantine Republic",
+    "Venetian Republic Empire"
+   ],
+   "message": "That was a republic, not an empire"
+  },
+  {
+   "typed": [
+    "Roman Kingdom",
+    "Kingdom of Rome"
+   ],
+   "message": "The Roman Kingdom came before the republic and the empire"
+  },
+  {
+   "typed": [
+    "Atlantis Empire",
+    "Lost City of Atlantis"
+   ],
+   "message": "Atlantis is a myth, not real history"
+  },
+  {
+   "typed": [
+    "Ottoman Republic",
+    "Turkish Republic"
+   ],
+   "message": "The Republic of Türkiye came after the Ottoman Empire"
+  },
+  {
+   "typed": [
+    "Weimar Republic",
+    "Weimar Germany",
+    "Prussia",
+    "Kingdom of Prussia",
+    "Prussian Empire"
+   ],
+   "message": "Prussia and Weimar were not empires. The German Empire lasted from 1871 to 1918"
+  },
+  {
+   "typed": [
+    "Yugoslavia",
+    "Czechoslovakia"
+   ],
+   "message": "That was a country, not an empire"
+  },
+  {
+   "typed": [
+    "Nazi",
+    "Hitler",
+    "Hitler's Empire"
+   ],
+   "message": "Nazi Germany is usually called a regime, not an empire"
+  },
+  {
+   "typed": [
+    "Gaul",
+    "Gauls",
+    "Celts",
+    "Celtic Empire",
+    "Celtic"
+   ],
+   "message": "The Celts were many peoples, not one empire"
+  },
+  {
+   "typed": [
+    "Apache",
+    "Sioux",
+    "Cherokee",
+    "Iroquois",
+    "Iroquois Confederacy"
+   ],
+   "message": "That is a Native American nation, not an empire"
+  },
+  {
+   "typed": [
+    "Pirates",
+    "Pirate Empire",
+    "Jolly Roger"
+   ],
+   "message": "Pirates were not an empire"
+  },
+  {
+   "typed": [
+    "Napoleon",
+    "Napoleon Bonaparte",
+    "Julius Caesar",
+    "Caesar",
+    "Alexander the Great",
+    "Genghis Khan",
+    "Charlemagne",
+    "Attila"
+   ],
+   "message": "That is a person, not an empire. Try the empire they ruled"
+  },
+  {
+   "typed": [
+    "Bulgaria"
+   ],
+   "message": "Bulgaria is a modern country. Did you mean the Bulgarian Empire?"
+  },
+  {
+   "typed": [
+    "Serbia"
+   ],
+   "message": "Serbia is a modern country. Did you mean the Serbian Empire?"
+  },
+  {
+   "typed": [
+    "Ethiopia"
+   ],
+   "message": "Ethiopia is a modern country. Did you mean the Ethiopian Empire?"
+  },
+  {
+   "typed": [
+    "Mali"
+   ],
+   "message": "Mali is a modern country. Did you mean the Mali Empire?"
+  },
+  {
+   "typed": [
+    "Ghana"
+   ],
+   "message": "Ghana is a modern country. Did you mean the Ghana Empire?"
+  },
+  {
+   "typed": [
+    "Benin"
+   ],
+   "message": "Benin is a modern country. Did you mean the Benin Empire?"
+  },
+  {
+   "typed": [
+    "Macedonia"
+   ],
+   "message": "Macedonia is a modern country. Did you mean the Macedonian Empire?"
+  },
+  {
+   "typed": [
+    "Armenia"
+   ],
+   "message": "Armenia is a modern country. Did you mean the Armenian Empire?"
+  }
+ ]
+}

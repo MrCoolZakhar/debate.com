@@ -166,175 +166,533 @@ begin
   insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Whistler']::text[], null, 'Whistler held events in 2010, but Vancouver was the host city');
   insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Sion']::text[], null, 'Sion bid several times for the Winter Games but never won');
   insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['New York','NYC','New York City']::text[], null, 'New York bid for 2012 and lost to London');
-  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 3, 'Name a country with 5 letters or fewer', 'A UN member state, by its usual English name, not initials', 'list', 'UN member states whose usual short English name is one word of five letters or fewer, as in the UN member states list', 'https://www.un.org/en/about-us/member-states', null, null) returning id into qid;
+  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 3, 'Name an empire', 'A real one from history', 'list', 'Wikipedia''s List of empires', 'https://en.wikipedia.org/wiki/List_of_empires', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
-    (qid, 'China', 10, array['PRC','People''s Republic of China']::text[], null, 'China', null),
-    (qid, 'India', 10, '{}'::text[], null, 'India', null),
-    (qid, 'Japan', 10, '{}'::text[], null, 'Japan', null),
-    (qid, 'Italy', 30, '{}'::text[], null, 'Italy', null),
-    (qid, 'Spain', 30, array['Espana','España']::text[], null, 'Spain', null),
-    (qid, 'Peru', 30, '{}'::text[], '4 letters', 'Peru', null),
-    (qid, 'Cuba', 30, '{}'::text[], '4 letters', 'Cuba', null),
-    (qid, 'Chad', 30, '{}'::text[], '4 letters', 'Chad', null),
-    (qid, 'Iran', 60, array['Islamic Republic of Iran','Persia']::text[], '4 letters', 'Iran', null),
-    (qid, 'Iraq', 60, '{}'::text[], '4 letters', 'Iraq', null),
-    (qid, 'Egypt', 60, '{}'::text[], null, 'Egypt', null),
-    (qid, 'Chile', 60, '{}'::text[], null, 'Chile', null),
-    (qid, 'Kenya', 60, '{}'::text[], null, 'Kenya', null),
-    (qid, 'Oman', 60, '{}'::text[], '4 letters', 'Oman', null),
-    (qid, 'Fiji', 60, '{}'::text[], '4 letters', 'Fiji', null),
-    (qid, 'Qatar', 60, '{}'::text[], null, 'Qatar', null),
-    (qid, 'Nepal', 60, '{}'::text[], null, 'Nepal', null),
-    (qid, 'Nauru', 60, '{}'::text[], 'The smallest republic in the world', 'Nauru', null),
-    (qid, 'Palau', 60, '{}'::text[], null, 'Palau', null),
-    (qid, 'Togo', 60, array['Togolese Republic']::text[], '4 letters', 'Togo', null),
-    (qid, 'Mali', 60, '{}'::text[], '4 letters', 'Mali', null),
-    (qid, 'Laos', 60, array['Lao PDR','Lao People''s Democratic Republic']::text[], '4 letters', 'Laos', null),
-    (qid, 'Benin', 85, '{}'::text[], null, 'Benin', null),
-    (qid, 'Congo', 85, array['Congo Brazzaville','Congo Republic','Congo-Brazzaville','Republic of Congo','Republic of the Congo']::text[], 'The Republic of the Congo', 'Congo', null),
-    (qid, 'Ghana', 85, '{}'::text[], null, 'Ghana', null),
-    (qid, 'Haiti', 85, '{}'::text[], null, 'Haiti', null),
-    (qid, 'Libya', 85, '{}'::text[], null, 'Libya', null),
-    (qid, 'Malta', 85, '{}'::text[], null, 'Malta', null),
-    (qid, 'Niger', 85, '{}'::text[], null, 'Niger', null),
-    (qid, 'Samoa', 85, '{}'::text[], null, 'Samoa', null),
-    (qid, 'Sudan', 85, '{}'::text[], null, 'Sudan', null),
-    (qid, 'Syria', 85, array['Syrian Arab Republic']::text[], null, 'Syria', null),
-    (qid, 'Tonga', 85, '{}'::text[], null, 'Tonga', null),
-    (qid, 'Yemen', 85, '{}'::text[], null, 'Yemen', null),
-    (qid, 'Gabon', 100, '{}'::text[], null, 'Gabon', null);
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USA','US','UK','UAE','DRC','CAR','ROK','DPRK']::text[], null, '{x} is initials. Count the full name');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Korea']::text[], null, 'There is no UN member called Korea. North Korea and South Korea are longer');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Burma']::text[], null, 'Burma is now Myanmar, 7 letters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Czech','Czechia']::text[], null, 'Czechia has 7 letters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Wales']::text[], null, 'Wales is part of the UK, not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Tibet','Gaza']::text[], null, '{x} is not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Niue','Guam','Aruba']::text[], null, '{x} is a territory, not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Texas','Bali','Java','Crete','Goa']::text[], null, '{x} is part of a country, not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Paris','Rome','Lima','Oslo','Doha','Baku','Kyiv','Seoul','Tokyo','Cairo','Delhi','Dhaka','Hanoi','Accra','Sofia','Riga','Bern','Quito','Minsk','Rabat','Tunis','Dakar']::text[], null, '{x} is a city, not a country');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Asia','Africa','Europe']::text[], null, '{x} is a continent, not a country');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Russia','Brazil','France','Canada','Mexico','Israel','Jordan','Kuwait','Gambia','Guinea','Greece','Sweden','Norway','Poland','Serbia','Bhutan','Brunei','Belize','Cyprus','Guyana','Latvia','Malawi','Monaco','Panama','Rwanda','Uganda','Zambia','Tuvalu','Turkey','Taiwan']::text[], null, '{x} has 6 letters, one too many');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Vietnam','Ukraine','Germany','Morocco','Nigeria','Somalia','Albania','Armenia','Austria','Bahrain','Belarus','Belgium','Bolivia','Croatia','Denmark','Ecuador','Eritrea','Estonia','Finland','Georgia','Grenada','Hungary','Iceland','Ireland','Jamaica','Lebanon','Lesotho','Liberia','Moldova','Myanmar','Namibia','Romania','Senegal','Algeria','Andorra','Lebanon','Tunisia','Vanuatu','Comoros','Uruguay','Pakistan','Thailand']::text[], null, '{x} has more than 5 letters');
-  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 4, 'Name a city that hosts a UN headquarters', 'Of the UN itself or of a UN agency, fund or programme', 'list', 'The UN System Chart and the UN Chief Executives Board directory list where each UN body is headquartered.', 'https://www.un.org/en/delivering-results/un-system-chart', null, null) returning id into qid;
+    (qid, 'Roman Empire', 10, array['Roman','Romans','Rome Empire','Ancient Rome','Imperial Rome','Western Roman Empire']::text[], '27 BC to AD 476 in the West', 'Italy', null),
+    (qid, 'Ottoman Empire', 10, array['Ottoman','Ottomans','Ottoman Turks','Turkish Empire','Osmanli']::text[], 'c. 1299 to 1922', 'Türkiye', null),
+    (qid, 'British Empire', 10, array['British','Britain Empire','English Empire','Empire of Britain']::text[], 'Largest empire in history, until the 1900s', 'United Kingdom', null),
+    (qid, 'Mongol Empire', 30, array['Mongol','Mongols','Mongolian Empire','Genghis Khan Empire','Mongolian','Empire of Genghis Khan']::text[], '1206 to 1368, Genghis Khan''s empire', 'Mongolia', null),
+    (qid, 'Byzantine Empire', 30, array['Byzantine','Byzantines','Eastern Roman Empire','East Roman Empire','Byzantium','Eastern Roman']::text[], 'AD 330 to 1453, capital Constantinople', 'Türkiye', null),
+    (qid, 'Persian Empire', 30, array['Persian','Persians','Persia','Achaemenid Empire','Achaemenid','First Persian Empire','Cyrus the Great Empire']::text[], '550 to 330 BC, founded by Cyrus the Great', 'Iran', null),
+    (qid, 'Russian Empire', 30, array['Russian','Russians','Tsarist Russia','Imperial Russia','Tsardom','Czarist Russia','Empire of Russia']::text[], '1721 to 1917, ruled by the tsars', 'Russia', null),
+    (qid, 'Holy Roman Empire', 30, array['Holy Roman','HRE','Holy Roman Emperor']::text[], '962 to 1806, mostly German lands', 'Germany', null),
+    (qid, 'Spanish Empire', 60, array['Spanish','Spain Empire','Hispanic Empire','Spaniards']::text[], 'Americas and more, 1400s to 1800s', 'Spain', null),
+    (qid, 'Aztec Empire', 60, array['Aztec','Aztecs','Mexica','Triple Alliance','Mexica Empire']::text[], '1428 to 1521, capital Tenochtitlan', 'Mexico', null),
+    (qid, 'Inca Empire', 60, array['Inca','Incas','Incan Empire','Incan','Tawantinsuyu']::text[], 'c. 1438 to 1533, Andes, capital Cusco', 'Peru', null),
+    (qid, 'Mughal Empire', 60, array['Mughal','Mughals','Mogul Empire','Moghul Empire','Mogul','Moghul']::text[], '1526 to 1857, built the Taj Mahal', 'India', null),
+    (qid, 'Austro-Hungarian Empire', 60, array['Austria-Hungary','Austria Hungary','Austro Hungarian','Austro-Hungarian','Austrian-Hungarian Empire','Dual Monarchy','Habsburg Empire','Habsburg Monarchy','Hapsburg Empire','Austrian Empire','Austria']::text[], '1867 to 1918, ruled by the Habsburgs', 'Austria', null),
+    (qid, 'Mali Empire', 60, array['Malian Empire','Empire of Mali','Mansa Musa Empire']::text[], 'c. 1235 to 1670s, West Africa', 'Mali', null),
+    (qid, 'Qing Dynasty', 60, array['Qing','Qing Empire','Manchu Dynasty','Manchu','Manchu Empire','Great Qing','Ch''ing','Ching Dynasty']::text[], '1644 to 1912, the last Chinese dynasty', 'China', null),
+    (qid, 'Han Dynasty', 60, array['Han','Han Empire','Han China','Han Chinese Empire']::text[], '206 BC to AD 220', 'China', null),
+    (qid, 'Japanese Empire', 60, array['Japanese','Japan Empire','Empire of Japan','Imperial Japan','Japan']::text[], '1868 to 1947', 'Japan', null),
+    (qid, 'German Empire', 60, array['German','Germans','Second Reich','Kaiserreich','Imperial Germany','Wilhelmine Germany','Empire of Germany']::text[], '1871 to 1918, ruled by the Kaiser', 'Germany', null),
+    (qid, 'French Empire', 60, array['French','France Empire','Napoleonic Empire','First French Empire','Second French Empire','French Colonial Empire','Napoleon''s Empire','Napoleonic France','Empire of France','Napoleon Empire']::text[], 'Napoleon and the French colonies', 'France', null),
+    (qid, 'Portuguese Empire', 60, array['Portuguese','Portugal Empire','Empire of Portugal']::text[], '1415 to 1999, the first global empire', 'Portugal', null),
+    (qid, 'Khmer Empire', 60, array['Khmer','Khmers','Angkor Empire','Angkor','Angkorian Empire','Cambodian Empire']::text[], '802 to 1431, built Angkor Wat', 'Cambodia', null),
+    (qid, 'Assyrian Empire', 60, array['Assyrian','Assyrians','Assyria','Neo-Assyrian Empire','Neo Assyrian Empire']::text[], 'Mesopotamia, c. 911 to 609 BC', 'Iraq', null),
+    (qid, 'Babylonian Empire', 60, array['Babylonian','Babylonians','Babylon','Babylonia','Neo-Babylonian Empire','Neo Babylonian Empire','Chaldean Empire']::text[], 'Hanging Gardens, c. 626 to 539 BC', 'Iraq', null),
+    (qid, 'Macedonian Empire', 60, array['Macedonian','Alexander''s Empire','Empire of Alexander','Empire of Alexander the Great','Alexander the Great''s Empire','Alexandrian Empire','Argead Empire']::text[], 'Alexander the Great, 336 to 323 BC', 'Greece', null),
+    (qid, 'Egyptian Empire', 60, array['Egyptian','Egyptians','Ancient Egypt','Egypt Empire','New Kingdom of Egypt','New Kingdom','Pharaoh''s Empire','Pharaonic Egypt']::text[], 'New Kingdom, c. 1550 to 1070 BC', 'Egypt', null),
+    (qid, 'Ming Dynasty', 60, array['Ming','Ming Empire','Ming China','Great Ming']::text[], '1368 to 1644', 'China', null),
+    (qid, 'Tang Dynasty', 85, array['Tang','Tang Empire','Tang China','T''ang Dynasty']::text[], '618 to 907', 'China', null),
+    (qid, 'Qin Dynasty', 85, array['Qin','Qin Empire','Ch''in Dynasty','Chin Dynasty','Qin Shi Huang Empire']::text[], '221 to 206 BC, first emperor of China', 'China', null),
+    (qid, 'Carthaginian Empire', 60, array['Carthaginian','Carthage','Carthaginians','Punic Empire','Carthage Empire']::text[], 'Based in Tunisia, c. 650 to 146 BC', null, null),
+    (qid, 'Songhai Empire', 85, array['Songhai','Songhay Empire','Songhay','Songai Empire','Songai']::text[], 'c. 1464 to 1591, West Africa', 'Mali', null),
+    (qid, 'Ghana Empire', 85, array['Wagadou','Wagadou Empire','Ancient Ghana','Empire of Ghana']::text[], 'c. 300 to 1100, West Africa, gold trade', 'Mali', null),
+    (qid, 'Ethiopian Empire', 85, array['Ethiopian','Abyssinian Empire','Abyssinia','Empire of Ethiopia','Aksumite Empire','Axumite Empire','Aksum','Axum','Kingdom of Aksum']::text[], 'Ruled by emperors until 1974', 'Ethiopia', null),
+    (qid, 'Maurya Empire', 85, array['Maurya','Mauryan Empire','Mauryan','Maurya Dynasty','Ashoka Empire','Empire of Ashoka']::text[], 'c. 322 to 185 BC, Ashoka', 'India', null),
+    (qid, 'Gupta Empire', 85, array['Gupta','Guptas','Gupta Dynasty','Golden Age of India']::text[], 'c. 320 to 550, a golden age of India', 'India', null),
+    (qid, 'Dutch Empire', 85, array['Dutch','Netherlands Empire','Holland Empire','Dutch Colonial Empire','Dutch East India Company Empire']::text[], '1600s to 1975', 'Netherlands', null),
+    (qid, 'Belgian Empire', 85, array['Belgian','Belgium Empire','Belgian Colonial Empire','Belgian Congo']::text[], 'Belgian Congo, 1908 to 1960', 'Belgium', null),
+    (qid, 'Sasanian Empire', 85, array['Sasanian','Sassanid Empire','Sassanid','Sasanid Empire','Sassanian Empire','Sassanian','Second Persian Empire','Sassanids','Neo-Persian Empire']::text[], 'AD 224 to 651', 'Iran', null),
+    (qid, 'Parthian Empire', 85, array['Parthian','Parthians','Parthia','Arsacid Empire','Arsacid','Arsacid Dynasty']::text[], 'c. 247 BC to AD 224', 'Iran', null),
+    (qid, 'Seleucid Empire', 85, array['Seleucid','Seleucids','Seleucia','Seleucid Kingdom']::text[], '312 to 63 BC, from Alexander''s generals', 'Syria', null),
+    (qid, 'Umayyad Caliphate', 85, array['Umayyad','Umayyad Empire','Umayyads','Ummayad Empire','Omayyad Caliphate','Umayyad Dynasty','Ummayad Caliphate','Umayyad Califate']::text[], '661 to 750, capital Damascus', 'Syria', null),
+    (qid, 'Abbasid Caliphate', 85, array['Abbasid','Abbasid Empire','Abbasids','Abbassid Caliphate','Abbasid Dynasty','Abbasid Califate']::text[], '750 to 1258, capital Baghdad', 'Iraq', null),
+    (qid, 'Rashidun Caliphate', 85, array['Rashidun','Rashidun Empire','Rightly Guided Caliphate','Rashidun Caliphs']::text[], '632 to 661, the first caliphs', null, null),
+    (qid, 'Fatimid Caliphate', 85, array['Fatimid','Fatimid Empire','Fatimids','Fatimid Dynasty']::text[], '909 to 1171, founded Cairo', 'Egypt', null),
+    (qid, 'Timurid Empire', 85, array['Timurid','Timurids','Timur''s Empire','Tamerlane''s Empire','Timurid Dynasty','Empire of Tamerlane','Empire of Timur']::text[], '1370 to 1507, founded by Timur', 'Uzbekistan', null),
+    (qid, 'Safavid Empire', 85, array['Safavid','Safavids','Safavid Dynasty','Safavid Iran','Safavid Persia']::text[], '1501 to 1736, Persia', 'Iran', null),
+    (qid, 'Seljuk Empire', 85, array['Seljuk','Seljuks','Seljuq Empire','Seljuq','Great Seljuk Empire','Seljuk Turks','Seljuk Sultanate']::text[], '11th to 12th century, Turkic Muslims', null, null),
+    (qid, 'Golden Horde', 85, array['Golden Horde Empire','Kipchak Khanate','Khanate of the Golden Horde','Ulus of Jochi']::text[], '1240s to 1502, Mongol western khanate', 'Russia', null),
+    (qid, 'Carolingian Empire', 85, array['Carolingian','Carolingians','Charlemagne''s Empire','Empire of Charlemagne','Frankish Empire','Charlemagne Empire','Franks','Carolingian Dynasty']::text[], '800 to 888, Charlemagne', 'France', null),
+    (qid, 'Bulgarian Empire', 85, array['Bulgarian','First Bulgarian Empire','Second Bulgarian Empire','Bulgarian Tsardom']::text[], '681 to 1396, medieval Balkans', 'Bulgaria', null),
+    (qid, 'Serbian Empire', 85, array['Serbian','Empire of Serbia','Dusan''s Empire','Stefan Dusan Empire']::text[], '1346 to 1371, Stefan Dusan', 'Serbia', null),
+    (qid, 'Vijayanagara Empire', 85, array['Vijayanagara','Vijayanagar Empire','Vijayanagar','Vijayanagara Kingdom']::text[], '1336 to 1646, South India', 'India', null),
+    (qid, 'Maratha Empire', 85, array['Maratha','Marathas','Maratha Confederacy','Maratha Kingdom']::text[], '1674 to 1818, western India', 'India', null),
+    (qid, 'Sikh Empire', 85, array['Sikh','Sikhs','Sikh Kingdom','Sikh Raj','Kingdom of Lahore','Punjab Empire','Sikh Confederacy','Sarkar-i-Khalsa']::text[], '1799 to 1849, Punjab, Ranjit Singh', 'India', null),
+    (qid, 'Chola Empire', 85, array['Chola','Cholas','Chola Dynasty','Chola Kingdom']::text[], 'c. 300 BC to 1279, South India', 'India', null),
+    (qid, 'Majapahit Empire', 85, array['Majapahit','Majapahit Kingdom','Mojopahit']::text[], '1293 to c. 1500, Java', 'Indonesia', null),
+    (qid, 'Benin Empire', 85, array['Kingdom of Benin','Edo Empire','Benin Kingdom']::text[], 'c. 1180 to 1897, famous bronzes', 'Nigeria', null),
+    (qid, 'Oyo Empire', 85, array['Oyo','Yoruba Empire','Old Oyo','Oyo Kingdom']::text[], 'c. 1300s to 1896, Yoruba lands', 'Nigeria', null),
+    (qid, 'Zulu Empire', 85, array['Zulu','Zulus','Zulu Kingdom','Zululand','Zulu Nation']::text[], '1816 to 1897, founded by Shaka', null, null),
+    (qid, 'Ashanti Empire', 85, array['Ashanti','Asante Empire','Asante','Ashanti Kingdom','Asante Kingdom','Ashanti Confederacy']::text[], '1701 to 1901, gold and the Golden Stool', 'Ghana', null),
+    (qid, 'Brazilian Empire', 85, array['Brazilian','Empire of Brazil','Imperial Brazil','Brazil Empire','Brazil']::text[], '1822 to 1889', 'Brazil', null),
+    (qid, 'Mexican Empire', 85, array['Mexican','First Mexican Empire','Second Mexican Empire','Empire of Mexico','Maximilian''s Empire']::text[], '1822 to 1823, and 1864 to 1867', 'Mexico', null),
+    (qid, 'Korean Empire', 85, array['Korean','Korea Empire','Daehan Empire','Empire of Korea','Great Korean Empire','Daehan Jeguk']::text[], '1897 to 1910', 'South Korea', null),
+    (qid, 'Hittite Empire', 85, array['Hittite','Hittites','Hatti','Hittite Kingdom','Hittite Old Kingdom','Hittite New Kingdom']::text[], 'c. 1600 to 1180 BC, Bronze Age Anatolia', 'Türkiye', null),
+    (qid, 'Kushan Empire', 85, array['Kushan','Kushans','Kushana Empire','Kushan Kingdom','Kushan Dynasty']::text[], 'c. AD 30 to 375, Silk Road', 'Afghanistan', null),
+    (qid, 'Hunnic Empire', 85, array['Hunnic','Huns','The Huns','Hun Empire','Hunnish Empire','Attila''s Empire','Empire of Attila','Attila the Hun''s Empire','Hunnic Kingdom','Hunnic Confederation']::text[], 'c. 370 to 469, Attila', null, null),
+    (qid, 'Angevin Empire', 85, array['Angevin','Angevins','Plantagenet Empire','Angevin Kingdom','House of Anjou Empire','Plantagenet']::text[], '1154 to 1214, England and western France', 'France', null),
+    (qid, 'Swedish Empire', 85, array['Swedish','Sweden Empire','Empire of Sweden','Swedish Baltic Empire','Stormaktstiden','Swedish Great Power']::text[], '1611 to 1721, Baltic Sea power', 'Sweden', null),
+    (qid, 'North Sea Empire', 85, array['Danish Empire','Anglo-Scandinavian Empire','Cnut''s Empire','Canute''s Empire','Danish North Sea Empire','Empire of Cnut','Empire of Canute','Cnut the Great Empire','Anglo-Danish Empire']::text[], '1016 to 1035, Cnut the Great', 'Denmark', null),
+    (qid, 'Latin Empire', 85, array['Latin','Latin Empire of Constantinople','Empire of Romania','Latin Empire of Byzantium','Latin Empire Constantinople']::text[], '1204 to 1261, set up by the Crusaders', 'Türkiye', null),
+    (qid, 'Empire of Trebizond', 100, array['Trebizond','Trebizond Empire','Trapezuntine Empire','Empire of Trapezunt','Trapezunt','Trabzon Empire','Trebizond Kingdom','Pontic Greek Empire']::text[], '1204 to 1461, a Byzantine splinter on the Black Sea', 'Türkiye', null),
+    (qid, 'Empire of Nicaea', 85, array['Nicaea','Nicaean Empire','Nicene Empire','Nicaea Empire','Empire of Nicea','Nicea','Nicea Empire','Nicaean']::text[], '1204 to 1261, Byzantine government in exile', 'Türkiye', null),
+    (qid, 'Srivijaya Empire', 85, array['Srivijaya','Sriwijaya','Srivijaya Kingdom','Sriwijaya Empire','Srivijayan Empire']::text[], '7th to 13th century, Sumatra', 'Indonesia', null),
+    (qid, 'Kanem-Bornu Empire', 85, array['Kanem-Bornu','Kanem Bornu','Kanem Empire','Bornu Empire','Kanem','Bornu','Kanem-Bornu Kingdom']::text[], 'c. 700 to 1900, around Lake Chad', 'Chad', null),
+    (qid, 'Sumerian Empire', 85, array['Sumerian','Sumerians','Sumer','Sumer Empire','Ur III Empire','Third Dynasty of Ur']::text[], 'c. 2100 BC, Ur, Mesopotamia', 'Iraq', null),
+    (qid, 'Akkadian Empire', 85, array['Akkadian','Akkadians','Akkad','Akkad Empire','Sargon''s Empire','Empire of Sargon','Sargon of Akkad Empire']::text[], 'c. 2334 to 2154 BC, first empire', 'Iraq', null),
+    (qid, 'Median Empire', 85, array['Median','Medes','Media','Medes Empire','Medean Empire','Medic Empire']::text[], 'c. 678 to 550 BC, before the Persians', 'Iran', null),
+    (qid, 'Elamite Empire', 85, array['Elamite','Elam','Elamites','Elam Empire','Elamite Kingdom']::text[], 'c. 2700 to 539 BC, southwest Iran', 'Iran', null),
+    (qid, 'Nubian Empire', 85, array['Nubian','Kingdom of Kush','Kushite Empire','Kush','Kush Empire','Kushite','Nubia','Napatan Empire']::text[], 'Kush ruled Egypt c. 744 to 656 BC', null, null),
+    (qid, 'Toltec Empire', 85, array['Toltec','Toltecs','Tula Empire','Toltec Kingdom']::text[], 'c. 900 to 1150, Tula', 'Mexico', null),
+    (qid, 'Gokturk Empire', 85, array['Gokturk','Gokturks','Göktürks','First Turkic Khaganate','Turkic Khaganate','Celestial Turk Empire','Kok Turk Empire','Blue Turk Empire','Turkic Empire']::text[], '552 to 744, first Turkic empire', 'Mongolia', null),
+    (qid, 'Xiongnu Empire', 85, array['Xiongnu','Xiongnu Confederation','Hsiung-nu','Hsiungnu','Xiongnu Confederacy']::text[], 'c. 209 BC to AD 93, nomads of the steppe', 'Mongolia', null),
+    (qid, 'Tibetan Empire', 85, array['Tibetan','Tibet Empire','Tibet','Tubo Empire','Yarlung Empire','Empire of Tibet']::text[], 'c. 618 to 842, Himalayan power', 'China', null),
+    (qid, 'Yuan Dynasty', 85, array['Yuan','Yuan Empire','Yuan China','Great Yuan','Kublai Khan Empire','Kublai Khan''s Empire','Mongol Yuan Dynasty']::text[], '1271 to 1368, Mongols in China', 'China', null),
+    (qid, 'Song Dynasty', 85, array['Song','Song Empire','Sung Dynasty','Sung','Song China','Northern Song','Southern Song']::text[], '960 to 1279', 'China', null),
+    (qid, 'Sui Dynasty', 85, array['Sui','Sui Empire','Sui China']::text[], '581 to 618, reunified China', 'China', null),
+    (qid, 'Zhou Dynasty', 85, array['Zhou','Zhou Empire','Chou Dynasty','Chou','Zhou China','Western Zhou','Eastern Zhou']::text[], 'c. 1046 to 256 BC', 'China', null),
+    (qid, 'Ayyubid Sultanate', 85, array['Ayyubid','Ayyubid Empire','Ayyubids','Ayyubid Dynasty','Saladin''s Empire','Saladin Empire','Empire of Saladin']::text[], '1171 to 1260, founded by Saladin', 'Egypt', null),
+    (qid, 'Mamluk Sultanate', 85, array['Mamluk','Mamluks','Mamluk Empire','Mameluke Empire','Mamelukes','Mameluke','Mamluk Dynasty']::text[], '1250 to 1517, Egypt and Syria', 'Egypt', null),
+    (qid, 'Ghaznavid Empire', 85, array['Ghaznavid','Ghaznavids','Ghaznavid Dynasty','Ghaznavid Sultanate','Ghazni Empire']::text[], '977 to 1186', 'Afghanistan', null),
+    (qid, 'Delhi Sultanate', 85, array['Delhi Empire','Sultanate of Delhi','Delhi Sultan','Delhi Sultanate Empire']::text[], '1206 to 1526, North India', 'India', null),
+    (qid, 'Pala Empire', 85, array['Pala','Pala Dynasty','Pala Kingdom','Palas']::text[], '8th to 12th century, Bengal', null, null),
+    (qid, 'Kongo Empire', 85, array['Kongo','Kingdom of Kongo','Kongo Kingdom','Congo Empire','Kingdom of the Kongo']::text[], 'c. 1390 to 1914, Central Africa', null, null),
+    (qid, 'Great Zimbabwe Empire', 85, array['Great Zimbabwe','Zimbabwe Empire','Kingdom of Zimbabwe','Zimbabwe Kingdom']::text[], 'c. 1100 to 1450, southern Africa', null, null),
+    (qid, 'Almoravid Empire', 85, array['Almoravid','Almoravids','Almoravid Dynasty','Almoravid Sultanate','Murabit Empire']::text[], '1040 to 1147, Morocco and Spain', null, null),
+    (qid, 'Almohad Empire', 85, array['Almohad','Almohads','Almohad Caliphate','Almohad Dynasty','Almohad Sultanate']::text[], '1121 to 1269, Morocco and Spain', null, null),
+    (qid, 'Sokoto Caliphate', 85, array['Sokoto','Sokoto Empire','Fulani Empire','Fulani Caliphate','Sokoto Sultanate']::text[], '1804 to 1903, West Africa', 'Nigeria', null),
+    (qid, 'Wassoulou Empire', 85, array['Wassoulou','Samori Empire','Samori''s Empire','Mandinka Empire','Wassulu Empire','Wassulu']::text[], '1878 to 1898, Samori Toure', null, null),
+    (qid, 'Omani Empire', 85, array['Omani','Oman Empire','Omani Sultanate','Zanzibar Empire','Sultanate of Zanzibar']::text[], '1600s to 1800s, Oman and East Africa', null, null),
+    (qid, 'Toungoo Empire', 85, array['Toungoo','Taungoo Empire','Taungoo','Burmese Empire','Burman Empire','Second Burmese Empire','First Toungoo Empire']::text[], '1500s, Burma', null, null),
+    (qid, 'Konbaung Empire', 85, array['Konbaung','Konbaung Dynasty','Third Burmese Empire','Konbaung Kingdom','Alaungpaya Empire']::text[], '1752 to 1885, Burma', null, null),
+    (qid, 'Italian Empire', 85, array['Italian','Italy Empire','Italian Colonial Empire','Italian Empire of Mussolini','Empire of Italy','Kingdom of Italy Empire']::text[], 'Colonies in Africa, 1880s to 1940s', 'Italy', null),
+    (qid, 'Chinese Empire', 60, array['China Empire','Chinese','Imperial China','Empire of China','Chinese Dynasty','China']::text[], 'Ruled by emperors from 221 BC to 1912', 'China', null),
+    (qid, 'Armenian Empire', 85, array['Armenian','Armenia Empire','Tigranes Empire','Empire of Tigranes','Greater Armenia','Armenian Kingdom of Tigranes']::text[], 'c. 95 to 55 BC, Tigranes the Great', 'Armenia', null),
+    (qid, 'Ptolemaic Empire', 85, array['Ptolemaic','Ptolemaic Kingdom','Ptolemies','Ptolemaic Egypt','Ptolemy Empire','Cleopatra''s Empire','Ptolemaic Dynasty']::text[], '305 to 30 BC, Cleopatra''s dynasty', 'Egypt', null),
+    (qid, 'Hephthalite Empire', 85, array['Hephthalite','Hephthalites','White Huns','Hephthalite Kingdom','Hephthalite Confederacy']::text[], 'c. 400s to 560s, Central Asia', null, null),
+    (qid, 'Avar Empire', 85, array['Avar','Avars','Avar Khaganate','Avar Khanate','Avar Kingdom']::text[], '567 to 822, Central Europe', 'Hungary', null),
+    (qid, 'Ayutthaya Empire', 85, array['Ayutthaya','Ayutthaya Kingdom','Siamese Empire','Siam Empire','Siam','Thai Empire','Thailand Empire','Thai']::text[], '1351 to 1767, Siam', 'Thailand', null);
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Rome','Roma']::text[], null, 'Rome is a city. Did you mean the Roman Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Roman Republic','The Roman Republic','Republic of Rome']::text[], null, 'The Roman Republic came before the empire, so it is not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Soviet Union','USSR','The Soviet Union','CCCP','Soviet Empire']::text[], null, 'The Soviet Union was a union of republics, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['United States','USA','America','United States of America','American Empire','US Empire','The US']::text[], null, 'The United States is a republic, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['European Union','EU','The EU']::text[], null, 'The European Union is a union of countries, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Nazi Germany','Third Reich','The Third Reich','Nazi Empire','Nazis','Nazi Reich','Germany']::text[], null, 'Nazi Germany is usually called a regime, not an empire. The German Empire lasted from 1871 to 1918');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Empire State','Empire State Building','Empire State of Mind']::text[], null, 'The Empire State Building is a skyscraper in New York, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Galactic Empire','The Galactic Empire','Star Wars Empire','Empire Star Wars','Imperial Empire','Sith Empire','The Empire Strikes Back']::text[], null, 'The Galactic Empire is from Star Wars, and the question asks for a real one');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Fire Nation','The Fire Nation','Avatar Empire']::text[], null, 'The Fire Nation is from Avatar, not real history');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Klingon Empire','Klingon','Romulan Empire','Romulan','Star Trek Empire']::text[], null, 'Klingons and Romulans are from Star Trek, not real history');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Wakanda','Mordor','Gondor','Westeros','Narnia','Atlantis','Galactic Federation','Mandalorian Empire']::text[], null, 'That is a fictional place, and the question asks for a real empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Vikings','Viking Empire','Viking','The Vikings','Norse Empire','Norsemen']::text[], null, 'The Vikings were peoples, not one empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Sparta','Spartan Empire','Spartans','Spartan']::text[], null, 'Sparta was a city-state, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Athens']::text[], null, 'Athens was a city-state, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Greece','Greek Empire','Ancient Greece','Greeks','Greek']::text[], null, 'Ancient Greece was many city-states, not one empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Turkey','Türkiye','Turkiye']::text[], null, 'Turkey is a modern country. Did you mean the Ottoman Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Britain','England','United Kingdom','UK','Great Britain']::text[], null, 'That is a country, not an empire. Did you mean the British Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Mongolia']::text[], null, 'Mongolia is a modern country. Did you mean the Mongol Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Egypt']::text[], null, 'Egypt is a modern country. Did you mean the Egyptian Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Hawaii','Kingdom of Hawaii','Hawaiian Empire']::text[], null, 'Hawaii was a kingdom, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Kingdom of England','English Kingdom','Kingdom of France','Kingdom of Spain','Kingdom of Italy']::text[], null, 'A kingdom is not an empire unless it ruled many lands');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Tudor','Tudors','Tudor Dynasty','House of Tudor','Stuart','Windsor','Habsburg','Hapsburg','House of Habsburg','Bourbon','Romanov','Romanovs','Plantagenet Dynasty']::text[], null, 'That is a royal family, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Rome Republic','Byzantine Republic','Venetian Republic Empire']::text[], null, 'That was a republic, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Roman Kingdom','Kingdom of Rome']::text[], null, 'The Roman Kingdom came before the republic and the empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Atlantis Empire','Lost City of Atlantis']::text[], null, 'Atlantis is a myth, not real history');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Ottoman Republic','Turkish Republic']::text[], null, 'The Republic of Türkiye came after the Ottoman Empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Weimar Republic','Weimar Germany','Prussia','Kingdom of Prussia','Prussian Empire']::text[], null, 'Prussia and Weimar were not empires. The German Empire lasted from 1871 to 1918');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Yugoslavia','Czechoslovakia']::text[], null, 'That was a country, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Nazi','Hitler','Hitler''s Empire']::text[], null, 'Nazi Germany is usually called a regime, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Gaul','Gauls','Celts','Celtic Empire','Celtic']::text[], null, 'The Celts were many peoples, not one empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Apache','Sioux','Cherokee','Iroquois','Iroquois Confederacy']::text[], null, 'That is a Native American nation, not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Pirates','Pirate Empire','Jolly Roger']::text[], null, 'Pirates were not an empire');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Napoleon','Napoleon Bonaparte','Julius Caesar','Caesar','Alexander the Great','Genghis Khan','Charlemagne','Attila']::text[], null, 'That is a person, not an empire. Try the empire they ruled');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Bulgaria']::text[], null, 'Bulgaria is a modern country. Did you mean the Bulgarian Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Serbia']::text[], null, 'Serbia is a modern country. Did you mean the Serbian Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Ethiopia']::text[], null, 'Ethiopia is a modern country. Did you mean the Ethiopian Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Mali']::text[], null, 'Mali is a modern country. Did you mean the Mali Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Ghana']::text[], null, 'Ghana is a modern country. Did you mean the Ghana Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Benin']::text[], null, 'Benin is a modern country. Did you mean the Benin Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Macedonia']::text[], null, 'Macedonia is a modern country. Did you mean the Macedonian Empire?');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Armenia']::text[], null, 'Armenia is a modern country. Did you mean the Armenian Empire?');
+  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 4, 'Name a news outlet you could represent in a press committee', 'A real newspaper, magazine, news channel or news agency', 'list', 'Real news organisations: newspapers, news magazines, TV and radio news and news agencies', 'https://en.wikipedia.org/wiki/List_of_news_agencies', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
-    (qid, 'New York', 10, array['NYC','New York City','NY']::text[], 'UN HQ, UNDP, UNICEF, UNFPA, UN Women', 'United States', null),
-    (qid, 'Geneva', 10, array['Genève','Geneve','Genf']::text[], 'WHO, ILO, ITU, WIPO, WMO, UNHCR', 'Switzerland', null),
-    (qid, 'Vienna', 10, array['Wien']::text[], 'IAEA, UNIDO, UNODC', 'Austria', null),
-    (qid, 'Nairobi', 30, '{}'::text[], 'UNEP and UN-Habitat', 'Kenya', null),
-    (qid, 'Paris', 30, '{}'::text[], 'UNESCO', 'France', null),
-    (qid, 'Rome', 30, array['Roma']::text[], 'FAO, IFAD and WFP', 'Italy', null),
-    (qid, 'Washington D.C.', 30, array['Washington','Washington DC','DC','D.C.']::text[], 'World Bank Group and IMF', 'United States', null),
-    (qid, 'The Hague', 30, array['Den Haag','''s-Gravenhage']::text[], 'International Court of Justice', 'Netherlands', null),
-    (qid, 'Bonn', 60, '{}'::text[], 'UNFCCC, UNCCD and UN Volunteers', 'Germany', null),
-    (qid, 'Montreal', 60, '{}'::text[], 'ICAO', 'Canada', null),
-    (qid, 'London', 60, '{}'::text[], 'International Maritime Organization', 'United Kingdom', null),
-    (qid, 'Bangkok', 60, '{}'::text[], 'UN regional commission ESCAP', 'Thailand', null),
-    (qid, 'Addis Ababa', 60, array['Addis']::text[], 'UN regional commission ECA', 'Ethiopia', null),
-    (qid, 'Copenhagen', 60, array['København','Kobenhavn']::text[], 'UNOPS', 'Denmark', null),
-    (qid, 'Bern', 60, array['Berne']::text[], 'Universal Postal Union', 'Switzerland', null),
-    (qid, 'Tokyo', 60, '{}'::text[], 'United Nations University', 'Japan', null),
-    (qid, 'Santiago', 60, array['Santiago de Chile']::text[], 'UN regional commission ECLAC', 'Chile', null),
-    (qid, 'Madrid', 60, '{}'::text[], 'UN Tourism', 'Spain', null),
-    (qid, 'Beirut', 60, array['Beyrouth']::text[], 'UN regional commission ESCWA', 'Lebanon', null),
-    (qid, 'Turin', 85, array['Torino']::text[], 'ITC-ILO and UN System Staff College', 'Italy', null),
-    (qid, 'Amman', 85, '{}'::text[], 'UNRWA headquarters', 'Jordan', null),
-    (qid, 'Hamburg', 85, '{}'::text[], 'Intl Tribunal for the Law of the Sea', 'Germany', null),
-    (qid, 'Kingston', 85, '{}'::text[], 'International Seabed Authority', 'Jamaica', null),
-    (qid, 'Lyon', 85, '{}'::text[], 'IARC, the WHO''s cancer research agency', 'France', null),
-    (qid, 'Gebze', 100, array['Gebze Kocaeli']::text[], 'UN Technology Bank for LDCs', 'Türkiye', null);
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Brussels','Bruxelles']::text[], null, 'Brussels hosts the EU and NATO. The UN only has a liaison office there, not a headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Strasbourg']::text[], null, 'Strasbourg hosts the Council of Europe, which is not part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Lausanne']::text[], null, 'Lausanne hosts the International Olympic Committee, not a UN body');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Zurich','Zürich']::text[], null, 'Zurich is home to FIFA, which is not part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Basel','Basle']::text[], null, 'Basel hosts the Bank for International Settlements, not a UN body');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Luxembourg']::text[], null, 'Luxembourg hosts EU courts, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Frankfurt']::text[], null, 'Frankfurt hosts the European Central Bank, not a UN body');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Gland']::text[], null, 'Gland hosts the IUCN and WWF, which are not part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Paris France']::text[], null, 'Say just the city: Paris');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Switzerland']::text[], null, 'Switzerland is a country. Name the city, like Geneva');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USA','United States','America','US']::text[], null, 'The USA is a country. Name the city, like New York');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Austria']::text[], null, 'Austria is a country. Name the city, like Vienna');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Kenya']::text[], null, 'Kenya is a country. Name the city, like Nairobi');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Italy']::text[], null, 'Italy is a country. Name the city, like Rome');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Netherlands','Holland']::text[], null, 'The Netherlands is a country. Name the city, like The Hague');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['France']::text[], null, 'France is a country. Name the city, like Paris');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Germany']::text[], null, 'Germany is a country. Name the city, like Bonn');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNICEF']::text[], null, 'UNICEF is a UN fund. Name the city where it is based');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WHO','World Health Organization']::text[], null, 'The WHO is a UN agency. Name the city where it is based');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNESCO']::text[], null, 'UNESCO is a UN agency. Name the city where it is based');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['FAO','WFP','IFAD']::text[], null, 'That is a UN body, not a city. Name the city where it is based');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UN','United Nations','UNHQ']::text[], null, 'The UN is the organisation. Name the city, like New York');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Dubai','Abu Dhabi']::text[], null, 'Dubai and Abu Dhabi have UN offices, but no UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Istanbul']::text[], null, 'Istanbul has UN offices, but the UN Technology Bank sits in Gebze');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Panama City','Panama']::text[], null, 'Panama City has regional UN offices only, not a headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Brasilia','Brasília','Rio de Janeiro','Mexico City','Buenos Aires','Lima','Bogota','Bogotá']::text[], null, 'That city hosts UN country or regional offices, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Dakar','Cairo','Pretoria','Johannesburg','Kampala','Accra','Lagos']::text[], null, 'That city hosts UN country or regional offices, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Incheon','Seoul','Songdo']::text[], null, 'Incheon hosts the Green Climate Fund, which is not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Doha','Riyadh','Kuwait City']::text[], null, 'That city hosts UN offices, but no UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Jerusalem','Gaza']::text[], null, 'UN offices work there, but the answer here is Amman for UNRWA headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Tunis','Algiers','Rabat']::text[], null, 'That city hosts UN country offices, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Delhi','New Delhi','Beijing','Peking','Manila','Jakarta']::text[], null, 'That city hosts UN country offices, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Moscow','Kyiv','Kiev','Ankara']::text[], null, 'That city hosts UN country offices, not a UN headquarters');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Los Angeles','San Francisco','Chicago','Boston']::text[], null, 'The UN headquarters in the USA is in New York, not here');
-  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 5, 'Name a country with an animal on its flag', 'A UN member state. Animals inside a coat of arms count', 'list', 'Current national flags of UN member states, checked against Wikipedia''s list of national flags and the flag articles for Croatia, Paraguay, Moldova, Fiji, Andorra, Guatemala and Ecuador', 'https://en.wikipedia.org/wiki/List_of_national_flags_of_sovereign_states', null, null) returning id into qid;
+    (qid, 'BBC', 10, array['BBC News','British Broadcasting Corporation','BBC World Service']::text[], 'UK public broadcaster', 'United Kingdom', null),
+    (qid, 'CNN', 10, array['Cable News Network','CNN International']::text[], 'US news channel, Atlanta', 'United States', null),
+    (qid, 'Al Jazeera', 10, array['Aljazeera','Al Jazeera English','Al Jazeera News']::text[], 'News channel, Doha', 'Qatar', null),
+    (qid, 'Reuters', 30, array['Thomson Reuters']::text[], 'News agency, London', 'United Kingdom', null),
+    (qid, 'The Guardian', 30, array['The Guardian UK','Guardian News']::text[], 'UK daily newspaper', 'United Kingdom', null),
+    (qid, 'Fox News', 30, array['Fox','Fox News Channel','FNC']::text[], 'US cable news channel', 'United States', null),
+    (qid, 'The New York Times', 30, array['NYT','NY Times','NYTimes']::text[], 'US daily newspaper, New York', 'United States', null),
+    (qid, 'The Washington Post', 30, array['WaPo','The Post']::text[], 'US daily newspaper, Washington', 'United States', null),
+    (qid, 'The Economist', 60, '{}'::text[], 'Weekly news magazine, London', 'United Kingdom', null),
+    (qid, 'Associated Press', 60, array['AP','AP News']::text[], 'US news agency', 'United States', null),
+    (qid, 'Agence France-Presse', 60, array['AFP']::text[], 'News agency, Paris', 'France', null),
+    (qid, 'Xinhua', 60, array['Xinhua News Agency','Xinhua News','New China News Agency']::text[], 'Chinese state news agency', 'China', null),
+    (qid, 'RT', 60, array['Russia Today','RT News']::text[], 'Russian state-funded channel', 'Russia', null),
+    (qid, 'Der Spiegel', 60, array['Spiegel','Spiegel Online']::text[], 'News magazine, Hamburg', 'Germany', null),
+    (qid, 'Le Monde', 60, array['Le Monde Diplomatique']::text[], 'French daily newspaper', 'France', null),
+    (qid, 'Bloomberg', 60, array['Bloomberg News','Bloomberg L.P.','Bloomberg Businessweek']::text[], 'Business news, New York', 'United States', null),
+    (qid, 'Financial Times', 60, array['FT']::text[], 'Business newspaper, London', 'United Kingdom', null),
+    (qid, 'Deutsche Welle', 60, array['DW','DW News']::text[], 'German international broadcaster', 'Germany', null),
+    (qid, 'NHK', 60, array['Nippon Hoso Kyokai','Japan Broadcasting Corporation','NHK World']::text[], 'Japan public broadcaster', 'Japan', null),
+    (qid, 'Haaretz', 60, array['Ha''aretz','Haaretz Daily']::text[], 'Israeli daily newspaper', 'Israel', null),
+    (qid, 'Politico', 60, array['Politico News']::text[], 'Political news site, Virginia', 'United States', null),
+    (qid, 'TASS', 60, array['ITAR-TASS','TASS News Agency']::text[], 'Russian state news agency', 'Russia', null),
+    (qid, 'The Wall Street Journal', 60, array['WSJ','The WSJ']::text[], 'US business newspaper', 'United States', null),
+    (qid, 'South China Morning Post', 60, array['SCMP']::text[], 'English daily, Hong Kong', 'Hong Kong', null),
+    (qid, 'Sky News', 60, array['Sky']::text[], 'UK news channel', 'United Kingdom', null),
+    (qid, 'France 24', 60, array['France24']::text[], 'French international news channel', 'France', null),
+    (qid, 'CGTN', 60, array['China Global Television Network','CCTV','China Central Television']::text[], 'Chinese state TV news', 'China', null),
+    (qid, 'NPR', 60, array['National Public Radio']::text[], 'US public radio', 'United States', null),
+    (qid, 'The Times of India', 60, array['TOI']::text[], 'Indian English daily', 'India', null),
+    (qid, 'The Hindu', 60, '{}'::text[], 'Indian English daily, Chennai', 'India', null),
+    (qid, 'Anadolu Agency', 60, array['Anadolu','Anadolu Ajansi']::text[], 'Turkish state news agency', 'Türkiye', null),
+    (qid, 'The Telegraph', 60, array['Daily Telegraph','The Daily Telegraph']::text[], 'UK daily newspaper', 'United Kingdom', null),
+    (qid, 'Time', 60, array['Time Magazine','Time magazine']::text[], 'US news magazine', 'United States', null),
+    (qid, 'Euronews', 60, array['Euro News']::text[], 'European news channel, Lyon', 'France', null),
+    (qid, 'NBC News', 85, array['NBC']::text[], 'US TV news network', 'United States', null),
+    (qid, 'CBS News', 85, array['CBS']::text[], 'US TV news network', 'United States', null),
+    (qid, 'ABC News', 85, array['ABC','American Broadcasting Company','ABC News US']::text[], 'US TV news (Australia''s ABC is separate)', 'United States', null),
+    (qid, 'MSNBC', 85, array['MS NOW','MSNBC News']::text[], 'US cable news channel (now MS NOW)', 'United States', null),
+    (qid, 'CNBC', 85, '{}'::text[], 'US business news channel', 'United States', null),
+    (qid, 'PBS', 85, array['PBS NewsHour','Public Broadcasting Service','PBS News']::text[], 'US public TV network', 'United States', null),
+    (qid, 'Axios', 85, '{}'::text[], 'US news site, Virginia', 'United States', null),
+    (qid, 'Newsweek', 85, '{}'::text[], 'US news magazine', 'United States', null),
+    (qid, 'The Atlantic', 85, array['The Atlantic Monthly']::text[], 'US magazine', 'United States', null),
+    (qid, 'The New Yorker', 85, '{}'::text[], 'US magazine, New York', 'United States', null),
+    (qid, 'Vice News', 85, array['Vice','VICE','Vice Media']::text[], 'News outlet (Vice Media), US', 'United States', null),
+    (qid, 'BuzzFeed News', 85, array['BuzzFeed','Buzzfeed']::text[], 'US news site, news arm closed 2023', 'United States', null),
+    (qid, 'HuffPost', 85, array['Huffington Post','The Huffington Post','Huff Post']::text[], 'US news site', 'United States', null),
+    (qid, 'USA Today', 85, '{}'::text[], 'US national daily newspaper', 'United States', null),
+    (qid, 'Los Angeles Times', 85, array['LA Times','L.A. Times','LAT']::text[], 'US daily newspaper, California', 'United States', null),
+    (qid, 'Chicago Tribune', 85, array['Tribune']::text[], 'US daily newspaper, Chicago', 'United States', null),
+    (qid, 'The Boston Globe', 85, '{}'::text[], 'US daily newspaper, Boston', 'United States', null),
+    (qid, 'New York Post', 85, array['NY Post','NYPost']::text[], 'US tabloid, New York', 'United States', null),
+    (qid, 'The Hill', 85, '{}'::text[], 'US political news outlet', 'United States', null),
+    (qid, 'Forbes', 85, array['Forbes Magazine']::text[], 'US business magazine', 'United States', null),
+    (qid, 'Fortune', 85, array['Fortune Magazine']::text[], 'US business magazine', 'United States', null),
+    (qid, 'Business Insider', 85, array['Insider']::text[], 'US business news site', 'United States', null),
+    (qid, 'The Daily Beast', 85, '{}'::text[], 'US news site, New York', 'United States', null),
+    (qid, 'Slate', 85, array['Slate Magazine']::text[], 'US online magazine', 'United States', null),
+    (qid, 'Vox', 85, array['Vox Media']::text[], 'US explanatory news site', 'United States', null),
+    (qid, 'Mother Jones', 85, '{}'::text[], 'US investigative magazine', 'United States', null),
+    (qid, 'National Review', 85, '{}'::text[], 'US conservative magazine', 'United States', null),
+    (qid, 'Foreign Policy', 85, '{}'::text[], 'US magazine on world affairs', 'United States', null),
+    (qid, 'Foreign Affairs', 85, '{}'::text[], 'US magazine on world affairs', 'United States', null),
+    (qid, 'The Intercept', 85, '{}'::text[], 'US investigative news site', 'United States', null),
+    (qid, 'ProPublica', 85, array['Pro Publica']::text[], 'US investigative newsroom', 'United States', null),
+    (qid, 'The Christian Science Monitor', 85, array['CSM']::text[], 'US news outlet, Boston', 'United States', null),
+    (qid, 'Voice of America', 85, array['VOA']::text[], 'US government international broadcaster', 'United States', null),
+    (qid, 'Radio Free Europe', 85, array['RFE/RL','Radio Free Europe/Radio Liberty','RFE']::text[], 'US-funded broadcaster, Prague', 'Czech Republic', null),
+    (qid, 'C-SPAN', 85, array['CSPAN']::text[], 'US TV channel for politics', 'United States', null),
+    (qid, 'Telemundo', 85, '{}'::text[], 'US Spanish-language TV network', 'United States', null),
+    (qid, 'Univision', 85, '{}'::text[], 'US Spanish-language TV network', 'United States', null),
+    (qid, 'The Times', 85, array['Times of London','The London Times','The Times UK']::text[], 'UK daily newspaper, London', 'United Kingdom', null),
+    (qid, 'The Independent', 85, array['The Independent UK']::text[], 'UK online news outlet', 'United Kingdom', null),
+    (qid, 'Daily Mail', 85, array['Mail Online','MailOnline']::text[], 'UK daily tabloid', 'United Kingdom', null),
+    (qid, 'The Sun', 85, array['The Sun UK']::text[], 'UK daily tabloid', 'United Kingdom', null),
+    (qid, 'Daily Mirror', 85, array['The Mirror','Mirror']::text[], 'UK daily tabloid', 'United Kingdom', null),
+    (qid, 'Daily Express', 85, array['The Express','Express']::text[], 'UK daily tabloid', 'United Kingdom', null),
+    (qid, 'Evening Standard', 85, array['London Evening Standard','The Standard']::text[], 'London daily newspaper', 'United Kingdom', null),
+    (qid, 'Channel 4 News', 85, array['Channel 4']::text[], 'UK TV news', 'United Kingdom', null),
+    (qid, 'ITV News', 85, array['ITV']::text[], 'UK TV news', 'United Kingdom', null),
+    (qid, 'The Spectator', 85, '{}'::text[], 'UK weekly magazine', 'United Kingdom', null),
+    (qid, 'New Statesman', 85, '{}'::text[], 'UK weekly magazine', 'United Kingdom', null),
+    (qid, 'PA Media', 85, array['Press Association']::text[], 'UK news agency', 'United Kingdom', null),
+    (qid, 'The Irish Times', 85, '{}'::text[], 'Irish daily newspaper, Dublin', 'Ireland', null),
+    (qid, 'RTE', 85, array['Raidió Teilifís Éireann','Radio Telefis Eireann']::text[], 'Irish public broadcaster', 'Ireland', null),
+    (qid, 'Le Figaro', 85, array['Figaro']::text[], 'French daily newspaper', 'France', null),
+    (qid, 'Libération', 85, '{}'::text[], 'French daily newspaper', 'France', null),
+    (qid, 'RFI', 85, array['Radio France Internationale']::text[], 'French international radio', 'France', null),
+    (qid, 'Die Zeit', 85, array['Zeit','The Zeit']::text[], 'German weekly newspaper', 'Germany', null),
+    (qid, 'Frankfurter Allgemeine Zeitung', 85, array['FAZ','Frankfurter Allgemeine']::text[], 'German daily newspaper', 'Germany', null),
+    (qid, 'Süddeutsche Zeitung', 85, array['Sueddeutsche Zeitung']::text[], 'German daily newspaper, Munich', 'Germany', null),
+    (qid, 'Bild', 85, array['Bild Zeitung']::text[], 'German tabloid', 'Germany', null),
+    (qid, 'El País', 85, '{}'::text[], 'Spanish daily newspaper', 'Spain', null),
+    (qid, 'El Mundo', 85, '{}'::text[], 'Spanish daily newspaper', 'Spain', null),
+    (qid, 'La Vanguardia', 85, '{}'::text[], 'Spanish daily, Barcelona', 'Spain', null),
+    (qid, 'Corriere della Sera', 85, array['Corriere','Il Corriere della Sera']::text[], 'Italian daily, Milan', 'Italy', null),
+    (qid, 'La Repubblica', 85, array['Repubblica']::text[], 'Italian daily, Rome', 'Italy', null),
+    (qid, 'La Stampa', 85, '{}'::text[], 'Italian daily, Turin', 'Italy', null),
+    (qid, 'NRC', 85, array['NRC Handelsblad']::text[], 'Dutch daily newspaper', 'Netherlands', null),
+    (qid, 'NOS', 85, array['Nederlandse Omroep Stichting']::text[], 'Dutch public broadcaster', 'Netherlands', null),
+    (qid, 'Neue Zürcher Zeitung', 85, array['NZZ']::text[], 'Swiss daily newspaper, Zurich', 'Switzerland', null),
+    (qid, 'Le Temps', 85, '{}'::text[], 'Swiss French-language daily', 'Switzerland', null),
+    (qid, 'Aftenposten', 85, '{}'::text[], 'Norwegian daily newspaper', 'Norway', null),
+    (qid, 'Dagens Nyheter', 85, '{}'::text[], 'Swedish daily newspaper', 'Sweden', null),
+    (qid, 'Gazeta Wyborcza', 85, array['Wyborcza']::text[], 'Polish daily newspaper', 'Poland', null),
+    (qid, 'Kyiv Independent', 85, '{}'::text[], 'English-language news outlet, Kyiv', 'Ukraine', null),
+    (qid, 'Ukrinform', 85, '{}'::text[], 'Ukrainian state news agency', 'Ukraine', null),
+    (qid, 'Interfax', 85, '{}'::text[], 'Russian news agency', 'Russia', null),
+    (qid, 'Pravda', 85, '{}'::text[], 'Russian newspaper, Moscow', 'Russia', null),
+    (qid, 'Kommersant', 85, array['Kommersant Daily']::text[], 'Russian business daily', 'Russia', null),
+    (qid, 'Izvestia', 85, array['Izvestiya']::text[], 'Russian daily newspaper', 'Russia', null),
+    (qid, 'Sputnik', 85, array['Sputnik News']::text[], 'Russian state media', 'Russia', null),
+    (qid, 'RIA Novosti', 85, array['RIA']::text[], 'Russian state news agency', 'Russia', null),
+    (qid, 'Times of Israel', 85, '{}'::text[], 'Israeli online news outlet', 'Israel', null),
+    (qid, 'The Jerusalem Post', 85, '{}'::text[], 'Israeli English daily', 'Israel', null),
+    (qid, 'Al Arabiya', 85, array['Alarabiya']::text[], 'Arabic news channel, Dubai', 'United Arab Emirates', null),
+    (qid, 'Gulf News', 85, '{}'::text[], 'English daily, Dubai', 'United Arab Emirates', null),
+    (qid, 'Khaleej Times', 85, '{}'::text[], 'English daily, Dubai', 'United Arab Emirates', null),
+    (qid, 'The National', 85, array['The National UAE']::text[], 'English daily, Abu Dhabi', 'United Arab Emirates', null),
+    (qid, 'Arab News', 85, '{}'::text[], 'English daily, Saudi Arabia', 'Saudi Arabia', null),
+    (qid, 'TRT World', 85, array['TRT']::text[], 'Turkish state broadcaster', 'Türkiye', null),
+    (qid, 'Hurriyet', 85, array['Hurriyet Daily News']::text[], 'Turkish daily newspaper', 'Türkiye', null),
+    (qid, 'Press TV', 85, array['PressTV']::text[], 'Iranian state English channel', 'Iran', null),
+    (qid, 'IRNA', 85, array['Islamic Republic News Agency']::text[], 'Iranian state news agency', 'Iran', null),
+    (qid, 'Al-Ahram', 85, array['Ahram']::text[], 'Egyptian daily newspaper', 'Egypt', null),
+    (qid, 'The Daily Star', 85, array['Daily Star Lebanon']::text[], 'English daily, Beirut', 'Lebanon', null),
+    (qid, 'L''Orient-Le Jour', 85, '{}'::text[], 'French-language daily, Beirut', 'Lebanon', null),
+    (qid, 'Jordan Times', 85, '{}'::text[], 'English daily, Amman', 'Jordan', null),
+    (qid, 'Dawn', 85, array['Dawn News']::text[], 'Pakistani English daily', 'Pakistan', null),
+    (qid, 'Geo News', 85, array['Geo TV','Geo']::text[], 'Pakistani news channel', 'Pakistan', null),
+    (qid, 'The Express Tribune', 85, '{}'::text[], 'Pakistani English daily', 'Pakistan', null),
+    (qid, 'NDTV', 85, array['New Delhi Television']::text[], 'Indian news channel', 'India', null),
+    (qid, 'Hindustan Times', 85, '{}'::text[], 'Indian English daily', 'India', null),
+    (qid, 'The Indian Express', 85, '{}'::text[], 'Indian English daily', 'India', null),
+    (qid, 'India Today', 85, '{}'::text[], 'Indian news magazine', 'India', null),
+    (qid, 'Press Trust of India', 85, array['PTI']::text[], 'Indian news agency', 'India', null),
+    (qid, 'The Kathmandu Post', 85, '{}'::text[], 'Nepali English daily', 'Nepal', null),
+    (qid, 'Prothom Alo', 85, '{}'::text[], 'Bangladeshi daily newspaper', 'Bangladesh', null),
+    (qid, 'Kyodo News', 85, array['Kyodo','Kyodo News Agency']::text[], 'Japanese news agency', 'Japan', null),
+    (qid, 'Asahi Shimbun', 85, array['Asahi']::text[], 'Japanese daily newspaper', 'Japan', null),
+    (qid, 'Yomiuri Shimbun', 85, array['Yomiuri']::text[], 'Japanese daily newspaper', 'Japan', null),
+    (qid, 'Mainichi Shimbun', 85, array['Mainichi']::text[], 'Japanese daily newspaper', 'Japan', null),
+    (qid, 'The Japan Times', 85, '{}'::text[], 'Japanese English daily', 'Japan', null),
+    (qid, 'Nikkei', 85, array['Nikkei Asia','Nihon Keizai Shimbun']::text[], 'Japanese business newspaper', 'Japan', null),
+    (qid, 'Yonhap', 85, array['Yonhap News Agency','Yonhap News']::text[], 'South Korean news agency', 'South Korea', null),
+    (qid, 'The Korea Herald', 85, '{}'::text[], 'South Korean English daily', 'South Korea', null),
+    (qid, 'The Korea Times', 85, '{}'::text[], 'South Korean English daily', 'South Korea', null),
+    (qid, 'Chosun Ilbo', 85, array['Chosun']::text[], 'South Korean daily newspaper', 'South Korea', null),
+    (qid, 'China Daily', 85, '{}'::text[], 'Chinese state English daily', 'China', null),
+    (qid, 'People''s Daily', 85, array['Peoples Daily','Renmin Ribao']::text[], 'Chinese Communist Party paper', 'China', null),
+    (qid, 'Global Times', 85, '{}'::text[], 'Chinese state-run tabloid', 'China', null),
+    (qid, 'Caixin', 85, '{}'::text[], 'Chinese business news outlet', 'China', null),
+    (qid, 'Taipei Times', 85, '{}'::text[], 'Taiwanese English daily', 'Taiwan', null),
+    (qid, 'The Straits Times', 85, '{}'::text[], 'Singapore English daily', 'Singapore', null),
+    (qid, 'Channel NewsAsia', 85, array['CNA','Channel News Asia']::text[], 'Singapore news channel', 'Singapore', null),
+    (qid, 'The Jakarta Post', 85, '{}'::text[], 'Indonesian English daily', 'Indonesia', null),
+    (qid, 'Bangkok Post', 85, '{}'::text[], 'Thai English daily', 'Thailand', null),
+    (qid, 'Rappler', 85, '{}'::text[], 'Philippine news site', 'Philippines', null),
+    (qid, 'Philippine Daily Inquirer', 85, array['Inquirer','PDI']::text[], 'Philippine daily newspaper', 'Philippines', null),
+    (qid, 'ABC Australia', 85, array['Australian Broadcasting Corporation','ABC News Australia','ABC News (Australia)']::text[], 'Australia public broadcaster', 'Australia', null),
+    (qid, 'The Sydney Morning Herald', 85, array['SMH']::text[], 'Australian daily, Sydney', 'Australia', null),
+    (qid, 'The Age', 85, '{}'::text[], 'Australian daily, Melbourne', 'Australia', null),
+    (qid, 'The Australian', 85, '{}'::text[], 'Australian national daily', 'Australia', null),
+    (qid, 'New Zealand Herald', 85, array['NZ Herald']::text[], 'NZ daily newspaper, Auckland', 'New Zealand', null),
+    (qid, 'CBC', 85, array['CBC News','Canadian Broadcasting Corporation']::text[], 'Canada public broadcaster', 'Canada', null),
+    (qid, 'The Globe and Mail', 85, array['Globe & Mail']::text[], 'Canadian national daily', 'Canada', null),
+    (qid, 'Toronto Star', 85, '{}'::text[], 'Canadian daily, Toronto', 'Canada', null),
+    (qid, 'National Post', 85, '{}'::text[], 'Canadian daily newspaper', 'Canada', null),
+    (qid, 'O Globo', 85, array['Globo','Rede Globo','TV Globo']::text[], 'Brazilian daily, Rio', 'Brazil', null),
+    (qid, 'Folha de S.Paulo', 85, array['Folha de Sao Paulo','Folha']::text[], 'Brazilian daily, Sao Paulo', 'Brazil', null),
+    (qid, 'Clarín', 85, '{}'::text[], 'Argentine daily newspaper', 'Argentina', null),
+    (qid, 'La Nación', 85, '{}'::text[], 'Argentine daily, Buenos Aires', 'Argentina', null),
+    (qid, 'Televisa', 85, array['Noticieros Televisa']::text[], 'Mexican media, news channel', 'Mexico', null),
+    (qid, 'teleSUR', 85, array['Tele Sur']::text[], 'Latin American news channel', 'Venezuela', null),
+    (qid, 'Prensa Latina', 85, '{}'::text[], 'Cuban state news agency', 'Cuba', null),
+    (qid, 'Granma', 85, '{}'::text[], 'Cuban Communist Party paper', 'Cuba', null),
+    (qid, 'El Tiempo', 85, '{}'::text[], 'Colombian daily newspaper', 'Colombia', null),
+    (qid, 'El Comercio', 85, '{}'::text[], 'Peruvian daily newspaper', 'Peru', null),
+    (qid, 'Mail & Guardian', 85, array['Mail and Guardian','M&G']::text[], 'South African weekly', 'South Africa', null),
+    (qid, 'News24', 85, array['News 24']::text[], 'South African news site', 'South Africa', null),
+    (qid, 'Daily Maverick', 85, '{}'::text[], 'South African news site', 'South Africa', null),
+    (qid, 'Daily Nation', 85, array['The Nation Kenya','Nation Media']::text[], 'Kenyan daily newspaper', 'Kenya', null),
+    (qid, 'Punch', 85, array['Punch Nigeria']::text[], 'Nigerian daily newspaper', 'Nigeria', null),
+    (qid, 'Premium Times', 85, '{}'::text[], 'Nigerian news outlet', 'Nigeria', null),
+    (qid, 'The East African', 85, '{}'::text[], 'Regional weekly, Nairobi', 'Kenya', null),
+    (qid, 'EFE', 85, array['Agencia EFE','EFE News']::text[], 'Spanish news agency, Madrid', 'Spain', null),
+    (qid, 'ANSA', 100, array['Agenzia Nazionale Stampa Associata','ANSA News']::text[], 'Italian news agency, Rome', 'Italy', null);
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['TikTok','Tik Tok']::text[], null, 'TikTok is a social media app, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Instagram','Insta']::text[], null, 'Instagram is a social media app, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Twitter','X','X (Twitter)','X.com']::text[], null, 'X is a social media platform, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Facebook','Meta']::text[], null, 'Facebook is a social network, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['YouTube','You Tube']::text[], null, 'YouTube is a video platform, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Reddit']::text[], null, 'Reddit is a forum site, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Snapchat','Snap']::text[], null, 'Snapchat is a social media app, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WhatsApp']::text[], null, 'WhatsApp is a messaging app, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Telegram']::text[], null, 'Telegram is a messaging app, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['LinkedIn']::text[], null, 'LinkedIn is a social network, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Pinterest']::text[], null, 'Pinterest is a social media site, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Twitch']::text[], null, 'Twitch is a streaming platform, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Substack','Medium']::text[], null, 'Substack and Medium are publishing platforms, not news outlets');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Wikipedia','Wiki']::text[], null, 'Wikipedia is an encyclopedia, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WikiLeaks','Wikileaks']::text[], null, 'WikiLeaks publishes leaked documents. It is not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Google','Google Search']::text[], null, 'Google is a search engine, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Google News']::text[], null, 'Google News is an aggregator, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Apple News','Flipboard','Yahoo']::text[], null, 'That is an aggregator or portal, not an outlet with its own reporters');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Netflix','Spotify']::text[], null, 'That is an entertainment service, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Daily Planet','The Daily Planet']::text[], null, 'The Daily Planet is Superman''s fictional newspaper');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Daily Bugle','The Daily Bugle']::text[], null, 'The Daily Bugle is Spider-Man''s fictional newspaper');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Daily Prophet','The Daily Prophet']::text[], null, 'The Daily Prophet is a newspaper from Harry Potter');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Gossip Girl']::text[], null, 'Gossip Girl is a TV show, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['The Onion','Onion']::text[], null, 'The Onion is satire, not a real news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['The Daily Show','Daily Show']::text[], null, 'The Daily Show is a comedy show, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Babylon Bee']::text[], null, 'The Babylon Bee is satire, not a real news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UN News','United Nations','UN','UN Radio']::text[], null, 'UN News is the UN''s own service, not an independent outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Press','The Press']::text[], null, 'Press is the committee, not an outlet in it');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Journalist','Reporter','Media','News','Newspaper']::text[], null, 'That is a word for the job or the field, not a named outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Pulitzer','Pulitzer Prize']::text[], null, 'The Pulitzer is a prize for journalism, not an outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Pew Research','Pew']::text[], null, 'Pew is a research centre, not a news outlet');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Gallup']::text[], null, 'Gallup is a polling company, not a news outlet');
+  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 5, 'Name an international organisation that is not part of the UN', 'Between governments or not: NATO and the Red Cross both count', 'list', 'Anything not on the UN System Chart counts. The WTO, IAEA, IOM, OPCW and CTBTO are UN related organizations, so they do not', 'https://www.un.org/en/delivering-results/un-system-chart', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
-    (qid, 'Mexico', 10, array['United Mexican States','Mejico']::text[], 'An eagle eating a snake', 'Mexico', null),
-    (qid, 'Albania', 10, array['Shqiperia','Shqipëria','Republic of Albania']::text[], 'A black double-headed eagle', 'Albania', null),
-    (qid, 'Sri Lanka', 10, array['Ceylon','Srilanka']::text[], 'A golden lion holding a sword', 'Sri Lanka', null),
-    (qid, 'Bhutan', 30, array['Kingdom of Bhutan','Druk Yul']::text[], 'A white dragon, the Druk', 'Bhutan', null),
-    (qid, 'Egypt', 30, array['Arab Republic of Egypt']::text[], 'The golden Eagle of Saladin', 'Egypt', null),
-    (qid, 'Spain', 30, array['Espana','España','Kingdom of Spain']::text[], 'Lions and castles in the arms', 'Spain', null),
-    (qid, 'Kazakhstan', 30, array['Kazakstan','Republic of Kazakhstan']::text[], 'A golden steppe eagle', 'Kazakhstan', null),
-    (qid, 'Montenegro', 30, array['Crna Gora']::text[], 'A double-headed eagle and a lion', 'Montenegro', null),
-    (qid, 'Kiribati', 60, '{}'::text[], 'A yellow frigatebird over the sun', 'Kiribati', null),
-    (qid, 'Dominica', 60, array['Commonwealth of Dominica']::text[], 'A sisserou parrot', 'Dominica', null),
-    (qid, 'Papua New Guinea', 60, array['PNG','Papua Niugini']::text[], 'A bird of paradise', 'Papua New Guinea', null),
-    (qid, 'Uganda', 60, array['Republic of Uganda']::text[], 'A grey crowned crane', 'Uganda', null),
-    (qid, 'Zambia', 60, array['Republic of Zambia']::text[], 'An African fish eagle', 'Zambia', null),
-    (qid, 'Serbia', 85, array['Srbija','Republic of Serbia']::text[], 'A white double-headed eagle', 'Serbia', null),
-    (qid, 'Moldova', 85, array['Republic of Moldova','Moldavia']::text[], 'An eagle and an aurochs head', 'Moldova', null),
-    (qid, 'Ecuador', 85, array['Republic of Ecuador']::text[], 'An Andean condor in the arms', 'Ecuador', null),
-    (qid, 'Guatemala', 85, array['Republic of Guatemala']::text[], 'A quetzal bird in the arms', 'Guatemala', null),
-    (qid, 'Fiji', 85, array['Fiji Islands','Republic of Fiji']::text[], 'A lion and a dove in the arms', 'Fiji', null),
-    (qid, 'Zimbabwe', 85, array['Republic of Zimbabwe']::text[], 'The Zimbabwe Bird', 'Zimbabwe', null),
-    (qid, 'Andorra', 85, array['Principality of Andorra']::text[], 'Two cows in the arms', 'Andorra', null),
-    (qid, 'Croatia', 85, array['Hrvatska','Republic of Croatia']::text[], 'A goat, a marten and leopard heads in the crown', 'Croatia', null),
-    (qid, 'Paraguay', 100, array['Republic of Paraguay']::text[], 'A lion on the reverse side', 'Paraguay', null);
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['United Kingdom','UK','Great Britain','Britain','England','United Kingdom of Great Britain and Northern Ireland']::text[], null, 'The UK''s flag, the Union Jack, has no animal. The lions and unicorn are on the royal arms');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Wales','Welsh']::text[], null, 'Wales is part of the UK, not a UN member. Its red dragon is not on the Union Jack');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Scotland']::text[], null, 'Scotland is part of the UK, not a UN member, and its flag has no animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Germany','Deutschland']::text[], null, 'Germany''s eagle is on the state flag only. The national flag is plain black, red and gold');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['United States','USA','US','America','United States of America']::text[], null, 'The US flag has stars and stripes. The bald eagle is on the Great Seal, not the flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Russia','Russian Federation']::text[], null, 'Russia''s double-headed eagle is on its coat of arms. The flag is a plain white, blue and red tricolour');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Poland']::text[], null, 'Poland''s white eagle is on the state ensign only. The national flag is plain white and red');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Austria']::text[], null, 'Austria''s eagle is on the state flag only. The national flag is plain red, white and red');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Canada']::text[], null, 'A maple leaf is a plant, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Lebanon']::text[], null, 'A cedar is a tree, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Grenada']::text[], null, 'The nutmeg on Grenada''s flag is a spice, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Kosovo']::text[], null, 'Kosovo is not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Taiwan','Republic of China']::text[], null, 'Taiwan is not a UN member');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Holy See','Vatican','Vatican City']::text[], null, 'The Holy See is a UN observer, not a member, and its flag shows keys and a tiara, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Palestine','State of Palestine']::text[], null, 'Palestine is a UN observer, not a member, and its flag has no animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Bolivia']::text[], null, 'Bolivia''s civil flag is a plain tricolour. The condor is only on its state flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Peru']::text[], null, 'Peru''s civil flag is a plain red and white. The vicuna is only on its state flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Venezuela']::text[], null, 'Venezuela''s flag has stars. The white horse is on the arms of the state flag only');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Colombia']::text[], null, 'Colombia''s flag is a plain tricolour. The condor is on its coat of arms only');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Botswana']::text[], null, 'Botswana''s zebras are on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Namibia']::text[], null, 'Namibia''s oryx is on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['South Africa']::text[], null, 'South Africa''s flag has no animal. Its secretary bird is on the coat of arms');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Australia']::text[], null, 'Australia''s kangaroo and emu are on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['India']::text[], null, 'India''s lions are on its national emblem, not on its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Denmark','Sweden','Norway','Netherlands','Belgium','Finland']::text[], null, 'The lions of this country are on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Czech Republic','Czechia']::text[], null, 'Czechia''s lion is on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Bulgaria']::text[], null, 'Bulgaria''s lion is on its coat of arms, not its flag');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Lithuania']::text[], null, 'Lithuania''s knight on a horse is on the state flag only. The national flag is a plain tricolour');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Kenya']::text[], null, 'Kenya''s flag shows a shield and spears. The lions are on its coat of arms');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Guyana']::text[], null, 'Guyana''s Golden Arrowhead is a shape, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Cambodia']::text[], null, 'Cambodia''s flag shows Angkor Wat, a temple, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Saudi Arabia']::text[], null, 'Saudi Arabia''s flag shows a sword and writing, not an animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Haiti']::text[], null, 'Haiti''s arms show a palm tree and cannons, with no animal');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Ukraine']::text[], null, 'Ukraine''s flag is plain blue and yellow. The trident is on its coat of arms');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Romania']::text[], null, 'Romania''s eagle is on its coat of arms, not its flag');
+    (qid, 'NATO', 10, array['North Atlantic Treaty Organization','North Atlantic Treaty Organisation','North Atlantic Alliance']::text[], 'Military alliance, 32 members', null, null),
+    (qid, 'European Union', 10, array['EU']::text[], 'Political and economic union, 27 members', null, null),
+    (qid, 'Red Cross', 10, array['International Committee of the Red Cross','ICRC','Red Crescent','Red Cross and Red Crescent','International Red Cross','Red Cross Red Crescent Movement','IFRC','International Federation of Red Cross and Red Crescent Societies']::text[], 'Humanitarian movement founded in 1863', null, null),
+    (qid, 'FIFA', 30, array['Federation Internationale de Football Association','International Federation of Association Football']::text[], 'World football''s governing body', null, null),
+    (qid, 'African Union', 30, array['AU']::text[], 'Continental union of 55 African states', null, null),
+    (qid, 'ASEAN', 30, array['Association of Southeast Asian Nations','Association of South East Asian Nations']::text[], 'Southeast Asian nations bloc', null, null),
+    (qid, 'Interpol', 30, array['International Criminal Police Organization','International Criminal Police Organisation']::text[], 'Police cooperation body, 196 members', null, null),
+    (qid, 'OPEC', 30, array['Organization of the Petroleum Exporting Countries','Organisation of the Petroleum Exporting Countries']::text[], 'Oil producers'' group', null, null),
+    (qid, 'Amnesty International', 30, array['Amnesty']::text[], 'Human rights NGO founded in 1961', null, null),
+    (qid, 'International Criminal Court', 60, array['ICC']::text[], 'Tries war crimes, based in The Hague', null, null),
+    (qid, 'OECD', 60, array['Organisation for Economic Co-operation and Development','Organization for Economic Cooperation and Development','Organisation for Economic Cooperation and Development']::text[], 'Economic policy group, Paris', null, null),
+    (qid, 'Commonwealth of Nations', 60, array['Commonwealth','The Commonwealth','British Commonwealth']::text[], '56 states, mostly former British empire', null, null),
+    (qid, 'G7', 60, array['Group of Seven','G-7']::text[], 'Seven large advanced economies', null, null),
+    (qid, 'G20', 60, array['Group of Twenty','G-20']::text[], 'Major economies forum', null, null),
+    (qid, 'BRICS', 60, '{}'::text[], 'Emerging economies bloc', null, null),
+    (qid, 'Arab League', 60, array['League of Arab States']::text[], '22 Arab states, based in Cairo', null, null),
+    (qid, 'Organization of American States', 60, array['OAS','Organisation of American States']::text[], 'Americas regional body', null, null),
+    (qid, 'Greenpeace', 60, '{}'::text[], 'Environmental NGO founded in 1971', null, null),
+    (qid, 'Doctors Without Borders', 60, array['Medecins Sans Frontieres','MSF','Medecins Sans Frontieres (MSF)','Doctors Without Borders MSF']::text[], 'Medical aid NGO, Nobel Peace Prize 1999', null, null),
+    (qid, 'International Olympic Committee', 60, array['IOC','Olympic Committee','Olympics']::text[], 'Runs the Olympic Games, Lausanne', null, null),
+    (qid, 'World Economic Forum', 60, array['WEF','Davos']::text[], 'Meets yearly in Davos', null, null),
+    (qid, 'Council of Europe', 60, array['CoE']::text[], '46 members, human rights in Europe', null, null),
+    (qid, 'Shanghai Cooperation Organisation', 60, array['SCO','Shanghai Cooperation Organization']::text[], 'Eurasian security and economic bloc', null, null),
+    (qid, 'OSCE', 60, array['Organization for Security and Co-operation in Europe','Organisation for Security and Co-operation in Europe','Organization for Security and Cooperation in Europe']::text[], '57 states, security and monitoring', null, null),
+    (qid, 'World Wide Fund for Nature', 60, array['WWF','World Wildlife Fund']::text[], 'Conservation NGO, panda logo', null, null),
+    (qid, 'Human Rights Watch', 60, array['HRW']::text[], 'Human rights research NGO', null, null),
+    (qid, 'Oxfam', 60, array['Oxfam International']::text[], 'Anti-poverty confederation', null, null),
+    (qid, 'Gulf Cooperation Council', 60, array['GCC','Cooperation Council for the Arab States of the Gulf']::text[], 'Six Gulf monarchies', null, null),
+    (qid, 'Organisation of Islamic Cooperation', 60, array['OIC','Organization of Islamic Cooperation']::text[], '57 states, second largest after the UN', null, null),
+    (qid, 'Mercosur', 60, array['Southern Common Market']::text[], 'South American trade bloc', null, null),
+    (qid, 'USMCA', 60, array['United States Mexico Canada Agreement','CUSMA','T-MEC']::text[], 'North American trade pact, replaced NAFTA', null, null),
+    (qid, 'Transparency International', 60, '{}'::text[], 'Anti-corruption NGO, Berlin', null, null),
+    (qid, 'Save the Children', 60, '{}'::text[], 'Child welfare NGO founded in 1919', null, null),
+    (qid, 'UEFA', 60, array['Union of European Football Associations']::text[], 'European football body', null, null),
+    (qid, 'Non-Aligned Movement', 60, array['NAM']::text[], 'Over 100 states outside big blocs', null, null),
+    (qid, 'ECOWAS', 85, array['Economic Community of West African States']::text[], 'West African economic community', null, null),
+    (qid, 'SADC', 85, array['Southern African Development Community']::text[], 'Southern African community, 16 members', null, null),
+    (qid, 'CARICOM', 85, array['Caribbean Community']::text[], 'Caribbean community, 15 members', null, null),
+    (qid, 'APEC', 85, array['Asia-Pacific Economic Cooperation','Asia Pacific Economic Cooperation']::text[], '21 Pacific Rim economies', null, null),
+    (qid, 'CERN', 85, array['European Organization for Nuclear Research']::text[], 'Particle physics lab near Geneva', null, null),
+    (qid, 'European Space Agency', 85, array['ESA']::text[], 'European space body, Paris', null, null),
+    (qid, 'Asian Development Bank', 85, array['ADB']::text[], 'Development bank, Manila', null, null),
+    (qid, 'Asian Infrastructure Investment Bank', 85, array['AIIB']::text[], 'Development bank led by China', null, null),
+    (qid, 'African Development Bank', 85, array['AfDB']::text[], 'Development bank for Africa', null, null),
+    (qid, 'Inter-American Development Bank', 85, array['IDB','IADB']::text[], 'Americas development bank', null, null),
+    (qid, 'European Investment Bank', 85, array['EIB']::text[], 'The EU''s lending arm', null, null),
+    (qid, 'European Central Bank', 85, array['ECB']::text[], 'Runs the euro, Frankfurt', null, null),
+    (qid, 'New Development Bank', 85, array['NDB','BRICS Bank']::text[], 'BRICS bank, Shanghai', null, null),
+    (qid, 'Arctic Council', 85, '{}'::text[], 'Eight Arctic states', null, null),
+    (qid, 'Visegrad Group', 85, array['V4','Visegrad Four','Visegrad']::text[], 'Poland, Czechia, Slovakia, Hungary', null, null),
+    (qid, 'Quad', 85, array['Quadrilateral Security Dialogue']::text[], 'US, India, Japan, Australia', null, null),
+    (qid, 'AUKUS', 85, '{}'::text[], 'Australia, UK, US security pact', null, null),
+    (qid, 'Five Eyes', 85, array['FVEY']::text[], 'Intelligence alliance of five states', null, null),
+    (qid, 'Francophonie', 85, array['Organisation internationale de la Francophonie','OIF','La Francophonie']::text[], 'French-speaking states and governments', null, null),
+    (qid, 'Community of Portuguese Language Countries', 85, array['CPLP']::text[], 'Portuguese-speaking states', null, null),
+    (qid, 'Pacific Islands Forum', 85, array['PIF']::text[], 'Pacific region leaders'' group', null, null),
+    (qid, 'Commonwealth of Independent States', 85, array['CIS']::text[], 'Ex-Soviet states'' loose group', null, null),
+    (qid, 'Eurasian Economic Union', 85, array['EAEU','EEU']::text[], 'Russia-led economic union', null, null),
+    (qid, 'Nordic Council', 85, array['Nordic Council of Ministers']::text[], 'Nordic cooperation', null, null),
+    (qid, 'Benelux', 85, array['Benelux Union']::text[], 'Belgium, Netherlands, Luxembourg', null, null),
+    (qid, 'Andean Community', 85, array['CAN','Comunidad Andina']::text[], 'Andean trade bloc', null, null),
+    (qid, 'Permanent Court of Arbitration', 85, array['PCA']::text[], 'Settles disputes, oldest in The Hague', null, null),
+    (qid, 'Organisation of Turkic States', 85, array['OTS','Organization of Turkic States','Turkic Council']::text[], 'Turkic-speaking states', null, null),
+    (qid, 'East African Community', 85, array['EAC']::text[], 'Regional bloc, Arusha', null, null),
+    (qid, 'IGAD', 85, array['Intergovernmental Authority on Development']::text[], 'Horn of Africa bloc', null, null),
+    (qid, 'COMESA', 85, array['Common Market for Eastern and Southern Africa']::text[], 'African common market', null, null),
+    (qid, 'Pacific Alliance', 85, array['Alianza del Pacifico']::text[], 'Latin American trade bloc', null, null),
+    (qid, 'CELAC', 85, array['Community of Latin American and Caribbean States']::text[], '33 Latin American and Caribbean states', null, null),
+    (qid, 'UNASUR', 85, array['Union of South American Nations']::text[], 'South American union, largely defunct', null, null),
+    (qid, 'EFTA', 85, array['European Free Trade Association']::text[], 'Iceland, Liechtenstein, Norway, Switzerland', null, null),
+    (qid, 'Central American Integration System', 85, array['SICA']::text[], 'Central American integration', null, null),
+    (qid, 'Collective Security Treaty Organization', 85, array['CSTO','Collective Security Treaty Organisation']::text[], 'Russia-led military alliance', null, null),
+    (qid, 'International Organization for Standardization', 85, array['ISO','International Organisation for Standardisation']::text[], 'Sets standards, Geneva', null, null),
+    (qid, 'IUCN', 85, array['International Union for Conservation of Nature']::text[], 'Keeper of the Red List', null, null),
+    (qid, 'World Organization of the Scout Movement', 85, array['Scouts','Scout Movement','Boy Scouts','World Scouting','WOSM','Scouting']::text[], 'Scouting movement, 170 countries', null, null),
+    (qid, 'Rotary International', 85, array['Rotary','Rotary Club']::text[], 'Service clubs, leaders in the fight against polio', null, null),
+    (qid, 'Lions Clubs International', 85, array['Lions Club','Lions Clubs']::text[], 'Service clubs', null, null),
+    (qid, 'World Anti-Doping Agency', 85, array['WADA']::text[], 'Anti-doping in sport, Montreal', null, null),
+    (qid, 'Court of Arbitration for Sport', 85, array['CAS']::text[], 'Sports court, Lausanne', null, null),
+    (qid, 'International Paralympic Committee', 85, array['IPC','Paralympic Committee']::text[], 'Runs the Paralympic Games', null, null),
+    (qid, 'World Organisation for Animal Health', 85, array['WOAH','OIE','World Organization for Animal Health']::text[], 'Animal health body, Paris', null, null),
+    (qid, 'Bill and Melinda Gates Foundation', 85, array['Gates Foundation','Bill & Melinda Gates Foundation']::text[], 'Large private health foundation', null, null),
+    (qid, 'Medecins du Monde', 85, array['Doctors of the World']::text[], 'Medical aid NGO, Paris', null, null),
+    (qid, 'CARE International', 85, array['CARE']::text[], 'Anti-poverty humanitarian NGO', null, null),
+    (qid, 'World Vision', 85, array['World Vision International']::text[], 'Christian relief NGO', null, null),
+    (qid, 'International Rescue Committee', 85, array['IRC']::text[], 'Refugee aid NGO, New York', null, null),
+    (qid, 'Mercy Corps', 85, '{}'::text[], 'Humanitarian aid NGO', null, null),
+    (qid, 'Habitat for Humanity', 85, '{}'::text[], 'Builds affordable housing', null, null),
+    (qid, 'Reporters Without Borders', 85, array['RSF','Reporters sans frontieres']::text[], 'Press freedom NGO, Paris', null, null),
+    (qid, 'Committee to Protect Journalists', 85, array['CPJ']::text[], 'Press freedom NGO', null, null),
+    (qid, 'Freedom House', 85, '{}'::text[], 'Democracy watchdog, Washington', null, null),
+    (qid, 'International Crisis Group', 85, array['Crisis Group','ICG']::text[], 'Conflict prevention think tank', null, null),
+    (qid, 'Open Society Foundations', 85, array['Open Society']::text[], 'Philanthropy network', null, null),
+    (qid, 'Fairtrade International', 85, array['Fairtrade']::text[], 'Fair trade labelling body', null, null),
+    (qid, 'Wikimedia Foundation', 85, array['Wikimedia']::text[], 'Runs Wikipedia', null, null),
+    (qid, 'International Chamber of Commerce', 85, array['ICC World Business Organization']::text[], 'Business body, Paris', null, null),
+    (qid, 'International Air Transport Association', 85, array['IATA']::text[], 'Airlines'' trade group', null, null),
+    (qid, 'International Bar Association', 85, array['IBA']::text[], 'Lawyers'' body', null, null),
+    (qid, 'International Energy Agency', 85, array['IEA']::text[], 'Energy agency, Paris', null, null),
+    (qid, 'African Continental Free Trade Area', 85, array['AfCFTA']::text[], 'Continent-wide trade area', null, null),
+    (qid, 'Southern African Customs Union', 85, array['SACU']::text[], 'Oldest customs union', null, null),
+    (qid, 'Economic Cooperation Organization', 85, array['ECO']::text[], 'Central and West Asian bloc', null, null),
+    (qid, 'BIMSTEC', 85, array['Bay of Bengal Initiative for Multi-Sectoral Technical and Economic Cooperation']::text[], 'Bay of Bengal states', null, null),
+    (qid, 'SAARC', 85, array['South Asian Association for Regional Cooperation']::text[], 'South Asian bloc, inactive', null, null),
+    (qid, 'Group of 77', 85, array['G77','G-77','Group of 77 and China']::text[], 'Developing states'' bloc at the UN', null, null),
+    (qid, 'International Hydrographic Organization', 85, array['IHO']::text[], 'Charts the seas, Monaco', null, null),
+    (qid, 'International Union of Railways', 85, array['UIC']::text[], 'Railways body', null, null),
+    (qid, 'European Organisation for the Safety of Air Navigation', 85, array['Eurocontrol']::text[], 'European air traffic body', null, null),
+    (qid, 'European Court of Human Rights', 85, array['ECHR','ECtHR']::text[], 'Council of Europe''s court, Strasbourg', null, null),
+    (qid, 'European Bank for Reconstruction and Development', 85, array['EBRD']::text[], 'Bank for post-communist economies', null, null),
+    (qid, 'Organisation of Eastern Caribbean States', 85, array['OECS']::text[], 'Small Caribbean states', null, null),
+    (qid, 'Union for the Mediterranean', 85, '{}'::text[], '43 members', null, null),
+    (qid, 'Bank for International Settlements', 100, array['BIS']::text[], 'The central banks'' bank, Basel', null, null);
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['World Bank','The World Bank','IBRD']::text[], null, 'The World Bank is part of the UN system');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IMF','International Monetary Fund']::text[], null, 'The IMF is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WHO','World Health Organization','World Health Organisation']::text[], null, 'The WHO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNESCO']::text[], null, 'UNESCO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNICEF']::text[], null, 'UNICEF is a UN fund, part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ICJ','International Court of Justice','World Court']::text[], null, 'The ICJ is the UN''s own court. The ICC is separate');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IAEA','International Atomic Energy Agency']::text[], null, 'The IAEA is related to the UN system');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WTO','World Trade Organization','World Trade Organisation']::text[], null, 'The WTO is listed as a UN related organization');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IOM','International Organization for Migration']::text[], null, 'The IOM became a UN related organization in 2016');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['OPCW']::text[], null, 'The OPCW is a UN related organization');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['CTBTO']::text[], null, 'The CTBTO is a UN related organization');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHCR','UN Refugee Agency']::text[], null, 'UNHCR is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['FAO','Food and Agriculture Organization']::text[], null, 'The FAO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ILO','International Labour Organization','International Labor Organization']::text[], null, 'The ILO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ITU','International Telecommunication Union']::text[], null, 'The ITU is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UPU','Universal Postal Union']::text[], null, 'The UPU is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WIPO']::text[], null, 'WIPO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Security Council','UN Security Council','UNSC']::text[], null, 'The Security Council is a main organ of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['General Assembly','UN General Assembly','UNGA']::text[], null, 'The General Assembly is a main organ of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ECOSOC','Economic and Social Council']::text[], null, 'ECOSOC is a main organ of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHRC','Human Rights Council','UN Human Rights Council']::text[], null, 'The Human Rights Council is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['United Nations','UN']::text[], null, 'The UN itself is not an answer here');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WFP','World Food Programme']::text[], null, 'The WFP is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNDP']::text[], null, 'UNDP is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IMO','International Maritime Organization']::text[], null, 'The IMO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ICAO']::text[], null, 'ICAO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHCHR','OHCHR']::text[], null, 'OHCHR is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['League of Nations']::text[], null, 'The League of Nations closed in 1946');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Warsaw Pact']::text[], null, 'The Warsaw Pact dissolved in 1991');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USSR','Soviet Union']::text[], null, 'The USSR was a country, and ended in 1991');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Yugoslavia']::text[], null, 'Yugoslavia was a country, not an organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['NAFTA']::text[], null, 'NAFTA was replaced in 2020');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Google','Apple','Microsoft','Amazon','Meta','Facebook','Tesla']::text[], null, 'That is a company, not an international organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Coca-Cola','Coca Cola','McDonalds','Nike']::text[], null, 'That is a company, not an international organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Avengers','SHIELD','S.H.I.E.L.D.']::text[], null, 'That one is fictional');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USA','United States','China','Russia','France','Germany','UK','United Kingdom','India']::text[], null, 'A country is not an international organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WEOG']::text[], null, 'WEOG is a UN regional group, not a separate organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNEP']::text[], null, 'UNEP is part of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['World Meteorological Organization','WMO']::text[], null, 'The WMO is a UN specialized agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Secretariat','UN Secretariat']::text[], null, 'The Secretariat is a main organ of the UN');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Model United Nations','MUN']::text[], null, 'Model UN is a simulation of the UN, not an organisation of states');
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 7, 'Name a landlocked country', 'A UN member state with no sea coast', 'list', 'UN member states with no coastline, as counted by UNCTAD and the UN Office for Landlocked Developing Countries; countries on the Caspian Sea count as landlocked', 'https://www.un.org/ohrlls/content/list-lldcs', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'Switzerland', 10, array['Swiss Confederation']::text[], null, 'Switzerland', null),
