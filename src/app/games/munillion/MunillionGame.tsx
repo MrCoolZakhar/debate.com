@@ -319,6 +319,37 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     return () => root.classList.remove('mn-playing');
   }, [phase]);
 
+  // Phones (owner, 30 Nov 2026: typing "very awkwardly moves"): when the keyboard opens, the browser scrolls the
+  // page to keep the answer box in view, so the whole hall slides up and nudges again while typing. While the
+  // keyboard is up, the stage is pinned to exactly the part of the screen above it (the visual viewport), so
+  // nothing scrolls and the answer bar sits just above the keys. Written straight to the node, no React state.
+  useEffect(() => {
+    const el = stageRef.current;
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (phase !== 'question' || !el || !vv || !window.matchMedia('(pointer: coarse)').matches) return;
+    let raf = 0;
+    const apply = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const keyboard = window.innerHeight - vv.height > 120;
+        if (keyboard) {
+          el.style.setProperty('--mn-kb-top', `${Math.round(vv.offsetTop)}px`);
+          el.style.setProperty('--mn-kb-h', `${Math.round(vv.height)}px`);
+        }
+        el.classList.toggle('is-keyboard', keyboard);
+      });
+    };
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv.removeEventListener('resize', apply);
+      vv.removeEventListener('scroll', apply);
+      el.classList.remove('is-keyboard');
+    };
+  }, [phase]);
+
   // A big score shakes the hall for half a second (a class toggle, so nothing remounts).
   useEffect(() => {
     const el = stageRef.current;

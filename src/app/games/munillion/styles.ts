@@ -334,6 +334,12 @@ export const MUNILLION_CSS = `
   html.mn-playing body { padding-bottom: 0 !important; }
   html.mn-playing .mn-stage { padding-top: max(14px, env(safe-area-inset-top, 0px)); height: 100vh; height: 100dvh; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 }
+/* phones, keyboard up (MunillionGame sets is-keyboard from the visual viewport): the stage covers exactly the screen
+   above the keys, so the browser has nothing to scroll and the hall never slides while typing */
+.mn-stage.is-keyboard { position: fixed; left: 0; right: 0; top: var(--mn-kb-top, 0px); z-index: 40;
+  height: var(--mn-kb-h, 100dvh) !important; min-height: 0 !important; padding-top: 10px !important; padding-bottom: 8px !important; }
+.mn-stage.is-keyboard .mn-prompt { font-size: clamp(20px, 3.6vh, 32px); }
+.mn-stage.is-keyboard .mn-card { padding-top: 10px; padding-bottom: 10px; }
 /* phones: less on the first screen (owner, 27 Nov 2026: "quite crammed on the phone") */
 .mn-phone-only { display: none; }
 @media (max-width: 760px) {
