@@ -988,6 +988,23 @@ function ConferenceApplyInner() {
     setSelectedSocietyId(hit.id);
     setSocietyInput(hit.name);
   }
+  /** The delegation a ?delegationInvite= token resolved to, once fetchAll
+   *  confirmed it belongs here. The draft restore runs AFTER fetchAll and used
+   *  to overwrite the name with the draft's (often empty) one while the invite
+   *  banner stayed: the field was locked and empty and Continue kept asking for
+   *  a society name (owner, 30 Nov 2026, FDNU). The invite in the URL wins. */
+  const inviteRef = useRef<{ id: string; name: string } | null>(null);
+  function reapplyInvite(a?: { isIndependent: boolean; invitedSocietyId?: string | null; inviteSocietyName?: string | null; societyInput: string }) {
+    const hit = inviteRef.current
+      ?? (a && !a.isIndependent && a.invitedSocietyId
+        ? { id: a.invitedSocietyId, name: a.inviteSocietyName || a.societyInput }
+        : null);
+    if (!hit) return;
+    setIsIndependent(false);
+    setInvitedSocietyId(hit.id);
+    setSelectedSocietyId(hit.id);
+    if (hit.name) { setInviteSocietyName(hit.name); setSocietyInput(hit.name); }
+  }
   /** `focus`: move focus to the notice once, right after the switch. */
   const [roleSwitchNotice, setRoleSwitchNotice] = useState<{ role: DelegationSwitchRole; name: string; focus: boolean } | null>(null);
   /** Set by switchToDelegationRole until the new role's config has loaded;
@@ -1747,6 +1764,7 @@ function ConferenceApplyInner() {
     if (a.invitedSocietyId) setInvitedSocietyId(a.invitedSocietyId);
     if (a.inviteSocietyName) setInviteSocietyName(a.inviteSocietyName);
     if (a.delegationInviteToken) draftInviteTokenRef.current = a.delegationInviteToken;
+    reapplyInvite(a);
     setWillPledgeSpots(a.willPledgeSpots);
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
@@ -1992,6 +2010,7 @@ function ConferenceApplyInner() {
     reapplyDelegationParam();
     if (a.invitedSocietyId) setInvitedSocietyId(a.invitedSocietyId);
     if (a.inviteSocietyName) setInviteSocietyName(a.inviteSocietyName);
+    reapplyInvite(a);
     setWillPledgeSpots(a.willPledgeSpots);
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
@@ -2429,6 +2448,10 @@ function ConferenceApplyInner() {
         | { ok?: boolean; society_id?: string; society_name?: string; conference_id?: string }
         | null;
       if (invite?.ok && invite.society_id && invite.conference_id === confData.id) {
+        inviteRef.current = {
+          id: invite.society_id,
+          name: invite.society_name ?? societiesData.find(s => s.id === invite.society_id)?.name ?? '',
+        };
         setInvitedSocietyId(invite.society_id);
         setInviteSocietyName(invite.society_name ?? null);
         setIsIndependent(false);
@@ -2921,6 +2944,19 @@ function ConferenceApplyInner() {
         setSocietyError('');
         advanceStep();
         return;
+      }
+      // Invited to a delegation: that delegation is the answer, whatever a
+      // restored draft left in the field (the field is locked for them).
+      if (!isObserver && !isIndependent && invitedSocietyId) {
+        const name = inviteSocietyName || societyInput.trim()
+          || societies.find(s => s.id === invitedSocietyId)?.name || '';
+        if (name) {
+          setSelectedSocietyId(invitedSocietyId);
+          setSocietyInput(name);
+          setSocietyError('');
+          advanceStep();
+          return;
+        }
       }
       if (!isObserver && !isIndependent && !societyInput.trim()) {
         setSocietyError('Please enter your society name.');
