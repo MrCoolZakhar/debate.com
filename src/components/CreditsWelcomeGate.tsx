@@ -10,7 +10,9 @@ import { useBasicsGateBlocking } from '@/lib/basicsGateState';
 // The anonymous, code-based committee-session product (chair/delegate/advisor/
 // voting screens, the /join code entry) and the auth flow itself never render
 // the SiteNav site chrome — the welcome modal has no business appearing there.
-const EXCLUDED_PREFIXES = ['/auth', '/chair', '/delegate', '/advisor', '/voting', '/join'];
+// /games too (owner, 30 Nov 2026): a player who signs up to save their MUNillion score sees "Score saved" there
+// instead, and this pop-up waits for their next visit to any other page.
+const EXCLUDED_PREFIXES = ['/auth', '/chair', '/delegate', '/advisor', '/voting', '/join', '/games'];
 
 function isExcludedPath(pathname: string | null): boolean {
   if (!pathname) return false;

@@ -164,6 +164,26 @@ function newToken(): string {
 }
 
 /** The random id this browser plays under while signed out (never sent raw to a table: the database hashes it). */
+// A guest who opens sign-in from the game is shown "Score saved" with their place once they are signed in and
+// back on the end screen (owner, 30 Nov 2026). localStorage, so a sign-up confirmed from the email link in another
+// tab still gets it; it lasts an hour and is used once.
+const SAVED_AFTER_AUTH = 'gv-munillion-saved-after-auth';
+const SAVED_AFTER_AUTH_MS = 60 * 60 * 1000;
+
+export function rememberSaveAfterAuth() {
+  try { localStorage.setItem(SAVED_AFTER_AUTH, String(Date.now())); } catch { /* storage blocked: no pop-up, nothing else changes */ }
+}
+
+/** True once when a sign-in started from the game in the last hour; clears the mark. */
+export function takeSaveAfterAuth(): boolean {
+  try {
+    const at = Number(localStorage.getItem(SAVED_AFTER_AUTH));
+    if (!at) return false;
+    localStorage.removeItem(SAVED_AFTER_AUTH);
+    return Date.now() - at < SAVED_AFTER_AUTH_MS;
+  } catch { return false; }
+}
+
 export function munillionToken(): string {
   try {
     const stored = localStorage.getItem(TOKEN_KEY);
