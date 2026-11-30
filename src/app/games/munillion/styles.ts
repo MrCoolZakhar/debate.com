@@ -135,7 +135,7 @@ export const MUNILLION_CSS = `
 .mn-line a, .mn-answers a, .mn-link { color: #EED98A; text-decoration: underline; text-underline-offset: 3px; }
 
 /* the compact right panel: today's seven and the scores */
-.mn-side { display: none; position: absolute; top: 0; right: 0; width: min(390px, calc((100vw - 640px) / 2 - 34px)); max-height: 100%; flex-direction: column; gap: 10px; }
+.mn-side { display: none; position: absolute; top: 0; right: 0; width: min(370px, calc((100vw - 700px) / 2 - 44px)); max-height: 100%; flex-direction: column; gap: 10px; }
 @media (min-width: 1340px) { .mn-side { display: flex; } .mn-board-btn { display: none !important; } }
 .mn-side .mn-panel { padding: 10px 12px; }
 .mn-side h2 { margin: 0 0 8px; color: #EED98A; font-size: 9px; }
@@ -193,6 +193,8 @@ export const MUNILLION_CSS = `
 
 /* summary: fills the middle and scrolls inside, so the page itself never scrolls */
 .mn-summary { width: min(100%, 760px); height: 100%; overflow-y: auto; padding: clamp(14px, 2.4vh, 26px); text-align: center; overscroll-behavior: contain; }
+/* beside the side scoreboard the end screen is a little narrower, so the two never touch */
+@media (min-width: 1340px) { .mn-summary { width: min(100%, 700px); } }
 .mn-total { color: #EED98A; font-size: clamp(26px, min(6vh, 11vw), 56px); line-height: 1.2; margin-top: 1vh; }
 .mn-total small { color: #B9B09A; font-size: .3em; }
 .mn-icons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 1.6vh 0 4px; }
@@ -261,7 +263,7 @@ export const MUNILLION_CSS = `
   scrollbar-width: thin; scrollbar-color: #EED98A transparent; }
 .mn-board-list.is-tall { max-height: none; flex: 1; }
 .mn-board-list.is-locked { overflow: hidden; filter: blur(1.5px); opacity: .7; }
-.mn-board-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 6px; border-bottom: 2px dashed rgba(238,217,138,.16); }
+.mn-board-row { display: grid; grid-template-columns: minmax(38px, auto) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 6px; border-bottom: 2px dashed rgba(238,217,138,.16); }
 .mn-board-row.is-gold { background: linear-gradient(90deg, rgba(238,217,138,.22), rgba(238,217,138,0)); }
 .mn-board-row.is-silver { background: linear-gradient(90deg, rgba(201,209,219,.16), rgba(201,209,219,0)); }
 .mn-board-row.is-bronze { background: linear-gradient(90deg, rgba(214,154,106,.18), rgba(214,154,106,0)); }
