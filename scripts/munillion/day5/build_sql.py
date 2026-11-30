@@ -8,7 +8,7 @@ import json, re, unicodedata, pathlib
 
 HERE = pathlib.Path(__file__).parent
 ORDER = {1: "1-africa.json", 2: "2-olympic-city.json", 3: "3-empire.json", 4: "4-press-outlet.json",
-         5: "5-non-un-org.json", 7: "7-landlocked.json"}  # 6 is 6-eu-conference.sql (answers from the conferences table)
+         5: "5-non-un-org.json", 7: "7-landlocked.json"}  # 6 is 6-europe-conference.sql (answers from the conferences table)
 
 
 def key(s):
