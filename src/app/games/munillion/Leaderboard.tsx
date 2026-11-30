@@ -3,11 +3,13 @@
 // Today's MUNillion scoreboard (owner, 29 to 30 Nov 2026). On wide screens it stands on the side of the hall
 // (SideBoard, in place of the old Scoring panel); on phones and tablets it opens as a pop-up from the
 // Leaderboard button (default export). Both draw BoardBody: five rows in view, the rest of the top 100 by
-// scrolling, and the player's own place pinned underneath. Signed-in players only, and never mid-game (the
+// scrolling, and the player's own place pinned underneath. Places count every player who finished, guests
+// included and cheaters left out; the rows name signed-in players only, at their place among everyone. Signed-in players only, and never mid-game (the
 // database refuses with 'in_play' too). munillion_leaderboard decides who counts (first play only, no 700s,
 // no copied keys, no second play from the same browser); this file only draws it.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Trophy } from 'lucide-react';
 import { openAuth } from '@/lib/authModal';
 import { friendlyError } from '@/lib/friendlyError';
 import { munLeaderboard, type MunBoard, type MunBoardRow } from '@/lib/munillion';
@@ -18,6 +20,8 @@ function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
 }
+
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 function placeClass(place: number | null | undefined): string {
   if (place === 1) return ' is-gold';
@@ -38,7 +42,7 @@ function Avatar({ name, avatar }: { name: string; avatar: string | null | undefi
 function Row({ r, rowRef }: { r: MunBoardRow; rowRef?: (el: HTMLLIElement | null) => void }) {
   return (
     <li ref={rowRef} className={`mn-board-row${r.me ? ' is-me' : ''}${placeClass(r.place)}`}>
-      <span className={`mn-board-place mn-px${placeClass(r.place)}`}>{r.place}</span>
+      <span className={`mn-board-place mn-px${placeClass(r.place)}`}>{fmt(r.place)}</span>
       <ProfileLink userId={r.id} name={r.name} newTab className="mn-board-who">
         <Avatar name={r.name} avatar={r.avatar} />
         <span style={{ minWidth: 0 }}>
@@ -147,15 +151,15 @@ export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false
       const name = me.name || 'You';
       foot = (
         <div className="mn-board-me">
-          <div className="mn-board-me-label mn-px">Your place · {board.players ?? rows.length} players</div>
+          <div className="mn-board-me-label mn-px">Your place out of {fmt(board.players ?? rows.length)} players</div>
           <button
             type="button"
             className={`mn-board-row is-me is-pinned${placeClass(me.place)} focus:outline-none`}
             onClick={scrollToMe}
             disabled={!me.listed}
-            aria-label={me.listed ? `You are number ${me.place}. Show me on the board` : `You are number ${me.place}`}
+            aria-label={me.listed ? `You are number ${me.place} of ${board.players}. Show me on the board` : `You are number ${me.place} of ${board.players}`}
           >
-            <span className={`mn-board-place mn-px${placeClass(me.place)}`}>{me.place}</span>
+            <span className={`mn-board-place mn-px${placeClass(me.place)}`}>{fmt(me.place)}</span>
             <span className="mn-board-who">
               <Avatar name={name} avatar={me.avatar} />
               <span style={{ minWidth: 0 }}>
@@ -181,7 +185,7 @@ export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false
 function Title({ id }: { id?: string }) {
   return (
     <div className="mn-board-head">
-      <h2 id={id} className="mn-px">Leaderboard</h2>
+      <h2 id={id} className="mn-px"><Trophy size={18} strokeWidth={1.75} aria-hidden />Leaderboard</h2>
       <span className="mn-px">Today</span>
     </div>
   );
