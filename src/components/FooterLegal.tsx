@@ -1,4 +1,6 @@
-import Link from 'next/link';
+// Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
+// these links, so each view pre-loaded every route they point at. Same props and look as next/link.
+import Link from '@/app/conferences/IntentLink';
 import { companyLegalLines, TRADING_NAME } from '@/lib/companyDetails';
 
 /**

@@ -8,7 +8,9 @@
 // passes its translated `home_footer_copy`; everything else uses the English
 // default), so a page that is a server component can mount it directly.
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
+// these links, so each view pre-loaded every route they point at. Same props and look as next/link.
+import Link from '@/app/conferences/IntentLink';
 import BrandLogo from '@/components/BrandLogo';
 import FooterLegal from '@/components/FooterLegal';
 
