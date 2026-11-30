@@ -245,6 +245,11 @@ export function munLeaderboard(preview = false) {
   return rpc<MunBoard>('munillion_leaderboard', { p_token: munillionToken(), p_preview: preview, p_limit: 100 });
 }
 
+/** The caller's own place in today's game among every player (guests included, cheaters left out). place is null when the play doesn't count. */
+export function munMyPlace(preview = false) {
+  return rpc<{ ok: boolean; place?: number | null; players?: number; total?: number; reason?: string }>('munillion_my_place', { p_token: munillionToken(), p_preview: preview });
+}
+
 /** Play today's game again (signed in, first play finished). Only the first play places on the board. */
 export function munReplayStart() {
   return rpc<{ ok: boolean; run?: number; reason?: 'signin' | 'no_game' | 'not_finished' | 'limit' }>('munillion_replay_start', { p_token: munillionToken() });
