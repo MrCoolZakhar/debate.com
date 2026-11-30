@@ -1,0 +1,394 @@
+{
+"Afghanistan": [],
+"Albania": [],
+"Algeria": [],
+"Andorra": [],
+"Angola": [],
+"Antigua and Barbuda": [
+"Antigua"
+],
+"Argentina": [],
+"Armenia": [],
+"Australia": [],
+"Austria": [],
+"Azerbaijan": [
+"Azerbajan"
+],
+"Bahamas": [],
+"Bahrain": [],
+"Bangladesh": [],
+"Barbados": [],
+"Belarus": [
+"Belorussia",
+"Byelorussia"
+],
+"Belgium": [],
+"Belize": [],
+"Benin": [],
+"Bhutan": [],
+"Bolivia": [
+"Plurinational State of Bolivia"
+],
+"Bosnia and Herzegovina": [
+"BiH",
+"Bosnia"
+],
+"Botswana": [],
+"Brazil": [
+"Brasil"
+],
+"Brunei": [
+"Brunei Darussalam"
+],
+"Bulgaria": [],
+"Burkina Faso": [],
+"Burundi": [],
+"Cabo Verde": [
+"Cape Verde"
+],
+"Cambodia": [],
+"Cameroon": [],
+"Canada": [],
+"Central African Republic": [
+"CAR"
+],
+"Chad": [],
+"Chile": [],
+"China": [
+"PRC",
+"People's Republic of China"
+],
+"Colombia": [],
+"Comoros": [
+"Comores",
+"The Comoros",
+"Union of the Comoros"
+],
+"Congo": [
+"Congo Republic",
+"Republic of Congo",
+"Republic of the Congo",
+"The Congo"
+],
+"Cook Islands": [],
+"Costa Rica": [],
+"Côte d'Ivoire": [
+"Cote d Ivoire",
+"Cote d'Ivoire",
+"Cote dIvoire",
+"Côte dIvoire",
+"Ivory Coast"
+],
+"Croatia": [
+"Hrvatska"
+],
+"Cuba": [],
+"Cyprus": [],
+"Czech Republic": [
+"Czech",
+"Czechia",
+"The Czech Republic"
+],
+"DR Congo": [
+"Congo-Kinshasa",
+"D.R. Congo",
+"DR of Congo",
+"DR of the Congo",
+"DRC",
+"Democratic Republic of Congo",
+"Democratic Republic of the Congo"
+],
+"Denmark": [],
+"Djibouti": [],
+"Dominica": [],
+"Dominican Republic": [],
+"Ecuador": [],
+"Egypt": [],
+"El Salvador": [],
+"Equatorial Guinea": [
+"Guinea Ecuatorial"
+],
+"Eritrea": [],
+"Estonia": [],
+"Eswatini": [
+"Kingdom of Eswatini",
+"Swaziland"
+],
+"Ethiopia": [],
+"Fiji": [],
+"Finland": [],
+"France": [],
+"Gabon": [],
+"Gambia": [],
+"Georgia": [],
+"Germany": [
+"Deutschland"
+],
+"Ghana": [],
+"Greece": [
+"Hellas",
+"Hellenic Republic"
+],
+"Grenada": [],
+"Guatemala": [],
+"Guinea": [],
+"Guinea-Bissau": [],
+"Guyana": [],
+"Haiti": [],
+"Holy See": [],
+"Honduras": [],
+"Hong Kong": [],
+"Hungary": [],
+"Iceland": [],
+"India": [],
+"Indonesia": [],
+"Iran": [
+"Islamic Republic of Iran",
+"Persia"
+],
+"Iraq": [],
+"Ireland": [
+"Eire",
+"Republic of Ireland"
+],
+"Israel": [],
+"Italy": [],
+"Jamaica": [],
+"Japan": [],
+"Jordan": [],
+"Kazakhstan": [
+"Kazakstan"
+],
+"Kenya": [],
+"Kiribati": [],
+"Kosovo": [],
+"Kuwait": [],
+"Kyrgyzstan": [
+"Kirghizstan",
+"Kyrgystan",
+"Kyrgyz Republic"
+],
+"Laos": [
+"Lao PDR",
+"Lao People's Democratic Republic"
+],
+"Latvia": [],
+"Lebanon": [
+"Lebanese Republic"
+],
+"Lesotho": [],
+"Liberia": [],
+"Libya": [],
+"Liechtenstein": [
+"Lichtenstein"
+],
+"Lithuania": [],
+"Luxembourg": [
+"Luxemburg"
+],
+"Macau": [],
+"Madagascar": [],
+"Malawi": [],
+"Malaysia": [],
+"Maldives": [],
+"Mali": [],
+"Malta": [],
+"Marshall Islands": [],
+"Mauritania": [],
+"Mauritius": [],
+"Mexico": [],
+"Micronesia": [
+"FSM",
+"Federated States of Micronesia"
+],
+"Moldova": [
+"Republic of Moldova"
+],
+"Monaco": [],
+"Mongolia": [],
+"Montenegro": [],
+"Morocco": [],
+"Mozambique": [],
+"Myanmar": [
+"Burma"
+],
+"Namibia": [],
+"Nauru": [],
+"Nepal": [],
+"Netherlands": [
+"Holland",
+"Kingdom of the Netherlands"
+],
+"New Zealand": [
+"NZ"
+],
+"Nicaragua": [],
+"Niger": [],
+"Nigeria": [],
+"Niue": [],
+"North Korea": [
+"DPRK",
+"Democratic People's Republic of Korea"
+],
+"North Macedonia": [
+"FYROM",
+"Macedonia"
+],
+"Norway": [],
+"Oman": [],
+"Pakistan": [],
+"Palau": [],
+"Palestine": [
+"State of Palestine"
+],
+"Panama": [],
+"Papua New Guinea": [
+"PNG"
+],
+"Paraguay": [],
+"Peru": [],
+"Philippines": [
+"Philipines",
+"Phillipines",
+"Republic of the Philippines"
+],
+"Poland": [],
+"Portugal": [],
+"Qatar": [],
+"Romania": [],
+"Russia": [
+"Russian Federation"
+],
+"Rwanda": [],
+"Saint Kitts and Nevis": [
+"Saint Kitts",
+"St Kitts",
+"St Kitts and Nevis",
+"St. Kitts and Nevis"
+],
+"Saint Lucia": [
+"St Lucia"
+],
+"Saint Vincent and the Grenadines": [
+"Saint Vincent",
+"St Vincent",
+"St Vincent and the Grenadines"
+],
+"Samoa": [],
+"San Marino": [],
+"Saudi Arabia": [
+"KSA",
+"Kingdom of Saudi Arabia"
+],
+"Senegal": [],
+"Serbia": [
+"Federal Republic of Yugoslavia"
+],
+"Seychelles": [],
+"Sierra Leone": [],
+"Singapore": [],
+"Slovakia": [
+"Slovak Republic"
+],
+"Slovenia": [],
+"Solomon Islands": [],
+"Somalia": [],
+"South Africa": [],
+"South Korea": [
+"Korea",
+"ROK",
+"Republic of Korea"
+],
+"South Sudan": [
+"Republic of South Sudan"
+],
+"Spain": [
+"Espana",
+"España"
+],
+"Sri Lanka": [],
+"Sudan": [],
+"Suriname": [
+"Surinam"
+],
+"Sweden": [],
+"Switzerland": [
+"Swiss Confederation"
+],
+"Syria": [
+"Syrian Arab Republic"
+],
+"São Tomé and Príncipe": [
+"Sao Tome"
+],
+"Taiwan": [],
+"Tajikistan": [
+"Tajikstan"
+],
+"Tanzania": [
+"United Republic of Tanzania"
+],
+"Thailand": [],
+"Timor-Leste": [
+"East Timor",
+"Timor",
+"Timor Leste"
+],
+"Togo": [
+"Togolese Republic"
+],
+"Tonga": [],
+"Trinidad and Tobago": [
+"Trinidad"
+],
+"Tunisia": [],
+"Türkiye": [
+"Republic of Turkey",
+"Turkey",
+"Turkiye"
+],
+"Turkmenistan": [
+"Turkmenia"
+],
+"Tuvalu": [],
+"Uganda": [],
+"Ukraine": [],
+"United Arab Emirates": [
+"Emirates",
+"UAE"
+],
+"United Kingdom": [
+"Britain",
+"England",
+"GB",
+"Great Britain",
+"U.K.",
+"UK",
+"United Kingdom of Great Britain and Northern Ireland"
+],
+"United States": [
+"Alaska",
+"America",
+"U.S.",
+"U.S.A.",
+"US",
+"USA",
+"USofA",
+"United States of America"
+],
+"Uruguay": [],
+"Uzbekistan": [
+"Uzbekstan"
+],
+"Vanuatu": [],
+"Venezuela": [
+"Bolivarian Republic of Venezuela"
+],
+"Vietnam": [
+"Viet Nam"
+],
+"Yemen": [],
+"Zambia": [],
+"Zimbabwe": [],
+"European Union": []
+}

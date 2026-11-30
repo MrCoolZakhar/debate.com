@@ -1,0 +1,547 @@
+{
+ "prompt": "Name a landlocked country",
+ "hint": "A UN member state with no sea coast",
+ "source_note": "UN member states with no coastline, as counted by UNCTAD and the UN Office for Landlocked Developing Countries; countries on the Caspian Sea count as landlocked",
+ "source_url": "https://www.un.org/ohrlls/content/list-lldcs",
+ "answers": [
+  {
+   "answer": "Switzerland",
+   "tier": 10,
+   "aliases": [
+    "Swiss Confederation"
+   ],
+   "country": "Switzerland",
+   "note": null
+  },
+  {
+   "answer": "Mongolia",
+   "tier": 10,
+   "aliases": [],
+   "country": "Mongolia",
+   "note": "Between Russia and China"
+  },
+  {
+   "answer": "Bolivia",
+   "tier": 10,
+   "aliases": [
+    "Plurinational State of Bolivia"
+   ],
+   "country": "Bolivia",
+   "note": "Lost its coast in the War of the Pacific"
+  },
+  {
+   "answer": "Austria",
+   "tier": 30,
+   "aliases": [],
+   "country": "Austria",
+   "note": null
+  },
+  {
+   "answer": "Nepal",
+   "tier": 30,
+   "aliases": [],
+   "country": "Nepal",
+   "note": null
+  },
+  {
+   "answer": "Afghanistan",
+   "tier": 30,
+   "aliases": [],
+   "country": "Afghanistan",
+   "note": null
+  },
+  {
+   "answer": "Paraguay",
+   "tier": 30,
+   "aliases": [],
+   "country": "Paraguay",
+   "note": null
+  },
+  {
+   "answer": "Hungary",
+   "tier": 30,
+   "aliases": [],
+   "country": "Hungary",
+   "note": null
+  },
+  {
+   "answer": "Liechtenstein",
+   "tier": 60,
+   "aliases": [
+    "Lichtenstein"
+   ],
+   "country": "Liechtenstein",
+   "note": "Doubly landlocked"
+  },
+  {
+   "answer": "Uzbekistan",
+   "tier": 60,
+   "aliases": [
+    "Uzbekstan"
+   ],
+   "country": "Uzbekistan",
+   "note": "Doubly landlocked"
+  },
+  {
+   "answer": "Kazakhstan",
+   "tier": 60,
+   "aliases": [
+    "Kazakstan"
+   ],
+   "country": "Kazakhstan",
+   "note": "The largest landlocked country"
+  },
+  {
+   "answer": "Luxembourg",
+   "tier": 60,
+   "aliases": [
+    "Luxemburg"
+   ],
+   "country": "Luxembourg",
+   "note": null
+  },
+  {
+   "answer": "Czech Republic",
+   "tier": 60,
+   "aliases": [
+    "Czech",
+    "Czechia",
+    "The Czech Republic"
+   ],
+   "country": "Czech Republic",
+   "note": null
+  },
+  {
+   "answer": "Ethiopia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Ethiopia",
+   "note": "The most people of any landlocked country"
+  },
+  {
+   "answer": "Lesotho",
+   "tier": 60,
+   "aliases": [],
+   "country": "Lesotho",
+   "note": "Surrounded by South Africa"
+  },
+  {
+   "answer": "San Marino",
+   "tier": 60,
+   "aliases": [],
+   "country": "San Marino",
+   "note": "Surrounded by Italy"
+  },
+  {
+   "answer": "Andorra",
+   "tier": 60,
+   "aliases": [],
+   "country": "Andorra",
+   "note": null
+  },
+  {
+   "answer": "Bhutan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Bhutan",
+   "note": null
+  },
+  {
+   "answer": "Chad",
+   "tier": 60,
+   "aliases": [],
+   "country": "Chad",
+   "note": null
+  },
+  {
+   "answer": "Mali",
+   "tier": 60,
+   "aliases": [],
+   "country": "Mali",
+   "note": null
+  },
+  {
+   "answer": "Armenia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Armenia",
+   "note": null
+  },
+  {
+   "answer": "Azerbaijan",
+   "tier": 85,
+   "aliases": [
+    "Azerbajan"
+   ],
+   "country": "Azerbaijan",
+   "note": "Its only coast is on the Caspian Sea"
+  },
+  {
+   "answer": "Belarus",
+   "tier": 85,
+   "aliases": [
+    "Belorussia",
+    "Byelorussia"
+   ],
+   "country": "Belarus",
+   "note": null
+  },
+  {
+   "answer": "Botswana",
+   "tier": 85,
+   "aliases": [],
+   "country": "Botswana",
+   "note": null
+  },
+  {
+   "answer": "Burkina Faso",
+   "tier": 85,
+   "aliases": [],
+   "country": "Burkina Faso",
+   "note": null
+  },
+  {
+   "answer": "Burundi",
+   "tier": 85,
+   "aliases": [],
+   "country": "Burundi",
+   "note": null
+  },
+  {
+   "answer": "Central African Republic",
+   "tier": 85,
+   "aliases": [
+    "CAR"
+   ],
+   "country": "Central African Republic",
+   "note": null
+  },
+  {
+   "answer": "Eswatini",
+   "tier": 85,
+   "aliases": [
+    "Kingdom of Eswatini",
+    "Swaziland"
+   ],
+   "country": "Eswatini",
+   "note": null
+  },
+  {
+   "answer": "Kyrgyzstan",
+   "tier": 85,
+   "aliases": [
+    "Kirghizia",
+    "Kirghizstan",
+    "Kyrgystan",
+    "Kyrgyz Republic"
+   ],
+   "country": "Kyrgyzstan",
+   "note": null
+  },
+  {
+   "answer": "Laos",
+   "tier": 85,
+   "aliases": [
+    "Lao PDR",
+    "Lao People's Democratic Republic"
+   ],
+   "country": "Laos",
+   "note": null
+  },
+  {
+   "answer": "Malawi",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malawi",
+   "note": null
+  },
+  {
+   "answer": "Niger",
+   "tier": 85,
+   "aliases": [],
+   "country": "Niger",
+   "note": null
+  },
+  {
+   "answer": "North Macedonia",
+   "tier": 85,
+   "aliases": [
+    "FYROM",
+    "Macedonia"
+   ],
+   "country": "North Macedonia",
+   "note": null
+  },
+  {
+   "answer": "Rwanda",
+   "tier": 85,
+   "aliases": [],
+   "country": "Rwanda",
+   "note": null
+  },
+  {
+   "answer": "Serbia",
+   "tier": 85,
+   "aliases": [
+    "Federal Republic of Yugoslavia"
+   ],
+   "country": "Serbia",
+   "note": null
+  },
+  {
+   "answer": "Slovakia",
+   "tier": 85,
+   "aliases": [
+    "Slovak Republic"
+   ],
+   "country": "Slovakia",
+   "note": null
+  },
+  {
+   "answer": "South Sudan",
+   "tier": 85,
+   "aliases": [
+    "Republic of South Sudan"
+   ],
+   "country": "South Sudan",
+   "note": null
+  },
+  {
+   "answer": "Tajikistan",
+   "tier": 85,
+   "aliases": [
+    "Tajikstan"
+   ],
+   "country": "Tajikistan",
+   "note": null
+  },
+  {
+   "answer": "Turkmenistan",
+   "tier": 85,
+   "aliases": [
+    "Turkmenia"
+   ],
+   "country": "Turkmenistan",
+   "note": "Its only coast is on the Caspian Sea"
+  },
+  {
+   "answer": "Uganda",
+   "tier": 85,
+   "aliases": [],
+   "country": "Uganda",
+   "note": null
+  },
+  {
+   "answer": "Zambia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Zambia",
+   "note": null
+  },
+  {
+   "answer": "Zimbabwe",
+   "tier": 85,
+   "aliases": [],
+   "country": "Zimbabwe",
+   "note": null
+  },
+  {
+   "answer": "Moldova",
+   "tier": 100,
+   "aliases": [
+    "Republic of Moldova"
+   ],
+   "country": "Moldova",
+   "note": "A port on the Danube, but no sea coast"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Kosovo"
+   ],
+   "message": "Kosovo is landlocked but not a UN member"
+  },
+  {
+   "typed": [
+    "Vatican",
+    "Vatican City",
+    "Holy See"
+   ],
+   "message": "The Holy See is landlocked but a UN observer, not a member"
+  },
+  {
+   "typed": [
+    "Palestine",
+    "West Bank"
+   ],
+   "message": "Palestine is a UN observer, not a member, and Gaza has a coast"
+  },
+  {
+   "typed": [
+    "DR Congo",
+    "DRC",
+    "Democratic Republic of the Congo",
+    "Congo",
+    "Zaire"
+   ],
+   "message": "The DR Congo has a short Atlantic coast"
+  },
+  {
+   "typed": [
+    "Jordan"
+   ],
+   "message": "Jordan has a coast on the Red Sea at Aqaba"
+  },
+  {
+   "typed": [
+    "Iraq"
+   ],
+   "message": "Iraq has a short coast on the Gulf"
+  },
+  {
+   "typed": [
+    "Bosnia and Herzegovina",
+    "Bosnia"
+   ],
+   "message": "Bosnia and Herzegovina has about 20 km of coast at Neum"
+  },
+  {
+   "typed": [
+    "Slovenia"
+   ],
+   "message": "Slovenia has a short coast on the Adriatic"
+  },
+  {
+   "typed": [
+    "Montenegro",
+    "Croatia",
+    "Albania"
+   ],
+   "message": "{x} is on the Adriatic Sea"
+  },
+  {
+   "typed": [
+    "Romania",
+    "Bulgaria",
+    "Ukraine",
+    "Georgia",
+    "Türkiye",
+    "Turkey"
+   ],
+   "message": "{x} is on the Black Sea"
+  },
+  {
+   "typed": [
+    "Iran",
+    "Russia"
+   ],
+   "message": "{x} has open sea coasts as well as the Caspian"
+  },
+  {
+   "typed": [
+    "Cambodia",
+    "Myanmar",
+    "Burma",
+    "Thailand",
+    "Vietnam"
+   ],
+   "message": "{x} has a sea coast"
+  },
+  {
+   "typed": [
+    "Belgium",
+    "Netherlands",
+    "Germany",
+    "Poland",
+    "Lithuania",
+    "Latvia",
+    "Estonia",
+    "Denmark",
+    "France"
+   ],
+   "message": "{x} has a sea coast"
+  },
+  {
+   "typed": [
+    "Gambia",
+    "The Gambia",
+    "Togo",
+    "Benin",
+    "Guinea",
+    "Guinea-Bissau",
+    "Djibouti",
+    "Eritrea",
+    "Sudan",
+    "Somalia",
+    "Kenya",
+    "Tanzania",
+    "Mozambique",
+    "Namibia",
+    "Angola",
+    "Cameroon",
+    "Gabon"
+   ],
+   "message": "{x} has a sea coast"
+  },
+  {
+   "typed": [
+    "Peru",
+    "Ecuador",
+    "Colombia",
+    "Venezuela",
+    "Brazil",
+    "Argentina",
+    "Chile",
+    "Guyana",
+    "Suriname",
+    "Uruguay"
+   ],
+   "message": "{x} has a sea coast. Bolivia and Paraguay are the landlocked ones in South America"
+  },
+  {
+   "typed": [
+    "Singapore",
+    "Monaco"
+   ],
+   "message": "{x} is tiny but has a sea coast"
+  },
+  {
+   "typed": [
+    "Tibet",
+    "Kurdistan",
+    "Transnistria",
+    "South Ossetia",
+    "Abkhazia",
+    "Artsakh",
+    "Nagorno-Karabakh"
+   ],
+   "message": "{x} is not a UN member"
+  },
+  {
+   "typed": [
+    "Wales",
+    "Scotland"
+   ],
+   "message": "{x} is part of the UK and has a coast"
+  },
+  {
+   "typed": [
+    "Czechoslovakia",
+    "Yugoslavia",
+    "Soviet Union",
+    "USSR"
+   ],
+   "message": "{x} no longer exists"
+  },
+  {
+   "typed": [
+    "Caspian Sea",
+    "Lake Victoria",
+    "Alps",
+    "Himalayas"
+   ],
+   "message": "{x} is not a country"
+  }
+ ]
+}

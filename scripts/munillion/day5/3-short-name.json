@@ -1,0 +1,459 @@
+{
+ "prompt": "Name a country with 5 letters or fewer",
+ "hint": "A UN member state, by its usual English name, not initials",
+ "source_note": "UN member states whose usual short English name is one word of five letters or fewer, as in the UN member states list",
+ "source_url": "https://www.un.org/en/about-us/member-states",
+ "answers": [
+  {
+   "answer": "China",
+   "tier": 10,
+   "aliases": [
+    "PRC",
+    "People's Republic of China"
+   ],
+   "country": "China",
+   "note": null
+  },
+  {
+   "answer": "India",
+   "tier": 10,
+   "aliases": [],
+   "country": "India",
+   "note": null
+  },
+  {
+   "answer": "Japan",
+   "tier": 10,
+   "aliases": [],
+   "country": "Japan",
+   "note": null
+  },
+  {
+   "answer": "Italy",
+   "tier": 30,
+   "aliases": [],
+   "country": "Italy",
+   "note": null
+  },
+  {
+   "answer": "Spain",
+   "tier": 30,
+   "aliases": [
+    "Espana",
+    "España"
+   ],
+   "country": "Spain",
+   "note": null
+  },
+  {
+   "answer": "Peru",
+   "tier": 30,
+   "aliases": [],
+   "country": "Peru",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Cuba",
+   "tier": 30,
+   "aliases": [],
+   "country": "Cuba",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Chad",
+   "tier": 30,
+   "aliases": [],
+   "country": "Chad",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Iran",
+   "tier": 60,
+   "aliases": [
+    "Islamic Republic of Iran",
+    "Persia"
+   ],
+   "country": "Iran",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Iraq",
+   "tier": 60,
+   "aliases": [],
+   "country": "Iraq",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Egypt",
+   "tier": 60,
+   "aliases": [],
+   "country": "Egypt",
+   "note": null
+  },
+  {
+   "answer": "Chile",
+   "tier": 60,
+   "aliases": [],
+   "country": "Chile",
+   "note": null
+  },
+  {
+   "answer": "Kenya",
+   "tier": 60,
+   "aliases": [],
+   "country": "Kenya",
+   "note": null
+  },
+  {
+   "answer": "Oman",
+   "tier": 60,
+   "aliases": [],
+   "country": "Oman",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Fiji",
+   "tier": 60,
+   "aliases": [],
+   "country": "Fiji",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Qatar",
+   "tier": 60,
+   "aliases": [],
+   "country": "Qatar",
+   "note": null
+  },
+  {
+   "answer": "Nepal",
+   "tier": 60,
+   "aliases": [],
+   "country": "Nepal",
+   "note": null
+  },
+  {
+   "answer": "Nauru",
+   "tier": 60,
+   "aliases": [],
+   "country": "Nauru",
+   "note": "The smallest republic in the world"
+  },
+  {
+   "answer": "Palau",
+   "tier": 60,
+   "aliases": [],
+   "country": "Palau",
+   "note": null
+  },
+  {
+   "answer": "Togo",
+   "tier": 60,
+   "aliases": [
+    "Togolese Republic"
+   ],
+   "country": "Togo",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Mali",
+   "tier": 60,
+   "aliases": [],
+   "country": "Mali",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Laos",
+   "tier": 60,
+   "aliases": [
+    "Lao PDR",
+    "Lao People's Democratic Republic"
+   ],
+   "country": "Laos",
+   "note": "4 letters"
+  },
+  {
+   "answer": "Benin",
+   "tier": 85,
+   "aliases": [],
+   "country": "Benin",
+   "note": null
+  },
+  {
+   "answer": "Congo",
+   "tier": 85,
+   "aliases": [
+    "Congo Brazzaville",
+    "Congo Republic",
+    "Congo-Brazzaville",
+    "Republic of Congo",
+    "Republic of the Congo",
+    "The Congo"
+   ],
+   "country": "Congo",
+   "note": "The Republic of the Congo"
+  },
+  {
+   "answer": "Ghana",
+   "tier": 85,
+   "aliases": [],
+   "country": "Ghana",
+   "note": null
+  },
+  {
+   "answer": "Haiti",
+   "tier": 85,
+   "aliases": [],
+   "country": "Haiti",
+   "note": null
+  },
+  {
+   "answer": "Libya",
+   "tier": 85,
+   "aliases": [],
+   "country": "Libya",
+   "note": null
+  },
+  {
+   "answer": "Malta",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malta",
+   "note": null
+  },
+  {
+   "answer": "Niger",
+   "tier": 85,
+   "aliases": [],
+   "country": "Niger",
+   "note": null
+  },
+  {
+   "answer": "Samoa",
+   "tier": 85,
+   "aliases": [],
+   "country": "Samoa",
+   "note": null
+  },
+  {
+   "answer": "Sudan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sudan",
+   "note": null
+  },
+  {
+   "answer": "Syria",
+   "tier": 85,
+   "aliases": [
+    "Syrian Arab Republic"
+   ],
+   "country": "Syria",
+   "note": null
+  },
+  {
+   "answer": "Tonga",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tonga",
+   "note": null
+  },
+  {
+   "answer": "Yemen",
+   "tier": 85,
+   "aliases": [],
+   "country": "Yemen",
+   "note": null
+  },
+  {
+   "answer": "Gabon",
+   "tier": 100,
+   "aliases": [],
+   "country": "Gabon",
+   "note": null
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "USA",
+    "US",
+    "UK",
+    "UAE",
+    "DRC",
+    "CAR",
+    "PRC",
+    "ROK",
+    "DPRK"
+   ],
+   "message": "{x} is initials. Count the full name"
+  },
+  {
+   "typed": [
+    "Korea"
+   ],
+   "message": "There is no UN member called Korea. North Korea and South Korea are longer"
+  },
+  {
+   "typed": [
+    "Burma"
+   ],
+   "message": "Burma is now Myanmar, 7 letters"
+  },
+  {
+   "typed": [
+    "Czech",
+    "Czechia"
+   ],
+   "message": "Czechia has 7 letters"
+  },
+  {
+   "typed": [
+    "Wales"
+   ],
+   "message": "Wales is part of the UK, not a UN member"
+  },
+  {
+   "typed": [
+    "Tibet",
+    "Gaza"
+   ],
+   "message": "{x} is not a UN member"
+  },
+  {
+   "typed": [
+    "Niue",
+    "Guam",
+    "Aruba"
+   ],
+   "message": "{x} is a territory, not a UN member"
+  },
+  {
+   "typed": [
+    "Texas",
+    "Bali",
+    "Java",
+    "Crete",
+    "Goa"
+   ],
+   "message": "{x} is part of a country, not a UN member"
+  },
+  {
+   "typed": [
+    "Paris",
+    "Rome",
+    "Lima",
+    "Oslo",
+    "Doha",
+    "Baku",
+    "Kyiv",
+    "Seoul",
+    "Tokyo",
+    "Cairo",
+    "Delhi",
+    "Dhaka",
+    "Hanoi",
+    "Accra",
+    "Sofia",
+    "Riga",
+    "Bern",
+    "Quito",
+    "Minsk",
+    "Rabat",
+    "Tunis",
+    "Dakar"
+   ],
+   "message": "{x} is a city, not a country"
+  },
+  {
+   "typed": [
+    "Asia",
+    "Africa",
+    "Europe"
+   ],
+   "message": "{x} is a continent, not a country"
+  },
+  {
+   "typed": [
+    "Russia",
+    "Brazil",
+    "France",
+    "Canada",
+    "Mexico",
+    "Israel",
+    "Jordan",
+    "Kuwait",
+    "Gambia",
+    "Guinea",
+    "Greece",
+    "Sweden",
+    "Norway",
+    "Poland",
+    "Serbia",
+    "Bhutan",
+    "Brunei",
+    "Belize",
+    "Cyprus",
+    "Guyana",
+    "Latvia",
+    "Malawi",
+    "Monaco",
+    "Panama",
+    "Rwanda",
+    "Uganda",
+    "Zambia",
+    "Tuvalu",
+    "Turkey",
+    "Taiwan"
+   ],
+   "message": "{x} has 6 letters, one too many"
+  },
+  {
+   "typed": [
+    "Vietnam",
+    "Ukraine",
+    "Germany",
+    "Morocco",
+    "Nigeria",
+    "Somalia",
+    "Albania",
+    "Armenia",
+    "Austria",
+    "Bahrain",
+    "Belarus",
+    "Belgium",
+    "Bolivia",
+    "Croatia",
+    "Denmark",
+    "Ecuador",
+    "Eritrea",
+    "Estonia",
+    "Finland",
+    "Georgia",
+    "Grenada",
+    "Hungary",
+    "Iceland",
+    "Ireland",
+    "Jamaica",
+    "Lebanon",
+    "Lesotho",
+    "Liberia",
+    "Moldova",
+    "Myanmar",
+    "Namibia",
+    "Romania",
+    "Senegal",
+    "Algeria",
+    "Andorra",
+    "Lebanon",
+    "Tunisia",
+    "Vanuatu",
+    "Comoros",
+    "Uruguay",
+    "Pakistan",
+    "Thailand"
+   ],
+   "message": "{x} has more than 5 letters"
+  }
+ ]
+}

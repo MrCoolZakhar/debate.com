@@ -1,0 +1,612 @@
+{
+ "prompt": "Name a country in Africa",
+ "hint": "A UN member state",
+ "source_note": "The 54 UN member states in Africa, following the UN Statistics Division M49 regions",
+ "source_url": "https://unstats.un.org/unsd/methodology/m49/",
+ "answers": [
+  {
+   "answer": "Nigeria",
+   "tier": 10,
+   "aliases": [],
+   "country": "Nigeria",
+   "note": "The most people in Africa"
+  },
+  {
+   "answer": "Egypt",
+   "tier": 10,
+   "aliases": [],
+   "country": "Egypt",
+   "note": "Partly in Asia, through Sinai"
+  },
+  {
+   "answer": "South Africa",
+   "tier": 10,
+   "aliases": [],
+   "country": "South Africa",
+   "note": null
+  },
+  {
+   "answer": "Kenya",
+   "tier": 30,
+   "aliases": [],
+   "country": "Kenya",
+   "note": null
+  },
+  {
+   "answer": "Morocco",
+   "tier": 30,
+   "aliases": [],
+   "country": "Morocco",
+   "note": null
+  },
+  {
+   "answer": "Ghana",
+   "tier": 30,
+   "aliases": [],
+   "country": "Ghana",
+   "note": null
+  },
+  {
+   "answer": "Ethiopia",
+   "tier": 30,
+   "aliases": [],
+   "country": "Ethiopia",
+   "note": "Home of the African Union"
+  },
+  {
+   "answer": "Algeria",
+   "tier": 30,
+   "aliases": [],
+   "country": "Algeria",
+   "note": "The largest country in Africa"
+  },
+  {
+   "answer": "Tunisia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Tunisia",
+   "note": null
+  },
+  {
+   "answer": "Libya",
+   "tier": 60,
+   "aliases": [],
+   "country": "Libya",
+   "note": null
+  },
+  {
+   "answer": "Senegal",
+   "tier": 60,
+   "aliases": [],
+   "country": "Senegal",
+   "note": null
+  },
+  {
+   "answer": "Somalia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Somalia",
+   "note": null
+  },
+  {
+   "answer": "Sudan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Sudan",
+   "note": null
+  },
+  {
+   "answer": "Rwanda",
+   "tier": 60,
+   "aliases": [],
+   "country": "Rwanda",
+   "note": null
+  },
+  {
+   "answer": "Uganda",
+   "tier": 60,
+   "aliases": [],
+   "country": "Uganda",
+   "note": null
+  },
+  {
+   "answer": "Tanzania",
+   "tier": 60,
+   "aliases": [
+    "United Republic of Tanzania"
+   ],
+   "country": "Tanzania",
+   "note": null
+  },
+  {
+   "answer": "Zimbabwe",
+   "tier": 60,
+   "aliases": [],
+   "country": "Zimbabwe",
+   "note": null
+  },
+  {
+   "answer": "Cameroon",
+   "tier": 60,
+   "aliases": [],
+   "country": "Cameroon",
+   "note": null
+  },
+  {
+   "answer": "DR Congo",
+   "tier": 60,
+   "aliases": [
+    "Congo Kinshasa",
+    "Congo-Kinshasa",
+    "D.R. Congo",
+    "DR of Congo",
+    "DR of the Congo",
+    "DRC",
+    "Democratic Republic of Congo",
+    "Democratic Republic of the Congo"
+   ],
+   "country": "DR Congo",
+   "note": null
+  },
+  {
+   "answer": "Madagascar",
+   "tier": 60,
+   "aliases": [],
+   "country": "Madagascar",
+   "note": "The fourth largest island on Earth"
+  },
+  {
+   "answer": "Eswatini",
+   "tier": 60,
+   "aliases": [
+    "Kingdom of Eswatini",
+    "Swaziland"
+   ],
+   "country": "Eswatini",
+   "note": null
+  },
+  {
+   "answer": "Lesotho",
+   "tier": 60,
+   "aliases": [],
+   "country": "Lesotho",
+   "note": "Surrounded by South Africa"
+  },
+  {
+   "answer": "Seychelles",
+   "tier": 60,
+   "aliases": [],
+   "country": "Seychelles",
+   "note": "The smallest by area and people"
+  },
+  {
+   "answer": "São Tomé and Príncipe",
+   "tier": 60,
+   "aliases": [
+    "Sao Tome",
+    "Sao Tome & Principe",
+    "Sao Tome and Principe",
+    "São Tomé"
+   ],
+   "country": "São Tomé and Príncipe",
+   "note": null
+  },
+  {
+   "answer": "Cabo Verde",
+   "tier": 60,
+   "aliases": [
+    "Cape Verde"
+   ],
+   "country": "Cabo Verde",
+   "note": null
+  },
+  {
+   "answer": "Djibouti",
+   "tier": 60,
+   "aliases": [],
+   "country": "Djibouti",
+   "note": null
+  },
+  {
+   "answer": "Comoros",
+   "tier": 60,
+   "aliases": [
+    "Comores",
+    "The Comoros",
+    "Union of the Comoros"
+   ],
+   "country": "Comoros",
+   "note": null
+  },
+  {
+   "answer": "Mauritius",
+   "tier": 60,
+   "aliases": [],
+   "country": "Mauritius",
+   "note": null
+  },
+  {
+   "answer": "South Sudan",
+   "tier": 60,
+   "aliases": [
+    "Republic of South Sudan"
+   ],
+   "country": "South Sudan",
+   "note": "The newest UN member, 2011"
+  },
+  {
+   "answer": "Angola",
+   "tier": 85,
+   "aliases": [],
+   "country": "Angola",
+   "note": null
+  },
+  {
+   "answer": "Benin",
+   "tier": 85,
+   "aliases": [],
+   "country": "Benin",
+   "note": null
+  },
+  {
+   "answer": "Botswana",
+   "tier": 85,
+   "aliases": [],
+   "country": "Botswana",
+   "note": null
+  },
+  {
+   "answer": "Burkina Faso",
+   "tier": 85,
+   "aliases": [],
+   "country": "Burkina Faso",
+   "note": null
+  },
+  {
+   "answer": "Central African Republic",
+   "tier": 85,
+   "aliases": [
+    "CAR"
+   ],
+   "country": "Central African Republic",
+   "note": null
+  },
+  {
+   "answer": "Chad",
+   "tier": 85,
+   "aliases": [],
+   "country": "Chad",
+   "note": null
+  },
+  {
+   "answer": "Congo",
+   "tier": 85,
+   "aliases": [
+    "Congo Brazzaville",
+    "Congo Republic",
+    "Congo-Brazzaville",
+    "Republic of Congo",
+    "Republic of the Congo",
+    "The Congo"
+   ],
+   "country": "Congo",
+   "note": null
+  },
+  {
+   "answer": "Côte d'Ivoire",
+   "tier": 85,
+   "aliases": [
+    "Cote d Ivoire",
+    "Cote d'Ivoire",
+    "Cote dIvoire",
+    "Côte dIvoire",
+    "Ivory Coast"
+   ],
+   "country": "Côte d'Ivoire",
+   "note": null
+  },
+  {
+   "answer": "Equatorial Guinea",
+   "tier": 85,
+   "aliases": [
+    "Guinea Ecuatorial"
+   ],
+   "country": "Equatorial Guinea",
+   "note": null
+  },
+  {
+   "answer": "Eritrea",
+   "tier": 85,
+   "aliases": [],
+   "country": "Eritrea",
+   "note": null
+  },
+  {
+   "answer": "Gabon",
+   "tier": 85,
+   "aliases": [],
+   "country": "Gabon",
+   "note": null
+  },
+  {
+   "answer": "Gambia",
+   "tier": 85,
+   "aliases": [
+    "The Gambia"
+   ],
+   "country": "Gambia",
+   "note": null
+  },
+  {
+   "answer": "Guinea",
+   "tier": 85,
+   "aliases": [],
+   "country": "Guinea",
+   "note": null
+  },
+  {
+   "answer": "Guinea-Bissau",
+   "tier": 85,
+   "aliases": [
+    "Guinea Bissau"
+   ],
+   "country": "Guinea-Bissau",
+   "note": null
+  },
+  {
+   "answer": "Liberia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Liberia",
+   "note": null
+  },
+  {
+   "answer": "Malawi",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malawi",
+   "note": null
+  },
+  {
+   "answer": "Mali",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mali",
+   "note": null
+  },
+  {
+   "answer": "Mauritania",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mauritania",
+   "note": null
+  },
+  {
+   "answer": "Mozambique",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mozambique",
+   "note": null
+  },
+  {
+   "answer": "Namibia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Namibia",
+   "note": null
+  },
+  {
+   "answer": "Niger",
+   "tier": 85,
+   "aliases": [],
+   "country": "Niger",
+   "note": null
+  },
+  {
+   "answer": "Sierra Leone",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sierra Leone",
+   "note": null
+  },
+  {
+   "answer": "Togo",
+   "tier": 85,
+   "aliases": [
+    "Togolese Republic"
+   ],
+   "country": "Togo",
+   "note": null
+  },
+  {
+   "answer": "Zambia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Zambia",
+   "note": null
+  },
+  {
+   "answer": "Burundi",
+   "tier": 100,
+   "aliases": [],
+   "country": "Burundi",
+   "note": "Capital moved to Gitega in 2019"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Western Sahara",
+    "Sahrawi Republic",
+    "SADR"
+   ],
+   "message": "Western Sahara is disputed and not a UN member"
+  },
+  {
+   "typed": [
+    "Somaliland"
+   ],
+   "message": "Somaliland is not a UN member. The UN counts it as part of Somalia"
+  },
+  {
+   "typed": [
+    "Zanzibar"
+   ],
+   "message": "Zanzibar is part of Tanzania"
+  },
+  {
+   "typed": [
+    "Reunion",
+    "Réunion",
+    "Mayotte"
+   ],
+   "message": "{x} is part of France, not a UN member"
+  },
+  {
+   "typed": [
+    "Canary Islands",
+    "Ceuta",
+    "Melilla"
+   ],
+   "message": "{x} is part of Spain"
+  },
+  {
+   "typed": [
+    "Saint Helena",
+    "St Helena"
+   ],
+   "message": "Saint Helena is a British territory, not a UN member"
+  },
+  {
+   "typed": [
+    "Madeira"
+   ],
+   "message": "Madeira is part of Portugal"
+  },
+  {
+   "typed": [
+    "Zaire"
+   ],
+   "message": "Zaire is the old name of the DR Congo. Type DR Congo"
+  },
+  {
+   "typed": [
+    "Rhodesia"
+   ],
+   "message": "Rhodesia is the old name of Zimbabwe. Type Zimbabwe"
+  },
+  {
+   "typed": [
+    "Dahomey"
+   ],
+   "message": "Dahomey is the old name of Benin. Type Benin"
+  },
+  {
+   "typed": [
+    "Upper Volta"
+   ],
+   "message": "Upper Volta is the old name of Burkina Faso. Type Burkina Faso"
+  },
+  {
+   "typed": [
+    "Abyssinia"
+   ],
+   "message": "Abyssinia is the old name of Ethiopia. Type Ethiopia"
+  },
+  {
+   "typed": [
+    "Biafra",
+    "Darfur",
+    "Katanga"
+   ],
+   "message": "{x} is a region, not a country"
+  },
+  {
+   "typed": [
+    "Yemen",
+    "Saudi Arabia",
+    "Oman",
+    "Israel",
+    "Jordan",
+    "Palestine",
+    "Lebanon",
+    "Syria",
+    "Iraq",
+    "Iran",
+    "Qatar",
+    "United Arab Emirates",
+    "UAE",
+    "Kuwait",
+    "Bahrain"
+   ],
+   "message": "{x} is in Asia, just across from Africa"
+  },
+  {
+   "typed": [
+    "Haiti",
+    "Jamaica",
+    "Cuba",
+    "Dominican Republic",
+    "Brazil",
+    "Guyana",
+    "Suriname"
+   ],
+   "message": "{x} is in the Americas, not Africa"
+  },
+  {
+   "typed": [
+    "Papua New Guinea",
+    "New Guinea"
+   ],
+   "message": "Papua New Guinea is in Oceania. Guinea and Guinea-Bissau are in Africa"
+  },
+  {
+   "typed": [
+    "Sri Lanka",
+    "Maldives",
+    "India"
+   ],
+   "message": "{x} is in Asia, across the Indian Ocean"
+  },
+  {
+   "typed": [
+    "Malta",
+    "Cyprus",
+    "Spain",
+    "Portugal"
+   ],
+   "message": "{x} is in Europe, not Africa"
+  },
+  {
+   "typed": [
+    "Africa",
+    "Sahara",
+    "Sahel",
+    "Congo River",
+    "Nile"
+   ],
+   "message": "{x} is not a country. Name a country in Africa"
+  },
+  {
+   "typed": [
+    "Wakanda"
+   ],
+   "message": "Wakanda is from a film, not a real country"
+  },
+  {
+   "typed": [
+    "Timbuktu",
+    "Cairo",
+    "Lagos",
+    "Nairobi",
+    "Cape Town",
+    "Johannesburg",
+    "Marrakech",
+    "Casablanca",
+    "Addis Ababa",
+    "Kinshasa"
+   ],
+   "message": "{x} is a city. Name the country it is in"
+  }
+ ]
+}

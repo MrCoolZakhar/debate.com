@@ -1,0 +1,652 @@
+{
+ "prompt": "Name a city that has hosted the Olympic Games",
+ "hint": "Summer or Winter, up to 2026",
+ "source_note": "The list of host cities on the official Olympics website, from Athens 1896 to Milan Cortina 2026.",
+ "source_url": "https://olympics.com/ioc/olympic-games",
+ "answers": [
+  {
+   "answer": "Paris",
+   "tier": 10,
+   "aliases": [
+    "Paname"
+   ],
+   "country": "France",
+   "note": "1900, 1924 and 2024"
+  },
+  {
+   "answer": "London",
+   "tier": 10,
+   "aliases": [],
+   "country": "United Kingdom",
+   "note": "1908, 1948 and 2012"
+  },
+  {
+   "answer": "Tokyo",
+   "tier": 10,
+   "aliases": [],
+   "country": "Japan",
+   "note": "1964 and 2020, held in 2021"
+  },
+  {
+   "answer": "Beijing",
+   "tier": 30,
+   "aliases": [
+    "Peking"
+   ],
+   "country": "China",
+   "note": "Summer 2008, Winter 2022"
+  },
+  {
+   "answer": "Los Angeles",
+   "tier": 30,
+   "aliases": [
+    "LA",
+    "L.A."
+   ],
+   "country": "United States",
+   "note": "1932 and 1984, and again in 2028"
+  },
+  {
+   "answer": "Rio de Janeiro",
+   "tier": 30,
+   "aliases": [
+    "Rio"
+   ],
+   "country": "Brazil",
+   "note": "2016, the first Games in South America"
+  },
+  {
+   "answer": "Sydney",
+   "tier": 30,
+   "aliases": [],
+   "country": "Australia",
+   "note": "2000"
+  },
+  {
+   "answer": "Athens",
+   "tier": 30,
+   "aliases": [
+    "Athina"
+   ],
+   "country": "Greece",
+   "note": "1896 and 2004"
+  },
+  {
+   "answer": "Barcelona",
+   "tier": 60,
+   "aliases": [],
+   "country": "Spain",
+   "note": "1992"
+  },
+  {
+   "answer": "Atlanta",
+   "tier": 60,
+   "aliases": [],
+   "country": "United States",
+   "note": "1996"
+  },
+  {
+   "answer": "Seoul",
+   "tier": 60,
+   "aliases": [],
+   "country": "South Korea",
+   "note": "1988"
+  },
+  {
+   "answer": "Moscow",
+   "tier": 60,
+   "aliases": [
+    "Moskva"
+   ],
+   "country": "Russia",
+   "note": "1980"
+  },
+  {
+   "answer": "Munich",
+   "tier": 60,
+   "aliases": [
+    "Munchen",
+    "München",
+    "Muenchen"
+   ],
+   "country": "Germany",
+   "note": "1972"
+  },
+  {
+   "answer": "Mexico City",
+   "tier": 60,
+   "aliases": [
+    "Ciudad de Mexico",
+    "Ciudad de México",
+    "CDMX",
+    "Mexico DF"
+   ],
+   "country": "Mexico",
+   "note": "1968"
+  },
+  {
+   "answer": "Sochi",
+   "tier": 60,
+   "aliases": [],
+   "country": "Russia",
+   "note": "Winter 2014"
+  },
+  {
+   "answer": "Vancouver",
+   "tier": 60,
+   "aliases": [],
+   "country": "Canada",
+   "note": "Winter 2010"
+  },
+  {
+   "answer": "PyeongChang",
+   "tier": 60,
+   "aliases": [
+    "Pyeong Chang",
+    "Pyongchang"
+   ],
+   "country": "South Korea",
+   "note": "Winter 2018"
+  },
+  {
+   "answer": "Milan",
+   "tier": 60,
+   "aliases": [
+    "Milano",
+    "Milan Cortina",
+    "Milano Cortina"
+   ],
+   "country": "Italy",
+   "note": "Winter 2026, with Cortina"
+  },
+  {
+   "answer": "Rome",
+   "tier": 60,
+   "aliases": [
+    "Roma"
+   ],
+   "country": "Italy",
+   "note": "1960"
+  },
+  {
+   "answer": "Berlin",
+   "tier": 60,
+   "aliases": [],
+   "country": "Germany",
+   "note": "1936"
+  },
+  {
+   "answer": "Montreal",
+   "tier": 85,
+   "aliases": [
+    "Montréal"
+   ],
+   "country": "Canada",
+   "note": "1976"
+  },
+  {
+   "answer": "Melbourne",
+   "tier": 85,
+   "aliases": [],
+   "country": "Australia",
+   "note": "1956"
+  },
+  {
+   "answer": "Helsinki",
+   "tier": 85,
+   "aliases": [],
+   "country": "Finland",
+   "note": "1952"
+  },
+  {
+   "answer": "Amsterdam",
+   "tier": 85,
+   "aliases": [],
+   "country": "Netherlands",
+   "note": "1928"
+  },
+  {
+   "answer": "Antwerp",
+   "tier": 85,
+   "aliases": [
+    "Antwerpen",
+    "Anvers"
+   ],
+   "country": "Belgium",
+   "note": "1920"
+  },
+  {
+   "answer": "St. Louis",
+   "tier": 85,
+   "aliases": [
+    "St Louis",
+    "Saint Louis"
+   ],
+   "country": "United States",
+   "note": "1904"
+  },
+  {
+   "answer": "Stockholm",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sweden",
+   "note": "1912"
+  },
+  {
+   "answer": "Salt Lake City",
+   "tier": 85,
+   "aliases": [
+    "Salt Lake",
+    "SLC"
+   ],
+   "country": "United States",
+   "note": "Winter 2002"
+  },
+  {
+   "answer": "Sarajevo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bosnia and Herzegovina",
+   "note": "Winter 1984"
+  },
+  {
+   "answer": "Calgary",
+   "tier": 85,
+   "aliases": [],
+   "country": "Canada",
+   "note": "Winter 1988"
+  },
+  {
+   "answer": "Nagano",
+   "tier": 85,
+   "aliases": [],
+   "country": "Japan",
+   "note": "Winter 1998"
+  },
+  {
+   "answer": "Sapporo",
+   "tier": 85,
+   "aliases": [],
+   "country": "Japan",
+   "note": "Winter 1972"
+  },
+  {
+   "answer": "Lillehammer",
+   "tier": 85,
+   "aliases": [],
+   "country": "Norway",
+   "note": "Winter 1994"
+  },
+  {
+   "answer": "Turin",
+   "tier": 85,
+   "aliases": [
+    "Torino"
+   ],
+   "country": "Italy",
+   "note": "Winter 2006"
+  },
+  {
+   "answer": "Innsbruck",
+   "tier": 85,
+   "aliases": [],
+   "country": "Austria",
+   "note": "Winter 1964 and 1976"
+  },
+  {
+   "answer": "Lake Placid",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "Winter 1932 and 1980"
+  },
+  {
+   "answer": "Albertville",
+   "tier": 85,
+   "aliases": [],
+   "country": "France",
+   "note": "Winter 1992"
+  },
+  {
+   "answer": "Grenoble",
+   "tier": 85,
+   "aliases": [],
+   "country": "France",
+   "note": "Winter 1968"
+  },
+  {
+   "answer": "Oslo",
+   "tier": 85,
+   "aliases": [
+    "Christiania"
+   ],
+   "country": "Norway",
+   "note": "Winter 1952"
+  },
+  {
+   "answer": "St. Moritz",
+   "tier": 85,
+   "aliases": [
+    "St Moritz",
+    "Saint Moritz",
+    "Sankt Moritz"
+   ],
+   "country": "Switzerland",
+   "note": "Winter 1928 and 1948"
+  },
+  {
+   "answer": "Garmisch-Partenkirchen",
+   "tier": 85,
+   "aliases": [
+    "Garmisch",
+    "Garmisch Partenkirchen",
+    "Partenkirchen"
+   ],
+   "country": "Germany",
+   "note": "Winter 1936"
+  },
+  {
+   "answer": "Chamonix",
+   "tier": 85,
+   "aliases": [
+    "Chamonix-Mont-Blanc",
+    "Chamonix Mont Blanc"
+   ],
+   "country": "France",
+   "note": "Winter 1924"
+  },
+  {
+   "answer": "Cortina d'Ampezzo",
+   "tier": 85,
+   "aliases": [
+    "Cortina",
+    "Cortina d Ampezzo"
+   ],
+   "country": "Italy",
+   "note": "Winter 1956 and 2026"
+  },
+  {
+   "answer": "Squaw Valley",
+   "tier": 100,
+   "aliases": [
+    "Palisades Tahoe",
+    "Olympic Valley",
+    "Squaw Valley USA"
+   ],
+   "country": "United States",
+   "note": "Winter 1960"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Istanbul"
+   ],
+   "message": "Istanbul bid several times but has never hosted the Games"
+  },
+  {
+   "typed": [
+    "Madrid"
+   ],
+   "message": "Madrid bid many times but has never hosted the Games"
+  },
+  {
+   "typed": [
+    "Chicago"
+   ],
+   "message": "Chicago bid for 2016 and lost to Rio, so it has never hosted"
+  },
+  {
+   "typed": [
+    "Toronto"
+   ],
+   "message": "Toronto bid several times but has never hosted the Games"
+  },
+  {
+   "typed": [
+    "Brisbane"
+   ],
+   "message": "Brisbane hosts in 2032, not yet"
+  },
+  {
+   "typed": [
+    "Doha"
+   ],
+   "message": "Doha bid for the Games but hosted the World Cup, not the Olympics"
+  },
+  {
+   "typed": [
+    "Qatar"
+   ],
+   "message": "Qatar is a country and hosted the World Cup, not the Olympics"
+  },
+  {
+   "typed": [
+    "Singapore"
+   ],
+   "message": "Singapore hosted the Youth Olympics in 2010, not the main Games"
+  },
+  {
+   "typed": [
+    "Nanjing"
+   ],
+   "message": "Nanjing hosted the Youth Olympics in 2014, not the main Games"
+  },
+  {
+   "typed": [
+    "Buenos Aires"
+   ],
+   "message": "Buenos Aires hosted the Youth Olympics in 2018, not the main Games"
+  },
+  {
+   "typed": [
+    "Dakar"
+   ],
+   "message": "Dakar hosts the Youth Olympics in 2026, not the main Games"
+  },
+  {
+   "typed": [
+    "Budapest"
+   ],
+   "message": "Budapest dropped its bid for 2024, so it has not hosted"
+  },
+  {
+   "typed": [
+    "Hamburg"
+   ],
+   "message": "Hamburg bid for 2024 but voters said no"
+  },
+  {
+   "typed": [
+    "Boston"
+   ],
+   "message": "Boston dropped its bid for 2024 and has not hosted"
+  },
+  {
+   "typed": [
+    "Baku"
+   ],
+   "message": "Baku hosted the European Games, not the Olympics"
+  },
+  {
+   "typed": [
+    "Manchester"
+   ],
+   "message": "Manchester bid for 1996 and 2000 and hosted the Commonwealth Games"
+  },
+  {
+   "typed": [
+    "Glasgow",
+    "Birmingham",
+    "Gold Coast",
+    "Delhi",
+    "New Delhi",
+    "Kuala Lumpur"
+   ],
+   "message": "That city hosted the Commonwealth Games, not the Olympics"
+  },
+  {
+   "typed": [
+    "Dubai",
+    "Abu Dhabi"
+   ],
+   "message": "Dubai has never hosted the Olympic Games"
+  },
+  {
+   "typed": [
+    "Cape Town",
+    "Johannesburg"
+   ],
+   "message": "No African city has hosted the Olympic Games yet"
+  },
+  {
+   "typed": [
+    "Cairo"
+   ],
+   "message": "Cairo bid for 2008 but has never hosted"
+  },
+  {
+   "typed": [
+    "Lagos",
+    "Nairobi"
+   ],
+   "message": "No African city has hosted the Olympic Games yet"
+  },
+  {
+   "typed": [
+    "Denver"
+   ],
+   "message": "Denver won the 1976 Winter Games and then pulled out"
+  },
+  {
+   "typed": [
+    "Lausanne"
+   ],
+   "message": "Lausanne is home to the IOC, but it has never hosted the Games"
+  },
+  {
+   "typed": [
+    "Olympia"
+   ],
+   "message": "Olympia hosted the ancient Games, not the modern ones"
+  },
+  {
+   "typed": [
+    "Vienna",
+    "Prague",
+    "Warsaw"
+   ],
+   "message": "That city has never hosted the Olympic Games"
+  },
+  {
+   "typed": [
+    "Geneva",
+    "Zurich",
+    "Davos",
+    "Lucerne"
+   ],
+   "message": "That Swiss city has never hosted the Olympic Games"
+  },
+  {
+   "typed": [
+    "Osaka"
+   ],
+   "message": "Osaka bid for 2008 and lost to Beijing"
+  },
+  {
+   "typed": [
+    "Bangkok",
+    "Jakarta",
+    "Hangzhou",
+    "Guangzhou"
+   ],
+   "message": "That city hosted the Asian Games, not the Olympics"
+  },
+  {
+   "typed": [
+    "Japan"
+   ],
+   "message": "Japan is a country. Name the city, like Tokyo"
+  },
+  {
+   "typed": [
+    "France"
+   ],
+   "message": "France is a country. Name the city, like Paris"
+  },
+  {
+   "typed": [
+    "China"
+   ],
+   "message": "China is a country. Name the city, like Beijing"
+  },
+  {
+   "typed": [
+    "Brazil"
+   ],
+   "message": "Brazil is a country. Name the city, like Rio de Janeiro"
+  },
+  {
+   "typed": [
+    "Greece"
+   ],
+   "message": "Greece is a country. Name the city, like Athens"
+  },
+  {
+   "typed": [
+    "Mexico"
+   ],
+   "message": "Mexico is a country. Name the city, like Mexico City"
+  },
+  {
+   "typed": [
+    "England",
+    "UK",
+    "United Kingdom",
+    "Britain",
+    "Great Britain"
+   ],
+   "message": "That is a country. Name the city, like London"
+  },
+  {
+   "typed": [
+    "USA",
+    "United States",
+    "America",
+    "US"
+   ],
+   "message": "The USA is a country. Name the city, like Los Angeles"
+  },
+  {
+   "typed": [
+    "Australia",
+    "Canada",
+    "Germany",
+    "Italy",
+    "Russia",
+    "Spain"
+   ],
+   "message": "That is a country. Name the city that hosted"
+  },
+  {
+   "typed": [
+    "Whistler"
+   ],
+   "message": "Whistler held events in 2010, but Vancouver was the host city"
+  },
+  {
+   "typed": [
+    "Sion"
+   ],
+   "message": "Sion bid several times for the Winter Games but never won"
+  },
+  {
+   "typed": [
+    "New York",
+    "NYC",
+    "New York City"
+   ],
+   "message": "New York bid for 2012 and lost to London"
+  }
+ ]
+}
