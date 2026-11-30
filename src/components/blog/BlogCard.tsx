@@ -11,7 +11,8 @@
  * reachable by one from another sitemap page).
  */
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 import { CalendarDays, Clock, ArrowRight } from 'lucide-react';
 import type { BlogPost } from '@/app/blog/posts';
 import { SHELVES, formatPostDate } from './blogTaxonomy';

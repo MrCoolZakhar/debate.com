@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout } from '@/components/blog/prose';

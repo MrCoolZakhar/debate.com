@@ -6,7 +6,8 @@
  */
 
 import Image from 'next/image';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import { AUTHORS, type BlogAuthorKey } from './authors';
 
