@@ -6,7 +6,9 @@
 // An Inbox tab waits for a participant inbox page (there is none yet).
 // The page gets bottom padding so the bar never covers the footer.
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
+// these links, so each view pre-loaded every route they point at. Same props and look as next/link.
+import Link from '@/app/conferences/IntentLink';
 import { usePathname } from 'next/navigation';
 import { Search, Ticket, PlusCircle, Landmark, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
