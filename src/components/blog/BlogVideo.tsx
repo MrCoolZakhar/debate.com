@@ -7,7 +7,8 @@
 // (CLAUDE.md §3); the poster is our own copy of the thumbnail.
 
 import { useState } from 'react';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 import { Play, Clapperboard } from 'lucide-react';
 import YouTubeClickToLoad, { CHAIR_GUIDE_VIDEO_ID, CHAIR_GUIDE_THUMB } from '@/components/YouTubeClickToLoad';
 

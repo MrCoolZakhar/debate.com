@@ -1,4 +1,5 @@
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata } from '@/lib/seo';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';

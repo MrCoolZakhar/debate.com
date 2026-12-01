@@ -10,7 +10,8 @@
  * SheetDownloadLink pattern).
  */
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
+import Link from '@/app/conferences/IntentLink';
 
 /** Must match the counter's page rule: /^[a-z0-9][a-z0-9/_-]{0,59}$/. */
 export type BannerCountKey = `banner/${'top' | 'middle' | 'bottom'}/${string}`;

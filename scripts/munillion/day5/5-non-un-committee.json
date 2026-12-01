@@ -1,0 +1,1065 @@
+{
+ "prompt": "Name a MUN committee that is not part of the UN",
+ "hint": "Crisis, regional, historical and fictional committees all count",
+ "source_note": "Anything not on the UN System Chart counts. The World Bank and IMF are UN specialized agencies and the WTO and IOM are UN related organizations, so they do not",
+ "source_url": "https://www.un.org/en/delivering-results/un-system-chart",
+ "answers": [
+  {
+   "answer": "FIFA",
+   "tier": 10,
+   "aliases": [
+    "FIFA Council",
+    "Federation Internationale de Football Association"
+   ],
+   "country": null,
+   "note": "Football's world governing body"
+  },
+  {
+   "answer": "Crisis Committee",
+   "tier": 10,
+   "aliases": [
+    "Crisis",
+    "Crisis Cabinet",
+    "Specialized Crisis",
+    "Specialised Crisis",
+    "Cabinet Crisis Committee",
+    "Fictional Crisis",
+    "Fictional Crisis Committee",
+    "Futuristic Crisis",
+    "Single Crisis",
+    "Continuous Crisis"
+   ],
+   "country": null,
+   "note": "Any crisis cabinet run by its own backroom"
+  },
+  {
+   "answer": "NATO",
+   "tier": 10,
+   "aliases": [
+    "North Atlantic Treaty Organization",
+    "North Atlantic Treaty Organisation",
+    "North Atlantic Council",
+    "Historical NATO",
+    "H-NATO"
+   ],
+   "country": null,
+   "note": "Military alliance, 32 members"
+  },
+  {
+   "answer": "Joint Crisis Committee",
+   "tier": 30,
+   "aliases": [
+    "JCC",
+    "Joint Crisis Cabinet"
+   ],
+   "country": null,
+   "note": "Two or more cabinets on opposite sides of one crisis"
+  },
+  {
+   "answer": "Press Corps",
+   "tier": 30,
+   "aliases": [
+    "International Press",
+    "International Press Corps",
+    "Press",
+    "Press Room",
+    "Press Committee",
+    "IPC",
+    "Press Desk"
+   ],
+   "country": null,
+   "note": "Journalists covering every other committee"
+  },
+  {
+   "answer": "International Criminal Court",
+   "tier": 30,
+   "aliases": [
+    "ICC"
+   ],
+   "country": null,
+   "note": "Set up by the Rome Statute, independent of the UN"
+  },
+  {
+   "answer": "ASEAN",
+   "tier": 30,
+   "aliases": [
+    "Association of Southeast Asian Nations"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Arab League",
+   "tier": 30,
+   "aliases": [
+    "League of Arab States",
+    "LAS",
+    "Council of the Arab League",
+    "Council of Arab Economic Affairs Ministers",
+    "Council of Arab Social Affairs Ministers",
+    "Council of Arab Environmental Affairs Ministers"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "African Union",
+   "tier": 30,
+   "aliases": [
+    "AU"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Historical Crisis Committee",
+   "tier": 60,
+   "aliases": [
+    "HCC",
+    "Historical Crisis",
+    "Historic Crisis Committee"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Ministry of Magic",
+   "tier": 60,
+   "aliases": [
+    "Wizengamot",
+    "Harry Potter Ministry of Magic",
+    "Harry Potter"
+   ],
+   "country": null,
+   "note": "Harry Potter"
+  },
+  {
+   "answer": "Cabinet",
+   "tier": 60,
+   "aliases": [
+    "Cabinet Committee",
+    "Presidential Cabinet",
+    "Government Cabinet",
+    "UK Cabinet",
+    "British Cabinet",
+    "US Cabinet",
+    "Prime Minister's Cabinet"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Star Wars Galactic Senate",
+   "tier": 60,
+   "aliases": [
+    "Galactic Senate",
+    "Star Wars Senate"
+   ],
+   "country": null,
+   "note": "Star Wars"
+  },
+  {
+   "answer": "International Olympic Committee",
+   "tier": 60,
+   "aliases": [
+    "IOC"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "House of Commons",
+   "tier": 60,
+   "aliases": [
+    "British Parliament",
+    "UK Parliament",
+    "UK House of Commons",
+    "Canadian House of Commons",
+    "HOC"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Lok Sabha",
+   "tier": 60,
+   "aliases": [
+    "Indian Parliament",
+    "Parliament of India"
+   ],
+   "country": null,
+   "note": "India's lower house"
+  },
+  {
+   "answer": "US Senate",
+   "tier": 60,
+   "aliases": [
+    "United States Senate",
+    "Senate"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Avengers",
+   "tier": 60,
+   "aliases": [
+    "Marvel Avengers"
+   ],
+   "country": null,
+   "note": "Marvel"
+  },
+  {
+   "answer": "AIPPM",
+   "tier": 60,
+   "aliases": [
+    "All India Political Parties Meet"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Roman Senate",
+   "tier": 60,
+   "aliases": [
+    "Senate of Rome",
+    "Senate of Ancient Rome"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "OPEC",
+   "tier": 60,
+   "aliases": [
+    "Organization of the Petroleum Exporting Countries",
+    "Organisation of the Petroleum Exporting Countries",
+    "OPEC+"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "League of Nations",
+   "tier": 60,
+   "aliases": [
+    "League of Nations Council",
+    "Council of the League of Nations",
+    "LoN"
+   ],
+   "country": null,
+   "note": "The UN's predecessor, 1920 to 1946"
+  },
+  {
+   "answer": "Interpol",
+   "tier": 60,
+   "aliases": [
+    "International Criminal Police Organization",
+    "International Criminal Police Organisation"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Organization of American States",
+   "tier": 60,
+   "aliases": [
+    "OAS",
+    "Organisation of American States",
+    "OEA"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "G20",
+   "tier": 60,
+   "aliases": [
+    "Group of 20",
+    "Group of Twenty"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Council of the European Union",
+   "tier": 60,
+   "aliases": [
+    "EU Council",
+    "Council of the EU",
+    "Council of Ministers",
+    "European Union Council",
+    "EU",
+    "European Union"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "European Parliament",
+   "tier": 60,
+   "aliases": [
+    "EP",
+    "EU Parliament"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Indian Premier League",
+   "tier": 60,
+   "aliases": [
+    "IPL"
+   ],
+   "country": null,
+   "note": "Cricket"
+  },
+  {
+   "answer": "British War Cabinet",
+   "tier": 60,
+   "aliases": [
+    "War Cabinet",
+    "Churchill's War Cabinet"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "BRICS",
+   "tier": 60,
+   "aliases": [
+    "BRICS+"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Supreme Court",
+   "tier": 60,
+   "aliases": [
+    "US Supreme Court",
+    "Supreme Court of the United States",
+    "SCOTUS"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "US National Security Council",
+   "tier": 60,
+   "aliases": [
+    "NSC",
+    "National Security Council",
+    "United States National Security Council"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "European Council",
+   "tier": 60,
+   "aliases": [
+    "EUCO"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Pakistan National Assembly",
+   "tier": 85,
+   "aliases": [
+    "PNA",
+    "National Assembly of Pakistan"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Rajya Sabha",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "India's upper house"
+  },
+  {
+   "answer": "Polish Sejm",
+   "tier": 85,
+   "aliases": [
+    "Sejm"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "House of Representatives",
+   "tier": 85,
+   "aliases": [
+    "US House of Representatives",
+    "United States House of Representatives"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "US Congress",
+   "tier": 85,
+   "aliases": [
+    "United States Congress",
+    "Congress"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Bundestag",
+   "tier": 85,
+   "aliases": [
+    "German Bundestag"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "European Commission",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "European Central Bank",
+   "tier": 85,
+   "aliases": [
+    "ECB"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "European Court of Human Rights",
+   "tier": 85,
+   "aliases": [
+    "ECHR",
+    "ECtHR"
+   ],
+   "country": null,
+   "note": "Council of Europe court"
+  },
+  {
+   "answer": "Inter-American Court of Human Rights",
+   "tier": 85,
+   "aliases": [
+    "IACtHR",
+    "Inter-American Court"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Council of Europe",
+   "tier": 85,
+   "aliases": [
+    "CoE"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "OSCE",
+   "tier": 85,
+   "aliases": [
+    "Organization for Security and Co-operation in Europe",
+    "Organisation for Security and Co-operation in Europe"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "G7",
+   "tier": 85,
+   "aliases": [
+    "Group of 7",
+    "Group of Seven"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "G77",
+   "tier": 85,
+   "aliases": [
+    "Group of 77"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Commonwealth",
+   "tier": 85,
+   "aliases": [
+    "Commonwealth of Nations",
+    "CHOGM",
+    "Commonwealth Heads of Government Meeting"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "African Union Peace and Security Council",
+   "tier": 85,
+   "aliases": [
+    "AUPSC",
+    "AU Peace and Security Council",
+    "Peace and Security Council"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Organisation of African Unity",
+   "tier": 85,
+   "aliases": [
+    "OAU",
+    "Organization of African Unity"
+   ],
+   "country": null,
+   "note": "The African Union's predecessor"
+  },
+  {
+   "answer": "ECOWAS",
+   "tier": 85,
+   "aliases": [
+    "Economic Community of West African States"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "SADC",
+   "tier": 85,
+   "aliases": [
+    "Southern African Development Community"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "CARICOM",
+   "tier": 85,
+   "aliases": [
+    "Caribbean Community"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "CELAC",
+   "tier": 85,
+   "aliases": [
+    "Community of Latin American and Caribbean States"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Mercosur",
+   "tier": 85,
+   "aliases": [
+    "Mercosul",
+    "Southern Common Market"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Gulf Cooperation Council",
+   "tier": 85,
+   "aliases": [
+    "GCC",
+    "Cooperation Council for the Arab States of the Gulf"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Organisation of Islamic Cooperation",
+   "tier": 85,
+   "aliases": [
+    "OIC",
+    "Organization of Islamic Cooperation",
+    "Organization of the Islamic Conference"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Shanghai Cooperation Organisation",
+   "tier": 85,
+   "aliases": [
+    "SCO",
+    "Shanghai Cooperation Organization"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "APEC",
+   "tier": 85,
+   "aliases": [
+    "Asia-Pacific Economic Cooperation"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Pacific Islands Forum",
+   "tier": 85,
+   "aliases": [
+    "PIF"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Arctic Council",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Nordic Council",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Baltic Council",
+   "tier": 85,
+   "aliases": [
+    "Baltic Assembly"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Non-Aligned Movement",
+   "tier": 85,
+   "aliases": [
+    "NAM"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "OECD",
+   "tier": 85,
+   "aliases": [
+    "Organisation for Economic Co-operation and Development",
+    "Organization for Economic Cooperation and Development"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "World Economic Forum",
+   "tier": 85,
+   "aliases": [
+    "WEF",
+    "Davos"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "International Energy Agency",
+   "tier": 85,
+   "aliases": [
+    "IEA"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "African Development Bank",
+   "tier": 85,
+   "aliases": [
+    "AfDB"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Asian Development Bank",
+   "tier": 85,
+   "aliases": [
+    "ADB"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Federal Reserve",
+   "tier": 85,
+   "aliases": [
+    "Fed",
+    "US Federal Reserve",
+    "FOMC"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "UEFA",
+   "tier": 85,
+   "aliases": [
+    "Union of European Football Associations"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Quad",
+   "tier": 85,
+   "aliases": [
+    "Quadrilateral Security Dialogue"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Warsaw Pact",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Soviet Politburo",
+   "tier": 85,
+   "aliases": [
+    "Politburo"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Cuban Missile Crisis ExComm",
+   "tier": 85,
+   "aliases": [
+    "ExComm",
+    "Executive Committee of the National Security Council"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Continental Congress",
+   "tier": 85,
+   "aliases": [
+    "Second Continental Congress",
+    "First Continental Congress"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Constitutional Convention",
+   "tier": 85,
+   "aliases": [
+    "Philadelphia Convention",
+    "US Constitutional Convention"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Congress of Vienna",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "1814 to 1815"
+  },
+  {
+   "answer": "Berlin Conference",
+   "tier": 85,
+   "aliases": [
+    "Berlin Conference of 1884",
+    "Congress of Berlin"
+   ],
+   "country": null,
+   "note": null
+  },
+  {
+   "answer": "Paris Peace Conference",
+   "tier": 85,
+   "aliases": [
+    "Treaty of Versailles Conference",
+    "Versailles Conference"
+   ],
+   "country": null,
+   "note": "1919"
+  },
+  {
+   "answer": "Peace of Westphalia",
+   "tier": 85,
+   "aliases": [
+    "Westphalia",
+    "Congress of Westphalia"
+   ],
+   "country": null,
+   "note": "1648"
+  },
+  {
+   "answer": "Yalta Conference",
+   "tier": 85,
+   "aliases": [
+    "Yalta"
+   ],
+   "country": null,
+   "note": "1945"
+  },
+  {
+   "answer": "Russian Provisional Government",
+   "tier": 85,
+   "aliases": [
+    "Russian Revolution",
+    "Provisional Government"
+   ],
+   "country": null,
+   "note": "1917"
+  },
+  {
+   "answer": "Council of Trent",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "1545 to 1563"
+  },
+  {
+   "answer": "Hogwarts",
+   "tier": 85,
+   "aliases": [
+    "Hogwarts Staff",
+    "Hogwarts School of Witchcraft and Wizardry"
+   ],
+   "country": null,
+   "note": "Harry Potter"
+  },
+  {
+   "answer": "Game of Thrones Small Council",
+   "tier": 85,
+   "aliases": [
+    "Small Council",
+    "Council of Westeros",
+    "Game of Thrones"
+   ],
+   "country": null,
+   "note": "Game of Thrones"
+  },
+  {
+   "answer": "Council of Elrond",
+   "tier": 85,
+   "aliases": [
+    "Lord of the Rings Council",
+    "Lord of the Rings Council of Elrond"
+   ],
+   "country": null,
+   "note": "The Lord of the Rings"
+  },
+  {
+   "answer": "Jedi Council",
+   "tier": 85,
+   "aliases": [
+    "Jedi High Council"
+   ],
+   "country": null,
+   "note": "Star Wars"
+  },
+  {
+   "answer": "Justice League",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "DC Comics"
+  },
+  {
+   "answer": "Concert of Europe",
+   "tier": 100,
+   "aliases": [],
+   "country": null,
+   "note": "How the great powers kept the peace in Europe after 1815"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Historical Security Council",
+    "HSC",
+    "Historic Security Council",
+    "Historical UNSC",
+    "H-UNSC",
+    "Futuristic Security Council",
+    "Futuristic UNSC",
+    "Future Security Council",
+    "FSC"
+   ],
+   "message": "{x} is still the UN Security Council"
+  },
+  {
+   "typed": [
+    "Ad Hoc",
+    "Ad Hoc Committee",
+    "Ad Hoc Committee of the Secretary-General",
+    "Ad Hoc Committee of the SG",
+    "SG Ad Hoc",
+    "Adhoc"
+   ],
+   "message": "The Ad Hoc Committee answers to the UN Secretary-General, so it is part of the UN"
+  },
+  {
+   "typed": [
+    "World Bank",
+    "World Bank Group",
+    "IBRD",
+    "IMF",
+    "International Monetary Fund"
+   ],
+   "message": "{x} is a UN specialized agency"
+  },
+  {
+   "typed": [
+    "WTO",
+    "World Trade Organization",
+    "World Trade Organisation",
+    "IOM",
+    "International Organization for Migration",
+    "OPCW",
+    "CTBTO",
+    "IAEA",
+    "International Atomic Energy Agency"
+   ],
+   "message": "{x} is a UN related organization, so it counts as part of the UN system"
+  },
+  {
+   "typed": [
+    "United Nations",
+    "UN"
+   ],
+   "message": "That is the UN itself"
+  },
+  {
+   "typed": [
+    "UNSC",
+    "Security Council",
+    "United Nations Security Council",
+    "UN Security Council",
+    "General Assembly",
+    "UNGA",
+    "UN General Assembly",
+    "DISEC",
+    "First Committee",
+    "GA1",
+    "ECOFIN",
+    "Second Committee",
+    "GA2",
+    "SOCHUM",
+    "Third Committee",
+    "GA3",
+    "SPECPOL",
+    "Fourth Committee",
+    "GA4",
+    "Fifth Committee",
+    "GA5",
+    "Legal Committee",
+    "Legal",
+    "Sixth Committee",
+    "GA6",
+    "ECOSOC",
+    "Economic and Social Council",
+    "UNHRC",
+    "HRC",
+    "Human Rights Council",
+    "WHO",
+    "World Health Organization",
+    "World Health Assembly",
+    "WHA",
+    "UNESCO",
+    "UNICEF",
+    "UNEP",
+    "UNEA",
+    "United Nations Environment Assembly",
+    "UNHCR",
+    "UNODC",
+    "CCPCJ",
+    "CND",
+    "UN Women",
+    "CSW",
+    "Commission on the Status of Women",
+    "ICJ",
+    "International Court of Justice",
+    "World Court",
+    "ILO",
+    "FAO",
+    "IMO",
+    "ICAO",
+    "ITU",
+    "WIPO",
+    "UNIDO",
+    "UNDP",
+    "UNFPA",
+    "UNOOSA",
+    "COPUOS",
+    "Committee on the Peaceful Uses of Outer Space",
+    "UNCTAD",
+    "WFP",
+    "UNRWA",
+    "UNAIDS",
+    "UN-Habitat",
+    "OCHA",
+    "OHCHR",
+    "UNDRR",
+    "UNODA",
+    "UNFCCC",
+    "COP",
+    "Conference of the Parties",
+    "CSTD",
+    "CPD",
+    "CSocD",
+    "UNPFII",
+    "ESCAP",
+    "ECA",
+    "Economic Commission for Africa",
+    "HLPF",
+    "Peacebuilding Commission",
+    "PBC",
+    "Counter-Terrorism Committee",
+    "CTC",
+    "Trusteeship Council",
+    "Disarmament Commission",
+    "Conference on Disarmament",
+    "CEDAW",
+    "Human Rights Committee",
+    "International Law Commission",
+    "ILC",
+    "UNCITRAL",
+    "Special Committee on Decolonization",
+    "C-24",
+    "UN Secretariat",
+    "Secretariat",
+    "World Heritage Committee",
+    "ICTY",
+    "International Criminal Tribunal for the former Yugoslavia",
+    "UNWTO",
+    "WMO",
+    "UPU",
+    "IFAD",
+    "UNITAID",
+    "Commission on Human Rights",
+    "UNCHR"
+   ],
+   "message": "{x} is part of the UN"
+  }
+ ]
+}
