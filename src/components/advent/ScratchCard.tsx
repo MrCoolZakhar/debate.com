@@ -17,7 +17,10 @@ const SHORT: Record<AdventSymbol, string> = {
   free_mun_year: 'MUNs for a year',
 };
 
-const REVEAL_AT = 0.55;
+/** Owner, 1 Dec 2026: the card shows itself once 80% of the foil is scratched off. */
+const REVEAL_AT = 0.8;
+/** The coin's scratch, in CSS pixels: small and centred on the pointer (the coin cursor's hotspot). */
+const BRUSH_R = 11;
 
 export default function ScratchCard({ draw, revealed, onReveal }: {
   draw: AdventDraw;
@@ -49,8 +52,10 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
     let down = false, last: { x: number; y: number } | null = null, moves = 0, touched = false, alive = true;
     const family = getComputedStyle(box).getPropertyValue('--font-pixel').trim() || 'monospace';
 
+    // Layout size, never getBoundingClientRect: the card is still flying out (scaled) when it mounts.
+    const size = () => ({ width: box.clientWidth, height: box.clientHeight });
     const paint = () => {
-      const r = box.getBoundingClientRect();
+      const r = size();
       cv.width = Math.max(1, Math.round(r.width * dpr));
       cv.height = Math.max(1, Math.round(r.height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -93,17 +98,33 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
     const cleared = () => {
       const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
       let n = 0, total = 0;
-      for (let i = 3; i < data.length; i += 64) { total++; if (data[i] === 0) n++; }
+      for (let i = 3; i < data.length; i += 64) { total++; if (data[i] < 40) n++; }
       return total ? n / total : 0;
     };
     const check = () => { if (!doneRef.current && cleared() > REVEAL_AT) finish(); };
-    const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    // Pointer to canvas space: the rect may be scaled by a transform, the drawing never is.
+    const pos = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect();
+      const sx = r.width ? cv.clientWidth / r.width : 1, sy = r.height ? cv.clientHeight / r.height : 1;
+      return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+    };
+    // A coin edge, not a round brush: small stamps with a ragged rim along the stroke.
+    const stamp = (x: number, y: number) => {
+      ctx.beginPath(); ctx.arc(x, y, BRUSH_R, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * Math.PI * 2, d = BRUSH_R * (0.7 + Math.random() * 0.45);
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + Math.random() * 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    };
     const scratch = (p: { x: number; y: number }) => {
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 38;
-      ctx.beginPath(); ctx.moveTo((last ?? p).x, (last ?? p).y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.fillStyle = '#000';
+      const from = last ?? p;
+      const dist = Math.hypot(p.x - from.x, p.y - from.y);
+      const steps = Math.max(1, Math.ceil(dist / 3));
+      for (let i = 1; i <= steps; i++) stamp(from.x + ((p.x - from.x) * i) / steps, from.y + ((p.y - from.y) * i) / steps);
       last = p;
-      if (++moves % 10 === 0) check();
+      if (++moves % 8 === 0) check();
     };
     const onDown = (e: PointerEvent) => {
       if (doneRef.current) return;
@@ -114,7 +135,7 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
     };
     const onMove = (e: PointerEvent) => { if (down && !doneRef.current) scratch(pos(e)); };
     const onUp = () => { if (!down) return; down = false; last = null; check(); };
-    const onResize = () => { if (!touched && !doneRef.current) paint(); };
+    const ro = new ResizeObserver(() => { if (!touched && !doneRef.current) paint(); });
 
     paint();
     // Repaint once the pixel font is in, unless scratching has started.
@@ -125,52 +146,60 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
     cv.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
-    window.addEventListener('resize', onResize);
+    ro.observe(box);
     return () => {
+      ro.disconnect();
       alive = false;
       cv.removeEventListener('pointerdown', onDown);
       cv.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('resize', onResize);
     };
   }, [cv, startedRevealed, finish]);
 
   const wins = revealed ? winningCells(draw) : [];
 
+  const serial = `No. 2026-12-${String(draw.day).padStart(2, '0')}`;
+
   return (
-    <div className="av-card">
-      <div className="av-card-head">
-        <span className="av-px av-card-title">CHRISTMAS SCRATCH</span>
-        <span className="av-card-door">Door {draw.day}</span>
-      </div>
-      <div className="av-cells-wrap" ref={boxRef}>
-        <div className="av-cells" aria-hidden={!revealed}>
-          {draw.cells.map((c, i) => (
-            <div key={i} className={`av-cell${wins.includes(i) ? ' win' : ''}${revealed && wins.length && !wins.includes(i) ? ' dim' : ''}`}>
-              <PixelIcon kind={c} size={46} />
-              <span>{SHORT[c]}</span>
-            </div>
-          ))}
+    <div className="av-ticket-wrap">
+      <div className="av-card">
+        <div className="av-card-top">
+          <span className="av-px">GAVELLING</span>
+          <span className="av-px">{serial}</span>
         </div>
-        {!startedRevealed && (
-          <>
-            <div className={`av-coin${revealed ? ' off' : ''}`} ref={coinRef} aria-hidden>
-              <PixelIcon kind="credit_1" size={36} />
+        <h3 className="av-px av-card-title">SCRATCH CARD</h3>
+        <p className="av-card-sub">Find three of the same to win that prize</p>
+        <div className="av-cells-frame">
+          <div className="av-cells-wrap" ref={boxRef}>
+            <div className="av-cells" aria-hidden={!revealed}>
+              {draw.cells.map((c, i) => (
+                <div key={i} className={`av-cell${wins.includes(i) ? ' win' : ''}${revealed && wins.length && !wins.includes(i) ? ' dim' : ''}`}>
+                  <PixelIcon kind={c} size={46} />
+                  <span>{SHORT[c]}</span>
+                </div>
+              ))}
             </div>
-            <canvas
-              ref={setCv}
-              className={`av-foil${revealed ? ' gone' : ''}`}
-              aria-label="Scratch the foil to reveal your six squares"
-            />
-          </>
-        )}
-      </div>
-      <div className="av-card-foot">
-        <span>Three of the same wins that prize</span>
-        {!revealed && (
-          <button type="button" className="av-link" onClick={finish}>Reveal all</button>
-        )}
+            {!startedRevealed && (
+              <>
+                <div className={`av-coin${revealed ? ' off' : ''}`} ref={coinRef} aria-hidden>
+                  <PixelIcon kind="credit_1" size={36} />
+                </div>
+                <canvas
+                  ref={setCv}
+                  className={`av-foil${revealed ? ' gone' : ''}`}
+                  aria-label="Scratch the foil to reveal your six squares"
+                />
+              </>
+            )}
+          </div>
+        </div>
+        <div className="av-card-foot">
+          <span>Door {draw.day} · {draw.day} December 2026</span>
+          {!revealed && (
+            <button type="button" className="av-link" onClick={finish}>Reveal all</button>
+          )}
+        </div>
       </div>
     </div>
   );

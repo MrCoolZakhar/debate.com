@@ -1,12 +1,13 @@
 # The Gavelling Advent Calendar (December 2026)
 
-Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit of each day, and nothing else pops up that visit. 24 doors, 1 to 24 December. Opening today's door swings it open, then the day's item comes out of the door and lands over the calendar. Day 1 is a scratch card; the later days' items are still to be decided (until then every door is a scratch card).
+Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit of each day, and nothing else pops up that visit. 24 doors, 1 to 24 December. Opening today's door swings it open inside its own square (it never covers a neighbour), then the day's item comes out of the door and lands over the calendar. Day 1 is a scratch card; the later days' items are still to be decided (until then every door is a scratch card).
 
 ## Files
 
 - `src/components/advent/AdventGate.tsx`: when it opens (root layout, right after NameGate).
 - `src/components/advent/AdventDialog.tsx`: the calendar, the door swing, the card stage with "What You Can Win".
-- `src/components/advent/ScratchCard.tsx`: the six squares under the foil (canvas).
+- `src/components/advent/ScratchCard.tsx`: the scratch card ticket, six squares under the foil (canvas). The coin cursor scratches a small ragged spot right under the pointer; the card reveals itself at 80% scratched (owner, 1 Dec 2026), or on Reveal all.
+- `src/components/advent/AdventNavButton.tsx`: the red gift button beside the credits in the top bar (and a row in the phone menu), signed in, 1 to 24 December: opens the calendar any time (`openAdventCalendar`).
 - `src/components/advent/PixelIcon.tsx`: the pixel-art prize icons (MUNillion's pixel feel).
 - `src/lib/advent.ts`: prizes, the RPC wrappers, the once-a-day keys, the preview.
 - `scratch-advent-calendar.sql`: the database half. APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code).
@@ -18,11 +19,12 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 - It waits for the sign-up gates (`useBasicsGateBlocking`). While it decides it publishes `checking`, and once open `took`, which lasts for the rest of the page visit (`setAdventGateStatus`, `src/lib/basicsGateState.ts`). Every pop-up gate after it (credits welcome, set-up reminder, "Your room is live", crisis gift, sale, allocation reveal, review ask, the wizard's existing-conference prompt) reads `usePopupGatesBlocking()` and stays closed. The creation wizard's create and MUNillion's save still read `useBasicsGateBlocking()`, so the calendar never holds them.
 - A failed read (or the SQL not applied) shows nothing and holds nothing; a read slower than 8 s gives up.
 - Never on the `isLiveRoomsExcludedPath` paths, `/crisis`, `/games` or `/admin`.
+- The gift button beside the credits opens it any time, on any page with the top bar; that open also stamps the day as shown.
 - `?advent_preview=1` opens it with a made-up draw at the real odds that grants nothing (signed in or not); `?advent_preview=gavel` (any prize key) or `=none` forces the card.
 
 ## The card and the odds
 
-Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
+Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The pairs on a loss are picked by weight (free MUNs for a year 6, gavel 5, free MUN 2, Unlimited 1.5, credits 1): two free MUNs for a year or two gavels show often as near misses and the third never comes (owner, 1 Dec 2026). The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
 
 | Prize | Odds | Cap |
 |---|---|---|

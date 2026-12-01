@@ -14,7 +14,8 @@
  * holds nothing. Never on the session runtimes, auth, apply, pay and the other
  * isLiveRoomsExcludedPath paths, the crisis, /games or /admin.
  * `?advent_preview=1` (or `=<prize>` / `=none`) opens it with a made-up draw that
- * grants nothing, signed in or not.
+ * grants nothing, signed in or not. The gift button beside the credits in the top
+ * bar (AdventNavButton) opens it any time through openAdventCalendar().
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,8 +25,9 @@ import { useAuth } from '@/components/AuthProvider';
 import { setAdventGateStatus, useBasicsGateBlocking } from '@/lib/basicsGateState';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
 import { isPurchasePopupOpen } from '@/lib/purchasePopup';
+import { notifyErr } from '@/lib/appNotify';
 import {
-  fetchMyAdventDays, markShownToday, readAdventPreview, todayDoor, wasShownToday,
+  fetchMyAdventDays, markShownToday, onAdventOpenRequest, readAdventPreview, todayDoor, wasShownToday,
   type AdventDraw, type AdventPrize,
 } from '@/lib/advent';
 
@@ -64,6 +66,8 @@ export default function AdventGate() {
   const [decided, setDecided] = useState<Ready | null>(null);
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
+  // Opened from the gift button in the top bar: shows on any page, even one the pop-up skips.
+  const [manual, setManual] = useState(false);
   const decidedFor = useRef<string | null>(null);
 
   // Decide once per account per page load.
@@ -117,9 +121,25 @@ export default function AdventGate() {
     return () => window.clearInterval(id);
   }, [readyKey, open, excluded, signupBlocking, isPreview]);
 
-  const close = useCallback(() => { setOpen(false); setClosed(true); }, []);
+  // The gift button beside the credits opens it any time (a fresh read, so other devices' doors show).
+  useEffect(() => onAdventOpenRequest(() => {
+    if (preview.on) { setManual(true); setClosed(false); setAdventGateStatus('took'); setOpen(true); return; }
+    const today = todayDoor();
+    if (!uid || !today) return;
+    void fetchMyAdventDays().then((draws) => {
+      if (!draws) { notifyErr('Could not open the calendar. Try again.'); return; }
+      markShownToday(uid, today);
+      setDecided({ uid, today, draws, preview: { on: false } });
+      setManual(true);
+      setClosed(false);
+      setAdventGateStatus('took');
+      setOpen(true);
+    });
+  }), [uid, preview.on]);
 
-  if (!open || !ready || excluded) return null;
+  const close = useCallback(() => { setOpen(false); setClosed(true); setManual(false); }, []);
+
+  if (!open || !ready || (excluded && !manual)) return null;
   return (
     <AdventDialog
       uid={ready.uid}

@@ -165,6 +165,19 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
+/** Losing cards tease the big prizes (owner, 1 Dec 2026): the two pairs are picked by weight, so
+ *  two free MUNs for a year or two gavels show up often and the third never does. Mirrors
+ *  _advent_cells in scratch-advent-calendar.sql (weighted order without replacement). */
+const NEAR_MISS_WEIGHT: Record<AdventSymbol, number> = {
+  free_mun_year: 6, gavel: 5, free_mun: 2, unlimited_month: 1.5, credits_3: 1, credit_1: 1,
+};
+function nearMissOrder(): AdventSymbol[] {
+  return SYMBOLS
+    .map((s) => ({ s, k: Math.pow(Math.random(), 1 / NEAR_MISS_WEIGHT[s]) }))
+    .sort((x, y) => y.k - x.k)
+    .map((x) => x.s);
+}
+
 /** The same card the database builds: four different symbols, three of a kind only on a win.
  *  `force` picks the prize ('none' for a losing card); otherwise it draws at the real odds. */
 export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
@@ -178,7 +191,7 @@ export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
   }
   let cells: AdventSymbol[];
   if (prize === 'none') {
-    const p = shuffle(SYMBOLS);
+    const p = nearMissOrder();
     cells = [p[0], p[0], p[1], p[1], p[2], p[3]];
   } else {
     const p = shuffle(SYMBOLS.filter((s) => s !== prize));
@@ -194,4 +207,18 @@ export function readAdventPreview(): { on: boolean; force?: AdventPrize } {
   if (!v) return { on: false };
   if (v === 'none' || isSymbol(v)) return { on: true, force: v as AdventPrize };
   return { on: true };
+}
+
+// ── Opened on request (the gift button beside the credits in the top bar) ─────
+
+const OPEN_EVENT = 'gv-advent-open';
+
+/** Opens the calendar now (AdventGate listens), whatever the once-a-day pop-up already did. */
+export function openAdventCalendar(): void {
+  try { window.dispatchEvent(new Event(OPEN_EVENT)); } catch { /* no window */ }
+}
+
+export function onAdventOpenRequest(fn: () => void): () => void {
+  window.addEventListener(OPEN_EVENT, fn);
+  return () => window.removeEventListener(OPEN_EVENT, fn);
 }

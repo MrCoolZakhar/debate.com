@@ -72,12 +72,12 @@ const CSS = `
 .av-x:hover{background:rgba(251,247,236,.18)}
 .av-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(64px,10.4vh,94px);grid-auto-flow:dense;gap:12px;margin-top:22px}
 .av-s24{grid-column:span 2;grid-row:span 2}.av-s1{grid-column:span 2}.av-s12{grid-row:span 2}.av-s18{grid-column:span 2}
-.av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:800px;cursor:pointer;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
+.av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:520px;overflow:hidden;cursor:pointer;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
 .av-in{position:absolute;inset:0;border-radius:8px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#27395A,#090E15);box-shadow:inset 0 0 0 3px #05080C,inset 0 10px 18px rgba(0,0,0,.7)}
 .av-mini{width:56%;max-width:74px;aspect-ratio:1.5/1;border-radius:4px;background:#FBF7EC;box-shadow:0 0 0 2px #9E2A2B,0 0 0 4px #EED98A,0 0 18px rgba(238,217,138,.55);position:relative}
 .av-mini::after{content:'';position:absolute;left:12%;right:12%;top:38%;height:30%;background:repeating-linear-gradient(135deg,#C9D1D8 0 6px,#F4F7F9 6px 12px)}
 .av-leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,1.3,.45,1)}
-.av-door.open .av-leaf{transform:rotateY(-110deg)}
+.av-door.open .av-leaf{transform:rotateY(-80deg)}
 .av-face,.av-rear{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .av-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;background:var(--c);box-shadow:inset 4px 4px 0 rgba(255,255,255,.2),inset -4px -4px 0 rgba(0,0,0,.28)}
 .av-rear{transform:rotateY(180deg);background:var(--cd);box-shadow:inset -5px 0 0 rgba(0,0,0,.3)}
@@ -106,25 +106,33 @@ const CSS = `
 @keyframes avFly{from{transform:translate(var(--fx,0px),var(--fy,40px)) scale(var(--fs,.9));opacity:.2}30%{opacity:1}to{transform:none;opacity:1}}
 .av-back-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;border-radius:12px;padding:9px 14px;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
 .av-back-btn:hover{background:rgba(251,247,236,.18)}
-.av-banner{position:relative;z-index:2;margin:14px auto -18px;width:max-content;max-width:92%;display:flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;background:linear-gradient(165deg,#B3262B 0%,#7A1A1D 60%,#4A0F11 100%);color:#FFF4E6;font-weight:800;font-size:15px;box-shadow:0 0 0 3px #EED98A,0 12px 26px rgba(0,0,0,.4);text-align:center}
-.av-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start;padding-top:30px}
-.av-card{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:16px 16px 12px;box-shadow:0 0 0 4px #9E2A2B,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
-.av-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.av-card-title{font-size:12px;color:#9E2A2B}
-.av-card-door{font-size:13px;font-weight:700;color:#4E463C}
-.av-cells-wrap{position:relative;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.av-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#EBE1CB}
+.av-banner{margin:16px 0 0;text-align:center}
+.av-banner .av-px{margin:0;font-size:10px;color:#EED98A}
+.av-banner h2{margin:8px 0 0;font-size:clamp(28px,3.2vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:start;padding-top:22px}
+.av-ticket-wrap{filter:drop-shadow(0 22px 34px rgba(0,0,0,.55))}
+.av-card{position:relative;color:#FFF4E6;border-radius:18px;padding:18px 26px 14px;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),radial-gradient(120% 90% at 50% 0%,#C8343A 0%,#9E2A2B 45%,#6E1C1D 100%);
+  box-shadow:inset 0 0 0 3px #EED98A,inset 0 0 0 7px #9E2A2B,inset 0 0 0 8px rgba(238,217,138,.55);
+  -webkit-mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat}
+.av-card-top{display:flex;justify-content:space-between;gap:10px;font-size:8px;color:#EED98A;opacity:.9}
+.av-card-title{margin:10px 0 0;text-align:center;font-size:clamp(20px,2.4vw,28px);color:#EED98A;text-shadow:3px 3px 0 #4A0F11,0 0 18px rgba(238,217,138,.35)}
+.av-card-sub{margin:6px 0 14px;text-align:center;font-size:13.5px;font-weight:600;color:#FFE3D6}
+.av-cells-frame{padding:6px;border-radius:14px;background:linear-gradient(180deg,#F6E7A8,#D9B852);box-shadow:0 0 0 2px #4A0F11,inset 0 -3px 0 #B8952E}
+.av-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:2px dashed rgba(238,217,138,.55);font-size:12.5px;font-weight:600;color:#FFE3D6}
+.av-cells-wrap{position:relative;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.av-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#F3EAD3}
 .av-cell{height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#FFFFFF;border-radius:10px;box-shadow:inset 0 0 0 2px #E4DCCB;font-size:12.5px;font-weight:700;color:#4E463C;text-align:center;padding:6px;transition:opacity .4s,box-shadow .4s}
 .av-cell.win{box-shadow:inset 0 0 0 3px #B8952E,0 0 0 3px #EED98A,0 0 24px rgba(238,217,138,.95);animation:avPop .5s steps(3) 2}
 @keyframes avPop{50%{transform:scale(1.07)}}
 .av-cell.dim{opacity:.4}
-.av-foil{position:absolute;inset:0;width:100%;height:100%;cursor:grab;z-index:2;transition:opacity .6s}
+.av-foil{position:absolute;inset:0;width:100%;height:100%;z-index:2;transition:opacity .6s;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='12' fill='%23D9B852' stroke='%231C1410' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%23B8952E' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%231C1410'/%3E%3C/svg%3E") 14 14,crosshair}
 .av-foil.gone{opacity:0;pointer-events:none}
 .av-coin{position:absolute;z-index:3;left:10%;top:26%;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));animation:avRub 2.6s ease-in-out infinite;transition:opacity .3s}
 .av-coin.off{opacity:0}
 @keyframes avRub{0%,100%{transform:translate(0,0) rotate(-18deg)}25%{transform:translate(90px,40px) rotate(10deg)}50%{transform:translate(180px,0) rotate(-12deg)}75%{transform:translate(260px,50px) rotate(10deg)}}
-.av-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12.5px;font-weight:600;color:#6B6155}
-.av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#1C1410;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .av-result{margin-top:22px;text-align:center}
 .av-result .av-px{margin:0;font-size:11px;color:#EED98A}
 .av-result h3{margin:10px 0 0;font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1;color:#FBF7EC}
@@ -136,7 +144,7 @@ const CSS = `
 .av-btn.ghost{background:rgba(251,247,236,.1);color:#FBF7EC}
 .av-btn:disabled{opacity:.5;cursor:not-allowed}
 .av-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
-.av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:18px 16px 12px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
+.av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:18px 16px 12px;margin-top:8px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
 .av-prizes h3{margin:0;font-size:18px;font-weight:800}
 .av-prizes .lead{margin:4px 0 10px;font-size:13px;line-height:1.45;color:#6B6155}
 .av-prizes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -158,7 +166,7 @@ const CSS = `
   .av-layer{padding:14px 12px 22px}
   .av-panels{grid-template-columns:1fr;gap:26px}
   .av-cell{height:96px}
-  .av-banner{font-size:14px}
+  .av-card{padding:16px 18px 12px}
 }
 @media (prefers-reduced-motion:reduce){
   .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake{animation:none}
@@ -425,7 +433,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                   <ArrowLeft size={18} strokeWidth={1.75} aria-hidden />
                   Back to the calendar
                 </button>
-                <div className="av-banner">Door {active.day}: You Got a Scratch Card</div>
+                <div className="av-banner"><p className="av-px">DOOR {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">
                   <div>
                     <ScratchCard draw={active} revealed={revealed} onReveal={onReveal} />

@@ -19,6 +19,7 @@ import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCoin } from '@/components/CreditCoin';
 import { openCreditsPopup } from '@/lib/purchasePopup';
+import AdventNavButton from '@/components/advent/AdventNavButton';
 import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
@@ -452,6 +453,9 @@ export default function SiteNav(props: SiteNavProps = {}) {
               + on its top-right corner is a signifier only (aria-hidden, takes no
               pointer). `data-credits-chip` stays on the button for the
               CreditsWelcomeModal spotlight. */}
+          {/* The advent calendar, 1 to 24 December 2026 (owner, 1 Dec 2026). */}
+          {user && <AdventNavButton />}
+
           {user && (
             <button
               type="button"
@@ -725,6 +729,8 @@ export default function SiteNav(props: SiteNavProps = {}) {
                   <Plus size={12} strokeWidth={3} />
                 </span>
               </button>
+
+              <AdventNavButton variant="sheet" onOpen={() => setMenuOpen(false)} />
 
               <button
                 onClick={handleSignOut}

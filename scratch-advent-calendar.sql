@@ -10,7 +10,8 @@
 --
 -- The card: six squares, exactly four different symbols on every card. A win is
 -- three of the prize's symbol plus three different others; a loss is two pairs and
--- two singles, so no symbol shows three times.
+-- two singles, so no symbol shows three times. The pairs on a loss lean on the big
+-- prizes (two free MUNs for a year, two gavels) as near misses.
 --
 -- Odds (every door, about 20% win something):
 --   1 credit              14.00%
@@ -56,7 +57,12 @@ declare
   cells text[];
 begin
   if p_prize = 'none' then
-    select array_agg(s order by random()) into pick from unnest(syms) s;
+    -- Near misses (owner, 1 Dec 2026): the two pairs are drawn by weight, so two free MUNs for a
+    -- year or two gavels show often and the third never does. Weighted order without replacement.
+    select array_agg(s order by power(random(), 1.0 / case s
+        when 'free_mun_year' then 6 when 'gavel' then 5 when 'free_mun' then 2
+        when 'unlimited_month' then 1.5 else 1 end) desc)
+      into pick from unnest(syms) s;
     cells := array[pick[1], pick[1], pick[2], pick[2], pick[3], pick[4]];
   else
     select array_agg(s order by random()) into pick from unnest(syms) s where s <> p_prize;
