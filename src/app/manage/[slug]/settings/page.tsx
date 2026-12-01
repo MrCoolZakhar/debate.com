@@ -2180,6 +2180,36 @@ export default function SettingsPage() {
   const currentBlocks: FormBlock[] = normalizeBlocks(selectedConfig?.custom_questions ?? []);
   const selectedRoleHasApplications = rolesWithApplications.has(selectedRole);
 
+  // Special fees built on this role's questions (prompt 5): question id -> fee names, so the
+  // builder warns before a Delete removes the fee. A failed read (or no Financials access) is {}.
+  const [feeQuestions, setFeeQuestions] = useState<Record<string, string[]>>({});
+  const [feeReadTick, setFeeReadTick] = useState(0);
+  useEffect(() => {
+    if (!conference?.id || !selectedRole) return;
+    let cancelled = false;
+    void (async () => {
+      const map: Record<string, string[]> = {};
+      try {
+        const c = await getFreshAuthedClient();
+        const { data, error } = c ? await c.rpc('special_fees_list', { p_conference_id: conference.id }) : { data: null, error: true };
+        type Fee = { name: string; role?: string; roles?: string[]; targets?: { kind: string; question_id?: string }[] };
+        const d = (data ?? {}) as { ok?: boolean; fees?: Fee[] };
+        if (!error && d.ok === true) {
+          for (const f of d.fees ?? []) {
+            if (f.role !== selectedRole && !(Array.isArray(f.roles) && f.roles.includes(selectedRole))) continue;
+            for (const t of f.targets ?? []) {
+              if (t.kind !== 'answer' || !t.question_id) continue;
+              const names = (map[t.question_id] ??= []);
+              if (!names.includes(f.name)) names.push(f.name);
+            }
+          }
+        }
+      } catch { /* {}: no warning; the database still removes the fee */ }
+      if (!cancelled) setFeeQuestions(map);
+    })();
+    return () => { cancelled = true; };
+  }, [conference?.id, selectedRole, feeReadTick]);
+
   const activeRoleConfig = roleConfigs.find(rc => rc.role === activeRole);
 
   // ── After-submitting message (step 4) ───────────────────────────────────
@@ -2408,6 +2438,7 @@ export default function SettingsPage() {
         return;
       }
       markStep(3, 'saved');
+      setFeeReadTick(n => n + 1);
     });
   }
 
@@ -3080,7 +3111,7 @@ export default function SettingsPage() {
               {blocksBlocked}
             </p>
           )}
-          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} />
+          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} feeQuestions={feeQuestions} />
         </>
       }
       afterSlot={
