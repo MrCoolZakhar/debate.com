@@ -10,7 +10,7 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 - `src/components/advent/AdventNavButton.tsx`: the red gift button beside the credits in the top bar (and a row in the phone menu), signed in, 1 to 24 December: opens the calendar any time (`openAdventCalendar`).
 - `src/components/advent/PixelIcon.tsx`: the pixel-art prize icons (MUNillion's pixel feel).
 - `src/lib/advent.ts`: prizes, the RPC wrappers, the once-a-day keys, the preview.
-- `src/app/terms/advent-calendar/page.tsx`: the terms (`ADVENT_TERMS_PATH`), linked under "What You Can Win" and in the pop-up for prizes the team sends. Its odds table mirrors `advent_open_day`: change both.
+- `src/app/terms/advent-calendar/page.tsx`: the terms (`ADVENT_TERMS_PATH`), linked under "What You Can Win" and in the pop-up for prizes the team sends. Its limits table mirrors the caps in `advent_open_day`: change both. The terms never show the odds (owner, 1 Dec 2026).
 - `scratch-advent-calendar.sql`: the database half. APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code).
 
 ## When it opens

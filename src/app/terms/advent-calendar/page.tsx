@@ -6,8 +6,8 @@ import { COMPANY } from '@/lib/companyDetails';
 
 // The Gavelling Advent Calendar terms (owner, 1 Dec 2026). Linked from the calendar's
 // "What You Can Win" list and the "You won" pop-up (ADVENT_TERMS_PATH, src/lib/advent.ts).
-// The odds and caps here are the database's (advent_open_day, scratch-advent-calendar.sql):
-// change both together.
+// The limits here are the database's caps (advent_open_day, scratch-advent-calendar.sql):
+// change both together. The odds are deliberately not published here (owner, 1 Dec 2026).
 
 export const metadata: Metadata = pageMetadata({
   title: 'Advent Calendar Terms',
@@ -22,14 +22,15 @@ const OPERATOR = COMPANY.name ?? 'Gavelling';
 const A = { color: '#1B3828', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 } as const;
 const UL = 'list-disc ps-5 mt-2 space-y-1';
 
-const ODDS: [string, string, string][] = [
-  ['1 credit', '13.80%', 'No limit'],
-  ['3 credits', '4.00%', 'No limit'],
-  ['1 month of Unlimited', '1.60%', 'No limit'],
-  ['$10 conference voucher', '0.40%', '5 a day across everyone'],
-  ['$50 conference voucher', '0.10%', '1 a day across everyone'],
-  ['A custom gavel', '0.08%', '1 a day across everyone'],
-  ['Free MUNs for a year', '0.02%', '1 in the whole calendar'],
+// No odds on this page (owner, 1 Dec 2026): only the prizes and their limits.
+const PRIZE_LIMITS: [string, string][] = [
+  ['1 credit', 'No limit'],
+  ['3 credits', 'No limit'],
+  ['1 month of Unlimited', 'No limit'],
+  ['$10 conference voucher', '5 a day across everyone'],
+  ['$50 conference voucher', '1 a day across everyone'],
+  ['A custom gavel', '1 a day across everyone'],
+  ['Free MUNs for a year', '1 in the whole calendar'],
 ];
 
 export default function AdventCalendarTermsPage() {
@@ -89,22 +90,20 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={4} title="Prizes and Odds">
-        <p>Every door is drawn at these odds. About one card in five wins something.</p>
+      <LegalSection n={4} title="Prizes">
+        <p>These are the prizes a door can hold, and how many of each can be won.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ textAlign: 'start', color: '#6B5F52' }}>
                 <th className="py-2 pe-4 text-start font-semibold">Prize</th>
-                <th className="py-2 pe-4 text-start font-semibold">Chance on each door</th>
                 <th className="py-2 text-start font-semibold">Limit</th>
               </tr>
             </thead>
             <tbody>
-              {ODDS.map(([name, odds, cap]) => (
+              {PRIZE_LIMITS.map(([name, cap]) => (
                 <tr key={name} style={{ borderTop: '1px solid #E4DCCB' }}>
                   <td className="py-2 pe-4 font-semibold">{name}</td>
-                  <td className="py-2 pe-4" style={{ fontVariantNumeric: 'tabular-nums' }}>{odds}</td>
                   <td className="py-2">{cap}</td>
                 </tr>
               ))}
