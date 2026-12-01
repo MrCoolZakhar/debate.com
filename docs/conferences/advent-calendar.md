@@ -37,7 +37,7 @@ Six squares, exactly four different symbols on every card. A win is three of the
 | A custom gavel | 0.08% | 1 a day |
 | Free MUNs for a year | 0.02% | 1 in the whole calendar |
 
-The "1 free MUN" prize became the two vouchers (owner, 1 Dec 2026, migration `advent_conference_vouchers`). Vouchers and Free MUNs for a year pay only the winner's own delegate fee at conferences hosted on Gavelling (applications and payments on Gavelling, never an "Added by Gavelling" listing), anywhere in the world; never a conference the winner organises or works on; vouchers until 31 Dec 2027; Free MUNs for a year 12 months from confirming, up to 12 conferences (the cap is Claude's proposal in the terms, for the owner to confirm).
+The "1 free MUN" prize became the two vouchers (owner, 1 Dec 2026, migration `advent_conference_vouchers`). Vouchers and Free MUNs for a year pay only the winner's own delegate fee at conferences hosted on Gavelling (applications and payments on Gavelling, never an "Added by Gavelling" listing), anywhere in the world; never a conference the winner organises or works on; vouchers until 31 Dec 2027; Free MUNs for a year 12 months from confirming, up to 12 conferences, confirmed by 31 Jan 2027; winners reply within 30 days; gavel import duties are the winner's (owner confirmed every limit in the terms, 1 Dec 2026).
 
 About 20% of doors win something. On door 1 the vouchers, the gavel and the free MUNs for a year cannot be won (owner, 1 Dec 2026): they still show on the card and in the list, and a draw that lands on one is a losing card, so door 1 wins about 19.4%. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
 
@@ -46,5 +46,4 @@ About 20% of doors win something. On door 1 the vouchers, the gavel and the free
 ## Open questions for the owners
 
 - What the later doors hold (days 2 to 24).
-- Confirm the terms' own limits: Free MUNs for a year capped at 12 conferences, vouchers valid to 31 Dec 2027, winners reply within 30 days, import duties on the gavel paid by the winner.
 - Whether signed-out visitors should see the calendar too (today they do not).
