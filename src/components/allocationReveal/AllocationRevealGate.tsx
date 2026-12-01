@@ -30,7 +30,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { useLiveRooms } from '@/lib/liveRooms';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
 import { fetchAllocationReveal, markRevealSeen, type AllocationReveal } from '@/lib/allocationReveal';
@@ -59,7 +59,7 @@ function otherModalOnScreen(): boolean {
 export default function AllocationRevealGate() {
   const pathname = usePathname();
   const { user, session, loading: authLoading } = useAuth();
-  const blocking = useBasicsGateBlocking();
+  const blocking = usePopupGatesBlocking();
   const excluded = isLiveRoomsExcludedPath(pathname);
   const uid = authLoading ? null : user?.id ?? null;
 

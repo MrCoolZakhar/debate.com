@@ -1,0 +1,44 @@
+# The Gavelling Advent Calendar (December 2026)
+
+Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit of each day, and nothing else pops up that visit. 24 doors, 1 to 24 December. Opening today's door swings it open, then the day's item comes out of the door and lands over the calendar. Day 1 is a scratch card; the later days' items are still to be decided (until then every door is a scratch card).
+
+## Files
+
+- `src/components/advent/AdventGate.tsx`: when it opens (root layout, right after NameGate).
+- `src/components/advent/AdventDialog.tsx`: the calendar, the door swing, the card stage with "What You Can Win".
+- `src/components/advent/ScratchCard.tsx`: the six squares under the foil (canvas).
+- `src/components/advent/PixelIcon.tsx`: the pixel-art prize icons (MUNillion's pixel feel).
+- `src/lib/advent.ts`: prizes, the RPC wrappers, the once-a-day keys, the preview.
+- `scratch-advent-calendar.sql`: the database half. NOT APPLIED until an owner applies it; until then the calendar never opens for real.
+
+## When it opens
+
+- Signed-in accounts only, on the first page of the day (this device's date), 1 to 24 December 2026.
+- Once per browser and account per day (`gv-advent-shown-2026-<day>:<uid>`, stamped when it opens), and not at all when today's door was already opened on another device (`advent_my_days`).
+- It waits for the sign-up gates (`useBasicsGateBlocking`). While it decides it publishes `checking`, and once open `took`, which lasts for the rest of the page visit (`setAdventGateStatus`, `src/lib/basicsGateState.ts`). Every pop-up gate after it (credits welcome, set-up reminder, "Your room is live", crisis gift, sale, allocation reveal, review ask, the wizard's existing-conference prompt) reads `usePopupGatesBlocking()` and stays closed. The creation wizard's create and MUNillion's save still read `useBasicsGateBlocking()`, so the calendar never holds them.
+- A failed read (or the SQL not applied) shows nothing and holds nothing; a read slower than 8 s gives up.
+- Never on the `isLiveRoomsExcludedPath` paths, `/crisis`, `/games` or `/admin`.
+- `?advent_preview=1` opens it with a made-up draw at the real odds that grants nothing (signed in or not); `?advent_preview=gavel` (any prize key) or `=none` forces the card.
+
+## The card and the odds
+
+Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
+
+| Prize | Odds | Cap |
+|---|---|---|
+| 1 credit | 14% | none |
+| 3 credits | 4% | none |
+| 1 month of Unlimited | 1.6% | none |
+| 1 free MUN | 0.3% | 3 a day |
+| A custom gavel | 0.08% | 1 a day |
+| Free MUNs for a year | 0.02% | 1 in the whole calendar |
+
+About 20% of doors win something. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
+
+"Today" is checked against the database clock: a day is accepted when it is the date somewhere on Earth (UTC-12 to UTC+14), so a changed device clock cannot open a later door. Missed doors stay closed.
+
+## Open questions for the owners
+
+- What the later doors hold (days 2 to 24).
+- What "1 free MUN" and "Free MUNs for a year" cover exactly (the copy promises the team will email the winner).
+- Whether signed-out visitors should see the calendar too (today they do not).

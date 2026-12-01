@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { activateMyGift, giftLength, parseGift, type OpenGift } from '@/lib/gifts';
@@ -21,7 +21,7 @@ export default function CrisisGiftGate() {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   const pathname = usePathname();
-  const blocking = useBasicsGateBlocking();
+  const blocking = usePopupGatesBlocking();
   const excluded = !pathname || pathname.startsWith('/crisis') || isLiveRoomsExcludedPath(pathname);
   const [gift, setGift] = useState<{ uid: string; g: OpenGift | null } | null>(null);
   const [done, setDone] = useState(false);

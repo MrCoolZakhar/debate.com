@@ -27,6 +27,7 @@ This file holds rules, limits and pointers. The history behind every rule (owner
 | Design, copy, taste boards | `docs/conferences/design-system-and-copy.md` |
 | Custom and press committees | `docs/conferences/custom-committees.md` |
 | Job board (/jobs, listings, screening) | `docs/conferences/job-board.md` |
+| The advent calendar (Dec 2026 daily pop-up, scratch cards) | `docs/conferences/advent-calendar.md` |
 
 ---
 
@@ -280,6 +281,7 @@ Client constants:
 
 ## 10. Pending
 
+- `scratch-advent-calendar.sql`: not applied (1 Dec 2026). The advent calendar's draw, grants and caps (`advent_my_days`, `advent_open_day`, `advent_set_gavel_name`); the calendar never opens for real until it is (`?advent_preview=1` shows the look). Rules: `docs/conferences/advent-calendar.md`.
 - `scratch-advisor-push.sql` + `supabase-functions/advisor-push/index.ts`: not applied, not deployed. Web push for the faculty advisor board (owner, 23 Oct 2026); the client control stays hidden until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is set on Vercel. Steps, secrets and the one-advisor test: `docs/sessions/advisor-push.md`. Chat's Supabase work.
 - `scratch-awards-setup.sql`: an unapplied draft enforcing the awards gate in the chair INSERT policy and `submit_committee_awards`. Owners decide.
 - `scratch-tbd-public.sql`: the commented UPDATE publishing existing never-published TBD conferences. Owners' call, not run.

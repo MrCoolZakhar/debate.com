@@ -13,6 +13,7 @@ import CrisisGiftGate from '@/components/CrisisGiftGate';
 import SaleBar from '@/components/store/SaleBar';
 import SalePopupGate from '@/components/store/SalePopupGate';
 import AllocationRevealGate from '@/components/allocationReveal/AllocationRevealGate';
+import AdventGate from '@/components/advent/AdventGate';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
@@ -200,6 +201,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* "What's Your Name?": accounts named after a society or a role.
                 Second in line, after the basics (src/components/NameGate.tsx). */}
             <NameGate />
+            {/* The advent calendar (Dec 2026): the day's first visit, and nothing else pops up
+                that visit; every gate below waits on it (src/components/advent/AdventGate.tsx). */}
+            <AdventGate />
             <CreditsWelcomeGate />
             <SetupReminderGate />
             {/* Your conference room is live: organiser, chair, delegate, faculty advisor

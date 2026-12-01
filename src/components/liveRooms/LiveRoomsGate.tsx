@@ -39,7 +39,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { supabase } from '@/lib/supabase';
 import { chairIdentity, entrySessionCodes, resolveEntryHref, useLiveRooms } from '@/lib/liveRooms';
 import { REOPEN_WINDOW_HOURS } from '@/lib/roomRetention';
@@ -164,7 +164,7 @@ function otherModalOnScreen(): boolean {
 export default function LiveRoomsGate() {
   const pathname = usePathname();
   const { user, session, profile, loading: authLoading } = useAuth();
-  const gatesBlocking = useBasicsGateBlocking();
+  const gatesBlocking = usePopupGatesBlocking();
   const excluded = isLiveRoomsExcludedPath(pathname);
   const onSessions = pathname === '/sessions';
 

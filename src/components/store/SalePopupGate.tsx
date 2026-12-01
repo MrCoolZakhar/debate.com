@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { isPurchasePopupOpen, usePurchasePopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useSaleCountdown, type StoreSale } from '@/lib/storeSale';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
@@ -91,7 +91,7 @@ const POP_CSS = `
 export default function SalePopupGate() {
   const pathname = usePathname();
   const sale = useRunningSale();
-  const blocking = useBasicsGateBlocking();
+  const blocking = usePopupGatesBlocking();
   const purchase = usePurchasePopup();
   const [open, setOpen] = useState<StoreSale | null>(null);
   const [loadedAt] = useState(() => Date.now());

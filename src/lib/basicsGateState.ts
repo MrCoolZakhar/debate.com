@@ -79,3 +79,46 @@ export function useBasicsGateBlocking(): boolean {
   const authOpen = useAuthModalOpen();
   return authOpen || s === 'checking' || s === 'needed' || n === 'checking' || n === 'needed';
 }
+
+// ── The advent calendar (src/components/advent/AdventGate.tsx, Dec 2026) ─────
+//
+// Owner, 1 Dec 2026: the day's first visit shows the calendar and NOTHING else
+// pops up. It waits for the sign-up gates above (useBasicsGateBlocking), then
+// publishes 'checking' while it decides and 'took' once it has opened. 'took'
+// lasts for the rest of the page visit (until a full reload), so the gates after
+// it (credits welcome, set-up reminder, "Your room is live", the crisis gift,
+// the sale, the allocation reveal, the review ask) stay closed even after the
+// calendar is closed. 'idle' (signed out, an excluded page, outside December,
+// already shown today, a failed read) never blocks. Pop-up gates read
+// usePopupGatesBlocking(); the creation wizard and MUNillion keep reading
+// useBasicsGateBlocking(), so the calendar never holds a create or a save.
+
+export type AdventGateStatus = 'idle' | 'checking' | 'took';
+
+let adventStatus: AdventGateStatus = 'idle';
+const adventListeners = new Set<() => void>();
+
+export function setAdventGateStatus(next: AdventGateStatus): void {
+  if (next === adventStatus) return;
+  // Once it has taken the visit it keeps it until the page reloads.
+  if (adventStatus === 'took') return;
+  adventStatus = next;
+  adventListeners.forEach((l) => l());
+}
+
+function subscribeAdvent(l: () => void): () => void {
+  adventListeners.add(l);
+  return () => { adventListeners.delete(l); };
+}
+
+export function useAdventGateStatus(): AdventGateStatus {
+  return useSyncExternalStore(subscribeAdvent, () => adventStatus, () => 'idle' as AdventGateStatus);
+}
+
+/** useBasicsGateBlocking(), plus the advent calendar deciding or having taken this visit.
+ *  Every pop-up gate after the calendar reads this one. */
+export function usePopupGatesBlocking(): boolean {
+  const basics = useBasicsGateBlocking();
+  const advent = useAdventGateStatus();
+  return basics || advent !== 'idle';
+}

@@ -1,0 +1,191 @@
+'use client';
+
+// ── The Gavelling Advent Calendar (owner, 1 Dec 2026) ─────────────────────────
+//
+// One door a day from 1 to 24 December 2026. The pop-up is
+// src/components/advent/AdventGate.tsx (root layout); the database draws the
+// prize, builds the card and grants credits or Unlimited in one step
+// (scratch-advent-calendar.sql: advent_my_days, advent_open_day,
+// advent_set_gavel_name). The browser only reveals what the database answered.
+// `?advent_preview=1` shows the calendar with a made-up draw that grants
+// nothing, for checking the look before the SQL is applied.
+
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
+
+export const ADVENT_YEAR = 2026;
+export const ADVENT_DAYS = 24;
+
+export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'free_mun' | 'gavel' | 'free_mun_year';
+export type AdventSymbol = Exclude<AdventPrize, 'none'>;
+
+export interface AdventDraw {
+  day: number;
+  prize: AdventPrize;
+  cells: AdventSymbol[];
+  gavelName: string | null;
+  preview?: boolean;
+}
+
+export interface PrizeInfo {
+  key: AdventSymbol;
+  name: string;
+  /** How rare it is, in plain words. */
+  rarity: string;
+  /** The line under "You won". */
+  won: string;
+}
+
+/** Most common first, the order the "What You Can Win" list shows them. */
+export const PRIZES: PrizeInfo[] = [
+  { key: 'credit_1', name: '1 credit', rarity: 'Most common', won: 'It is already on your account. One credit is one application.' },
+  { key: 'credits_3', name: '3 credits', rarity: 'Common', won: 'They are already on your account. Three applications, on us.' },
+  { key: 'unlimited_month', name: '1 month of Unlimited', rarity: 'Rare', won: 'Your month of Unlimited has started. Apply without spending a credit.' },
+  { key: 'free_mun', name: '1 free MUN', rarity: 'Very rare', won: 'We will email you in the next few days to set up your free MUN.' },
+  { key: 'gavel', name: 'A custom gavel', rarity: 'Very rare', won: 'A real gavel with your name on it. We will email you to get it to you.' },
+  { key: 'free_mun_year', name: 'Free MUNs for a year', rarity: 'Only one', won: 'You won the biggest prize in the calendar. We will email you today.' },
+];
+
+export function prizeInfo(key: AdventSymbol): PrizeInfo {
+  return PRIZES.find((p) => p.key === key) ?? PRIZES[0];
+}
+
+const SYMBOLS: AdventSymbol[] = ['credit_1', 'credits_3', 'unlimited_month', 'free_mun', 'gavel', 'free_mun_year'];
+
+function isSymbol(v: unknown): v is AdventSymbol {
+  return typeof v === 'string' && (SYMBOLS as string[]).includes(v);
+}
+
+function parseDraw(raw: unknown): AdventDraw | null {
+  const a = (raw ?? null) as Record<string, unknown> | null;
+  if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string' || !Array.isArray(a.cells)) return null;
+  const cells = a.cells.filter(isSymbol);
+  if (cells.length !== 6) return null;
+  const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
+  return { day: a.day, prize, cells, gavelName: typeof a.gavel_name === 'string' ? a.gavel_name : null };
+}
+
+/** The squares that make the win: the three of the prize's symbol (none on a losing card). */
+export function winningCells(draw: AdventDraw): number[] {
+  if (draw.prize === 'none') return [];
+  return draw.cells.map((c, i) => (c === draw.prize ? i : -1)).filter((i) => i >= 0);
+}
+
+// ── Today ─────────────────────────────────────────────────────────────────────
+
+/** Today's door on this device's calendar, or null outside 1 to 24 December. */
+export function todayDoor(now = new Date()): number | null {
+  if (now.getFullYear() !== ADVENT_YEAR || now.getMonth() !== 11) return null;
+  const d = now.getDate();
+  return d >= 1 && d <= ADVENT_DAYS ? d : null;
+}
+
+export function doorDateLabel(day: number): string {
+  return `${day} December`;
+}
+
+// ── Shown once a day per browser and account ──────────────────────────────────
+
+const shownKey = (uid: string, day: number) => `gv-advent-shown-${ADVENT_YEAR}-${day}:${uid}`;
+
+export function wasShownToday(uid: string, day: number): boolean {
+  try { return window.localStorage.getItem(shownKey(uid, day)) === '1'; } catch { return false; }
+}
+
+export function markShownToday(uid: string, day: number): void {
+  try { window.localStorage.setItem(shownKey(uid, day), '1'); } catch { /* once per page visit then */ }
+}
+
+// ── The database ──────────────────────────────────────────────────────────────
+
+/** Every door this account opened. null = the read failed (or the SQL is not applied yet). */
+export async function fetchMyAdventDays(): Promise<AdventDraw[] | null> {
+  try {
+    const client = await getFreshAuthedClient();
+    if (!client) return null;
+    const res = await client.rpc('advent_my_days');
+    if (res.error || !Array.isArray(res.data)) return null;
+    return (res.data as unknown[]).map(parseDraw).filter((d): d is AdventDraw => !!d);
+  } catch {
+    return null;
+  }
+}
+
+export type OpenResult =
+  | { ok: true; draw: AdventDraw; already: boolean }
+  | { ok: false; message: string };
+
+const OPEN_MESSAGES: Record<string, string> = {
+  signin: 'Sign in to open your door.',
+  not_yet: 'This door is not ready yet. Come back on its day.',
+  missed: 'This door has closed.',
+  bad_day: 'This door does not exist.',
+};
+
+export async function openAdventDoor(day: number): Promise<OpenResult> {
+  const fail = 'Could not open the door. Try again.';
+  try {
+    const client = await getFreshAuthedClient();
+    if (!client) return { ok: false, message: OPEN_MESSAGES.signin };
+    const res = await client.rpc('advent_open_day', { p_day: day });
+    const r = res.data as Record<string, unknown> | null;
+    if (res.error || !r) return { ok: false, message: fail };
+    if (r.ok !== true) return { ok: false, message: OPEN_MESSAGES[String(r.reason)] ?? fail };
+    const draw = parseDraw(r);
+    if (!draw) return { ok: false, message: fail };
+    return { ok: true, draw, already: r.already === true };
+  } catch {
+    return { ok: false, message: fail };
+  }
+}
+
+export async function saveGavelName(day: number, name: string): Promise<boolean> {
+  try {
+    const client = await getFreshAuthedClient();
+    if (!client) return false;
+    const res = await client.rpc('advent_set_gavel_name', { p_day: day, p_name: name.trim() });
+    return !res.error && (res.data as { ok?: boolean } | null)?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
+// ── The preview (no database, grants nothing) ─────────────────────────────────
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = xs.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** The same card the database builds: four different symbols, three of a kind only on a win.
+ *  `force` picks the prize ('none' for a losing card); otherwise it draws at the real odds. */
+export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
+  let prize: AdventPrize;
+  if (force) prize = force;
+  else {
+    const r = Math.random();
+    prize = r < 0.0002 ? 'free_mun_year' : r < 0.001 ? 'gavel' : r < 0.004 ? 'free_mun'
+      : r < 0.02 ? 'unlimited_month' : r < 0.06 ? 'credits_3' : r < 0.2 ? 'credit_1' : 'none';
+  }
+  let cells: AdventSymbol[];
+  if (prize === 'none') {
+    const p = shuffle(SYMBOLS);
+    cells = [p[0], p[0], p[1], p[1], p[2], p[3]];
+  } else {
+    const p = shuffle(SYMBOLS.filter((s) => s !== prize));
+    cells = [prize, prize, prize, p[0], p[1], p[2]];
+  }
+  return { day, prize, cells: shuffle(cells), gavelName: null, preview: true };
+}
+
+/** `?advent_preview=1` (a made-up draw at the real odds), or `?advent_preview=<prize>` / `none`. */
+export function readAdventPreview(): { on: boolean; force?: AdventPrize } {
+  if (typeof window === 'undefined') return { on: false };
+  const v = new URLSearchParams(window.location.search).get('advent_preview');
+  if (!v) return { on: false };
+  if (v === 'none' || isSymbol(v)) return { on: true, force: v as AdventPrize };
+  return { on: true };
+}
