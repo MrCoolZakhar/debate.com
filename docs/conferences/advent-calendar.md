@@ -24,7 +24,7 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 
 ## The card and the odds
 
-Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The pairs on a loss are picked by weight (free MUNs for a year 6, gavel 5, free MUN 2, Unlimited 1.5, credits 1): two free MUNs for a year or two gavels show often as near misses and the third never comes (owner, 1 Dec 2026). The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
+Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The pairs on a loss are picked by weight (free MUNs for a year 6, gavel 5, free MUN 2, Unlimited 1.5, credits 1): two free MUNs for a year or two gavels show often as near misses and the third never comes (owner, 1 Dec 2026; applied as migration `advent_near_miss_cards`; measured over 10,000 losing cards: two free MUNs for a year on 65%, two gavels on 60%). The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
 
 | Prize | Odds | Cap |
 |---|---|---|

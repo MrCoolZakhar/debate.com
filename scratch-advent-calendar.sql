@@ -1,6 +1,7 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- The Gavelling Advent Calendar (owner, 1 Dec 2026). APPLIED 1 Dec 2026 (migration advent_calendar_2026,
--- Peter's one-off go from Claude Code). The client is
+-- Peter's one-off go from Claude Code); the near-miss
+-- losing cards in _advent_cells applied the same day as migration advent_near_miss_cards (Peter's go). The client is
 -- src/components/advent/* and src/lib/advent.ts.
 --
 -- One door a day, 1 to 24 December 2026, once per account. Opening a door is ONE
