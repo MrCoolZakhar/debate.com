@@ -49,6 +49,11 @@ export function prizeInfo(key: AdventSymbol): PrizeInfo {
   return PRIZES.find((p) => p.key === key) ?? PRIZES[0];
 }
 
+/** Prizes the team sends by hand. On these doors they show on the card but cannot be won
+ *  (owner, 1 Dec 2026: none on door 1). The database decides; this mirrors it for the preview. */
+const PHYSICAL: AdventPrize[] = ['free_mun', 'gavel', 'free_mun_year'];
+const NO_PHYSICAL_DAYS = [1];
+
 const SYMBOLS: AdventSymbol[] = ['credit_1', 'credits_3', 'unlimited_month', 'free_mun', 'gavel', 'free_mun_year'];
 
 function isSymbol(v: unknown): v is AdventSymbol {
@@ -169,6 +174,7 @@ export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
     const r = Math.random();
     prize = r < 0.0002 ? 'free_mun_year' : r < 0.001 ? 'gavel' : r < 0.004 ? 'free_mun'
       : r < 0.02 ? 'unlimited_month' : r < 0.06 ? 'credits_3' : r < 0.2 ? 'credit_1' : 'none';
+    if (NO_PHYSICAL_DAYS.includes(day) && PHYSICAL.includes(prize)) prize = 'none';
   }
   let cells: AdventSymbol[];
   if (prize === 'none') {

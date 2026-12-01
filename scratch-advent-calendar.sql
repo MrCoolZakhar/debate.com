@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────
--- The Gavelling Advent Calendar (owner, 1 Dec 2026). NOT APPLIED until an owner
--- runs it (or gives Claude Code a one-off go). The client is
+-- The Gavelling Advent Calendar (owner, 1 Dec 2026). APPLIED 1 Dec 2026 (migration advent_calendar_2026,
+-- Peter's one-off go from Claude Code). The client is
 -- src/components/advent/* and src/lib/advent.ts.
 --
 -- One door a day, 1 to 24 December 2026, once per account. Opening a door is ONE
@@ -19,7 +19,8 @@
 --   1 free MUN             0.30%   at most 3 a day across everyone
 --   Custom gavel           0.08%   at most 1 a day across everyone
 --   Free MUNs for a year   0.02%   at most 1 in the whole calendar
--- A drawn prize over its cap becomes 1 credit. Physical prizes (gavel, free MUN,
+-- On door 1 the three physical prizes cannot be won at all (owner, 1 Dec 2026): those draws
+-- are a losing card, so door 1 wins about 19.6%. A drawn prize over its cap becomes 1 credit. Physical prizes (gavel, free MUN,
 -- free MUNs for a year) are fulfilled by the team: one email to the team inbox.
 --
 -- "Today" is checked against the database clock: a day is accepted when it is the
@@ -130,6 +131,11 @@ begin
     when r < 0.0600 then 'credits_3'
     when r < 0.2000 then 'credit_1'
     else 'none' end;
+
+  -- Door 1 (owner, 1 Dec 2026): the gavel and the free MUNs show on the card and in the list but cannot be won.
+  if p_day = any(array[1]) and v_prize in ('free_mun_year', 'gavel', 'free_mun') then
+    v_prize := 'none';
+  end if;
 
   -- Caps on the physical prizes, counted under one lock so two winners never race past them.
   if v_prize in ('free_mun_year', 'gavel', 'free_mun') then

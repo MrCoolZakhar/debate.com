@@ -9,7 +9,7 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 - `src/components/advent/ScratchCard.tsx`: the six squares under the foil (canvas).
 - `src/components/advent/PixelIcon.tsx`: the pixel-art prize icons (MUNillion's pixel feel).
 - `src/lib/advent.ts`: prizes, the RPC wrappers, the once-a-day keys, the preview.
-- `scratch-advent-calendar.sql`: the database half. NOT APPLIED until an owner applies it; until then the calendar never opens for real.
+- `scratch-advent-calendar.sql`: the database half. APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code).
 
 ## When it opens
 
@@ -33,7 +33,7 @@ Six squares, exactly four different symbols on every card. A win is three of the
 | A custom gavel | 0.08% | 1 a day |
 | Free MUNs for a year | 0.02% | 1 in the whole calendar |
 
-About 20% of doors win something. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
+About 20% of doors win something. On door 1 the gavel, the free MUN and the free MUNs for a year cannot be won (owner, 1 Dec 2026): they still show on the card and in the list, and a draw that lands on one is a losing card, so door 1 wins about 19.6%. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
 
 "Today" is checked against the database clock: a day is accepted when it is the date somewhere on Earth (UTC-12 to UTC+14), so a changed device clock cannot open a later door. Missed doors stay closed.
 
