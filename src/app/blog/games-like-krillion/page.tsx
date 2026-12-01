@@ -98,7 +98,7 @@ export default function Article() {
 
         <H2>How Krillion Works</H2>
         <p>
-          Krillion lives at krillion.io under the tagline           Krillion lives at krillion.io. Its FAQ saysquot;one in a krillion          Krillion lives at krillion.io. Its FAQ saysquot;. Its FAQ says the lists of accepted answers are put together from dictionaries
+          Krillion lives at krillion.io under the tagline &quot;one in a krillion&quot;. Its FAQ says the lists of accepted answers are put together from dictionaries
           and wiki pages, and that how rare an answer is gets judged against data on how familiar people are with it
           where that data exists, with AI help and manual review where it does not. That is the whole trick: two
           players can both be right, and the one who found the less obvious answer wins.
