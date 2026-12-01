@@ -5,6 +5,7 @@ import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout } from '@/components/blog/prose';
 import Faq, { type FaqItem } from '@/components/blog/Faq';
+import MunillionPreview from '@/components/blog/MunillionPreview';
 
 const TITLE = 'MUN Krillion: A Krillion-Style Daily Game for Model UN';
 const DESCRIPTION =
@@ -28,7 +29,7 @@ const articleSchema = {
   description: DESCRIPTION,
   url: 'https://gavelling.com/blog/mun-krillion',
   datePublished: '2026-11-27',
-  dateModified: '2026-11-27',
+  dateModified: '2026-12-01',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
@@ -64,12 +65,22 @@ const FAQ: FaqItem[] = [
   {
     question: 'What topics does MUNillion cover?',
     answer:
-      'Game one asks for a UN member state, a committee you would find at a MUN, an operative clause opener, a MUN conference, a UN member whose flag has no red, a Security Council resolution by number and a Nobel Peace Prize winner.',
+      'Every day mixes Model UN and the wider world: a MUN conference, a question about committees or procedure, a couple of countries and flags, sometimes a city, and something outside the usual list such as empires, news outlets or the Olympics. Earlier games asked for an operative clause opener, a Security Council resolution by number and a Nobel Peace Prize winner.',
+  },
+  {
+    question: 'When does a new MUNillion game start?',
+    answer:
+      'A new game of seven questions starts every day at 06:00 UTC, the same for every player in the world, so you can compare scores with your club or committee.',
   },
   {
     question: 'Do I need to pay or sign up to play?',
     answer:
       'No. It is free and you can play without an account. Signing in is optional and keeps your streak on every device.',
+  },
+  {
+    question: 'Can I play MUNillion more than once a day?',
+    answer:
+      'Yes. Your first game of the day is the one that counts on the leaderboard. After that, signed-in players can play the same questions again, up to 50 times a day, to try for rarer answers.',
   },
 ];
 
@@ -82,6 +93,7 @@ export default function Article() {
         slug="mun-krillion"
         pitch="Gavelling is the free home of MUN sessions, conferences and now a daily MUN game."
       >
+        <MunillionPreview />
         <p>
           If you have played Krillion and wondered whether there is a version for Model UN, there is. MUNillion is a
           free daily game from Gavelling that borrows the same style of idea and points it at the things delegates know:
