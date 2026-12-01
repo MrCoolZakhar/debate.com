@@ -15,7 +15,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, PRIZES, openAdventDoor, prizeInfo, previewDraw, saveGavelName,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, openAdventDoor, prizeInfo, previewDraw, saveGavelName,
   type AdventDraw, type AdventPrize,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
@@ -74,8 +74,10 @@ const CSS = `
 .av-s24{grid-column:span 2;grid-row:span 2}.av-s1{grid-column:span 2}.av-s12{grid-row:span 2}.av-s18{grid-column:span 2}
 .av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:520px;overflow:hidden;cursor:pointer;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
 .av-in{position:absolute;inset:0;border-radius:8px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#27395A,#090E15);box-shadow:inset 0 0 0 3px #05080C,inset 0 10px 18px rgba(0,0,0,.7)}
-.av-mini{width:56%;max-width:74px;aspect-ratio:1.5/1;border-radius:4px;background:#FBF7EC;box-shadow:0 0 0 2px #9E2A2B,0 0 0 4px #EED98A,0 0 18px rgba(238,217,138,.55);position:relative}
-.av-mini::after{content:'';position:absolute;left:12%;right:12%;top:38%;height:30%;background:repeating-linear-gradient(135deg,#C9D1D8 0 6px,#F4F7F9 6px 12px)}
+.av-mini{width:74%;max-width:130px;aspect-ratio:1.6/1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(6px,.75vw,8px);color:#EED98A;
+  background:radial-gradient(120% 90% at 50% 0%,#C8343A,#7A1A1D);box-shadow:inset 0 0 0 2px #EED98A,0 0 0 2px #4A0F11,0 0 20px rgba(238,217,138,.6);animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
+.av-mini i{display:block;width:62%;height:18%;margin-top:2px;border-radius:2px;background:repeating-linear-gradient(135deg,#C9D1D8 0 4px,#F4F7F9 4px 8px)}
+@keyframes avPeek{from{transform:translateY(40%) scale(.6);opacity:0}}
 .av-leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,1.3,.45,1)}
 .av-door.open .av-leaf{transform:rotateY(-80deg)}
 .av-face,.av-rear{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -87,7 +89,7 @@ const CSS = `
 .av-rib-v{top:0;bottom:0;left:calc(50% - 5px);width:10px}
 .av-rib-h{left:0;right:0;top:calc(50% - 5px);height:10px}
 .av-has-rib .av-num{background:var(--c);padding:6px 6px 4px;border-radius:4px}
-.av-tag{position:relative;z-index:1;font-size:8px;color:var(--ink);opacity:.9}
+.av-tag{position:relative;z-index:1;max-width:92%;font-size:8px;line-height:1.6;text-align:center;color:var(--ink);opacity:.95}
 .av-door.today{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C;animation:avGlow 1.8s steps(5) infinite}
 @keyframes avGlow{0%,100%{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C,0 0 0 rgba(238,217,138,0)}50%{box-shadow:0 0 0 3px #FFF6CF,0 6px 0 #05080C,0 0 26px 6px rgba(238,217,138,.55)}}
 .av-door.future{cursor:default}
@@ -133,10 +135,19 @@ const CSS = `
 .av-coin.off{opacity:0}
 @keyframes avRub{0%,100%{transform:translate(0,0) rotate(-18deg)}25%{transform:translate(90px,40px) rotate(10deg)}50%{transform:translate(180px,0) rotate(-12deg)}75%{transform:translate(260px,50px) rotate(10deg)}}
 .av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.av-result{margin-top:22px;text-align:center}
-.av-result .av-px{margin:0;font-size:11px;color:#EED98A}
-.av-result h3{margin:10px 0 0;font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1;color:#FBF7EC}
-.av-result p.av-sub{margin:8px auto 0;max-width:440px;font-size:14.5px;line-height:1.5;color:#C9CFD6}
+.av-pop-back{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.55);animation:avFade .25s ease both}
+@keyframes avFade{from{opacity:0}}
+.av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow-y:auto;text-align:center;padding:52px 26px 24px;border-radius:20px;color:#FBF7EC;
+  background:radial-gradient(120% 90% at 50% 0%,#24364F,#121C2A 70%);box-shadow:0 0 0 3px #EED98A,0 0 0 7px #05080C,0 30px 70px rgba(0,0,0,.6);animation:avPopIn .45s cubic-bezier(.2,.9,.25,1.15) both;margin-top:34px}
+@keyframes avPopIn{from{transform:translateY(18px) scale(.94);opacity:0}}
+.av-pop-icon{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#FBF7EC;box-shadow:0 0 0 4px #EED98A,0 0 0 8px #05080C,0 0 30px rgba(238,217,138,.5)}
+.av-pop .av-px{margin:0;font-size:11px;color:#EED98A}
+.av-pop h3{margin:10px 0 0;font-size:clamp(24px,2.6vw,30px);font-weight:800;line-height:1.1;color:#FBF7EC}
+.av-pop p.av-sub{margin:10px auto 0;max-width:380px;font-size:14.5px;line-height:1.5;color:#C9CFD6}
+.av-pop p.av-terms{margin:12px auto 0;max-width:380px;font-size:12.5px;line-height:1.5;color:#9FA8B2}
+.av-pop a,.av-prizes a{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+.av-pop p.av-terms a{color:#EED98A}
+.av-after{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
 .av-gavel{display:flex;gap:8px;max-width:420px;margin:14px auto 0}
 .av-gavel input{flex:1;min-width:0;height:44px;border-radius:12px;border:0;padding:0 14px;font:600 15px var(--font-brand),Inter,sans-serif;color:#1C1410;background:#FBF7EC}
 .av-btn{height:46px;padding:0 20px;border-radius:12px;border:0;font:800 15px var(--font-brand),Inter,sans-serif;cursor:pointer}
@@ -147,8 +158,9 @@ const CSS = `
 .av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:18px 16px 12px;margin-top:8px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
 .av-prizes h3{margin:0;font-size:18px;font-weight:800}
 .av-prizes .lead{margin:4px 0 10px;font-size:13px;line-height:1.45;color:#6B6155}
-.av-prizes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.av-prize{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px}
+.av-prizes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.av-prizes .terms{margin:8px 10px 2px;font-size:12.5px;color:#6B6155}
+.av-prize{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:12px}
 .av-prize b{display:block;font-size:14.5px;font-weight:700}
 .av-prize small{display:block;margin-top:1px;font-size:12.5px;color:#6B6155}
 .av-prize.won{background:#FFF3C4;box-shadow:inset 0 0 0 2px #EED98A}
@@ -169,7 +181,7 @@ const CSS = `
   .av-card{padding:16px 18px 12px}
 }
 @media (prefers-reduced-motion:reduce){
-  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake{animation:none}
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back{animation:none}
   .av-leaf{transition:none}
 }
 `;
@@ -202,6 +214,8 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const [gavelName, setGavelName] = useState(displayName);
   const [savingName, setSavingName] = useState(false);
   const [nameSaved, setNameSaved] = useState(false);
+  // The result pop-up over the card; "See your card" hides it for that door.
+  const [popHidden, setPopHidden] = useState<number | null>(null);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -221,11 +235,26 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const close = useCallback(() => { announceGrant(active); onClose(); }, [announceGrant, active, onClose]);
   const back = useCallback(() => {
     setActive(null);
+    setPopHidden(null);
     window.setTimeout(() => {
       const d = active ? doorRefs.current[active.day] : null;
       (d ?? closeRef.current)?.focus();
     }, 0);
   }, [active]);
+
+  const showPop = !!active && !!scratched[active.day] && popHidden !== active.day;
+  const popRef = useRef<HTMLDivElement | null>(null);
+
+  // The page behind never scrolls while the calendar is open.
+  useEffect(() => {
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow];
+    html.style.overflow = 'hidden'; body.style.overflow = 'hidden';
+    return () => { html.style.overflow = prev[0]; body.style.overflow = prev[1]; };
+  }, []);
+  useEffect(() => {
+    if (showPop) window.setTimeout(() => popRef.current?.querySelector<HTMLElement>('input, button')?.focus(), 120);
+  }, [showPop]);
 
   // Focus in, trapped, Escape goes back from the card and closes from the calendar.
   useEffect(() => {
@@ -235,9 +264,13 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   }, [today]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); if (active) back(); else close(); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (active && showPop) setPopHidden(active.day); else if (active) back(); else close();
+        return;
+      }
       if (e.key !== 'Tab' || !dialogRef.current) return;
-      const scope = active ? dialogRef.current.querySelector('.av-layer') : dialogRef.current.querySelector('.av-cal');
+      const scope = dialogRef.current.querySelector(active ? (showPop ? '.av-pop' : '.av-layer') : '.av-cal');
       if (!scope) return;
       const items = Array.from(scope.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]'));
       if (items.length === 0) return;
@@ -248,7 +281,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [active, back, close]);
+  }, [active, back, close, showPop]);
   useEffect(() => { if (active) window.setTimeout(() => backRef.current?.focus(), 80); }, [active]);
 
   const confetti = useCallback(() => {
@@ -369,7 +402,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
               <div>
                 <p className="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
                 <h2 id="av-title" className="av-title">Advent Calendar</h2>
-                <p className="av-line">One door a day until Christmas Eve. Today&apos;s door is the glowing one.</p>
+                <p className="av-line">One door a day until Christmas Eve. Today&apos;s glowing door holds a scratch card.</p>
               </div>
               <button ref={closeRef} type="button" className="av-x" aria-label="Close" onClick={close}>
                 <X size={20} strokeWidth={1.75} aria-hidden />
@@ -404,12 +437,12 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                   >
                     <span className="av-in" aria-hidden>
                       {d ? (d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
-                        : opening === day ? <span className="av-mini" /> : null}
+                        : opening === day ? <span className="av-mini"><span className="av-px">SCRATCH</span><span className="av-px">CARD</span><i /></span> : null}
                     </span>
                     <span className="av-leaf" aria-hidden>
                       <span className="av-face">
                         {ribbon && <><span className="av-rib-v" /><span className="av-rib-h" /></>}
-                        {isToday && <span className="av-px av-tag">TODAY</span>}
+                        {isToday && <span className="av-px av-tag">SCRATCH CARD</span>}
                         <span className="av-px av-num">{day}</span>
                       </span>
                       <span className="av-rear" />
@@ -437,42 +470,10 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 <div className="av-panels">
                   <div>
                     <ScratchCard draw={active} revealed={revealed} onReveal={onReveal} />
-                    {revealed && (
-                      <div className="av-result" aria-live="polite">
-                        {won ? (
-                          <>
-                            <p className="av-px">YOU WON</p>
-                            <h3>{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
-                            <p className="av-sub">{won.won}</p>
-                            {active.prize === 'gavel' && (
-                              <div className="av-gavel">
-                                <input
-                                  value={gavelName}
-                                  maxLength={40}
-                                  onChange={(e) => { setGavelName(e.target.value); setNameSaved(false); }}
-                                  aria-label="Name to put on your gavel"
-                                  placeholder="Name on your gavel"
-                                />
-                                <button type="button" className="av-btn gold" disabled={!gavelName.trim() || savingName || nameSaved} onClick={() => void saveName()}>
-                                  {nameSaved ? 'Saved' : 'Save name'}
-                                </button>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <p className="av-px">NO MATCH TODAY</p>
-                            <h3>Better Luck Tomorrow</h3>
-                            <p className="av-sub">
-                              {active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
-                            </p>
-                          </>
-                        )}
-                        {active.preview && <p className="av-sub">Preview: nothing was added to any account.</p>}
-                        <div className="av-actions">
-                          <button type="button" className="av-btn ghost" onClick={back}>Back to the calendar</button>
-                          <button type="button" className="av-btn gold" onClick={close}>Done</button>
-                        </div>
+                    {revealed && !showPop && (
+                      <div className="av-after">
+                        <button type="button" className="av-btn ghost" onClick={() => setPopHidden(null)}>See what you got</button>
+                        <button type="button" className="av-btn gold" onClick={close}>Done</button>
                       </div>
                     )}
                   </div>
@@ -487,7 +488,59 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                         </li>
                       ))}
                     </ul>
+                    <p className="terms">
+                      <a href={ADVENT_TERMS_PATH} target="_blank" rel="noopener">Terms and conditions</a>
+                    </p>
                   </aside>
+                </div>
+              </div>
+            </div>
+          )}
+          {active && showPop && (
+            <div className="av-pop-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setPopHidden(active.day); }}>
+              <div ref={popRef} className="av-pop" role="group" aria-labelledby="av-pop-title" aria-live="polite">
+                <span className="av-pop-icon" aria-hidden>
+                  {won ? <PixelIcon kind={won.key} size={52} /> : <PixelIcon kind="snow" size={40} />}
+                </span>
+                {won ? (
+                  <>
+                    <p className="av-px">YOU WON</p>
+                    <h3 id="av-pop-title">{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
+                    <p className="av-sub">{won.won}</p>
+                    {active.prize === 'gavel' && (
+                      <div className="av-gavel">
+                        <input
+                          value={gavelName}
+                          maxLength={40}
+                          onChange={(e) => { setGavelName(e.target.value); setNameSaved(false); }}
+                          aria-label="Name to put on your gavel"
+                          placeholder="Name on your gavel"
+                        />
+                        <button type="button" className="av-btn gold" disabled={!gavelName.trim() || savingName || nameSaved} onClick={() => void saveName()}>
+                          {nameSaved ? 'Saved' : 'Save name'}
+                        </button>
+                      </div>
+                    )}
+                    {won.byHand && (
+                      <p className="av-terms">
+                        {active.prize === 'gavel' ? 'Sent by the team. ' : 'Delegate fees of conferences hosted on Gavelling only, no cash value. '}
+                        <a href={ADVENT_TERMS_PATH} target="_blank" rel="noopener">Read the terms</a>
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="av-px">NO MATCH TODAY</p>
+                    <h3 id="av-pop-title">Better Luck Tomorrow</h3>
+                    <p className="av-sub">
+                      {active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
+                    </p>
+                  </>
+                )}
+                {active.preview && <p className="av-terms">Preview: nothing was added to any account.</p>}
+                <div className="av-actions">
+                  <button type="button" className="av-btn ghost" onClick={() => setPopHidden(active.day)}>See your card</button>
+                  <button type="button" className="av-btn gold" onClick={close}>Done</button>
                 </div>
               </div>
             </div>

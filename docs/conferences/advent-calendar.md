@@ -6,10 +6,11 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 
 - `src/components/advent/AdventGate.tsx`: when it opens (root layout, right after NameGate).
 - `src/components/advent/AdventDialog.tsx`: the calendar, the door swing, the card stage with "What You Can Win".
-- `src/components/advent/ScratchCard.tsx`: the scratch card ticket, six squares under the foil (canvas). The coin cursor scratches a small ragged spot right under the pointer; the card reveals itself at 80% scratched (owner, 1 Dec 2026), or on Reveal all.
+- `src/components/advent/ScratchCard.tsx`: the scratch card ticket, six squares under the foil (canvas). The coin cursor scratches a small ragged spot right under the pointer; the card shows what you got once EVERY square is clearly scratched (60% of the middle of each square; owner, 1 Dec 2026, replacing the 80% rule), or on Reveal all. The result is a small pop-up over the card inside the same dialog (owner's request; "See your card" hides it), so nothing scrolls. The page behind never scrolls while the calendar is open.
 - `src/components/advent/AdventNavButton.tsx`: the red gift button beside the credits in the top bar (and a row in the phone menu), signed in, 1 to 24 December: opens the calendar any time (`openAdventCalendar`).
 - `src/components/advent/PixelIcon.tsx`: the pixel-art prize icons (MUNillion's pixel feel).
 - `src/lib/advent.ts`: prizes, the RPC wrappers, the once-a-day keys, the preview.
+- `src/app/terms/advent-calendar/page.tsx`: the terms (`ADVENT_TERMS_PATH`), linked under "What You Can Win" and in the pop-up for prizes the team sends. Its odds table mirrors `advent_open_day`: change both.
 - `scratch-advent-calendar.sql`: the database half. APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code).
 
 ## When it opens
@@ -24,23 +25,26 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 
 ## The card and the odds
 
-Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The pairs on a loss are picked by weight (free MUNs for a year 6, gavel 5, free MUN 2, Unlimited 1.5, credits 1): two free MUNs for a year or two gavels show often as near misses and the third never comes (owner, 1 Dec 2026; applied as migration `advent_near_miss_cards`; measured over 10,000 losing cards: two free MUNs for a year on 65%, two gavels on 60%). The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
+Six squares, exactly four different symbols on every card. A win is three of the prize's symbol plus three different others; a loss is two pairs and two singles, so no symbol appears three times. The pairs on a loss are picked by weight (free MUNs for a year 6, gavel 5, $50 voucher 3, $10 voucher 1.5, Unlimited 1.5, credits 1): two free MUNs for a year or two gavels show often as near misses and the third never comes (owner, 1 Dec 2026; applied as migration `advent_near_miss_cards`; measured over 10,000 losing cards: two free MUNs for a year on 65%, two gavels on 60%). The database draws the prize, builds the squares and grants the prize in ONE call (`advent_open_day`); the browser only reveals it.
 
 | Prize | Odds | Cap |
 |---|---|---|
-| 1 credit | 14% | none |
+| 1 credit | 13.8% | none |
 | 3 credits | 4% | none |
 | 1 month of Unlimited | 1.6% | none |
-| 1 free MUN | 0.3% | 3 a day |
+| $10 conference voucher | 0.4% | 5 a day |
+| $50 conference voucher | 0.1% | 1 a day |
 | A custom gavel | 0.08% | 1 a day |
 | Free MUNs for a year | 0.02% | 1 in the whole calendar |
 
-About 20% of doors win something. On door 1 the gavel, the free MUN and the free MUNs for a year cannot be won (owner, 1 Dec 2026): they still show on the card and in the list, and a draw that lands on one is a losing card, so door 1 wins about 19.6%. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
+The "1 free MUN" prize became the two vouchers (owner, 1 Dec 2026, migration `advent_conference_vouchers`). Vouchers and Free MUNs for a year pay only the winner's own delegate fee at conferences hosted on Gavelling (applications and payments on Gavelling, never an "Added by Gavelling" listing), anywhere in the world; never a conference the winner organises or works on; vouchers until 31 Dec 2027; Free MUNs for a year 12 months from confirming, up to 12 conferences (the cap is Claude's proposal in the terms, for the owner to confirm).
+
+About 20% of doors win something. On door 1 the vouchers, the gavel and the free MUNs for a year cannot be won (owner, 1 Dec 2026): they still show on the card and in the list, and a draw that lands on one is a losing card, so door 1 wins about 19.4%. A prize over its cap becomes 1 credit. Credits are a `credit_lots` grant; Unlimited is 30 days added after any running plan (the gift voucher's subscription shape). Physical prizes email the team inbox once; the team arranges them by email. A gavel winner types the name to engrave (`advent_set_gavel_name`).
 
 "Today" is checked against the database clock: a day is accepted when it is the date somewhere on Earth (UTC-12 to UTC+14), so a changed device clock cannot open a later door. Missed doors stay closed.
 
 ## Open questions for the owners
 
 - What the later doors hold (days 2 to 24).
-- What "1 free MUN" and "Free MUNs for a year" cover exactly (the copy promises the team will email the winner).
+- Confirm the terms' own limits: Free MUNs for a year capped at 12 conferences, vouchers valid to 31 Dec 2027, winners reply within 30 days, import duties on the gavel paid by the winner.
 - Whether signed-out visitors should see the calendar too (today they do not).

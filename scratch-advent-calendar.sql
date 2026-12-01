@@ -1,7 +1,8 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- The Gavelling Advent Calendar (owner, 1 Dec 2026). APPLIED 1 Dec 2026 (migration advent_calendar_2026,
 -- Peter's one-off go from Claude Code); the near-miss
--- losing cards in _advent_cells applied the same day as migration advent_near_miss_cards (Peter's go). The client is
+-- losing cards in _advent_cells applied the same day as migration advent_near_miss_cards, and the
+-- conference vouchers replacing the free MUN as advent_conference_vouchers (Peter's go). The client is
 -- src/components/advent/* and src/lib/advent.ts.
 --
 -- One door a day, 1 to 24 December 2026, once per account. Opening a door is ONE
@@ -14,16 +15,20 @@
 -- two singles, so no symbol shows three times. The pairs on a loss lean on the big
 -- prizes (two free MUNs for a year, two gavels) as near misses.
 --
--- Odds (every door, about 20% win something):
---   1 credit              14.00%
+-- Odds (every door, about 20% win something; the "1 free MUN" prize became the two
+-- conference vouchers on 1 Dec 2026, owner, migration advent_conference_vouchers):
+--   1 credit              13.80%
 --   3 credits              4.00%
 --   1 month Unlimited      1.60%
---   1 free MUN             0.30%   at most 3 a day across everyone
+--   $10 conference voucher 0.40%   at most 5 a day across everyone
+--   $50 conference voucher 0.10%   at most 1 a day across everyone
 --   Custom gavel           0.08%   at most 1 a day across everyone
 --   Free MUNs for a year   0.02%   at most 1 in the whole calendar
--- On door 1 the three physical prizes cannot be won at all (owner, 1 Dec 2026): those draws
--- are a losing card, so door 1 wins about 19.6%. A drawn prize over its cap becomes 1 credit. Physical prizes (gavel, free MUN,
--- free MUNs for a year) are fulfilled by the team: one email to the team inbox.
+-- On door 1 the hand-fulfilled prizes (vouchers, gavel, free MUNs for a year) cannot be won
+-- (owner, 1 Dec 2026): those draws are a losing card, so door 1 wins about 19.4%. A drawn
+-- prize over its cap becomes 1 credit. Hand-fulfilled prizes are arranged by the team: one
+-- email to the team inbox. Their terms: /terms/advent-calendar (vouchers and free MUNs cover
+-- delegate fees of conferences hosted on Gavelling only).
 --
 -- "Today" is checked against the database clock: a day is accepted when it is the
 -- date somewhere on Earth right now (between UTC-12 and UTC+14), so a changed
@@ -36,11 +41,18 @@ create table if not exists public.advent_draws (
   year        int  not null default 2026,
   day         int  not null check (day between 1 and 24),
   cells       text[] not null check (array_length(cells, 1) = 6),
-  prize       text not null check (prize in ('none','credit_1','credits_3','unlimited_month','free_mun','gavel','free_mun_year')),
+  prize       text not null check (prize in ('none','credit_1','credits_3','unlimited_month','voucher_10','voucher_50','gavel','free_mun_year')),
   gavel_name  text check (gavel_name is null or char_length(gavel_name) between 1 and 40),
   created_at  timestamptz not null default now(),
   unique (user_id, year, day)
 );
+-- 1 Dec 2026 (advent_conference_vouchers): the free MUN prize replaced by the two vouchers.
+alter table public.advent_draws drop constraint if exists advent_draws_prize_check;
+alter table public.advent_draws add constraint advent_draws_prize_check
+  check (prize in ('none','credit_1','credits_3','unlimited_month','voucher_10','voucher_50','gavel','free_mun_year'));
+alter table public.advent_draws drop constraint if exists advent_draws_cells_symbols;
+alter table public.advent_draws add constraint advent_draws_cells_symbols
+  check (cells <@ array['credit_1','credits_3','unlimited_month','voucher_10','voucher_50','gavel','free_mun_year']::text[]);
 create index if not exists advent_draws_day_prize on public.advent_draws (year, day, prize);
 alter table public.advent_draws enable row level security;
 -- No policies: read and written only through the functions below.
@@ -53,7 +65,7 @@ language plpgsql
 set search_path to 'public', 'pg_temp'
 as $$
 declare
-  syms text[] := array['credit_1','credits_3','unlimited_month','free_mun','gavel','free_mun_year'];
+  syms text[] := array['credit_1','credits_3','unlimited_month','voucher_10','voucher_50','gavel','free_mun_year'];
   pick text[];
   cells text[];
 begin
@@ -61,8 +73,8 @@ begin
     -- Near misses (owner, 1 Dec 2026): the two pairs are drawn by weight, so two free MUNs for a
     -- year or two gavels show often and the third never does. Weighted order without replacement.
     select array_agg(s order by power(random(), 1.0 / case s
-        when 'free_mun_year' then 6 when 'gavel' then 5 when 'free_mun' then 2
-        when 'unlimited_month' then 1.5 else 1 end) desc)
+        when 'free_mun_year' then 6 when 'gavel' then 5 when 'voucher_50' then 3
+        when 'voucher_10' then 1.5 when 'unlimited_month' then 1.5 else 1 end) desc)
       into pick from unnest(syms) s;
     cells := array[pick[1], pick[1], pick[2], pick[2], pick[3], pick[4]];
   else
@@ -133,25 +145,28 @@ begin
   v_prize := case
     when r < 0.0002 then 'free_mun_year'
     when r < 0.0010 then 'gavel'
-    when r < 0.0040 then 'free_mun'
-    when r < 0.0200 then 'unlimited_month'
-    when r < 0.0600 then 'credits_3'
+    when r < 0.0020 then 'voucher_50'
+    when r < 0.0060 then 'voucher_10'
+    when r < 0.0220 then 'unlimited_month'
+    when r < 0.0620 then 'credits_3'
     when r < 0.2000 then 'credit_1'
     else 'none' end;
 
-  -- Door 1 (owner, 1 Dec 2026): the gavel and the free MUNs show on the card and in the list but cannot be won.
-  if p_day = any(array[1]) and v_prize in ('free_mun_year', 'gavel', 'free_mun') then
+  -- Door 1 (owner, 1 Dec 2026): the hand-fulfilled prizes show on the card and in the list but cannot be won.
+  if p_day = any(array[1]) and v_prize in ('free_mun_year', 'gavel', 'voucher_50', 'voucher_10') then
     v_prize := 'none';
   end if;
 
-  -- Caps on the physical prizes, counted under one lock so two winners never race past them.
-  if v_prize in ('free_mun_year', 'gavel', 'free_mun') then
+  -- Caps on the hand-fulfilled prizes, counted under one lock so two winners never race past them.
+  if v_prize in ('free_mun_year', 'gavel', 'voucher_50', 'voucher_10') then
     perform pg_advisory_xact_lock(hashtext('advent:caps'));
     if v_prize = 'free_mun_year' and exists (select 1 from advent_draws where year = 2026 and prize = 'free_mun_year') then
       v_prize := 'credit_1';
     elsif v_prize = 'gavel' and exists (select 1 from advent_draws where year = 2026 and day = p_day and prize = 'gavel') then
       v_prize := 'credit_1';
-    elsif v_prize = 'free_mun' and (select count(*) from advent_draws where year = 2026 and day = p_day and prize = 'free_mun') >= 3 then
+    elsif v_prize = 'voucher_50' and exists (select 1 from advent_draws where year = 2026 and day = p_day and prize = 'voucher_50') then
+      v_prize := 'credit_1';
+    elsif v_prize = 'voucher_10' and (select count(*) from advent_draws where year = 2026 and day = p_day and prize = 'voucher_10') >= 5 then
       v_prize := 'credit_1';
     end if;
   end if;
@@ -172,16 +187,17 @@ begin
     v_end := greatest(coalesce(v_end, now()), now()) + interval '30 days';
     insert into subscriptions (conference_id, owner_user_id, stripe_customer_id, stripe_subscription_id, plan, status, current_period_end)
     values (null, v_uid, null, 'advent:' || v_row.id, 'unlimited_trial', 'trialing', v_end);
-  elsif v_prize in ('free_mun', 'gavel', 'free_mun_year') then
+  elsif v_prize in ('voucher_10', 'voucher_50', 'gavel', 'free_mun_year') then
     select u.email, coalesce(nullif(trim(p.display_name), ''), u.email) into v_email, v_name
       from auth.users u left join profiles p on p.id = u.id where u.id = v_uid;
-    v_label := case v_prize when 'free_mun' then 'One free MUN' when 'gavel' then 'A custom gavel' else 'Free MUNs for a year' end;
+    v_label := case v_prize when 'voucher_10' then 'A $10 conference voucher' when 'voucher_50' then 'A $50 conference voucher'
+      when 'gavel' then 'A custom gavel' else 'Free MUNs for a year' end;
     insert into email_outbox (conference_id, recipient_email, subject, body, body_html, from_name, from_address, reply_to, personal)
     values (null, 'info@gavelling.com',
       'Advent calendar winner: ' || v_label,
-      v_name || ' (' || coalesce(v_email, 'no email') || ') won ' || v_label || ' on door ' || p_day || ' of the advent calendar. Get in touch to arrange it.',
+      v_name || ' (' || coalesce(v_email, 'no email') || ') won ' || v_label || ' on door ' || p_day || ' of the advent calendar. Get in touch within 14 days to arrange it (terms: gavelling.com/terms/advent-calendar).',
       '<p>' || replace(replace(v_name, '<', '&lt;'), '>', '&gt;') || ' (' || coalesce(v_email, 'no email') || ') won <b>' || v_label
-        || '</b> on door ' || p_day || ' of the advent calendar.</p><p>Get in touch to arrange it.</p>',
+        || '</b> on door ' || p_day || ' of the advent calendar.</p><p>Get in touch within 14 days to arrange it. Terms: <a href="https://gavelling.com/terms/advent-calendar">gavelling.com/terms/advent-calendar</a></p>',
       'Gavelling', 'peter@mail.gavelling.com', 'info@gavelling.com', true);
   end if;
 
@@ -218,8 +234,8 @@ grant execute on function public.advent_set_gavel_name(int, text) to authenticat
 -- begin;
 --   select prize, count(*), round(100.0 * count(*) / 100000, 2) as pct
 --     from (select case
---       when r < 0.0002 then 'free_mun_year' when r < 0.0010 then 'gavel' when r < 0.0040 then 'free_mun'
---       when r < 0.0200 then 'unlimited_month' when r < 0.0600 then 'credits_3' when r < 0.2000 then 'credit_1'
+--       when r < 0.0002 then 'free_mun_year' when r < 0.0010 then 'gavel' when r < 0.0020 then 'voucher_50'
+--       when r < 0.0060 then 'voucher_10' when r < 0.0220 then 'unlimited_month' when r < 0.0620 then 'credits_3' when r < 0.2000 then 'credit_1'
 --       else 'none' end as prize from (select random() r from generate_series(1, 100000)) x) y
 --    group by 1 order by 2;
 -- rollback;

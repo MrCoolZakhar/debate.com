@@ -12,13 +12,17 @@ const SHORT: Record<AdventSymbol, string> = {
   credit_1: '1 credit',
   credits_3: '3 credits',
   unlimited_month: 'Unlimited',
-  free_mun: 'Free MUN',
+  voucher_10: '$10 voucher',
+  voucher_50: '$50 voucher',
   gavel: 'Gavel',
   free_mun_year: 'MUNs for a year',
 };
 
-/** Owner, 1 Dec 2026: the card shows itself once 80% of the foil is scratched off. */
-const REVEAL_AT = 0.8;
+/** Owner, 1 Dec 2026: the card shows what you got once EVERY square is clearly scratched:
+ *  at least this share of the middle of each square (its picture and name) cleared. */
+const SQUARE_CLEAR_AT = 0.6;
+/** The middle of a square that counts, as a share of its width and height. */
+const SQUARE_CORE = 0.7;
 /** The coin's scratch, in CSS pixels: small and centred on the pointer (the coin cursor's hotspot). */
 const BRUSH_R = 11;
 
@@ -95,13 +99,30 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
       ctx.fillText(label, r.width / 2, r.height / 2 + 1);
     };
 
-    const cleared = () => {
+    // Every square's middle, in canvas pixels. offsetLeft / offsetTop are layout values
+    // (relative to the wrap), so the fly-in transform never skews them.
+    const squares = () => Array.from(box.querySelectorAll<HTMLElement>('.av-cell')).map((el) => {
+      const w = el.offsetWidth * SQUARE_CORE, h = el.offsetHeight * SQUARE_CORE;
+      const x = el.offsetLeft + (el.offsetWidth - w) / 2, y = el.offsetTop + (el.offsetHeight - h) / 2;
+      return { x: Math.round(x * dpr), y: Math.round(y * dpr), w: Math.round(w * dpr), h: Math.round(h * dpr) };
+    });
+    const allSquaresScratched = () => {
       const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
-      let n = 0, total = 0;
-      for (let i = 3; i < data.length; i += 64) { total++; if (data[i] < 40) n++; }
-      return total ? n / total : 0;
+      const rects = squares();
+      if (rects.length === 0) return false;
+      const step = Math.max(2, Math.round(3 * dpr));
+      return rects.every((q) => {
+        let n = 0, total = 0;
+        for (let yy = q.y; yy < q.y + q.h && yy < cv.height; yy += step) {
+          for (let xx = q.x; xx < q.x + q.w && xx < cv.width; xx += step) {
+            total++;
+            if (data[(yy * cv.width + xx) * 4 + 3] < 40) n++;
+          }
+        }
+        return total > 0 && n / total >= SQUARE_CLEAR_AT;
+      });
     };
-    const check = () => { if (!doneRef.current && cleared() > REVEAL_AT) finish(); };
+    const check = () => { if (!doneRef.current && allSquaresScratched()) finish(); };
     // Pointer to canvas space: the rect may be scaled by a transform, the drawing never is.
     const pos = (e: PointerEvent) => {
       const r = cv.getBoundingClientRect();

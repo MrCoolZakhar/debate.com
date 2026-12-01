@@ -15,7 +15,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 export const ADVENT_YEAR = 2026;
 export const ADVENT_DAYS = 24;
 
-export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'free_mun' | 'gavel' | 'free_mun_year';
+export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'voucher_10' | 'voucher_50' | 'gavel' | 'free_mun_year';
 export type AdventSymbol = Exclude<AdventPrize, 'none'>;
 
 export interface AdventDraw {
@@ -31,18 +31,32 @@ export interface PrizeInfo {
   name: string;
   /** How rare it is, in plain words. */
   rarity: string;
-  /** The line under "You won". */
+  /** What the winner can do with it, in the "You won" pop-up. */
   won: string;
+  /** Sent by the team by hand under the advent terms (/terms/advent-calendar). */
+  byHand: boolean;
 }
 
-/** Most common first, the order the "What You Can Win" list shows them. */
+/** Where the advent calendar's terms live (src/app/terms/advent-calendar/page.tsx). */
+export const ADVENT_TERMS_PATH = '/terms/advent-calendar';
+
+/** Most common first, the order the "What You Can Win" list shows them. The "1 free MUN"
+ *  prize became the two conference vouchers (owner, 1 Dec 2026). */
 export const PRIZES: PrizeInfo[] = [
-  { key: 'credit_1', name: '1 credit', rarity: 'Most common', won: 'It is already on your account. One credit is one application.' },
-  { key: 'credits_3', name: '3 credits', rarity: 'Common', won: 'They are already on your account. Three applications, on us.' },
-  { key: 'unlimited_month', name: '1 month of Unlimited', rarity: 'Rare', won: 'Your month of Unlimited has started. Apply without spending a credit.' },
-  { key: 'free_mun', name: '1 free MUN', rarity: 'Very rare', won: 'We will email you in the next few days to set up your free MUN.' },
-  { key: 'gavel', name: 'A custom gavel', rarity: 'Very rare', won: 'A real gavel with your name on it. We will email you to get it to you.' },
-  { key: 'free_mun_year', name: 'Free MUNs for a year', rarity: 'Only one', won: 'You won the biggest prize in the calendar. We will email you today.' },
+  { key: 'credit_1', name: '1 credit', rarity: 'Most common', byHand: false,
+    won: 'It is already on your account. Use it to apply to a conference on Gavelling or to unlock a premium guide.' },
+  { key: 'credits_3', name: '3 credits', rarity: 'Common', byHand: false,
+    won: 'They are already on your account. Use them to apply to conferences, unlock premium guides, or spend them in the Store.' },
+  { key: 'unlimited_month', name: '1 month of Unlimited', rarity: 'Rare', byHand: false,
+    won: 'Your month has started: every premium guide, Job Board alerts and insights, and your job applications seen first. It ends by itself, no card needed.' },
+  { key: 'voucher_10', name: '$10 conference voucher', rarity: 'Very rare', byHand: true,
+    won: 'USD 10 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. We will email you within a few days to set it up.' },
+  { key: 'voucher_50', name: '$50 conference voucher', rarity: 'Ultra rare', byHand: true,
+    won: 'USD 50 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. We will email you within a few days to set it up.' },
+  { key: 'gavel', name: 'A custom gavel', rarity: 'Ultra rare', byHand: true,
+    won: 'A real gavel with your name on it. Type the name below and we will email you to send it.' },
+  { key: 'free_mun_year', name: 'Free MUNs for a year', rarity: 'Only one', byHand: true,
+    won: 'Your delegate fees at conferences hosted on Gavelling, anywhere in the world, for a year. We will email you today.' },
 ];
 
 export function prizeInfo(key: AdventSymbol): PrizeInfo {
@@ -51,10 +65,10 @@ export function prizeInfo(key: AdventSymbol): PrizeInfo {
 
 /** Prizes the team sends by hand. On these doors they show on the card but cannot be won
  *  (owner, 1 Dec 2026: none on door 1). The database decides; this mirrors it for the preview. */
-const PHYSICAL: AdventPrize[] = ['free_mun', 'gavel', 'free_mun_year'];
+const PHYSICAL: AdventPrize[] = ['voucher_10', 'voucher_50', 'gavel', 'free_mun_year'];
 const NO_PHYSICAL_DAYS = [1];
 
-const SYMBOLS: AdventSymbol[] = ['credit_1', 'credits_3', 'unlimited_month', 'free_mun', 'gavel', 'free_mun_year'];
+const SYMBOLS: AdventSymbol[] = ['credit_1', 'credits_3', 'unlimited_month', 'voucher_10', 'voucher_50', 'gavel', 'free_mun_year'];
 
 function isSymbol(v: unknown): v is AdventSymbol {
   return typeof v === 'string' && (SYMBOLS as string[]).includes(v);
@@ -169,7 +183,7 @@ function shuffle<T>(xs: T[]): T[] {
  *  two free MUNs for a year or two gavels show up often and the third never does. Mirrors
  *  _advent_cells in scratch-advent-calendar.sql (weighted order without replacement). */
 const NEAR_MISS_WEIGHT: Record<AdventSymbol, number> = {
-  free_mun_year: 6, gavel: 5, free_mun: 2, unlimited_month: 1.5, credits_3: 1, credit_1: 1,
+  free_mun_year: 6, gavel: 5, voucher_50: 3, voucher_10: 1.5, unlimited_month: 1.5, credits_3: 1, credit_1: 1,
 };
 function nearMissOrder(): AdventSymbol[] {
   return SYMBOLS
@@ -185,8 +199,8 @@ export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
   if (force) prize = force;
   else {
     const r = Math.random();
-    prize = r < 0.0002 ? 'free_mun_year' : r < 0.001 ? 'gavel' : r < 0.004 ? 'free_mun'
-      : r < 0.02 ? 'unlimited_month' : r < 0.06 ? 'credits_3' : r < 0.2 ? 'credit_1' : 'none';
+    prize = r < 0.0002 ? 'free_mun_year' : r < 0.001 ? 'gavel' : r < 0.002 ? 'voucher_50' : r < 0.006 ? 'voucher_10'
+      : r < 0.022 ? 'unlimited_month' : r < 0.062 ? 'credits_3' : r < 0.2 ? 'credit_1' : 'none';
     if (NO_PHYSICAL_DAYS.includes(day) && PHYSICAL.includes(prize)) prize = 'none';
   }
   let cells: AdventSymbol[];
