@@ -16,7 +16,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  Check, CheckCircle2, CircleHelp, Download, FileSpreadsheet, Loader2, MinusCircle, Pencil, Upload as UploadIcon, XCircle, AlertTriangle,
+  Check, CheckCircle2, CircleHelp, Download, FileSpreadsheet, Info, Loader2, MinusCircle, Pencil, Upload as UploadIcon, XCircle, AlertTriangle,
 } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import GSelect from '@/components/GSelect';
@@ -327,6 +327,17 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
       </div>
 
       {seat ? <div className="gv-imp-c" style={{ minWidth: 0 }}>{seat}</div> : <div className="gv-imp-c hidden md:block" />}
+
+      {row.notes.length > 0 && (
+        <div className="gv-imp-wide" style={{ minWidth: 0 }}>
+          {row.notes.map(n => (
+            <p key={n} className="inline-flex items-start gap-1.5" style={{ margin: 0, fontSize: 13.5, fontWeight: 500, color: INK_SOFT, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+              <Info size={14} strokeWidth={1.75} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+              {n}
+            </p>
+          ))}
+        </div>
+      )}
 
       {(reason || (fields.length > 0 && !editing)) && (
         <div className="gv-imp-wide flex flex-wrap items-center gap-x-3" style={{ minWidth: 0 }}>

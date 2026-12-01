@@ -2001,7 +2001,7 @@ function splitAlreadySeated(apps: AcceptedApp[], comms: CommitteeData[]) {
   const unseated: AcceptedApp[] = [];
   const stale: AcceptedApp[] = [];
   for (const a of apps) {
-    const uid = a.profiles?.id ?? null;
+    const uid = a.user_id ?? a.profiles?.id ?? null;
     if (appIds.has(a.id) || (uid && userIds.has(uid))) stale.push(a);
     else unseated.push(a);
   }
