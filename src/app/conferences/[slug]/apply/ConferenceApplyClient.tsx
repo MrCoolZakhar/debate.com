@@ -127,7 +127,7 @@ interface RoleConfig {
   fee_currency: string;
   auto_accept: boolean;
   pay_at_application: boolean;
-  payment_timing: 'after_acceptance' | 'anytime' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
   custom_questions: unknown[];
   fee_phases: FeePhase[] | null;
   /** Organiser-controlled, per role: what this role may express as
@@ -369,6 +369,8 @@ function QuestionRecapRow({
     </button>
   );
 }
+
+const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offered. Pick your committees again.';
 
 /** The wizard's stages. The old inline `as const` array widened to string[]
  *  through its conditional spreads, so the step kind was never actually
@@ -1042,6 +1044,9 @@ function ConferenceApplyInner() {
   // full mode: which committee's country tray is expanded for picking.
   const [expandedCommitteeId, setExpandedCommitteeId] = useState<string | null>(null);
   const [prefError, setPrefError] = useState('');
+  // The conference's current committees, read by the preference restores and
+  // the submit (a draft can hold a committee deleted since: the OMUN error).
+  const committeesRef = useRef<CommitteeOption[]>([]);
   // Scroll-anchor for the preference list. The "YOUR RANKING" panel sits ABOVE
   // the picker, so adding/removing a preference changes the document height and
   // drifts whatever chip you're clicking on. Before each mutation we snapshot
@@ -1331,6 +1336,10 @@ function ConferenceApplyInner() {
   // Another application under review: no wall, one notice at the top of the form.
   const otherUnderReview = otherRoleApps.find(o => o.status === 'submitted') ?? null;
   const canApply = creditsSponsored || isExemptRole || hasUnlimited || poolCovered || creditTakenElsewhere || (creditBalance ?? 0) >= 1;
+  // Pay when they apply (1 Dec 2026): the application is saved as payment_pending
+  // and the database takes the credit once it is paid; the credit is handled on
+  // the pay step (apply/finish), never before the insert.
+  const payWithApplication = roleConfig?.payment_timing === 'with_application';
 
   // Redesign: the flow no longer opens on a price/credit ('role') step. It
   // starts straight at the Independent-vs-Delegation ('society') choice; any
@@ -1752,6 +1761,16 @@ function ConferenceApplyInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode, authLoading, loading, conference?.id, user?.id, role, existingApp, totalSteps]);
 
+  /** Keeps only preferences whose committee is still offered; says so on the
+   *  preferences step when one was dropped. */
+  function offeredPreferences(list: Preference[]): Preference[] {
+    const offered = committeesRef.current;
+    if (offered.length === 0) return list;
+    const kept = list.filter(p => offered.some(c => c.id === p.committeeId));
+    if (kept.length !== list.length) setPrefError(PREF_COMMITTEE_GONE);
+    return kept;
+  }
+
   /** Puts a server draft back into the form and takes over its bookkeeping:
    *  what the resume always did, now also run by the prompt's Continue. */
   function restoreServerDraft(row: ApplyDraftRow) {
@@ -1769,7 +1788,7 @@ function ConferenceApplyInner() {
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
-    setPreferences(a.preferences);
+    setPreferences(offeredPreferences(a.preferences));
     setExperienceEntries(a.experienceEntries ?? []);
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
@@ -2015,7 +2034,7 @@ function ConferenceApplyInner() {
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
-    setPreferences(a.preferences);
+    setPreferences(offeredPreferences(a.preferences));
     setExperienceEntries(a.experienceEntries ?? []);
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
@@ -2342,6 +2361,7 @@ function ConferenceApplyInner() {
 
     setRoleConfig((roleRes.data as RoleConfig) ?? null);
     setCommittees(committeesData);
+    committeesRef.current = committeesData;
     setSocieties(societiesData);
     setExistingApp(appData);
     setOtherRoleApps(otherAppData);
@@ -2420,6 +2440,7 @@ function ConferenceApplyInner() {
           };
         })
         .filter((p): p is Preference => p !== null);
+      if (existingPrefs.length < (prefRows ?? []).length) setPrefError(PREF_COMMITTEE_GONE);
       setPreferences(existingPrefs);
     }
 
@@ -3091,7 +3112,7 @@ function ConferenceApplyInner() {
     // balance has been re-read the application submits itself (autoSubmitRef).
     // A row this tab already filed is past the credit gate (the credit was
     // taken at insert), so a resume never reopens the pop-up.
-    if (!isEditMode && !previewing && !!user && !canApply && !submittedAppIdRef.current) {
+    if (!isEditMode && !previewing && !!user && !canApply && !payWithApplication && !submittedAppIdRef.current) {
       // Whether the conference covers the credit is not known yet: never open
       // the credits pop-up on a guess. Nothing is written; the next press decides.
       if (!creditSponsoredLoaded) { setSubmitting(false); return; }
@@ -3116,7 +3137,8 @@ function ConferenceApplyInner() {
         .eq('user_id', user!.id)
         .eq('conference_id', conference!.id)
         .eq('role', role)
-        .in('status', ['submitted', 'accepted', 'assigned', 'checked-in'])
+        // A Pay when they apply row waits as payment_pending until paid: adopt it too.
+        .in('status', payWithApplication ? ['payment_pending', 'submitted', 'accepted', 'assigned', 'checked-in'] : ['submitted', 'accepted', 'assigned', 'checked-in'])
         .order('submitted_at', { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle();
@@ -3359,9 +3381,10 @@ function ConferenceApplyInner() {
       // application submits itself once a credit is there), and the
       // preference insert (the ranking matters, and the retry resumes).
       try {
-        const { data: credit, error: creditError } = await supabase.rpc('consume_credit_for_application', {
-          p_application_id: newAppId,
-        });
+        // Pay when they apply: no credit call here, the database takes it once paid.
+        const { data: credit, error: creditError } = payWithApplication
+          ? { data: null, error: null }
+          : await supabase.rpc('consume_credit_for_application', { p_application_id: newAppId });
         if (creditError) reportBlocked('consume application credit', creditError, { conferenceSlug: slug, role });
         const creditResult = credit as { ok?: boolean; consumed?: boolean; need_credit?: boolean } | null;
         if (creditResult?.need_credit) {
@@ -3393,6 +3416,20 @@ function ConferenceApplyInner() {
       }
 
       if (showPreferenceStep && preferences.length > 0) {
+        // A committee picked in a draft that has since been deleted (the OMUN
+        // error): never insert, send the applicant back to pick again.
+        const offered = committeesRef.current;
+        const keptPrefs = offered.length === 0 ? preferences : preferences.filter(p => offered.some(c => c.id === p.committeeId));
+        if (keptPrefs.length !== preferences.length) {
+          setPreferences(keptPrefs);
+          setPrefError(PREF_COMMITTEE_GONE);
+          setSubmitError(PREF_COMMITTEE_GONE);
+          setSubmitting(false);
+          draftOffRef.current = false;
+          const at = stepSequence.indexOf('preferences');
+          if (at >= 0) setStep(at + 1);
+          return;
+        }
         // country_code/country_name are null for committees_only rows (the
         // delegate ranked committees without a country). conference_committee_id
         // is always present in every mode.
@@ -3421,7 +3458,8 @@ function ConferenceApplyInner() {
       try {
         // Fire-and-forget: the confirmation redirect below must never wait on
         // (or fail because of) the email queue.
-        if (session) void queueParticipantEventEmail(session.access_token, conference!.id, 'application_received', [newAppId]);
+        // Pay when they apply: queued once paid, from apply/finish (claim_application_received_email).
+        if (session && !payWithApplication) void queueParticipantEventEmail(session.access_token, conference!.id, 'application_received', [newAppId]);
 
         // The application row now supersedes the draft. Leaving it behind would
         // show the organiser a "still deciding" draft for somebody who has
@@ -3433,6 +3471,10 @@ function ConferenceApplyInner() {
       }
       // A listing answered signed out joins this new application (never blocks it).
       await listingClaim.claimAfterSubmit();
+      if (payWithApplication) {
+        router.push(`/conferences/${slug}/apply/finish?role=${role}&app=${newAppId}`);
+        return;
+      }
       const timingParam = roleConfig?.payment_timing ? `&timing=${roleConfig.payment_timing}` : '';
       router.push(`/conferences/${slug}/apply/confirmation?role=${role}${timingParam}`);
     } catch (err: unknown) {
@@ -3921,6 +3963,11 @@ function ConferenceApplyInner() {
                   },
                 ]}
               />
+            )}
+            {!isInvoicingRole && role === 'delegate' && (
+              <p className="text-sm mt-3" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.5 }}>
+                If your delegation has not been created yet by your head delegate or faculty advisor, apply as an independent delegate and they can invite you to the delegation later.
+              </p>
             )}
             {!isInvoicingRole && <div className="mb-6" />}
 
@@ -4414,7 +4461,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={handleContinue}
-          nextLabel={step >= totalSteps ? (previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : 'Submit application')) : 'Continue'}
+          nextLabel={step >= totalSteps ? (previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')) : 'Continue'}
           primary
           disabled={submitting}
         />
@@ -5747,7 +5794,7 @@ function ConferenceApplyInner() {
         {/* Need more credits? Two quiet buttons that open the global purchase
             pop-ups (prices live there). Only when this role actually spends
             credits: never for sponsored / exempt / Unlimited / edit resubmits. */}
-        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !isEditMode && !guestGate && (
+        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !isEditMode && !guestGate && !payWithApplication && (
           <div className="mb-4">
             <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.2em', color: NEU.inkSoft, marginBottom: 10 }}>
               NEED MORE CREDITS?
@@ -5767,7 +5814,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={guestGate ? goSignIn : handleSubmit}
-          nextLabel={guestGate ? 'Sign in and submit' : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : 'Submit application')}
+          nextLabel={guestGate ? 'Sign in and submit' : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')}
           primary
           disabled={guestGate ? false : submitting}
         />

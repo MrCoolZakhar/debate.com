@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Send, Search, Award } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
@@ -51,6 +51,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   const { slug } = useParams() as { slug: string };
   const searchParams = useSearchParams();
   const { user, session, loading: authLoading } = useAuth();
+  const router = useRouter();
 
   const rawRole = searchParams.get('role');
   const role = rawRole ?? 'delegate';
@@ -63,6 +64,9 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   // or slow read simply leaves the money row off the pass.
   const [app, setApp] = useState<AppRow | null>(null);
   const [delegation, setDelegation] = useState<string | null>(null);
+  // The signed-in caller's application has been read (a payment_pending one
+  // redirects to apply/finish first, so the pass never flashes before paying).
+  const [checked, setChecked] = useState(false);
   // Today's fee for THIS role, resolved the same way every public surface does
   // it (the conference_public_fees view, through activePhaseFee).
   const [roleFee, setRoleFee] = useState<{ amount: number; currency: string } | null>(null);
@@ -82,12 +86,21 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
         .eq('user_id', user.id)
         .eq('role', role)
         .order('submitted_at', { ascending: false, nullsFirst: false })
-        .limit(1);
+        .limit(5);
       if (cancelled) return;
       // A failed read simply leaves the money row off the pass (see above).
-      if (error) return;
-      const row = ((data ?? []) as AppRow[])[0] ?? null;
+      if (error) { setChecked(true); return; }
+      const rows = (data ?? []) as AppRow[];
+      const row = rows[0] ?? null;
+      // Pay when they apply: nobody sees "Application Sent" before paying.
+      // (A payment_pending row has no submitted_at yet, so it can sort after an older one.)
+      const pending = rows.find(r => r.status === 'payment_pending');
+      if (pending) {
+        router.replace(`/conferences/${slug}/apply/finish?role=${encodeURIComponent(role)}&app=${pending.id}`);
+        return;
+      }
       setApp(row);
+      setChecked(true);
       if (row?.society_id) {
         const { data: soc } = await authed
           .from('societies')
@@ -98,7 +111,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [authLoading, user, session, conference.id, role]);
+  }, [authLoading, user, session, conference.id, role, router, slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,10 +180,20 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   const payable = timing !== 'after_acceptance';
 
   const timeline = [
-    { icon: Send, label: resubmitted ? 'Resubmitted' : 'Submitted', sub: resubmitted ? 'Your updated application is in' : 'Your application is in', state: 'done' as const },
+    timing === 'with_application'
+      ? { icon: Send, label: 'Paid and sent', sub: 'Your payment and application are in', state: 'done' as const }
+      : { icon: Send, label: resubmitted ? 'Resubmitted' : 'Submitted', sub: resubmitted ? 'Your updated application is in' : 'Your application is in', state: 'done' as const },
     { icon: Search, label: 'Under review', sub: 'The team reads it over', state: 'active' as const },
     { icon: Award, label: 'Decision', sub: 'You hear back by email', state: 'todo' as const },
   ];
+
+  if (authLoading || (user && session && !checked)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(conference.theme ?? {}), backgroundColor: 'var(--gv-bg)' } as React.CSSProperties}>
+        <Loader size={64} label="Loading confirmation" />
+      </div>
+    );
+  }
 
   return (
     <div

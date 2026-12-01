@@ -79,7 +79,7 @@ interface AppPreference {
 
 interface RoleConfigLite {
   role: string;
-  payment_timing: 'after_acceptance' | 'anytime' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
   custom_questions: unknown[];
   fee_amount: number | null;
   fee_currency: string | null;

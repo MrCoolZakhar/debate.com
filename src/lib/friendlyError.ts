@@ -18,6 +18,7 @@ import { reportUserError } from './reportCrash';
  *  is harmless dead weight, but a CHECK with no entry here is a raw
  *  constraint name away from reaching a user. */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
+  application_preferences_conference_committee_id_fkey: "One of the committees you picked is no longer offered. Pick your committees again.",
   conference_chair_invites_title_check: "Pick one of the listed chair titles, or no title.",
   conference_committees_chair_titles_check: "Pick one of the listed chair titles, or no title.",
   conferences_tbd_not_public: "Add your conference dates before publishing. A conference with dates to be decided stays private.",

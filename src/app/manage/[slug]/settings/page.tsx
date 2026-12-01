@@ -100,7 +100,7 @@ interface RoleConfig {
   auto_accept: boolean;
   /** 'after_application' was merged into 'anytime' on 29 Sep 2026; a
    *  database trigger turns any stray one into 'anytime'. */
-  payment_timing: 'after_acceptance' | 'anytime';
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application';
   custom_questions: unknown[];
   submission_message: string | null;
   submission_link_label: string | null;

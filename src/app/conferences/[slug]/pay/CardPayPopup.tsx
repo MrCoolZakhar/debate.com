@@ -26,8 +26,10 @@ type Stage =
   | { kind: 'paid' }
   | { kind: 'error'; message: string };
 
-export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled }: {
+export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled, applicationId }: {
   conferenceId: string;
+  /** Pay when they apply (apply/finish): the application paid for, sent to create-checkout. */
+  applicationId?: string;
   conferenceName: string;
   invoiceIds: string[];
   totalLabel: string;
@@ -44,7 +46,7 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
     started.current = true;
     void (async () => {
       const embedded = !!STRIPE_PUBLISHABLE_KEY;
-      const r = await startCheckout(invoiceIds, embedded);
+      const r = await startCheckout(invoiceIds, embedded, applicationId);
       if (!r.ok) {
         reportBlocked('start card payment', new Error(r.error), { kind: 'invoices', invoiceCount: invoiceIds.length });
         setStage({ kind: 'error', message: r.error });
@@ -53,7 +55,7 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
       if (!r.embedded) { window.location.assign(r.url); return; }
       setStage({ kind: 'form', clientSecret: r.clientSecret, stripeAccount: r.stripeAccount });
     })();
-  }, [invoiceIds]);
+  }, [invoiceIds, applicationId]);
 
   const paid = stage.kind === 'paid';
   const wait = useSettleWait(paid, async () => {

@@ -108,6 +108,8 @@ const ROLE_REGISTRATION_LABEL: Record<string, string> = {
   staff: 'Staff registration',
 };
 
+const TEAM_ROLES = new Set(['chair', 'crisis', 'press', 'staff', 'secretariat']);
+
 function registrationLabel(role: string): string {
   return ROLE_REGISTRATION_LABEL[role]
     ?? `${role.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())} registration`;
@@ -173,13 +175,25 @@ export default function RegistrationConfirmation({
     : paid
     ? `You're going to ${heroLabel}`
     : "You're on the roster";
+  // Worded by role (prompt 7, 1 Dec 2026): only delegates and head delegates
+  // hear about committee allocations; advisors, observers and the team do not.
+  const isTeam = TEAM_ROLES.has(role);
+  const heldLine = 'Your registration is in. Your place is held while the fee is outstanding, and it is confirmed the moment it is paid.';
   const sub = !accepted
     ? `Your application is in. The ${heroLabel} organizers will review it and let you know.`
+    : isTeam
+    ? 'Your place on the team is confirmed. The organizers will be in touch with the details.'
+    : role === 'faculty-advisor'
+    ? (owesMoney ? heldLine : `Your place is confirmed${paid ? ' and paid' : ''}. You can follow your delegation on the advisor board once the conference starts.`)
+    : role === 'observer'
+    ? (owesMoney ? heldLine : `Your place is confirmed${paid ? ' and paid' : ''}. We will email you the programme and anything you need before the conference.`)
     : paid
     ? 'Your place is confirmed and paid. Committee allocations are not out yet, and we will email you the moment yours is ready.'
     : owesMoney
-      ? 'Your registration is in. Your place is held while the fee is outstanding, and it is confirmed the moment it is paid.'
+      ? heldLine
       : 'Your registration is in. Committee allocations are not out yet, and we will email you the moment yours is ready.';
+  // The Committee row: never for advisors and observers; on a team pass only when a committee is known.
+  const showCommitteeRow = role === 'faculty-advisor' || role === 'observer' ? false : isTeam ? !!committee : true;
 
   const ctaInner = (
     <>
@@ -420,7 +434,7 @@ export default function RegistrationConfirmation({
                 display: 'flex', flexDirection: 'column', gap: 11,
               }}
             >
-              <PassRow label="Committee" value={committee ?? 'Not allocated yet'} pending={!committee} />
+              {showCommitteeRow && <PassRow label="Committee" value={committee ?? 'Not allocated yet'} pending={!committee} />}
               {/* A team role never travels with a delegation (26 Nov 2026). */}
               {role !== 'chair' && role !== 'secretariat' && role !== 'staff' && (
                 <PassRow label="Delegation" value={delegation || 'Independent'} />

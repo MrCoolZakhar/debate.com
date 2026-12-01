@@ -25,6 +25,8 @@ export interface CreditsPopupRequest {
   context: CreditsContext;
   /** The apply context: names the conference in the subtitle. */
   conferenceName?: string;
+  /** One plain line under the title in place of the default (apply/finish: why a credit is needed). */
+  line?: string;
   /** Which bundle opens selected; a quantity outside the bundles becomes "Another amount". */
   preselect?: number;
   /** Fired once the payment is complete (embedded) and the balance was refreshed. */

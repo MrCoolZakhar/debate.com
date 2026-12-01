@@ -157,8 +157,8 @@ function joinWords(words: string[]): string {
 }
 
 /** "On for Delegates, off for Head delegates." */
-function splitLine(answer: ReturnType<typeof generalAnswer>, field: GeneralField): string {
-  const on = answer.roles.filter(r => (field === 'payment_timing' ? r.payment_timing === 'after_acceptance' : !!r[field as 'auto_accept']));
+function splitLine(answer: ReturnType<typeof generalAnswer>, field: GeneralField, timingOn: string = 'after_acceptance'): string {
+  const on = answer.roles.filter(r => (field === 'payment_timing' ? r.payment_timing === timingOn : !!r[field as 'auto_accept']));
   const off = answer.roles.filter(r => !on.includes(r));
   return `On for ${joinWords(on.map(r => rolePlural(r.role)))}, off for ${joinWords(off.map(r => rolePlural(r.role)).map(w => w.toLowerCase()))}. Switch it to use one answer for every role.`;
 }
@@ -440,6 +440,16 @@ export function ApplicationsSection({
                       checked={timing.value === 'after_acceptance'}
                       mixed={timing.mixed}
                       onChange={(v) => saveAll('payment_timing', v ? 'after_acceptance' : 'anytime')}
+                    />
+                  )}
+                  {showTiming && (
+                    <SwitchRow
+                      label="Pay when they apply"
+                      hint={<InfoHint text="Applicants pay as the last step of applying. Their application reaches you only once it is paid, or once their payment proof is uploaded. Until then they show under Not paid in Applications and get a reminder to pay." label="What Pay when they apply does" />}
+                      desc={timing.mixed ? splitLine(timing, 'payment_timing', 'with_application') : 'Off: they send the application first and pay later.'}
+                      checked={timing.value === 'with_application'}
+                      mixed={timing.mixed}
+                      onChange={(v) => saveAll('payment_timing', v ? 'with_application' : 'anytime')}
                     />
                   )}
                 </SwitchGrid>
