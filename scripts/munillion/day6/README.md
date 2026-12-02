@@ -17,3 +17,8 @@ Owner's lineup (2 Dec 2026): questions 3 and 4 swapped from the first draft, and
 7. Country with a monarch as head of state (42 UN members, the 15 Commonwealth realms included). Gavel: Solomon Islands.
 
 Publish with: `select munillion_admin_publish(6, true);`
+
+Fixed live at about 08:00 UTC: the Europe script's "remove Harvard from the name" rule had named HMUN Boston "Model United Nations"
+(10 points for typing the activity) and HNMUN "National Model United Nations" (NMUN's name). Renamed both with their Harvard names,
+moved NMUN / National Model UN to NMUN New York, and added a wrong note for "Model United Nations", "Model UN" and "MUN". The
+3 plays already scored on "Model United Nations" kept their points (owner). The strip is removed from `6-us-conference.sql`.
