@@ -1750,8 +1750,11 @@ function ConferenceApplyInner() {
           const serverRow = await loadApplyDraft(client, conference.id, user.id, role);
           if (cancelled) { draftLoadStartedRef.current = false; return; }
           if (serverRow) {
-            setGuestCollision({ guestAnswers: guestRow.answers, guestStep: guestRow.step, serverRow });
-            return; // draftReady stays false until the applicant picks
+            // Prompt 11 (1 Dec 2026): no choice up front. The answers they
+            // just filled in are kept quietly, and one small line offers the
+            // older saved draft for 15 seconds (keptGuestNotice).
+            keepGuestOverServer({ guestAnswers: guestRow.answers, guestStep: guestRow.step, serverRow });
+            return;
           }
           // The server draft vanished between the conflict and this read —
           // fall through to the ordinary load below, which will find nothing.
@@ -2103,15 +2106,11 @@ function ConferenceApplyInner() {
   }
 
   /** The rare case: an account already has a server draft AND this browser
-   *  also has a guest draft from before signing in. Set by the resume
-   *  effect's adoption step; resolved by one of the two handlers below.
-   *  Neither copy is picked automatically — see Part 8's reasoning. */
-  const [guestCollision, setGuestCollision] = useState<{
-    guestAnswers: GuestApplyAnswers; guestStep: number; serverRow: ApplyDraftRow;
-  } | null>(null);
-
-  /** Finishes applying whichever copy the applicant chose: the draft
-   *  bookkeeping the resume effect would otherwise have set up. */
+   *  also has a guest draft from before signing in. Since prompt 11 (1 Dec
+   *  2026) nobody is asked up front: keepGuestOverServer keeps what they just
+   *  filled in and handleUseOlderDraft brings the saved draft back.
+   *  finishGuestCollision does the draft bookkeeping the resume effect would
+   *  otherwise have set up. */
   function finishGuestCollision(fingerprint: string, revision: number, discardToken: string | null) {
     draftRevisionRef.current = revision;
     draftTokenRef.current = discardToken;
@@ -2122,20 +2121,30 @@ function ConferenceApplyInner() {
     setDraftReady(true);
   }
 
-  function handleUseServerOverGuest() {
-    if (!guestCollision) return;
-    const { serverRow } = guestCollision;
+  /** After a quiet keep (prompt 11): the line at the top of the form, "We
+   *  kept the answers you just filled in." with "Use my older saved draft".
+   *  Shown for 15 seconds or until the applicant moves to another step. */
+  const [keptGuestNotice, setKeptGuestNotice] = useState<{ serverRow: ApplyDraftRow; step: number } | null>(null);
+  useEffect(() => {
+    if (!keptGuestNotice) return;
+    const t = window.setTimeout(() => setKeptGuestNotice(null), 15_000);
+    return () => window.clearTimeout(t);
+  }, [keptGuestNotice]);
+
+  /** "Use my older saved draft": what "Use my saved draft" did. The older
+   *  answers are applied and the autosave writes them over the kept copy
+   *  (its fingerprint changes, its revision is the one the keep returned). */
+  function handleUseOlderDraft() {
+    if (!keptGuestNotice) return;
+    const { serverRow } = keptGuestNotice;
     applyGuestAnswers(serverRow.answers, serverRow.step);
     if (serverRow.answers.delegationInviteToken) draftInviteTokenRef.current = serverRow.answers.delegationInviteToken;
-    const clampedStep = Math.min(Math.max(1, Math.trunc(serverRow.step) || 1), totalSteps);
-    finishGuestCollision(fingerprintDraft(serverRow.answers, clampedStep), serverRow.revision, serverRow.discardToken);
-    clearGuestDraft(slug, role);
-    setGuestCollision(null);
+    setKeptGuestNotice(null);
   }
 
-  function handleUseGuestOverServer() {
-    if (!guestCollision || !conference || !session) return;
-    const { guestAnswers, guestStep, serverRow } = guestCollision;
+  function keepGuestOverServer(collision: { guestAnswers: GuestApplyAnswers; guestStep: number; serverRow: ApplyDraftRow }) {
+    if (!conference || !session) return;
+    const { guestAnswers, guestStep, serverRow } = collision;
     applyGuestAnswers(guestAnswers, guestStep);
     const fullAnswers: ApplyDraftAnswers = {
       ...guestAnswers,
@@ -2144,9 +2153,9 @@ function ConferenceApplyInner() {
     const clampedStep = Math.min(Math.max(1, Math.trunc(guestStep) || 1), totalSteps);
     const client = getAuthedClient(session.access_token);
     void (async () => {
-      // The applicant explicitly chose this copy, so overwriting the
-      // server draft is deliberate — presenting ITS revision (from the
-      // collision) so the write actually lands rather than conflicting again.
+      // What they just filled in wins, so overwriting the server draft is
+      // deliberate: presenting ITS revision (from the collision) so the
+      // write actually lands rather than conflicting again.
       const res = await saveApplyDraft(client, {
         conferenceId: conference.id,
         role,
@@ -2157,6 +2166,7 @@ function ConferenceApplyInner() {
       });
       if (res.ok) {
         finishGuestCollision(fingerprintDraft(fullAnswers, clampedStep), res.revision, serverRow.discardToken);
+        setKeptGuestNotice({ serverRow, step: clampedStep });
       } else {
         // Someone else wrote the server draft between the collision and this
         // explicit choice — vanishingly unlikely. Fall back to its current
@@ -2165,7 +2175,6 @@ function ConferenceApplyInner() {
         finishGuestCollision(fingerprintDraft(serverRow.answers, clampedStep), serverRow.revision, serverRow.discardToken);
       }
       clearGuestDraft(slug, role);
-      setGuestCollision(null);
     })();
   }
 
@@ -3823,7 +3832,7 @@ function ConferenceApplyInner() {
             </span>
           </div>
           <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>
-            Paid to the conference after you&apos;re accepted.
+            {payWithApplication ? 'Paid now, as the last step of applying.' : <>Paid to the conference after you&apos;re accepted.</>}
           </p>
         </div>
       </NeuInset>
@@ -5616,7 +5625,7 @@ function ConferenceApplyInner() {
           setStep(s => s - 1);
         }}
         title="Overview"
-        sub="Review your application before submitting."
+        sub={payWithApplication ? 'Review your application before paying.' : 'Review your application before submitting.'}
       >
         {/* ── Application recap, collapsed by default (click to toggle) ── */}
         <button
@@ -5714,7 +5723,7 @@ function ConferenceApplyInner() {
             <p className="font-bold text-base mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
               {payWithApplication ? 'Create an account to pay and send' : 'Create an account to submit'}
             </p>
-            <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
+            <p className="text-sm" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
               {payWithApplication
                 ? 'Your answers are saved on this device. Sign in and they carry straight into your application. Applying here means paying as the last step: your application is sent once it is paid.'
                 : 'Your answers are saved on this device. Sign in and they carry straight into your application.'}
@@ -5724,16 +5733,16 @@ function ConferenceApplyInner() {
                 balance, plan, pool or Unlimited state, all of which need an
                 account and would just be a guess here. */}
             {gavellingSponsored ? (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
                 Credits for this conference have been sponsored by Gavelling, so applying is free.
               </p>
             ) : isExemptRole ? null : creditsSponsored ? (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
                 {creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference')}
               </p>
             ) : (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                Submitting this application uses 1 Gavelling credit.
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
+                {payWithApplication ? 'Sending this application uses 1 Gavelling credit.' : 'Submitting this application uses 1 Gavelling credit.'}
               </p>
             )}
           </div>
@@ -6518,7 +6527,7 @@ function ConferenceApplyInner() {
             applied automatically — see guestApplyDraft.ts's file header: a
             key with no owner cannot tell two applicants on a shared machine
             apart, so silently filling the form is a real outcome to avoid. */}
-        {guestDraftOffer && !user && !guestCollision && (
+        {guestDraftOffer && !user && (
           <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
             <div
               className="rounded-xl px-4 py-3"
@@ -6577,48 +6586,29 @@ function ConferenceApplyInner() {
           );
         })()}
 
-        {/* The rare collision: an account already has a server draft AND this
-            browser has a guest draft from before signing in. Neither is
-            overwritten silently — see the resume effect's adoption step. */}
-        {guestCollision && (
-          <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
-            <div
-              className="rounded-xl px-4 py-3"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent) 34%, transparent)' }}
-              role="status"
+        {/* The rare collision (prompt 11): what they just filled in was kept;
+            one plain line offers the older saved draft for 15 seconds or
+            until they move to another step. */}
+        {keptGuestNotice && keptGuestNotice.step === step && (
+          <p
+            role="status"
+            className="w-full mx-auto mb-4"
+            style={{ maxWidth: 720, fontFamily: OUTFIT, fontSize: 13, fontWeight: 500, color: NEU.inkSoft, lineHeight: 1.5, margin: '0 auto 16px' }}
+          >
+            We kept the answers you just filled in.{' '}
+            <button
+              type="button"
+              onClick={handleUseOlderDraft}
+              className="focus:outline-none"
+              style={{
+                fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: 'var(--gv-on-surface)',
+                background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                textDecoration: 'underline', textUnderlineOffset: 3,
+              }}
             >
-              <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: '#6E5310', margin: 0, lineHeight: 1.45 }}>
-                Two versions of this application
-              </p>
-              <p style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, color: '#6E5310', lineHeight: 1.5, margin: '4px 0 0 0' }}>
-                You have a draft saved to your account, and answers you filled in on this browser before signing in. Which would you like to keep?
-              </p>
-              <div className="flex flex-wrap items-center gap-3 mt-3">
-                <button
-                  type="button"
-                  onClick={handleUseGuestOverServer}
-                  style={{
-                    fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5,
-                    color: NEU.gold, background: NEU.forest, border: 'none',
-                    borderRadius: 999, padding: '6px 14px', cursor: 'pointer',
-                  }}
-                >
-                  Use what I just filled in
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUseServerOverGuest}
-                  style={{
-                    fontFamily: OUTFIT, fontWeight: 600, fontSize: 12.5, color: '#6E5310',
-                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                    textDecoration: 'underline', textUnderlineOffset: 3,
-                  }}
-                >
-                  Use my saved draft
-                </button>
-              </div>
-            </div>
-          </div>
+              Use my older saved draft
+            </button>
+          </p>
         )}
 
         {/* Each step now supplies its own WizardShell — the golden segmented
@@ -6645,7 +6635,9 @@ function ConferenceApplyInner() {
             }}
           >
             Your progress saves automatically. You can close this and pick it up later.
-            {conference ? ` The ${conferenceAcronymLabel(conference)} team can see your answers before you submit.` : ' The organising team can see your answers before you submit.'}
+            {payWithApplication
+              ? (conference ? ` The ${conferenceAcronymLabel(conference)} team receives your application once it is paid.` : ' The organising team receives your application once it is paid.')
+              : (conference ? ` The ${conferenceAcronymLabel(conference)} team can see your answers before you submit.` : ' The organising team can see your answers before you submit.')}
           </p>
         )}
       </div>

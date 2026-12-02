@@ -19,6 +19,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { reportBlocked } from '@/lib/reportCrash';
 import { readPayOverview, startCheckout } from './payApi';
 import { useSettleWait, SLOW_LINE, WAITING_LINE } from './settleWait';
+import { MANUAL_CSS, usePortalTheme } from './ManualPayPopup';
 
 type Stage =
   | { kind: 'starting' }
@@ -39,6 +40,7 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
   onSettled: () => void;
 }) {
   const [stage, setStage] = useState<Stage>({ kind: 'starting' });
+  const [themeMarker, themeVars] = usePortalTheme();
   const started = useRef(false);
 
   useEffect(() => {
@@ -89,8 +91,10 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
   return (
     <>
       <style>{PURCHASE_CSS}</style>
+      <style>{MANUAL_CSS}</style>
+      <span ref={themeMarker} hidden />
       <PurchaseShell tone="light" label={`Pay ${totalLabel}`} onClose={() => { if (closable) onClose(stage.kind === 'paid'); }} panelClass="gv-pay-pop" testId="pay-card">
-        <div style={{ padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+        <div style={{ ...themeVars, padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#5A5046', overflowWrap: 'anywhere' }}>{conferenceName}</p>
             <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', color: '#1C1410' }}>Pay {totalLabel}</h2>

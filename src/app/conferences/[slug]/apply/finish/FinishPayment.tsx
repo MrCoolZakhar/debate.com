@@ -13,9 +13,14 @@
 // item is paid or has a proof waiting, and this page follows it (every 2 s
 // for 30 s, then every 10 s while visible), then queues "application
 // received" once (claim_application_received_email) and goes to the
-// confirmation page. Leaving while it waits asks first, in place.
+// confirmation page. Leaving before paying (Pay later, an in-app link, the
+// back button) opens "Your Application Is Not Sent Yet" (prompt 11); the
+// browser's own question stays for closing the tab. A voucher can be used on
+// the applicant's own ticket before paying (VoucherPanel, the /pay control).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useModalEscape } from '@/components/ModalOverlay';
+import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CreditCard, Info } from 'lucide-react';
@@ -33,6 +38,7 @@ import CardPayPopup from '../../pay/CardPayPopup';
 import ManualPayPopup, { type ManualMode } from '../../pay/ManualPayPopup';
 import PaymentMethodPicker, { KIND_LABEL } from '../../pay/PaymentMethodPicker';
 import LockedPayButton from '../../participant/PaymentsLocked';
+import VoucherPanel from '../../pay/VoucherPanel';
 import { useApplyCreditCover } from './creditCover';
 
 export interface FinishConference {
@@ -44,6 +50,7 @@ export interface FinishConference {
 }
 
 type AppRow = { id: string; status: string; role: string; society_id: string | null };
+type RoleFee = { fee_amount: number | null; fee_phases: FeePhase[] | null };
 
 const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
 const QUICK_MS = 2000;
@@ -52,7 +59,7 @@ const SLOW_MS = 10000;
 const STILL_RECORDING = 'We are still recording your payment. This page updates itself.';
 
 const FINISH_CSS = `
-.gv-fin{width:100%;max-width:1080px;margin:0 auto;padding:40px 16px calc(48px + env(safe-area-inset-bottom))}
+.gv-fin{width:100%;margin:0 auto;padding:40px clamp(16px,4vw,64px) calc(48px + env(safe-area-inset-bottom))}
 .gv-fin-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 @media (min-width:900px){.gv-fin-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px}}
 .gv-fin-title{margin:0;font-size:clamp(28px,3vw,40px);font-weight:800;letter-spacing:-0.025em;line-height:1.1;color:var(--gv-on-bg)}
@@ -61,11 +68,13 @@ const FINISH_CSS = `
 .gv-fin-row + .gv-fin-row{border-top:1px solid ${LINE}}
 .gv-fin-total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:6px;padding-top:16px;border-top:1.5px solid color-mix(in srgb, var(--gv-main) 22%, transparent)}
 .gv-fin .gv-pay-forest:hover:not(:disabled){background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);filter:brightness(1.08)}
-.gv-fin-leave{margin:0 0 20px;padding:18px 20px;border-radius:16px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gv-accent) 55%, transparent),0 18px 40px -32px color-mix(in srgb, var(--gv-main) 35%, transparent)}
-.gv-fin-leave:focus{outline:none}
-.gv-fin-a{color:var(--gv-main);font-weight:800;text-decoration:underline;text-underline-offset:3px}
-.gv-fin-a:focus{outline:none}
-.gv-fin-a:focus-visible{outline:2px solid var(--gv-main);outline-offset:2px;border-radius:4px}
+.gv-fin-later{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.gv-fin-bg{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,20,16,0.45);animation:gv-fin-fade 180ms cubic-bezier(0.22,1,0.36,1)}
+.gv-fin-modal{width:100%;max-width:460px;background:#FFFFFF;border-radius:22px;padding:28px 26px 24px;box-shadow:0 30px 80px -30px rgba(28,20,16,0.55);animation:gv-fin-rise 220ms cubic-bezier(0.22,1,0.36,1)}
+.gv-fin-modal-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+@keyframes gv-fin-fade{from{opacity:0}to{opacity:1}}
+@keyframes gv-fin-rise{from{opacity:0;transform:translateY(8px) scale(0.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gv-fin-bg,.gv-fin-modal{animation:none}}
 `;
 
 export default function FinishPayment({ conference }: { conference: FinishConference }) {
@@ -82,6 +91,8 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   const [app, setApp] = useState<AppRow | null>(null);
   const [overview, setOverview] = useState<PayOverview | null>(null);
   const [appInvoices, setAppInvoices] = useState<Set<string> | null>(null);
+  // The role's fee before any voucher, for the voucher's "off" line (as /pay works it out).
+  const [roleFee, setRoleFee] = useState<RoleFee | null>(null);
   const [loadError, setLoadError] = useState('');
   const [notMine, setNotMine] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -95,8 +106,9 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   const [pickErr, setPickErr] = useState('');
   // After a pop-up reports done: 'quick' polls every 2 s for 30 s, then 'slow' every 10 s.
   const [waiting, setWaiting] = useState<'no' | 'quick' | 'slow'>('no');
-  const [leaveAsk, setLeaveAsk] = useState<{ href: string } | 'back' | null>(null);
-  const leaveRef = useRef<HTMLDivElement | null>(null);
+  // "Your Application Is Not Sent Yet": Pay later, an in-app link or the back button.
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  useModalEscape(() => setLeaveAsk(false), leaveAsk);
   const leavingRef = useRef(false);
   const finishingRef = useRef(false);
 
@@ -137,12 +149,14 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
         const a = row as AppRow;
         setApp(a);
         if (a.status !== 'payment_pending') { void finish(a.id); return; }
-        const [inv, o] = await Promise.all([
+        const [inv, o, rc] = await Promise.all([
           c.from('invoices').select('id').eq('application_id', a.id),
           readPayOverview(conference.id),
+          c.from('application_role_configs').select('fee_amount, fee_phases').eq('conference_id', conference.id).eq('role', a.role).maybeSingle(),
         ]);
         if (!alive) return;
         if (inv.error) throw inv.error;
+        setRoleFee(rc.error ? null : ((rc.data as RoleFee | null) ?? null));
         const ids = new Set(((inv.data ?? []) as { id: string }[]).map(r => r.id));
         setAppInvoices(ids);
         setOverview(o);
@@ -208,7 +222,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   }, [waiting, appId, uid, finish, reload]);
 
   // Leaving before paying asks first: the browser's own question on unload,
-  // and an in-place notice for in-app links and the back button.
+  // and "Your Application Is Not Sent Yet" for in-app links and the back button.
   const guardOn = app?.status === 'payment_pending' && (waiting === 'no' || showCredit);
   useEffect(() => {
     if (!guardOn) return;
@@ -226,12 +240,12 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
       e.preventDefault();
       e.stopPropagation();
-      setLeaveAsk({ href: url.pathname + url.search + url.hash });
+      setLeaveAsk(true);
     };
     const onPop = () => {
       if (leavingRef.current) return;
       window.history.pushState(window.history.state, '', window.location.href);
-      setLeaveAsk('back');
+      setLeaveAsk(true);
     };
     window.history.pushState(window.history.state, '', window.location.href);
     window.addEventListener('beforeunload', onBefore);
@@ -243,12 +257,6 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
       window.removeEventListener('popstate', onPop);
     };
   }, [guardOn]);
-
-  useEffect(() => {
-    if (!leaveAsk) return;
-    leaveRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    leaveRef.current?.focus({ preventScroll: true });
-  }, [leaveAsk]);
 
 
   // ── Early returns (every hook is above) ──────────────────────────────────
@@ -406,28 +414,25 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     payMain();
   };
 
-  const leave = () => {
-    const ask = leaveAsk;
-    leavingRef.current = true;
-    setLeaveAsk(null);
-    if (ask === 'back') window.history.go(-2);
-    else if (ask) router.push(ask.href);
-  };
+  // The voucher on the applicant's own ticket (the /pay control, VoucherPanel).
+  const ownTicket = items.find(i => i.kind === 'role_fee' && i.owner_is_me) ?? null;
+  const preVoucher = roleFee ? Math.round(Math.max(0, activePhaseFee({ fee_amount: roleFee.fee_amount ?? 0, fee_phases: roleFee.fee_phases }).amount ?? 0) * 100) : null;
+  const discount = ownTicket && ownTicket.paid_cents === 0 && preVoucher !== null ? Math.max(0, preVoucher - ownTicket.amount_cents) : 0;
+  const leaveOk = () => { leavingRef.current = true; };
 
   return (
     <Shell>
       {leaveAsk && (
-        <div ref={leaveRef} tabIndex={-1} className="gv-fin-leave" role="region" aria-labelledby="gv-fin-leave-t">
-          <h2 id="gv-fin-leave-t" style={{ margin: 0, fontSize: 19, fontWeight: 800, color: INK }}>Your application is not sent yet</h2>
-          <p style={{ margin: '6px 0 0', fontSize: 15, lineHeight: 1.5, color: INK_SOFT }}>
-            It reaches the organizers only once you pay. You can pay later from your applicant dashboard.
-          </p>
-          <p style={{ margin: '8px 0 0', fontSize: 15 }}>
-            <Link href={dashboardHref} data-gv-leave-ok="" className="gv-fin-a" onClick={() => { leavingRef.current = true; }}>Open my applicant dashboard</Link>
-          </p>
-          <div className="flex flex-wrap gap-3" style={{ marginTop: 14 }}>
-            <button type="button" className="gv-pay-btn gv-pay-forest" onClick={() => setLeaveAsk(null)}>Stay and pay</button>
-            <button type="button" className="gv-pay-btn gv-pay-outline" onClick={leave}>Leave for now</button>
+        <div className="gv-fin-bg" onMouseDown={e => { if (e.target === e.currentTarget) setLeaveAsk(false); }}>
+          <div className="gv-fin-modal" role="dialog" aria-modal="true" aria-labelledby="gv-fin-leave-t" aria-describedby="gv-fin-leave-d">
+            <h2 id="gv-fin-leave-t" style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.015em', color: INK }}>Your Application Is Not Sent Yet</h2>
+            <p id="gv-fin-leave-d" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.55, color: INK_SOFT }}>
+              It reaches the organizers only once you pay. You can pay any time from your applicant dashboard.
+            </p>
+            <div className="gv-fin-modal-btns">
+              <Link href={dashboardHref} data-gv-leave-ok="" className="gv-pay-btn gv-pay-forest" onClick={leaveOk}>Open my applicant dashboard</Link>
+              <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => setLeaveAsk(false)} autoFocus>Stay and pay</button>
+            </div>
           </div>
         </div>
       )}
@@ -453,6 +458,9 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
                         <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: INK_SOFT }}>
                           {i.state === 'in_review' ? 'Proof waiting for review' : i.state === 'started' ? 'Payment started' : i.state === 'paid' ? 'Paid' : 'Not charged'}
                         </span>
+                      )}
+                      {ownTicket && i.invoice_id === ownTicket.invoice_id && (i.state === 'unpaid' || i.state === 'rejected') && waiting === 'no' && (
+                        <VoucherPanel conferenceId={c.id} applicationId={app.id} discountCents={discount} currency={i.currency} onChanged={reload} />
                       )}
                     </span>
                     <span style={{ fontSize: 16, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
@@ -513,6 +521,13 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
           </>
           )}
         </section>
+      </div>
+
+      <div className="gv-fin-later">
+        {guardOn && (
+          <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => setLeaveAsk(true)}>Pay later</button>
+        )}
+        <Link href={dashboardHref} data-gv-leave-ok="" className="gv-pay-btn gv-pay-outline" onClick={leaveOk}>Go to my applicant dashboard</Link>
       </div>
 
       {paying && (
