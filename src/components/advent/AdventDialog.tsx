@@ -191,7 +191,7 @@ const CSS = `
 .av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .av-pop-back{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.55);animation:avFade .25s ease both}
 @keyframes avFade{from{opacity:0}}
-.av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow:hidden;text-align:center;padding:46px 22px 20px;border-radius:20px;color:#FBF7EC;
+.av-pop{position:relative;width:100%;max-width:440px;max-height:calc(100% - 44px);overflow:visible;text-align:center;padding:46px 22px 20px;border-radius:20px;color:#FBF7EC;
   background:radial-gradient(120% 90% at 50% 0%,#24364F,#121C2A 70%);box-shadow:0 0 0 3px #EED98A,0 0 0 7px #05080C,0 30px 70px rgba(0,0,0,.6);animation:avPopIn .45s cubic-bezier(.2,.9,.25,1.15) both;margin-top:34px}
 @keyframes avPopIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .av-pop.av-pop-plain{padding-top:26px;margin-top:0}
@@ -238,6 +238,9 @@ const CSS = `
 /* Only a very short window may scroll (prompt 19: no scrolling pop-ups otherwise). */
 @media (max-height:599px){
   .av-cal,.av-layer,.av-pop{overflow-y:auto}
+  /* a scrolling pop-up would clip an overlapping icon, so on a short window it sits inside the card */
+  .av-pop{margin-top:0;padding-top:20px;max-height:100%}
+  .av-pop-icon{position:relative;left:auto;top:auto;transform:none;margin:4px auto 12px;width:64px;height:64px}
   .av-grid{flex:none;grid-template-rows:repeat(6,64px)}
 }
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
