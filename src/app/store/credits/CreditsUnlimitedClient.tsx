@@ -274,7 +274,7 @@ export default function CreditsUnlimitedClient() {
               </ul>
               <div className="gv-cu-plan-cta">
                 {onUnlimited ? (
-                  <Link href="/account/manage/subscription" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
+                  <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
                 ) : (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: period })}>
                     {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && xmas ? 'Get a year, give a year' : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
@@ -285,7 +285,7 @@ export default function CreditsUnlimitedClient() {
           </div>
 
           <p className="gv-s-line" style={{ marginTop: 24, fontSize: 16 }}>
-            Have a promo code? Redeem it in <Link href="/account/manage/promo" className="gv-s-a">Manage account</Link>
+            Have a promo code? Redeem it in <Link href="/account/manage/gifts" className="gv-s-a">Gifts and codes</Link>
           </p>
         </section>
 

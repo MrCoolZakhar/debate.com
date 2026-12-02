@@ -179,7 +179,7 @@ export default function StoreClient() {
 
   const buyCredits = () => openCreditsPopup({ context: 'pricing' });
   const goUnlimited = () => {
-    if (onUnlimited) { router.push('/account/manage/subscription'); return; }
+    if (onUnlimited) { router.push('/account/manage/credits#plan'); return; }
     openUnlimitedPopup({ plan: 'yearly' });
   };
 

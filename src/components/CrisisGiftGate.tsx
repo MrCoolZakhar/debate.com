@@ -53,7 +53,7 @@ export default function CrisisGiftGate() {
 
   const later = useCallback(() => {
     setDone(true);
-    notifyOk('Saved. Activate it any time on Manage account, Promo code');
+    notifyOk('Saved. Activate it any time on Manage account, Gifts and codes');
     if (!g) return;
     void (async () => {
       try { const client = await getFreshAuthedClient(); await client?.rpc('save_my_crisis_gift', { p_gift: g.id }); } catch { /* shows again next visit */ }

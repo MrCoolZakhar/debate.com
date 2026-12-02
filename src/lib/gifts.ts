@@ -1,7 +1,7 @@
 'use client';
 // Gifts of Unlimited (crisis_gifts): crisis thank-you gifts and platform gifts (crisis_id null, admin_gift_unlimited;
 // owner, 25 Nov 2026, scratch-platform-gifts.sql). The pop-up is src/components/CrisisGiftGate.tsx, the saved ones
-// come back on Manage account, Promo code (account/manage/promo/YourGifts.tsx). The database words the email the same
+// come back on Manage account, Gifts and codes (account/manage/gifts). The database words the email the same
 // way as giftLength: 60 days is 2 months, 30 is 1 month, anything else is days.
 
 import { getFreshAuthedClient } from '@/lib/supabase-auth';

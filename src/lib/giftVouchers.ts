@@ -22,7 +22,7 @@
 // The pop-up is one global store like src/lib/purchasePopup.ts: any button calls
 // openGiftPopup(), the one <GiftHost /> in the root layout renders it.
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { UserFacingError, friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { extractFunctionErrorMessage } from '@/lib/payments';
@@ -204,6 +204,47 @@ export async function fetchReceivedGifts(): Promise<ReceivedGifts> {
       origin: g.origin === 'platform' ? 'platform' : 'gift',
     })),
   };
+}
+
+// ── my_received_gifts, shared (prompt 16) ───────────────────────────────────
+// One read per account per page load, shared by the account rail's Gifts count,
+// the Plan and Credits gift banner and Gifts and Codes. reloadReceivedGifts()
+// re-reads after a redeem, an activation or a gift sent. A failed read keeps
+// what was there (null on the first read).
+
+let rgUid: string | null = null;
+let rg: ReceivedGifts | null = null;
+let rgSeq = 0;
+const rgListeners = new Set<() => void>();
+
+function rgEmit() { rgListeners.forEach((l) => l()); }
+
+export function reloadReceivedGifts(): void {
+  const uid = rgUid;
+  if (!uid) return;
+  const seq = ++rgSeq;
+  void fetchReceivedGifts().then(
+    (d) => { if (rgUid === uid && seq === rgSeq) { rg = d; rgEmit(); } },
+    () => { /* keep what was there */ },
+  );
+}
+
+function rgSubscribe(l: () => void) {
+  rgListeners.add(l);
+  return () => { rgListeners.delete(l); };
+}
+
+/** The signed-in account's received gifts (null until the first read answers). */
+export function useReceivedGifts(uid: string | null): ReceivedGifts | null {
+  const snap = useSyncExternalStore(rgSubscribe, () => rg, () => null);
+  useEffect(() => {
+    if (uid === rgUid) return;
+    rgUid = uid;
+    rg = null;
+    rgEmit();
+    if (uid) reloadReceivedGifts();
+  }, [uid]);
+  return uid && uid === rgUid ? snap : null;
 }
 
 const SENT_STATES: SentGift['state'][] = ['ready', 'scheduled', 'not_opened', 'opened', 'came_back'];
@@ -392,4 +433,14 @@ export function useGiftPopup(): GiftPopupState {
 export function useGiftTheme(): 'christmas' | 'site' {
   const sale = useRunningSale();
   return sale?.key === CHRISTMAS_SALE_KEY ? 'christmas' : 'site';
+}
+
+/** Re-reads the received gifts (and runs `after`) when the gift pop-up closes: a gift was perhaps sent. */
+export function useReloadOnGiftClose(after?: () => void) {
+  const open = useGiftPopup().open;
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current && !open) { reloadReceivedGifts(); after?.(); }
+    was.current = open;
+  }, [open, after]);
 }
