@@ -18,7 +18,7 @@
 // No price is typed here: prices come from src/lib/creditPricing.ts,
 // unlimitedPricing() and the sale row.
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, createElement, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 
 /** The Christmas 2026 sale, Motion to Gift (prompt 15): the Store's Christmas look, the gift theme. */
@@ -35,7 +35,7 @@ export interface StoreSale {
   unlimited_year_first_cents: number | null;
 }
 
-function parseSale(raw: unknown): StoreSale | null {
+export function parseSale(raw: unknown): StoreSale | null {
   if (!raw || typeof raw !== 'object') return null;
   const a = raw as Record<string, unknown>;
   if (typeof a.key !== 'string' || typeof a.ends_at !== 'string' || typeof a.starts_at !== 'string') return null;
@@ -98,19 +98,50 @@ function subscribe(l: () => void) {
   return () => { listeners.delete(l); };
 }
 
+// ── The server's seed (prompt 17) ───────────────────────────────────────────
+// The Store layout reads store_sale_now() on the server and hands it down, so
+// /store and /store/credits paint their sale look on the first frame. Until the
+// browser read answers, useStoreSale() and useStoreSaleKnown() answer the seed,
+// on the server render and on the first client render alike. Once readSale()
+// answers, the module store wins as before. The seed is NEVER written into the
+// module variables (on the server they are shared between requests). With
+// ?sale_preview in the URL the seed is dropped after mount and the preview reads
+// in the browser as before. Pages outside /store get no seed.
+
+interface Seed { seeded: boolean; sale: StoreSale | null }
+const NO_SEED: Seed = { seeded: false, sale: null };
+const StoreSaleSeed = createContext<Seed>(NO_SEED);
+
+export function StoreSaleSeedProvider({ initialSale, children }: { initialSale: unknown; children: ReactNode }) {
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    let p = false;
+    try { p = new URLSearchParams(window.location.search).has('sale_preview'); } catch { p = false; }
+    // Read after mount so the first client render matches the server's HTML.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (p) setPreview(true);
+  }, []);
+  const [seed] = useState<Seed>(() => ({ seeded: true, sale: parseSale(initialSale) }));
+  return createElement(StoreSaleSeed.Provider, { value: preview ? NO_SEED : seed }, children);
+}
+
 /** The sale running right now (or the previewed one), null when none. */
 export function useStoreSale(): StoreSale | null {
+  const seed = useContext(StoreSaleSeed);
   const sale = useSyncExternalStore(subscribe, () => current, () => null);
+  const k = useSyncExternalStore(subscribe, () => known, () => false);
   useEffect(() => { load(); }, []);
-  return sale;
+  return seed.seeded && !k ? seed.sale : sale;
 }
 
 /** Whether the sale read has answered yet (prompt 94): until then the Store draws
- *  neither the sale nor the plain look, so it never flashes one and jumps to the other. */
+ *  neither the sale nor the plain look, so it never flashes one and jumps to the other.
+ *  Inside the Store the server's seed counts as an answer (prompt 17). */
 export function useStoreSaleKnown(): boolean {
+  const seed = useContext(StoreSaleSeed);
   const k = useSyncExternalStore(subscribe, () => known, () => false);
   useEffect(() => { load(); }, []);
-  return k;
+  return k || seed.seeded;
 }
 
 /** The running sale, dropped to null the moment its ends_at passes (one timer, no tick). */

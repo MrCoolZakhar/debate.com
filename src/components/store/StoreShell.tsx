@@ -7,9 +7,20 @@
 // no sale, draws exactly as before.
 
 import type { ReactNode } from 'react';
+import { StoreSaleSeedProvider } from '@/lib/storeSale';
 import { ChristmasStoreStyles, useChristmasStore } from './christmasStore';
 
-export default function StoreShell({ children }: { children: ReactNode }) {
+/** initialSale: store_sale_now()'s raw answer, read by the layout on the server (prompt 17),
+ *  so the sale look is right on the first frame. */
+export default function StoreShell({ children, initialSale }: { children: ReactNode; initialSale: unknown }) {
+  return (
+    <StoreSaleSeedProvider initialSale={initialSale}>
+      <ShellRoot>{children}</ShellRoot>
+    </StoreSaleSeedProvider>
+  );
+}
+
+function ShellRoot({ children }: { children: ReactNode }) {
   const xmas = useChristmasStore();
   return (
     // overflow-x CLIP, never hidden: hidden would make this a scroll container

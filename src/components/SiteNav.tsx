@@ -14,7 +14,7 @@ import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import BrandLogo from '@/components/BrandLogo';
 import MobileTabBar from '@/components/MobileTabBar';
 import NavBubble, { type NavBubbleTone } from '@/components/NavBubble';
-import { useRunningSale } from '@/lib/storeSale';
+import { CHRISTMAS_SALE_KEY, useRunningSale } from '@/lib/storeSale';
 import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCoin } from '@/components/CreditCoin';
@@ -40,7 +40,8 @@ import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endAc
 const NAV_LINKS_CONFIG: ReadonlyArray<{
   en: string; es: string; fr: string; ar: string; pt: string;
   kicker?: { en: string; es: string; fr: string; ar: string; pt: string };
-  /** A small pixel bubble over the item (owner, 27 Nov 2026): Daily on Games, Black Friday on the Store. */
+  /** A small pixel bubble over the item (owner, 27 Nov 2026): Daily on Games; on the Store it names the running sale
+   *  (Black Friday, or Christmas while christmas_2026 runs: SALE_BUBBLE_WORDS), shown only while a sale runs. */
   bubble?: { tone: NavBubbleTone; en: string; es: string; fr: string; ar: string; pt: string };
   href: string;
 }> = [
@@ -59,6 +60,11 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
   // there and from every footer (owner, 18 Oct 2026).
   { en: 'Contact',  es: 'Contacto', fr: 'Contact',  ar: 'اتصل بنا', pt: 'Contato', href: '/contact' },
 ];
+
+/** The Store bubble's words for a sale with its own name (prompt 17); every other sale reads Black Friday. */
+const SALE_BUBBLE_WORDS = {
+  christmas: { en: 'Christmas', es: 'Navidad', fr: 'Noël', ar: 'عيد الميلاد', pt: 'Natal' },
+} as const;
 
 /** SESSIONS lights on every sessions path (isSessionsPath), CREATE on the
  *  chooser and the creator under it, EXPLORE on /conferences/explore only
@@ -153,12 +159,16 @@ export default function SiteNav(props: SiteNavProps = {}) {
     [activity, sheetSeen],
   );
   const t = useT();
-  // The Black Friday bubble shows only while the Store's sale is running (the same read as the Motion to Save bar).
+  // The Store bubble shows only while the Store's sale is running (the same read as the sale bar),
+  // and names that sale (prompt 17): Christmas during christmas_2026, Black Friday otherwise.
   const runningSale = useRunningSale();
+  const saleWords = runningSale?.key === CHRISTMAS_SALE_KEY ? SALE_BUBBLE_WORDS.christmas : null;
   const navLinks = NAV_LINKS_CONFIG.map(l => ({
     label: l[language],
     kicker: l.kicker ? l.kicker[language] : null,
-    bubble: l.bubble && (l.bubble.tone !== 'sale' || runningSale) ? { tone: l.bubble.tone, text: l.bubble[language] } : null,
+    bubble: l.bubble && (l.bubble.tone !== 'sale' || runningSale)
+      ? { tone: l.bubble.tone, text: l.bubble.tone === 'sale' && saleWords ? saleWords[language] : l.bubble[language] }
+      : null,
     href: l.href,
   }));
 

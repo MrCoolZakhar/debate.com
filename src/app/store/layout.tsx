@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { unstable_cache } from 'next/cache';
+import { supabase } from '@/lib/supabase';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import { GotAQuestion, StoreStyles } from '@/components/store/storeKit';
@@ -11,10 +13,27 @@ import StoreShell from '@/components/store/StoreShell';
 // carries). Each page mounts its own sticky StoreBar, because on /store it
 // sits under the sale hero.
 
-export default function StoreLayout({ children }: { children: ReactNode }) {
+// The running sale, read on the server with the same anon read /api/store-sale uses,
+// shared for 60 seconds, so the sale look paints on the first frame (prompt 17).
+// A failed read is null: the browser read then decides, as before.
+const readRunningSale = unstable_cache(
+  async (): Promise<unknown> => {
+    const { data, error } = await supabase.rpc('store_sale_now');
+    if (error) throw error;
+    return data ?? null;
+  },
+  ['store-sale-now'],
+  { revalidate: 60 },
+);
+
+export const revalidate = 60;
+
+export default async function StoreLayout({ children }: { children: ReactNode }) {
+  let initialSale: unknown = null;
+  try { initialSale = await readRunningSale(); } catch { initialSale = null; }
   return (
     // StoreShell is the root div (overflow-x clip; gv-xmas while Motion to Gift runs).
-    <StoreShell>
+    <StoreShell initialSale={initialSale}>
       <StoreStyles />
       <div className="gv-s-navband">
         <SiteNav overlay />

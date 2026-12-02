@@ -248,7 +248,7 @@ export function NextCard({ step, fallbackLine, status, payment, onAsk }: {
   /** The line when no step was worked out (nextStepSentence). */
   fallbackLine: string;
   status: string;
-  payment: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status'>;
+  payment: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status' | 'inReview'>;
   /** Opens Ask the Organisers. */
   onAsk?: () => void;
 }) {

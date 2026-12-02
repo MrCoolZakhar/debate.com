@@ -192,6 +192,8 @@ export interface StatusRowInput {
   hasSociety: boolean;
   /** The role page is locked until payment (hide_dashboard_until_paid). */
   locked?: boolean;
+  /** Nothing payable now and a proof of payment waits for the organisers (prompt 17). */
+  inReview?: boolean;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -243,12 +245,13 @@ function Fact({ label, children, wide }: { label: string; children: React.ReactN
 }
 
 /** Where this person's own fee stands, as icon + word (the status row's Payment fact). */
-export function PaymentMark({ input, size = 'md' }: { input: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status'>; size?: 'sm' | 'md' | 'lg' }) {
+export function PaymentMark({ input, size = 'md' }: { input: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status' | 'inReview'>; size?: 'sm' | 'md' | 'lg' }) {
   const free = input.feeToday === 0;
   const chip = derivePaymentChip(input.paymentStatus, input.selfPaid, input.amountPaid);
   const beforeAcceptance = input.paymentTiming === 'after_acceptance' && input.status === 'submitted' && !PAID.has(input.paymentStatus);
   if (free && !PAID.has(input.paymentStatus)) return <IconWord icon={MinusCircle} word="No fee" color={INK_SOFT} size={size} />;
   if (free) return <IconWord icon={CheckCircle2} word="No fee" color="var(--gv-main-mid)" size={size} />;
+  if (input.inReview && !PAID.has(input.paymentStatus)) return <IconWord icon={CHIP_STYLES.IN_REVIEW.icon} word={CHIP_STYLES.IN_REVIEW.word} color={CHIP_STYLES.IN_REVIEW.color} size={size} />;
   if (beforeAcceptance) return <IconWord icon={Hourglass} word="After acceptance" color={INK_SOFT} size={size} />;
   return <IconWord icon={CHIP_STYLES[chip].icon} word={CHIP_STYLES[chip].word} color={CHIP_STYLES[chip].color} size={size} />;
 }
