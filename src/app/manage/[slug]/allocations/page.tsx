@@ -2349,6 +2349,7 @@ export default function AssignmentPage() {
         .from('applications')
         .select('society_id')
         .eq('conference_id', conference.id)
+        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
         .not('society_id', 'is', null),
     ]);
 

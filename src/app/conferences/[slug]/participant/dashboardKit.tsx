@@ -145,6 +145,8 @@ export function IconWord({ icon: Icon, word, color = INK, size = 'md' }: {
 
 const APP_STATUS: Record<string, { icon: LucideIcon; word: string; color: string }> = {
   submitted: { icon: Clock, word: 'Under review', color: '#8A6614' },
+  // Pay when they apply: saved, not sent until it is paid (prompt 8).
+  payment_pending: { icon: Hourglass, word: 'Not sent', color: '#8A6614' },
   accepted: { icon: CheckCircle2, word: 'Accepted', color: 'var(--gv-main-mid)' },
   assigned: { icon: BadgeCheck, word: 'Allocated', color: 'var(--gv-main-mid)' },
   'checked-in': { icon: DoorOpen, word: 'Checked in', color: 'var(--gv-main-mid)' },

@@ -56,6 +56,8 @@ const STAT_CLS = '!p-4 min-w-0 [hyphens:auto] max-sm:[&_p>span+span]:!text-[12px
 
 function statusTag(status: string, tag: RoleTag): RoleTag {
   if (status === 'submitted') return { key: tag.key, label: 'Applied', tone: 'amber' };
+  // Pay when they apply (prompt 8): saved, not sent until it is paid.
+  if (status === 'payment_pending') return { key: tag.key, label: 'Not sent', tone: 'amber' };
   if (status === 'rejected') return { key: tag.key, label: 'Not accepted', tone: 'rose' };
   if (status === 'withdrawn') return { key: tag.key, label: 'Withdrawn', tone: 'neutral' };
   return tag;

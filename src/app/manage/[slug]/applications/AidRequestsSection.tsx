@@ -41,6 +41,7 @@ interface AidRequestRow {
   applications: {
     id: string;
     role: string;
+    status?: string;
     payment_status: string;
     // `id` is profiles.id, needed for the public MUN CV link; `avatar_url` is
     // public.profiles.avatar_url, the single column profile pictures live in.
@@ -130,7 +131,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
         .select(`
           id, application_id, user_id, statement, requested_amount, custom_answers, status, granted_amount, reviewed_at, created_at,
           society_id, societies (name),
-          applications (id, role, payment_status, profiles (id, display_name, email, avatar_url))
+          applications (id, role, status, payment_status, profiles (id, display_name, email, avatar_url))
         `)
         .eq('conference_id', conferenceId)
         .order('created_at', { ascending: false }),
@@ -139,7 +140,8 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
         .select('role, fee_amount, fee_currency, fee_phases')
         .eq('conference_id', conferenceId),
     ]);
-    setRequests((reqRes.data ?? []) as unknown as AidRequestRow[]);
+    // Pay when they apply (prompt 8): a payment_pending application is not sent yet.
+    setRequests(((reqRes.data ?? []) as unknown as AidRequestRow[]).filter(r => r.applications?.status !== 'payment_pending'));
     setRoleFees((cfgRes.data ?? []) as RoleFee[]);
     setLoading(false);
   }, [conferenceId, session]);

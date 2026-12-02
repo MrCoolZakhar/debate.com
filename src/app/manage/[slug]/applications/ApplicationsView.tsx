@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useTeamDecisions } from '../team/useTeamDecisions';
 import { writeApplicantTab } from './ApplicantDetail/url';
 import { useManage } from '@/app/manage/[slug]/layout';
+import NotPaidView from './NotPaidView';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { fetchAllRows, chunk } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
@@ -102,6 +103,8 @@ function roleHasFee(rc: RoleConfigLite | undefined): boolean {
 
 interface Application {
   id: string;
+  /** Pay when they apply (prompt 8): reminders to pay sent to a payment_pending application. */
+  pay_reminders_sent?: number | null;
   user_id: string | null;
   invited_email: string | null;
   invited_name: string | null;
@@ -2076,6 +2079,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
    *  application list: switching to it hides the list entirely, the same way
    *  the Allocated tile narrows it. */
   const [draftsView, setDraftsView] = useState(false);
+  // Not paid (prompt 8): payment_pending applications, kept out of `applications`.
+  const [notPaid, setNotPaid] = useState<Application[]>([]);
+  const [notPaidView, setNotPaidView] = useState(false);
+  const otherView = draftsView || notPaidView;
   // No draft drawer, by ruling: there is nothing inside a draft an organiser
   // may open. A row is the whole surface. (There used to be a read-only
   // drawer rendering the partial answers, preferences and pledges — removed.)
@@ -2164,7 +2171,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         .eq('conference_id', conference.id)
         .in('status', ['pending', 'awaiting_proof']);
       if (seq !== loadSeq.current || error) return;
-      type Row = { status: string; proof_path: string | null; created_at: string | null; expires_at: string | null;
+      type Row = { id: string; status: string; proof_path: string | null; created_at: string | null; expires_at: string | null;
         payments: { status: string; invoices: { application_id: string | null } | { application_id: string | null }[] | null }[] | null };
       const next = new Map<string, LivePay>();
       for (const b of (data ?? []) as unknown as Row[]) {
@@ -2176,7 +2183,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           if (!appId) continue;
           const had = next.get(appId);
           if (had?.kind === 'proof') continue;
-          if (kind === 'proof' || !had) next.set(appId, { kind, createdAt: b.created_at, expiresAt: b.expires_at });
+          if (kind === 'proof' || !had) next.set(appId, { kind, createdAt: b.created_at, expiresAt: b.expires_at, batchId: b.id });
         }
       }
       setLivePays(next);
@@ -2187,7 +2194,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         .select(`
           id, user_id, invited_email, invited_name, role, status, is_head_delegate, experience_level,
           experience_entries,
-          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, custom_answers, aid_custom_answers,
+          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, custom_answers, aid_custom_answers, pay_reminders_sent,
           assigned_committee_id, assigned_country_code, assigned_country_name,
           self_paid, attending, pledge_type, spots_pledged, pledge_confirmed_at, society_id,
           aid_requested, aid_statement, aid_status, aid_requested_amount, fee_waiver_source,
@@ -2237,7 +2244,12 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       setLoading(false);
       return;
     }
-    const raw = (appRes.data ?? []) as unknown as Application[];
+    const loaded = (appRes.data ?? []) as unknown as Application[];
+    // Pay when they apply (prompt 8): a payment_pending application is not sent.
+    // It lives only in the Not paid view, never in `applications`, so no tile,
+    // list, filter, bulk action, delegation or export ever counts it.
+    setNotPaid(loaded.filter(a => a.status === 'payment_pending'));
+    const raw = loaded.filter(a => a.status !== 'payment_pending');
     // NEVER `setApplications(raw)`. A snapshot taken before a local write must
     // not be allowed to revert that write on screen — see the pendingPatches
     // comment. The merge re-applies newer local truth and retires patches the
@@ -4241,7 +4253,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       {scope !== 'team' && (
       <PeopleDelegationsSwitch
         view={listView}
-        onChange={v => { clearSelection(); if (v === 'delegations') setDraftsView(false); setListView(v); }}
+        onChange={v => { clearSelection(); if (v === 'delegations') { setDraftsView(false); setNotPaidView(false); } setListView(v); }}
         applications={applications}
       />
       )}
@@ -4256,7 +4268,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           columns each and Drafts takes two, so it reads as a smaller, separate
           thing without the other tiles having to shrink much to make room. */}
       {listView === 'people' && (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(20,minmax(0,1fr))] gap-3 mb-6">
+      <div className={`grid grid-cols-2 sm:grid-cols-3 ${notPaid.length > 0 || notPaidView ? 'lg:grid-cols-[repeat(22,minmax(0,1fr))]' : 'lg:grid-cols-[repeat(20,minmax(0,1fr))]'} gap-3 mb-6`}>
         {statItems.map(s => (
           <div key={s.label} className="lg:col-span-3">
             <NeuStatTile emoji={s.emoji} icon={s.icon} gradient={s.gradient} value={s.value} label={s.label} compact onClick={s.onClick} active={s.active} />
@@ -4270,11 +4282,36 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             value={drafts.length}
             label="Drafts"
             compact
-            onClick={() => setDraftsView(v => !v)}
+            onClick={() => { setNotPaidView(false); setDraftsView(v => !v); }}
             active={draftsView}
           />
         </div>
+        {(notPaid.length > 0 || notPaidView) && (
+          <div className="lg:col-span-2">
+            <NeuStatTile
+              emoji="Money bag"
+              icon={Wallet}
+              gradient={NEU_GRADIENTS.amber}
+              value={notPaid.length}
+              label="Not paid"
+              compact
+              onClick={() => { setDraftsView(false); setNotPaidView(v => !v); }}
+              active={notPaidView}
+            />
+          </div>
+        )}
       </div>
+      )}
+
+      {/* Not paid (prompt 8): Pay when they apply applications that are not sent yet. */}
+      {listView === 'people' && notPaidView && !loading && (
+        <NotPaidView
+          rows={notPaid}
+          money={money}
+          livePays={livePays}
+          roleLabel={roleLabel}
+          onChanged={() => { void loadApplications({ silent: true }); }}
+        />
       )}
 
       {/* Delegations: the table with seat meters and the delegation pop-up (delegations/DelegationsTab.tsx). */}
@@ -4293,9 +4330,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           payment/date filter can never silently hide rows again. Withdrawn/
           removed applicants are excluded from the default view on purpose
           (not a user-applied filter), so they're left out of this count too. */}
-      {scope !== 'team' && listView === 'people' && !draftsView && conference && <TeamApplicantsLine count={jobExtras.teamCount} slug={conference.slug} />}
+      {scope !== 'team' && listView === 'people' && !otherView && conference && <TeamApplicantsLine count={jobExtras.teamCount} slug={conference.slug} />}
 
-      {listView === 'people' && !draftsView && !loading && filtered.length < defaultScopeCount && (
+      {listView === 'people' && !otherView && !loading && filtered.length < defaultScopeCount && (
         <p className="mb-3" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.muted }}>
           Showing {filtered.length} of {defaultScopeCount}, filters active
         </p>
@@ -4309,7 +4346,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       )}
 
       {/* Empty state */}
-      {listView === 'people' && !draftsView && !loading && filtered.length === 0 && (() => {
+      {listView === 'people' && !otherView && !loading && filtered.length === 0 && (() => {
         const emptyCard = (
           <NeuCard style={{ padding: '48px 24px' }}>
             <div className="flex flex-col items-center text-center">
@@ -4342,7 +4379,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       })()}
 
       {/* Select-all bar */}
-      {listView === 'people' && !draftsView && !loading && filtered.length > 0 && (
+      {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
         <div className="flex items-center gap-2.5 mb-3 px-1">
           <SelectBox
             checked={allVisibleSelected}
@@ -4362,7 +4399,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       )}
 
       {/* Application list */}
-      {listView === 'people' && !draftsView && !loading && filtered.length > 0 && (
+      {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
         <div className="flex flex-col gap-3" style={{ paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
           {/* The whole card is the preview affordance (#1) — the separate
               PREVIEW button is gone, so it can never be clipped by the card's
@@ -4962,7 +4999,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           the DraftRow comment block.
 
           Counts: this section reads `drafts`. Nothing above it does. */}
-      {listView === 'people' && !loading && (draftsView || drafts.length > 0) && (
+      {listView === 'people' && !loading && !notPaidView && (draftsView || drafts.length > 0) && (
         <div style={{ marginTop: 26, paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
           <div
             style={{

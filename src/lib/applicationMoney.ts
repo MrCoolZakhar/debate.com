@@ -22,7 +22,9 @@ export interface MoneyRow {
 }
 
 /** A live manual payment (prompt 138): a proof waiting or a payment started with no proof. */
-export interface LivePay { kind: 'proof' | 'started'; createdAt: string | null; expiresAt: string | null }
+export interface LivePay { kind: 'proof' | 'started'; createdAt: string | null; expiresAt: string | null;
+  /** The payment batch (Applications' Not paid view opens its proof in Things to do). */
+  batchId?: string }
 
 export type MoneyState = 'paid' | 'review' | 'started' | 'part' | 'owes' | 'none';
 

@@ -22,6 +22,7 @@ import PositionPaperCard from './PositionPaperCard';
 import { BTN_CLASS, secondaryBtn } from './delegation/leaderKit';
 import { mainBtn } from './delegation/overview/SeatCard';
 import { RejectedCard, WithdrawnCard } from './PayGate';
+import PayToFinishCard from './PayToFinishCard';
 import { useConferencePaymentsReady } from './PaymentsLocked';
 import PressDeskEntry from './PressDeskEntry';
 import { DashboardShell, DashCard, OutlineLink, Pane, StatusRow, NextStepCard, NextStepReportProvider, useNextStepSlot, appStatusMark, nextStepSentence, type DashSection, type NextStep, type StatusRowInput } from './dashboardKit';
@@ -750,6 +751,9 @@ export default function ParticipantView({
           {selected.status === 'rejected' && otherRoles?.(selected.role)}
           <RequestsPanel conferenceId={conferenceId} applicationId={selected.id} myApplications={myApplications} activeRole={selected.role} />
         </>
+      ) : gateState === 'pay_to_finish' ? (
+        // Pay when they apply, not paid yet: the application is not sent, so nothing else shows.
+        <PayToFinishCard conferenceSlug={conferenceSlug} applicationId={selected.id} role={selected.role} />
       ) : (
         <DashboardShell
           key={selected.id}

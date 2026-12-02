@@ -29,8 +29,10 @@ type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; ke
 
 const REASON_MAX = 500;
 
-export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod }: {
+export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId }: {
   conferenceId: string; readOnly: boolean; onClose: () => void;
+  /** Applications' Not paid view (prompt 8): open on this one proof only. Every other caller leaves it out. */
+  startAtBatchId?: string;
   /** Closes this pop-up and opens the payment set-up (the setup item, prompt 114). */
   onOpenPaymentMethod: () => void;
 }) {
@@ -46,17 +48,19 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
     readThingsToDo(conferenceId).then(r => {
       if (!alive) return;
       const byDate = <T,>(a: T[], at: (x: T) => string) => [...a].sort((x, y) => at(x).localeCompare(at(y)));
-      setQueue([
-        ...(r.setup ? [{ type: 'setup' as const, key: `s:${r.setup.kind}`, s: r.setup }] : []),
-        ...byDate(r.proofs, p => p.uploaded_at ?? '').map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p })),
-        ...byDate(r.todos, t => t.created_at ?? '').map(t => ({ type: 'todo' as const, key: `t:${t.id}`, t })),
-      ]);
+      setQueue(startAtBatchId
+        ? r.proofs.filter(p => p.batch_id === startAtBatchId).map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p }))
+        : [
+          ...(r.setup ? [{ type: 'setup' as const, key: `s:${r.setup.kind}`, s: r.setup }] : []),
+          ...byDate(r.proofs, p => p.uploaded_at ?? '').map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p })),
+          ...byDate(r.todos, t => t.created_at ?? '').map(t => ({ type: 'todo' as const, key: `t:${t.id}`, t })),
+        ]);
       setLoadErr('');
     }).catch(e => {
       if (alive) setLoadErr(friendlyError(e, 'Your things to do could not be read. Try again in a moment.'));
     });
     return () => { alive = false; };
-  }, [conferenceId, attempt]);
+  }, [conferenceId, attempt, startAtBatchId]);
 
   const done = () => { notifyMoneyTodoChanged(); setIndex(i => i + 1); };
   const skip = () => { setSkipped(n => n + 1); setIndex(i => i + 1); };

@@ -40,7 +40,7 @@ export function SectionCard({ children, className = '', id }: { children: React.
 // is payment actionable yet", shared by PayGate (content) and the /pay page
 // (the "available once accepted" note).
 
-export type GateState = 'full' | 'locked' | 'under_review';
+export type GateState = 'full' | 'locked' | 'under_review' | 'pay_to_finish';
 
 const PAID_STATUSES = new Set(['paid', 'waived']);
 const ACCEPTED_STATUSES = new Set(['accepted', 'assigned', 'checked-in']);
@@ -65,6 +65,9 @@ export function getGateState(
   roleFeeToday = -1,
   hideDashboardUntilPaid = false,
 ): GateState {
+  // Pay when they apply (prompt 8, 1 Dec 2026): saved but not sent until it is
+  // paid, so the dashboard is only the pay-to-finish card.
+  if (applicationStatus === 'payment_pending') return 'pay_to_finish';
   // (29 Sep 2026, owner) Payment NEVER locks the role page unless the
   // organiser turned on "Hide dashboard until payment"
   // (application_role_configs.hide_dashboard_until_paid, off by default).

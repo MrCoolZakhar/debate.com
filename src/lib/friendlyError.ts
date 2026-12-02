@@ -18,6 +18,7 @@ import { reportUserError } from './reportCrash';
  *  is harmless dead weight, but a CHECK with no entry here is a raw
  *  constraint name away from reaching a user. */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
+  app_payment_pending: "This application is not sent yet. It can be decided once the applicant pays.",
   application_preferences_conference_committee_id_fkey: "One of the committees you picked is no longer offered. Pick your committees again.",
   conference_chair_invites_title_check: "Pick one of the listed chair titles, or no title.",
   conference_committees_chair_titles_check: "Pick one of the listed chair titles, or no title.",
@@ -241,6 +242,9 @@ export function friendlyError(error: unknown, fallback: string = DEFAULT_FALLBAC
     const known = CONSTRAINT_MESSAGES[constraintMatch[1]];
     if (known) return say(known, 'constraint', false, message, code);
   }
+  // a1. A trigger that raises the rule's name as its whole message (app_payment_pending).
+  const bareRule = CONSTRAINT_MESSAGES[message.trim()];
+  if (bareRule) return say(bareRule, 'constraint', false, message, code);
 
   // a2. Supabase Auth (GoTrue) errors: code first, then message text for
   // older clients that send no code at all.

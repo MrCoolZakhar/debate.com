@@ -54,6 +54,7 @@ const LOOK: Record<ActivityKind, KindLook> = {
   import_invite: { icon: Ticket, fg: '#2A5A3C', bg: 'rgba(61,122,82,0.14)' },
   proof_rejected: { icon: FileWarning, fg: '#8B2020', bg: 'rgba(139,32,32,0.10)' },
   payment_due: { icon: CreditCard, fg: '#8B2020', bg: 'rgba(139,32,32,0.10)' },
+  pay_to_finish: { icon: CreditCard, fg: '#8B2020', bg: 'rgba(139,32,32,0.10)' },
   reply: { icon: MessageSquareText, fg: '#2F6076', bg: 'rgba(47,96,118,0.12)' },
   draft: { icon: FileClock, fg: '#8A6614', bg: 'rgba(182,135,31,0.16)' },
   allocation: { icon: MapPin, fg: '#2A5A3C', bg: 'rgba(61,122,82,0.14)' },

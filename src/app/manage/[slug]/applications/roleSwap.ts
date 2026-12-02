@@ -201,7 +201,7 @@ export async function loadTicketHold(supabase: Client, check: RoleSwapCheck): Pr
       .eq('society_id', societyId)
       .neq('id', leaderAppId)
       .in('role', ['head-delegate', 'faculty-advisor'])
-      .not('status', 'in', '(rejected,withdrawn)');
+      .not('status', 'in', '(rejected,withdrawn,payment_pending)'); // payment_pending: not sent yet (prompt 8)
     if (leadErr) throw leadErr;
     others = ((lead ?? []) as { id: string; invited_name: string | null; profiles: { display_name: string | null } | { display_name: string | null }[] | null }[]).map(l => {
       const p = Array.isArray(l.profiles) ? l.profiles[0] : l.profiles;

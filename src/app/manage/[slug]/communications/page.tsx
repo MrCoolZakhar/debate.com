@@ -1728,7 +1728,8 @@ function CommunicationsPageInner() {
         profiles (display_name, email, notify_email_marketing, avatar_url),
         invited_email, invited_name, aid_status
       `)
-      .eq('conference_id', conferenceId);
+      .eq('conference_id', conferenceId)
+      .neq('status', 'payment_pending'); // Pay when they apply: not sent yet (prompt 8)
     if (!fresh()) return;
     setApplications((data ?? []) as unknown as AppRow[]);
   }, [conferenceId, accessToken, beginLoad]);

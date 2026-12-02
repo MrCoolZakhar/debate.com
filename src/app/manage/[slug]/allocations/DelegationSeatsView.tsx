@@ -145,6 +145,7 @@ export default function DelegationSeatsView({ conference, initialSocietyId, onSi
       pageAll<PaidApp>((from, to) => c.from('applications')
         .select('id, role, status, payment_status, self_paid, society_id')
         .eq('conference_id', conference.id)
+        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
         .not('society_id', 'is', null)
         .order('id', { ascending: true })
         .range(from, to)),

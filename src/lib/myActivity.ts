@@ -72,7 +72,7 @@ import { fetchPendingReviews, REVIEW_SUBMITTED_EVENT, type ReviewConference } fr
 
 export type ActivityKind =
   | 'chair_invite' | 'organiser_invite' | 'import_invite'
-  | 'proof_rejected' | 'payment_due' | 'reply' | 'draft' | 'allocation' | 'accepted'
+  | 'proof_rejected' | 'payment_due' | 'pay_to_finish' | 'reply' | 'draft' | 'allocation' | 'accepted'
   | 'org_applications' | 'org_proofs' | 'org_inbox' | 'org_aid'
   | 'document_due' | 'document_sent_back' | 'org_document_returns' | 'paper_due'
   | 'review_due';
@@ -267,16 +267,51 @@ function reviewItem(c: ReviewConference): ActivityItem {
   };
 }
 
+/** Pay when they apply (prompt 8, 1 Dec 2026): the caller's own payment_pending
+ *  applications, one row each, "Pay to send your <ACR> application". Read here
+ *  because my_attention_items has no such row; a failed read adds nothing. */
+async function fetchPayToFinish(accessToken: string, userId: string): Promise<ActivityItem[]> {
+  try {
+    const { data, error } = await getAuthedClient(accessToken)
+      .from('applications')
+      .select('id, role, submitted_at, conferences (slug, acronym, full_name, logo_url, start_date)')
+      .eq('user_id', userId)
+      .eq('status', 'payment_pending');
+    if (error || !Array.isArray(data)) return [];
+    type Row = { id: string; role: string; submitted_at: string | null; conferences: RawConf | RawConf[] | null };
+    return (data as unknown as Row[]).flatMap((r) => {
+      const c = Array.isArray(r.conferences) ? r.conferences[0] : r.conferences;
+      if (!c?.slug) return [];
+      const conf = conferenceAcronymLabel(c) || (c.full_name ?? '').trim() || 'your conference';
+      return [{
+        id: `pay_to_finish:${r.id}`, kind: 'pay_to_finish' as const, action: true, at: r.submitted_at ?? null,
+        title: `Pay to send your ${conf} application`, detail: 'It reaches the organizers as soon as you pay.',
+        href: `/conferences/${c.slug}/apply/finish?role=${encodeURIComponent(r.role)}&app=${r.id}`,
+        conference: conf, logoUrl: c.logo_url ?? null, countryCode: null, countryName: null, organiser: false,
+        tone: 'red' as ActivityTone, serverSeen: false, seenKey: null, newCount: 0, token: null,
+        committeeName: null, committeeAbbr: null, committeeLogo: null, roleTitle: null,
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchMyActivity(accessToken: string, userId?: string): Promise<ActivityItem[] | null> {
   try {
-    const [rpc, reviews] = await Promise.all([
+    const [rpc, reviews, payToFinish] = await Promise.all([
       getAuthedClient(accessToken).rpc('my_attention_items'),
       userId ? fetchPendingReviews(accessToken, userId).catch(() => [] as ReviewConference[]) : Promise.resolve([] as ReviewConference[]),
+      userId ? fetchPayToFinish(accessToken, userId) : Promise.resolve([] as ActivityItem[]),
     ]);
     const { data, error } = rpc;
     if (error || !Array.isArray(data)) return null;
-    const items = (data as Raw[]).map(shape).filter((x): x is ActivityItem => !!x);
-    return [...items, ...reviews.map(reviewItem)];
+    // A conference with an application waiting to be paid shows that one row,
+    // not a second "Payment due" for the same money.
+    const finishing = new Set(payToFinish.map((i) => i.href.split('/')[2]));
+    const items = (data as Raw[]).map(shape).filter((x): x is ActivityItem => !!x)
+      .filter((i) => !(i.kind === 'payment_due' && finishing.has(i.href.split('/')[2])));
+    return [...payToFinish, ...items, ...reviews.map(reviewItem)];
   } catch {
     return null;
   }
