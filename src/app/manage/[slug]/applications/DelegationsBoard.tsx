@@ -146,6 +146,7 @@ export default function DelegationsBoard<M extends DelegationMemberLite>(props: 
       supabase.from('applications')
         .select('id, advisors_pledged')
         .eq('conference_id', conference.id)
+        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
         .gt('advisors_pledged', 0),
       pageAll<InvoiceLite>((from, to) => supabase.from('invoices')
         .select('id, application_id, society_id, kind, status, amount_cents, amount_paid_cents, currency')

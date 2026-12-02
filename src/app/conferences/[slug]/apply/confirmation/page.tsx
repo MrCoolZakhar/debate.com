@@ -1,12 +1,12 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Send, Search, Award } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
-import RegistrationConfirmation from '@/components/RegistrationConfirmation';
+import RegistrationConfirmation, { type RegistrationConfirmationState } from '@/components/RegistrationConfirmation';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase as anonClient } from '@/lib/supabase';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -14,8 +14,14 @@ import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import SubmissionToast from '@/components/SubmissionToast';
+import { readPayOverview } from '../../pay/payApi';
 
 const OUTFIT = "var(--font-brand), sans-serif";
+const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
+
+/** This application's money from the ledger (my_pay_overview), the way the
+ *  role page reads it (prompt 11, 1 Dec 2026). Cents. */
+interface AppMoney { owedCents: number; reviewCents: number; paidCents: number; currency: string | null }
 
 /** The conference fields this page reads. `conferences` is readable by anyone
  *  with the link (USING (true)), so the anon client is enough. */
@@ -51,6 +57,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   const { slug } = useParams() as { slug: string };
   const searchParams = useSearchParams();
   const { user, session, loading: authLoading } = useAuth();
+  const router = useRouter();
 
   const rawRole = searchParams.get('role');
   const role = rawRole ?? 'delegate';
@@ -63,9 +70,15 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   // or slow read simply leaves the money row off the pass.
   const [app, setApp] = useState<AppRow | null>(null);
   const [delegation, setDelegation] = useState<string | null>(null);
+  // The signed-in caller's application has been read (a payment_pending one
+  // redirects to apply/finish first, so the pass never flashes before paying).
+  const [checked, setChecked] = useState(false);
   // Today's fee for THIS role, resolved the same way every public surface does
   // it (the conference_public_fees view, through activePhaseFee).
   const [roleFee, setRoleFee] = useState<{ amount: number; currency: string } | null>(null);
+  // Pay when they apply (timing=with_application): the application's own
+  // items, so a proof waiting for review never reads as "Payment due".
+  const [ledger, setLedger] = useState<AppMoney | null>(null);
 
   useEffect(() => {
     if (authLoading || !user || !session) return;
@@ -82,12 +95,42 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
         .eq('user_id', user.id)
         .eq('role', role)
         .order('submitted_at', { ascending: false, nullsFirst: false })
-        .limit(1);
+        .limit(5);
       if (cancelled) return;
       // A failed read simply leaves the money row off the pass (see above).
-      if (error) return;
-      const row = ((data ?? []) as AppRow[])[0] ?? null;
+      if (error) { setChecked(true); return; }
+      const rows = (data ?? []) as AppRow[];
+      const row = rows[0] ?? null;
+      // Pay when they apply: nobody sees "Application Sent" before paying.
+      // (A payment_pending row has no submitted_at yet, so it can sort after an older one.)
+      const pending = rows.find(r => r.status === 'payment_pending');
+      if (pending) {
+        router.replace(`/conferences/${slug}/apply/finish?role=${encodeURIComponent(role)}&app=${pending.id}`);
+        return;
+      }
+      if (row && timing === 'with_application') {
+        try {
+          const [inv, o] = await Promise.all([
+            authed.from('invoices').select('id').eq('application_id', row.id),
+            readPayOverview(conference.id),
+          ]);
+          if (cancelled) return;
+          if (!inv.error) {
+            const ids = new Set(((inv.data ?? []) as { id: string }[]).map(r => r.id));
+            const mine = o.items.filter(i => ids.has(i.invoice_id) && i.state !== 'refund_closed');
+            const sum = (list: typeof mine, pick: (i: (typeof mine)[number]) => number) => list.reduce((t, i) => t + pick(i), 0);
+            setLedger({
+              owedCents: sum(mine.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), i => i.due_cents),
+              reviewCents: sum(mine.filter(i => i.state === 'in_review'), i => i.amount_cents - i.paid_cents),
+              paidCents: sum(mine, i => i.paid_cents),
+              currency: mine[0]?.currency ?? o.conference.currency ?? null,
+            });
+          }
+        } catch { /* no money row on the pass rather than a wrong one */ }
+        if (cancelled) return;
+      }
       setApp(row);
+      setChecked(true);
       if (row?.society_id) {
         const { data: soc } = await authed
           .from('societies')
@@ -98,7 +141,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [authLoading, user, session, conference.id, role]);
+  }, [authLoading, user, session, conference.id, role, router, slug, timing]);
 
   useEffect(() => {
     let cancelled = false;
@@ -162,15 +205,34 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   const paidAmount = Number(app?.amount_paid ?? 0);
   const paid = app?.payment_status === 'paid';
   const outstanding = Math.max(0, (roleFee?.amount ?? 0) - paidAmount);
+  // With the ledger (Pay when they apply): owed, then a proof being checked,
+  // then paid. Without it, every other role reads exactly as before.
+  const withLedger = timing === 'with_application';
+  const passState: RegistrationConfirmationState = withLedger
+    ? (ledger && ledger.owedCents > 0 ? 'due' : ledger && ledger.reviewCents > 0 ? 'in_review' : ledger ? 'paid' : 'due')
+    : (paid ? 'paid' : 'due');
+  const passAmount = withLedger
+    ? (!ledger ? null : passState === 'due' ? ledger.owedCents / 100 : passState === 'in_review' ? ledger.reviewCents / 100 : (ledger.paidCents > 0 ? ledger.paidCents / 100 : null))
+    : (paid ? paidAmount : outstanding);
   // Payment only becomes available after acceptance for some roles, so the
   // pass must not offer a Pay button the conference cannot honour yet.
   const payable = timing !== 'after_acceptance';
 
   const timeline = [
-    { icon: Send, label: resubmitted ? 'Resubmitted' : 'Submitted', sub: resubmitted ? 'Your updated application is in' : 'Your application is in', state: 'done' as const },
+    timing === 'with_application'
+      ? { icon: Send, label: 'Paid and sent', sub: 'Your payment and application are in', state: 'done' as const }
+      : { icon: Send, label: resubmitted ? 'Resubmitted' : 'Submitted', sub: resubmitted ? 'Your updated application is in' : 'Your application is in', state: 'done' as const },
     { icon: Search, label: 'Under review', sub: 'The team reads it over', state: 'active' as const },
     { icon: Award, label: 'Decision', sub: 'You hear back by email', state: 'todo' as const },
   ];
+
+  if (authLoading || (user && session && !checked)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(conference.theme ?? {}), backgroundColor: 'var(--gv-bg)' } as React.CSSProperties}>
+        <Loader size={64} label="Loading confirmation" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -202,7 +264,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-16">
         <RegistrationConfirmation
           conference={conference}
-          state={paid ? 'paid' : 'due'}
+          state={passState}
           // Only an accepted application reads as a place (26 Nov 2026); before it, "Application Sent".
           accepted={app?.status === 'accepted' || app?.status === 'assigned' || app?.status === 'checked-in'}
           role={role}
@@ -210,8 +272,8 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           // Allocations do not exist at registration, and there is no
           // allocation-date column to promise one from.
           committee={null}
-          amount={paid ? paidAmount : outstanding}
-          currency={conference.fee_currency || roleFee?.currency || 'USD'}
+          amount={passAmount}
+          currency={(withLedger ? ledger?.currency : null) || conference.fee_currency || roleFee?.currency || 'USD'}
           continueHref={portalHref}
           payHref={payable ? `/conferences/${slug}/pay` : null}
           conferenceId={conference.id}

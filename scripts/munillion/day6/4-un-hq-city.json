@@ -1,0 +1,473 @@
+{
+ "prompt": "Name a city that hosts a UN headquarters",
+ "hint": "Of the UN itself or of a UN agency, fund or programme",
+ "source_note": "The UN System Chart and the UN Chief Executives Board directory list where each UN body is headquartered.",
+ "source_url": "https://www.un.org/en/delivering-results/un-system-chart",
+ "answers": [
+  {
+   "answer": "New York",
+   "tier": 10,
+   "aliases": [
+    "NYC",
+    "New York City",
+    "NY"
+   ],
+   "country": "United States",
+   "note": "UN HQ, UNDP, UNICEF, UNFPA, UN Women"
+  },
+  {
+   "answer": "Geneva",
+   "tier": 10,
+   "aliases": [
+    "Genève",
+    "Geneve",
+    "Genf"
+   ],
+   "country": "Switzerland",
+   "note": "WHO, ILO, ITU, WIPO, WMO, UNHCR"
+  },
+  {
+   "answer": "Vienna",
+   "tier": 10,
+   "aliases": [
+    "Wien"
+   ],
+   "country": "Austria",
+   "note": "IAEA, UNIDO, UNODC"
+  },
+  {
+   "answer": "Nairobi",
+   "tier": 30,
+   "aliases": [],
+   "country": "Kenya",
+   "note": "UNEP and UN-Habitat"
+  },
+  {
+   "answer": "Paris",
+   "tier": 30,
+   "aliases": [],
+   "country": "France",
+   "note": "UNESCO"
+  },
+  {
+   "answer": "Rome",
+   "tier": 30,
+   "aliases": [
+    "Roma"
+   ],
+   "country": "Italy",
+   "note": "FAO, IFAD and WFP"
+  },
+  {
+   "answer": "Washington D.C.",
+   "tier": 30,
+   "aliases": [
+    "Washington",
+    "Washington DC",
+    "DC",
+    "D.C.",
+    "Washington D.C"
+   ],
+   "country": "United States",
+   "note": "World Bank Group and IMF"
+  },
+  {
+   "answer": "The Hague",
+   "tier": 30,
+   "aliases": [
+    "Den Haag",
+    "Hague",
+    "'s-Gravenhage"
+   ],
+   "country": "Netherlands",
+   "note": "International Court of Justice"
+  },
+  {
+   "answer": "Bonn",
+   "tier": 60,
+   "aliases": [],
+   "country": "Germany",
+   "note": "UNFCCC, UNCCD and UN Volunteers"
+  },
+  {
+   "answer": "Montreal",
+   "tier": 60,
+   "aliases": [
+    "Montréal"
+   ],
+   "country": "Canada",
+   "note": "ICAO"
+  },
+  {
+   "answer": "London",
+   "tier": 60,
+   "aliases": [],
+   "country": "United Kingdom",
+   "note": "International Maritime Organization"
+  },
+  {
+   "answer": "Bangkok",
+   "tier": 60,
+   "aliases": [],
+   "country": "Thailand",
+   "note": "UN regional commission ESCAP"
+  },
+  {
+   "answer": "Addis Ababa",
+   "tier": 60,
+   "aliases": [
+    "Addis"
+   ],
+   "country": "Ethiopia",
+   "note": "UN regional commission ECA"
+  },
+  {
+   "answer": "Copenhagen",
+   "tier": 60,
+   "aliases": [
+    "København",
+    "Kobenhavn"
+   ],
+   "country": "Denmark",
+   "note": "UNOPS"
+  },
+  {
+   "answer": "Bern",
+   "tier": 60,
+   "aliases": [
+    "Berne"
+   ],
+   "country": "Switzerland",
+   "note": "Universal Postal Union"
+  },
+  {
+   "answer": "Tokyo",
+   "tier": 60,
+   "aliases": [],
+   "country": "Japan",
+   "note": "United Nations University"
+  },
+  {
+   "answer": "Santiago",
+   "tier": 60,
+   "aliases": [
+    "Santiago de Chile"
+   ],
+   "country": "Chile",
+   "note": "UN regional commission ECLAC"
+  },
+  {
+   "answer": "Madrid",
+   "tier": 60,
+   "aliases": [],
+   "country": "Spain",
+   "note": "UN Tourism"
+  },
+  {
+   "answer": "Beirut",
+   "tier": 60,
+   "aliases": [
+    "Beyrouth"
+   ],
+   "country": "Lebanon",
+   "note": "UN regional commission ESCWA"
+  },
+  {
+   "answer": "Turin",
+   "tier": 85,
+   "aliases": [
+    "Torino"
+   ],
+   "country": "Italy",
+   "note": "ITC-ILO and UN System Staff College"
+  },
+  {
+   "answer": "Amman",
+   "tier": 85,
+   "aliases": [],
+   "country": "Jordan",
+   "note": "UNRWA headquarters"
+  },
+  {
+   "answer": "Hamburg",
+   "tier": 85,
+   "aliases": [],
+   "country": "Germany",
+   "note": "Intl Tribunal for the Law of the Sea"
+  },
+  {
+   "answer": "Kingston",
+   "tier": 85,
+   "aliases": [],
+   "country": "Jamaica",
+   "note": "International Seabed Authority"
+  },
+  {
+   "answer": "Lyon",
+   "tier": 85,
+   "aliases": [],
+   "country": "France",
+   "note": "IARC, the WHO's cancer research agency"
+  },
+  {
+   "answer": "Gebze",
+   "tier": 100,
+   "aliases": [
+    "Gebze Kocaeli"
+   ],
+   "country": "Türkiye",
+   "note": "UN Technology Bank for LDCs"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Brussels",
+    "Bruxelles"
+   ],
+   "message": "Brussels hosts the EU and NATO. The UN only has a liaison office there, not a headquarters"
+  },
+  {
+   "typed": [
+    "Strasbourg"
+   ],
+   "message": "Strasbourg hosts the Council of Europe, which is not part of the UN"
+  },
+  {
+   "typed": [
+    "Lausanne"
+   ],
+   "message": "Lausanne hosts the International Olympic Committee, not a UN body"
+  },
+  {
+   "typed": [
+    "Zurich",
+    "Zürich"
+   ],
+   "message": "Zurich is home to FIFA, which is not part of the UN"
+  },
+  {
+   "typed": [
+    "Basel",
+    "Basle"
+   ],
+   "message": "Basel hosts the Bank for International Settlements, not a UN body"
+  },
+  {
+   "typed": [
+    "Luxembourg"
+   ],
+   "message": "Luxembourg hosts EU courts, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Frankfurt"
+   ],
+   "message": "Frankfurt hosts the European Central Bank, not a UN body"
+  },
+  {
+   "typed": [
+    "Gland"
+   ],
+   "message": "Gland hosts the IUCN and WWF, which are not part of the UN"
+  },
+  {
+   "typed": [
+    "Paris France"
+   ],
+   "message": "Say just the city: Paris"
+  },
+  {
+   "typed": [
+    "Switzerland"
+   ],
+   "message": "Switzerland is a country. Name the city, like Geneva"
+  },
+  {
+   "typed": [
+    "USA",
+    "United States",
+    "America",
+    "US"
+   ],
+   "message": "The USA is a country. Name the city, like New York"
+  },
+  {
+   "typed": [
+    "Austria"
+   ],
+   "message": "Austria is a country. Name the city, like Vienna"
+  },
+  {
+   "typed": [
+    "Kenya"
+   ],
+   "message": "Kenya is a country. Name the city, like Nairobi"
+  },
+  {
+   "typed": [
+    "Italy"
+   ],
+   "message": "Italy is a country. Name the city, like Rome"
+  },
+  {
+   "typed": [
+    "Netherlands",
+    "Holland"
+   ],
+   "message": "The Netherlands is a country. Name the city, like The Hague"
+  },
+  {
+   "typed": [
+    "France"
+   ],
+   "message": "France is a country. Name the city, like Paris"
+  },
+  {
+   "typed": [
+    "Germany"
+   ],
+   "message": "Germany is a country. Name the city, like Bonn"
+  },
+  {
+   "typed": [
+    "UNICEF"
+   ],
+   "message": "UNICEF is a UN fund. Name the city where it is based"
+  },
+  {
+   "typed": [
+    "WHO",
+    "World Health Organization"
+   ],
+   "message": "The WHO is a UN agency. Name the city where it is based"
+  },
+  {
+   "typed": [
+    "UNESCO"
+   ],
+   "message": "UNESCO is a UN agency. Name the city where it is based"
+  },
+  {
+   "typed": [
+    "FAO",
+    "WFP",
+    "IFAD"
+   ],
+   "message": "That is a UN body, not a city. Name the city where it is based"
+  },
+  {
+   "typed": [
+    "UN",
+    "United Nations",
+    "UNHQ"
+   ],
+   "message": "The UN is the organisation. Name the city, like New York"
+  },
+  {
+   "typed": [
+    "Dubai",
+    "Abu Dhabi"
+   ],
+   "message": "Dubai and Abu Dhabi have UN offices, but no UN headquarters"
+  },
+  {
+   "typed": [
+    "Istanbul"
+   ],
+   "message": "Istanbul has UN offices, but the UN Technology Bank sits in Gebze"
+  },
+  {
+   "typed": [
+    "Panama City",
+    "Panama"
+   ],
+   "message": "Panama City has regional UN offices only, not a headquarters"
+  },
+  {
+   "typed": [
+    "Brasilia",
+    "Brasília",
+    "Rio de Janeiro",
+    "Mexico City",
+    "Buenos Aires",
+    "Lima",
+    "Bogota",
+    "Bogotá"
+   ],
+   "message": "That city hosts UN country or regional offices, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Dakar",
+    "Cairo",
+    "Pretoria",
+    "Johannesburg",
+    "Kampala",
+    "Accra",
+    "Lagos"
+   ],
+   "message": "That city hosts UN country or regional offices, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Incheon",
+    "Seoul",
+    "Songdo"
+   ],
+   "message": "Incheon hosts the Green Climate Fund, which is not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Doha",
+    "Riyadh",
+    "Kuwait City"
+   ],
+   "message": "That city hosts UN offices, but no UN headquarters"
+  },
+  {
+   "typed": [
+    "Jerusalem",
+    "Gaza"
+   ],
+   "message": "UN offices work there, but the answer here is Amman for UNRWA headquarters"
+  },
+  {
+   "typed": [
+    "Tunis",
+    "Algiers",
+    "Rabat"
+   ],
+   "message": "That city hosts UN country offices, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Delhi",
+    "New Delhi",
+    "Beijing",
+    "Peking",
+    "Manila",
+    "Jakarta"
+   ],
+   "message": "That city hosts UN country offices, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Moscow",
+    "Kyiv",
+    "Kiev",
+    "Ankara"
+   ],
+   "message": "That city hosts UN country offices, not a UN headquarters"
+  },
+  {
+   "typed": [
+    "Los Angeles",
+    "San Francisco",
+    "Chicago",
+    "Boston"
+   ],
+   "message": "The UN headquarters in the USA is in New York, not here"
+  }
+ ]
+}

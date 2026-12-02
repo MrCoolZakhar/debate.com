@@ -261,6 +261,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
         .from('applications')
         .select('society_id')
         .eq('conference_id', conference.id)
+        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
         .not('society_id', 'is', null),
     ]);
 
@@ -334,6 +335,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
       supabase.from('applications')
         .select('society_id')
         .eq('conference_id', conference.id)
+        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
         .not('society_id', 'is', null),
     ]);
     if (seq !== loadSeqRef.current) return;

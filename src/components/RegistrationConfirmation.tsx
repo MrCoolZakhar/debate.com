@@ -15,9 +15,11 @@
 // chip and the logo disc pop in behind it. All of that is switched off under
 // `prefers-reduced-motion`.
 //
-// TWO STATES, and the difference is only ever what the DATA says:
-//   'paid' — gold seal, "Paid" row, CTA "Go to my conference"
-//   'due'  — no seal, amber "Due" row, CTA "Pay <amount>" with a card icon
+// THREE STATES, and the difference is only ever what the DATA says:
+//   'paid'      — gold seal, "Paid" row, CTA "Go to my conference"
+//   'due'       — no seal, amber "Due" row, CTA "Pay <amount>" with a card icon
+//   'in_review' — a proof of payment waits for the organizers (prompt 11,
+//                 1 Dec 2026): "Proof sent" pill, "Being checked" row, no Pay
 //
 // NOTHING here decides that a payment succeeded. The caller passes `state`
 // straight off the application row the webhook wrote; the `processing` flag
@@ -60,7 +62,7 @@ export interface RegistrationConfirmationConference {
   logo_url?: string | null;
 }
 
-export type RegistrationConfirmationState = 'paid' | 'due';
+export type RegistrationConfirmationState = 'paid' | 'due' | 'in_review';
 
 export interface RegistrationConfirmationProps {
   conference: RegistrationConfirmationConference;
@@ -72,7 +74,7 @@ export interface RegistrationConfirmationProps {
   delegation?: string | null;
   /** A RELEASED allocation's committee name. Null reads "Not allocated yet". */
   committee?: string | null;
-  /** Amount paid ('paid') or amount outstanding ('due'). Null hides the row. */
+  /** Amount paid ('paid'), outstanding ('due') or being checked ('in_review'). Null hides the row. */
   amount?: number | null;
   currency: string;
   /** The webhook has not landed yet. Shows the reassurance line and holds the
@@ -108,6 +110,8 @@ const ROLE_REGISTRATION_LABEL: Record<string, string> = {
   staff: 'Staff registration',
 };
 
+const TEAM_ROLES = new Set(['chair', 'crisis', 'press', 'staff', 'secretariat']);
+
 function registrationLabel(role: string): string {
   return ROLE_REGISTRATION_LABEL[role]
     ?? `${role.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())} registration`;
@@ -131,6 +135,7 @@ export default function RegistrationConfirmation({
   className,
 }: RegistrationConfirmationProps) {
   const paid = state === 'paid';
+  const inReview = state === 'in_review';
   const acronym = conferenceAcronymLabel(conference);
   const fullName = conferenceFullNameLabel(conference) || conference.full_name;
   // The pass shows the acronym big; a conference with no acronym on record
@@ -148,7 +153,7 @@ export default function RegistrationConfirmation({
 
   // The Pay CTA only exists when there is somewhere to pay, something to pay,
   // and no charge already in flight.
-  const showPay = !paid && !processing && !!payHref && !!money;
+  const showPay = !paid && !inReview && !processing && !!payHref && !!money;
 
   const gcalDates = googleCalendarDates(conference.start_date, conference.end_date);
   const calendarHref = gcalDates
@@ -165,21 +170,37 @@ export default function RegistrationConfirmation({
 
   // A conference with no fee still gets the moment, but never a word about
   // money: no "Payment due" pill, no fee sentence, no Pay button.
-  const owesMoney = !paid && !!money;
-  const pillLabel = paid ? 'Paid' : owesMoney ? 'Payment due' : 'Registered';
+  const owesMoney = !paid && !inReview && !!money;
+  const pillLabel = paid ? 'Paid' : inReview ? 'Proof sent' : owesMoney ? 'Payment due' : 'Registered';
 
   const headline = !accepted
     ? 'Application Sent'
     : paid
     ? `You're going to ${heroLabel}`
     : "You're on the roster";
-  const sub = !accepted
+  // Worded by role (prompt 7, 1 Dec 2026): only delegates and head delegates
+  // hear about committee allocations; advisors, observers and the team do not.
+  const isTeam = TEAM_ROLES.has(role);
+  const heldLine = 'Your registration is in. Your place is held while the fee is outstanding, and it is confirmed the moment it is paid.';
+  const sub = inReview
+    ? 'Your application is in and your proof of payment is with the organizers. They will review both and let you know.'
+    : !accepted
     ? `Your application is in. The ${heroLabel} organizers will review it and let you know.`
+    : isTeam
+    ? 'Your place on the team is confirmed. The organizers will be in touch with the details.'
+    : role === 'faculty-advisor'
+    ? (owesMoney ? heldLine : `Your place is confirmed${paid ? ' and paid' : ''}. You can follow your delegation on the advisor board once the conference starts.`)
+    : role === 'observer'
+    ? (owesMoney ? heldLine : `Your place is confirmed${paid ? ' and paid' : ''}. We will email you the programme and anything you need before the conference.`)
     : paid
     ? 'Your place is confirmed and paid. Committee allocations are not out yet, and we will email you the moment yours is ready.'
     : owesMoney
-      ? 'Your registration is in. Your place is held while the fee is outstanding, and it is confirmed the moment it is paid.'
+      ? heldLine
       : 'Your registration is in. Committee allocations are not out yet, and we will email you the moment yours is ready.';
+  // The Committee row: never for advisors and observers; on a team pass only when a committee is known.
+  const showCommitteeRow = role === 'faculty-advisor' || role === 'observer' ? false : isTeam ? !!committee : true;
+  // The Delegation row: only roles that travel with a delegation (prompt 11).
+  const showDelegationRow = role === 'delegate' || role === 'head-delegate' || role === 'faculty-advisor';
 
   const ctaInner = (
     <>
@@ -317,7 +338,7 @@ export default function RegistrationConfirmation({
                   aria-hidden
                   style={{
                     width: 7, height: 7, borderRadius: 999, flexShrink: 0,
-                    background: owesMoney ? NEU.amber : NEU.green,
+                    background: owesMoney ? NEU.amber : inReview ? 'var(--gv-accent)' : NEU.green,
                   }}
                 />
                 {pillLabel}
@@ -420,17 +441,17 @@ export default function RegistrationConfirmation({
                 display: 'flex', flexDirection: 'column', gap: 11,
               }}
             >
-              <PassRow label="Committee" value={committee ?? 'Not allocated yet'} pending={!committee} />
-              {/* A team role never travels with a delegation (26 Nov 2026). */}
-              {role !== 'chair' && role !== 'secretariat' && role !== 'staff' && (
+              {showCommitteeRow && <PassRow label="Committee" value={committee ?? 'Not allocated yet'} pending={!committee} />}
+              {/* Only delegates, head delegates and advisors travel with a delegation (prompt 11). */}
+              {showDelegationRow && (
                 <PassRow label="Delegation" value={delegation || 'Independent'} />
               )}
               {money && (
                 <PassRow
-                  label={paid ? 'Paid' : 'Due'}
+                  label={paid ? 'Paid' : inReview ? 'Being checked' : 'Due'}
                   value={money}
                   total
-                  valueColor={paid ? NEU.ink : NEU.amber}
+                  valueColor={paid || inReview ? NEU.ink : NEU.amber}
                 />
               )}
             </dl>

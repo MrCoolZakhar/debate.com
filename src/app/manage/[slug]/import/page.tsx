@@ -60,12 +60,13 @@ interface DbContext {
   existingByEmailRole: Map<string, ExistingApplication>;
   existingAllocations: Set<string>;
   committeeSlots: Map<string, RosterSlot[]>;
+  existingByEmail: Map<string, { role: string; name: string | null }[]>;
 }
 
 async function loadContext(supabase: ReturnType<typeof getAuthedClient>, conferenceId: string): Promise<DbContext> {
   const [{ data: committees }, { data: apps }, { data: allocs }] = await Promise.all([
     supabase.from('conference_committees').select('id, name, abbreviation, delegation_size').eq('conference_id', conferenceId),
-    supabase.from('applications').select('id, role, invited_email, society_id, profiles(email)').eq('conference_id', conferenceId),
+    supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId),
     supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId),
   ]);
 
@@ -80,11 +81,19 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
   for (const al of allocRows) if (al.application_id) allocByApp.set(al.application_id, al);
 
   const existingByEmailRole = new Map<string, ExistingApplication>();
+  // Every live place by email, so a row can say this email already has another role here (prompt 6).
+  const existingByEmail = new Map<string, { role: string; name: string | null }[]>();
   for (const a of (apps ?? []) as unknown as {
-    id: string; role: string; invited_email: string | null; society_id: string | null; profiles: { email: string } | null;
+    id: string; role: string; status: string | null; invited_email: string | null; invited_name: string | null; society_id: string | null;
+    profiles: { email: string; display_name: string | null } | null;
   }[]) {
     const email = (a.invited_email ?? a.profiles?.email)?.toLowerCase();
     if (!email) continue;
+    if (a.status !== 'withdrawn' && a.status !== 'rejected') {
+      const list = existingByEmail.get(email) ?? [];
+      list.push({ role: a.role, name: a.profiles?.display_name || a.invited_name || null });
+      existingByEmail.set(email, list);
+    }
     const al = allocByApp.get(a.id);
     existingByEmailRole.set(`${email}|${a.role}`, {
       id: a.id,
@@ -117,7 +126,7 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
     }
   }
 
-  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots };
+  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots, existingByEmail };
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────

@@ -49,6 +49,15 @@ export interface RoleTag {
   countryName?: string; // renders a small rectangular flag before the label
 }
 
+/** One line per role on a card with more than one application (prompt 11,
+ *  1 Dec 2026): the role, its status word as its tinted tag, its own action. */
+export interface RoleLine {
+  key: string;
+  role: string;
+  status?: RoleTag | null;
+  action?: { label: string; href: string } | null;
+}
+
 // Role → warm tint, per the account palette.
 export const ROLE_TONE: Record<string, PillTone> = {
   organiser: 'forest',
@@ -174,8 +183,11 @@ function CountdownChip({ label, tone }: { label: string; tone: PillTone }) {
 // ── Conference card ──────────────────────────────────────────────────────────
 
 export function PersonalConferenceCard({
-  conference, roles, href, manageHref, manageDelegationHref, resubmitHref, otherLinks, muted = false,
+  conference, roles, href, manageHref, manageDelegationHref, resubmitHref, otherLinks, roleLines, muted = false,
 }: {
+  /** More than one application here: one line per role instead of the tags,
+   *  each with its own action; the loose links and Resubmit are not drawn. */
+  roleLines?: RoleLine[] | null;
   /** The dashboards of the person's other roles here, as small links (27 Sep 2026). */
   otherLinks?: { label: string; href: string }[];
   conference: CardConference;
@@ -200,6 +212,7 @@ export function PersonalConferenceCard({
   const cd = countdown(conf.start_date, conf.end_date);
   const place = [conf.city, conf.country].filter(Boolean).join(', ');
   const { primary, secondary } = acronymForward(conf.full_name, conf.acronym, conf.start_date);
+  const lines = roleLines && roleLines.length > 0 ? roleLines : null;
 
   return (
     <div
@@ -277,15 +290,44 @@ export function PersonalConferenceCard({
         )}
       </div>
 
-      {/* Role tags, every role the user holds here */}
-      <div className="flex flex-wrap gap-1.5 mt-3">
-        {roles.map((tag) => (
-          <RoleTagChip key={tag.key} tag={tag} />
-        ))}
-      </div>
+      {/* Role tags, every role the user holds here; one line per role when
+          there is more than one application */}
+      {lines ? (
+        <ul className="flex flex-col gap-2 mt-3" style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
+          {lines.map(l => (
+            <li key={l.key} className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontFamily: OUTFIT, fontSize: 13 }}>
+              <span className="[overflow-wrap:anywhere]" style={{ fontWeight: 700, color: NEU.ink }}>{l.role}</span>
+              {l.status && (
+                <>
+                  <span aria-hidden style={{ color: NEU.muted }}>·</span>
+                  <RoleTagChip tag={l.status} />
+                </>
+              )}
+              {l.action && (
+                <>
+                  <span aria-hidden style={{ color: NEU.muted }}>·</span>
+                  <Link
+                    href={l.action.href}
+                    className="inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded"
+                    style={{ fontWeight: 700, color: NEU.forest, textDecoration: 'underline', textUnderlineOffset: 3 }}
+                  >
+                    {l.action.label}
+                  </Link>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {roles.map((tag) => (
+            <RoleTagChip key={tag.key} tag={tag} />
+          ))}
+        </div>
+      )}
 
       {/* The other roles' dashboards, as small plain links */}
-      {otherLinks && otherLinks.length > 0 && (
+      {!lines && otherLinks && otherLinks.length > 0 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
           {otherLinks.map(l => (
             <Link
@@ -361,7 +403,7 @@ export function PersonalConferenceCard({
       )}
 
       {/* Resubmit affordance — rejected application, role allows resubmission */}
-      {resubmitHref && (
+      {!lines && resubmitHref && (
         <div className="mt-3.5 pt-3" style={{ borderTop: '1px solid rgba(221,212,192,0.6)' }}>
           <Link
             href={resubmitHref}

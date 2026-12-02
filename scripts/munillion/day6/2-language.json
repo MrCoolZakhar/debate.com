@@ -1,0 +1,1316 @@
+{
+ "prompt": "Name an official language of a UN member state",
+ "hint": "Official or national at the country level, in any of the 193 UN members",
+ "source_note": "The constitutions and official-language laws of UN member states, as collected in the CIA World Factbook's Languages field.",
+ "source_url": "https://www.cia.gov/the-world-factbook/field/languages/",
+ "answers": [
+  {
+   "answer": "English",
+   "tier": 10,
+   "aliases": [
+    "Inglés"
+   ],
+   "country": "United Kingdom",
+   "note": "Official in about 60 countries"
+  },
+  {
+   "answer": "Spanish",
+   "tier": 10,
+   "aliases": [
+    "Español",
+    "Castilian",
+    "Castellano"
+   ],
+   "country": "Spain",
+   "note": "Official in 20 UN member states"
+  },
+  {
+   "answer": "French",
+   "tier": 10,
+   "aliases": [
+    "Français",
+    "Francais"
+   ],
+   "country": "France",
+   "note": "Official in about 30 countries"
+  },
+  {
+   "answer": "Arabic",
+   "tier": 30,
+   "aliases": [
+    "Modern Standard Arabic",
+    "Standard Arabic"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Official in over 20 countries"
+  },
+  {
+   "answer": "Chinese",
+   "tier": 30,
+   "aliases": [
+    "Mandarin",
+    "Standard Chinese",
+    "Putonghua",
+    "Mandarin Chinese",
+    "Zhongwen"
+   ],
+   "country": "China",
+   "note": "Also official in Singapore"
+  },
+  {
+   "answer": "Russian",
+   "tier": 30,
+   "aliases": [],
+   "country": "Russia",
+   "note": "Also official in Belarus and Kazakhstan"
+  },
+  {
+   "answer": "Hindi",
+   "tier": 30,
+   "aliases": [],
+   "country": "India",
+   "note": null
+  },
+  {
+   "answer": "Portuguese",
+   "tier": 30,
+   "aliases": [
+    "Português",
+    "Portugues"
+   ],
+   "country": "Portugal",
+   "note": "Official in 9 countries"
+  },
+  {
+   "answer": "German",
+   "tier": 60,
+   "aliases": [
+    "Deutsch"
+   ],
+   "country": "Germany",
+   "note": "Official in 6 European countries"
+  },
+  {
+   "answer": "Japanese",
+   "tier": 60,
+   "aliases": [
+    "Nihongo"
+   ],
+   "country": "Japan",
+   "note": "Official in Japan only; no law, but de facto"
+  },
+  {
+   "answer": "Italian",
+   "tier": 60,
+   "aliases": [
+    "Italiano"
+   ],
+   "country": "Italy",
+   "note": "Also official in Switzerland and San Marino"
+  },
+  {
+   "answer": "Swahili",
+   "tier": 60,
+   "aliases": [
+    "Kiswahili"
+   ],
+   "country": "Tanzania",
+   "note": "Official in Kenya, Tanzania, Uganda, Rwanda"
+  },
+  {
+   "answer": "Korean",
+   "tier": 60,
+   "aliases": [
+    "Hangul",
+    "Hangeul"
+   ],
+   "country": "South Korea",
+   "note": "Official in both Koreas"
+  },
+  {
+   "answer": "Dutch",
+   "tier": 60,
+   "aliases": [
+    "Flemish",
+    "Nederlands"
+   ],
+   "country": "Netherlands",
+   "note": "Official in Belgium and Suriname too"
+  },
+  {
+   "answer": "Irish",
+   "tier": 60,
+   "aliases": [
+    "Gaeilge",
+    "Irish Gaelic"
+   ],
+   "country": "Ireland",
+   "note": "The first official language of Ireland"
+  },
+  {
+   "answer": "Icelandic",
+   "tier": 60,
+   "aliases": [],
+   "country": "Iceland",
+   "note": "Iceland's only official language"
+  },
+  {
+   "answer": "Maori",
+   "tier": 60,
+   "aliases": [
+    "Te Reo Maori",
+    "Te Reo",
+    "Māori"
+   ],
+   "country": "New Zealand",
+   "note": "Official in New Zealand since 1987"
+  },
+  {
+   "answer": "Hebrew",
+   "tier": 60,
+   "aliases": [
+    "Ivrit"
+   ],
+   "country": "Israel",
+   "note": null
+  },
+  {
+   "answer": "Greek",
+   "tier": 60,
+   "aliases": [],
+   "country": "Greece",
+   "note": "Also official in Cyprus"
+  },
+  {
+   "answer": "Turkish",
+   "tier": 60,
+   "aliases": [],
+   "country": "Türkiye",
+   "note": "Also official in Cyprus"
+  },
+  {
+   "answer": "Afrikaans",
+   "tier": 60,
+   "aliases": [],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Zulu",
+   "tier": 60,
+   "aliases": [
+    "isiZulu"
+   ],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Filipino",
+   "tier": 60,
+   "aliases": [
+    "Tagalog",
+    "Pilipino"
+   ],
+   "country": "Philippines",
+   "note": "Based on Tagalog"
+  },
+  {
+   "answer": "Persian",
+   "tier": 60,
+   "aliases": [
+    "Farsi",
+    "Parsi"
+   ],
+   "country": "Iran",
+   "note": "Dari is the Afghan variety"
+  },
+  {
+   "answer": "Urdu",
+   "tier": 60,
+   "aliases": [],
+   "country": "Pakistan",
+   "note": "National language of Pakistan"
+  },
+  {
+   "answer": "Bengali",
+   "tier": 60,
+   "aliases": [
+    "Bangla"
+   ],
+   "country": "Bangladesh",
+   "note": "Also called Bangla"
+  },
+  {
+   "answer": "Tamil",
+   "tier": 60,
+   "aliases": [],
+   "country": "Sri Lanka",
+   "note": "Also official in Singapore"
+  },
+  {
+   "answer": "Swedish",
+   "tier": 60,
+   "aliases": [
+    "Svenska"
+   ],
+   "country": "Sweden",
+   "note": "Also official in Finland"
+  },
+  {
+   "answer": "Norwegian",
+   "tier": 60,
+   "aliases": [
+    "Bokmal",
+    "Nynorsk",
+    "Norsk"
+   ],
+   "country": "Norway",
+   "note": "Bokmal and Nynorsk"
+  },
+  {
+   "answer": "Finnish",
+   "tier": 60,
+   "aliases": [
+    "Suomi"
+   ],
+   "country": "Finland",
+   "note": null
+  },
+  {
+   "answer": "Vietnamese",
+   "tier": 60,
+   "aliases": [],
+   "country": "Vietnam",
+   "note": null
+  },
+  {
+   "answer": "Thai",
+   "tier": 60,
+   "aliases": [
+    "Siamese"
+   ],
+   "country": "Thailand",
+   "note": null
+  },
+  {
+   "answer": "Indonesian",
+   "tier": 60,
+   "aliases": [
+    "Bahasa Indonesia"
+   ],
+   "country": "Indonesia",
+   "note": "Standardised form of Malay"
+  },
+  {
+   "answer": "Malay",
+   "tier": 60,
+   "aliases": [
+    "Bahasa Melayu",
+    "Bahasa Malaysia"
+   ],
+   "country": "Malaysia",
+   "note": "Also official in Brunei and Singapore"
+  },
+  {
+   "answer": "Tetum",
+   "tier": 100,
+   "aliases": [
+    "Tetun"
+   ],
+   "country": "Timor-Leste",
+   "note": "Official with Portuguese"
+  },
+  {
+   "answer": "Albanian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Albania",
+   "note": null
+  },
+  {
+   "answer": "Amharic",
+   "tier": 85,
+   "aliases": [],
+   "country": "Ethiopia",
+   "note": "Federal working language"
+  },
+  {
+   "answer": "Armenian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Armenia",
+   "note": null
+  },
+  {
+   "answer": "Azerbaijani",
+   "tier": 85,
+   "aliases": [
+    "Azeri"
+   ],
+   "country": "Azerbaijan",
+   "note": null
+  },
+  {
+   "answer": "Belarusian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Belarus",
+   "note": "Official with Russian"
+  },
+  {
+   "answer": "Bosnian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bosnia and Herzegovina",
+   "note": "One of 3 official in Bosnia"
+  },
+  {
+   "answer": "Bulgarian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bulgaria",
+   "note": null
+  },
+  {
+   "answer": "Burmese",
+   "tier": 85,
+   "aliases": [
+    "Myanmar",
+    "Myanmar language"
+   ],
+   "country": "Myanmar",
+   "note": null
+  },
+  {
+   "answer": "Croatian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Croatia",
+   "note": null
+  },
+  {
+   "answer": "Czech",
+   "tier": 85,
+   "aliases": [
+    "Czech language"
+   ],
+   "country": "Czech Republic",
+   "note": null
+  },
+  {
+   "answer": "Danish",
+   "tier": 85,
+   "aliases": [
+    "Dansk"
+   ],
+   "country": "Denmark",
+   "note": null
+  },
+  {
+   "answer": "Dzongkha",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bhutan",
+   "note": "Official in Bhutan"
+  },
+  {
+   "answer": "Estonian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Estonia",
+   "note": null
+  },
+  {
+   "answer": "Georgian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Georgia",
+   "note": null
+  },
+  {
+   "answer": "Hungarian",
+   "tier": 85,
+   "aliases": [
+    "Magyar"
+   ],
+   "country": "Hungary",
+   "note": null
+  },
+  {
+   "answer": "Kazakh",
+   "tier": 85,
+   "aliases": [],
+   "country": "Kazakhstan",
+   "note": "State language of Kazakhstan"
+  },
+  {
+   "answer": "Khmer",
+   "tier": 85,
+   "aliases": [
+    "Cambodian"
+   ],
+   "country": "Cambodia",
+   "note": null
+  },
+  {
+   "answer": "Kyrgyz",
+   "tier": 85,
+   "aliases": [
+    "Kirghiz"
+   ],
+   "country": "Kyrgyzstan",
+   "note": "Official with Russian"
+  },
+  {
+   "answer": "Lao",
+   "tier": 85,
+   "aliases": [
+    "Laotian"
+   ],
+   "country": "Laos",
+   "note": null
+  },
+  {
+   "answer": "Latvian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Latvia",
+   "note": null
+  },
+  {
+   "answer": "Lithuanian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Lithuania",
+   "note": null
+  },
+  {
+   "answer": "Luxembourgish",
+   "tier": 85,
+   "aliases": [
+    "Letzebuergesch",
+    "Luxembourgeois"
+   ],
+   "country": "Luxembourg",
+   "note": "One of 3 official in Luxembourg"
+  },
+  {
+   "answer": "Macedonian",
+   "tier": 85,
+   "aliases": [],
+   "country": "North Macedonia",
+   "note": null
+  },
+  {
+   "answer": "Maltese",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malta",
+   "note": "Official with English"
+  },
+  {
+   "answer": "Mongolian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mongolia",
+   "note": null
+  },
+  {
+   "answer": "Nepali",
+   "tier": 85,
+   "aliases": [
+    "Nepalese"
+   ],
+   "country": "Nepal",
+   "note": null
+  },
+  {
+   "answer": "Pashto",
+   "tier": 85,
+   "aliases": [
+    "Pushto",
+    "Pashtu"
+   ],
+   "country": "Afghanistan",
+   "note": "Official in Afghanistan"
+  },
+  {
+   "answer": "Dari",
+   "tier": 85,
+   "aliases": [],
+   "country": "Afghanistan",
+   "note": "Afghan Persian"
+  },
+  {
+   "answer": "Polish",
+   "tier": 85,
+   "aliases": [],
+   "country": "Poland",
+   "note": null
+  },
+  {
+   "answer": "Romanian",
+   "tier": 85,
+   "aliases": [
+    "Moldovan"
+   ],
+   "country": "Romania",
+   "note": "Also official in Moldova"
+  },
+  {
+   "answer": "Serbian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Serbia",
+   "note": null
+  },
+  {
+   "answer": "Slovak",
+   "tier": 85,
+   "aliases": [],
+   "country": "Slovakia",
+   "note": null
+  },
+  {
+   "answer": "Slovene",
+   "tier": 85,
+   "aliases": [
+    "Slovenian"
+   ],
+   "country": "Slovenia",
+   "note": null
+  },
+  {
+   "answer": "Somali",
+   "tier": 85,
+   "aliases": [],
+   "country": "Somalia",
+   "note": "Official with Arabic"
+  },
+  {
+   "answer": "Tajik",
+   "tier": 85,
+   "aliases": [
+    "Tajiki"
+   ],
+   "country": "Tajikistan",
+   "note": null
+  },
+  {
+   "answer": "Turkmen",
+   "tier": 85,
+   "aliases": [],
+   "country": "Turkmenistan",
+   "note": null
+  },
+  {
+   "answer": "Ukrainian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Ukraine",
+   "note": null
+  },
+  {
+   "answer": "Uzbek",
+   "tier": 85,
+   "aliases": [],
+   "country": "Uzbekistan",
+   "note": null
+  },
+  {
+   "answer": "Montenegrin",
+   "tier": 85,
+   "aliases": [],
+   "country": "Montenegro",
+   "note": "Official in Montenegro since 2007"
+  },
+  {
+   "answer": "Sinhala",
+   "tier": 85,
+   "aliases": [
+    "Sinhalese"
+   ],
+   "country": "Sri Lanka",
+   "note": null
+  },
+  {
+   "answer": "Dhivehi",
+   "tier": 85,
+   "aliases": [
+    "Divehi",
+    "Maldivian"
+   ],
+   "country": "Maldives",
+   "note": null
+  },
+  {
+   "answer": "Kurdish",
+   "tier": 85,
+   "aliases": [
+    "Kurmanji",
+    "Sorani"
+   ],
+   "country": "Iraq",
+   "note": "Official in Iraq since 2005"
+  },
+  {
+   "answer": "Kinyarwanda",
+   "tier": 85,
+   "aliases": [],
+   "country": "Rwanda",
+   "note": null
+  },
+  {
+   "answer": "Kirundi",
+   "tier": 85,
+   "aliases": [
+    "Rundi"
+   ],
+   "country": "Burundi",
+   "note": null
+  },
+  {
+   "answer": "Sango",
+   "tier": 85,
+   "aliases": [],
+   "country": "Central African Republic",
+   "note": "Official with French"
+  },
+  {
+   "answer": "Lingala",
+   "tier": 85,
+   "aliases": [],
+   "country": "DR Congo",
+   "note": "National language of DR Congo"
+  },
+  {
+   "answer": "Kikongo",
+   "tier": 85,
+   "aliases": [
+    "Kongo"
+   ],
+   "country": "DR Congo",
+   "note": "National language of DR Congo"
+  },
+  {
+   "answer": "Tshiluba",
+   "tier": 85,
+   "aliases": [
+    "Luba",
+    "Luba-Kasai"
+   ],
+   "country": "DR Congo",
+   "note": "National language of DR Congo"
+  },
+  {
+   "answer": "Malagasy",
+   "tier": 85,
+   "aliases": [],
+   "country": "Madagascar",
+   "note": null
+  },
+  {
+   "answer": "Chichewa",
+   "tier": 85,
+   "aliases": [
+    "Chewa",
+    "Nyanja"
+   ],
+   "country": "Malawi",
+   "note": null
+  },
+  {
+   "answer": "Shona",
+   "tier": 85,
+   "aliases": [
+    "chiShona"
+   ],
+   "country": "Zimbabwe",
+   "note": "One of 16 official in Zimbabwe"
+  },
+  {
+   "answer": "Ndebele",
+   "tier": 85,
+   "aliases": [
+    "Northern Ndebele",
+    "Southern Ndebele",
+    "isiNdebele"
+   ],
+   "country": "Zimbabwe",
+   "note": "Also official in South Africa"
+  },
+  {
+   "answer": "Tswana",
+   "tier": 85,
+   "aliases": [
+    "Setswana"
+   ],
+   "country": "Botswana",
+   "note": "National language of Botswana"
+  },
+  {
+   "answer": "Sotho",
+   "tier": 85,
+   "aliases": [
+    "Sesotho",
+    "Southern Sotho"
+   ],
+   "country": "Lesotho",
+   "note": "Also official in South Africa"
+  },
+  {
+   "answer": "Swazi",
+   "tier": 85,
+   "aliases": [
+    "Swati",
+    "siSwati"
+   ],
+   "country": "Eswatini",
+   "note": "Also official in South Africa"
+  },
+  {
+   "answer": "Xhosa",
+   "tier": 85,
+   "aliases": [
+    "isiXhosa"
+   ],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Venda",
+   "tier": 85,
+   "aliases": [
+    "Tshivenda"
+   ],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Tsonga",
+   "tier": 85,
+   "aliases": [
+    "Xitsonga"
+   ],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Northern Sotho",
+   "tier": 85,
+   "aliases": [
+    "Sepedi",
+    "Pedi"
+   ],
+   "country": "South Africa",
+   "note": "One of 12 official in South Africa"
+  },
+  {
+   "answer": "Berber",
+   "tier": 85,
+   "aliases": [
+    "Amazigh",
+    "Tamazight",
+    "Tamazight"
+   ],
+   "country": "Morocco",
+   "note": "Also official in Algeria"
+  },
+  {
+   "answer": "Comorian",
+   "tier": 85,
+   "aliases": [
+    "Shikomori"
+   ],
+   "country": "Comoros",
+   "note": "Official with Arabic and French"
+  },
+  {
+   "answer": "Seychellois Creole",
+   "tier": 85,
+   "aliases": [
+    "Seychelles Creole",
+    "Kreol Seselwa"
+   ],
+   "country": "Seychelles",
+   "note": "One of 3 official in Seychelles"
+  },
+  {
+   "answer": "Haitian Creole",
+   "tier": 85,
+   "aliases": [
+    "Haitian",
+    "Kreyol",
+    "Haitian Kreyol"
+   ],
+   "country": "Haiti",
+   "note": "Official with French"
+  },
+  {
+   "answer": "Romansh",
+   "tier": 85,
+   "aliases": [
+    "Rumantsch",
+    "Romansch"
+   ],
+   "country": "Switzerland",
+   "note": "One of 4 national languages"
+  },
+  {
+   "answer": "Catalan",
+   "tier": 85,
+   "aliases": [
+    "Catalá"
+   ],
+   "country": "Andorra",
+   "note": "Andorra's only official language"
+  },
+  {
+   "answer": "Guarani",
+   "tier": 85,
+   "aliases": [
+    "Guaraní"
+   ],
+   "country": "Paraguay",
+   "note": "Official with Spanish"
+  },
+  {
+   "answer": "Quechua",
+   "tier": 85,
+   "aliases": [
+    "Kichwa",
+    "Runasimi"
+   ],
+   "country": "Peru",
+   "note": "Also official in Bolivia"
+  },
+  {
+   "answer": "Aymara",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bolivia",
+   "note": "Also official in Peru"
+  },
+  {
+   "answer": "Nahuatl",
+   "tier": 85,
+   "aliases": [],
+   "country": "Mexico",
+   "note": "One of Mexico's national languages"
+  },
+  {
+   "answer": "Bislama",
+   "tier": 85,
+   "aliases": [],
+   "country": "Vanuatu",
+   "note": "One of 3 official in Vanuatu"
+  },
+  {
+   "answer": "Tok Pisin",
+   "tier": 85,
+   "aliases": [],
+   "country": "Papua New Guinea",
+   "note": "One of 3 official in Papua New Guinea"
+  },
+  {
+   "answer": "Hiri Motu",
+   "tier": 85,
+   "aliases": [
+    "Police Motu"
+   ],
+   "country": "Papua New Guinea",
+   "note": "One of 3 official in Papua New Guinea"
+  },
+  {
+   "answer": "Fijian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Fiji",
+   "note": null
+  },
+  {
+   "answer": "Fiji Hindi",
+   "tier": 85,
+   "aliases": [
+    "Fijian Hindi",
+    "Hindustani"
+   ],
+   "country": "Fiji",
+   "note": "One of 3 official in Fiji"
+  },
+  {
+   "answer": "Samoan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Samoa",
+   "note": null
+  },
+  {
+   "answer": "Tongan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tonga",
+   "note": null
+  },
+  {
+   "answer": "Tuvaluan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tuvalu",
+   "note": null
+  },
+  {
+   "answer": "Gilbertese",
+   "tier": 85,
+   "aliases": [
+    "Kiribati",
+    "I-Kiribati",
+    "Kiribatese"
+   ],
+   "country": "Kiribati",
+   "note": "Official in Kiribati"
+  },
+  {
+   "answer": "Marshallese",
+   "tier": 85,
+   "aliases": [],
+   "country": "Marshall Islands",
+   "note": null
+  },
+  {
+   "answer": "Nauruan",
+   "tier": 85,
+   "aliases": [
+    "Nauran"
+   ],
+   "country": "Nauru",
+   "note": null
+  },
+  {
+   "answer": "Palauan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Palau",
+   "note": null
+  },
+  {
+   "answer": "Wolof",
+   "tier": 85,
+   "aliases": [],
+   "country": "Senegal",
+   "note": "National language of Senegal"
+  },
+  {
+   "answer": "Bambara",
+   "tier": 85,
+   "aliases": [
+    "Bamanankan"
+   ],
+   "country": "Mali",
+   "note": "National language of Mali"
+  },
+  {
+   "answer": "Tigrinya",
+   "tier": 85,
+   "aliases": [
+    "Tigrigna"
+   ],
+   "country": "Ethiopia",
+   "note": "Federal working language"
+  },
+  {
+   "answer": "Oromo",
+   "tier": 85,
+   "aliases": [
+    "Afan Oromo",
+    "Oromiffa"
+   ],
+   "country": "Ethiopia",
+   "note": "Federal working language"
+  },
+  {
+   "answer": "New Zealand Sign Language",
+   "tier": 85,
+   "aliases": [
+    "NZSL",
+    "NZ Sign Language"
+   ],
+   "country": "New Zealand",
+   "note": "Official in New Zealand since 2006"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Latin"
+   ],
+   "message": "Latin is official in Vatican City, which is not a UN member"
+  },
+  {
+   "typed": [
+    "Esperanto"
+   ],
+   "message": "Esperanto is a constructed language and not official anywhere"
+  },
+  {
+   "typed": [
+    "Klingon"
+   ],
+   "message": "Klingon is from Star Trek, not a country's language"
+  },
+  {
+   "typed": [
+    "Elvish",
+    "Sindarin",
+    "Quenya"
+   ],
+   "message": "{x} is fictional, from Tolkien's books"
+  },
+  {
+   "typed": [
+    "Dothraki",
+    "High Valyrian",
+    "Valyrian"
+   ],
+   "message": "{x} is fictional, from Game of Thrones"
+  },
+  {
+   "typed": [
+    "Na'vi",
+    "Navi"
+   ],
+   "message": "Na'vi is fictional, from Avatar"
+  },
+  {
+   "typed": [
+    "Welsh",
+    "Cymraeg"
+   ],
+   "message": "Welsh is official in Wales, not nationally in the UK"
+  },
+  {
+   "typed": [
+    "Scottish Gaelic",
+    "Scots Gaelic",
+    "Gaidhlig"
+   ],
+   "message": "Scottish Gaelic is official in Scotland, not nationally in the UK"
+  },
+  {
+   "typed": [
+    "Scots"
+   ],
+   "message": "Scots is recognised in the UK but is not an official language"
+  },
+  {
+   "typed": [
+    "Cornish",
+    "Manx",
+    "Breton"
+   ],
+   "message": "{x} is a regional or minority language, not national"
+  },
+  {
+   "typed": [
+    "Basque",
+    "Euskara"
+   ],
+   "message": "Basque is official in Spanish regions, not in Spain nationally"
+  },
+  {
+   "typed": [
+    "Galician",
+    "Galego"
+   ],
+   "message": "Galician is official in Galicia, not in Spain nationally"
+  },
+  {
+   "typed": [
+    "Cantonese"
+   ],
+   "message": "Cantonese is official in Hong Kong and Macau, not nationally"
+  },
+  {
+   "typed": [
+    "Hokkien",
+    "Taiwanese",
+    "Min Nan"
+   ],
+   "message": "{x} is mainly spoken in Taiwan, which is not a UN member"
+  },
+  {
+   "typed": [
+    "Tibetan",
+    "Uyghur",
+    "Uighur",
+    "Zhuang"
+   ],
+   "message": "{x} is official only in a region of China"
+  },
+  {
+   "typed": [
+    "Sanskrit"
+   ],
+   "message": "Sanskrit is a scheduled language of India, not an official one of the Union"
+  },
+  {
+   "typed": [
+    "Telugu",
+    "Marathi",
+    "Gujarati",
+    "Punjabi",
+    "Kannada",
+    "Malayalam",
+    "Odia",
+    "Assamese"
+   ],
+   "message": "{x} is official in Indian states, not nationally"
+  },
+  {
+   "typed": [
+    "Hawaiian"
+   ],
+   "message": "Hawaiian is official in the US state of Hawaii only"
+  },
+  {
+   "typed": [
+    "Cherokee",
+    "Navajo",
+    "Sioux",
+    "Lakota"
+   ],
+   "message": "{x} is a Native American language, not a national one in the US"
+  },
+  {
+   "typed": [
+    "Yiddish",
+    "Ladino"
+   ],
+   "message": "{x} is not an official language of any UN member state"
+  },
+  {
+   "typed": [
+    "Aramaic",
+    "Assyrian",
+    "Syriac"
+   ],
+   "message": "{x} is not an official language of a UN member state"
+  },
+  {
+   "typed": [
+    "Sami",
+    "Saami"
+   ],
+   "message": "Sami is official only in Sami areas of Nordic countries"
+  },
+  {
+   "typed": [
+    "Frisian",
+    "Corsican",
+    "Sardinian",
+    "Occitan",
+    "Walloon",
+    "Romani"
+   ],
+   "message": "{x} is a regional or minority language, not national"
+  },
+  {
+   "typed": [
+    "Hausa",
+    "Igbo",
+    "Yoruba"
+   ],
+   "message": "{x} is widely spoken in Nigeria, but English is its only official language"
+  },
+  {
+   "typed": [
+    "Zapotec",
+    "Maya",
+    "Mayan"
+   ],
+   "message": "{x} is not an official language of a UN member state"
+  },
+  {
+   "typed": [
+    "Python",
+    "Java",
+    "JavaScript",
+    "C++",
+    "C",
+    "Ruby",
+    "HTML",
+    "SQL",
+    "Rust",
+    "Go"
+   ],
+   "message": "{x} is a programming language"
+  },
+  {
+   "typed": [
+    "Binary",
+    "Morse code",
+    "Braille",
+    "Pig Latin"
+   ],
+   "message": "{x} is a code or game, not an official language"
+  },
+  {
+   "typed": [
+    "American",
+    "American English"
+   ],
+   "message": "American is not a language; the US has no official language in law, but English counts"
+  },
+  {
+   "typed": [
+    "British",
+    "British English"
+   ],
+   "message": "British is not a language; try English"
+  },
+  {
+   "typed": [
+    "Mexican"
+   ],
+   "message": "There is no Mexican language; try Spanish"
+  },
+  {
+   "typed": [
+    "Brazilian"
+   ],
+   "message": "There is no Brazilian language; try Portuguese"
+  },
+  {
+   "typed": [
+    "Austrian",
+    "Swiss"
+   ],
+   "message": "There is no {x} language; try German"
+  },
+  {
+   "typed": [
+    "Belgian"
+   ],
+   "message": "There is no Belgian language; try Dutch, French or German"
+  },
+  {
+   "typed": [
+    "Canadian"
+   ],
+   "message": "There is no Canadian language; try English or French"
+  },
+  {
+   "typed": [
+    "Australian"
+   ],
+   "message": "There is no Australian language; try English"
+  },
+  {
+   "typed": [
+    "Pidgin",
+    "Creole"
+   ],
+   "message": "{x} is a type of language, not one named official language"
+  }
+ ]
+}

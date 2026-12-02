@@ -28,9 +28,9 @@ export interface FaqEntry {
   keywords?: string[];
 }
 
-const MANAGE_SUBSCRIPTION = { kind: 'link', label: 'Manage account: Subscription', href: '/account/manage/subscription' } as const;
-const MANAGE_PROMO = { kind: 'link', label: 'Manage account: Promo code', href: '/account/manage/promo' } as const;
-const MANAGE_CREDITS = { kind: 'link', label: 'Manage account: Credits and usage', href: '/account/manage/credits' } as const;
+const MANAGE_SUBSCRIPTION = { kind: 'link', label: 'Manage account: Plan and credits', href: '/account/manage/credits#plan' } as const;
+const MANAGE_PROMO = { kind: 'link', label: 'Manage account: Gifts and codes', href: '/account/manage/gifts' } as const;
+const MANAGE_CREDITS = { kind: 'link', label: 'Manage account: Plan and credits', href: '/account/manage/credits' } as const;
 const PRICING_CREDITS = { kind: 'link', label: 'Credits pricing', href: '/store/credits' } as const;
 const PRICING_SUB = { kind: 'link', label: 'Unlimited pricing', href: '/store/credits?plan=unlimited' } as const;
 
@@ -128,7 +128,7 @@ export const PRICING_FAQ: FaqEntry[] = [
   {
     id: 'promo-code',
     question: 'I have a promo code. Where do I use it?',
-    answer: 'In Manage account, under Promo code. Type it in and press Claim: a code adds credits or days of Unlimited to your account straight away, and the page tells you which.',
+    answer: 'In Manage account, under Gifts and codes. Type it in and press Redeem: a code adds credits or days of Unlimited to your account straight away, and the page tells you which.',
     actions: [MANAGE_PROMO],
     pages: ['credits', 'subscription'],
     keywords: ['voucher', 'coupon', 'discount code', 'redeem', 'claim'],

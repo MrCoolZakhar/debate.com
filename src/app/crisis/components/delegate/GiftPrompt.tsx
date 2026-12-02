@@ -2,7 +2,7 @@
 // Gavelling Crisis: the thank-you gift (owner, 22 Nov 2026; docs/crisis/sql/055). A delegate with a personal voucher in
 // crisis_gifts gets one pop-up on any page: Peter's note, the 24 December launch, a scratch-off voucher for 2 months of
 // Unlimited with the benefits under the foil, Activate now (crisis_activate_gift) or Save for later (the code stays
-// redeemable on the Promo code page for a year). ONE read on load, no live subscription. Never over another dialog.
+// redeemable on the Gifts and codes page for a year). ONE read on load, no live subscription. Never over another dialog.
 // GiftCard is also shown on every Gavelling page by src/components/CrisisGiftGate.tsx for a signed-in account (part 56).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -86,7 +86,7 @@ export default function GiftPrompt() {
     } catch (e) { notifyErr(crisisError(e, 'Could not activate your voucher. Try again.')); return false; }
   }, [ref]);
   const later = useCallback(() => {
-    notifyOk('Saved. Activate it any time on Manage account, Promo code');
+    notifyOk('Saved. Activate it any time on Manage account, Gifts and codes');
     void saveGift(ref).catch(() => { /* it shows again next visit */ });
   }, [ref]);
   if (!gift || gift.activated || gift.saved) return null;

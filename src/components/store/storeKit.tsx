@@ -2,11 +2,12 @@
 
 // ── The Gavelling Store kit (prompt 85, 27 Nov 2026) ────────────────────────
 //
-// The Store is permanently BLACK (owner, 27 Nov 2026; the approved canvas
-// "Motion to Save: Store and Black Friday"): a black page, forest green and
-// cream accents, capitals Inter 900 titles, no ivory and no gold. The one
-// exception to the ivory page rule (CLAUDE.md section 8), for /store and
-// /store/credits only.
+// The Store is BLACK (owner, 27 Nov 2026; the approved canvas "Motion to Save:
+// Store and Black Friday"): a black page, forest green and cream accents,
+// capitals Inter 900 titles, no ivory and no gold, except while a sale with its
+// own look runs (Motion to Gift, christmas_2026: Christmas red with gold, from
+// StoreShell's gv-xmas class and christmasStore.tsx). The one exception to the
+// ivory page rule (CLAUDE.md section 8), for /store and /store/credits only.
 //
 // Here: the palette, the shared styles (STORE_CSS, mounted once by the
 // layout), the sticky StoreBar (StoreTabs and the credit balance), the sale
@@ -98,6 +99,7 @@ export const STORE_CSS = `
 .gv-s-cd-n{display:block;font-size:38px;font-weight:900;line-height:1;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;color:${S.cream}}
 .gv-s-cd-w{display:block;margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${S.soft}}
 @media (max-width:639px){.gv-s-cd-box{min-width:68px}.gv-s-cd-n{font-size:30px}}
+@media (min-width:1024px) and (max-height:760px){.gv-s-cd-box{padding:10px 8px 8px}.gv-s-cd-n{font-size:clamp(28px,4.4svh,38px)}}
 
 .gv-s-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid ${S.line};margin-bottom:24px}
 .gv-s-h2{font-size:clamp(40px,4.6vw,72px);line-height:.9}

@@ -951,6 +951,7 @@ export default function DashboardPage() {
           .from('applications')
           .select('id, user_id, submitted_at, status, payment_status, role, society_id, pledge_type, spots_pledged, advisors_pledged')
           .eq('conference_id', confId)
+          .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
           .order('id', { ascending: true })
           .range(from, to)),
         // created_at, not a head-only count: the Assigned series on
@@ -1108,6 +1109,7 @@ export default function DashboardPage() {
           .from('applications')
           .select('id, user_id, role, submitted_at, paid_at, paid_amount, amount_paid, checked_in_at, checked_in_by, resubmitted_at, invited_name, profiles(id, display_name, avatar_url)')
           .eq('conference_id', confId)
+          .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
           .order('submitted_at', { ascending: false })
           .limit(25),
         supabase

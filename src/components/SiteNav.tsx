@@ -14,11 +14,12 @@ import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import BrandLogo from '@/components/BrandLogo';
 import MobileTabBar from '@/components/MobileTabBar';
 import NavBubble, { type NavBubbleTone } from '@/components/NavBubble';
-import { useRunningSale } from '@/lib/storeSale';
+import { CHRISTMAS_SALE_KEY, useRunningSale } from '@/lib/storeSale';
 import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCoin } from '@/components/CreditCoin';
 import { openCreditsPopup } from '@/lib/purchasePopup';
+import AdventNavButton from '@/components/advent/AdventNavButton';
 import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
@@ -39,7 +40,8 @@ import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endAc
 const NAV_LINKS_CONFIG: ReadonlyArray<{
   en: string; es: string; fr: string; ar: string; pt: string;
   kicker?: { en: string; es: string; fr: string; ar: string; pt: string };
-  /** A small pixel bubble over the item (owner, 27 Nov 2026): Daily on Games, Black Friday on the Store. */
+  /** A small pixel bubble over the item (owner, 27 Nov 2026): Daily on Games; on the Store it names the running sale
+   *  (Black Friday, or a Santa hat while christmas_2026 runs), shown only while a sale runs. */
   bubble?: { tone: NavBubbleTone; en: string; es: string; fr: string; ar: string; pt: string };
   href: string;
 }> = [
@@ -152,12 +154,17 @@ export default function SiteNav(props: SiteNavProps = {}) {
     [activity, sheetSeen],
   );
   const t = useT();
-  // The Black Friday bubble shows only while the Store's sale is running (the same read as the Motion to Save bar).
+  // The Store bubble shows only while the Store's sale is running (the same read as the sale bar),
+  // Black Friday for every sale but Christmas, which gets the Santa hat (prompt 19).
   const runningSale = useRunningSale();
+  // Christmas draws a pixel Santa hat instead of words (prompt 19).
+  const xmasHat = runningSale?.key === CHRISTMAS_SALE_KEY;
   const navLinks = NAV_LINKS_CONFIG.map(l => ({
     label: l[language],
     kicker: l.kicker ? l.kicker[language] : null,
-    bubble: l.bubble && (l.bubble.tone !== 'sale' || runningSale) ? { tone: l.bubble.tone, text: l.bubble[language] } : null,
+    bubble: l.bubble && (l.bubble.tone !== 'sale' || runningSale)
+      ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: l.bubble[language] }
+      : null,
     href: l.href,
   }));
 
@@ -452,6 +459,9 @@ export default function SiteNav(props: SiteNavProps = {}) {
               + on its top-right corner is a signifier only (aria-hidden, takes no
               pointer). `data-credits-chip` stays on the button for the
               CreditsWelcomeModal spotlight. */}
+          {/* The advent calendar, 1 to 24 December 2026 (owner, 1 Dec 2026). */}
+          {user && <AdventNavButton />}
+
           {user && (
             <button
               type="button"
@@ -725,6 +735,8 @@ export default function SiteNav(props: SiteNavProps = {}) {
                   <Plus size={12} strokeWidth={3} />
                 </span>
               </button>
+
+              <AdventNavButton variant="sheet" onOpen={() => setMenuOpen(false)} />
 
               <button
                 onClick={handleSignOut}

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import CreditsWelcomeModal from '@/components/CreditsWelcomeModal';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 
 // The anonymous, code-based committee-session product (chair/delegate/advisor/
 // voting screens, the /join code entry) and the auth flow itself never render
@@ -28,7 +28,7 @@ export default function CreditsWelcomeGate() {
   const { user, session, loading: authLoading } = useAuth();
   // CompleteBasicsGate (nationality + date of birth) goes first. The welcome
   // waits while it is checking or open, then shows as normal.
-  const basicsBlocking = useBasicsGateBlocking();
+  const basicsBlocking = usePopupGatesBlocking();
   const [seen, setSeen] = useState<boolean | null>(null);
   const [showWelcome, setShowWelcome] = useState(false);
   // Guards against the modal re-opening from a token refresh re-running the

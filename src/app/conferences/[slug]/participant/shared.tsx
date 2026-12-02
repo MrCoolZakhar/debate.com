@@ -6,7 +6,7 @@
 // ParticipantView and an import back the other way would cycle.
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CircleDashed, MinusCircle, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Hourglass, MinusCircle, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -40,7 +40,7 @@ export function SectionCard({ children, className = '', id }: { children: React.
 // is payment actionable yet", shared by PayGate (content) and the /pay page
 // (the "available once accepted" note).
 
-export type GateState = 'full' | 'locked' | 'under_review';
+export type GateState = 'full' | 'locked' | 'under_review' | 'pay_to_finish';
 
 const PAID_STATUSES = new Set(['paid', 'waived']);
 const ACCEPTED_STATUSES = new Set(['accepted', 'assigned', 'checked-in']);
@@ -65,6 +65,9 @@ export function getGateState(
   roleFeeToday = -1,
   hideDashboardUntilPaid = false,
 ): GateState {
+  // Pay when they apply (prompt 8, 1 Dec 2026): saved but not sent until it is
+  // paid, so the dashboard is only the pay-to-finish card.
+  if (applicationStatus === 'payment_pending') return 'pay_to_finish';
   // (29 Sep 2026, owner) Payment NEVER locks the role page unless the
   // organiser turned on "Hide dashboard until payment"
   // (application_role_configs.hide_dashboard_until_paid, off by default).
@@ -119,7 +122,8 @@ export function statusPriority(status: string): number {
 // (paid, but not self-funded, the delegation's pool covered it). Shared by
 // DelegationPlacard (viewer's own status) and DelegationPanel (every member).
 
-export type PaymentChip = 'PAID' | 'COVERED' | 'WAIVED' | 'PARTIAL' | 'UNPAID' | 'REFUNDED';
+/** IN_REVIEW: a proof waits for the organisers (prompt 17); only the role page picks it, derivePaymentChip never does. */
+export type PaymentChip = 'PAID' | 'COVERED' | 'WAIVED' | 'PARTIAL' | 'UNPAID' | 'REFUNDED' | 'IN_REVIEW';
 
 // Drawn as an icon plus a plain word (CLAUDE.md §8), never a capitals pill.
 export const CHIP_STYLES: Record<PaymentChip, { color: string; icon: LucideIcon; word: string }> = {
@@ -129,6 +133,7 @@ export const CHIP_STYLES: Record<PaymentChip, { color: string; icon: LucideIcon;
   PARTIAL: { color: '#8A6614', icon: CircleDashed, word: 'Partial' },
   UNPAID: { color: '#8B2020', icon: XCircle, word: 'Unpaid' },
   REFUNDED: { color: '#6B5F52', icon: MinusCircle, word: 'Refunded' },
+  IN_REVIEW: { color: '#8A6614', icon: Hourglass, word: 'Being checked' },
 };
 
 export function PaymentChipMark({ chip, size = 'md' }: { chip: PaymentChip; size?: 'sm' | 'md' }) {

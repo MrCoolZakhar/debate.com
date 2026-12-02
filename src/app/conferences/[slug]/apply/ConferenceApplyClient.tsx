@@ -127,7 +127,7 @@ interface RoleConfig {
   fee_currency: string;
   auto_accept: boolean;
   pay_at_application: boolean;
-  payment_timing: 'after_acceptance' | 'anytime' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
   custom_questions: unknown[];
   fee_phases: FeePhase[] | null;
   /** Organiser-controlled, per role: what this role may express as
@@ -369,6 +369,8 @@ function QuestionRecapRow({
     </button>
   );
 }
+
+const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offered. Pick your committees again.';
 
 /** The wizard's stages. The old inline `as const` array widened to string[]
  *  through its conditional spreads, so the step kind was never actually
@@ -1042,6 +1044,9 @@ function ConferenceApplyInner() {
   // full mode: which committee's country tray is expanded for picking.
   const [expandedCommitteeId, setExpandedCommitteeId] = useState<string | null>(null);
   const [prefError, setPrefError] = useState('');
+  // The conference's current committees, read by the preference restores and
+  // the submit (a draft can hold a committee deleted since: the OMUN error).
+  const committeesRef = useRef<CommitteeOption[]>([]);
   // Scroll-anchor for the preference list. The "YOUR RANKING" panel sits ABOVE
   // the picker, so adding/removing a preference changes the document height and
   // drifts whatever chip you're clicking on. Before each mutation we snapshot
@@ -1144,6 +1149,24 @@ function ConferenceApplyInner() {
       .finally(() => { if (!cancelled) setCreditSponsoredLoaded(true); });
     return () => { cancelled = true; };
   }, [sponsoredConfId]);
+  // conference_payments_ready, the same read as PaymentsLocked.tsx (prompt 10):
+  // a Pay when they apply role is an ordinary application while payments are
+  // not set up. Null while it is read or when the read fails: treated as ready.
+  const [paymentsReadyAns, setPaymentsReadyAns] = useState<{ id: string; v: boolean } | null>(null);
+  const readyUid = user?.id ?? null;
+  useEffect(() => {
+    if (!sponsoredConfId) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const c = (await getFreshAuthedClient()) ?? anonSupabase;
+        const { data, error } = await c.rpc('conference_payments_ready', { p_conference_id: sponsoredConfId });
+        if (alive && !error && typeof data === 'boolean') setPaymentsReadyAns({ id: sponsoredConfId, v: data });
+      } catch { /* treated as ready; the database decides at insert */ }
+    })();
+    return () => { alive = false; };
+  }, [sponsoredConfId, readyUid]);
+  const paymentsReady = paymentsReadyAns && paymentsReadyAns.id === sponsoredConfId ? paymentsReadyAns.v : null;
   const [recapOpen, setRecapOpen] = useState(false);
 
   /** Human copy for validate_voucher's machine reasons. */
@@ -1331,6 +1354,12 @@ function ConferenceApplyInner() {
   // Another application under review: no wall, one notice at the top of the form.
   const otherUnderReview = otherRoleApps.find(o => o.status === 'submitted') ?? null;
   const canApply = creditsSponsored || isExemptRole || hasUnlimited || poolCovered || creditTakenElsewhere || (creditBalance ?? 0) >= 1;
+  // Pay when they apply (1 Dec 2026): the application is saved as payment_pending
+  // and the database takes the credit once it is paid; the credit is handled on
+  // the pay step (apply/finish), never before the insert.
+  // Payments not set up (prompt 10): the database saves it as a normal submitted
+  // application, so every Pay when they apply branch is off.
+  const payWithApplication = roleConfig?.payment_timing === 'with_application' && paymentsReady !== false;
 
   // Redesign: the flow no longer opens on a price/credit ('role') step. It
   // starts straight at the Independent-vs-Delegation ('society') choice; any
@@ -1399,6 +1428,49 @@ function ConferenceApplyInner() {
     return () => { cancelled = true; window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStepKind, quoteConfId, role, quoteAnswers, experienceLevel, quoteCommittees, selectedSocietyId, quoteAppId, !!session]);
+
+  // The whole invoice on the overview (prompt 18, owner Christian, 2 Dec 2026):
+  // application_invoice_quote is a dry run of the real invoice sync, so the lines
+  // it answers (the registration fee, Delegate and Advisor Tickets) are the ones
+  // /pay will show. Read like special_fee_quote; signed out, nothing is read and
+  // a null or failed answer draws the own ticket only, as before.
+  const [invoiceQuote, setInvoiceQuote] = useState<{ kind: string; label: string; amount_cents: number; currency: string }[] | null>(null);
+  const quoteNewDelegation = isInvoicingRole && !isIndependent && !selectedSocietyId;
+  const quoteSpots = willPledgeSpots && !joiningLedDelegation ? (Number(spotsPledged) || 0) : 0;
+  const quoteAdvisors = willPledgeAdvisors && !joiningLedDelegation ? (Number(advisorsPledged) || 0) : 0;
+  const quoteSociety = !isIndependent ? (selectedSocietyId || null) : null;
+  useEffect(() => {
+    if (currentStepKind !== 'overview' || !quoteConfId || !session) return;
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { data, error } = await getAuthedClient(session.access_token).rpc('application_invoice_quote', {
+            p_conference_id: quoteConfId,
+            p_role: role,
+            p_society_id: quoteSociety,
+            p_new_delegation: quoteNewDelegation,
+            p_spots_pledged: quoteSpots,
+            p_advisors_pledged: quoteAdvisors,
+            p_answers: JSON.parse(quoteAnswers),
+            p_level: experienceLevel || null,
+            p_committee_ids: quoteCommittees ? quoteCommittees.split(',') : [],
+          });
+          if (cancelled || error || !Array.isArray(data)) return;
+          setInvoiceQuote((data as { kind?: unknown; label?: unknown; amount_cents?: unknown; currency?: unknown }[])
+            .filter(l => typeof l?.kind === 'string')
+            .map(l => ({
+              kind: l.kind as string,
+              label: typeof l.label === 'string' ? l.label : '',
+              amount_cents: Number(l.amount_cents) || 0,
+              currency: typeof l.currency === 'string' ? l.currency : '',
+            })));
+        } catch { /* the own ticket only */ }
+      })();
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStepKind, quoteConfId, role, quoteSociety, quoteNewDelegation, quoteSpots, quoteAdvisors, quoteAnswers, experienceLevel, quoteCommittees, !!session]);
 
   // A role switch mid-flow means a different question set (different pages),
   // so any in-progress section pagination is stale — start over. Forward/back
@@ -1721,8 +1793,11 @@ function ConferenceApplyInner() {
           const serverRow = await loadApplyDraft(client, conference.id, user.id, role);
           if (cancelled) { draftLoadStartedRef.current = false; return; }
           if (serverRow) {
-            setGuestCollision({ guestAnswers: guestRow.answers, guestStep: guestRow.step, serverRow });
-            return; // draftReady stays false until the applicant picks
+            // Prompt 11 (1 Dec 2026): no choice up front. The answers they
+            // just filled in are kept quietly, and one small line offers the
+            // older saved draft for 15 seconds (keptGuestNotice).
+            keepGuestOverServer({ guestAnswers: guestRow.answers, guestStep: guestRow.step, serverRow });
+            return;
           }
           // The server draft vanished between the conflict and this read —
           // fall through to the ordinary load below, which will find nothing.
@@ -1752,6 +1827,16 @@ function ConferenceApplyInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode, authLoading, loading, conference?.id, user?.id, role, existingApp, totalSteps]);
 
+  /** Keeps only preferences whose committee is still offered; says so on the
+   *  preferences step when one was dropped. */
+  function offeredPreferences(list: Preference[]): Preference[] {
+    const offered = committeesRef.current;
+    if (offered.length === 0) return list;
+    const kept = list.filter(p => offered.some(c => c.id === p.committeeId));
+    if (kept.length !== list.length) setPrefError(PREF_COMMITTEE_GONE);
+    return kept;
+  }
+
   /** Puts a server draft back into the form and takes over its bookkeeping:
    *  what the resume always did, now also run by the prompt's Continue. */
   function restoreServerDraft(row: ApplyDraftRow) {
@@ -1769,7 +1854,7 @@ function ConferenceApplyInner() {
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
-    setPreferences(a.preferences);
+    setPreferences(offeredPreferences(a.preferences));
     setExperienceEntries(a.experienceEntries ?? []);
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
@@ -2015,7 +2100,7 @@ function ConferenceApplyInner() {
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
-    setPreferences(a.preferences);
+    setPreferences(offeredPreferences(a.preferences));
     setExperienceEntries(a.experienceEntries ?? []);
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
@@ -2064,15 +2149,11 @@ function ConferenceApplyInner() {
   }
 
   /** The rare case: an account already has a server draft AND this browser
-   *  also has a guest draft from before signing in. Set by the resume
-   *  effect's adoption step; resolved by one of the two handlers below.
-   *  Neither copy is picked automatically — see Part 8's reasoning. */
-  const [guestCollision, setGuestCollision] = useState<{
-    guestAnswers: GuestApplyAnswers; guestStep: number; serverRow: ApplyDraftRow;
-  } | null>(null);
-
-  /** Finishes applying whichever copy the applicant chose: the draft
-   *  bookkeeping the resume effect would otherwise have set up. */
+   *  also has a guest draft from before signing in. Since prompt 11 (1 Dec
+   *  2026) nobody is asked up front: keepGuestOverServer keeps what they just
+   *  filled in and handleUseOlderDraft brings the saved draft back.
+   *  finishGuestCollision does the draft bookkeeping the resume effect would
+   *  otherwise have set up. */
   function finishGuestCollision(fingerprint: string, revision: number, discardToken: string | null) {
     draftRevisionRef.current = revision;
     draftTokenRef.current = discardToken;
@@ -2083,20 +2164,30 @@ function ConferenceApplyInner() {
     setDraftReady(true);
   }
 
-  function handleUseServerOverGuest() {
-    if (!guestCollision) return;
-    const { serverRow } = guestCollision;
+  /** After a quiet keep (prompt 11): the line at the top of the form, "We
+   *  kept the answers you just filled in." with "Use my older saved draft".
+   *  Shown for 15 seconds or until the applicant moves to another step. */
+  const [keptGuestNotice, setKeptGuestNotice] = useState<{ serverRow: ApplyDraftRow; step: number } | null>(null);
+  useEffect(() => {
+    if (!keptGuestNotice) return;
+    const t = window.setTimeout(() => setKeptGuestNotice(null), 15_000);
+    return () => window.clearTimeout(t);
+  }, [keptGuestNotice]);
+
+  /** "Use my older saved draft": what "Use my saved draft" did. The older
+   *  answers are applied and the autosave writes them over the kept copy
+   *  (its fingerprint changes, its revision is the one the keep returned). */
+  function handleUseOlderDraft() {
+    if (!keptGuestNotice) return;
+    const { serverRow } = keptGuestNotice;
     applyGuestAnswers(serverRow.answers, serverRow.step);
     if (serverRow.answers.delegationInviteToken) draftInviteTokenRef.current = serverRow.answers.delegationInviteToken;
-    const clampedStep = Math.min(Math.max(1, Math.trunc(serverRow.step) || 1), totalSteps);
-    finishGuestCollision(fingerprintDraft(serverRow.answers, clampedStep), serverRow.revision, serverRow.discardToken);
-    clearGuestDraft(slug, role);
-    setGuestCollision(null);
+    setKeptGuestNotice(null);
   }
 
-  function handleUseGuestOverServer() {
-    if (!guestCollision || !conference || !session) return;
-    const { guestAnswers, guestStep, serverRow } = guestCollision;
+  function keepGuestOverServer(collision: { guestAnswers: GuestApplyAnswers; guestStep: number; serverRow: ApplyDraftRow }) {
+    if (!conference || !session) return;
+    const { guestAnswers, guestStep, serverRow } = collision;
     applyGuestAnswers(guestAnswers, guestStep);
     const fullAnswers: ApplyDraftAnswers = {
       ...guestAnswers,
@@ -2105,9 +2196,9 @@ function ConferenceApplyInner() {
     const clampedStep = Math.min(Math.max(1, Math.trunc(guestStep) || 1), totalSteps);
     const client = getAuthedClient(session.access_token);
     void (async () => {
-      // The applicant explicitly chose this copy, so overwriting the
-      // server draft is deliberate — presenting ITS revision (from the
-      // collision) so the write actually lands rather than conflicting again.
+      // What they just filled in wins, so overwriting the server draft is
+      // deliberate: presenting ITS revision (from the collision) so the
+      // write actually lands rather than conflicting again.
       const res = await saveApplyDraft(client, {
         conferenceId: conference.id,
         role,
@@ -2118,6 +2209,7 @@ function ConferenceApplyInner() {
       });
       if (res.ok) {
         finishGuestCollision(fingerprintDraft(fullAnswers, clampedStep), res.revision, serverRow.discardToken);
+        setKeptGuestNotice({ serverRow, step: clampedStep });
       } else {
         // Someone else wrote the server draft between the collision and this
         // explicit choice — vanishingly unlikely. Fall back to its current
@@ -2126,7 +2218,6 @@ function ConferenceApplyInner() {
         finishGuestCollision(fingerprintDraft(serverRow.answers, clampedStep), serverRow.revision, serverRow.discardToken);
       }
       clearGuestDraft(slug, role);
-      setGuestCollision(null);
     })();
   }
 
@@ -2342,6 +2433,7 @@ function ConferenceApplyInner() {
 
     setRoleConfig((roleRes.data as RoleConfig) ?? null);
     setCommittees(committeesData);
+    committeesRef.current = committeesData;
     setSocieties(societiesData);
     setExistingApp(appData);
     setOtherRoleApps(otherAppData);
@@ -2420,6 +2512,7 @@ function ConferenceApplyInner() {
           };
         })
         .filter((p): p is Preference => p !== null);
+      if (existingPrefs.length < (prefRows ?? []).length) setPrefError(PREF_COMMITTEE_GONE);
       setPreferences(existingPrefs);
     }
 
@@ -3091,7 +3184,7 @@ function ConferenceApplyInner() {
     // balance has been re-read the application submits itself (autoSubmitRef).
     // A row this tab already filed is past the credit gate (the credit was
     // taken at insert), so a resume never reopens the pop-up.
-    if (!isEditMode && !previewing && !!user && !canApply && !submittedAppIdRef.current) {
+    if (!isEditMode && !previewing && !!user && !canApply && !payWithApplication && !submittedAppIdRef.current) {
       // Whether the conference covers the credit is not known yet: never open
       // the credits pop-up on a guess. Nothing is written; the next press decides.
       if (!creditSponsoredLoaded) { setSubmitting(false); return; }
@@ -3116,7 +3209,8 @@ function ConferenceApplyInner() {
         .eq('user_id', user!.id)
         .eq('conference_id', conference!.id)
         .eq('role', role)
-        .in('status', ['submitted', 'accepted', 'assigned', 'checked-in'])
+        // A Pay when they apply row waits as payment_pending until paid: adopt it too.
+        .in('status', payWithApplication ? ['payment_pending', 'submitted', 'accepted', 'assigned', 'checked-in'] : ['submitted', 'accepted', 'assigned', 'checked-in'])
         .order('submitted_at', { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle();
@@ -3359,9 +3453,10 @@ function ConferenceApplyInner() {
       // application submits itself once a credit is there), and the
       // preference insert (the ranking matters, and the retry resumes).
       try {
-        const { data: credit, error: creditError } = await supabase.rpc('consume_credit_for_application', {
-          p_application_id: newAppId,
-        });
+        // Pay when they apply: no credit call here, the database takes it once paid.
+        const { data: credit, error: creditError } = payWithApplication
+          ? { data: null, error: null }
+          : await supabase.rpc('consume_credit_for_application', { p_application_id: newAppId });
         if (creditError) reportBlocked('consume application credit', creditError, { conferenceSlug: slug, role });
         const creditResult = credit as { ok?: boolean; consumed?: boolean; need_credit?: boolean } | null;
         if (creditResult?.need_credit) {
@@ -3393,6 +3488,20 @@ function ConferenceApplyInner() {
       }
 
       if (showPreferenceStep && preferences.length > 0) {
+        // A committee picked in a draft that has since been deleted (the OMUN
+        // error): never insert, send the applicant back to pick again.
+        const offered = committeesRef.current;
+        const keptPrefs = offered.length === 0 ? preferences : preferences.filter(p => offered.some(c => c.id === p.committeeId));
+        if (keptPrefs.length !== preferences.length) {
+          setPreferences(keptPrefs);
+          setPrefError(PREF_COMMITTEE_GONE);
+          setSubmitError(PREF_COMMITTEE_GONE);
+          setSubmitting(false);
+          draftOffRef.current = false;
+          const at = stepSequence.indexOf('preferences');
+          if (at >= 0) setStep(at + 1);
+          return;
+        }
         // country_code/country_name are null for committees_only rows (the
         // delegate ranked committees without a country). conference_committee_id
         // is always present in every mode.
@@ -3421,7 +3530,8 @@ function ConferenceApplyInner() {
       try {
         // Fire-and-forget: the confirmation redirect below must never wait on
         // (or fail because of) the email queue.
-        if (session) void queueParticipantEventEmail(session.access_token, conference!.id, 'application_received', [newAppId]);
+        // Pay when they apply: queued once paid, from apply/finish (claim_application_received_email).
+        if (session && !payWithApplication) void queueParticipantEventEmail(session.access_token, conference!.id, 'application_received', [newAppId]);
 
         // The application row now supersedes the draft. Leaving it behind would
         // show the organiser a "still deciding" draft for somebody who has
@@ -3433,6 +3543,10 @@ function ConferenceApplyInner() {
       }
       // A listing answered signed out joins this new application (never blocks it).
       await listingClaim.claimAfterSubmit();
+      if (payWithApplication) {
+        router.push(`/conferences/${slug}/apply/finish?role=${role}&app=${newAppId}`);
+        return;
+      }
       const timingParam = roleConfig?.payment_timing ? `&timing=${roleConfig.payment_timing}` : '';
       router.push(`/conferences/${slug}/apply/confirmation?role=${role}${timingParam}`);
     } catch (err: unknown) {
@@ -3632,13 +3746,25 @@ function ConferenceApplyInner() {
     // A special fee for these answers replaces the normal one (special_fee_quote).
     const special = feeQuote && feeQuote.special !== null ? feeQuote : null;
     const resolvedFee = special ? (special.special as number) : normalFee;
-    if (!(resolvedFee > 0)) return null;
-    // The voucher is only useful when the fee is paid AT application. When the
-    // conference doesn't require payment to submit (pay after acceptance), the
-    // voucher is applied later on /pay — so hide it here, it's useless.
-    const showVoucher = rc.pay_at_application === true;
+    // The rest of the invoice from application_invoice_quote (prompt 18). Its role_fee
+    // line is ignored: the own ticket stays the client's, so special fees keep working.
+    const lines = invoiceQuote ?? [];
+    const appFees = lines.filter(l => l.kind === 'app_fee');
+    const spots = lines.filter(l => l.kind === 'pledge_spot');
+    const advisors = lines.filter(l => l.kind === 'advisor_spot');
+    const sumOf = (ls: typeof lines) => ls.reduce((t, l) => t + l.amount_cents, 0) / 100;
+    const extraRows: { key: string; label: string; amount: number }[] = [
+      ...appFees.map((l, i) => ({ key: `app-${i}`, label: l.label || 'Conference Registration Fee', amount: l.amount_cents / 100 })),
+      ...(spots.length ? [{ key: 'spots', label: `Delegate Ticket x ${spots.length}`, amount: sumOf(spots) }] : []),
+      ...(advisors.length ? [{ key: 'advisors', label: `Advisor Ticket x ${advisors.length}`, amount: sumOf(advisors) }] : []),
+    ];
+    const extraTotal = extraRows.reduce((t, r) => t + r.amount, 0);
+    if (!(resolvedFee > 0) && !(extraTotal > 0)) return null;
+    // The voucher is useful only when the fee is paid AT application (Pay when they
+    // apply); after acceptance it is applied on /pay, so it is hidden here.
+    const showVoucher = payWithApplication && resolvedFee > 0;
     const breakdown = computeCheckout({
-      feeAmount: resolvedFee,
+      feeAmount: Math.max(0, resolvedFee),
       feeCurrency: rc.fee_currency,
       voucher: appliedVoucher,
       profile: financeProfile,
@@ -3669,6 +3795,14 @@ function ConferenceApplyInner() {
           </span>
           <span style={amountStyle}>{formatFee(breakdown.baseFee, breakdown.currency)}</span>
         </div>
+
+        {/* The rest of the invoice: the registration fee, Delegate and Advisor Tickets. */}
+        {extraRows.map(r => (
+          <div key={r.key} style={{ ...summaryRow, marginBottom: 10 }}>
+            <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 75%, transparent)' }}>{r.label}</span>
+            <span style={amountStyle}>{formatFee(r.amount, breakdown.currency)}</span>
+          </div>
+        ))}
 
         {/* Voucher, single field + APPLY chip, or the applied green line.
             Hidden when payment isn't taken at application (pay-after-acceptance). */}
@@ -3755,13 +3889,13 @@ function ConferenceApplyInner() {
             direct to the conference, once the applicant is accepted. */}
         <div style={{ borderTop: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)', paddingTop: 12 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.18em', color: NEU.muted }}>CONFERENCE FEE</span>
+            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.18em', color: NEU.muted }}>TOTAL</span>
             <span style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 28, color: NEU.ink, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-              {formatFee(breakdown.postDiscount, breakdown.currency)}
+              {formatFee(breakdown.postDiscount + extraTotal, breakdown.currency)}
             </span>
           </div>
           <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>
-            Paid to the conference after you&apos;re accepted.
+            {payWithApplication ? 'Paid now, as the last step of applying.' : <>Paid to the conference after you&apos;re accepted.</>}
           </p>
         </div>
       </NeuInset>
@@ -3921,6 +4055,11 @@ function ConferenceApplyInner() {
                   },
                 ]}
               />
+            )}
+            {!isInvoicingRole && role === 'delegate' && (
+              <p className="text-sm mt-3" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.5 }}>
+                If your delegation has not been created yet by your head delegate or faculty advisor, apply as an independent delegate and they can invite you to the delegation later.
+              </p>
             )}
             {!isInvoicingRole && <div className="mb-6" />}
 
@@ -4414,7 +4553,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={handleContinue}
-          nextLabel={step >= totalSteps ? (previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : 'Submit application')) : 'Continue'}
+          nextLabel={step >= totalSteps ? (previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')) : 'Continue'}
           primary
           disabled={submitting}
         />
@@ -5549,7 +5688,7 @@ function ConferenceApplyInner() {
           setStep(s => s - 1);
         }}
         title="Overview"
-        sub="Review your application before submitting."
+        sub={payWithApplication ? 'Review your application before paying.' : 'Review your application before submitting.'}
       >
         {/* ── Application recap, collapsed by default (click to toggle) ── */}
         <button
@@ -5645,26 +5784,28 @@ function ConferenceApplyInner() {
               ALMOST THERE
             </p>
             <p className="font-bold text-base mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
-              Create an account to submit
+              {payWithApplication ? 'Create an account to pay and send' : 'Create an account to submit'}
             </p>
-            <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
-              Your answers are saved on this device. Sign in and they carry straight into your application.
+            <p className="text-sm" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
+              {payWithApplication
+                ? 'Your answers are saved on this device. Sign in and they carry straight into your application. Applying here means paying as the last step: your application is sent once it is paid.'
+                : 'Your answers are saved on this device. Sign in and they carry straight into your application.'}
             </p>
             {/* The one cost fact a signed-out visitor can actually know,
                 decided the same way costLabel above decides it — never a
                 balance, plan, pool or Unlimited state, all of which need an
                 account and would just be a guess here. */}
             {gavellingSponsored ? (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
                 Credits for this conference have been sponsored by Gavelling, so applying is free.
               </p>
             ) : isExemptRole ? null : creditsSponsored ? (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
                 {creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference')}
               </p>
             ) : (
-              <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                Submitting this application uses 1 Gavelling credit.
+              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
+                {payWithApplication ? 'Sending this application uses 1 Gavelling credit.' : 'Submitting this application uses 1 Gavelling credit.'}
               </p>
             )}
           </div>
@@ -5747,7 +5888,7 @@ function ConferenceApplyInner() {
         {/* Need more credits? Two quiet buttons that open the global purchase
             pop-ups (prices live there). Only when this role actually spends
             credits: never for sponsored / exempt / Unlimited / edit resubmits. */}
-        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !isEditMode && !guestGate && (
+        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !isEditMode && !guestGate && !payWithApplication && (
           <div className="mb-4">
             <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.2em', color: NEU.inkSoft, marginBottom: 10 }}>
               NEED MORE CREDITS?
@@ -5767,7 +5908,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={guestGate ? goSignIn : handleSubmit}
-          nextLabel={guestGate ? 'Sign in and submit' : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : 'Submit application')}
+          nextLabel={guestGate ? (payWithApplication ? 'Sign in and continue to payment' : 'Sign in and submit') : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')}
           primary
           disabled={guestGate ? false : submitting}
         />
@@ -5829,6 +5970,15 @@ function ConferenceApplyInner() {
       </WizardShell>
     );
   }
+
+  // An unsent Pay when they apply application (payment_pending) goes straight to
+  // Pay to Send, the submit's own address (prompt 20). In an effect, never in render.
+  const pendingAppId = existingApp?.status === 'payment_pending' && !previewing ? existingApp.id : null;
+  useEffect(() => {
+    if (!pendingAppId) return;
+    router.replace(`/conferences/${slug}/apply/finish?role=${encodeURIComponent(role)}&app=${pendingAppId}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAppId, existingApp?.status]);
 
   // ── Early returns ─────────────────────────────────────────────────────────
 
@@ -5922,6 +6072,14 @@ function ConferenceApplyInner() {
   }
 
   if (existingApp && !canEdit && !previewing) {
+    // Unsent: the effect above is sending it to Pay to Send; the loader meanwhile.
+    if (existingApp.status === 'payment_pending') {
+      return (
+        <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+          <Loader size={72} label="Loading application" />
+        </div>
+      );
+    }
     // A live application with a fee still to pay leads with the payment,
     // the reason most people land here after a submit whose response was
     // lost (the row exists, the confirmation never showed).
@@ -5938,7 +6096,7 @@ function ConferenceApplyInner() {
               You&apos;ve Already Applied
             </h2>
             <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
-              Your application as {role.replace(/-/g, ' ')} is {existingApp.status}.
+              {alreadyAppliedSentence(existingApp.status, role.replace(/-/g, ' '))}
               {guestDraftRow && ' The answers you just filled in are still saved in this browser.'}
             </p>
             <ListingClaimNote note={listingClaim.note} center />
@@ -6449,7 +6607,7 @@ function ConferenceApplyInner() {
             applied automatically — see guestApplyDraft.ts's file header: a
             key with no owner cannot tell two applicants on a shared machine
             apart, so silently filling the form is a real outcome to avoid. */}
-        {guestDraftOffer && !user && !guestCollision && (
+        {guestDraftOffer && !user && (
           <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
             <div
               className="rounded-xl px-4 py-3"
@@ -6508,48 +6666,29 @@ function ConferenceApplyInner() {
           );
         })()}
 
-        {/* The rare collision: an account already has a server draft AND this
-            browser has a guest draft from before signing in. Neither is
-            overwritten silently — see the resume effect's adoption step. */}
-        {guestCollision && (
-          <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
-            <div
-              className="rounded-xl px-4 py-3"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent) 34%, transparent)' }}
-              role="status"
+        {/* The rare collision (prompt 11): what they just filled in was kept;
+            one plain line offers the older saved draft for 15 seconds or
+            until they move to another step. */}
+        {keptGuestNotice && keptGuestNotice.step === step && (
+          <p
+            role="status"
+            className="w-full mx-auto mb-4"
+            style={{ maxWidth: 720, fontFamily: OUTFIT, fontSize: 13, fontWeight: 500, color: NEU.inkSoft, lineHeight: 1.5, margin: '0 auto 16px' }}
+          >
+            We kept the answers you just filled in.{' '}
+            <button
+              type="button"
+              onClick={handleUseOlderDraft}
+              className="focus:outline-none"
+              style={{
+                fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: 'var(--gv-on-surface)',
+                background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                textDecoration: 'underline', textUnderlineOffset: 3,
+              }}
             >
-              <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: '#6E5310', margin: 0, lineHeight: 1.45 }}>
-                Two versions of this application
-              </p>
-              <p style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, color: '#6E5310', lineHeight: 1.5, margin: '4px 0 0 0' }}>
-                You have a draft saved to your account, and answers you filled in on this browser before signing in. Which would you like to keep?
-              </p>
-              <div className="flex flex-wrap items-center gap-3 mt-3">
-                <button
-                  type="button"
-                  onClick={handleUseGuestOverServer}
-                  style={{
-                    fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5,
-                    color: NEU.gold, background: NEU.forest, border: 'none',
-                    borderRadius: 999, padding: '6px 14px', cursor: 'pointer',
-                  }}
-                >
-                  Use what I just filled in
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUseServerOverGuest}
-                  style={{
-                    fontFamily: OUTFIT, fontWeight: 600, fontSize: 12.5, color: '#6E5310',
-                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                    textDecoration: 'underline', textUnderlineOffset: 3,
-                  }}
-                >
-                  Use my saved draft
-                </button>
-              </div>
-            </div>
-          </div>
+              Use my older saved draft
+            </button>
+          </p>
         )}
 
         {/* Each step now supplies its own WizardShell — the golden segmented
@@ -6576,7 +6715,9 @@ function ConferenceApplyInner() {
             }}
           >
             Your progress saves automatically. You can close this and pick it up later.
-            {conference ? ` The ${conferenceAcronymLabel(conference)} team can see your answers before you submit.` : ' The organising team can see your answers before you submit.'}
+            {payWithApplication
+              ? (conference ? ` The ${conferenceAcronymLabel(conference)} team receives your application once it is paid.` : ' The organising team receives your application once it is paid.')
+              : (conference ? ` The ${conferenceAcronymLabel(conference)} team can see your answers before you submit.` : ' The organising team can see your answers before you submit.')}
           </p>
         )}
       </div>
@@ -6597,6 +6738,20 @@ function ConferenceApplyInner() {
 }
 
 // ── Default export with Suspense ───────────────────────────────────────────
+
+/** "You've Already Applied": a plain sentence per status, never the database word (prompt 20). */
+function alreadyAppliedSentence(status: string, roleWords: string): string {
+  switch (status) {
+    case 'submitted': return `Your ${roleWords} application is under review.`;
+    case 'accepted': return `Your ${roleWords} application has been accepted.`;
+    case 'assigned': return `Your ${roleWords} application has been accepted and you have your allocation.`;
+    case 'checked-in': return `You are checked in as ${roleWords}.`;
+    case 'rejected': return `Your ${roleWords} application was not accepted.`;
+    case 'withdrawn': return `Your ${roleWords} application was withdrawn.`;
+    case 'payment_pending': return `Your ${roleWords} application is not sent yet.`;
+    default: return `You already have a ${roleWords} application here.`;
+  }
+}
 
 export default function ConferenceApplyClient() {
   return (

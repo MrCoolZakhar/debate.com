@@ -18,6 +18,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { MotionPlacard } from '@/components/store/MotionPlacards';
+import { ChristmasPresents } from '@/components/store/ChristmasPresents';
+import { CHRISTMAS_SALE_KEY, XmasDecor, XmasLights } from '@/components/store/christmasStore';
 import StoreBundlePicker from '@/components/store/StoreBundlePicker';
 import { Countdown, HeroScrollCue, Skel, StoreBar } from '@/components/store/storeKit';
 import FaqList from '@/components/pricing/FaqList';
@@ -28,6 +30,7 @@ import { faqForStoreCredits } from '@/lib/pricingFaq';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useStoreSaleKnown } from '@/lib/storeSale';
 import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
+import { useMySubscription } from '@/lib/mySubscription';
 
 const JOBS_ROUTE = '/jobs';
 
@@ -50,7 +53,12 @@ export default function CreditsUnlimitedClient() {
   // Until store_sale_now() answers, neither look is drawn (prompt 94: no flash of the plain page).
   const known = useStoreSaleKnown();
   const bogo = !!sale?.credits_bogo;
+  // Motion to Gift (prompt 15): the Christmas hero, copy and decor; every other sale draws as before.
+  const xmas = sale?.key === CHRISTMAS_SALE_KEY;
   const status = useUnlimitedStatus();
+  // A member whose plan has an end date can add a year (prompt 21); forever members keep the link.
+  const mySub = useMySubscription();
+  const canAddYear = !!mySub.endsAt && !mySub.forever;
   const onUnlimited = isUnlimited(status);
   const [period, setPeriod] = useState<Period>('yearly');
 
@@ -73,7 +81,9 @@ export default function CreditsUnlimitedClient() {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const tickerPhrase = `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
+  const tickerPhrase = xmas
+    ? 'For you or to give · Gift credits to your delegation · Buy a year, give a year · A new door every day · '
+    : `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
 
   return (
     <>
@@ -96,6 +106,24 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-art" aria-hidden />
           </div>
         </section>
+      ) : sale && xmas ? (
+        <section id="gv-cu-hero" className="gv-cu-hero gv-xmas-hero" aria-labelledby="gv-cu-h1">
+          <XmasLights count={16} height={70} bulb={1.5} className="gv-xmas-hero-lights" />
+          <div className="gv-s-wrap gv-cu-hero-in">
+            <div className="gv-cu-hero-copy">
+              <p className="gv-s-label">Motion to gift · Christmas</p>
+              <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">For you</span><span className="gv-cu-h1-line">or to give</span></h1>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#FFF8EE', maxWidth: 560 }}>
+                Buy credits and Unlimited for yourself, or wrap them for a friend or your whole delegation
+              </p>
+              <Countdown endsAt={sale.ends_at} />
+            </div>
+            <div className="gv-cu-hero-art">
+              <ChristmasPresents />
+            </div>
+          </div>
+          <HeroScrollCue heroId="gv-cu-hero" />
+        </section>
       ) : sale && bogo ? (
         <section id="gv-cu-hero" className="gv-cu-hero" aria-labelledby="gv-cu-h1">
           <span className="gv-cu-hero-glow" aria-hidden />
@@ -103,7 +131,7 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-copy">
               <p className="gv-s-label">Motion to save · {sale.title || 'Black Friday'}</p>
               <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">Double</span><span className="gv-cu-h1-line">your MUN</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 19, color: '#F6F2E8', maxWidth: 560 }}>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#F6F2E8', maxWidth: 560 }}>
                 Buy one, get one free on all credit purchases, with no expiry on usage. Until {ends}.
               </p>
               <Countdown endsAt={sale.ends_at} />
@@ -121,7 +149,7 @@ export default function CreditsUnlimitedClient() {
         </header>
       )}
 
-      {known && sale && bogo && (
+      {known && sale && (bogo || xmas) && (
         <div className="gv-cu-ticker" aria-hidden>
           <div className="gv-cu-ticker-track">
             <span>{tickerPhrase.repeat(4)}</span>
@@ -145,7 +173,7 @@ export default function CreditsUnlimitedClient() {
                 : <>Bigger bundles cost less a credit. Use them in the <Link href="/store" className="gv-s-a">Gavelling Store</Link>.</>}
             </p>
           </div>
-          <StoreBundlePicker bogo={bogo} known={known} />
+          <StoreBundlePicker bogo={bogo} known={known} christmas={known && xmas} />
         </section>
 
         {/* ── Gavelling Unlimited ── */}
@@ -153,7 +181,7 @@ export default function CreditsUnlimitedClient() {
           <div className="gv-s-head">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
               <h2 id="gv-cu-unl" className="gv-s-caps gv-s-h2">Gavelling Unlimited</h2>
-              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
+              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : xmas ? 'Never spend a credit to apply again. Every yearly plan comes with a second year to give.' : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
             </div>
             <div className="gv-cu-switch" role="radiogroup" aria-label="Billing period">
               {(['yearly', 'monthly'] as Period[]).map((p) => (
@@ -197,7 +225,8 @@ export default function CreditsUnlimitedClient() {
               </div>
             </article>
 
-            <article className="gv-cu-plan gv-cu-plan-unl" aria-labelledby="gv-cu-unl-t">
+            <article className={`gv-cu-plan gv-cu-plan-unl${known && xmas ? ' gv-xmas-decked' : ''}`} aria-labelledby="gv-cu-unl-t">
+              {known && xmas && <XmasDecor />}
               <div className="gv-cu-unl-bg" aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="gv-cu-unl-photo" src="/onboarding/hall-01.jpg" alt="" width={800} height={1000} loading="lazy" decoding="async" draggable={false} />
@@ -205,7 +234,7 @@ export default function CreditsUnlimitedClient() {
               </div>
               <div className="gv-cu-plan-top">
                 <h3 id="gv-cu-unl-t" className="gv-s-caps gv-cu-plan-t">Unlimited</h3>
-                {known && sale && <span className="gv-cu-chip">Motion to save</span>}
+                {known && sale && <span className="gv-cu-chip">{xmas ? 'Motion to gift' : 'Motion to save'}</span>}
               </div>
               <p className="gv-cu-plan-line">Unlimited applications. Unlimited guides. Unlimited MUN. Never spend a credit to apply again.</p>
               <div aria-live="polite">
@@ -214,11 +243,12 @@ export default function CreditsUnlimitedClient() {
                     <div className="gv-cu-price"><Skel w={160} h={64} /></div>
                     <Skel w={240} h={16} style={{ marginTop: 10 }} />
                   </>
-                ) : period === 'yearly' && saleYear ? (
+                ) : period === 'yearly' && xmas ? (
                   <>
-                    <div className="gv-cu-price"><b>{first}</b><span>the first year</span><s className="gv-cu-was"><span className="sr-only">instead of </span>{yearly}</s></div>
-                    <p className="gv-cu-note">Renews at {yearly} a year. Cancel anytime.</p>
+                    <div className="gv-cu-price"><b>{yearly}</b><span>a year, plus a year to give</span></div>
                   </>
+                ) : period === 'yearly' && saleYear ? (
+                  <div className="gv-cu-price"><b>{first}</b><span>the first year</span><s className="gv-cu-was"><span className="sr-only">instead of </span>{yearly}</s></div>
                 ) : period === 'yearly' ? (
                   <>
                     <div className="gv-cu-price"><b>{yearly}</b><span>a year</span></div>
@@ -246,11 +276,15 @@ export default function CreditsUnlimitedClient() {
                 ))}
               </ul>
               <div className="gv-cu-plan-cta">
-                {onUnlimited ? (
-                  <Link href="/account/manage/subscription" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
+                {onUnlimited && canAddYear ? (
+                  <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>
+                    {sale?.unlimited_year_gift ? 'Add a year, get one to give' : 'Add a year'}
+                  </button>
+                ) : onUnlimited ? (
+                  <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
                 ) : (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: period })}>
-                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
+                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && xmas ? 'Get a year, give a year' : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
                   </button>
                 )}
               </div>
@@ -258,7 +292,7 @@ export default function CreditsUnlimitedClient() {
           </div>
 
           <p className="gv-s-line" style={{ marginTop: 24, fontSize: 16 }}>
-            Have a promo code? Redeem it in <Link href="/account/manage/promo" className="gv-s-a">Manage account</Link>
+            Have a promo code? Redeem it in <Link href="/account/manage/gifts" className="gv-s-a">Gifts and codes</Link>
           </p>
         </section>
 
@@ -280,6 +314,10 @@ export default function CreditsUnlimitedClient() {
 const CSS = `
 .gv-cu-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-cu-h1{font-size:clamp(64px,7.4vw,124px)}
+/* Prompt 21: the title as before prompt 19 on normal screens; the compact sizes only on short windows. */
+@media (min-width:1024px){.gv-cu-hero .gv-cu-h1{font-size:clamp(64px,min(7.4vw,12.5svh),124px)}}
+@media (min-width:1024px) and (max-height:760px){.gv-cu-hero .gv-cu-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}.gv-cu-hero .gv-hero-line{font-size:clamp(16px,2.6svh,19px)}.gv-cu-hero-copy{gap:10px!important}}
+.gv-hero-line{font-size:19px}
 .gv-cu-h1-line{display:block;white-space:nowrap}
 .gv-cu-head-stack{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
 .gv-cu-head-line{max-width:60ch;text-align:left}
@@ -291,9 +329,12 @@ const CSS = `
 .gv-cu-hero-copy{display:flex;flex-direction:column;gap:16px;padding-top:clamp(28px,3.4vw,48px);padding-bottom:8px;min-width:0}
 .gv-cu-hero-art{height:300px;display:flex;align-items:flex-end;justify-content:center;min-width:0}
 @media (min-width:1024px){
-  .gv-cu-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end}
-  .gv-cu-hero-copy{padding-bottom:clamp(64px,5vw,76px)}
-  .gv-cu-hero-art{height:clamp(360px,30vw,420px)}
+  /* The nav band, the whole hero and the ticker on the first screen (prompt 19). */
+  .gv-cu-hero{height:calc(100svh - 72px - var(--gv-sale-bar-offset, 0px) - 50px);min-height:460px}
+  .gv-cu-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;height:100%}
+  .gv-cu-hero-copy{gap:16px;padding-bottom:24px;justify-content:center;height:100%;box-sizing:border-box}
+  .gv-cu-hero-art{height:100%;min-height:0}
+  .gv-cu-hero-art>svg{max-height:100%;width:auto;max-width:100%}
 }
 
 .gv-cu-ticker{overflow:hidden;background:#F6F2E8;color:#0E0F0D;white-space:nowrap;border-bottom:1px solid #22251F}
@@ -316,34 +357,35 @@ const CSS = `
 
 .gv-cu-plans{display:grid;grid-template-columns:1fr;gap:20px;align-items:stretch}
 @media (min-width:900px){.gv-cu-plans{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)}}
-.gv-cu-plan{display:flex;flex-direction:column;padding:32px;box-sizing:border-box;min-width:0}
+.gv-cu-plan{display:flex;flex-direction:column;padding:clamp(20px,2vw,28px);box-sizing:border-box;min-width:0}
 .gv-cu-plan-unl{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#1B3828;border:1px solid #0E0F0D;box-shadow:0 0 0 1px #2A5A3C inset}
 .gv-cu-plan-unl>:not(.gv-cu-unl-bg){position:relative;z-index:1}
 .gv-cu-unl-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
 .gv-cu-unl-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 62%;filter:blur(6px) saturate(0.8);transform:scale(1.1)}
 .gv-cu-unl-glass{position:absolute;inset:0;background:linear-gradient(165deg,rgba(27,56,40,0.80) 0%,rgba(14,30,20,0.92) 100%);box-shadow:0 0 0 1px #2A5A3C inset;border-radius:inherit}
 .gv-cu-plan-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.gv-cu-plan-t{font-size:clamp(36px,3.6vw,52px);line-height:.9}
+.gv-cu-plan-t{font-size:clamp(30px,3vw,44px);line-height:.9}
 .gv-cu-chip{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:8px;background:#0E0F0D;color:#F6F2E8;font-size:11.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
-.gv-cu-plan-line{margin:12px 0 0;font-size:16px;line-height:1.5;color:#BDB7A8}
+.gv-cu-plan-line{margin:10px 0 0;font-size:15px;line-height:1.5;color:#BDB7A8}
 .gv-cu-plan-unl .gv-cu-plan-line{color:#E8E3D6}
-.gv-cu-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:24px}
-.gv-cu-price b{font-size:clamp(52px,6vw,76px);font-weight:900;letter-spacing:-0.05em;line-height:.9;color:#F6F2E8;font-variant-numeric:tabular-nums}
+.gv-cu-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:16px}
+.gv-cu-price b{font-size:clamp(40px,4vw,60px);font-weight:900;letter-spacing:-0.05em;line-height:.9;color:#F6F2E8;font-variant-numeric:tabular-nums}
 .gv-cu-price span{font-size:18px;font-weight:700;color:#BDB7A8}
 .gv-cu-plan-unl .gv-cu-price span{color:#E8E3D6}
 .gv-cu-was{font-size:20px;font-weight:800;color:#BDB7A8;text-decoration-thickness:2px;font-variant-numeric:tabular-nums}
 .gv-cu-note{margin:10px 0 0;font-size:15px;font-weight:800;color:#A8C9B2}
-.gv-cu-list{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
-.gv-cu-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;font-size:16px;line-height:1.4;font-weight:600;color:#F6F2E8}
+.gv-cu-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+@media (min-width:1100px){.gv-cu-plan-unl .gv-cu-list{grid-template-columns:1fr 1fr;column-gap:16px}}
+.gv-cu-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;line-height:1.4;font-weight:600;color:#F6F2E8}
 .gv-cu-tick{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(168,201,178,.14);color:#A8C9B2}
 .gv-cu-tick-on{background:#F6F2E8;color:#1B3828}
-.gv-cu-inc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
-.gv-cu-go{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:rgba(246,242,232,.14);color:#F6F2E8;transition:background-color 140ms ease,transform 140ms ease}
+.gv-cu-inc{display:block}
+.gv-cu-go{display:inline-flex;margin-left:6px;vertical-align:middle;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:rgba(246,242,232,.14);color:#F6F2E8;transition:background-color 140ms ease,transform 140ms ease}
 .gv-cu-go:hover{background:rgba(246,242,232,.26);transform:translateX(2px)}
 .gv-cu-go:focus{outline:none}
 .gv-cu-go:focus-visible{outline:2px solid #F6F2E8;outline-offset:2px}
-.gv-cu-soon{font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#A8C9B2}
-.gv-cu-plan-cta{margin-top:auto;padding-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.gv-cu-soon{display:inline-flex;margin-left:6px;vertical-align:middle;font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#A8C9B2}
+.gv-cu-plan-cta{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 @media (max-width:639px){.gv-cu-plan{padding:24px}.gv-cu-seg{min-width:0}}
 @media (prefers-reduced-motion:reduce){.gv-cu-seg,.gv-cu-go{transition:none}}
 

@@ -26,7 +26,7 @@
 // delegates pay from the same phone that shows the code, so they cannot scan it.
 // Shown by CSS only (.gv-pm-touch), so nothing differs between server and client.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Copy, Download, ExternalLink } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
@@ -37,8 +37,33 @@ import ProofDrop from './ProofDrop';
 
 export type ManualMode = 'pay' | 'upload' | 'replace' | 'resubmit';
 
+/** The conference's own colours (prompt 11, 1 Dec 2026). PurchaseShell portals
+ *  to document.body, outside the page's theme wrapper (themeCssVars), where
+ *  --gv-main is Gavelling forest. A hidden marker left where the pop-up is
+ *  mounted reads the page's values, and the pop-up's content carries them. */
+const THEME_VARS = [
+  '--gv-main', '--gv-main-mid', '--gv-main-dark', '--gv-main-light', '--gv-on-main',
+  '--gv-accent', '--gv-accent-light', '--gv-on-accent', '--gv-on-surface', '--gv-surface',
+  '--gv-bg', '--gv-on-bg', '--gv-border', '--gv-muted', '--gv-text-dark', '--gv-text-light',
+];
+export function usePortalTheme(): [(el: HTMLSpanElement | null) => void, React.CSSProperties | undefined] {
+  const [vars, setVars] = useState<React.CSSProperties | undefined>(undefined);
+  const marker = useCallback((el: HTMLSpanElement | null) => {
+    if (!el) return;
+    const cs = getComputedStyle(el);
+    const out: Record<string, string> = {};
+    for (const v of THEME_VARS) {
+      const x = cs.getPropertyValue(v).trim();
+      if (x) out[v] = x;
+    }
+    setVars(out as React.CSSProperties);
+  }, []);
+  return [marker, vars];
+}
+
 export const MANUAL_CSS = `
 .gv-buy-panel.gv-pay-manual{max-width:920px}
+.gv-buy-panel .gv-pay-forest:hover:not(:disabled){background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);filter:brightness(1.08)}
 .gv-pm-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
 @media (min-width:760px){.gv-pm-grid.gv-pm-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .gv-pm-copyrow{display:flex;align-items:center;gap:10px;padding:10px 0}
@@ -125,6 +150,7 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
   /** In-person 'replace' on a payment sent without a proof: titled "Add a Proof". */
   noProofYet?: boolean;
 }) {
+  const [themeMarker, themeVars] = usePortalTheme();
   const kind = conference.manual_kind ?? 'link';
   const inPerson = kind === 'in_person';
   // "Finish without proof" (prompt 114): in-person only, while paying or for an awaiting_proof payment.
@@ -204,8 +230,9 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
     <>
       <style>{PURCHASE_CSS}</style>
       <style>{MANUAL_CSS}</style>
+      <span ref={themeMarker} hidden />
       <PurchaseShell tone="light" label={title} onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-pay-manual" testId="pay-manual">
-        <div style={{ padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
+        <div style={{ ...themeVars, padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em' }}>{title}</h2>
             {mode !== 'pay' && <p style={{ margin: '6px 0 0', fontSize: 15, color: INK_SOFT }}>{total}</p>}
@@ -420,6 +447,7 @@ export function PaymentWayPopup({ conference, kind, totalCents, currency, onClos
   currency: string;
   onClose: () => void;
 }) {
+  const [themeMarker, themeVars] = usePortalTheme();
   const total = money(totalCents, currency);
   const instructions = conference.instructions?.trim();
   const [qr, setQr] = useState<string | null>(null);
@@ -437,8 +465,9 @@ export function PaymentWayPopup({ conference, kind, totalCents, currency, onClos
     <>
       <style>{PURCHASE_CSS}</style>
       <style>{MANUAL_CSS}</style>
+      <span ref={themeMarker} hidden />
       <PurchaseShell tone="light" label={title} onClose={onClose} panelClass="gv-pay-small" testId="pay-way">
-        <div style={{ padding: '26px 24px 24px', display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}>
+        <div style={{ ...themeVars, padding: '26px 24px 24px', display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>{title}</h2>
             {kind !== 'in_person' && <p style={{ margin: '4px 0 0', fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{total}</p>}

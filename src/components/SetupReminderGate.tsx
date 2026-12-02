@@ -13,7 +13,7 @@ import { LogoDisc } from '@/components/LogoDisc';
 import { monogramFor } from '@/app/account/accountUi';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 
 // ── "Finish your conference set-up" entry reminder ───────────────────────────
 //
@@ -90,7 +90,7 @@ function stepMinutes(minutes: number): string {
 export default function SetupReminderGate() {
   const pathname = usePathname();
   const { user, session, loading: authLoading } = useAuth();
-  const basicsBlocking = useBasicsGateBlocking();
+  const basicsBlocking = usePopupGatesBlocking();
   const [conferences, setConferences] = useState<IncompleteConference[] | null>(null);
   const [open, setOpen] = useState(false);
   // Once we have decided (shown, or found nothing to show) a token refresh

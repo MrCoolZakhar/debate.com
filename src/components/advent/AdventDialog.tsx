@@ -1,0 +1,674 @@
+'use client';
+
+// The Gavelling Advent Calendar pop-up (owner, 1 Dec 2026). 24 doors on a snowy
+// night in MUNillion's pixel feel. Today's door glows; pressing it swings it open
+// while the database draws (advent_open_day), then the scratch card flies out of
+// the door and lands over the calendar with "What You Can Win" beside it. The card
+// is a second step INSIDE this one dialog (a back button returns to the calendar),
+// never a second pop-up. Opened by src/components/advent/AdventGate.tsx.
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Press_Start_2P } from 'next/font/google';
+import { ArrowLeft, X } from 'lucide-react';
+import Portal from '@/components/Portal';
+import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { refreshCreditsEverywhere } from '@/hooks/useCredits';
+import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
+import {
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, openAdventDoor, prizeInfo, previewDraw, saveGavelName,
+  type AdventDraw, type AdventPrize,
+} from '@/lib/advent';
+import PixelIcon from './PixelIcon';
+import PixelBow, { PixelArt } from './PixelBow';
+import { BOW_ROWS, DOOR_WRAPS, HOLLY, PRICE_TAG, REGULAR, SPARKLE, WAX_SEAL, bowScale, type DoorWrap, type Ribbon } from './doorWraps';
+import ScratchCard from './ScratchCard';
+
+const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap' });
+
+/** The doors in calendar order (prompt 17): the 6-column grid fills 6 full rows, the phone's 4 columns 9. */
+const ORDER = [7, 15, 1, 20, 3, 11, 24, 9, 5, 17, 2, 22, 13, 18, 10, 6, 14, 21, 12, 4, 19, 8, 16, 23];
+
+/** A special door's wrapping (doorWraps.ts): ribbons, bow, extras. No words, no picture. */
+function WrapFace({ day, wrap, compact }: { day: number; wrap: DoorWrap; compact: boolean }) {
+  const rib = (r: Ribbon) => (r === 'v2'
+    ? [<span key="v2a" className="av-r av-r-v2" style={{ left: 'calc(25% - 5px)' }} />, <span key="v2b" className="av-r av-r-v2" style={{ left: 'calc(75% - 5px)' }} />]
+    : r === 'tape'
+      ? [<span key="tape" className="av-r av-r-tape" />, <span key="tape2" className="av-r av-r-tape2" />]
+      : <span key={r} className={`av-r av-r-${r}`} />);
+  const scale = bowScale(day, compact);
+  return (
+    <>
+      {wrap.ribbons.map(rib)}
+      {wrap.extras?.includes('sheen') && <span className="av-sheen" />}
+      {wrap.sparkles?.map(([x, y], i) => (
+        <PixelArt key={i} grid={SPARKLE} palette={{ A: wrap.sparkle ?? '#FFF6CF' }} scale={4} className={`av-spark av-spark${i % 3}`} style={{ left: `${x}%`, top: `${y}%` }} />
+      ))}
+      {wrap.extras?.includes('priceTag') && (
+        <PixelArt grid={PRICE_TAG} palette={{ C: '#FFF8EE', G: '#EED98A', R: '#B3242B' }} scale={3} className="av-pricetag" />
+      )}
+      {wrap.extras?.includes('holly') && (
+        <PixelArt
+          grid={HOLLY}
+          palette={{ L: '#2E7D4F', M: '#246B45', B: '#D52B39', b: '#B51A27' }}
+          scale={4}
+          className="av-holly"
+          style={{ right: `calc(50% + ${5 * scale + 4}px)` }}
+        />
+      )}
+      {wrap.bow && <PixelBow shape={wrap.bow.shape} a={wrap.bow.a} b={wrap.bow.b} scale={scale} className="av-bow" />}
+    </>
+  );
+}
+
+const SNOW = Array.from({ length: 34 }, (_, i) => ({
+  left: (i * 37) % 100,
+  delay: -((i * 1.7) % 12),
+  dur: 9 + ((i * 13) % 9),
+  size: i % 3 === 0 ? 4 : 3,
+}));
+
+const scratchedKey = (uid: string, day: number) => `gv-advent-scratched-2026-${day}:${uid}`;
+function readScratched(uid: string, day: number): boolean {
+  try { return window.localStorage.getItem(scratchedKey(uid, day)) === '1'; } catch { return false; }
+}
+function writeScratched(uid: string, day: number) {
+  try { window.localStorage.setItem(scratchedKey(uid, day), '1'); } catch { /* shows the foil again next time */ }
+}
+
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+const CSS = `
+.av-back{position:fixed;inset:0;z-index:95;background:rgba(5,8,12,.74);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font-brand),Inter,system-ui,sans-serif}
+.av{position:relative;width:100%;max-width:940px;height:min(calc(100dvh - 48px),720px);display:flex;border-radius:20px;overflow:hidden;color:#F3EEDF;
+  background:radial-gradient(120% 85% at 50% 0%,#1F324B 0%,#121C2A 55%,#0A1018 100%);
+  box-shadow:0 0 0 4px #05080C,inset 0 0 0 3px rgba(238,217,138,.28),0 30px 80px rgba(0,0,0,.55);animation:avIn .5s cubic-bezier(.2,.9,.25,1.08) both}
+@keyframes avIn{from{transform:translateY(24px) scale(.97);opacity:0}}
+.av-px{font-family:var(--font-pixel),monospace;font-weight:400!important;letter-spacing:.02em;line-height:1.5}
+.av-cal{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:20px 22px 22px}
+.av-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.av-flake{position:absolute;top:-10px;background:#FBF7EC;opacity:.75;animation:avFall var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes avFall{0%{transform:translate(0,0)}50%{transform:translate(14px,55vh)}100%{transform:translate(-6px,110vh)}}
+.av-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.av-eyebrow{margin:0;font-size:10px;color:#EED98A}
+.av-title{margin:6px 0 0;font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-line{margin:6px 0 0;font-size:14px;line-height:1.45;color:#C9CFD6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-eyebrow,.av-head>div{min-width:0}
+.av-eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-x{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(251,247,236,.14)}
+.av-x:hover{background:rgba(251,247,236,.18)}
+.av-grid{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:dense;gap:10px;margin-top:14px}
+.av-s24{grid-column:span 2;grid-row:span 2}
+.av-s1,.av-s4,.av-s6,.av-s10,.av-s12,.av-s14,.av-s18,.av-s22,.av-s23{grid-column:span 2}
+.av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:520px;overflow:hidden;cursor:pointer;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
+.av-in{position:absolute;inset:0;border-radius:8px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#27395A,#090E15);box-shadow:inset 0 0 0 3px #05080C,inset 0 10px 18px rgba(0,0,0,.7)}
+.av-mini{width:74%;max-width:130px;aspect-ratio:1.6/1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(6px,.75vw,8px);color:#EED98A;
+  background:radial-gradient(120% 90% at 50% 0%,#C8343A,#7A1A1D);box-shadow:inset 0 0 0 2px #EED98A,0 0 0 2px #4A0F11,0 0 20px rgba(238,217,138,.6);animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
+.av-mini i{display:block;width:62%;height:18%;margin-top:2px;border-radius:2px;background:repeating-linear-gradient(135deg,#C9D1D8 0 4px,#F4F7F9 4px 8px)}
+@keyframes avPeek{from{transform:translateY(40%) scale(.6);opacity:0}}
+.av-leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.3,1.3,.45,1)}
+.av-door.open .av-leaf{transform:rotateY(-80deg)}
+.av-face,.av-rear{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.av-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;background:var(--c);box-shadow:inset 4px 4px 0 rgba(255,255,255,.2),inset -4px -4px 0 rgba(0,0,0,.28)}
+.av-rear{transform:rotateY(180deg);background:var(--cd);box-shadow:inset -5px 0 0 rgba(0,0,0,.3)}
+.av-num{position:relative;z-index:1;font-size:clamp(15px,1.9vw,22px);color:var(--ink);text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+.av-s24 .av-num{font-size:clamp(28px,4vw,46px)}
+.av-tag{position:relative;z-index:1;max-width:92%;font-size:8px;line-height:1.6;text-align:center;color:var(--ink);opacity:.95}
+.av-reg .av-face{padding-top:14px}
+.av-bow{position:absolute;z-index:2;top:6px;left:50%;transform:translateX(-50%)}
+.av-wrap .av-face{padding-top:var(--bow-pt,20px);padding-bottom:var(--tag-pb,0px)}
+.av-wrap .av-num{line-height:1.2}
+.av-wrap .av-tag{position:absolute;left:4%;right:4%;bottom:5px;max-width:none;z-index:3;white-space:nowrap;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.av-numbox{position:relative;z-index:2;padding:6px 6px 3px;border-radius:4px;background:rgba(0,0,0,.28)}
+.av-numbox.light{background:rgba(255,255,255,.55)}
+.av-numbox.light .av-num{text-shadow:none}
+.av-r{position:absolute;z-index:1;background:var(--rb)}
+.av-r-v{top:0;bottom:0;left:calc(50% - 6px);width:12px;box-shadow:inset 2px 0 0 rgba(255,255,255,.35),inset -2px 0 0 rgba(0,0,0,.25)}
+.av-r-v2{top:0;bottom:0;width:10px;box-shadow:inset 2px 0 0 rgba(255,255,255,.35),inset -2px 0 0 rgba(0,0,0,.25)}
+.av-r-h{left:0;right:0;top:calc(50% - 6px);height:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.25)}
+.av-r-V{top:0;bottom:0;left:calc(50% - 13px);width:26px;box-shadow:inset 3px 0 0 rgba(255,255,255,.35),inset -3px 0 0 rgba(0,0,0,.25)}
+.av-r-H{left:0;right:0;top:calc(50% - 13px);height:26px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25)}
+.av-r-tv{top:0;bottom:0;left:calc(50% - 2.5px);width:5px;box-shadow:inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(0,0,0,.25)}
+.av-r-th{left:0;right:0;top:calc(50% - 2.5px);height:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25)}
+.av-r-tape{left:calc(50% - 8px);top:-30%;width:16px;height:160%;transform:rotate(18deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
+.av-r-tape2{left:-20%;right:-20%;top:calc(50% - 8px);height:16px;transform:rotate(-12deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
+.av-pricetag{position:absolute;z-index:2;top:4px;right:10%;transform:rotate(12deg);transform-origin:50% 0}
+.av-seal{position:relative;z-index:2;flex:none;margin-top:4px}
+.av-s10 .av-face{padding-top:4px;gap:0}
+/* Compact rows (prompt 21): the bow at the top, the number (and today's tag under it) anchored to the bottom. */
+.av-compact .av-wrap .av-face{justify-content:flex-end;padding-top:0;padding-bottom:6px;gap:2px}
+.av-compact .av-wrap .av-tag{position:static;max-width:96%;margin-top:1px}
+.av-holly{position:absolute;z-index:2;top:14px}
+.av-spark{position:absolute;z-index:2;animation:avSpark 1.6s steps(2) infinite}
+.av-spark1{animation-delay:.5s}.av-spark2{animation-delay:1.1s}
+@keyframes avSpark{0%,100%{opacity:1}50%{opacity:.15}}
+.av-sheen{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.av-sheen::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:avSheen 3.2s ease-in-out infinite}
+@keyframes avSheen{0%{left:-40%}60%,100%{left:120%}}
+.av-door.today{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C;animation:avGlow 1.8s steps(5) infinite}
+@keyframes avGlow{0%,100%{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C,0 0 0 rgba(238,217,138,0)}50%{box-shadow:0 0 0 3px #FFF6CF,0 6px 0 #05080C,0 0 26px 6px rgba(238,217,138,.55)}}
+.av-door.future{cursor:default}
+.av-door.future .av-face{filter:saturate(.7) brightness(.82)}
+.av-door.missed{cursor:default}
+.av-door.missed .av-face{filter:saturate(.35) brightness(.7)}
+.av-door.missed .av-face::before{content:'';position:absolute;z-index:4;left:0;right:0;top:0;height:14px;background:#FBF7EC;clip-path:polygon(0 0,100% 0,100% 60%,88% 60%,88% 100%,70% 100%,70% 50%,52% 50%,52% 85%,34% 85%,34% 45%,16% 45%,16% 75%,0 75%)}
+.av-door.shake{animation:avShake .42s steps(6)}
+@keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.av-door:not(.future):not(.missed):not(.open):hover .av-leaf{transform:rotateY(-14deg)}
+.av-ground{position:relative;z-index:1;flex:none;margin:12px -22px -22px;height:24px;background:#E9EEF2;clip-path:polygon(0 40%,6% 40%,6% 20%,14% 20%,14% 50%,24% 50%,24% 10%,33% 10%,33% 35%,45% 35%,45% 15%,56% 15%,56% 45%,66% 45%,66% 25%,78% 25%,78% 5%,86% 5%,86% 40%,94% 40%,94% 20%,100% 20%,100% 100%,0 100%)}
+.av-note{position:relative;z-index:1;flex:none;margin:10px 0 0;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;color:#EED98A}
+
+.av-layer{position:absolute;inset:0;z-index:5;background:rgba(5,8,12,.8);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:hidden;padding:14px 18px 16px}
+.av-stage{max-width:940px;margin:0 auto;animation:avFly .75s cubic-bezier(.2,.9,.25,1.04) both}
+@keyframes avFly{from{transform:translate(var(--fx,0px),var(--fy,40px)) scale(var(--fs,.9));opacity:.2}30%{opacity:1}to{transform:none;opacity:1}}
+.av-back-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;border-radius:12px;padding:9px 14px;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
+.av-back-btn:hover{background:rgba(251,247,236,.18)}
+.av-banner{margin:6px 0 0;text-align:center}
+.av-banner .av-px{margin:0;font-size:10px;color:#EED98A}
+.av-banner h2{margin:4px 0 0;font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start;padding-top:14px}
+.av-ticket-wrap{filter:drop-shadow(0 22px 34px rgba(0,0,0,.55))}
+.av-card{position:relative;color:#FFF4E6;border-radius:18px;padding:18px 26px 14px;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),radial-gradient(120% 90% at 50% 0%,#C8343A 0%,#9E2A2B 45%,#6E1C1D 100%);
+  box-shadow:inset 0 0 0 3px #EED98A,inset 0 0 0 7px #9E2A2B,inset 0 0 0 8px rgba(238,217,138,.55);
+  -webkit-mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat}
+.av-card-top{display:flex;justify-content:space-between;gap:10px;font-size:8px;color:#EED98A;opacity:.9}
+.av-card-title{margin:10px 0 0;text-align:center;font-size:clamp(20px,2.4vw,28px);color:#EED98A;text-shadow:3px 3px 0 #4A0F11,0 0 18px rgba(238,217,138,.35)}
+.av-card-sub{margin:6px 0 14px;text-align:center;font-size:13.5px;font-weight:600;color:#FFE3D6}
+.av-cells-frame{padding:6px;border-radius:14px;background:linear-gradient(180deg,#F6E7A8,#D9B852);box-shadow:0 0 0 2px #4A0F11,inset 0 -3px 0 #B8952E}
+.av-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:2px dashed rgba(238,217,138,.55);font-size:12.5px;font-weight:600;color:#FFE3D6}
+.av-cells-wrap{position:relative;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.av-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#F3EAD3}
+.av-cell{height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#FFFFFF;border-radius:10px;box-shadow:inset 0 0 0 2px #E4DCCB;font-size:12.5px;font-weight:700;color:#4E463C;text-align:center;padding:6px;transition:opacity .4s,box-shadow .4s}
+.av-cell.win{box-shadow:inset 0 0 0 3px #B8952E,0 0 0 3px #EED98A,0 0 24px rgba(238,217,138,.95);animation:avPop .5s steps(3) 2}
+@keyframes avPop{50%{transform:scale(1.07)}}
+.av-cell.dim{opacity:.4}
+.av-foil{position:absolute;inset:0;width:100%;height:100%;z-index:2;transition:opacity .6s;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='12' fill='%23D9B852' stroke='%231C1410' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%23B8952E' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%231C1410'/%3E%3C/svg%3E") 14 14,crosshair}
+.av-foil.gone{opacity:0;pointer-events:none}
+.av-coin{position:absolute;z-index:3;left:10%;top:26%;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));animation:avRub 2.6s ease-in-out infinite;transition:opacity .3s}
+.av-coin.off{opacity:0}
+@keyframes avRub{0%,100%{transform:translate(0,0) rotate(-18deg)}25%{transform:translate(90px,40px) rotate(10deg)}50%{transform:translate(180px,0) rotate(-12deg)}75%{transform:translate(260px,50px) rotate(10deg)}}
+.av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.av-pop-back{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.55);animation:avFade .25s ease both}
+@keyframes avFade{from{opacity:0}}
+.av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow:hidden;text-align:center;padding:46px 22px 20px;border-radius:20px;color:#FBF7EC;
+  background:radial-gradient(120% 90% at 50% 0%,#24364F,#121C2A 70%);box-shadow:0 0 0 3px #EED98A,0 0 0 7px #05080C,0 30px 70px rgba(0,0,0,.6);animation:avPopIn .45s cubic-bezier(.2,.9,.25,1.15) both;margin-top:34px}
+@keyframes avPopIn{from{transform:translateY(18px) scale(.94);opacity:0}}
+.av-pop.av-pop-plain{padding-top:26px;margin-top:0}
+.av-pop-icon{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#FBF7EC;box-shadow:0 0 0 4px #EED98A,0 0 0 8px #05080C,0 0 30px rgba(238,217,138,.5)}
+.av-pop .av-px{margin:0;font-size:11px;color:#EED98A}
+.av-pop h3{margin:10px 0 0;font-size:clamp(24px,2.6vw,30px);font-weight:800;line-height:1.1;color:#FBF7EC}
+.av-pop p.av-sub{margin:10px auto 0;max-width:380px;font-size:14.5px;line-height:1.5;color:#C9CFD6}
+.av-pop p.av-terms{margin:12px auto 0;max-width:380px;font-size:12.5px;line-height:1.5;color:#9FA8B2}
+.av-pop a,.av-prizes a{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+.av-pop p.av-terms a{color:#EED98A}
+.av-after{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.av-gavel{display:flex;gap:8px;max-width:420px;margin:14px auto 0}
+.av-gavel input{flex:1;min-width:0;height:44px;border-radius:12px;border:0;padding:0 14px;font:600 15px var(--font-brand),Inter,sans-serif;color:#1C1410;background:#FBF7EC}
+.av-btn{height:46px;padding:0 20px;border-radius:12px;border:0;font:800 15px var(--font-brand),Inter,sans-serif;cursor:pointer}
+.av-btn.gold{background:linear-gradient(180deg,#F6E7A8,#D9B852);color:#1C1410;box-shadow:inset 0 -3px 0 #B8952E}
+.av-btn.ghost{background:rgba(251,247,236,.1);color:#FBF7EC}
+.av-btn:disabled{opacity:.5;cursor:not-allowed}
+.av-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:14px 14px 10px;margin-top:8px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
+.av-prizes h3{margin:0;font-size:18px;font-weight:800}
+.av-prizes .lead{margin:4px 0 10px;font-size:13px;line-height:1.45;color:#6B6155}
+.av-prizes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.av-prizes .terms{margin:8px 10px 2px;font-size:12.5px;color:#6B6155}
+.av-prize{display:flex;align-items:center;gap:12px;padding:4px 10px;border-radius:12px}
+.av-prize b{display:block;font-size:14.5px;font-weight:700}
+.av-prize small{display:block;margin-top:1px;font-size:12.5px;color:#6B6155}
+.av-prize.won{background:#FFF3C4;box-shadow:inset 0 0 0 2px #EED98A}
+.av-fx{position:fixed;inset:0;pointer-events:none;z-index:96}
+.av :is(a,button,input):focus{outline:none}
+.av :is(a,button):focus-visible{outline:3px solid #EED98A;outline-offset:3px}
+.av input:focus-visible{box-shadow:0 0 0 3px #EED98A}
+@media (max-width:719px){
+  .av-back{padding:10px}
+  .av{height:min(calc(100dvh - 20px),720px);border-radius:16px}
+  .av-cal{padding:16px 14px 18px}
+  .av-wrap .av-tag{font-size:6px}
+  .av-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:8px}
+  .av-ground{margin:10px -14px -18px}
+  .av-layer{padding:14px 12px 22px}
+  .av-panels{grid-template-columns:1fr;gap:26px}
+  .av-cell{height:96px}
+  .av-card{padding:16px 18px 12px}
+}
+/* Only a very short window may scroll (prompt 19: no scrolling pop-ups otherwise). */
+@media (max-height:599px){
+  .av-cal,.av-layer,.av-pop{overflow-y:auto}
+  .av-grid{flex:none;grid-template-rows:repeat(6,64px)}
+}
+@media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
+@media (prefers-reduced-motion:reduce){
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after{animation:none}
+  .av-leaf{transition:none}
+}
+`;
+
+type Props = {
+  uid: string | null;
+  today: number;
+  initialDraws: AdventDraw[];
+  preview: { on: boolean; force?: AdventPrize };
+  displayName: string;
+  onClose: () => void;
+};
+
+export default function AdventDialog({ uid, today, initialDraws, preview, displayName, onClose }: Props) {
+  const [draws, setDraws] = useState<Record<number, AdventDraw>>(() => {
+    const m: Record<number, AdventDraw> = {};
+    for (const d of initialDraws) m[d.day] = d;
+    return m;
+  });
+  const [scratched, setScratched] = useState<Record<number, boolean>>(() => {
+    const m: Record<number, boolean> = {};
+    if (uid) for (const d of initialDraws) m[d.day] = readScratched(uid, d.day);
+    return m;
+  });
+  const [active, setActive] = useState<AdventDraw | null>(null);
+  const [fly, setFly] = useState<{ x: number; y: number; s: number } | null>(null);
+  const [opening, setOpening] = useState<number | null>(null);
+  const [shake, setShake] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const [gavelName, setGavelName] = useState(displayName);
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+  // The result pop-up over the card; "See your card" hides it for that door.
+  const [popHidden, setPopHidden] = useState<number | null>(null);
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const backRef = useRef<HTMLButtonElement | null>(null);
+  const doorRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  // The real row height decides the bow size (prompt 19): under 84px the bows are drawn smaller.
+  // Measured when the grid MOUNTS (prompt 22: it is not there on the first render), through a callback ref.
+  const [compact, setCompact] = useState(false);
+  const gridObserver = useRef<ResizeObserver | null>(null);
+  const gridRef = useCallback((grid: HTMLDivElement | null) => {
+    gridObserver.current?.disconnect();
+    gridObserver.current = null;
+    if (!grid) return;
+    const measure = () => {
+      const door = grid.querySelector<HTMLElement>('.av-door');
+      if (door) setCompact(door.clientHeight < 84);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(grid);
+    gridObserver.current = ro;
+  }, []);
+  useEffect(() => () => { gridObserver.current?.disconnect(); }, []);
+  const fxRef = useRef<HTMLCanvasElement | null>(null);
+  // Doors whose grant was announced: door 1 (the starter card) and today's door can both be
+  // opened in one visit (prompt 13), so this is per door.
+  const grantedRef = useRef<Set<number>>(new Set());
+  // The door the calendar focuses first: door 1 while it is not opened (prompt 13), else today's.
+  const [firstFocus] = useState(() => (initialDraws.some((d) => d.day === 1) ? today : 1));
+
+  // Credits and Unlimited are granted by the draw; tell every reader once the card is seen
+  // (or the pop-up closes), so the balance in the nav never gives the prize away early.
+  const announceGrant = useCallback((d: AdventDraw | null) => {
+    if (!d || d.preview || grantedRef.current.has(d.day)) return;
+    if (d.prize === 'credit_1' || d.prize === 'credits_3') { grantedRef.current.add(d.day); refreshCreditsEverywhere(); }
+    else if (d.prize === 'unlimited_month') { grantedRef.current.add(d.day); notifyUnlimitedChanged(uid ?? undefined); }
+  }, [uid]);
+
+  const close = useCallback(() => { announceGrant(active); onClose(); }, [announceGrant, active, onClose]);
+  const back = useCallback(() => {
+    setActive(null);
+    setPopHidden(null);
+    window.setTimeout(() => {
+      const d = active ? doorRefs.current[active.day] : null;
+      (d ?? closeRef.current)?.focus();
+    }, 0);
+  }, [active]);
+
+  const showPop = !!active && !!scratched[active.day] && popHidden !== active.day;
+  const popRef = useRef<HTMLDivElement | null>(null);
+
+  // The page behind never scrolls while the calendar is open.
+  useEffect(() => {
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow];
+    html.style.overflow = 'hidden'; body.style.overflow = 'hidden';
+    return () => { html.style.overflow = prev[0]; body.style.overflow = prev[1]; };
+  }, []);
+  useEffect(() => {
+    if (showPop) window.setTimeout(() => popRef.current?.querySelector<HTMLElement>('input, button')?.focus(), 120);
+  }, [showPop]);
+
+  // Focus in, trapped, Escape goes back from the card and closes from the calendar.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    window.setTimeout(() => (doorRefs.current[firstFocus] ?? closeRef.current)?.focus(), 60);
+    return () => { try { before?.focus(); } catch { /* left the page */ } };
+  }, [firstFocus]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (active && showPop) setPopHidden(active.day); else if (active) back(); else close();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const scope = dialogRef.current.querySelector(active ? (showPop ? '.av-pop' : '.av-layer') : '.av-cal');
+      if (!scope) return;
+      const items = Array.from(scope.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]'));
+      if (items.length === 0) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!scope.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [active, back, close, showPop]);
+  useEffect(() => { if (active) window.setTimeout(() => backRef.current?.focus(), 80); }, [active]);
+
+  const confetti = useCallback(() => {
+    const fx = fxRef.current;
+    if (!fx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = fx.getContext('2d');
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ['#EED98A', '#B3262B', '#3F8A5A', '#FBF7EC', '#D9B852'];
+    const bits = Array.from({ length: 160 }, () => ({
+      x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - 0.5) * 15, vy: -Math.random() * 15 - 4,
+      s: Math.floor(Math.random() * 3) * 2 + 4, c: cols[Math.floor(Math.random() * cols.length)], life: 0,
+    }));
+    const step = () => {
+      c.clearRect(0, 0, innerWidth, innerHeight);
+      let alive = 0;
+      for (const b of bits) {
+        b.vy += 0.38; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.life++;
+        if (b.y > innerHeight + 20 || b.life > 200) continue;
+        alive++;
+        c.globalAlpha = Math.min(1, (200 - b.life) / 50);
+        c.fillStyle = b.c;
+        c.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
+      }
+      if (alive) requestAnimationFrame(step); else c.clearRect(0, 0, innerWidth, innerHeight);
+    };
+    requestAnimationFrame(step);
+  }, []);
+
+  const showCard = useCallback((d: AdventDraw) => {
+    const door = doorRefs.current[d.day];
+    const box = dialogRef.current?.getBoundingClientRect();
+    if (door && box) {
+      const r = door.getBoundingClientRect();
+      const stageW = Math.min(940, box.width - 44);
+      setFly({
+        x: r.left + r.width / 2 - (box.left + box.width / 2),
+        y: r.top + r.height / 2 - (box.top + Math.min(box.height, 520) / 2),
+        s: Math.max(0.08, Math.min(0.4, r.width / stageW)),
+      });
+    } else setFly(null);
+    setActive(d);
+  }, []);
+
+  const pressDoor = useCallback(async (day: number) => {
+    if (opening !== null) return;
+    const existing = draws[day];
+    if (existing) { showCard(existing); return; }
+    if (day > today) {
+      setShake(day); window.setTimeout(() => setShake(null), 450);
+      setNote(`Door ${day} opens on ${day} December`);
+      return;
+    }
+    // Door 1 is the starter card (prompt 13): it opens on any day of the calendar.
+    if (day < today && day !== 1) {
+      setShake(day); window.setTimeout(() => setShake(null), 450);
+      setNote(`Door ${day} has closed. Today's door is ${today}`);
+      return;
+    }
+    setNote('');
+    setOpening(day);
+    const draw = preview.on
+      ? Promise.resolve({ ok: true as const, draw: previewDraw(day, preview.force), already: false })
+      : openAdventDoor(day);
+    const [res] = await Promise.all([draw, wait(900)]);
+    if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
+    setDraws((m) => ({ ...m, [day]: res.draw }));
+    if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
+    setOpening(null);
+    showCard(res.draw);
+  }, [opening, draws, today, preview, uid, showCard]);
+
+  const onReveal = useCallback(() => {
+    if (!active) return;
+    const day = active.day;
+    setScratched((m) => ({ ...m, [day]: true }));
+    if (uid && !active.preview) writeScratched(uid, day);
+    if (active.prize !== 'none') confetti();
+    announceGrant(active);
+  }, [active, uid, confetti, announceGrant]);
+
+  const saveName = useCallback(async () => {
+    if (!active || !gavelName.trim() || savingName) return;
+    if (active.preview) { setNameSaved(true); notifyOk('Saved (preview)'); return; }
+    setSavingName(true);
+    const ok = await saveGavelName(active.day, gavelName);
+    setSavingName(false);
+    if (ok) { setNameSaved(true); notifyOk('Saved. We will put this name on your gavel'); }
+    else notifyErr('Could not save the name. Try again.');
+  }, [active, gavelName, savingName]);
+
+  const revealed = !!active && !!scratched[active.day];
+  const won = active && active.prize !== 'none' ? prizeInfo(active.prize) : null;
+  const opened = Object.keys(draws).length;
+  const defaultNote = !draws[1] && today !== 1
+    ? 'Start with door 1'
+    : draws[today]
+    ? (today < ADVENT_DAYS ? `Door ${today + 1} opens tomorrow` : 'That was the last door. Merry Christmas')
+    : `Door ${today} is ready. Open it`;
+  // After the starter card (door 1) on a later day, today's door is offered from the result (prompt 13).
+  const nextDoor = active && active.day === 1 && today !== 1 && !draws[today] ? today : null;
+  const openNext = () => {
+    if (nextDoor === null) return;
+    announceGrant(active);
+    setActive(null);
+    setPopHidden(null);
+    void pressDoor(nextDoor);
+  };
+
+  return (
+    <Portal>
+      <style>{CSS}</style>
+      <div className="av-back" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+        <div
+          ref={dialogRef}
+          className={`av ${pixel.variable}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="av-title"
+          data-advent=""
+        >
+          <div className="av-cal" aria-hidden={active ? true : undefined} inert={active ? true : undefined}>
+            <div className="av-snow" aria-hidden>
+              {SNOW.map((f, i) => (
+                <span key={i} className="av-flake" style={{ left: `${f.left}%`, width: f.size, height: f.size, '--d': `${f.dur}s`, '--dl': `${f.delay}s` } as CSSProperties} />
+              ))}
+            </div>
+            <div className="av-head">
+              <div>
+                <p className="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
+                <h2 id="av-title" className="av-title">Advent Calendar</h2>
+                <p className="av-line">One door a day until Christmas Eve. Today&apos;s glowing door holds a scratch card.</p>
+              </div>
+              <button ref={closeRef} type="button" className="av-x" aria-label="Close" onClick={close}>
+                <X size={20} strokeWidth={1.75} aria-hidden />
+              </button>
+            </div>
+
+            <div className={`av-grid${compact ? ' av-compact' : ''}`} ref={gridRef}>
+              {ORDER.map((day) => {
+                const d = draws[day];
+                const isOpen = !!d || opening === day;
+                // Door 1 is the starter card (prompt 13): openable and glowing on any day until it is opened.
+                const starter = day === 1 && !d;
+                const isToday = (day === today || starter) && !d;
+                const future = day > today;
+                const missed = day < today && !d && !starter;
+                const wrap = DOOR_WRAPS[day];
+                const [c, cd, ink] = wrap ? [wrap.bg, wrap.inside, wrap.num] : REGULAR[day % 3];
+                // Three bands on a special door (prompt 19): the bow at the top, the number in
+                // what is left, today's tag at the bottom, never touching at any row height.
+                const bowPx = wrap?.bow ? BOW_ROWS[wrap.bow.shape] * bowScale(day, compact) + 4 + 4 : 4;
+                const tagPx = isToday ? 22 : 0;
+                const state = d ? (d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                  : starter ? 'start here, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
+                return (
+                  <button
+                    key={day}
+                    ref={(el) => { doorRefs.current[day] = el; }}
+                    type="button"
+                    className={[
+                      'av-door', `av-s${day}`,
+                      isOpen ? 'open' : '', isToday ? 'today' : '', future ? 'future' : '', missed ? 'missed' : '',
+                      shake === day ? 'shake' : '', wrap ? 'av-wrap' : 'av-reg',
+                    ].filter(Boolean).join(' ')}
+                    style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent', '--bow-pt': `${bowPx}px`, '--tag-pb': `${tagPx}px` } as CSSProperties}
+                    aria-label={`Door ${day}, ${state}`}
+                    aria-disabled={future || missed ? true : undefined}
+                    onClick={() => void pressDoor(day)}
+                  >
+                    <span className="av-in" aria-hidden>
+                      {d ? (d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
+                        : opening === day ? <span className="av-mini"><span className="av-px">SCRATCH</span><span className="av-px">CARD</span><i /></span> : null}
+                    </span>
+                    <span className="av-leaf" aria-hidden>
+                      <span className="av-face">
+                        {wrap ? (
+                          <>
+                            <WrapFace day={day} wrap={wrap} compact={compact} />
+                            <span className={`av-numbox${wrap.light ? ' light' : ''}`}><span className="av-px av-num">{day}</span></span>
+                            {day === 10 && <PixelArt grid={WAX_SEAL} palette={{ R: '#9E2A2B', C: '#C8343A' }} scale={compact ? 2 : 3} className="av-seal" />}
+                            {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
+                          </>
+                        ) : (
+                          <>
+                            <PixelBow a="#EED98A" b="#B8952E" scale={2} className="av-bow" />
+                            {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
+                            <span className="av-px av-num">{day}</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="av-rear" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="av-note" aria-live="polite">{note || defaultNote}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
+            <div className="av-ground" aria-hidden />
+          </div>
+
+          {active && (
+            <div className="av-layer">
+              <div
+                key={active.day}
+                className="av-stage"
+                style={fly ? ({ '--fx': `${fly.x}px`, '--fy': `${fly.y}px`, '--fs': fly.s } as CSSProperties) : undefined}
+              >
+                <button ref={backRef} type="button" className="av-back-btn" onClick={back}>
+                  <ArrowLeft size={18} strokeWidth={1.75} aria-hidden />
+                  Back to the calendar
+                </button>
+                <div className="av-banner"><p className="av-px">DOOR {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
+                <div className="av-panels">
+                  <div>
+                    <ScratchCard draw={active} revealed={revealed} onReveal={onReveal} />
+                    {revealed && !showPop && (
+                      <div className="av-after">
+                        <button type="button" className="av-btn ghost" onClick={() => setPopHidden(null)}>See what you got</button>
+                        <button type="button" className="av-btn gold" onClick={close}>Done</button>
+                      </div>
+                    )}
+                  </div>
+                  <aside className="av-prizes" aria-label="What you can win">
+                    <h3>What You Can Win</h3>
+                    <p className="lead">Find three of the same on your card to win that prize.</p>
+                    <ul>
+                      {PRIZES.map((p) => (
+                        <li key={p.key} className={`av-prize${revealed && active.prize === p.key ? ' won' : ''}`}>
+                          <PixelIcon kind={p.key} size={34} />
+                          <span><b>{p.name[0].toUpperCase() + p.name.slice(1)}</b><small>{p.rarity}</small></span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="terms">
+                      <a href={ADVENT_TERMS_PATH} target="_blank" rel="noopener">Terms and conditions</a>
+                    </p>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          )}
+          {active && showPop && (
+            <div className="av-pop-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setPopHidden(active.day); }}>
+              <div ref={popRef} className={`av-pop${won ? '' : ' av-pop-plain'}`} role="group" aria-labelledby="av-pop-title" aria-live="polite">
+                {won && (
+                  <span className="av-pop-icon" aria-hidden>
+                    <PixelIcon kind={won.key} size={52} />
+                  </span>
+                )}
+                {won ? (
+                  <>
+                    <p className="av-px">YOU WON</p>
+                    <h3 id="av-pop-title">{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
+                    <p className="av-sub">{won.won}</p>
+                    {nextDoor !== null && <p className="av-sub">And door {nextDoor} is open too.</p>}
+                    {active.prize === 'gavel' && (
+                      <div className="av-gavel">
+                        <input
+                          value={gavelName}
+                          maxLength={40}
+                          onChange={(e) => { setGavelName(e.target.value); setNameSaved(false); }}
+                          aria-label="Name to put on your gavel"
+                          placeholder="Name on your gavel"
+                        />
+                        <button type="button" className="av-btn gold" disabled={!gavelName.trim() || savingName || nameSaved} onClick={() => void saveName()}>
+                          {nameSaved ? 'Saved' : 'Save name'}
+                        </button>
+                      </div>
+                    )}
+                    {won.byHand && (
+                      <p className="av-terms">
+                        {active.prize === 'gavel' ? 'Sent by the team. ' : 'Delegate fees of conferences hosted on Gavelling only, no cash value. '}
+                        <a href={ADVENT_TERMS_PATH} target="_blank" rel="noopener">Read the terms</a>
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="av-px">NO MATCH TODAY</p>
+                    <h3 id="av-pop-title">{nextDoor !== null ? `Better Luck on Door ${nextDoor}` : 'Better Luck Tomorrow'}</h3>
+                    <p className="av-sub">
+                      {nextDoor !== null ? `No luck this time. Door ${nextDoor} is already open, try again.`
+                        : active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
+                    </p>
+                  </>
+                )}
+                {active.preview && <p className="av-terms">Preview: nothing was added to any account.</p>}
+                <div className="av-actions">
+                  <button type="button" className="av-btn ghost" onClick={() => setPopHidden(active.day)}>See your card</button>
+                  {nextDoor !== null ? (
+                    <button type="button" className="av-btn gold" onClick={openNext}>Open door {nextDoor}</button>
+                  ) : (
+                    <button type="button" className="av-btn gold" onClick={close}>Done</button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        <canvas ref={fxRef} className="av-fx" aria-hidden />
+      </div>
+    </Portal>
+  );
+}

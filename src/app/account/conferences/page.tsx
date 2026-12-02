@@ -30,7 +30,7 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import {
   PersonalConferenceCard, ConferenceCardSkeleton, startOfToday,
   ROLE_TONE, ORGANISER_LABEL,
-  type CardConference, type RoleTag,
+  type CardConference, type RoleTag, type RoleLine,
 } from '@/components/PersonalConferenceCard';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -46,6 +46,22 @@ interface CalendarEntry {
   participant?: boolean;
   /** A rejected application whose role allows resubmission. Carried over. */
   resubmitHref?: string;
+  /** Every application here (prompt 11): with more than one, the card draws one line per role. */
+  apps?: AppInfo[];
+  /** A Pay when they apply application not sent yet: Payments Due's Pay now goes here. */
+  finishHref?: string;
+}
+
+/** One application at a conference, for the card's per-role lines. */
+interface AppInfo {
+  key: string;
+  /** The role's own label ("Observer", "Chair · DISEC"), before the status word replaces it. */
+  label: string;
+  status: string;
+  /** The status word as a tinted tag, when the status has one. */
+  statusTag: RoleTag | null;
+  resubmitHref: string | null;
+  finishHref: string | null;
 }
 
 /** Submitted shows "Applied", rejected "Not accepted", withdrawn "Withdrawn",
@@ -56,6 +72,8 @@ const STAT_CLS = '!p-4 min-w-0 [hyphens:auto] max-sm:[&_p>span+span]:!text-[12px
 
 function statusTag(status: string, tag: RoleTag): RoleTag {
   if (status === 'submitted') return { key: tag.key, label: 'Applied', tone: 'amber' };
+  // Pay when they apply (prompt 8): saved, not sent until it is paid.
+  if (status === 'payment_pending') return { key: tag.key, label: 'Not sent', tone: 'amber' };
   if (status === 'rejected') return { key: tag.key, label: 'Not accepted', tone: 'rose' };
   if (status === 'withdrawn') return { key: tag.key, label: 'Withdrawn', tone: 'neutral' };
   return tag;
@@ -172,6 +190,7 @@ function MyConferencesInner() {
       // Resubmission eligibility for rejected applications (carried over from
       // the old page): application_role_configs for just those conferences.
       type AppRow = {
+        id: string;
         role: string; status: string; is_head_delegate: boolean | null; society_id: string | null;
         assigned_country_name: string | null;
         rejection_count: number | null;
@@ -221,13 +240,28 @@ function MyConferencesInner() {
         if (row.role === 'delegate' && row.is_head_delegate) {
           tag = { key: 'head-delegate', label: 'Head Delegate', tone: ROLE_TONE.delegate };
         }
-        upsert(conf, statusTag(row.status, tag));
+        const shown = statusTag(row.status, tag);
+        upsert(conf, shown);
         const e = conf?.id ? byConf.get(conf.id) : undefined;
         if (e) {
           e.participant = true;
-          if (row.status === 'rejected' && allowResubmit.get(`${conf!.id}:${row.role}`) && (row.rejection_count ?? 0) < 3 && !e.resubmitHref) {
-            e.resubmitHref = `/conferences/${conf!.slug}/apply?role=${row.role}&edit=1`;
-          }
+          const resubmit = row.status === 'rejected' && allowResubmit.get(`${conf!.id}:${row.role}`) && (row.rejection_count ?? 0) < 3
+            ? `/conferences/${conf!.slug}/apply?role=${row.role}&edit=1`
+            : null;
+          if (resubmit && !e.resubmitHref) e.resubmitHref = resubmit;
+          // Pay when they apply (prompt 11): paying a saved application happens on apply/finish.
+          const finish = row.status === 'payment_pending'
+            ? `/conferences/${conf!.slug}/apply/finish?role=${encodeURIComponent(row.role)}&app=${row.id}`
+            : null;
+          if (finish && !e.finishHref) e.finishHref = finish;
+          (e.apps ??= []).push({
+            key: tag.key,
+            label: tag.label,
+            status: row.status,
+            statusTag: shown === tag ? null : shown,
+            resubmitHref: resubmit,
+            finishHref: finish,
+          });
         }
       }
 
@@ -287,6 +321,8 @@ function MyConferencesInner() {
   }, [entries]);
 
   const organising = entries.filter((e) => e.isOrganiser).length;
+  // Payments Due: a conference with an application not sent yet pays on apply/finish.
+  const payHrefFor = (conferenceId: string) => entries.find(e => e.conference.id === conferenceId)?.finishHref ?? null;
   const next = upcoming[0] ?? null;
 
   // The counts. "organising" only for someone who organises (a delegate never
@@ -345,7 +381,7 @@ function MyConferencesInner() {
       <div className="mt-8 px-2 sm:px-4 md:px-6">
         {/* Things to act on first: payments, invitations, drafts */}
         {actions.acceptedToast && <AcceptedNotice />}
-        {user && <PaymentsDueSection userId={user.id} />}
+        {user && <PaymentsDueSection userId={user.id} payHrefFor={payHrefFor} />}
         <PendingImportInvitesSection invites={actions.importInvites} />
         <ConferenceDraftsSection />
         <DraftsToCompleteSection drafts={actions.drafts} onDelete={actions.deleteDraft} />
@@ -375,6 +411,7 @@ function MyConferencesInner() {
                       href={dashboardLinks(e).href}
                       otherLinks={dashboardLinks(e).others}
                       resubmitHref={e.resubmitHref}
+                      roleLines={roleLines(e)}
                     />
                   ))}
                 </div>
@@ -393,6 +430,7 @@ function MyConferencesInner() {
                       href={dashboardLinks(e).href}
                       otherLinks={dashboardLinks(e).others}
                       resubmitHref={e.resubmitHref}
+                      roleLines={roleLines(e)}
                       muted
                     />
                   ))}
@@ -432,6 +470,34 @@ function dashboardLinks(e: CalendarEntry): { href: string; others: { label: stri
     href: hrefFor(firstKey)!,
     others: rest.map(k => ({ label: ROLE_WORD[k] ?? 'Dashboard', href: hrefFor(k)! })),
   };
+}
+
+// ── One line per role (prompt 11, 1 Dec 2026) ──────────────────────────────
+// A card with more than one application lists each role on its own line: the
+// role, its status word (its existing tag colour) and that role's own action:
+// Pay now for an application not sent yet, Resubmit application for a turned
+// down one that may resubmit, else that role's dashboard. One application:
+// null, so the card is unchanged.
+
+function roleLines(e: CalendarEntry): RoleLine[] | null {
+  if (!e.apps || e.apps.length < 2) return null;
+  const slug = e.conference.slug;
+  return e.roles.map((tag) => {
+    const app = e.apps!.find(a => a.key === tag.key) ?? null;
+    const dash = tag.key === 'organiser' ? `/manage/${slug}` : ROLE_PATH[tag.key] ? `/conferences/${slug}/role/${ROLE_PATH[tag.key]}` : null;
+    let action: RoleLine['action'] = null;
+    if (app?.finishHref) action = { label: 'Pay now', href: app.finishHref };
+    else if (app?.resubmitHref) action = { label: 'Resubmit application', href: app.resubmitHref };
+    else if (app?.status === 'rejected' || app?.status === 'withdrawn') action = null;
+    else if (dash) action = { label: ROLE_WORD[tag.key] ?? 'Dashboard', href: dash };
+    return {
+      key: tag.key,
+      // The role's own name; a delegate's sent allocation ("Delegate · France") when there is one.
+      role: app?.statusTag ? app.label : tag.label,
+      status: app?.statusTag ?? null,
+      action,
+    };
+  });
 }
 
 // ── Next up ──────────────────────────────────────────────────────────────────

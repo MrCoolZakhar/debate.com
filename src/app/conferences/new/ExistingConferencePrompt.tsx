@@ -35,7 +35,7 @@ import { LogoDisc } from '@/components/LogoDisc';
 import { NEU, OUTFIT, NeuButton, Emoji3D } from '@/components/neu';
 import { monogramFor } from '@/app/account/accountUi';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { readPendingCreate } from '@/lib/conferenceDrafts';
 import { serverNow } from '@/lib/serverClock';
 import { fetchUnstartedConferences, type UnstartedConference } from '@/lib/unstartedConferences';
@@ -74,7 +74,7 @@ export function ExistingConferencePrompt({
   suppressed: boolean;
 }) {
   const router = useRouter();
-  const gatesBlocking = useBasicsGateBlocking();
+  const gatesBlocking = usePopupGatesBlocking();
   const [found, setFound] = useState<UnstartedConference[] | null>(null);
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);

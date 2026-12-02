@@ -128,7 +128,7 @@ export interface RoleSetupConfig {
   fee_amount: number;
   fee_currency: string;
   auto_accept: boolean;
-  payment_timing: 'after_acceptance' | 'anytime';
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application';
   custom_questions: unknown[];
   submission_message: string | null;
   submission_link_label: string | null;
@@ -788,7 +788,9 @@ export const GENERAL_FIELDS: readonly GeneralField[] = ['auto_accept', 'payment_
 
 /** Does the rule for every role cover this field on this role? */
 export function inGeneralScope(field: GeneralField, role: string): boolean {
-  if (field === 'payment_timing') return roleHasPrice(role);
+  // The roles people pay for (prompt 12): chair, secretariat and staff are never set to
+  // 'with_application' or 'after_acceptance' from the Accepting and Paying switches.
+  if (field === 'payment_timing') return role === 'delegate' || role === 'head-delegate' || role === 'faculty-advisor' || role === 'observer';
   if (field === 'auto_accept') return role !== 'chair' && role !== 'secretariat' && role !== 'staff';
   return role === 'delegate' || role === 'head-delegate';
 }
@@ -796,7 +798,7 @@ export function inGeneralScope(field: GeneralField, role: string): boolean {
 /** A field's value as the screens compare it (missing reads as the default). */
 export function generalValue(cfg: RoleSetupConfig, field: GeneralField): string | boolean {
   switch (field) {
-    case 'payment_timing': return cfg.payment_timing === 'after_acceptance' ? 'after_acceptance' : 'anytime';
+    case 'payment_timing': return cfg.payment_timing === 'after_acceptance' || cfg.payment_timing === 'with_application' ? cfg.payment_timing : 'anytime';
     case 'auto_accept': return cfg.auto_accept === true;
     case 'preference_mode': return cfg.preference_mode || 'none';
   }

@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/trim-dev-cache.mjs",
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/one-build-at-a-time.mjs next build",
     "start": "next start",
     "lint": "eslint",
     "check:og": "node scripts/check-og.mjs",

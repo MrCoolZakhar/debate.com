@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
-  User, ScrollText, CalendarCheck, FileClock, Coins, Infinity as InfinityIcon, Ticket,
+  User, ScrollText, CalendarCheck, FileClock, Coins, Infinity as InfinityIcon, Gift,
   Settings2, LogOut, Sparkles, Gamepad2,
   type LucideIcon,
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useUnlimitedStatus, isUnlimited } from '@/lib/unlimitedStatus';
 import { useDraftCount } from '@/hooks/useDraftCount';
 import { useCredits } from '@/hooks/useCredits';
+import { useReceivedGifts } from '@/lib/giftVouchers';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { AccountStyles, DuoIcon, RAISED, FOREST, DEEP_GOLD, INK, INK_SOFT } from './accountShell';
@@ -19,7 +20,7 @@ import { AccountStyles, DuoIcon, RAISED, FOREST, DEEP_GOLD, INK, INK_SOFT } from
 // The account area (26 Sep 2026 redesign). ONE sticky side nav on desktop,
 // built as a raised white card: the person at the top (avatar, name that
 // wraps, the plan as a plain word), then the pages with duotone icons, then
-// Manage account with its three pages beneath it, and a quiet
+// Manage account with its two pages beneath it, and a quiet
 // Sign out at the foot. On phones and tablets the same entries are a
 // horizontal row of pills under the site header that scrolls sideways; the
 // site's own bottom tab bar (MobileTabBar, mounted by SiteNav) keeps its
@@ -43,6 +44,9 @@ type NavLink = {
   sub?: boolean;
   /** The shorter word used by the phone switch (the Manage account sub-pages). */
   short?: string;
+  /** A gold count beside a row that stays a normal, highlightable link (gifts available). */
+  count?: number;
+  countLabel?: string;
 };
 
 const PROFILE_LINKS: NavLink[] = [
@@ -52,14 +56,14 @@ const PROFILE_LINKS: NavLink[] = [
   { label: 'My conferences', href: '/account/conferences', Icon: CalendarCheck, match: 'prefix' },
 ];
 
-// Manage account is THREE pages again (owner, 27 Sep 2026: credits and
-// Unlimited stay clearly apart); each lights up while it is open.
+// Manage account is TWO pages (owner, Christian, 2 Dec 2026): Plan and Credits
+// (the old Credits and Subscription pages merged) and Gifts and Codes (the old
+// Promo code page, plus gifts); each lights up while it is open.
 const MANAGE_PARENT: NavLink = { label: 'Manage account', href: '/account/manage', Icon: Settings2, match: 'prefix' };
 
 const MANAGE_LINKS: NavLink[] = [
-  { label: 'Credits and Usage', short: 'Credits', href: '/account/manage/credits', Icon: Coins, match: 'prefix', sub: true },
-  { label: 'Subscription', short: 'Subscription', href: '/account/manage/subscription', Icon: InfinityIcon, match: 'prefix', sub: true },
-  { label: 'Promo Code', short: 'Promo code', href: '/account/manage/promo', Icon: Ticket, match: 'prefix', sub: true },
+  { label: 'Plan and Credits', short: 'Plan and credits', href: '/account/manage/credits', Icon: Coins, match: 'prefix', sub: true },
+  { label: 'Gifts and Codes', short: 'Gifts and codes', href: '/account/manage/gifts', Icon: Gift, match: 'prefix', sub: true },
 ];
 
 function isActive(link: NavLink, pathname: string): boolean {
@@ -71,12 +75,12 @@ function isActive(link: NavLink, pathname: string): boolean {
 }
 
 /** A count beside a nav label: a plain gold number, no pill. */
-function NavCount({ n }: { n: number }) {
+function NavCount({ n, label }: { n: number; label?: string }) {
   return (
     <span
       className="flex-shrink-0"
       style={{ fontFamily: FONT, fontSize: 14, fontWeight: 800, color: DEEP_GOLD, fontVariantNumeric: 'tabular-nums' }}
-      aria-label={`${n} to complete`}
+      aria-label={label ?? `${n} to complete`}
     >
       {n}
     </span>
@@ -114,6 +118,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const unlimitedStatus = useUnlimitedStatus();
   const { count: draftCount } = useDraftCount();
   const { balance } = useCredits();
+  // Gifts available: one read of my_received_gifts per page load, keyed on the user id.
+  const giftsAvailable = useReceivedGifts(user?.id ?? null)?.available ?? 0;
+  const manageLinks: NavLink[] = MANAGE_LINKS.map((l) => (l.href === '/account/manage/gifts' && giftsAvailable > 0
+    ? { ...l, count: giftsAvailable, countLabel: `${giftsAvailable} ${giftsAvailable === 1 ? 'gift' : 'gifts'} available` }
+    : l));
 
   // Drafts to complete is a single destination row, shown only while there is
   // something to finish, with the same count off the same hook.
@@ -206,7 +215,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25, color: INK }}>
                 {displayName}
               </p>
-              <PlanLine unlimited={unlimited} balance={balance} />
+              <PlanLine unlimited={unlimited} known={unlimitedStatus !== null} balance={balance} />
             </div>
           </div>
           <nav
@@ -247,11 +256,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </nav>
           {onManage && (
             <nav
-              className="grid grid-cols-3 gap-1 p-1 mb-3 rounded-2xl"
+              className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-2xl"
               style={{ background: 'rgba(27,56,40,0.06)', boxShadow: 'inset 0 1px 2px rgba(27,56,40,0.08)' }}
               aria-label="Manage account pages"
             >
-              {MANAGE_LINKS.map((link) => {
+              {manageLinks.map((link) => {
                 const active = isActive(link, pathname);
                 return (
                   <Link
@@ -274,7 +283,10 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                     }}
                   >
                     <DuoIcon Icon={link.Icon} size={16} active={active} />
-                    <span className="[overflow-wrap:anywhere]">{link.short ?? link.label}</span>
+                    <span className="[overflow-wrap:anywhere]">
+                      {link.short ?? link.label}
+                      {link.count !== undefined && <> <NavCount n={link.count} label={link.countLabel} /></>}
+                    </span>
                   </Link>
                 );
               })}
@@ -318,7 +330,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                   <p className="[overflow-wrap:anywhere]" style={{ margin: 0, color: INK, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25 }}>
                     {displayName}
                   </p>
-                  <PlanLine unlimited={unlimited} balance={balance} />
+                  <PlanLine unlimited={unlimited} known={unlimitedStatus !== null} balance={balance} />
                 </div>
               </Link>
 
@@ -334,7 +346,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                 <RailRow link={MANAGE_PARENT} active={isActive(MANAGE_PARENT, pathname)} />
                 <div className="relative flex flex-col gap-1" style={{ marginLeft: 22, paddingLeft: 10 }}>
                   <span aria-hidden className="absolute" style={{ left: 0, top: 6, bottom: 6, width: 1.5, borderRadius: 2, background: 'rgba(27,56,40,0.12)' }} />
-                  {MANAGE_LINKS.map((link) => (
+                  {manageLinks.map((link) => (
                     <RailRow key={link.href} link={link} active={isActive(link, pathname)} />
                   ))}
                 </div>
@@ -398,12 +410,22 @@ function RailRow({ link, active }: { link: NavLink; active: boolean }) {
       <DuoIcon Icon={link.Icon} size={link.sub ? 16 : 18} active={active} />
       <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{link.label}</span>
       {link.badge !== undefined && <NavCount n={link.badge} />}
+      {link.count !== undefined && <NavCount n={link.count} label={link.countLabel} />}
     </Link>
   );
 }
 
 /** The plan as a plain word (Free / Unlimited), and the credits held. */
-function PlanLine({ unlimited, balance }: { unlimited: boolean; balance: number | null }) {
+function PlanLine({ unlimited, known, balance }: { unlimited: boolean; known: boolean; balance: number | null }) {
+  // Until the plan read answers (useUnlimitedStatus is null), a grey bar instead of a word,
+  // so a member never sees Free flash before Unlimited (prompt 18). A failed read reads as Free.
+  if (!known) {
+    return (
+      <p style={{ margin: '3px 0 0' }} aria-busy="true">
+        <span aria-hidden className="inline-block align-middle rounded" style={{ width: 64, height: 12, background: 'rgba(27,56,40,0.10)' }} />
+      </p>
+    );
+  }
   return (
     <p className="flex items-center flex-wrap gap-x-2 gap-y-0.5" style={{ margin: '3px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
       <span className="inline-flex items-center gap-1" style={{ fontWeight: 700, color: unlimited ? FOREST : INK_SOFT }}>

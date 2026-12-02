@@ -16,7 +16,7 @@
 // only by the conference page, so it never opens on a live session route.
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import ConferenceReviewDialog, { REVIEW_DIALOG_ATTR } from './ConferenceReviewDialog';
 import type { ReviewConference } from '@/lib/conferenceReviews';
 
@@ -44,7 +44,7 @@ export default function ConferenceReviewGate({
   themeStyle?: CSSProperties;
   onSubmitted: () => void;
 }) {
-  const gatesBlocking = useBasicsGateBlocking();
+  const gatesBlocking = usePopupGatesBlocking();
   // "Not now" for this page view (keyed by conference, so moving to another
   // conference's page in the same mount asks again there).
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);

@@ -43,7 +43,7 @@ import { AwardsSettings } from './awardsUi';
 import { DelegationsSettings } from './delegationsUi';
 import CustomizationCard from './CustomizationCard';
 import { type FormBlock, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
-import QuestionBuilder from '@/components/QuestionBuilder';
+import QuestionBuilder, { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
 import { friendlyError, constraintMessage } from '@/lib/friendlyError';
 import { checkPublishReady } from '@/lib/publishReadiness';
@@ -100,7 +100,7 @@ interface RoleConfig {
   auto_accept: boolean;
   /** 'after_application' was merged into 'anytime' on 29 Sep 2026; a
    *  database trigger turns any stray one into 'anytime'. */
-  payment_timing: 'after_acceptance' | 'anytime';
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application';
   custom_questions: unknown[];
   submission_message: string | null;
   submission_link_label: string | null;
@@ -414,6 +414,7 @@ export default function SettingsPage() {
   function closeRoleSheet() {
     // Write any questions still waiting on their debounce before the form goes.
     flushRef.current();
+    setFeeDeleteAsk(null);
     if (sheetPushedRef.current) {
       sheetPushedRef.current = false;
       router.back();
@@ -1327,8 +1328,8 @@ export default function SettingsPage() {
    *  GENERAL_FIELDS): one value written to several roles in ONE update, the
    *  same verified pattern as saveRoleConfig (optimistic, every row counted,
    *  rolled back and explained when it did not land). */
-  async function saveRolesTogether(roles: string[], updates: Partial<RoleConfig>) {
-    if (!conference || roles.length === 0) return;
+  async function saveRolesTogether(roles: string[], updates: Partial<RoleConfig>): Promise<boolean> {
+    if (!conference || roles.length === 0) return false;
     const previous = roleConfigs;
     setRoleConfigs(prev => prev.map(rc => (roles.includes(rc.role) ? { ...rc, ...updates } : rc)));
     clearErr('settings-applications');
@@ -1338,7 +1339,7 @@ export default function SettingsPage() {
       setRoleConfigs(previous);
       markStep(1, 'idle');
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-applications');
-      return;
+      return false;
     }
     const { data, error } = await supabase
       .from('application_role_configs')
@@ -1351,10 +1352,11 @@ export default function SettingsPage() {
       markStep(1, 'idle');
       notifyErr(error ? friendlyError(error, "Couldn't save that for every role. Please try again.") : "Couldn't save that for every role. Please refresh and try again.", 'settings-applications');
       if (data && data.length > 0) void loadRoleConfigs();
-      return;
+      return false;
     }
     markStep(1, 'saved');
     notifySettingsFlagsChanged();
+    return true;
   }
 
   /** The roles the Applications page lists (panelKit.listedRoles). */
@@ -2180,6 +2182,38 @@ export default function SettingsPage() {
   const currentBlocks: FormBlock[] = normalizeBlocks(selectedConfig?.custom_questions ?? []);
   const selectedRoleHasApplications = rolesWithApplications.has(selectedRole);
 
+  // Special fees built on this role's questions (prompt 5): question id -> fee names, so the
+  // builder warns before a Delete removes the fee. A failed read (or no Financials access) is {}.
+  const [feeQuestions, setFeeQuestions] = useState<Record<string, string[]>>({});
+  // Deleting a question a special fee uses: the role pop-up's "Delete This Question?" step (prompt 12).
+  const [feeDeleteAsk, setFeeDeleteAsk] = useState<FeeDeleteAsk | null>(null);
+  const [feeReadTick, setFeeReadTick] = useState(0);
+  useEffect(() => {
+    if (!conference?.id || !selectedRole) return;
+    let cancelled = false;
+    void (async () => {
+      const map: Record<string, string[]> = {};
+      try {
+        const c = await getFreshAuthedClient();
+        const { data, error } = c ? await c.rpc('special_fees_list', { p_conference_id: conference.id }) : { data: null, error: true };
+        type Fee = { name: string; role?: string; roles?: string[]; targets?: { kind: string; question_id?: string }[] };
+        const d = (data ?? {}) as { ok?: boolean; fees?: Fee[] };
+        if (!error && d.ok === true) {
+          for (const f of d.fees ?? []) {
+            if (f.role !== selectedRole && !(Array.isArray(f.roles) && f.roles.includes(selectedRole))) continue;
+            for (const t of f.targets ?? []) {
+              if (t.kind !== 'answer' || !t.question_id) continue;
+              const names = (map[t.question_id] ??= []);
+              if (!names.includes(f.name)) names.push(f.name);
+            }
+          }
+        }
+      } catch { /* {}: no warning; the database still removes the fee */ }
+      if (!cancelled) setFeeQuestions(map);
+    })();
+    return () => { cancelled = true; };
+  }, [conference?.id, selectedRole, feeReadTick]);
+
   const activeRoleConfig = roleConfigs.find(rc => rc.role === activeRole);
 
   // ── After-submitting message (step 4) ───────────────────────────────────
@@ -2408,6 +2442,7 @@ export default function SettingsPage() {
         return;
       }
       markStep(3, 'saved');
+      setFeeReadTick(n => n + 1);
     });
   }
 
@@ -3045,6 +3080,7 @@ export default function SettingsPage() {
   const sheetCopy = sheetRole ? copySourcesFor(sheetRole) : null;
   const roleSheet = sheetRole && sheetCopy ? (
     <RoleSheet
+      feeDeleteAsk={feeDeleteAsk}
       key={sheetRole}
       conference={view}
       role={sheetRole}
@@ -3055,7 +3091,8 @@ export default function SettingsPage() {
       saveState={sheetSaveStates.includes('saving') ? 'saving' : sheetSaveStates.includes('saved') ? 'saved' : 'idle'}
       timelineCtx={timelineCtx}
       timelineMsg={timelineMsg?.role === sheetRole ? timelineMsg : null}
-      initialStep={searchParams.get('step')}
+      // ?focus=prices (prompt 12, from Special Fees' "Set up the fee"): the Prices section.
+      initialStep={searchParams.get('step') ?? (focusParam === 'prices' ? 'price' : null)}
       onClose={closeRoleSheet}
       onSave={(updates) => {
         if ((updates as Partial<RoleConfig>).is_enabled === true && Object.keys(updates).length === 1) { handleRoleToggle(sheetRole, true); return; }
@@ -3080,7 +3117,7 @@ export default function SettingsPage() {
               {blocksBlocked}
             </p>
           )}
-          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} />
+          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} feeQuestions={feeQuestions} onFeeDeleteAsk={setFeeDeleteAsk} />
         </>
       }
       afterSlot={
@@ -3291,7 +3328,7 @@ export default function SettingsPage() {
             onCopyLink={(r) => { setLinkCopiedRole(r); handleCopyApplicationLink(r); }}
             onEditRole={openRoleSetup}
             onAddRole={(r, from) => { void handleAddRole(r, from); }}
-            onSaveAll={(updates, roles) => { void saveRolesTogether(roles, updates as Partial<RoleConfig>); }}
+            onSaveAll={(updates, roles) => saveRolesTogether(roles, updates as Partial<RoleConfig>)}
           />
           {roleSheet}
 

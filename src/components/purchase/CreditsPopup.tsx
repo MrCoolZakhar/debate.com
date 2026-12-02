@@ -182,7 +182,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
         <BrandTitle
           word="Credits"
           tone="light"
-          sub={forImport || purpose === 'store'
+          sub={request.line ? <>{request.line}</> : forImport || purpose === 'store'
             ? <>It seems you don&apos;t have enough credits for this</>
             : context === 'apply' && conferenceName
             ? <>For your application to <strong style={{ fontWeight: 600, color: INK }}>{conferenceName}</strong></>

@@ -11,11 +11,13 @@ import NameGate from '@/components/NameGate';
 import LiveRoomsGate from '@/components/liveRooms/LiveRoomsGate';
 import CrisisGiftGate from '@/components/CrisisGiftGate';
 import SaleBar from '@/components/store/SaleBar';
-import SalePopupGate from '@/components/store/SalePopupGate';
 import AllocationRevealGate from '@/components/allocationReveal/AllocationRevealGate';
+import AdventGate from '@/components/advent/AdventGate';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
+import GiftHost from '@/components/gifts/GiftHost';
+import GiftArrivalGate from '@/components/gifts/GiftArrivalGate';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
 import Script from 'next/script';
 import { DOM_TRANSLATION_GUARD } from '@/lib/domTranslationGuard';
@@ -191,6 +193,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 (src/lib/purchasePopup.ts). Mounted BEFORE the auth host so a
                 sign-in prompt raised from inside it renders on top. */}
             <PurchasePopupHost />
+            {/* Send a Gift: a pop-up on every page (openGiftPopup, src/lib/giftVouchers.ts),
+                and the return from a card payment (?gift=sent). */}
+            <GiftHost />
             {/* "Log in or sign up" is a pop-up on every page (src/lib/authModal.ts).
                 While it is open the three gates below stand down. */}
             <AuthModalHost />
@@ -200,14 +205,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* "What's Your Name?": accounts named after a society or a role.
                 Second in line, after the basics (src/components/NameGate.tsx). */}
             <NameGate />
+            {/* The advent calendar (Dec 2026): the day's first visit, and nothing else pops up
+                that visit; every gate below waits on it (src/components/advent/AdventGate.tsx). */}
+            <AdventGate />
             <CreditsWelcomeGate />
             <SetupReminderGate />
             {/* Your conference room is live: organiser, chair, delegate, faculty advisor
                 (src/components/liveRooms). Waits for every gate above. */}
             <LiveRoomsGate />
             <CrisisGiftGate />
-            {/* The sale pop-up, once per sale, after every gate above. */}
-            <SalePopupGate />
+            {/* "You Got a Gift": a gift sent to this account, once per visit, never over another dialog. */}
+            <GiftArrivalGate />
             {/* "You Are Spain": a delegate's sent allocation, once, last in line and never
                 over another gate or a live room (src/components/allocationReveal). */}
             <AllocationRevealGate />

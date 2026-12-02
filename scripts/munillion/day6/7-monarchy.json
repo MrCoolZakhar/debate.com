@@ -1,0 +1,572 @@
+{
+ "prompt": "Name a country with a monarch as head of state",
+ "hint": "A UN member state with a king, queen, emperor, emir, sultan or prince",
+ "source_note": "UN member states whose head of state is a monarch, including the 15 Commonwealth realms that share King Charles III",
+ "source_url": "https://www.un.org/en/about-us/member-states",
+ "answers": [
+  {
+   "answer": "United Kingdom",
+   "tier": 10,
+   "aliases": [
+    "UK",
+    "Britain",
+    "Great Britain",
+    "England",
+    "United Kingdom of Great Britain and Northern Ireland"
+   ],
+   "country": "United Kingdom",
+   "note": "King Charles III"
+  },
+  {
+   "answer": "Saudi Arabia",
+   "tier": 10,
+   "aliases": [
+    "KSA"
+   ],
+   "country": "Saudi Arabia",
+   "note": "An absolute monarchy"
+  },
+  {
+   "answer": "Japan",
+   "tier": 10,
+   "aliases": [],
+   "country": "Japan",
+   "note": "The oldest hereditary monarchy, the Emperor"
+  },
+  {
+   "answer": "Spain",
+   "tier": 30,
+   "aliases": [
+    "Espana",
+    "España"
+   ],
+   "country": "Spain",
+   "note": "King Felipe VI"
+  },
+  {
+   "answer": "Sweden",
+   "tier": 30,
+   "aliases": [],
+   "country": "Sweden",
+   "note": "King Carl XVI Gustaf"
+  },
+  {
+   "answer": "Norway",
+   "tier": 30,
+   "aliases": [],
+   "country": "Norway",
+   "note": "King Harald V"
+  },
+  {
+   "answer": "Netherlands",
+   "tier": 30,
+   "aliases": [
+    "Holland",
+    "The Netherlands"
+   ],
+   "country": "Netherlands",
+   "note": "King Willem-Alexander"
+  },
+  {
+   "answer": "Denmark",
+   "tier": 30,
+   "aliases": [],
+   "country": "Denmark",
+   "note": "King Frederik X"
+  },
+  {
+   "answer": "Belgium",
+   "tier": 60,
+   "aliases": [],
+   "country": "Belgium",
+   "note": "King Philippe"
+  },
+  {
+   "answer": "Canada",
+   "tier": 60,
+   "aliases": [],
+   "country": "Canada",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Australia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Australia",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Thailand",
+   "tier": 60,
+   "aliases": [],
+   "country": "Thailand",
+   "note": "King Vajiralongkorn"
+  },
+  {
+   "answer": "Morocco",
+   "tier": 60,
+   "aliases": [],
+   "country": "Morocco",
+   "note": "King Mohammed VI"
+  },
+  {
+   "answer": "Jordan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Jordan",
+   "note": "King Abdullah II"
+  },
+  {
+   "answer": "Qatar",
+   "tier": 60,
+   "aliases": [],
+   "country": "Qatar",
+   "note": "Ruled by the Emir"
+  },
+  {
+   "answer": "Monaco",
+   "tier": 60,
+   "aliases": [],
+   "country": "Monaco",
+   "note": "Prince Albert II"
+  },
+  {
+   "answer": "Liechtenstein",
+   "tier": 60,
+   "aliases": [],
+   "country": "Liechtenstein",
+   "note": "Prince Hans-Adam II"
+  },
+  {
+   "answer": "Bhutan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Bhutan",
+   "note": "The Dragon King"
+  },
+  {
+   "answer": "Tuvalu",
+   "tier": 60,
+   "aliases": [],
+   "country": "Tuvalu",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "United Arab Emirates",
+   "tier": 85,
+   "aliases": [
+    "UAE",
+    "Emirates"
+   ],
+   "country": "United Arab Emirates",
+   "note": "Seven emirates, each ruled by an emir"
+  },
+  {
+   "answer": "Kuwait",
+   "tier": 85,
+   "aliases": [],
+   "country": "Kuwait",
+   "note": "Ruled by the Emir"
+  },
+  {
+   "answer": "Bahrain",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bahrain",
+   "note": "King Hamad"
+  },
+  {
+   "answer": "Oman",
+   "tier": 85,
+   "aliases": [],
+   "country": "Oman",
+   "note": "Ruled by a sultan"
+  },
+  {
+   "answer": "Brunei",
+   "tier": 85,
+   "aliases": [
+    "Brunei Darussalam"
+   ],
+   "country": "Brunei",
+   "note": "Ruled by a sultan"
+  },
+  {
+   "answer": "Malaysia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malaysia",
+   "note": "Its king is chosen every five years"
+  },
+  {
+   "answer": "Cambodia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Cambodia",
+   "note": "King Norodom Sihamoni"
+  },
+  {
+   "answer": "Luxembourg",
+   "tier": 85,
+   "aliases": [],
+   "country": "Luxembourg",
+   "note": "A grand duchy, Grand Duke Guillaume"
+  },
+  {
+   "answer": "Andorra",
+   "tier": 85,
+   "aliases": [],
+   "country": "Andorra",
+   "note": "Two co-princes: France's president and a bishop"
+  },
+  {
+   "answer": "New Zealand",
+   "tier": 85,
+   "aliases": [
+    "NZ",
+    "Aotearoa"
+   ],
+   "country": "New Zealand",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Jamaica",
+   "tier": 85,
+   "aliases": [],
+   "country": "Jamaica",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Bahamas",
+   "tier": 85,
+   "aliases": [
+    "The Bahamas"
+   ],
+   "country": "Bahamas",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Belize",
+   "tier": 85,
+   "aliases": [],
+   "country": "Belize",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Antigua and Barbuda",
+   "tier": 85,
+   "aliases": [
+    "Antigua"
+   ],
+   "country": "Antigua and Barbuda",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Saint Kitts and Nevis",
+   "tier": 85,
+   "aliases": [
+    "St Kitts and Nevis",
+    "St Kitts",
+    "Saint Kitts"
+   ],
+   "country": "Saint Kitts and Nevis",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Saint Lucia",
+   "tier": 85,
+   "aliases": [
+    "St Lucia"
+   ],
+   "country": "Saint Lucia",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Saint Vincent and the Grenadines",
+   "tier": 85,
+   "aliases": [
+    "St Vincent and the Grenadines",
+    "St Vincent",
+    "Saint Vincent"
+   ],
+   "country": "Saint Vincent and the Grenadines",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Grenada",
+   "tier": 85,
+   "aliases": [],
+   "country": "Grenada",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Papua New Guinea",
+   "tier": 85,
+   "aliases": [
+    "PNG"
+   ],
+   "country": "Papua New Guinea",
+   "note": "King Charles III is head of state"
+  },
+  {
+   "answer": "Eswatini",
+   "tier": 85,
+   "aliases": [
+    "Swaziland"
+   ],
+   "country": "Eswatini",
+   "note": "King Mswati III, an absolute monarch"
+  },
+  {
+   "answer": "Lesotho",
+   "tier": 85,
+   "aliases": [],
+   "country": "Lesotho",
+   "note": "King Letsie III"
+  },
+  {
+   "answer": "Tonga",
+   "tier": 85,
+   "aliases": [],
+   "country": "Tonga",
+   "note": "King Tupou VI"
+  },
+  {
+   "answer": "Solomon Islands",
+   "tier": 100,
+   "aliases": [
+    "Solomons",
+    "The Solomon Islands"
+   ],
+   "country": "Solomon Islands",
+   "note": "King Charles III is head of state"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Barbados"
+   ],
+   "message": "Barbados became a republic in 2021"
+  },
+  {
+   "typed": [
+    "Mauritius"
+   ],
+   "message": "Mauritius became a republic in 1992"
+  },
+  {
+   "typed": [
+    "Trinidad and Tobago",
+    "Trinidad"
+   ],
+   "message": "Trinidad and Tobago became a republic in 1976"
+  },
+  {
+   "typed": [
+    "Malta"
+   ],
+   "message": "Malta became a republic in 1974"
+  },
+  {
+   "typed": [
+    "Fiji"
+   ],
+   "message": "Fiji became a republic in 1987"
+  },
+  {
+   "typed": [
+    "India",
+    "Pakistan",
+    "South Africa",
+    "Ireland",
+    "Kenya",
+    "Nigeria",
+    "Singapore",
+    "Sri Lanka",
+    "Guyana",
+    "Dominica",
+    "Cyprus",
+    "Ghana"
+   ],
+   "message": "{x} is a republic with a president"
+  },
+  {
+   "typed": [
+    "Samoa"
+   ],
+   "message": "Samoa's head of state is chosen by its parliament"
+  },
+  {
+   "typed": [
+    "Vatican",
+    "Vatican City",
+    "Holy See"
+   ],
+   "message": "The Pope is a monarch, but the Holy See is not a UN member"
+  },
+  {
+   "typed": [
+    "Iran",
+    "Persia"
+   ],
+   "message": "Iran's monarchy ended in 1979"
+  },
+  {
+   "typed": [
+    "Nepal"
+   ],
+   "message": "Nepal abolished its monarchy in 2008"
+  },
+  {
+   "typed": [
+    "Greece"
+   ],
+   "message": "Greece abolished its monarchy in 1973"
+  },
+  {
+   "typed": [
+    "Italy"
+   ],
+   "message": "Italy became a republic in 1946"
+  },
+  {
+   "typed": [
+    "Russia",
+    "Soviet Union",
+    "USSR"
+   ],
+   "message": "Russia ended its monarchy in 1917"
+  },
+  {
+   "typed": [
+    "France"
+   ],
+   "message": "France has been a republic since 1870"
+  },
+  {
+   "typed": [
+    "Germany",
+    "Austria",
+    "Hungary"
+   ],
+   "message": "{x} ended its monarchy in 1918"
+  },
+  {
+   "typed": [
+    "Portugal"
+   ],
+   "message": "Portugal became a republic in 1910"
+  },
+  {
+   "typed": [
+    "Egypt"
+   ],
+   "message": "Egypt abolished its monarchy in 1953"
+  },
+  {
+   "typed": [
+    "Libya"
+   ],
+   "message": "Libya's monarchy ended in 1969"
+  },
+  {
+   "typed": [
+    "Iraq"
+   ],
+   "message": "Iraq's monarchy ended in 1958"
+  },
+  {
+   "typed": [
+    "Afghanistan"
+   ],
+   "message": "Afghanistan's monarchy ended in 1973"
+  },
+  {
+   "typed": [
+    "Ethiopia"
+   ],
+   "message": "Ethiopia's monarchy ended in 1974"
+  },
+  {
+   "typed": [
+    "Laos"
+   ],
+   "message": "Laos's monarchy ended in 1975"
+  },
+  {
+   "typed": [
+    "Brazil",
+    "Mexico"
+   ],
+   "message": "{x} was once an empire but is now a republic"
+  },
+  {
+   "typed": [
+    "China"
+   ],
+   "message": "China's last emperor gave up the throne in 1912"
+  },
+  {
+   "typed": [
+    "North Korea",
+    "DPRK"
+   ],
+   "message": "North Korea is ruled by one family but has no monarch"
+  },
+  {
+   "typed": [
+    "Romania",
+    "Bulgaria",
+    "Serbia",
+    "Montenegro",
+    "Albania",
+    "Yugoslavia"
+   ],
+   "message": "{x} abolished its monarchy after the Second World War"
+  },
+  {
+   "typed": [
+    "Scotland",
+    "Wales",
+    "Northern Ireland"
+   ],
+   "message": "{x} is part of the United Kingdom: type the United Kingdom"
+  },
+  {
+   "typed": [
+    "Greenland",
+    "Faroe Islands"
+   ],
+   "message": "{x} is part of the Kingdom of Denmark: type Denmark"
+  },
+  {
+   "typed": [
+    "Aruba",
+    "Curacao",
+    "Curaçao"
+   ],
+   "message": "{x} is part of the Kingdom of the Netherlands: type Netherlands"
+  },
+  {
+   "typed": [
+    "Cook Islands",
+    "Niue"
+   ],
+   "message": "{x} shares the King with New Zealand but is not a UN member"
+  },
+  {
+   "typed": [
+    "Hawaii"
+   ],
+   "message": "Hawaii is a US state; its monarchy ended in 1893"
+  },
+  {
+   "typed": [
+    "United States",
+    "USA"
+   ],
+   "message": "The United States has never had a monarch"
+  }
+ ]
+}

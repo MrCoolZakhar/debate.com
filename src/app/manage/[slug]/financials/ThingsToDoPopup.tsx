@@ -11,6 +11,7 @@
 // pay"), and a proof step for an in-person payment finished without a file
 // shows a calm gold "No Proof Uploaded" panel where the file would be.
 
+import { paymentWayLabel } from '@/lib/paymentWayKind';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CircleAlert, CreditCard, ExternalLink, Landmark, Wallet } from 'lucide-react';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
@@ -29,8 +30,12 @@ type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; ke
 
 const REASON_MAX = 500;
 
-export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod }: {
+export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed }: {
   conferenceId: string; readOnly: boolean; onClose: () => void;
+  /** A proof was accepted (true) or not accepted (false): Applications' Accept payment (prompt 12). */
+  onProofReviewed?: (batchId: string, accepted: boolean) => void;
+  /** Applications' Not paid view (prompt 8): open on this one proof only. Every other caller leaves it out. */
+  startAtBatchId?: string;
   /** Closes this pop-up and opens the payment set-up (the setup item, prompt 114). */
   onOpenPaymentMethod: () => void;
 }) {
@@ -46,17 +51,19 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
     readThingsToDo(conferenceId).then(r => {
       if (!alive) return;
       const byDate = <T,>(a: T[], at: (x: T) => string) => [...a].sort((x, y) => at(x).localeCompare(at(y)));
-      setQueue([
-        ...(r.setup ? [{ type: 'setup' as const, key: `s:${r.setup.kind}`, s: r.setup }] : []),
-        ...byDate(r.proofs, p => p.uploaded_at ?? '').map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p })),
-        ...byDate(r.todos, t => t.created_at ?? '').map(t => ({ type: 'todo' as const, key: `t:${t.id}`, t })),
-      ]);
+      setQueue(startAtBatchId
+        ? r.proofs.filter(p => p.batch_id === startAtBatchId).map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p }))
+        : [
+          ...(r.setup ? [{ type: 'setup' as const, key: `s:${r.setup.kind}`, s: r.setup }] : []),
+          ...byDate(r.proofs, p => p.uploaded_at ?? '').map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p })),
+          ...byDate(r.todos, t => t.created_at ?? '').map(t => ({ type: 'todo' as const, key: `t:${t.id}`, t })),
+        ]);
       setLoadErr('');
     }).catch(e => {
       if (alive) setLoadErr(friendlyError(e, 'Your things to do could not be read. Try again in a moment.'));
     });
     return () => { alive = false; };
-  }, [conferenceId, attempt]);
+  }, [conferenceId, attempt, startAtBatchId]);
 
   const done = () => { notifyMoneyTodoChanged(); setIndex(i => i + 1); };
   const skip = () => { setSkipped(n => n + 1); setIndex(i => i + 1); };
@@ -93,7 +100,7 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
               {current.type === 'setup'
                 ? <SetupStep s={current.s} readOnly={readOnly} onOpen={onOpenPaymentMethod} onSkip={skip} />
                 : current.type === 'proof'
-                ? <ProofStep p={current.p} readOnly={readOnly} onDone={done} onSkip={skip} />
+                ? <ProofStep p={current.p} readOnly={readOnly} onDone={done} onSkip={skip} onReviewed={onProofReviewed} />
                 : <TodoStep t={current.t} conferenceId={conferenceId} readOnly={readOnly} onDone={done} onSkip={skip}
                     onRefund={(items) => setRefund({ items, currency: current.t.currency ?? 'USD', todoId: current.t.id })} />}
             </div>
@@ -190,7 +197,10 @@ function SetupStep({ s, readOnly, onOpen, onSkip }: { s: SetupThing; readOnly: b
 
 // ── 1. A proof ─────────────────────────────────────────────────────────────
 
-function ProofStep({ p, readOnly, onDone, onSkip }: { p: ProofThing; readOnly: boolean; onDone: () => void; onSkip: () => void }) {
+function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
+  p: ProofThing; readOnly: boolean; onDone: () => void; onSkip: () => void;
+  onReviewed?: (batchId: string, accepted: boolean) => void;
+}) {
   const [url, setUrl] = useState<string | null>(null);
   const [urlFailed, setUrlFailed] = useState(false);
   const [zoom, setZoom] = useState<PdfZoom>('fit');
@@ -214,6 +224,7 @@ function ProofStep({ p, readOnly, onDone, onSkip }: { p: ProofThing; readOnly: b
     setErr('');
     const r = await reviewProof(p.batch_id, true);
     if (!r.ok) { setErr(r.error); return; }
+    onReviewed?.(p.batch_id, true);
     onDone();
   });
   const deny = () => run(async () => {
@@ -223,6 +234,7 @@ function ProofStep({ p, readOnly, onDone, onSkip }: { p: ProofThing; readOnly: b
       if (r.field === 'reason') setFieldErr(r.error); else setErr(r.error);
       return;
     }
+    onReviewed?.(p.batch_id, false);
     onDone();
   });
 
@@ -263,8 +275,10 @@ function ProofStep({ p, readOnly, onDone, onSkip }: { p: ProofThing; readOnly: b
             Sent {formatDate(p.uploaded_at)}
             {p.replaced_count > 0 ? ` · Replaced ${p.replaced_count} time${p.replaced_count === 1 ? '' : 's'}` : ''}
           </p>
-          {p.payment_way_name && (
-            <p className="gv-fd-note" style={{ marginTop: 4, fontWeight: 700, overflowWrap: 'anywhere' }}>Paid through: {p.payment_way_name}</p>
+          {paymentWayLabel(p.payment_way_kind, p.payment_way_name) && (
+            <p className="gv-fd-note" style={{ marginTop: 4, fontWeight: 700, overflowWrap: 'anywhere' }}>
+              Paid through: {paymentWayLabel(p.payment_way_kind, p.payment_way_name)}
+            </p>
           )}
           <div className="gv-fd-rows" style={{ marginTop: 14 }}>
             {(p.items ?? []).map(i => (

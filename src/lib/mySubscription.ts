@@ -24,6 +24,8 @@ export interface SubscriptionRow {
   plan: string;
   status: string;
   current_period_end: string | null;
+  /** When the plan was taken (Plan and Credits' "Started"). */
+  created_at?: string | null;
 }
 
 export type SubscriptionKind =
@@ -97,7 +99,7 @@ export function useMySubscription(): MySubscription {
       if (!client || cancelled) return;
       const { data } = await client
         .from('subscriptions')
-        .select('plan, status, current_period_end')
+        .select('plan, status, current_period_end, created_at')
         .eq('owner_user_id', userId)
         .is('conference_id', null)
         .order('created_at', { ascending: false })

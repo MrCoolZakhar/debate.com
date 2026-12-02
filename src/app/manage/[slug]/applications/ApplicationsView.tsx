@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   ArrowRight, BadgeCheck, Ban, Briefcase, CheckCircle2, MinusCircle, XCircle, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, CircleCheck, Clock,
-  Download, Eye, Filter, Gavel, GraduationCap, HandCoins, Inbox, Info, Landmark, LogOut,
+  Download, Eye, Filter, Gavel, GraduationCap, HandCoins, Hourglass, Inbox, Info, Landmark, LogOut,
   Loader2, Mail, MoreHorizontal, PencilLine, Plus, RotateCcw, Search, Send, SlidersHorizontal, Trash2, Undo2, User, UserRoundCheck,
   UserX, Users, Wallet, X, UsersRound, FileSearch, StickyNote, ExternalLink,
 } from 'lucide-react';
@@ -12,6 +12,11 @@ import Link from 'next/link';
 import { useTeamDecisions } from '../team/useTeamDecisions';
 import { writeApplicantTab } from './ApplicantDetail/url';
 import { useManage } from '@/app/manage/[slug]/layout';
+import NotPaidView from './NotPaidView';
+import ThingsToDoPopup from '../financials/ThingsToDoPopup';
+import { DASH_CSS } from '../financials/dashboardKit';
+import { STORE_CSS } from '../store/storeKit';
+import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { fetchAllRows, chunk } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
@@ -79,7 +84,7 @@ interface AppPreference {
 
 interface RoleConfigLite {
   role: string;
-  payment_timing: 'after_acceptance' | 'anytime' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
+  payment_timing: 'after_acceptance' | 'anytime' | 'with_application' | string; // 'after_application' merged into 'anytime', 29 Sep 2026
   custom_questions: unknown[];
   fee_amount: number | null;
   fee_currency: string | null;
@@ -102,6 +107,8 @@ function roleHasFee(rc: RoleConfigLite | undefined): boolean {
 
 interface Application {
   id: string;
+  /** Pay when they apply (prompt 8): reminders to pay sent to a payment_pending application. */
+  pay_reminders_sent?: number | null;
   user_id: string | null;
   invited_email: string | null;
   invited_name: string | null;
@@ -1919,7 +1926,7 @@ function ApplicationsSearchPill({ value, onChange }: { value: string; onChange: 
 // decisions (team/useTeamDecisions.tsx).
 
 export default function ApplicationsView({ scope }: { scope: 'participants' | 'team' }) {
-  const { conference } = useManage();
+  const { conference, financialsReadOnly } = useManage();
   const { session } = useAuth();
   /** The stable half of `session`. AuthProvider replaces the session OBJECT on
    *  every auth event (token refresh, tab focus), so any loader that depends on
@@ -2076,6 +2083,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
    *  application list: switching to it hides the list entirely, the same way
    *  the Allocated tile narrows it. */
   const [draftsView, setDraftsView] = useState(false);
+  // Not paid (prompt 8): payment_pending applications, kept out of `applications`.
+  const [notPaid, setNotPaid] = useState<Application[]>([]);
+  const [notPaidView, setNotPaidView] = useState(false);
+  const otherView = draftsView || notPaidView;
   // No draft drawer, by ruling: there is nothing inside a draft an organiser
   // may open. A row is the whole surface. (There used to be a read-only
   // drawer rendering the partial answers, preferences and pledges — removed.)
@@ -2164,7 +2175,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         .eq('conference_id', conference.id)
         .in('status', ['pending', 'awaiting_proof']);
       if (seq !== loadSeq.current || error) return;
-      type Row = { status: string; proof_path: string | null; created_at: string | null; expires_at: string | null;
+      type Row = { id: string; status: string; proof_path: string | null; created_at: string | null; expires_at: string | null;
         payments: { status: string; invoices: { application_id: string | null } | { application_id: string | null }[] | null }[] | null };
       const next = new Map<string, LivePay>();
       for (const b of (data ?? []) as unknown as Row[]) {
@@ -2176,7 +2187,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           if (!appId) continue;
           const had = next.get(appId);
           if (had?.kind === 'proof') continue;
-          if (kind === 'proof' || !had) next.set(appId, { kind, createdAt: b.created_at, expiresAt: b.expires_at });
+          if (kind === 'proof' || !had) next.set(appId, { kind, createdAt: b.created_at, expiresAt: b.expires_at, batchId: b.id });
         }
       }
       setLivePays(next);
@@ -2187,7 +2198,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         .select(`
           id, user_id, invited_email, invited_name, role, status, is_head_delegate, experience_level,
           experience_entries,
-          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, custom_answers, aid_custom_answers,
+          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, custom_answers, aid_custom_answers, pay_reminders_sent,
           assigned_committee_id, assigned_country_code, assigned_country_name,
           self_paid, attending, pledge_type, spots_pledged, pledge_confirmed_at, society_id,
           aid_requested, aid_statement, aid_status, aid_requested_amount, fee_waiver_source,
@@ -2237,7 +2248,12 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       setLoading(false);
       return;
     }
-    const raw = (appRes.data ?? []) as unknown as Application[];
+    const loaded = (appRes.data ?? []) as unknown as Application[];
+    // Pay when they apply (prompt 8): a payment_pending application is not sent.
+    // It lives only in the Not paid view, never in `applications`, so no tile,
+    // list, filter, bulk action, delegation or export ever counts it.
+    setNotPaid(loaded.filter(a => a.status === 'payment_pending'));
+    const raw = loaded.filter(a => a.status !== 'payment_pending');
     // NEVER `setApplications(raw)`. A snapshot taken before a local write must
     // not be allowed to revert that write on screen — see the pendingPatches
     // comment. The merge re-applies newer local truth and retires patches the
@@ -2702,6 +2718,26 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     await handleAccept(appId);
   }
 
+  // ── Accept payment (prompt 12) ─────────────────────────────────────────
+  // A Pay when they apply application with a proof waiting: the row's Accept
+  // reads "Accept payment" and opens Things to do on that one proof. Once the
+  // proof is accepted there, the application goes through the row's normal
+  // accept (the role swap check, then "Accept {name}?") when the pop-up
+  // closes. A denied proof leaves the application as it is.
+  const [acceptPay, setAcceptPay] = useState<{ appId: string; batchId: string; accepted: boolean } | null>(null);
+  function acceptPayBatch(app: Application): string | null {
+    if (scope === 'team') return null;
+    if (roleConfigs.find(rc => rc.role === app.role)?.payment_timing !== 'with_application') return null;
+    const live = livePays.get(app.id);
+    return live?.kind === 'proof' ? live.batchId ?? null : null;
+  }
+  function closeAcceptPay() {
+    const ask = acceptPay;
+    setAcceptPay(null);
+    void loadApplications({ silent: true });
+    if (ask?.accepted) void openRoleSwap(ask.appId);
+  }
+
   // ── One accepted role per person (16 Nov 2026): the role swap ──────────
   // Every single accept asks accept_role_swap_check first (roleSwap.ts). No
   // conflicting role: confirmAccept, then handleAccept exactly as before.
@@ -3090,11 +3126,15 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     const lockStyle: React.CSSProperties = locked ? { opacity: 0.45, pointerEvents: 'none' } : {};
     const row = layout === 'row';
 
+    const payBatch = acceptPayBatch(app);
     const acceptBtn = (
       <button
-        onClick={() => { if (scope === 'team') openTeamAccept(app); else void openRoleSwap(app.id); }}
-        disabled={rowBusy || blocked || locked || (scope === 'team' && !teamDecisions.canAccept)}
-        title={blocked ? ACCEPT_BLOCKED_MESSAGE : undefined}
+        onClick={() => {
+          if (payBatch) { setAcceptPay({ appId: app.id, batchId: payBatch, accepted: false }); return; }
+          if (scope === 'team') openTeamAccept(app); else void openRoleSwap(app.id);
+        }}
+        disabled={rowBusy || (blocked && !payBatch) || locked || (scope === 'team' && !teamDecisions.canAccept)}
+        title={blocked && !payBatch ? ACCEPT_BLOCKED_MESSAGE : undefined}
         className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
         style={{
           // See the REJECT twin below for why this is 10px and not 18px.
@@ -3105,13 +3145,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
           color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`,
           boxShadow: `0 4px 12px -2px color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.22)`, border: 'none',
-          cursor: blocked ? 'not-allowed' : 'pointer',
-          opacity: blocked ? 0.5 : 1,
+          cursor: blocked && !payBatch ? 'not-allowed' : 'pointer',
+          opacity: blocked && !payBatch ? 0.5 : 1,
           ...busyStyle,
         }}
       >
         <Check size={16} strokeWidth={3} />
-        Accept
+        {payBatch ? 'Accept payment' : 'Accept'}
       </button>
     );
 
@@ -4141,14 +4181,28 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   // it comes from) but made the one tile in the row that answers "how many are
   // seated?" the only one you had to do arithmetic on. Every other tile is a
   // number; this one is now too.
-  const statItems: { label: string; value: number | string; emoji: string; icon: typeof Inbox; gradient: [string, string]; active: boolean; onClick: () => void }[] = [
-    { label: 'Total',      value: stats.total,     emoji: 'Card index',          icon: Users,          gradient: NEU_GRADIENTS.forest, active: totalTileActive,           onClick: clearToDefault },
-    { label: 'Accepted',   value: stats.accepted,  emoji: 'Check mark button',   icon: Check,          gradient: NEU_GRADIENTS.green,  active: statusGroupTileActive(ACCEPTED_GROUP),  onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP) },
-    { label: scope === 'team' ? 'Seated' : 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP) },
-    { label: 'Paid',       value: stats.paid,      emoji: 'Money bag',           icon: CircleCheck,    gradient: NEU_GRADIENTS.green,  active: paymentTileActive('paid'),      onClick: () => togglePaymentTile('paid') },
-    { label: 'Unpaid',     value: stats.unpaid,    emoji: 'Hourglass not done',  icon: Clock,          gradient: NEU_GRADIENTS.amber,  active: paymentTileActive('unpaid'),    onClick: () => togglePaymentTile('unpaid') },
-    { label: 'Checked in', value: stats.checkedIn, emoji: 'Busts in silhouette', icon: UserRoundCheck, gradient: NEU_GRADIENTS.sage,   active: statusTileActive('checked-in'), onClick: () => toggleStatusTile('checked-in') },
+  // Each tile's hint (prompt 12), worded to match exactly how it counts above.
+  // Not sent (prompt 8's Not paid, renamed in prompt 12): shown while there is one, or while it is open.
+  const showNotSent = notPaid.length > 0 || notPaidView;
+  const statItems: { label: string; value: number | string; emoji: string; icon: typeof Inbox; gradient: [string, string]; active: boolean; onClick: () => void; hint: string }[] = [
+    { label: 'Total',      value: stats.total,     emoji: 'Card index',          icon: Users,          gradient: NEU_GRADIENTS.forest, active: totalTileActive,           onClick: clearToDefault,
+      hint: 'Everyone who sent an application for these roles. People who withdrew or are not attending are left out.' },
+    { label: 'Accepted',   value: stats.accepted,  emoji: 'Check mark button',   icon: Check,          gradient: NEU_GRADIENTS.green,  active: statusGroupTileActive(ACCEPTED_GROUP),  onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP),
+      hint: 'People you accepted, including those placed in a committee or checked in.' },
+    { label: scope === 'team' ? 'Seated' : 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
+      hint: scope === 'team' ? 'Chairs placed on a committee, including those checked in.' : 'Accepted people who have a committee and a country, including those checked in.' },
+    { label: 'Paid',       value: stats.paid,      emoji: 'Money bag',           icon: CircleCheck,    gradient: NEU_GRADIENTS.green,  active: paymentTileActive('paid'),      onClick: () => togglePaymentTile('paid'),
+      hint: 'People whose own fee is fully paid.' },
+    { label: 'Unpaid',     value: stats.unpaid,    emoji: 'Hourglass not done',  icon: Clock,          gradient: NEU_GRADIENTS.amber,  active: paymentTileActive('unpaid'),    onClick: () => togglePaymentTile('unpaid'),
+      hint: 'People who still owe part of their own fee, including those whose proof of payment waits for your review.' },
+    { label: 'Checked in', value: stats.checkedIn, emoji: 'Busts in silhouette', icon: UserRoundCheck, gradient: NEU_GRADIENTS.sage,   active: statusTileActive('checked-in'), onClick: () => toggleStatusTile('checked-in'),
+      hint: 'People marked as arrived at the conference.' },
   ];
+  const tileHint = (label: string, text: string) => (
+    <span className="absolute" style={{ top: 8, right: 8, zIndex: 1 }}>
+      <InfoHint text={text} label={`About ${label}`} />
+    </span>
+  );
 
   return (
     <div className={scope === 'team' ? '' : 'px-6 md:px-10 py-8'}>
@@ -4241,7 +4295,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       {scope !== 'team' && (
       <PeopleDelegationsSwitch
         view={listView}
-        onChange={v => { clearSelection(); if (v === 'delegations') setDraftsView(false); setListView(v); }}
+        onChange={v => { clearSelection(); if (v === 'delegations') { setDraftsView(false); setNotPaidView(false); } setListView(v); }}
         applications={applications}
       />
       )}
@@ -4256,13 +4310,15 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           columns each and Drafts takes two, so it reads as a smaller, separate
           thing without the other tiles having to shrink much to make room. */}
       {listView === 'people' && (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(20,minmax(0,1fr))] gap-3 mb-6">
+      <div className={`grid grid-cols-2 sm:grid-cols-3 ${showNotSent ? 'lg:grid-cols-[repeat(24,minmax(0,1fr))]' : 'lg:grid-cols-[repeat(20,minmax(0,1fr))]'} gap-3 mb-6 min-w-0`}>
         {statItems.map(s => (
-          <div key={s.label} className="lg:col-span-3">
-            <NeuStatTile emoji={s.emoji} icon={s.icon} gradient={s.gradient} value={s.value} label={s.label} compact onClick={s.onClick} active={s.active} />
+          <div key={s.label} className="relative min-w-0 lg:col-span-3">
+            {/* Only the open tile is outlined (prompt 12): none of these while Drafts or Not sent is open. */}
+            <NeuStatTile emoji={s.emoji} icon={s.icon} gradient={s.gradient} value={s.value} label={s.label} compact onClick={s.onClick} active={s.active && !otherView} style={{ overflow: 'hidden' }} />
+            {tileHint(s.label, s.hint)}
           </div>
         ))}
-        <div className="lg:col-span-2">
+        <div className={`relative min-w-0 ${showNotSent ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
           <NeuStatTile
             emoji="Memo"
             icon={PencilLine}
@@ -4270,11 +4326,56 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             value={drafts.length}
             label="Drafts"
             compact
-            onClick={() => setDraftsView(v => !v)}
+            onClick={() => { setNotPaidView(false); setDraftsView(v => !v); }}
             active={draftsView}
+            style={{ overflow: 'hidden' }}
           />
+          {tileHint('Drafts', 'People who started an application and have not sent it yet.')}
         </div>
+        {showNotSent && (
+          <div className="relative min-w-0 lg:col-span-3">
+            <NeuStatTile
+              icon={Hourglass}
+              gradient={NEU_GRADIENTS.amber}
+              value={notPaid.length}
+              label="Not sent"
+              compact
+              onClick={() => { setDraftsView(false); setNotPaidView(v => !v); }}
+              active={notPaidView}
+              style={{ overflow: 'hidden' }}
+            />
+            {tileHint('Not sent', 'People who applied but have not paid yet, so their application has not reached you. They get reminders to pay.')}
+          </div>
+        )}
       </div>
+      )}
+
+      {/* Accept payment (prompt 12): Things to do on this application's one proof. */}
+      {acceptPay && conference && (
+        <>
+          <style>{STORE_CSS}</style>
+          <style>{DASH_CSS}</style>
+          <style>{PURCHASE_CSS}</style>
+          <ThingsToDoPopup
+            conferenceId={conference.id}
+            readOnly={financialsReadOnly}
+            startAtBatchId={acceptPay.batchId}
+            onProofReviewed={(batchId, accepted) => setAcceptPay(prev => (prev && prev.batchId === batchId ? { ...prev, accepted } : prev))}
+            onClose={closeAcceptPay}
+            onOpenPaymentMethod={closeAcceptPay}
+          />
+        </>
+      )}
+
+      {/* Not sent (prompt 8, renamed in prompt 12): Pay when they apply applications that are not sent yet. */}
+      {listView === 'people' && notPaidView && !loading && (
+        <NotPaidView
+          rows={notPaid}
+          money={money}
+          livePays={livePays}
+          roleLabel={roleLabel}
+          onChanged={() => { void loadApplications({ silent: true }); }}
+        />
       )}
 
       {/* Delegations: the table with seat meters and the delegation pop-up (delegations/DelegationsTab.tsx). */}
@@ -4293,9 +4394,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           payment/date filter can never silently hide rows again. Withdrawn/
           removed applicants are excluded from the default view on purpose
           (not a user-applied filter), so they're left out of this count too. */}
-      {scope !== 'team' && listView === 'people' && !draftsView && conference && <TeamApplicantsLine count={jobExtras.teamCount} slug={conference.slug} />}
+      {scope !== 'team' && listView === 'people' && !otherView && conference && <TeamApplicantsLine count={jobExtras.teamCount} slug={conference.slug} />}
 
-      {listView === 'people' && !draftsView && !loading && filtered.length < defaultScopeCount && (
+      {listView === 'people' && !otherView && !loading && filtered.length < defaultScopeCount && (
         <p className="mb-3" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.muted }}>
           Showing {filtered.length} of {defaultScopeCount}, filters active
         </p>
@@ -4309,7 +4410,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       )}
 
       {/* Empty state */}
-      {listView === 'people' && !draftsView && !loading && filtered.length === 0 && (() => {
+      {listView === 'people' && !otherView && !loading && filtered.length === 0 && (() => {
         const emptyCard = (
           <NeuCard style={{ padding: '48px 24px' }}>
             <div className="flex flex-col items-center text-center">
@@ -4342,7 +4443,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       })()}
 
       {/* Select-all bar */}
-      {listView === 'people' && !draftsView && !loading && filtered.length > 0 && (
+      {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
         <div className="flex items-center gap-2.5 mb-3 px-1">
           <SelectBox
             checked={allVisibleSelected}
@@ -4362,7 +4463,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       )}
 
       {/* Application list */}
-      {listView === 'people' && !draftsView && !loading && filtered.length > 0 && (
+      {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
         <div className="flex flex-col gap-3" style={{ paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
           {/* The whole card is the preview affordance (#1) — the separate
               PREVIEW button is gone, so it can never be clipped by the card's
@@ -4962,7 +5063,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           the DraftRow comment block.
 
           Counts: this section reads `drafts`. Nothing above it does. */}
-      {listView === 'people' && !loading && (draftsView || drafts.length > 0) && (
+      {listView === 'people' && !loading && !notPaidView && (draftsView || drafts.length > 0) && (
         <div style={{ marginTop: 26, paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
           <div
             style={{

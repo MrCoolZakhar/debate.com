@@ -17,9 +17,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { isPurchasePopupOpen, usePurchasePopup } from '@/lib/purchasePopup';
-import { saleEndLabel, useRunningSale, useSaleCountdown, type StoreSale } from '@/lib/storeSale';
+import { CHRISTMAS_SALE_KEY, saleEndLabel, useRunningSale, useSaleCountdown, type StoreSale } from '@/lib/storeSale';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
@@ -90,8 +90,10 @@ const POP_CSS = `
 
 export default function SalePopupGate() {
   const pathname = usePathname();
-  const sale = useRunningSale();
-  const blocking = useBasicsGateBlocking();
+  // Black Friday's bar and pop-up: nothing while Motion to Gift runs (prompt 15).
+  const running = useRunningSale();
+  const sale = running?.key === CHRISTMAS_SALE_KEY ? null : running;
+  const blocking = usePopupGatesBlocking();
   const purchase = usePurchasePopup();
   const [open, setOpen] = useState<StoreSale | null>(null);
   const [loadedAt] = useState(() => Date.now());

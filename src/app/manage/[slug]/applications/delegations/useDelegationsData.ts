@@ -162,6 +162,7 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
         supabase.from('applications')
           .select('id, advisors_pledged')
           .eq('conference_id', conferenceId)
+          .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
           .gt('advisors_pledged', 0),
         pageAll<InvoiceRow>((from, to) => supabase.from('invoices')
           .select('id, application_id, society_id, kind, status, amount_cents, amount_paid_cents, currency, label, quantity')
@@ -186,6 +187,7 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
           ? pageAll<M>((from, to) => supabase.from('applications')
             .select(MEMBER_COLUMNS)
             .eq('conference_id', conferenceId)
+            .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
             .not('society_id', 'is', null)
             .order('id', { ascending: true })
             .range(from, to))

@@ -65,7 +65,7 @@ export function useOpenBalances(userId: string | null, conferenceId?: string | n
   return key && loaded?.key === key ? loaded.rows : null;
 }
 
-function BalanceRow({ b, showConference }: { b: OpenBalance; showConference: boolean }) {
+function BalanceRow({ b, showConference, payHref }: { b: OpenBalance; showConference: boolean; payHref?: string | null }) {
   const overdue = b.due_date ? isOverdue(b.due_date) : false;
   const name = b.acronym || b.full_name || 'Conference';
   return (
@@ -96,7 +96,7 @@ function BalanceRow({ b, showConference }: { b: OpenBalance; showConference: boo
       </div>
       {b.payments_ready ? (
         <Link
-          href={`/conferences/${b.slug}/pay`}
+          href={payHref || `/conferences/${b.slug}/pay`}
           className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 focus:outline-none flex-shrink-0"
           style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}
         >
@@ -135,7 +135,12 @@ export function PayNowCard({ userId, conferenceId, rows: given }: { userId: stri
 }
 
 /** Every conference, on /account/conferences. */
-export function PaymentsDueSection({ userId }: { userId: string | null }) {
+export function PaymentsDueSection({ userId, payHrefFor }: {
+  userId: string | null;
+  /** Where Pay now goes for a conference, when not /pay (prompt 11: a Pay when
+   *  they apply application that is not sent yet pays on apply/finish). */
+  payHrefFor?: (conferenceId: string) => string | null;
+}) {
   const rows = useOpenBalances(userId, null);
   if (!rows || rows.length === 0) return null;
   return (
@@ -143,7 +148,7 @@ export function PaymentsDueSection({ userId }: { userId: string | null }) {
       <h2 className="[overflow-wrap:anywhere]" style={{ ...CARD_TITLE_STYLE, marginBottom: 12 }}>Payments Due</h2>
       <SectionCard>
         <div className="flex flex-col gap-4">
-          {rows.map(b => <BalanceRow key={`${b.conference_id}:${b.currency}`} b={b} showConference />)}
+          {rows.map(b => <BalanceRow key={`${b.conference_id}:${b.currency}`} b={b} showConference payHref={payHrefFor?.(b.conference_id) ?? null} />)}
         </div>
       </SectionCard>
     </section>

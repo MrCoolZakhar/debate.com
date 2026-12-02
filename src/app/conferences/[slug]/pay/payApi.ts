@@ -171,13 +171,17 @@ export type CheckoutAnswer =
   | { ok: true; embedded: false; url: string }
   | { ok: false; error: string };
 
-/** create-checkout's invoiceIds path; embedded when a publishable key exists. */
-export async function startCheckout(invoiceIds: string[], embedded: boolean): Promise<CheckoutAnswer> {
+/** create-checkout's invoiceIds path; embedded when a publishable key exists.
+ *  `applicationId`: a Pay when they apply application (apply/finish), so the
+ *  checkout can add the Gavelling Credit line; /pay never sends it. */
+export async function startCheckout(invoiceIds: string[], embedded: boolean, applicationId?: string): Promise<CheckoutAnswer> {
   const fallback = "We couldn't open the card payment. Try again in a moment.";
   try {
     const c = await getFreshAuthedClient();
     if (!c) return { ok: false, error: 'Your session has expired. Please sign in again.' };
-    const { data, error } = await c.functions.invoke('create-checkout', { body: embedded ? { invoiceIds, embedded: true } : { invoiceIds } });
+    const body: Record<string, unknown> = embedded ? { invoiceIds, embedded: true } : { invoiceIds };
+    if (applicationId) body.applicationId = applicationId;
+    const { data, error } = await c.functions.invoke('create-checkout', { body });
     if (error) return { ok: false, error: plainOrFallback(await extractFunctionErrorMessage(error), fallback) };
     const r = data as { ok?: boolean; url?: string; client_secret?: string; session_id?: string; stripe_account?: string | null; error?: string } | null;
     if (!r?.ok) return { ok: false, error: plainOrFallback(r?.error, fallback) };

@@ -78,6 +78,8 @@ export interface ProofThing {
   no_proof?: boolean;
   /** Prompt 31: the payment method it was paid through, null when the conference has one method. */
   payment_way_name?: string | null;
+  /** The manual kind of the method used (money_things_to_do, prompt 12): link, bank, qr, phone, in_person. */
+  payment_way_kind?: string | null;
 }
 
 export type TodoKind = 'refund_request' | 'refund_not_received' | 'stripe_refund_to_match' | 'dispute' | 'refund_due';

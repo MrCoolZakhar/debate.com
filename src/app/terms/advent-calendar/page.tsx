@@ -1,0 +1,256 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
+import { LegalShell, LegalSection } from '@/components/LegalPage';
+import { COMPANY } from '@/lib/companyDetails';
+
+// The Gavelling Advent Calendar terms (owner, 1 Dec 2026). Linked from the calendar's
+// "What You Can Win" list and the "You won" pop-up (ADVENT_TERMS_PATH, src/lib/advent.ts).
+// The limits live only in the database (advent_prize_caps per day, advent_prize_totals for the
+// whole calendar, 2 Dec 2026) and change by day, so this page names no numbers. The odds are
+// deliberately not published here (owner, 1 Dec 2026).
+
+export const metadata: Metadata = pageMetadata({
+  title: 'Advent Calendar Terms',
+  description: 'The rules and prizes of the Gavelling Advent Calendar, 1 to 24 December 2026.',
+  path: '/terms/advent-calendar',
+});
+
+const EFFECTIVE_DATE = 'December 1, 2026';
+const CONTACT_EMAIL = 'info@gavelling.com';
+const OPERATOR = COMPANY.name ?? 'Gavelling';
+
+const A = { color: '#1B3828', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 } as const;
+const UL = 'list-disc ps-5 mt-2 space-y-1';
+
+// No odds and no per-prize numbers on this page: the prizes and what each one is.
+const PRIZES_TABLE: [string, string][] = [
+  ['1 credit', 'One Gavelling credit, added to your account.'],
+  ['3 credits', 'Three Gavelling credits, added to your account.'],
+  ['1 month of Unlimited', '30 days of Gavelling Unlimited, added after any Unlimited you already have.'],
+  ['$10 conference voucher', 'USD 10 off your own delegate fee at a conference hosted on Gavelling.'],
+  ['$50 conference voucher', 'USD 50 off your own delegate fee at a conference hosted on Gavelling.'],
+  ['A custom gavel', 'A real gavel with a name you choose, sent by the team.'],
+  ['Free MUNs for a year', 'Your own delegate fees at conferences hosted on Gavelling for a year.'],
+];
+
+const LIMITS_LINE = 'Which prizes can be won changes from day to day, and each prize has a daily limit set by Gavelling. When a day\'s limit is reached, the remaining cards that day do not win that prize.';
+
+export default function AdventCalendarTermsPage() {
+  return (
+    <LegalShell
+      title="Advent Calendar"
+      italicWord="Terms"
+      effectiveDate={EFFECTIVE_DATE}
+      intro={
+        <>
+          <p>
+            These terms cover the Gavelling Advent Calendar, the daily scratch card on gavelling.com from 1 to 24 December
+            2026. They add to our <Link href="/terms" style={A}>Terms of Service</Link> and{' '}
+            <Link href="/privacy" style={A}>Privacy Policy</Link>; where they differ, these terms win for the calendar.
+          </p>
+          <p className="mt-3" style={{ color: '#6B5F52' }}>
+            In short: it is free, one card a day per person, and the conference prizes pay delegate fees of conferences
+            hosted on Gavelling, nothing else. Questions:{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a>.
+          </p>
+        </>
+      }
+    >
+      <LegalSection n={1} title="Who Runs It">
+        <p>
+          The calendar is run by {OPERATOR} (&quot;we&quot;, &quot;us&quot;). It is free. Nothing has to be bought to
+          take part, and buying credits, Unlimited or anything else does not change anyone&apos;s chances.
+        </p>
+      </LegalSection>
+
+      <LegalSection n={2} title="Who Can Take Part">
+        <ul className={UL}>
+          <li>Anyone with a Gavelling account, signed in. One account per person.</li>
+          <li>
+            Members of the Gavelling team and the people they live with can open doors but cannot win the prizes the team
+            sends by hand (sections 6 to 8).
+          </li>
+          <li>
+            If you are under 18, we may ask a parent or guardian to confirm before we send a prize that the team sends by
+            hand.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={3} title="How It Works">
+        <ul className={UL}>
+          <li>There are 24 doors, one for each day from 1 to 24 December 2026.</li>
+          <li>
+            Each account can open one door a day, on that door&apos;s own date. A date counts while it is that date
+            somewhere in the world (from UTC-12 to UTC+14). A door that was not opened on its date stays closed.
+            Door 1 is the starter card: it can be opened on any day of the calendar.
+          </li>
+          <li>
+            The result is decided by our server at the moment the door is opened. Scratching the card only shows it;
+            how or how much you scratch changes nothing. Opening the same door again shows the same card.
+          </li>
+          <li>Three of the same picture on your card wins that prize. Our record of the draw is final.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={4} title="Prizes">
+        <p>These are the prizes a door can hold. {LIMITS_LINE}</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ textAlign: 'start', color: '#6B5F52' }}>
+                <th className="py-2 pe-4 text-start font-semibold">Prize</th>
+                <th className="py-2 text-start font-semibold">What it is</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PRIZES_TABLE.map(([name, what]) => (
+                <tr key={name} style={{ borderTop: '1px solid #E4DCCB' }}>
+                  <td className="py-2 pe-4 font-semibold">{name}</td>
+                  <td className="py-2">{what}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className={UL}>
+          <li>
+            On doors 1 and 2 the conference vouchers, the custom gavel and Free MUNs for a year cannot be won; a draw that
+            would have given one of them is a card with no prize.
+          </li>
+          <li>When a prize has reached its limit, a draw that would have given it is a card with no prize.</li>
+          <li>One prize per door. Prizes are for the account that won them and cannot be transferred, sold or swapped.</li>
+          <li>No prize can be exchanged for cash, except where the law says it must be.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={5} title="Credits and Unlimited">
+        <ul className={UL}>
+          <li>
+            Credits are added to your account the moment you win and work like any other credit on Gavelling (for
+            example one application, or one premium guide). They cannot be refunded, moved to another account or turned
+            into money.
+          </li>
+          <li>
+            A month of Unlimited starts the moment you win and lasts 30 days, added after any Unlimited you already have.
+            It does not renew, needs no payment details and cannot be paused or moved.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={6} title="Conference Vouchers ($10 and $50)">
+        <ul className={UL}>
+          <li>
+            A voucher pays up to its amount (USD 10 or USD 50) towards <strong>your own delegate fee</strong> (a delegate
+            or head delegate place) at <strong>a conference hosted on Gavelling</strong>, anywhere in the world.
+          </li>
+          <li>
+            &quot;Hosted on Gavelling&quot; means the conference takes its applications and payments through Gavelling.
+            Conferences marked &quot;Added by Gavelling&quot;, and conferences that take applications or payments
+            somewhere else, do not count.
+          </li>
+          <li>
+            It covers the delegate fee only. It does not cover accommodation, travel, food, socials, merchandise, add-ons,
+            deposits, faculty advisor or observer fees, or anyone else&apos;s fee.
+          </li>
+          <li>
+            Your application must be accepted and the fee paid through Gavelling. We then pay the voucher amount either
+            to the conference or back to you against that payment; we choose which.
+          </li>
+          <li>
+            The amount is converted into the conference&apos;s currency at our rate on the day we pay it. If the fee is
+            lower than the voucher, the rest is lost. One voucher per conference fee.
+          </li>
+          <li>
+            It cannot be used at a conference you organise, own or are on the team of, or one run by someone you live
+            with. We can refuse a conference whose fee looks set up to use the voucher, for example a fee raised after
+            the win or above the conference&apos;s published price.
+          </li>
+          <li>
+            Use it for a fee paid by <strong>31 December 2027</strong>. If the conference is cancelled and your fee is
+            refunded, the voucher can be used again until that date.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={7} title="Free MUNs for a Year">
+        <ul className={UL}>
+          <li>
+            We pay <strong>your own delegate fees</strong> (a delegate or head delegate place) at{' '}
+            <strong>conferences hosted on Gavelling</strong>, anywhere in the world, for 12 months, up to 12 conferences.
+            &quot;Hosted on Gavelling&quot; means the same as in section 6.
+          </li>
+          <li>
+            The 12 months start on the day you confirm the prize by email, which must be by 31 January 2027.
+          </li>
+          <li>
+            Delegate fees only, with the same exclusions as the vouchers: no accommodation, travel, food, socials,
+            merchandise, add-ons, deposits, faculty advisor or observer fees, or anyone else&apos;s fee.
+          </li>
+          <li>
+            Each application must be accepted and paid through Gavelling, and we pay the fee to the conference or back to
+            you, as in section 6. The same rule on conferences you organise or help run, and on fees set up to use the
+            prize, applies.
+          </li>
+          <li>There is one Free MUNs for a Year prize in the whole calendar.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={8} title="The Custom Gavel">
+        <ul className={UL}>
+          <li>
+            One gavel engraved with a name of up to 40 characters that you give us. We can refuse a name that is offensive
+            or belongs to someone else (a brand, for example) and ask for another.
+          </li>
+          <li>
+            We pay for the gavel and normal delivery to an address you give us. Import duties or taxes in your country,
+            if any, are yours to pay. If we cannot deliver to your country, we offer a prize of similar value instead.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={9} title="Claiming a Prize the Team Sends">
+        <ul className={UL}>
+          <li>
+            For the vouchers, the gavel and Free MUNs for a Year, we email the address on your account within 7 days of
+            the win.
+          </li>
+          <li>Reply within 30 days of our email, or the prize lapses. We may ask you to confirm who you are.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={10} title="Fair Play">
+        <ul className={UL}>
+          <li>
+            Using more than one account, scripts or bots, or exploiting a fault to open more doors or change a result is
+            not allowed. We can cancel prizes won that way and take back credits and Unlimited.
+          </li>
+          <li>
+            If a technical fault shows a prize that our server did not draw, the prize is the one in our record of the
+            draw.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={11} title="Changes, Taxes and Your Data">
+        <ul className={UL}>
+          <li>
+            We can change, pause or end the calendar if something outside our control or misuse makes it necessary.
+            Prizes already won are kept.
+          </li>
+          <li>Any tax on a prize where you live is yours to pay.</li>
+          <li>
+            We use your account details only to run the calendar and send prizes, as our{' '}
+            <Link href="/privacy" style={A}>Privacy Policy</Link> describes. We never publish a winner&apos;s name
+            without asking first.
+          </li>
+          <li>
+            These terms are governed by the laws of England and Wales, as in our{' '}
+            <Link href="/terms#governing-law" style={A}>Terms of Service</Link>.
+          </li>
+        </ul>
+      </LegalSection>
+    </LegalShell>
+  );
+}

@@ -166,6 +166,9 @@ export interface ClassifiedImportRow {
   raw: ParsedImportRow;
   cls: ImportRowClass;
   reasons: string[];
+  /** Information only (prompt 6): never changes cls, blocks the row or drops its allocation.
+   *  Today: this email already has a place here under another role. */
+  notes: string[];
   /** 'create' inserts a new application. 'update' patches the one that already
    *  exists for this email + role — re-importing a roster after fixing it is a
    *  normal workflow, not an error. */
@@ -239,7 +242,15 @@ export interface ClassifyContext {
   existingAllocations: Set<string>;
   /** Every committee's roster (committee_country_slots), keyed by committee id — the single source of truth for what's assignable in that committee, standard or crisis alike. */
   committeeSlots: Map<string, RosterSlot[]>;
+  /** Every live application on this conference by lowercased email: its role and the person's
+   *  name (prompt 6). Optional: without it no note is added. */
+  existingByEmail?: Map<string, { role: string; name: string | null }[]>;
 }
+
+const PLACE_ROLE_WORD: Record<string, string> = {
+  delegate: 'Delegate', 'head-delegate': 'Head Delegate', 'faculty-advisor': 'Faculty Advisor', observer: 'Observer', chair: 'Chair',
+};
+const placeRoleWord = (r: string) => PLACE_ROLE_WORD[r] ?? r.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
 /** Matches a raw assignment value against ONE committee's roster — never
  *  against the global country list, so a committee's actual matrix (which may
@@ -480,6 +491,21 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       }
     }
 
+    // One email, another place here (MUNBU, 30 Nov 2026: a delegate imported with her
+    // father's email, already the delegation's Faculty Advisor). Information only.
+    const notes: string[] = [];
+    if (emailValid && role) {
+      const rowName = raw.name.trim().toLowerCase();
+      for (const other of ctx.existingByEmail?.get(emailLower) ?? []) {
+        if (other.role === role) continue;
+        const otherName = other.name?.trim() ?? '';
+        const word = placeRoleWord(other.role);
+        notes.push(otherName && otherName.toLowerCase() === rowName
+          ? `This person already has a place here as ${word}. Importing them as ${placeRoleWord(role)} too gives them two roles.`
+          : `This email already has a place here as ${word}${otherName ? ` (${otherName})` : ''}. If this is a different person, use their own email.`);
+      }
+    }
+
     const cls: ImportRowClass = reasons.some(r => r.severity === 'error')
       ? 'error'
       : reasons.some(r => r.severity === 'warning')
@@ -491,6 +517,7 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       raw,
       cls,
       reasons: reasons.map(r => r.message),
+      notes,
       mode,
       existingId: existing?.id ?? null,
       noop,

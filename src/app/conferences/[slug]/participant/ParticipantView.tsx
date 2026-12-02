@@ -22,6 +22,7 @@ import PositionPaperCard from './PositionPaperCard';
 import { BTN_CLASS, secondaryBtn } from './delegation/leaderKit';
 import { mainBtn } from './delegation/overview/SeatCard';
 import { RejectedCard, WithdrawnCard } from './PayGate';
+import PayToFinishCard from './PayToFinishCard';
 import { useConferencePaymentsReady } from './PaymentsLocked';
 import PressDeskEntry from './PressDeskEntry';
 import { DashboardShell, DashCard, OutlineLink, Pane, StatusRow, NextStepCard, NextStepReportProvider, useNextStepSlot, appStatusMark, nextStepSentence, type DashSection, type NextStep, type StatusRowInput } from './dashboardKit';
@@ -39,6 +40,7 @@ import LeaderUnderReviewCard from './LeaderUnderReviewCard';
 import type { ParticipantApplication, ParticipantRoleConfig, ParticipantAllocation, ParticipantCommittee } from './types';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
+import { readPayOverview } from '../pay/payApi';
 
 const DELEGATE_ROLES = new Set(['delegate', 'head-delegate']);
 
@@ -114,6 +116,9 @@ const PRESS_DESK_ROLES = new Set(['delegate', 'head-delegate', 'chair', 'observe
 // delegate (seat, room, paper) and the chair (the room, loaded inside).
 const ROLES_WITH_OWN_STEP = new Set(['delegate', 'head-delegate', 'chair']);
 
+/** /pay item states that can be paid right now (the confirmation page's PAYABLE). */
+const PAYABLE_NOW = new Set(['unpaid', 'rejected', 'refunded']);
+
 /** The phone page's first card: what this person should do now. Money and
  *  review come first for every role; then the role's own step, else a plain
  *  "You're all set" with what happens next. */
@@ -128,8 +133,13 @@ function pageNextStep(o: {
   paymentsReady?: boolean | null;
   /** A delegation leader whose Delegation section is not open yet (it opens on acceptance). */
   leaderWaiting?: boolean;
+  /** Nothing payable now and a proof of payment waits for the organisers (prompt 17). */
+  proofInReview?: boolean;
 }): NextStep | null {
   const pay = { label: 'Pay now', href: `/conferences/${o.conferenceSlug}/pay`, lockedSlug: o.paymentsReady === false ? o.conferenceSlug : undefined };
+  if (o.proofInReview && !o.payNow) {
+    return { kind: 'done', line: 'Your proof of payment is with the organisers. They will check it and let you know.' };
+  }
   if (o.locked) {
     return { kind: 'action', line: `Pay your registration fee to open your ${o.conferenceName} dashboard.`, action: pay };
   }
@@ -358,6 +368,36 @@ export default function ParticipantView({
     return () => { alive = false; };
   }, [specialAppId]);
 
+  // A proof of payment waiting for review (prompt 17): the application's own invoice ids, then
+  // /pay's overview, the confirmation page's way. Read once per selected application, keyed on
+  // the user id and the application id; a failed read leaves the page as before.
+  const proofUid = user?.id ?? null;
+  const [proofState, setProofState] = useState<{ key: string; owes: boolean; inReview: boolean } | null>(null);
+  useEffect(() => {
+    if (!proofUid || !specialAppId) return;
+    const key = `${proofUid}:${specialAppId}`;
+    let alive = true;
+    void (async () => {
+      try {
+        const client = await getFreshAuthedClient();
+        if (!client) return;
+        const [inv, o] = await Promise.all([
+          client.from('invoices').select('id').eq('application_id', specialAppId),
+          readPayOverview(conferenceId),
+        ]);
+        if (!alive || inv.error) return;
+        const ids = new Set(((inv.data ?? []) as { id: string }[]).map((r) => r.id));
+        const mine = o.items.filter((i) => ids.has(i.invoice_id) && i.state !== 'refund_closed');
+        setProofState({
+          key,
+          owes: mine.some((i) => PAYABLE_NOW.has(i.state) && i.due_cents > 0),
+          inReview: mine.some((i) => i.state === 'in_review'),
+        });
+      } catch { /* the page stays as it was */ }
+    })();
+    return () => { alive = false; };
+  }, [proofUid, specialAppId, conferenceId]);
+
   if (participantDataLoading) {
     return (
       <div className="flex flex-col gap-6">
@@ -457,9 +497,11 @@ export default function ParticipantView({
     />
   ) : null;
 
+  const proofInReview = !!proofState && proofState.key === `${user.id}:${selected.id}` && proofState.inReview && !proofState.owes;
   const payNow = feeToday !== 0
     && !(selected.payment_status === 'paid' || selected.payment_status === 'waived')
-    && !(paymentTiming === 'after_acceptance' && selected.status === 'submitted');
+    && !(paymentTiming === 'after_acceptance' && selected.status === 'submitted')
+    && !proofInReview;
   const nextStep = pageNextStep({
     app: selected,
     conferenceSlug,
@@ -470,6 +512,7 @@ export default function ParticipantView({
     roleStep: gateOpen ? roleStep : null,
     paymentsReady,
     leaderWaiting: isLeader && !gateOpen,
+    proofInReview,
   });
 
   // Opens another section from Overview (the delegation Overview): the desktop
@@ -549,6 +592,7 @@ export default function ParticipantView({
     paperDeadline: myAllocation?.conference_committees?.position_paper_deadline ?? null,
     hasSociety: !!selected.society_id,
     locked: gateState === 'locked',
+    inReview: proofInReview,
   };
   const seatCommittee = myAllocation ? committees.find(c => c.id === myAllocation.conference_committee_id) ?? null : null;
   const openCommittees = gateOpen && sections.some(x => x.key === 'committees') ? () => openSection('committees') : undefined;
@@ -750,6 +794,9 @@ export default function ParticipantView({
           {selected.status === 'rejected' && otherRoles?.(selected.role)}
           <RequestsPanel conferenceId={conferenceId} applicationId={selected.id} myApplications={myApplications} activeRole={selected.role} />
         </>
+      ) : gateState === 'pay_to_finish' ? (
+        // Pay when they apply, not paid yet: the application is not sent, so nothing else shows.
+        <PayToFinishCard conferenceId={conferenceId} conferenceSlug={conferenceSlug} applicationId={selected.id} role={selected.role} />
       ) : (
         <DashboardShell
           key={selected.id}
