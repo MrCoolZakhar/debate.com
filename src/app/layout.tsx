@@ -16,6 +16,8 @@ import AdventGate from '@/components/advent/AdventGate';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
+import GiftHost from '@/components/gifts/GiftHost';
+import GiftArrivalGate from '@/components/gifts/GiftArrivalGate';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
 import Script from 'next/script';
 import { DOM_TRANSLATION_GUARD } from '@/lib/domTranslationGuard';
@@ -191,6 +193,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 (src/lib/purchasePopup.ts). Mounted BEFORE the auth host so a
                 sign-in prompt raised from inside it renders on top. */}
             <PurchasePopupHost />
+            {/* Send a Gift: a pop-up on every page (openGiftPopup, src/lib/giftVouchers.ts),
+                and the return from a card payment (?gift=sent). */}
+            <GiftHost />
             {/* "Log in or sign up" is a pop-up on every page (src/lib/authModal.ts).
                 While it is open the three gates below stand down. */}
             <AuthModalHost />
@@ -209,6 +214,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 (src/components/liveRooms). Waits for every gate above. */}
             <LiveRoomsGate />
             <CrisisGiftGate />
+            {/* "You Got a Gift": a gift sent to this account, once per visit, never over another dialog. */}
+            <GiftArrivalGate />
             {/* "You Are Spain": a delegate's sent allocation, once, last in line and never
                 over another gate or a live room (src/components/allocationReveal). */}
             <AllocationRevealGate />
