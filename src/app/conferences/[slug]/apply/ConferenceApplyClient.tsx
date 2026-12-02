@@ -5971,6 +5971,15 @@ function ConferenceApplyInner() {
     );
   }
 
+  // An unsent Pay when they apply application (payment_pending) goes straight to
+  // Pay to Send, the submit's own address (prompt 20). In an effect, never in render.
+  const pendingAppId = existingApp?.status === 'payment_pending' && !previewing ? existingApp.id : null;
+  useEffect(() => {
+    if (!pendingAppId) return;
+    router.replace(`/conferences/${slug}/apply/finish?role=${encodeURIComponent(role)}&app=${pendingAppId}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAppId, existingApp?.status]);
+
   // ── Early returns ─────────────────────────────────────────────────────────
 
   if (authLoading || loading) {
@@ -6063,6 +6072,14 @@ function ConferenceApplyInner() {
   }
 
   if (existingApp && !canEdit && !previewing) {
+    // Unsent: the effect above is sending it to Pay to Send; the loader meanwhile.
+    if (existingApp.status === 'payment_pending') {
+      return (
+        <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+          <Loader size={72} label="Loading application" />
+        </div>
+      );
+    }
     // A live application with a fee still to pay leads with the payment,
     // the reason most people land here after a submit whose response was
     // lost (the row exists, the confirmation never showed).
@@ -6079,7 +6096,7 @@ function ConferenceApplyInner() {
               You&apos;ve Already Applied
             </h2>
             <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
-              Your application as {role.replace(/-/g, ' ')} is {existingApp.status}.
+              {alreadyAppliedSentence(existingApp.status, role.replace(/-/g, ' '))}
               {guestDraftRow && ' The answers you just filled in are still saved in this browser.'}
             </p>
             <ListingClaimNote note={listingClaim.note} center />
@@ -6721,6 +6738,20 @@ function ConferenceApplyInner() {
 }
 
 // ── Default export with Suspense ───────────────────────────────────────────
+
+/** "You've Already Applied": a plain sentence per status, never the database word (prompt 20). */
+function alreadyAppliedSentence(status: string, roleWords: string): string {
+  switch (status) {
+    case 'submitted': return `Your ${roleWords} application is under review.`;
+    case 'accepted': return `Your ${roleWords} application has been accepted.`;
+    case 'assigned': return `Your ${roleWords} application has been accepted and you have your allocation.`;
+    case 'checked-in': return `You are checked in as ${roleWords}.`;
+    case 'rejected': return `Your ${roleWords} application was not accepted.`;
+    case 'withdrawn': return `Your ${roleWords} application was withdrawn.`;
+    case 'payment_pending': return `Your ${roleWords} application is not sent yet.`;
+    default: return `You already have a ${roleWords} application here.`;
+  }
+}
 
 export default function ConferenceApplyClient() {
   return (
