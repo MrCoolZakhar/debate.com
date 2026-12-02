@@ -1149,6 +1149,24 @@ function ConferenceApplyInner() {
       .finally(() => { if (!cancelled) setCreditSponsoredLoaded(true); });
     return () => { cancelled = true; };
   }, [sponsoredConfId]);
+  // conference_payments_ready, the same read as PaymentsLocked.tsx (prompt 10):
+  // a Pay when they apply role is an ordinary application while payments are
+  // not set up. Null while it is read or when the read fails: treated as ready.
+  const [paymentsReadyAns, setPaymentsReadyAns] = useState<{ id: string; v: boolean } | null>(null);
+  const readyUid = user?.id ?? null;
+  useEffect(() => {
+    if (!sponsoredConfId) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const c = (await getFreshAuthedClient()) ?? anonSupabase;
+        const { data, error } = await c.rpc('conference_payments_ready', { p_conference_id: sponsoredConfId });
+        if (alive && !error && typeof data === 'boolean') setPaymentsReadyAns({ id: sponsoredConfId, v: data });
+      } catch { /* treated as ready; the database decides at insert */ }
+    })();
+    return () => { alive = false; };
+  }, [sponsoredConfId, readyUid]);
+  const paymentsReady = paymentsReadyAns && paymentsReadyAns.id === sponsoredConfId ? paymentsReadyAns.v : null;
   const [recapOpen, setRecapOpen] = useState(false);
 
   /** Human copy for validate_voucher's machine reasons. */
@@ -1339,7 +1357,9 @@ function ConferenceApplyInner() {
   // Pay when they apply (1 Dec 2026): the application is saved as payment_pending
   // and the database takes the credit once it is paid; the credit is handled on
   // the pay step (apply/finish), never before the insert.
-  const payWithApplication = roleConfig?.payment_timing === 'with_application';
+  // Payments not set up (prompt 10): the database saves it as a normal submitted
+  // application, so every Pay when they apply branch is off.
+  const payWithApplication = roleConfig?.payment_timing === 'with_application' && paymentsReady !== false;
 
   // Redesign: the flow no longer opens on a price/credit ('role') step. It
   // starts straight at the Independent-vs-Delegation ('society') choice; any
@@ -5692,10 +5712,12 @@ function ConferenceApplyInner() {
               ALMOST THERE
             </p>
             <p className="font-bold text-base mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
-              Create an account to submit
+              {payWithApplication ? 'Create an account to pay and send' : 'Create an account to submit'}
             </p>
             <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
-              Your answers are saved on this device. Sign in and they carry straight into your application.
+              {payWithApplication
+                ? 'Your answers are saved on this device. Sign in and they carry straight into your application. Applying here means paying as the last step: your application is sent once it is paid.'
+                : 'Your answers are saved on this device. Sign in and they carry straight into your application.'}
             </p>
             {/* The one cost fact a signed-out visitor can actually know,
                 decided the same way costLabel above decides it — never a
@@ -5814,7 +5836,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={guestGate ? goSignIn : handleSubmit}
-          nextLabel={guestGate ? 'Sign in and submit' : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')}
+          nextLabel={guestGate ? (payWithApplication ? 'Sign in and continue to payment' : 'Sign in and submit') : previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')}
           primary
           disabled={guestGate ? false : submitting}
         />

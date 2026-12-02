@@ -753,7 +753,7 @@ export default function ParticipantView({
         </>
       ) : gateState === 'pay_to_finish' ? (
         // Pay when they apply, not paid yet: the application is not sent, so nothing else shows.
-        <PayToFinishCard conferenceSlug={conferenceSlug} applicationId={selected.id} role={selected.role} />
+        <PayToFinishCard conferenceId={conferenceId} conferenceSlug={conferenceSlug} applicationId={selected.id} role={selected.role} />
       ) : (
         <DashboardShell
           key={selected.id}

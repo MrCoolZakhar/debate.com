@@ -13,34 +13,49 @@ import Link from 'next/link';
 import { Wallet } from 'lucide-react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { formatFee } from '@/lib/finance';
+import { readPayOverview } from '../pay/payApi';
 import { SectionCard, OUTFIT } from './shared';
 import { CARD_TITLE_STYLE, CONF_BUTTON_CSS } from './dashboardKit';
 
-export default function PayToFinishCard({ conferenceSlug, applicationId, role }: {
+const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
+
+export default function PayToFinishCard({ conferenceId, conferenceSlug, applicationId, role }: {
+  conferenceId: string;
   conferenceSlug: string;
   applicationId: string;
   role: string;
 }) {
-  const [owed, setOwed] = useState<{ id: string; cents: number; currency: string } | null>(null);
+  // What is still owed on this application's own items (my_pay_overview, the /pay read).
+  // creditOnly (prompt 10): nothing to pay or upload, only the Gavelling credit is left.
+  const [owed, setOwed] = useState<{ id: string; cents: number; currency: string; creditOnly: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const c = await getFreshAuthedClient();
-      if (!c) return;
-      const { data, error } = await c.from('invoices')
-        .select('amount_cents, amount_paid_cents, currency, status')
-        .eq('application_id', applicationId)
-        .not('status', 'in', '(settled,waived,void)');
-      if (!alive || error) return;
-      const rows = (data ?? []) as { amount_cents: number | null; amount_paid_cents: number | null; currency: string | null }[];
-      const cents = rows.reduce((s, r) => s + Math.max(0, (r.amount_cents ?? 0) - (r.amount_paid_cents ?? 0)), 0);
-      setOwed({ id: applicationId, cents, currency: rows[0]?.currency || 'USD' });
+      try {
+        const c = await getFreshAuthedClient();
+        if (!c) return;
+        const [inv, o] = await Promise.all([
+          c.from('invoices').select('id').eq('application_id', applicationId),
+          readPayOverview(conferenceId),
+        ]);
+        if (!alive || inv.error) return;
+        const ids = new Set(((inv.data ?? []) as { id: string }[]).map(r => r.id));
+        const mine = o.items.filter(i => ids.has(i.invoice_id) && i.state !== 'refund_closed');
+        const due = mine.filter(i => PAYABLE.has(i.state) && i.due_cents > 0);
+        setOwed({
+          id: applicationId,
+          cents: due.reduce((sum, i) => sum + i.due_cents, 0),
+          currency: due[0]?.currency || o.conference.currency || 'USD',
+          creditOnly: due.length === 0 && !mine.some(i => i.state === 'started'),
+        });
+      } catch { /* the card still offers Pay now without an amount */ }
     })();
     return () => { alive = false; };
-  }, [applicationId]);
+  }, [applicationId, conferenceId]);
 
   const mine = owed && owed.id === applicationId ? owed : null;
+  const creditOnly = mine?.creditOnly === true;
   const href = `/conferences/${conferenceSlug}/apply/finish?role=${encodeURIComponent(role)}&app=${applicationId}`;
 
   return (
@@ -50,11 +65,13 @@ export default function PayToFinishCard({ conferenceSlug, applicationId, role }:
         <div className="flex items-start gap-3.5 min-w-0">
           <Wallet size={30} strokeWidth={1.5} aria-hidden style={{ color: 'var(--gv-main)', flexShrink: 0, marginTop: 2 }} />
           <div className="min-w-0">
-            <h2 style={CARD_TITLE_STYLE}>Pay to Send Your Application</h2>
+            <h2 style={CARD_TITLE_STYLE}>{creditOnly ? 'Add a credit to send your application' : 'Pay to Send Your Application'}</h2>
             <p style={{ fontFamily: OUTFIT, fontSize: 14.5, color: '#5A5046', lineHeight: 1.55, margin: '6px 0 0', maxWidth: '60ch' }}>
-              Your application is saved but not sent. It reaches the organizers as soon as you pay.
+              {creditOnly
+                ? 'Your payment is in. Sending an application uses 1 Gavelling Credit.'
+                : 'Your application is saved but not sent. It reaches the organizers as soon as you pay.'}
             </p>
-            {mine && mine.cents > 0 && (
+            {mine && !creditOnly && mine.cents > 0 && (
               <p style={{ fontFamily: OUTFIT, margin: '12px 0 0', display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 30, fontWeight: 800, color: '#1C1410', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
                   {formatFee(mine.cents / 100, mine.currency)}
@@ -69,7 +86,7 @@ export default function PayToFinishCard({ conferenceSlug, applicationId, role }:
           className="gv-cf-main inline-flex items-center justify-center focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{ minHeight: 46, padding: '0 22px', borderRadius: 12, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}
         >
-          Pay now
+          {creditOnly ? 'Add a credit' : 'Pay now'}
         </Link>
       </div>
     </SectionCard>

@@ -1327,8 +1327,8 @@ export default function SettingsPage() {
    *  GENERAL_FIELDS): one value written to several roles in ONE update, the
    *  same verified pattern as saveRoleConfig (optimistic, every row counted,
    *  rolled back and explained when it did not land). */
-  async function saveRolesTogether(roles: string[], updates: Partial<RoleConfig>) {
-    if (!conference || roles.length === 0) return;
+  async function saveRolesTogether(roles: string[], updates: Partial<RoleConfig>): Promise<boolean> {
+    if (!conference || roles.length === 0) return false;
     const previous = roleConfigs;
     setRoleConfigs(prev => prev.map(rc => (roles.includes(rc.role) ? { ...rc, ...updates } : rc)));
     clearErr('settings-applications');
@@ -1338,7 +1338,7 @@ export default function SettingsPage() {
       setRoleConfigs(previous);
       markStep(1, 'idle');
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-applications');
-      return;
+      return false;
     }
     const { data, error } = await supabase
       .from('application_role_configs')
@@ -1351,10 +1351,11 @@ export default function SettingsPage() {
       markStep(1, 'idle');
       notifyErr(error ? friendlyError(error, "Couldn't save that for every role. Please try again.") : "Couldn't save that for every role. Please refresh and try again.", 'settings-applications');
       if (data && data.length > 0) void loadRoleConfigs();
-      return;
+      return false;
     }
     markStep(1, 'saved');
     notifySettingsFlagsChanged();
+    return true;
   }
 
   /** The roles the Applications page lists (panelKit.listedRoles). */
@@ -3322,7 +3323,7 @@ export default function SettingsPage() {
             onCopyLink={(r) => { setLinkCopiedRole(r); handleCopyApplicationLink(r); }}
             onEditRole={openRoleSetup}
             onAddRole={(r, from) => { void handleAddRole(r, from); }}
-            onSaveAll={(updates, roles) => { void saveRolesTogether(roles, updates as Partial<RoleConfig>); }}
+            onSaveAll={(updates, roles) => saveRolesTogether(roles, updates as Partial<RoleConfig>)}
           />
           {roleSheet}
 

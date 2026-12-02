@@ -61,6 +61,8 @@ import {
 } from './panelKit';
 import { roleSetupProblems } from '@/lib/roleSetupProblems';
 import { InfoHint } from '@/components/HoverHint';
+import Link from 'next/link';
+import { useConferencePaymentsReady } from '@/app/conferences/[slug]/participant/PaymentsLocked';
 
 /** One line per role for the Add a role picker. */
 const ROLE_LINE: Record<string, string> = {
@@ -326,8 +328,8 @@ export function ApplicationsSection({
   onRoleToggle: (role: string, next: boolean) => void;
   onEditRole: (role: string, step?: string) => void;
   onAddRole: (role: string, copyFrom: string | null) => void;
-  /** One value for every covered role (the page writes them in one update). */
-  onSaveAll: (updates: Partial<RoleSetupConfig>, roles: string[]) => void;
+  /** One value for every covered role (the page writes them in one update); true once saved. */
+  onSaveAll: (updates: Partial<RoleSetupConfig>, roles: string[]) => Promise<boolean> | void;
   /** The page's copied-feedback for "Copy application link", and which role it was for. */
   linkCopied?: boolean;
   copiedRole?: string | null;
@@ -341,11 +343,15 @@ export function ApplicationsSection({
   const anyPaid = listed.some(r => roleHasPrice(r.role) && !roleIsFree(r));
   const showTiming = anyPaid && timing.roles.length > 0;
   const showAccept = auto.roles.length > 0 || showTiming;
+  // Pay when they apply for every role (prompt 10): the database keeps auto-accept off on it.
+  const payOnApply = !timing.mixed && timing.value === 'with_application';
+  // conference_payments_ready, the same read as PaymentsLocked.tsx; null while read.
+  const paymentsReady = useConferencePaymentsReady(c.id);
 
-  function saveAll(field: GeneralField, value: unknown) {
+  function saveAll(field: GeneralField, value: unknown): Promise<boolean> | void {
     const targets = listed.filter(r => inGeneralScope(field, r.role)).map(r => r.role);
     if (targets.length === 0) return;
-    onSaveAll({ [field]: value } as Partial<RoleSetupConfig>, targets);
+    return onSaveAll({ [field]: value } as Partial<RoleSetupConfig>, targets);
   }
 
   if (ordered.length === 0) {
@@ -422,7 +428,14 @@ export function ApplicationsSection({
             {showAccept && (
               <Group title="Accepting and Paying" emoji="Door" icon={DoorOpen} aside={<EveryRole />}>
                 <SwitchGrid>
-                  {auto.roles.length > 0 && (
+                  {auto.roles.length > 0 && payOnApply && (
+                    <div className="gvk-row" style={{ display: 'flex', alignItems: 'center' }}>
+                      <p style={{ ...TYPE.hint, color: INK_SOFT, margin: 0, lineHeight: 1.5 }}>
+                        Every application is reviewed when people pay as they apply, because payments need checking.
+                      </p>
+                    </div>
+                  )}
+                  {auto.roles.length > 0 && !payOnApply && (
                     <SwitchRow
                       label="Accept everyone straight away"
                       hint={<InfoHint text="Delegates, head delegates, faculty advisors and observers are accepted the moment they apply. Chairs, secretariat and staff always wait for you to review them." label="What Accept everyone straight away does" />}
@@ -446,12 +459,27 @@ export function ApplicationsSection({
                     <SwitchRow
                       label="Pay when they apply"
                       hint={<InfoHint text="Applicants pay as the last step of applying. Their application reaches you only once it is paid, or once their payment proof is uploaded. Until then they show under Not paid in Applications and get a reminder to pay." label="What Pay when they apply does" />}
-                      desc={timing.mixed ? splitLine(timing, 'payment_timing', 'with_application') : 'Off: they send the application first and pay later.'}
+                      desc={(
+                        <>
+                          {timing.mixed ? splitLine(timing, 'payment_timing', 'with_application') : 'Off: they send the application first and pay later.'}
+                          {paymentsReady === false && (
+                            <span style={{ display: 'block', marginTop: 4 }}>
+                              Payments are not set up yet, so applications arrive as normal ones until they are.{' '}
+                              <Link href={`/manage/${c.slug}/financials`} style={{ fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3 }}>Set up payments</Link>
+                            </span>
+                          )}
+                        </>
+                      )}
                       checked={timing.value === 'with_application'}
                       mixed={timing.mixed}
-                      onChange={(v) => saveAll('payment_timing', v ? 'with_application' : 'anytime')}
+                      onChange={(v) => {
+                        if (!v) { void saveAll('payment_timing', 'anytime'); return; }
+                        // The database turns auto-accept off on these roles; save it so the screen matches.
+                        void (async () => { if (await saveAll('payment_timing', 'with_application')) void saveAll('auto_accept', false); })();
+                      }}
                     />
                   )}
+
                 </SwitchGrid>
               </Group>
             )}

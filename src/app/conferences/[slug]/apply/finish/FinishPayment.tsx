@@ -158,6 +158,25 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     return () => { alive = false; };
   }, [uid, appId, conference.id, attempt, finish]);
 
+  const items = useMemo<PayItem[]>(
+    () => (overview && appInvoices ? overview.items.filter(i => appInvoices.has(i.invoice_id) && i.state !== 'refund_closed') : []),
+    [overview, appInvoices],
+  );
+  const payable = useMemo(() => items.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), [items]);
+  const ids = useMemo(() => payable.map(i => i.invoice_id), [payable]);
+  // Nothing left to start, but a payment was started and still needs its proof.
+  const startedOnly = payable.length === 0 && items.some(i => i.state === 'started');
+  // Everything is paid (or covered, waived, or a proof waits) but the
+  // application is still payment_pending: only the Gavelling credit is left
+  // (prompt 10). Buying one sends it by itself in the database.
+  const creditOnly = !!overview && !!appInvoices && payable.length === 0 && !startedOnly;
+  const [creditBought, setCreditBought] = useState(false);
+  const showCredit = creditOnly && !creditBought;
+  // The poll re-reads the items too while the page is not on the credit step,
+  // so a payment that settled without a credit turns into "One Step Left".
+  const refreshItemsRef = useRef(true);
+  useEffect(() => { refreshItemsRef.current = !creditOnly; }, [creditOnly]);
+
   // Follow the application once a payment was made (step 4).
   useEffect(() => {
     if (waiting === 'no' || !appId || !uid) return;
@@ -165,6 +184,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     let timer: ReturnType<typeof setTimeout> | null = null;
     const startedAt = Date.now();
     const every = waiting === 'quick' ? QUICK_MS : SLOW_MS;
+    let round = 0;
     const check = async () => {
       if (!alive) return;
       if (document.visibilityState === 'hidden') { timer = setTimeout(check, every); return; }
@@ -178,16 +198,18 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
         if (st && st !== 'payment_pending') { void finish(appId); return; }
       } catch { /* try again on the next round */ }
       if (!alive) return;
+      round += 1;
+      if (refreshItemsRef.current && (waiting === 'slow' || round % 3 === 0)) reload();
       if (waiting === 'quick' && Date.now() - startedAt >= QUICK_FOR_MS) { setWaiting('slow'); return; }
       timer = setTimeout(check, every);
     };
     timer = setTimeout(check, every);
     return () => { alive = false; if (timer) clearTimeout(timer); };
-  }, [waiting, appId, uid, finish]);
+  }, [waiting, appId, uid, finish, reload]);
 
   // Leaving before paying asks first: the browser's own question on unload,
   // and an in-place notice for in-app links and the back button.
-  const guardOn = app?.status === 'payment_pending' && waiting === 'no';
+  const guardOn = app?.status === 'payment_pending' && (waiting === 'no' || showCredit);
   useEffect(() => {
     if (!guardOn) return;
     const onBefore = (e: BeforeUnloadEvent) => {
@@ -228,14 +250,6 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     leaveRef.current?.focus({ preventScroll: true });
   }, [leaveAsk]);
 
-  const items = useMemo<PayItem[]>(
-    () => (overview && appInvoices ? overview.items.filter(i => appInvoices.has(i.invoice_id) && i.state !== 'refund_closed') : []),
-    [overview, appInvoices],
-  );
-  const payable = useMemo(() => items.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), [items]);
-  const ids = useMemo(() => payable.map(i => i.invoice_id), [payable]);
-  // Nothing left to start, but a payment was started and still needs its proof.
-  const startedOnly = payable.length === 0 && items.some(i => i.state === 'started');
 
   // ── Early returns (every hook is above) ──────────────────────────────────
   if (authLoading || (uid && appId && !app && !notMine && !loadError)) {
@@ -375,6 +389,17 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', wayId: p.payment_way_id ?? null });
   };
 
+  // "One Step Left": the credits pop-up, then follow the status as after a payment.
+  const addCredit = () => {
+    openCreditsPopup({
+      context: 'apply',
+      conferenceName: c.full_name || c.acronym || undefined,
+      preselect: 1,
+      line: 'Sending an application uses 1 Gavelling Credit.',
+      onComplete: () => { void (async () => { await refreshCover(); setCreditBought(true); setWaiting('quick'); })(); },
+    });
+  };
+
   const onPay = () => {
     if (ids.length === 0 || busy) return;
     if (hasWays) { setPickErr(''); setPickOpen(true); return; }
@@ -445,6 +470,19 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
         </section>
 
         <section className="gv-pay-card" aria-labelledby="gv-fin-how">
+          {showCredit ? (
+            // Paid, only the Gavelling credit is left (prompt 10).
+            <>
+              <h2 id="gv-fin-how" style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.015em', color: INK }}>One Step Left</h2>
+              <p style={{ margin: '6px 0 16px', fontSize: 15, lineHeight: 1.5, color: INK_SOFT }}>
+                Your payment is in. Sending an application uses 1 Gavelling Credit.
+              </p>
+              <button type="button" className="gv-pay-btn gv-pay-forest" style={{ width: '100%' }} onClick={addCredit}>
+                Add a credit
+              </button>
+            </>
+          ) : (
+          <>
           <h2 id="gv-fin-how" className="gv-pay-sect">How you pay</h2>
           {waiting !== 'no' ? (
             <p className="gv-pay-quiet" aria-live="polite" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -471,6 +509,8 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
               )}
               {notice && <p className="gv-pay-err" role="alert" style={{ marginTop: 10 }}>{notice}</p>}
             </>
+          )}
+          </>
           )}
         </section>
       </div>
