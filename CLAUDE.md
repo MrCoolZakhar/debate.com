@@ -111,6 +111,7 @@ Two products in one Next.js codebase, one Supabase project (`luruhkwrgisytejswla
 - **No third-party analytics or tracking**, by policy. The one exception is the anonymous view counter (`/api/conference-view`, `/api/site-view`): no cookie, per-visitor id, IP, user agent, full referrer URL or third party, ever. A visit is judged by where it BEGAN (`classifyLanding`, `src/lib/trafficSource.ts`); first touch is kept 90 days and written to `applications.traffic_source` / `traffic_detail` on insert, never changeable afterwards. Limits: 30 a minute per IP on conference views, 60 on site views, 20,000 views per conference per day, 200,000 per page per day. Admin user-origin estimates are never written to `profiles`.
 - **Ambassadors** are added in `src/app/about/ambassadors.ts`.
 - Store sales: store_sales + store_sale_now() (null when none runs), read by src/lib/storeSale.ts; ?sale_preview=<key> previews the look only.
+- The Store's Christmas look (Motion to Gift): store_sales key christmas_2026, StoreShell's gv-xmas class, christmasStore.tsx (XMAS_GREEN, XmasDecor); previews with ?sale_preview=christmas_2026.
 - **Job Board homepage hide list:** job_homepage_hidden(conference_id, reason) keeps a conference out of the homepage six (its listings stay on /jobs; paid homepage promotions still show). Rows are added by the chat (first: CIVIL2027, 18 Nov 2026).
 
 ---

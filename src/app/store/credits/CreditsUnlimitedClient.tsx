@@ -18,6 +18,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { MotionPlacard } from '@/components/store/MotionPlacards';
+import { ChristmasPresents } from '@/components/store/ChristmasPresents';
+import { CHRISTMAS_SALE_KEY, XmasDecor, XmasLights } from '@/components/store/christmasStore';
 import StoreBundlePicker from '@/components/store/StoreBundlePicker';
 import { Countdown, HeroScrollCue, Skel, StoreBar } from '@/components/store/storeKit';
 import FaqList from '@/components/pricing/FaqList';
@@ -50,6 +52,8 @@ export default function CreditsUnlimitedClient() {
   // Until store_sale_now() answers, neither look is drawn (prompt 94: no flash of the plain page).
   const known = useStoreSaleKnown();
   const bogo = !!sale?.credits_bogo;
+  // Motion to Gift (prompt 15): the Christmas hero, copy and decor; every other sale draws as before.
+  const xmas = sale?.key === CHRISTMAS_SALE_KEY;
   const status = useUnlimitedStatus();
   const onUnlimited = isUnlimited(status);
   const [period, setPeriod] = useState<Period>('yearly');
@@ -73,7 +77,9 @@ export default function CreditsUnlimitedClient() {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const tickerPhrase = `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
+  const tickerPhrase = xmas
+    ? 'For you or to give · Gift credits to your delegation · Buy a year, give a year · A new door every day · '
+    : `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
 
   return (
     <>
@@ -95,6 +101,24 @@ export default function CreditsUnlimitedClient() {
             </div>
             <div className="gv-cu-hero-art" aria-hidden />
           </div>
+        </section>
+      ) : sale && xmas ? (
+        <section id="gv-cu-hero" className="gv-cu-hero gv-xmas-hero" aria-labelledby="gv-cu-h1">
+          <XmasLights count={16} height={70} bulb={1.5} className="gv-xmas-hero-lights" />
+          <div className="gv-s-wrap gv-cu-hero-in">
+            <div className="gv-cu-hero-copy">
+              <p className="gv-s-label">Motion to gift · Christmas</p>
+              <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">For you</span><span className="gv-cu-h1-line">or to give</span></h1>
+              <p className="gv-s-line" style={{ fontSize: 19, color: '#FFF8EE', maxWidth: 560 }}>
+                Buy credits and Unlimited for yourself, or wrap them for a friend or your whole delegation
+              </p>
+              <Countdown endsAt={sale.ends_at} />
+            </div>
+            <div className="gv-cu-hero-art">
+              <ChristmasPresents />
+            </div>
+          </div>
+          <HeroScrollCue heroId="gv-cu-hero" />
         </section>
       ) : sale && bogo ? (
         <section id="gv-cu-hero" className="gv-cu-hero" aria-labelledby="gv-cu-h1">
@@ -121,7 +145,7 @@ export default function CreditsUnlimitedClient() {
         </header>
       )}
 
-      {known && sale && bogo && (
+      {known && sale && (bogo || xmas) && (
         <div className="gv-cu-ticker" aria-hidden>
           <div className="gv-cu-ticker-track">
             <span>{tickerPhrase.repeat(4)}</span>
@@ -145,7 +169,7 @@ export default function CreditsUnlimitedClient() {
                 : <>Bigger bundles cost less a credit. Use them in the <Link href="/store" className="gv-s-a">Gavelling Store</Link>.</>}
             </p>
           </div>
-          <StoreBundlePicker bogo={bogo} known={known} />
+          <StoreBundlePicker bogo={bogo} known={known} christmas={known && xmas} />
         </section>
 
         {/* ── Gavelling Unlimited ── */}
@@ -153,7 +177,7 @@ export default function CreditsUnlimitedClient() {
           <div className="gv-s-head">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
               <h2 id="gv-cu-unl" className="gv-s-caps gv-s-h2">Gavelling Unlimited</h2>
-              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
+              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : xmas ? 'Never spend a credit to apply again. Every yearly plan comes with a second year to give.' : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
             </div>
             <div className="gv-cu-switch" role="radiogroup" aria-label="Billing period">
               {(['yearly', 'monthly'] as Period[]).map((p) => (
@@ -197,7 +221,8 @@ export default function CreditsUnlimitedClient() {
               </div>
             </article>
 
-            <article className="gv-cu-plan gv-cu-plan-unl" aria-labelledby="gv-cu-unl-t">
+            <article className={`gv-cu-plan gv-cu-plan-unl${known && xmas ? ' gv-xmas-decked' : ''}`} aria-labelledby="gv-cu-unl-t">
+              {known && xmas && <XmasDecor />}
               <div className="gv-cu-unl-bg" aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="gv-cu-unl-photo" src="/onboarding/hall-01.jpg" alt="" width={800} height={1000} loading="lazy" decoding="async" draggable={false} />
@@ -205,7 +230,7 @@ export default function CreditsUnlimitedClient() {
               </div>
               <div className="gv-cu-plan-top">
                 <h3 id="gv-cu-unl-t" className="gv-s-caps gv-cu-plan-t">Unlimited</h3>
-                {known && sale && <span className="gv-cu-chip">Motion to save</span>}
+                {known && sale && <span className="gv-cu-chip">{xmas ? 'Motion to gift' : 'Motion to save'}</span>}
               </div>
               <p className="gv-cu-plan-line">Unlimited applications. Unlimited guides. Unlimited MUN. Never spend a credit to apply again.</p>
               <div aria-live="polite">
@@ -214,11 +239,13 @@ export default function CreditsUnlimitedClient() {
                     <div className="gv-cu-price"><Skel w={160} h={64} /></div>
                     <Skel w={240} h={16} style={{ marginTop: 10 }} />
                   </>
-                ) : period === 'yearly' && saleYear ? (
+                ) : period === 'yearly' && xmas ? (
                   <>
-                    <div className="gv-cu-price"><b>{first}</b><span>the first year</span><s className="gv-cu-was"><span className="sr-only">instead of </span>{yearly}</s></div>
-                    <p className="gv-cu-note">Renews at {yearly} a year. Cancel anytime.</p>
+                    <div className="gv-cu-price"><b>{yearly}</b><span>a year, plus a year to give</span></div>
+                    <p className="gv-cu-note">Your year to give arrives in Gifts and codes</p>
                   </>
+                ) : period === 'yearly' && saleYear ? (
+                  <div className="gv-cu-price"><b>{first}</b><span>the first year</span><s className="gv-cu-was"><span className="sr-only">instead of </span>{yearly}</s></div>
                 ) : period === 'yearly' ? (
                   <>
                     <div className="gv-cu-price"><b>{yearly}</b><span>a year</span></div>
@@ -250,7 +277,7 @@ export default function CreditsUnlimitedClient() {
                   <Link href="/account/manage/subscription" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
                 ) : (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: period })}>
-                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
+                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && xmas ? 'Get a year, give a year' : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
                   </button>
                 )}
               </div>

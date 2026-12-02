@@ -21,6 +21,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 
+/** The Christmas 2026 sale, Motion to Gift (prompt 15): the Store's Christmas look, the gift theme. */
+export const CHRISTMAS_SALE_KEY = 'christmas_2026';
+
 export interface StoreSale {
   key: string;
   title: string;
@@ -69,7 +72,7 @@ async function readSale(): Promise<StoreSale | null> {
     if (preview) {
       const { data, error } = await supabase
         .from('store_sales')
-        .select('key, title, starts_at, ends_at, credits_bogo, unlimited_year_first_cents')
+        .select('key, title, starts_at, ends_at, credits_bogo, unlimited_year_gift, unlimited_year_first_cents')
         .eq('key', preview)
         .maybeSingle();
       return error ? null : parseSale(data);

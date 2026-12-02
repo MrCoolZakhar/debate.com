@@ -18,7 +18,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
-import { useRunningSale, useSaleCountdown } from '@/lib/storeSale';
+import { CHRISTMAS_SALE_KEY, useRunningSale, useSaleCountdown } from '@/lib/storeSale';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
 
@@ -81,7 +81,9 @@ const BAR_CSS = `
 
 export default function SaleBar() {
   const pathname = usePathname();
-  const sale = useRunningSale();
+  // Black Friday's bar and pop-up: nothing while Motion to Gift runs (prompt 15).
+  const running = useRunningSale();
+  const sale = running?.key === CHRISTMAS_SALE_KEY ? null : running;
   const cd = useSaleCountdown(sale?.ends_at ?? null);
   const key = sale?.key ?? '';
   const hidden = useSyncExternalStore(

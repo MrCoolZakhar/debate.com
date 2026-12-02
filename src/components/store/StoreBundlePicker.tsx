@@ -30,6 +30,8 @@ import {
 } from '@/lib/creditPricing';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { Skel } from './storeKit';
+import { XmasDecor } from './christmasStore';
+import { openGiftPopup } from '@/lib/giftVouchers';
 
 const BUNDLES = CREDIT_BUNDLES.pricing;
 const DEFAULT_CUSTOM = 15;
@@ -49,8 +51,10 @@ function creditsWord(n: number) {
   return n === 1 ? 'credit' : 'credits';
 }
 
-export default function StoreBundlePicker({ bogo, known = true }: {
+export default function StoreBundlePicker({ bogo, known = true, christmas = false }: {
   bogo: boolean;
+  /** Motion to Gift (prompt 15): the decor, the gold ribbons and the For me / As a gift switch. */
+  christmas?: boolean;
   /** False until the sale read answers (prompt 94): sale-dependent words are grey bars until then. */
   known?: boolean;
 }) {
@@ -58,6 +62,8 @@ export default function StoreBundlePicker({ bogo, known = true }: {
   const [choice, setChoice] = useState<Choice>(10);
   const [customQty, setCustomQty] = useState(DEFAULT_CUSTOM);
   const [customText, setCustomText] = useState(String(DEFAULT_CUSTOM));
+  const [forWho, setForWho] = useState<'me' | 'gift'>('me');
+  const asGift = christmas && forWho === 'gift';
   const customInputRef = useRef<HTMLInputElement>(null);
 
   const qty = choice === 'custom' ? customQty : choice;
@@ -97,6 +103,8 @@ export default function StoreBundlePicker({ bogo, known = true }: {
 
   const confirm = () => {
     if (!table) return;
+    // As a gift: the gift pop-up takes it from there (src/lib/giftVouchers.ts).
+    if (asGift) { openGiftPopup({ kind: 'credits', amount: qty }); return; }
     openCreditsPopup({ context: 'pricing', preselect: qty });
   };
 
@@ -117,7 +125,7 @@ export default function StoreBundlePicker({ bogo, known = true }: {
 
   const caption = choice === 'custom' ? CUSTOM_CAPTION : PHOTOS[choice]?.caption ?? CUSTOM_CAPTION;
   const total = priced ? formatUsd(priced.total) : '…';
-  const buyLabel = bogo ? `Buy ${qty}, get ${qty * 2} for ${total}` : `Buy ${qty} ${creditsWord(qty)} for ${total}`;
+  const buyLabel = asGift ? `Gift ${qty} ${creditsWord(qty)}` : bogo ? `Buy ${qty}, get ${qty * 2} for ${total}` : `Buy ${qty} ${creditsWord(qty)} for ${total}`;
   const nudgeLabel = nudge
     ? `${nudge.extra} more ${creditsWord(nudge.extra)} ${nudge.extra === 1 ? 'saves' : 'save'} you ${formatUsd(nudge.saves)}`
     : '';
@@ -127,7 +135,8 @@ export default function StoreBundlePicker({ bogo, known = true }: {
       <style>{CSS}</style>
       <div className="gv-sbp-grid">
         <div className="gv-sbp-left">
-          <div className="gv-s-card gv-sbp-panel">
+          <div className={`gv-s-card gv-sbp-panel${christmas ? ' gv-xmas-decked' : ''}`}>
+            {christmas && <XmasDecor />}
             <div aria-live="polite">
               <p className="gv-s-label">{caption}</p>
               <div className="gv-sbp-big">
@@ -142,6 +151,33 @@ export default function StoreBundlePicker({ bogo, known = true }: {
                 )}
               </div>
             </div>
+
+            {christmas && (
+              <div className="gv-sbp-for" role="radiogroup" aria-label="Who the credits are for">
+                {(['me', 'gift'] as const).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    role="radio"
+                    aria-checked={forWho === w}
+                    tabIndex={forWho === w ? 0 : -1}
+                    data-for={w}
+                    onClick={() => setForWho(w)}
+                    onKeyDown={(e) => {
+                      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+                        e.preventDefault();
+                        const next = w === 'me' ? 'gift' : 'me';
+                        setForWho(next);
+                        e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-for="${next}"]`)?.focus();
+                      }
+                    }}
+                  >
+                    <b>{w === 'me' ? 'For me' : 'As a gift'}</b>
+                    <small>{w === 'me' ? 'Added to your balance' : 'Designed and sent by you'}</small>
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="gv-sbp-chips" role="radiogroup" aria-label="How many credits">
               {BUNDLES.map((c, i) => {
@@ -181,7 +217,7 @@ export default function StoreBundlePicker({ bogo, known = true }: {
             <button type="button" className="gv-s-btn gv-s-big gv-s-cream gv-sbp-buy" onClick={confirm} disabled={!priced} aria-disabled={!priced}>
               {known ? buyLabel : <Skel w={200} h={18} inline style={{ background: 'rgba(14,15,13,0.12)' }} />}
             </button>
-            {known && bogo && <p className="gv-sbp-fine">Free credits never expire</p>}
+            {known && bogo && !asGift && <p className="gv-sbp-fine">Free credits never expire</p>}
 
             {error && (
               <p className="gv-sbp-err" role="alert">
@@ -219,6 +255,7 @@ export default function StoreBundlePicker({ bogo, known = true }: {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.src} alt="" aria-hidden width={600} height={750} loading="lazy" decoding="async" draggable={false} className="gv-sbp-photo" style={{ objectPosition: photo.position }} />
                   <div className="gv-sbp-scrim" aria-hidden />
+                  {christmas && <span className="gv-sbp-ribbon" aria-hidden />}
                   <div className="gv-sbp-top" aria-hidden>
                     <div className="gv-sbp-toprow">
                       <span className="gv-sbp-cap">{photo.caption}</span>

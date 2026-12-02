@@ -2,11 +2,12 @@
 
 // ── The Gavelling Store kit (prompt 85, 27 Nov 2026) ────────────────────────
 //
-// The Store is permanently BLACK (owner, 27 Nov 2026; the approved canvas
-// "Motion to Save: Store and Black Friday"): a black page, forest green and
-// cream accents, capitals Inter 900 titles, no ivory and no gold. The one
-// exception to the ivory page rule (CLAUDE.md section 8), for /store and
-// /store/credits only.
+// The Store is BLACK (owner, 27 Nov 2026; the approved canvas "Motion to Save:
+// Store and Black Friday"): a black page, forest green and cream accents,
+// capitals Inter 900 titles, no ivory and no gold, except while a sale with its
+// own look runs (Motion to Gift, christmas_2026: Christmas red with gold, from
+// StoreShell's gv-xmas class and christmasStore.tsx). The one exception to the
+// ivory page rule (CLAUDE.md section 8), for /store and /store/credits only.
 //
 // Here: the palette, the shared styles (STORE_CSS, mounted once by the
 // layout), the sticky StoreBar (StoreTabs and the credit balance), the sale

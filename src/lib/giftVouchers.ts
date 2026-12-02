@@ -26,7 +26,7 @@ import { useSyncExternalStore } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { UserFacingError, friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { extractFunctionErrorMessage } from '@/lib/payments';
-import { useRunningSale } from '@/lib/storeSale';
+import { CHRISTMAS_SALE_KEY, useRunningSale } from '@/lib/storeSale';
 
 export type GiftKind = 'credits' | 'unlimited_days';
 
@@ -391,5 +391,5 @@ export function useGiftPopup(): GiftPopupState {
 /** 'christmas' while the Christmas 2026 sale runs (or is previewed with ?sale_preview=christmas_2026). */
 export function useGiftTheme(): 'christmas' | 'site' {
   const sale = useRunningSale();
-  return sale?.key === 'christmas_2026' ? 'christmas' : 'site';
+  return sale?.key === CHRISTMAS_SALE_KEY ? 'christmas' : 'site';
 }

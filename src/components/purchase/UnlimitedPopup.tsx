@@ -86,6 +86,8 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
   const sale = useRunningSale();
   const saleFirst = sale?.unlimited_year_first_cents ?? null;
   const firstYearCents = !renewOnce && saleFirst !== null && saleFirst < yearlyCents ? saleFirst : null;
+  // Motion to Gift (prompt 15): a yearly plan bought during the sale comes with a year to give.
+  const yearGift = !!sale?.unlimited_year_gift;
 
   const [plan, setPlan] = useState<UnlimitedPlan>(request.plan ?? 'yearly');
   const [stage, setStage] = useState<'choose' | 'pay'>('choose');
@@ -151,14 +153,19 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
 
   const onComplete = useCallback(() => {
     closePurchasePopup();
-    notifyOk('Welcome to Gavelling Unlimited.', 'purchase');
+    notifyOk(
+      yearGift && checkout?.plan !== 'monthly'
+        ? 'Welcome to Gavelling Unlimited. Your year to give is waiting in Gifts and codes'
+        : 'Welcome to Gavelling Unlimited.',
+      'purchase',
+    );
     // The webhook writes the plan a few seconds after the payment: poll until
     // it lands, then every reader (this page, the rail, the menu, guides)
     // updates at once. `before` is the plan the popup opened with.
     void waitForUnlimited(user?.id, planBeforeRef.current);
     refreshCreditsEverywhere();
     request.onComplete?.();
-  }, [request, user?.id]);
+  }, [request, user?.id, yearGift, checkout?.plan]);
 
   const signedOut = !authLoading && !user;
   // While the subscription row is still on its way we show nothing to buy, so
@@ -300,6 +307,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
                     <span className="gv-buy-plan-note">{formatUsd(Math.round(yearlyCents / 12))} a month, paid once a year</span>
                   </>
                 )}
+                {yearGift && <span className="gv-buy-plan-note">Comes with a year to give</span>}
               </button>
               <button type="button" role="radio" aria-checked={plan === 'monthly'} className="gv-buy-plan" onClick={() => { setPlan('monthly'); setErr(''); }}>
                 <span className="gv-buy-plan-name">Monthly</span>
