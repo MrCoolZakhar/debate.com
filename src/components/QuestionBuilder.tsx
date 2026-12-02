@@ -333,6 +333,14 @@ function joinNames(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+/** The sentence for deleting a question special fees are built on (prompt 5). */
+export function feeDeleteSentence(names: string[]): string {
+  return `This question is used by the special ${names.length > 1 ? 'fees' : 'fee'} ${joinNames(names)}. Deleting it removes ${names.length > 1 ? 'those special fees' : 'that special fee'} too. Unpaid fees go back to the normal price.`;
+}
+
+/** Deleting a question a special fee uses, asked by the host as a full step (prompt 12). */
+export interface FeeDeleteAsk { names: string[]; onKeep: () => void; onDelete: () => void }
+
 /** In place of a question's footer: deleting it removes the special fees built on it (prompt 5). */
 function FeeDeleteWarning({ names, onKeep, onDelete }: { names: string[]; onKeep: () => void; onDelete: () => void }) {
   const font = "var(--font-brand), sans-serif";
@@ -340,7 +348,7 @@ function FeeDeleteWarning({ names, onKeep, onDelete }: { names: string[]; onKeep
   return (
     <div role="alert" className="mt-4 pt-3" style={{ borderTop: '1px solid #EDE7D9' }}>
       <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: font, fontSize: 13.5, lineHeight: 1.5, color: '#1C1410' }}>
-        This question is used by the special {names.length > 1 ? 'fees' : 'fee'} {joinNames(names)}. Deleting it removes {names.length > 1 ? 'those special fees' : 'that special fee'} too. Unpaid fees go back to the normal price.
+        {feeDeleteSentence(names)}
       </p>
       <div className="flex items-center gap-2 flex-wrap mt-3">
         <button type="button" onClick={onKeep} className="focus:outline-none" style={{ ...btn, color: '#1C1410', boxShadow: 'inset 0 0 0 1.5px #1C1410' }}>Keep question</button>
@@ -355,7 +363,11 @@ type MenuState =
   | { kind: 'more'; blockId: string; anchor: HTMLElement }
   | null;
 
-export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, conferenceId, feeQuestions }: {
+export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, conferenceId, feeQuestions, onFeeDeleteAsk }: {
+  /** The host asks instead of the card (Settings' role pop-up, prompt 12): it
+   *  replaces its own content with a "Delete This Question?" step. Absent: the
+   *  strip in the question's card, as before. */
+  onFeeDeleteAsk?: (ask: FeeDeleteAsk | null) => void;
   value: FormBlock[];
   /** The application form builder (Settings' role pop-up): each question can carry a document. The aid form leaves it out. */
   conferenceId?: string;
@@ -508,6 +520,15 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
     const block = value.find(b => b.id === id);
     if (!block) return;
     if (!confirmed && block.kind === 'question' && (feeQuestions?.[id]?.length ?? 0) > 0) {
+      if (onFeeDeleteAsk) {
+        onFeeDeleteAsk({
+          names: feeQuestions?.[id] ?? [],
+          onKeep: () => onFeeDeleteAsk(null),
+          // The latest handleDelete, so the delete acts on the form as it is now.
+          onDelete: () => { onFeeDeleteAsk(null); deleteRef.current(id, true); },
+        });
+        return;
+      }
       setFeeAsk(id);
       return;
     }
@@ -529,6 +550,9 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
       return next;
     });
   }
+
+  const deleteRef = useRef(handleDelete);
+  useEffect(() => { deleteRef.current = handleDelete; });
 
   /** Changing type has to keep the options array legal: a choice type always
    *  offers at least two, anything else carries none. */

@@ -3,14 +3,31 @@
 // ── Special fees, step 4: the specifics (prompt 4, 30 Nov 2026) ────────────
 // "Pick People", "Pick Delegations" or "Pick Answers". People and delegations
 // are a search box over a list; the answers come in as `answers`
-// (AnswersStep). Under every one: the chips of what was added, the live reach,
-// the "match later" line, the errors and Save.
+// (AnswersStep). The footer (prompt 12) stays at the bottom of the pop-up:
+// Save special fee bottom left, and on its right the chips of what was added,
+// the live reach and the "match later" line (above the button on a narrow
+// screen). Delegations scroll inside a box at most six rows tall, so the
+// title, the search and the footer never move.
 
 import { Search } from 'lucide-react';
+import { CREAM } from '@/components/purchase/purchaseKit';
 import {
-  BackRow, FieldErr, FONT, INK, INK_SOFT, PickRow, StepHead, TargetChips, inputStyle,
+  BackRow, FieldErr, FONT, INK, INK_SOFT, LINE, PickRow, StepHead, TargetChips, inputStyle,
   type Person, type Reach, type Society, type SpecialTarget, type WhoKind,
 } from './kit';
+
+const FOOT_CSS = `
+.gv-sf-foot{position:sticky;bottom:-1px;z-index:2;margin-top:18px;padding:14px 0 4px;background:${CREAM};border-top:1px solid ${LINE};display:flex;flex-direction:column-reverse;gap:12px}
+.gv-sf-foot-sum{min-width:0}
+.gv-sf-chips > div{margin-top:0 !important}
+@media (min-width:720px){
+  .gv-sf-foot{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px}
+  .gv-sf-foot-sum{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+  .gv-sf-foot-sum .gv-sf-chips > div{justify-content:flex-end}
+}
+`;
+/** One delegation row's height (PickRow with its gap): the box shows at most six. */
+const ROW_PX = 47;
 
 const HEAD: Record<WhoKind, { title: string; line: string }> = {
   people: { title: 'Pick People', line: 'Search by name or email' },
@@ -61,34 +78,45 @@ export default function PickStep({
       {kind === 'delegations' && (
         <>
           {search('Search by delegation name')}
-          <div className="flex flex-col gap-1.5" style={{ marginTop: 10, maxHeight: 300, overflowY: 'auto' }}>
+          <div className="flex flex-col gap-1.5" style={{
+            marginTop: 10, overflowY: 'auto', overscrollBehavior: 'contain',
+            // Sized by every delegation, not the search's matches, so typing never moves what is below.
+            height: societies && societies.length > 0 ? Math.min(6, societies.length) * ROW_PX : undefined,
+          }}>
             {societies === null ? <p className="gv-st-quiet">Loading</p>
               : societies.length === 0 ? <p className="gv-st-quiet">No delegations have people here yet</p>
               : shownSocieties.length === 0 ? <p className="gv-st-quiet">No delegation matches</p>
               : shownSocieties.map(s => (
                 <PickRow key={s.id} on={hasTarget({ kind: 'society', society_id: s.id })}
-                  onClick={() => toggleTarget({ kind: 'society', society_id: s.id, label: s.name })} main={s.name} />
+                  onClick={() => toggleTarget({ kind: 'society', society_id: s.id, label: s.name })} main={s.name} count={s.count ?? 0} />
               ))}
           </div>
         </>
       )}
       {kind === 'answers' && answers}
 
-      <TargetChips targets={targets} label={chipLabel} onRemove={toggleTarget} />
-      {reach && targets.length > 0 && (
-        <p style={{ margin: '10px 0 0', fontFamily: FONT, fontSize: 14, color: INK }}>
-          {reach.matched === 1 ? '1 person gets this fee.' : `${reach.matched} people get this fee.`}
-          {reach.already_paid > 0 ? ` ${reach.already_paid} already paid the normal fee and keep what they paid.` : ''}
-          {reach.locked > 0 ? ` ${reach.locked} have a payment in progress and keep the price they started with.` : ''}
-        </p>
-      )}
-      <p className="gv-st-quiet" style={{ marginTop: 6 }}>People who match later get this fee automatically.</p>
-      <FieldErr m={targetsErr} />
-      <FieldErr m={saveErr} />
-      <div style={{ marginTop: 16 }}>
-        <button type="button" className="gv-st-btn gv-st-forest" disabled={busy || readOnly} onClick={onSave}>
-          {busy ? 'Saving' : 'Save special fee'}
-        </button>
+      <div className="gv-sf-foot">
+        <style>{FOOT_CSS}</style>
+        <div style={{ flexShrink: 0 }}>
+          <FieldErr m={targetsErr} />
+          <FieldErr m={saveErr} />
+          <button type="button" className="gv-st-btn gv-st-forest" style={{ marginTop: targetsErr || saveErr ? 8 : 0 }} disabled={busy || readOnly} onClick={onSave}>
+            {busy ? 'Saving' : 'Save special fee'}
+          </button>
+        </div>
+        <div className="gv-sf-foot-sum">
+          <div className="gv-sf-chips" style={{ maxHeight: 96, overflowY: 'auto' }}>
+            <TargetChips targets={targets} label={chipLabel} onRemove={toggleTarget} />
+          </div>
+          {reach && targets.length > 0 && (
+            <p style={{ margin: '8px 0 0', fontFamily: FONT, fontSize: 14, color: INK }}>
+              {reach.matched === 1 ? '1 person gets this fee.' : `${reach.matched} people get this fee.`}
+              {reach.already_paid > 0 ? ` ${reach.already_paid} already paid the normal fee and keep what they paid.` : ''}
+              {reach.locked > 0 ? ` ${reach.locked} have a payment in progress and keep the price they started with.` : ''}
+            </p>
+          )}
+          <p className="gv-st-quiet" style={{ marginTop: 4 }}>People who match later get this fee automatically.</p>
+        </div>
       </div>
     </>
   );

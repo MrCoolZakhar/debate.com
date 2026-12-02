@@ -788,7 +788,9 @@ export const GENERAL_FIELDS: readonly GeneralField[] = ['auto_accept', 'payment_
 
 /** Does the rule for every role cover this field on this role? */
 export function inGeneralScope(field: GeneralField, role: string): boolean {
-  if (field === 'payment_timing') return roleHasPrice(role);
+  // The roles people pay for (prompt 12): chair, secretariat and staff are never set to
+  // 'with_application' or 'after_acceptance' from the Accepting and Paying switches.
+  if (field === 'payment_timing') return role === 'delegate' || role === 'head-delegate' || role === 'faculty-advisor' || role === 'observer';
   if (field === 'auto_accept') return role !== 'chair' && role !== 'secretariat' && role !== 'staff';
   return role === 'delegate' || role === 'head-delegate';
 }

@@ -30,7 +30,7 @@ export interface AnswerGroups {
 
 export interface Reach { matched: number; already_paid: number; locked: number }
 export interface Person { id: string; name: string; email: string }
-export interface Society { id: string; name: string }
+export interface Society { id: string; name: string; /** This role's people in the delegation (prompt 12). */ count?: number }
 
 /** The three ways to choose people, never mixed on a new fee. */
 export type WhoKind = 'people' | 'delegations' | 'answers';

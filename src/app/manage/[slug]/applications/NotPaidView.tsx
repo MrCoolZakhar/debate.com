@@ -1,6 +1,7 @@
 'use client';
 
-// NotPaidView — Applications' "Not Paid" list (prompt 8, 1 Dec 2026).
+// NotPaidView — Applications' "Not Sent" list (prompt 8, 1 Dec 2026; named
+// Not Paid until prompt 12).
 // People who applied to a "Pay when they apply" role and have not paid yet:
 // their application is payment_pending, so it is not sent and nobody can
 // decide it (the database refuses every status change but withdrawn). They
@@ -53,7 +54,7 @@ export default function NotPaidView({ rows, money, livePays, roleLabel, onChange
 
   return (
     <section aria-labelledby="gv-notpaid-title" style={{ marginTop: 4 }}>
-      <h2 id="gv-notpaid-title" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, color: NEU.ink, margin: 0, letterSpacing: '-0.01em' }}>Not Paid</h2>
+      <h2 id="gv-notpaid-title" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, color: NEU.ink, margin: 0, letterSpacing: '-0.01em' }}>Not Sent</h2>
       <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: NEU.inkSoft, margin: '4px 0 14px', lineHeight: 1.5 }}>
         They applied but have not paid yet, so their application is not sent. They get a reminder to pay.
       </p>

@@ -43,7 +43,7 @@ import { AwardsSettings } from './awardsUi';
 import { DelegationsSettings } from './delegationsUi';
 import CustomizationCard from './CustomizationCard';
 import { type FormBlock, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
-import QuestionBuilder from '@/components/QuestionBuilder';
+import QuestionBuilder, { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
 import { friendlyError, constraintMessage } from '@/lib/friendlyError';
 import { checkPublishReady } from '@/lib/publishReadiness';
@@ -414,6 +414,7 @@ export default function SettingsPage() {
   function closeRoleSheet() {
     // Write any questions still waiting on their debounce before the form goes.
     flushRef.current();
+    setFeeDeleteAsk(null);
     if (sheetPushedRef.current) {
       sheetPushedRef.current = false;
       router.back();
@@ -2184,6 +2185,8 @@ export default function SettingsPage() {
   // Special fees built on this role's questions (prompt 5): question id -> fee names, so the
   // builder warns before a Delete removes the fee. A failed read (or no Financials access) is {}.
   const [feeQuestions, setFeeQuestions] = useState<Record<string, string[]>>({});
+  // Deleting a question a special fee uses: the role pop-up's "Delete This Question?" step (prompt 12).
+  const [feeDeleteAsk, setFeeDeleteAsk] = useState<FeeDeleteAsk | null>(null);
   const [feeReadTick, setFeeReadTick] = useState(0);
   useEffect(() => {
     if (!conference?.id || !selectedRole) return;
@@ -3077,6 +3080,7 @@ export default function SettingsPage() {
   const sheetCopy = sheetRole ? copySourcesFor(sheetRole) : null;
   const roleSheet = sheetRole && sheetCopy ? (
     <RoleSheet
+      feeDeleteAsk={feeDeleteAsk}
       key={sheetRole}
       conference={view}
       role={sheetRole}
@@ -3087,7 +3091,8 @@ export default function SettingsPage() {
       saveState={sheetSaveStates.includes('saving') ? 'saving' : sheetSaveStates.includes('saved') ? 'saved' : 'idle'}
       timelineCtx={timelineCtx}
       timelineMsg={timelineMsg?.role === sheetRole ? timelineMsg : null}
-      initialStep={searchParams.get('step')}
+      // ?focus=prices (prompt 12, from Special Fees' "Set up the fee"): the Prices section.
+      initialStep={searchParams.get('step') ?? (focusParam === 'prices' ? 'price' : null)}
       onClose={closeRoleSheet}
       onSave={(updates) => {
         if ((updates as Partial<RoleConfig>).is_enabled === true && Object.keys(updates).length === 1) { handleRoleToggle(sheetRole, true); return; }
@@ -3112,7 +3117,7 @@ export default function SettingsPage() {
               {blocksBlocked}
             </p>
           )}
-          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} feeQuestions={feeQuestions} />
+          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} feeQuestions={feeQuestions} onFeeDeleteAsk={setFeeDeleteAsk} />
         </>
       }
       afterSlot={

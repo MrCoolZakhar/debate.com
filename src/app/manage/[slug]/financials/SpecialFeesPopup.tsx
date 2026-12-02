@@ -18,6 +18,8 @@
 // The pieces live in ./specialFees/.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -62,7 +64,12 @@ export async function readSpecialFees(conferenceId: string): Promise<{ ok: true;
 
 type Step = 'list' | 'role' | 'fee' | 'who' | 'pick' | 'addq' | 'remove' | 'offer';
 interface Draft { id: string | null; role: string; name: string; amount: string; targets: SpecialTarget[] }
-interface RoleRow { role: string; is_enabled: boolean; fee_amount: number | null; fee_currency: string | null; custom_questions: unknown; preference_mode: string | null }
+interface RoleRow { role: string; is_enabled: boolean; fee_amount: number | null; fee_currency: string | null; fee_phases: FeePhase[] | null; custom_questions: unknown; preference_mode: string | null }
+
+/** The roles people pay for (prompt 12): chair, secretariat and staff are never offered. */
+const PAID_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'];
+/** No fee and no fee phases: the role's price is not set up yet. */
+const priceSetUp = (r: RoleRow) => Number(r.fee_amount ?? 0) > 0 || (Array.isArray(r.fee_phases) && r.fee_phases.length > 0);
 
 const SAVE_FALLBACK = 'The special fee could not be saved. Try again.';
 
@@ -104,7 +111,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
       const c = await getFreshAuthedClient();
       if (!c) return;
       const { data } = await c.from('application_role_configs')
-        .select('role, is_enabled, fee_amount, fee_currency, custom_questions, preference_mode').eq('conference_id', conference.id);
+        .select('role, is_enabled, fee_amount, fee_currency, fee_phases, custom_questions, preference_mode').eq('conference_id', conference.id);
       // Every role the conference has, in a fixed order (special_fee_save accepts any of them).
       const rank = (r: string) => { const i = ROLE_ORDER_FULL.indexOf(r); return i < 0 ? 99 : i; };
       setRoles(((data ?? []) as RoleRow[]).sort((a, b) => rank(a.role) - rank(b.role)));
@@ -128,7 +135,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
       const [{ data: apps }, { data: soc }] = await Promise.all([
         c.from('applications').select('id, invited_name, invited_email, profiles (display_name, email)')
           .eq('conference_id', conference.id).eq('role', draft.role).not('status', 'in', '(withdrawn,rejected)').limit(5000),
-        c.from('applications').select('society_id, societies (name)')
+        c.from('applications').select('society_id, role, status, societies (name)')
           .eq('conference_id', conference.id).not('society_id', 'is', null).limit(5000),
       ]);
       if (cancelled) return;
@@ -137,13 +144,16 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
         const p = Array.isArray(a.profiles) ? a.profiles[0] : a.profiles;
         return { id: a.id, name: p?.display_name || a.invited_name || 'Unnamed applicant', email: p?.email || a.invited_email || '' };
       }).sort((x, y) => x.name.localeCompare(y.name)));
-      type SocRow = { society_id: string; societies: { name: string | null } | { name: string | null }[] | null };
-      const seen = new Map<string, string>();
+      type SocRow = { society_id: string; role: string; status: string; societies: { name: string | null } | { name: string | null }[] | null };
+      const seen = new Map<string, { name: string; count: number }>();
       for (const s of (soc ?? []) as SocRow[]) {
         const n = Array.isArray(s.societies) ? s.societies[0]?.name : s.societies?.name;
-        if (!seen.has(s.society_id)) seen.set(s.society_id, n || 'Unnamed delegation');
+        const row = seen.get(s.society_id) ?? { name: n || 'Unnamed delegation', count: 0 };
+        // "<N> people" (prompt 12): this role's people in the delegation, the same people the fee can reach.
+        if (s.role === draft.role && s.status !== 'withdrawn' && s.status !== 'rejected') row.count += 1;
+        seen.set(s.society_id, row);
       }
-      setSocieties([...seen].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name)));
+      setSocieties([...seen].map(([id, v]) => ({ id, name: v.name, count: v.count })).sort((x, y) => x.name.localeCompare(y.name)));
     })();
     return () => { cancelled = true; };
   }, [inWho, draft.role, conference.id]);
@@ -192,7 +202,12 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inWho, draft.role, targetsKey, conference.id]);
 
-  const toggleTarget = (t: SpecialTarget) => setDraft(d => (d.targets.some(x => targetKey(x) === targetKey(t))
+  const toggleTarget = (t: SpecialTarget) => {
+    // "Choose who gets this fee." goes the moment anything is picked (prompt 12).
+    setErrs(e => (e.targets ? { ...e, targets: undefined } : e));
+    setDraftTarget(t);
+  };
+  const setDraftTarget = (t: SpecialTarget) => setDraft(d => (d.targets.some(x => targetKey(x) === targetKey(t))
     ? { ...d, targets: d.targets.filter(x => targetKey(x) !== targetKey(t)) }
     : { ...d, targets: [...d.targets, t] }));
   const hasTarget = (t: SpecialTarget) => draft.targets.some(x => targetKey(x) === targetKey(t));
@@ -316,6 +331,9 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
   }
 
   const roleName = roleLabelFull(draft.role);
+  // Step 1: only the roles people pay for, priced in the conference currency (prompt 12).
+  const offered = roles.filter(r => PAID_ROLES.includes(r.role));
+  const confCurrency = conference.fee_currency || currency;
 
   let body: React.ReactNode;
   if (step === 'list') {
@@ -400,7 +418,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
         <BackRow onBack={() => setStep('list')} step={1} />
         <StepHead title="Which Role Is This Fee For?" line="The fee for this role changes for the people you choose. One role per fee." />
         <div className="flex flex-col gap-2">
-          {roles.map(r => (
+          {offered.map(r => priceSetUp(r) ? (
             <button
               key={r.role}
               type="button"
@@ -413,10 +431,29 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
               style={{ border: `1.5px solid ${draft.role === r.role ? FOREST : LINE}`, borderRadius: 14, padding: '12px 14px', background: '#FFFFFF', cursor: 'pointer', fontFamily: FONT, textAlign: 'left' }}
             >
               <span style={{ fontSize: 15, fontWeight: 700, color: INK }}>{roleLabelFull(r.role)}</span>
-              <span style={{ fontSize: 13.5, color: INK_SOFT }}>{formatMoney(Number(r.fee_amount ?? 0), r.fee_currency || currency)}</span>
+              <span style={{ fontSize: 13.5, color: INK_SOFT }}>{formatMoney(Number(activePhaseFee({ fee_amount: r.fee_amount ?? 0, fee_phases: r.fee_phases }).amount ?? 0), confCurrency)}</span>
             </button>
+          ) : (
+            // No price yet: not selectable, with the way to set it up (prompt 12).
+            <div
+              key={r.role}
+              className="flex items-center justify-between gap-3 flex-wrap"
+              style={{ border: `1.5px dashed ${LINE}`, borderRadius: 14, padding: '10px 14px', background: '#FFFFFF', fontFamily: FONT }}
+            >
+              <span style={{ fontSize: 15, fontWeight: 700, color: INK_SOFT }}>{roleLabelFull(r.role)}</span>
+              <span className="flex items-center gap-3 flex-wrap">
+                <span style={{ fontSize: 13.5, color: INK_SOFT }}>Not set up</span>
+                <Link
+                  href={`/manage/${conference.slug}/settings?tab=applications&role=${encodeURIComponent(r.role)}&focus=prices`}
+                  className="gv-st-btn gv-st-outline"
+                  style={{ minHeight: 36, padding: '0 12px', fontSize: 13, textDecoration: 'none' }}
+                >
+                  Set up the fee
+                </Link>
+              </span>
+            </div>
           ))}
-          {roles.length === 0 && <p className="gv-st-quiet">This conference has no roles yet.</p>}
+          {offered.length === 0 && <p className="gv-st-quiet">This conference has no paid roles yet.</p>}
         </div>
         <FieldErr m={errs.role} />
       </>

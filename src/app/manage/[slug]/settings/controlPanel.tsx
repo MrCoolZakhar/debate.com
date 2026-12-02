@@ -343,8 +343,6 @@ export function ApplicationsSection({
   const anyPaid = listed.some(r => roleHasPrice(r.role) && !roleIsFree(r));
   const showTiming = anyPaid && timing.roles.length > 0;
   const showAccept = auto.roles.length > 0 || showTiming;
-  // Pay when they apply for every role (prompt 10): the database keeps auto-accept off on it.
-  const payOnApply = !timing.mixed && timing.value === 'with_application';
   // conference_payments_ready, the same read as PaymentsLocked.tsx; null while read.
   const paymentsReady = useConferencePaymentsReady(c.id);
 
@@ -352,6 +350,28 @@ export function ApplicationsSection({
     const targets = listed.filter(r => inGeneralScope(field, r.role)).map(r => r.role);
     if (targets.length === 0) return;
     return onSaveAll({ [field]: value } as Partial<RoleSetupConfig>, targets);
+  }
+
+  /** Accepting and Paying (prompt 12): at most one of the three switches is on.
+   *  Turning one on writes the timing and auto_accept together on the roles
+   *  both cover (one verified update), then each field alone on the roles only
+   *  it covers. Turning one off writes only its own field. */
+  async function saveAcceptPay(timingValue: string, autoValue: boolean): Promise<boolean> {
+    const timingRoles = showTiming ? listed.filter(r => inGeneralScope('payment_timing', r.role)).map(r => r.role) : [];
+    const autoRoles = listed.filter(r => inGeneralScope('auto_accept', r.role)).map(r => r.role);
+    const both = timingRoles.filter(r => autoRoles.includes(r));
+    const timingOnly = timingRoles.filter(r => !both.includes(r));
+    const autoOnly = autoRoles.filter(r => !both.includes(r));
+    const writes: [Partial<RoleSetupConfig>, string[]][] = [
+      [{ payment_timing: timingValue, auto_accept: autoValue } as Partial<RoleSetupConfig>, both],
+      [{ payment_timing: timingValue } as Partial<RoleSetupConfig>, timingOnly],
+      [{ auto_accept: autoValue } as Partial<RoleSetupConfig>, autoOnly],
+    ];
+    for (const [updates, rs] of writes) {
+      if (rs.length === 0) continue;
+      if ((await onSaveAll(updates, rs)) === false) return false;
+    }
+    return true;
   }
 
   if (ordered.length === 0) {
@@ -428,40 +448,18 @@ export function ApplicationsSection({
             {showAccept && (
               <Group title="Accepting and Paying" emoji="Door" icon={DoorOpen} aside={<EveryRole />}>
                 <SwitchGrid>
-                  {auto.roles.length > 0 && payOnApply && (
-                    <div className="gvk-row" style={{ display: 'flex', alignItems: 'center' }}>
-                      <p style={{ ...TYPE.hint, color: INK_SOFT, margin: 0, lineHeight: 1.5 }}>
-                        Every application is reviewed when people pay as they apply, because payments need checking.
-                      </p>
-                    </div>
-                  )}
-                  {auto.roles.length > 0 && !payOnApply && (
-                    <SwitchRow
-                      label="Accept everyone straight away"
-                      hint={<InfoHint text="Delegates, head delegates, faculty advisors and observers are accepted the moment they apply. Chairs, secretariat and staff always wait for you to review them." label="What Accept everyone straight away does" />}
-                      desc={auto.mixed ? splitLine(auto, 'auto_accept') : 'Off: you review each application.'}
-                      checked={auto.value === true}
-                      mixed={auto.mixed}
-                      onChange={(v) => saveAll('auto_accept', v)}
-                    />
-                  )}
-                  {showTiming && (
-                    <SwitchRow
-                      label="Pay only after you accept them"
-                      hint={<InfoHint text="Applicants can only pay once you accept them. It covers every role that has a price." label="What Pay only after you accept them does" />}
-                      desc={timing.mixed ? splitLine(timing, 'payment_timing') : 'Off: they can pay as soon as they apply. Roles with a price only.'}
-                      checked={timing.value === 'after_acceptance'}
-                      mixed={timing.mixed}
-                      onChange={(v) => saveAll('payment_timing', v ? 'after_acceptance' : 'anytime')}
-                    />
-                  )}
+                  {/* Pay when they apply, then Pay only after you accept them, then Accept
+                      everyone straight away (prompt 12). At most one is on; each line says
+                      what happens now when on, and what happens without it when off. */}
                   {showTiming && (
                     <SwitchRow
                       label="Pay when they apply"
-                      hint={<InfoHint text="Applicants pay as the last step of applying. Their application reaches you only once it is paid, or once their payment proof is uploaded. Until then they show under Not paid in Applications and get a reminder to pay." label="What Pay when they apply does" />}
+                      hint={<InfoHint text="Applicants pay as the last step of applying. Their application reaches you only once it is paid, or once their payment proof is uploaded. Until then they show under Not sent in Applications and get a reminder to pay." label="What Pay when they apply does" />}
                       desc={(
                         <>
-                          {timing.mixed ? splitLine(timing, 'payment_timing', 'with_application') : 'Off: they send the application first and pay later.'}
+                          {timing.mixed ? splitLine(timing, 'payment_timing', 'with_application')
+                            : timing.value === 'with_application' ? 'Applicants pay as the last step of applying. You get their application once it is paid.'
+                            : 'They send the application first and pay later.'}
                           {paymentsReady === false && (
                             <span style={{ display: 'block', marginTop: 4 }}>
                               Payments are not set up yet, so applications arrive as normal ones until they are.{' '}
@@ -472,14 +470,33 @@ export function ApplicationsSection({
                       )}
                       checked={timing.value === 'with_application'}
                       mixed={timing.mixed}
-                      onChange={(v) => {
-                        if (!v) { void saveAll('payment_timing', 'anytime'); return; }
-                        // The database turns auto-accept off on these roles; save it so the screen matches.
-                        void (async () => { if (await saveAll('payment_timing', 'with_application')) void saveAll('auto_accept', false); })();
-                      }}
+                      onChange={(v) => { void (v ? saveAcceptPay('with_application', false) : saveAll('payment_timing', 'anytime')); }}
                     />
                   )}
-
+                  {showTiming && (
+                    <SwitchRow
+                      label="Pay only after you accept them"
+                      hint={<InfoHint text="Applicants can only pay once you accept them. It covers delegates, head delegates, faculty advisors and observers." label="What Pay only after you accept them does" />}
+                      desc={timing.mixed ? splitLine(timing, 'payment_timing')
+                        : timing.value === 'after_acceptance' ? 'Applicants can pay only once you accept them.'
+                        : 'They can pay as soon as they apply.'}
+                      checked={timing.value === 'after_acceptance'}
+                      mixed={timing.mixed}
+                      onChange={(v) => { void (v ? saveAcceptPay('after_acceptance', false) : saveAll('payment_timing', 'anytime')); }}
+                    />
+                  )}
+                  {auto.roles.length > 0 && (
+                    <SwitchRow
+                      label="Accept everyone straight away"
+                      hint={<InfoHint text="Delegates, head delegates, faculty advisors and observers are accepted the moment they apply. Chairs, secretariat and staff always wait for you to review them." label="What Accept everyone straight away does" />}
+                      desc={auto.mixed ? splitLine(auto, 'auto_accept')
+                        : auto.value === true ? 'Delegates, head delegates, faculty advisors and observers are accepted the moment they apply.'
+                        : 'You review each application.'}
+                      checked={auto.value === true}
+                      mixed={auto.mixed}
+                      onChange={(v) => { void (v ? saveAcceptPay('anytime', true) : saveAll('auto_accept', false)); }}
+                    />
+                  )}
                 </SwitchGrid>
               </Group>
             )}

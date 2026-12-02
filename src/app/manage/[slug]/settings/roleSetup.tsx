@@ -48,7 +48,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  Check, Plus, Star, X, Trash2,
+  Check, ChevronLeft, Plus, Star, X, Trash2,
   CheckCircle2, Clock, MinusCircle, XCircle, CalendarDays, Wallet,
   ListChecks, PartyPopper, ListOrdered, type LucideIcon,
 } from 'lucide-react';
@@ -67,6 +67,7 @@ import { TimelineNotice, TimelineWarning } from './timelineUi';
 import { RoleTimelineBar } from './roleTimelineBar';
 import { CopyFromMenu, type CopySource } from './roleCopy';
 import { RankPreview, RANK_PREVIEW_CSS } from './controlPanel';
+import { feeDeleteSentence, type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { roleSetupProblems, OPEN_DATE_MESSAGE, STAGE_PRICE_MESSAGE } from '@/lib/roleSetupProblems';
 import {
   F, INK, INK_SOFT, FOREST, AMBER, DANGER, HAIRLINE, TEXT_LINK, INPUT, ROW_CSS, TYPE,
@@ -246,6 +247,10 @@ export interface RoleSheetProps {
   onRemove: () => void;
   /** The refusal line and the question builder. */
   formSlot: ReactNode;
+  /** Deleting a question a special fee uses (prompt 12): the sheet's content is
+   *  replaced by a "Delete This Question?" step. The editor stays mounted under
+   *  it, so Back and Keep question return to it exactly where it was. */
+  feeDeleteAsk?: FeeDeleteAsk | null;
   /** The after-submitting message fields (their state lives in the page). */
   afterSlot: ReactNode;
 }
@@ -303,6 +308,23 @@ export function RoleSheet(props: RoleSheetProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(props.onClose);
   useEffect(() => { onCloseRef.current = props.onClose; });
+  const feeAsk = props.feeDeleteAsk ?? null;
+  const feeAskRef = useRef(feeAsk);
+  useEffect(() => { feeAskRef.current = feeAsk; });
+  // Focus moves into the step when it opens, and back to what had it (the trash button) when it goes.
+  const askOpenerRef = useRef<HTMLElement | null>(null);
+  const askBackRef = useRef<HTMLButtonElement | null>(null);
+  const askOpen = !!feeAsk;
+  useEffect(() => {
+    if (askOpen) {
+      askOpenerRef.current = document.activeElement as HTMLElement | null;
+      askBackRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const opener = askOpenerRef.current;
+    askOpenerRef.current = null;
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+  }, [askOpen]);
 
   useScrollLock(true);
 
@@ -430,6 +452,8 @@ export function RoleSheet(props: RoleSheetProps) {
         const pos = window.getComputedStyle(n).position;
         if (pos === 'fixed' || pos === 'absolute') return;
       }
+      // On the "Delete This Question?" step, Escape is Back.
+      if (feeAskRef.current) { feeAskRef.current.onKeep(); return; }
       onCloseRef.current();
     }
     document.addEventListener('keydown', onKey);
@@ -480,8 +504,43 @@ export function RoleSheet(props: RoleSheetProps) {
           onClick={(e) => e.stopPropagation()}
           onKeyDown={trapTab}
         >
+          {/* ── Deleting a question a special fee uses: a full step over the editor (prompt 12) ── */}
+          {feeAsk && (
+            <div
+              role="alertdialog"
+              aria-labelledby="role-sheet-fee-ask"
+              aria-describedby="role-sheet-fee-ask-line"
+              style={{ position: 'absolute', inset: 0, zIndex: 5, display: 'flex', flexDirection: 'column', backgroundColor: SHEET_BG, overflowY: 'auto', padding: 'clamp(16px, 3vw, 28px)' }}
+            >
+              <div>
+                <button
+                  ref={askBackRef}
+                  type="button"
+                  onClick={feeAsk.onKeep}
+                  className="inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 rounded"
+                  style={{ fontFamily: F, fontSize: TYPE_PX.body, fontWeight: 700, color: INK, background: 'none', border: 'none', padding: '8px 4px', cursor: 'pointer', minHeight: 44 }}
+                >
+                  <ChevronLeft size={18} strokeWidth={1.75} aria-hidden /> Back
+                </button>
+              </div>
+              <div style={{ maxWidth: 620, marginTop: 'clamp(16px, 4vh, 40px)' }}>
+                <h2 id="role-sheet-fee-ask" style={{ fontFamily: F, fontSize: 'clamp(22px, 2.6vw, 28px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em', margin: 0 }}>
+                  Delete This Question?
+                </h2>
+                <p id="role-sheet-fee-ask-line" className="[overflow-wrap:anywhere]" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK_SOFT, lineHeight: 1.55, margin: '10px 0 0' }}>
+                  {feeDeleteSentence(feeAsk.names)}
+                </p>
+                <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 22 }}>
+                  <button type="button" className="gv-st-btn gv-st-outline" onClick={feeAsk.onKeep}>Keep question</button>
+                  <button type="button" className="gv-st-btn gv-st-outline" style={{ color: DANGER, boxShadow: `inset 0 0 0 1.5px ${DANGER}` }} onClick={feeAsk.onDelete}>Delete</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ── Header: who, how many, saved, the switch, close ── */}
           <header
+            inert={askOpen}
             className="flex items-center gap-3 flex-shrink-0"
             style={{ backgroundColor: '#FFFFFF', borderBottom: `1px solid ${HAIRLINE}`, padding: '12px clamp(12px, 2.6vw, 20px)' }}
           >
@@ -525,7 +584,7 @@ export function RoleSheet(props: RoleSheetProps) {
             </button>
           </header>
 
-          <div ref={setBody} className="gvs-body">
+          <div ref={setBody} className="gvs-body" inert={askOpen}>
             <div className="gvs-layout">
             <nav ref={railRef} className="gvs-rail" aria-label="Sections">
               {railSections.map(r => (

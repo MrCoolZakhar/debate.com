@@ -60,26 +60,54 @@ export default function AnswersStep({
     { id: 'questions', title: 'Application questions' },
   ];
 
-  // The rail item of the section in view, followed as the step's scroll area scrolls.
+  // Scroll-spy (prompt 12): the rail highlights the section whose top is
+  // nearest the top of the step's scroll area, and the one you clicked while
+  // the jump to it runs (a passive scroll listener, no state per frame).
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const secRefs = useRef<Partial<Record<SectionId, HTMLElement | null>>>({});
   const [active, setActive] = useState<SectionId>('level');
+  const jumpingRef = useRef<number | null>(null);
   const sectionKey = sections.map(s => s.id).join('|');
   useEffect(() => {
-    const root = wrapRef.current?.closest('.gv-buy-body') ?? null;
-    const seen = new Map<SectionId, boolean>();
+    const root = (wrapRef.current?.closest('.gv-buy-body') as HTMLElement | null) ?? null;
+    if (!root) return;
     const order = sectionKey.split('|') as SectionId[];
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) seen.set((e.target as HTMLElement).dataset.sec as SectionId, e.isIntersecting);
-      const first = order.find(id => seen.get(id));
-      if (first) setActive(first);
-    }, { root, rootMargin: '0px 0px -55% 0px', threshold: 0 });
-    for (const id of order) { const el = secRefs.current[id]; if (el) io.observe(el); }
-    return () => io.disconnect();
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const top = root.getBoundingClientRect().top;
+      let best: SectionId | null = null;
+      let bestD = Infinity;
+      for (const id of order) {
+        const el = secRefs.current[id];
+        if (!el) continue;
+        const d = Math.abs(el.getBoundingClientRect().top - top);
+        if (d < bestD) { bestD = d; best = id; }
+      }
+      // At the very bottom the last section is the one in view, even when its top cannot reach the top.
+      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 2) best = order[order.length - 1] ?? best;
+      if (best) setActive(prev => (prev === best ? prev : best));
+    };
+    const onScroll = () => {
+      if (jumpingRef.current !== null) {
+        // A clicked jump is still scrolling: keep the clicked section until it settles.
+        window.clearTimeout(jumpingRef.current);
+        jumpingRef.current = window.setTimeout(() => { jumpingRef.current = null; }, 160);
+        return;
+      }
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      root.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [sectionKey]);
 
   const jump = (id: SectionId) => {
     setActive(id);
+    if (jumpingRef.current !== null) window.clearTimeout(jumpingRef.current);
+    jumpingRef.current = window.setTimeout(() => { jumpingRef.current = null; }, 600);
     secRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
