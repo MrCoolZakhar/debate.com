@@ -27,3 +27,9 @@ Fixed live at about 15:30 UTC (owner): "Harvard" was refused 48 times on questio
 both Harvard conferences score 10. "Harvard", "MUN Harvard", "MUNHarvard" and "University of Harvard" are now aliases of Harvard
 Model United Nations (10), "Harvard" is out of that note, and the 17 plays that had scored 0 on the question after typing one of
 them were lifted to 10 and settled. Players who were refused and then gave another right answer already had 10 or more.
+
+Then (owner, same afternoon) every university in that note whose conference is on the list counts as that conference: Yale (YMUN,
+30), MIT (MITMUNC, 85), Princeton (PMUNC, 60), Columbia (CMUNCE, 85), Cornell (CMUNC, 60), Dartmouth (DartMUN, 60), Brown (BUSUN, 60),
+UChicago / University of Chicago (MUNUC, 30, the lower of its two), UCLA (BruinMUN, 60), Stanford (SMUNC, 85), Stanford University
+(SUMUN, 85), Berkeley / UC Berkeley (BMUN, 85). 12 plays that had named one of them and ended lower were lifted to its tier and settled.
+Georgetown and Penn keep the "is a university" note: neither has a conference on today's list. "Chicago" alone stays a city.
