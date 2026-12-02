@@ -20,7 +20,7 @@ import {
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
 import PixelBow, { PixelArt } from './PixelBow';
-import { DOOR_WRAPS, HOLLY, PRICE_TAG, REGULAR, SPARKLE, WAX_SEAL, bowScale, type DoorWrap, type Ribbon } from './doorWraps';
+import { BOW_ROWS, DOOR_WRAPS, HOLLY, PRICE_TAG, REGULAR, SPARKLE, WAX_SEAL, bowScale, type DoorWrap, type Ribbon } from './doorWraps';
 import ScratchCard from './ScratchCard';
 
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap' });
@@ -29,13 +29,13 @@ const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--f
 const ORDER = [7, 15, 1, 20, 3, 11, 24, 9, 5, 17, 2, 22, 13, 18, 10, 6, 14, 21, 12, 4, 19, 8, 16, 23];
 
 /** A special door's wrapping (doorWraps.ts): ribbons, bow, extras. No words, no picture. */
-function WrapFace({ day, wrap }: { day: number; wrap: DoorWrap }) {
+function WrapFace({ day, wrap, compact }: { day: number; wrap: DoorWrap; compact: boolean }) {
   const rib = (r: Ribbon) => (r === 'v2'
     ? [<span key="v2a" className="av-r av-r-v2" style={{ left: 'calc(25% - 5px)' }} />, <span key="v2b" className="av-r av-r-v2" style={{ left: 'calc(75% - 5px)' }} />]
     : r === 'tape'
       ? [<span key="tape" className="av-r av-r-tape" />, <span key="tape2" className="av-r av-r-tape2" />]
       : <span key={r} className={`av-r av-r-${r}`} />);
-  const scale = bowScale(day);
+  const scale = bowScale(day, compact);
   return (
     <>
       {wrap.ribbons.map(rib)}
@@ -46,7 +46,6 @@ function WrapFace({ day, wrap }: { day: number; wrap: DoorWrap }) {
       {wrap.extras?.includes('priceTag') && (
         <PixelArt grid={PRICE_TAG} palette={{ C: '#FFF8EE', G: '#EED98A', R: '#B3242B' }} scale={3} className="av-pricetag" />
       )}
-      {wrap.extras?.includes('waxSeal') && <PixelArt grid={WAX_SEAL} palette={{ R: '#9E2A2B', C: '#C8343A' }} scale={3} className="av-seal" />}
       {wrap.extras?.includes('holly') && (
         <PixelArt
           grid={HOLLY}
@@ -80,22 +79,24 @@ const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 const CSS = `
 .av-back{position:fixed;inset:0;z-index:95;background:rgba(5,8,12,.74);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font-brand),Inter,system-ui,sans-serif}
-.av{position:relative;width:100%;max-width:1060px;max-height:calc(100dvh - 32px);display:flex;border-radius:20px;overflow:hidden;color:#F3EEDF;
+.av{position:relative;width:100%;max-width:940px;height:min(calc(100dvh - 48px),720px);display:flex;border-radius:20px;overflow:hidden;color:#F3EEDF;
   background:radial-gradient(120% 85% at 50% 0%,#1F324B 0%,#121C2A 55%,#0A1018 100%);
   box-shadow:0 0 0 4px #05080C,inset 0 0 0 3px rgba(238,217,138,.28),0 30px 80px rgba(0,0,0,.55);animation:avIn .5s cubic-bezier(.2,.9,.25,1.08) both}
 @keyframes avIn{from{transform:translateY(24px) scale(.97);opacity:0}}
 .av-px{font-family:var(--font-pixel),monospace;font-weight:400!important;letter-spacing:.02em;line-height:1.5}
-.av-cal{position:relative;flex:1 1 auto;min-width:0;overflow-y:auto;padding:26px 28px 30px}
+.av-cal{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:20px 22px 22px}
 .av-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .av-flake{position:absolute;top:-10px;background:#FBF7EC;opacity:.75;animation:avFall var(--d) linear infinite;animation-delay:var(--dl)}
 @keyframes avFall{0%{transform:translate(0,0)}50%{transform:translate(14px,55vh)}100%{transform:translate(-6px,110vh)}}
 .av-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .av-eyebrow{margin:0;font-size:10px;color:#EED98A}
-.av-title{margin:10px 0 0;font-size:clamp(26px,3vw,38px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
-.av-line{margin:8px 0 0;font-size:14.5px;line-height:1.45;color:#C9CFD6;max-width:560px}
+.av-title{margin:6px 0 0;font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-line{margin:6px 0 0;font-size:14px;line-height:1.45;color:#C9CFD6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-eyebrow,.av-head>div{min-width:0}
+.av-eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av-x{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(251,247,236,.14)}
 .av-x:hover{background:rgba(251,247,236,.18)}
-.av-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(64px,10.4vh,94px);grid-auto-flow:dense;gap:12px;margin-top:22px}
+.av-grid{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:dense;gap:10px;margin-top:14px}
 .av-s24{grid-column:span 2;grid-row:span 2}
 .av-s1,.av-s4,.av-s6,.av-s10,.av-s12,.av-s14,.av-s18,.av-s22,.av-s23{grid-column:span 2}
 .av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:520px;overflow:hidden;cursor:pointer;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
@@ -114,8 +115,9 @@ const CSS = `
 .av-tag{position:relative;z-index:1;max-width:92%;font-size:8px;line-height:1.6;text-align:center;color:var(--ink);opacity:.95}
 .av-reg .av-face{padding-top:14px}
 .av-bow{position:absolute;z-index:2;top:6px;left:50%;transform:translateX(-50%)}
-.av-wrap .av-face{padding-top:20px}
-.av-wrap .av-tag{position:absolute;left:4%;right:4%;bottom:5px;max-width:none;z-index:3;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.av-wrap .av-face{padding-top:var(--bow-pt,20px);padding-bottom:var(--tag-pb,0px)}
+.av-wrap .av-num{line-height:1.2}
+.av-wrap .av-tag{position:absolute;left:4%;right:4%;bottom:5px;max-width:none;z-index:3;white-space:nowrap;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
 .av-numbox{position:relative;z-index:2;padding:6px 6px 3px;border-radius:4px;background:rgba(0,0,0,.28)}
 .av-numbox.light{background:rgba(255,255,255,.55)}
 .av-numbox.light .av-num{text-shadow:none}
@@ -130,8 +132,8 @@ const CSS = `
 .av-r-tape{left:calc(50% - 8px);top:-30%;width:16px;height:160%;transform:rotate(18deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
 .av-r-tape2{left:-20%;right:-20%;top:calc(50% - 8px);height:16px;transform:rotate(-12deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
 .av-pricetag{position:absolute;z-index:2;top:4px;right:10%;transform:rotate(12deg);transform-origin:50% 0}
-.av-seal{position:absolute;z-index:2;left:50%;top:calc(50% + 8px);transform:translateX(-50%)}
-.av-s10 .av-face{padding-top:0;padding-bottom:34px}
+.av-seal{position:relative;z-index:2;flex:none;margin-top:4px}
+.av-s10 .av-face{padding-top:4px;gap:0}
 .av-holly{position:absolute;z-index:2;top:14px}
 .av-spark{position:absolute;z-index:2;animation:avSpark 1.6s steps(2) infinite}
 .av-spark1{animation-delay:.5s}.av-spark2{animation-delay:1.1s}
@@ -149,18 +151,18 @@ const CSS = `
 .av-door.shake{animation:avShake .42s steps(6)}
 @keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .av-door:not(.future):not(.missed):not(.open):hover .av-leaf{transform:rotateY(-14deg)}
-.av-ground{position:relative;z-index:1;margin:18px -28px -30px;height:30px;background:#E9EEF2;clip-path:polygon(0 40%,6% 40%,6% 20%,14% 20%,14% 50%,24% 50%,24% 10%,33% 10%,33% 35%,45% 35%,45% 15%,56% 15%,56% 45%,66% 45%,66% 25%,78% 25%,78% 5%,86% 5%,86% 40%,94% 40%,94% 20%,100% 20%,100% 100%,0 100%)}
-.av-note{position:relative;z-index:1;margin:16px 0 0;min-height:20px;font-size:14px;font-weight:600;color:#EED98A}
+.av-ground{position:relative;z-index:1;flex:none;margin:12px -22px -22px;height:24px;background:#E9EEF2;clip-path:polygon(0 40%,6% 40%,6% 20%,14% 20%,14% 50%,24% 50%,24% 10%,33% 10%,33% 35%,45% 35%,45% 15%,56% 15%,56% 45%,66% 45%,66% 25%,78% 25%,78% 5%,86% 5%,86% 40%,94% 40%,94% 20%,100% 20%,100% 100%,0 100%)}
+.av-note{position:relative;z-index:1;flex:none;margin:10px 0 0;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;color:#EED98A}
 
-.av-layer{position:absolute;inset:0;z-index:5;background:rgba(5,8,12,.8);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow-y:auto;padding:20px 22px 28px}
+.av-layer{position:absolute;inset:0;z-index:5;background:rgba(5,8,12,.8);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:hidden;padding:14px 18px 16px}
 .av-stage{max-width:940px;margin:0 auto;animation:avFly .75s cubic-bezier(.2,.9,.25,1.04) both}
 @keyframes avFly{from{transform:translate(var(--fx,0px),var(--fy,40px)) scale(var(--fs,.9));opacity:.2}30%{opacity:1}to{transform:none;opacity:1}}
 .av-back-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;border-radius:12px;padding:9px 14px;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
 .av-back-btn:hover{background:rgba(251,247,236,.18)}
-.av-banner{margin:16px 0 0;text-align:center}
+.av-banner{margin:6px 0 0;text-align:center}
 .av-banner .av-px{margin:0;font-size:10px;color:#EED98A}
-.av-banner h2{margin:8px 0 0;font-size:clamp(28px,3.2vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
-.av-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:start;padding-top:22px}
+.av-banner h2{margin:4px 0 0;font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-panels{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start;padding-top:14px}
 .av-ticket-wrap{filter:drop-shadow(0 22px 34px rgba(0,0,0,.55))}
 .av-card{position:relative;color:#FFF4E6;border-radius:18px;padding:18px 26px 14px;
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),radial-gradient(120% 90% at 50% 0%,#C8343A 0%,#9E2A2B 45%,#6E1C1D 100%);
@@ -186,7 +188,7 @@ const CSS = `
 .av-link{border:0;background:none;padding:2px;font:700 12.5px var(--font-brand),Inter,sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .av-pop-back{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.55);animation:avFade .25s ease both}
 @keyframes avFade{from{opacity:0}}
-.av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow-y:auto;text-align:center;padding:52px 26px 24px;border-radius:20px;color:#FBF7EC;
+.av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow:hidden;text-align:center;padding:46px 22px 20px;border-radius:20px;color:#FBF7EC;
   background:radial-gradient(120% 90% at 50% 0%,#24364F,#121C2A 70%);box-shadow:0 0 0 3px #EED98A,0 0 0 7px #05080C,0 30px 70px rgba(0,0,0,.6);animation:avPopIn .45s cubic-bezier(.2,.9,.25,1.15) both;margin-top:34px}
 @keyframes avPopIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .av-pop.av-pop-plain{padding-top:26px;margin-top:0}
@@ -205,12 +207,12 @@ const CSS = `
 .av-btn.ghost{background:rgba(251,247,236,.1);color:#FBF7EC}
 .av-btn:disabled{opacity:.5;cursor:not-allowed}
 .av-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
-.av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:18px 16px 12px;margin-top:8px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
+.av-prizes{background:#FBF7EC;color:#1C1410;border-radius:16px;padding:14px 14px 10px;margin-top:8px;box-shadow:0 0 0 4px #1B3828,0 0 0 8px #EED98A,0 20px 44px rgba(0,0,0,.5)}
 .av-prizes h3{margin:0;font-size:18px;font-weight:800}
 .av-prizes .lead{margin:4px 0 10px;font-size:13px;line-height:1.45;color:#6B6155}
 .av-prizes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
 .av-prizes .terms{margin:8px 10px 2px;font-size:12.5px;color:#6B6155}
-.av-prize{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:12px}
+.av-prize{display:flex;align-items:center;gap:12px;padding:4px 10px;border-radius:12px}
 .av-prize b{display:block;font-size:14.5px;font-weight:700}
 .av-prize small{display:block;margin-top:1px;font-size:12.5px;color:#6B6155}
 .av-prize.won{background:#FFF3C4;box-shadow:inset 0 0 0 2px #EED98A}
@@ -220,15 +222,22 @@ const CSS = `
 .av input:focus-visible{box-shadow:0 0 0 3px #EED98A}
 @media (max-width:719px){
   .av-back{padding:10px}
-  .av{max-height:calc(100dvh - 20px);border-radius:16px}
-  .av-cal{padding:20px 16px 24px}
-  .av-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:70px;gap:9px}
-  .av-ground{margin:16px -16px -24px}
+  .av{height:min(calc(100dvh - 20px),720px);border-radius:16px}
+  .av-cal{padding:16px 14px 18px}
+  .av-wrap .av-tag{font-size:6px}
+  .av-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:8px}
+  .av-ground{margin:10px -14px -18px}
   .av-layer{padding:14px 12px 22px}
   .av-panels{grid-template-columns:1fr;gap:26px}
   .av-cell{height:96px}
   .av-card{padding:16px 18px 12px}
 }
+/* Only a very short window may scroll (prompt 19: no scrolling pop-ups otherwise). */
+@media (max-height:599px){
+  .av-cal,.av-layer,.av-pop{overflow-y:auto}
+  .av-grid{flex:none;grid-template-rows:repeat(6,64px)}
+}
+@media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
   .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after{animation:none}
   .av-leaf{transition:none}
@@ -270,6 +279,21 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const backRef = useRef<HTMLButtonElement | null>(null);
   const doorRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  // The real row height decides the bow size (prompt 19): under 84px the bows are drawn smaller.
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      const door = grid.querySelector<HTMLElement>('.av-door');
+      if (door) setCompact(door.clientHeight < 84);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, []);
   const fxRef = useRef<HTMLCanvasElement | null>(null);
   // Doors whose grant was announced: door 1 (the starter card) and today's door can both be
   // opened in one visit (prompt 13), so this is per door.
@@ -474,7 +498,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
               </button>
             </div>
 
-            <div className="av-grid">
+            <div className="av-grid" ref={gridRef}>
               {ORDER.map((day) => {
                 const d = draws[day];
                 const isOpen = !!d || opening === day;
@@ -485,6 +509,10 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 const missed = day < today && !d && !starter;
                 const wrap = DOOR_WRAPS[day];
                 const [c, cd, ink] = wrap ? [wrap.bg, wrap.inside, wrap.num] : REGULAR[day % 3];
+                // Three bands on a special door (prompt 19): the bow at the top, the number in
+                // what is left, today's tag at the bottom, never touching at any row height.
+                const bowPx = wrap?.bow ? BOW_ROWS[wrap.bow.shape] * bowScale(day, compact) + 4 + 4 : 4;
+                const tagPx = isToday ? 22 : 0;
                 const state = d ? (d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
@@ -497,7 +525,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                       isOpen ? 'open' : '', isToday ? 'today' : '', future ? 'future' : '', missed ? 'missed' : '',
                       shake === day ? 'shake' : '', wrap ? 'av-wrap' : 'av-reg',
                     ].filter(Boolean).join(' ')}
-                    style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent' } as CSSProperties}
+                    style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent', '--bow-pt': `${bowPx}px`, '--tag-pb': `${tagPx}px` } as CSSProperties}
                     aria-label={`Door ${day}, ${state}`}
                     aria-disabled={future || missed ? true : undefined}
                     onClick={() => void pressDoor(day)}
@@ -510,8 +538,9 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                       <span className="av-face">
                         {wrap ? (
                           <>
-                            <WrapFace day={day} wrap={wrap} />
+                            <WrapFace day={day} wrap={wrap} compact={compact} />
                             <span className={`av-numbox${wrap.light ? ' light' : ''}`}><span className="av-px av-num">{day}</span></span>
+                            {day === 10 && <PixelArt grid={WAX_SEAL} palette={{ R: '#9E2A2B', C: '#C8343A' }} scale={compact ? 2 : 3} className="av-seal" />}
                             {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
                           </>
                         ) : (

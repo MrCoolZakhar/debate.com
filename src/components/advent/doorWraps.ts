@@ -74,7 +74,8 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
     inside: '#7A6424', ribbons: ['v', 'h'], ribbon: '#FFF8EE', bow: { shape: 'bow', a: '#FFF8EE', b: '#E9DCB8' },
     extras: ['sheen'], sparkles: [[12, 22], [84, 18], [22, 74], [72, 78], [48, 88]], sparkle: '#FFF8EE', num: '#5A4108', light: true,
   },
-  23: { bg: '#16181C', inside: '#0B0C0E', ribbons: ['tape'], num: '#E0464F' },
+  // The light number on the dark box, like the other dark wraps (prompt 19: red on black did not read).
+  23: { bg: '#16181C', inside: '#0B0C0E', ribbons: ['tape'], num: '#FFF8EE' },
   24: {
     bg: 'radial-gradient(90% 80% at 50% 30%, #C8343A, #7A1A1D)',
     inside: '#4A0F11', ribbons: ['V', 'H'], ribbon: '#EED98A', bow: { shape: 'big', a: '#EED98A', b: '#B8952E' },
@@ -82,12 +83,15 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
   },
 };
 
-/** The bow's pixels per cell on a special door. */
-export function bowScale(day: number): number {
-  if (day === 24) return 5;
-  if (day === 8 || day === 16) return 3;
-  return 4;
+/** The bow's pixels per cell on a special door. compact: the rows are under 84px (a laptop, a phone; prompt 19). */
+export function bowScale(day: number, compact = false): number {
+  if (day === 24) return compact ? 4 : 5;
+  if (day === 8 || day === 16) return compact ? 2 : 3;
+  return compact ? 3 : 4;
 }
+
+/** Rows in each bow shape, for the space the bow takes at the top of a door. */
+export const BOW_ROWS: Record<string, number> = { bow: 6, big: 9, infinity: 5 };
 
 /** Door 6's blank price tag: a gold string, a cream body 10 by 13, a red hole. */
 export const PRICE_TAG = [

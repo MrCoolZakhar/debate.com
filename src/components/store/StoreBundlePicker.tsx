@@ -255,7 +255,6 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.src} alt="" aria-hidden width={600} height={750} loading="lazy" decoding="async" draggable={false} className="gv-sbp-photo" style={{ objectPosition: photo.position }} />
                   <div className="gv-sbp-scrim" aria-hidden />
-                  {christmas && <span className="gv-sbp-ribbon" aria-hidden />}
                   <div className="gv-sbp-top" aria-hidden>
                     <div className="gv-sbp-toprow">
                       <span className="gv-sbp-cap">{photo.caption}</span>

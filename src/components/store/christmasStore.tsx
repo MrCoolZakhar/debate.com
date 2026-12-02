@@ -7,8 +7,9 @@
 // mounts ChristmasStoreStyles: the same layout, the black palette swapped for
 // Christmas red (every override is scoped to .gv-s.gv-xmas, so no other sale
 // and no sale draw any differently). Here too:
-//   XMAS_GREEN   the ONE green every green card uses at Christmas: exactly the
-//                Unlimited card of /store/credits (owner: "we need the same green")
+//   XMAS_GREEN   the green of the two Unlimited cards at Christmas (/store's
+//                "+ one to give" and /store/credits' plan card); every other card is
+//                red (prompt 19, owner: "make em red like the rest")
 //   XmasDecor    the gold edge, ribbon, bow, holly, lights and snow drawn on a
 //                card (the Credits board treatment the owner approved); the card
 //                carries gv-xmas-decked so its content starts below the decor and
@@ -157,8 +158,9 @@ ${X} .gv-cu-plan-unl>.gv-xd{position:absolute;z-index:2}
 
 /* The palette */
 ${X}{background:${RED.page};color:${RED.cream}}
-${X} .gv-s-navband,${X} .gv-s-bar{background:${RED.page}}
-${X} .gv-s-bar{border-bottom-color:${RED.edge}}
+${X} .gv-s-navband{background:${RED.page}}
+/* The sticky bar is its own deeper red with a gold line, so it reads over the page (prompt 19). */
+${X} .gv-s-bar{background:#3F070D;border-bottom-color:rgba(226,184,78,0.55);box-shadow:0 10px 24px -14px rgba(0,0,0,0.6)}
 ${X} .gv-s-caps{color:${RED.cream}}
 ${X} .gv-s-label{color:${RED.gold}}
 ${X} .gv-s-line{color:${RED.soft}}
@@ -190,9 +192,9 @@ ${X} .gv-xmas-hero .gv-st-hero-in,${X} .gv-xmas-hero .gv-cu-hero-in{z-index:1}
 ${X} .gv-xmas-hero .gv-st-hero-glow,${X} .gv-xmas-hero .gv-cu-hero-glow{display:none}
 .gv-xmas-hero-lights{position:absolute !important;top:0;left:0;right:0;z-index:1}
 ${X} .gv-xmas-hero .gv-st-hero-copy,${X} .gv-xmas-hero .gv-cu-hero-copy{padding-top:88px}
-@media (min-width:1024px){${X} .gv-xmas-hero .gv-st-hero-copy,${X} .gv-xmas-hero .gv-cu-hero-copy{padding-top:104px}}
+@media (min-width:1024px){${X} .gv-xmas-hero .gv-st-hero-copy,${X} .gv-xmas-hero .gv-cu-hero-copy{padding-top:80px}}
 ${X} .gv-st-ticker,${X} .gv-cu-ticker{background:${RED.cream};color:${RED.ticker};border-bottom-color:${RED.edge}}
-.gv-xmas-advent{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:520px;padding:12px 14px;border-radius:14px;background:rgba(23,77,49,.55);border:1px solid #2E7D4F;font-size:15px;line-height:1.45;color:${RED.cream}}
+.gv-xmas-advent{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:520px;padding:10px 14px;border-radius:14px;background:rgba(23,77,49,.55);border:1px solid #2E7D4F;font-size:15px;line-height:1.45;color:${RED.cream}}
 .gv-xmas-advent p{margin:0;flex:1 1 220px}
 .gv-xmas-advent b{color:${RED.gold}}
 .gv-xmas-advent-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:10px;border:none;cursor:pointer;background:#2E7D4F;color:${RED.cream};font:inherit;font-size:14px;font-weight:800;white-space:nowrap;transition:background-color 160ms ease-out}
@@ -209,11 +211,6 @@ ${X} .gv-st-price{color:${RED.soft}}
 ${X} .gv-st-price b{color:${RED.cream}}
 ${X} .gv-st-price-skel{background:${RED.edge}}
 ${X} .gv-st-dc-name{color:${RED.cream}}
-${X} .gv-st-mkt .gv-st-pc,${X} .gv-st-mkt .gv-st-dc{background:${XMAS_GREEN.base};border-color:${XMAS_GREEN.line}}
-${X} .gv-st-mkt .gv-st-pc-img{background:${XMAS_GREEN.line}}
-${X} .gv-st-mkt .gv-st-pc-foot{border-top-color:${XMAS_GREEN.line}}
-${X} .gv-st-mkt .gv-st-pc-line,${X} .gv-st-mkt .gv-st-price,${X} .gv-st-mkt .gv-st-price b{color:${RED.cream}}
-${X} .gv-st-mkt .gv-st-price-skel{background:${XMAS_GREEN.line}}
 
 /* /store/credits */
 ${X} .gv-cu-switch{background:${RED.card};border-color:${RED.line}}
@@ -255,7 +252,6 @@ ${X} .gv-sbp-disc[data-on="true"],${X} .gv-sbp-card[aria-checked="true"] .gv-sbp
 .gv-sbp-for b{display:block;font-size:14.5px;font-weight:900}
 .gv-sbp-for small{display:block;margin-top:2px;font-size:12px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.gv-sbp-for button{transition:none}}
-.gv-sbp-ribbon{position:absolute;top:0;bottom:0;right:22px;width:8px;opacity:.85;pointer-events:none;background:linear-gradient(90deg,#F2D27A 0%,#C79A2E 100%)}
 `;
 
 export function ChristmasStoreStyles() {

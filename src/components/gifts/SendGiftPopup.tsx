@@ -59,7 +59,7 @@ function firstName(name: string): string {
 function useNarrow(): boolean {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 559px)');
+    const mq = window.matchMedia('(max-width: 1099px)');
     const on = () => setNarrow(mq.matches);
     on();
     mq.addEventListener('change', on);
@@ -71,21 +71,26 @@ function useNarrow(): boolean {
 const CSS = `
 .gv-gift-back{position:fixed;inset:0;z-index:9085;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,8,6,0.55);font-family:${GIFT_FONT};animation:gvGiftFade 200ms ease-out}
 @keyframes gvGiftFade{from{opacity:0}to{opacity:1}}
-@media (max-width:559px){.gv-gift-back{padding:8px}.gv-gift-panel{max-height:calc(100dvh - 16px)}}
-.gv-gift-panel{position:relative;width:100%;max-width:1000px;max-height:calc(100dvh - 32px);overflow:auto;border-radius:20px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
+@media (max-width:759px){.gv-gift-back{padding:8px}.gv-gift-panel{max-height:calc(100dvh - 16px);overflow:auto}}
+.gv-gift-panel{position:relative;width:100%;max-width:1000px;max-height:calc(100dvh - 48px);overflow:hidden;border-radius:20px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
   box-shadow:0 30px 60px -20px rgba(10,8,6,0.55);display:grid;grid-template-columns:1fr;overscroll-behavior:contain}
 .gv-gift-panel:focus{outline:none}
-@media (min-width:900px){.gv-gift-panel{grid-template-columns:480px 1fr}}
-.gv-gift-left{background:var(--g-left);padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:20px}
+@media (min-width:760px){.gv-gift-panel{grid-template-columns:minmax(0,0.9fr) minmax(0,1fr)}}
+@media (min-width:1100px){.gv-gift-panel{grid-template-columns:480px 1fr}}
+.gv-gift-left{background:var(--g-left);padding:28px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
 @media (min-width:560px){.gv-gift-left{padding:28px 24px}}
-@media (min-width:900px){.gv-gift-left{padding:40px 30px;border-radius:20px 0 0 20px}}
-.gv-gift-left h3{align-self:stretch;margin:0;font-size:20px;font-weight:800;line-height:1.2}
-.gv-gift-left p{margin:0;font-size:16px;line-height:1.55;color:var(--g-soft);align-self:stretch}
-.gv-gift-right{padding:22px 24px 26px;display:flex;flex-direction:column;gap:20px;min-width:0}
-@media (min-width:900px){.gv-gift-right{padding:26px 36px 32px}}
+@media (min-width:760px){.gv-gift-left{padding:32px 24px;border-radius:20px 0 0 20px}}
+.gv-gift-left h3{margin:0;font-size:22px;font-weight:800;line-height:1.2}
+.gv-gift-left p{margin:0;font-size:15px;line-height:1.5;color:var(--g-soft);max-width:var(--gv-vw,420px)}
+.gv-gift-right{padding:22px 24px 26px;display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0}
+.gv-gift-scroll{overflow-y:auto}
+.gv-gift-kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gv-gift-kind{min-height:120px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px}
+.gv-gift-kind b{font-size:20px;font-weight:800}
+@media (min-width:760px){.gv-gift-right{padding:26px 32px 28px}}
 .gv-gift-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -10px -8px 0}
 .gv-gift-steplabel{font-size:13px;font-weight:700;color:var(--g-soft);letter-spacing:0.02em}
-.gv-gift-title{margin:0;font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-0.01em}
+.gv-gift-title{margin:0;font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-0.02em}
 .gv-gift-title:focus{outline:none}
 .gv-gift-label{display:block;font-size:15px;font-weight:700;margin:0 0 8px}
 .gv-gift-hint{font-size:14px;color:var(--g-soft);line-height:1.45;margin:0}
@@ -117,7 +122,7 @@ textarea.gv-gift-field{resize:vertical;min-height:96px}
 .gv-gift-sw:focus-visible{outline:2px solid var(--g-accent);outline-offset:6px}
 .gv-gift-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .gv-gift-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.gv-gift-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.gv-gift-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:4px}
 .gv-gift-match{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:10px;border:none;background:transparent;color:var(--g-text);cursor:pointer;text-align:left;font-family:${GIFT_FONT};font-size:16px}
 .gv-gift-match:hover{background:var(--g-btn2-hover)}
 .gv-gift-match:focus{outline:none}
@@ -132,7 +137,7 @@ textarea.gv-gift-field{resize:vertical;min-height:96px}
 .gv-gift-stripe{border-radius:12px;overflow:hidden;background:#FFFFFF}
 `;
 
-type Step = 1 | 2 | 3 | 'card';
+type Step = 1 | 2 | 3 | 4 | 5 | 'card';
 type Who = { kind: 'user'; id: string; name: string; avatar_url: string | null } | null;
 
 export default function SendGiftPopup({ request }: { request: GiftPopupRequest }) {
@@ -143,7 +148,8 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
   const { balance } = useCredits();
   const prices = unlimitedPricing(null);
 
-  const [step, setStep] = useState<Step>(1);
+  // A draft, or a request that already names the gift (Gift a credit, Gift n credits), opens on Make It Yours.
+  const [step, setStep] = useState<Step>(draft || (request.kind && request.amount) ? 3 : 1);
   const [kind, setKind] = useState<GiftKind>(request.kind ?? (draft ? 'unlimited_days' : 'credits'));
   const [credits, setCredits] = useState<number>(request.kind !== 'unlimited_days' && request.amount ? request.amount : 10);
   const [creditsText, setCreditsText] = useState<string>(String(request.kind !== 'unlimited_days' && request.amount ? request.amount : 10));
@@ -280,10 +286,13 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
     }
   };
 
-  const backFromCard = () => { dropPending(); setClientSecret(null); setStep(3); };
+  const backFromCard = () => { dropPending(); setClientSecret(null); setStep(5); };
 
   if (typeof document === 'undefined') return null;
-  const stepNo = step === 'card' ? 3 : step;
+  // Five steps (prompt 19); a draft skips the first two and counts three.
+  const rawStep = step === 'card' ? 5 : step;
+  const stepNo = draft ? rawStep - 2 : rawStep;
+  const stepTotal = draft ? 3 : 5;
   const vars = GIFT_THEMES[theme] as React.CSSProperties;
 
   return createPortal(
@@ -302,30 +311,37 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
             size={narrow ? 'sm' : 'lg'}
             notchBg="var(--g-left)"
           />
-          <p>
+          <p style={{ ['--gv-vw' as string]: narrow ? '300px' : '420px' } as React.CSSProperties}>
             They get it as a pop-up the next time they open Gavelling, and by email. They flip it to see the code, then add it to their account or keep it for later. Only they can open it.
           </p>
         </section>
 
-        <section className="gv-gift-right">
+        <section className={`gv-gift-right${step === 'card' ? ' gv-gift-scroll' : ''}`}>
           <div className="gv-gift-top">
-            <span className="gv-gift-steplabel">Step {stepNo} of 3</span>
+            <span className="gv-gift-steplabel">Step {stepNo} of {stepTotal}</span>
             <button type="button" className="gv-gift-x" aria-label="Close" onClick={close}><X size={20} strokeWidth={1.8} /></button>
           </div>
 
           {step === 1 && (
             <>
               <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">Send a Gift</h2>
+              <div role="radiogroup" aria-label="What to give" className="gv-gift-kinds">
+                <button type="button" role="radio" aria-checked={kind === 'credits'} className="gv-gift-choice gv-gift-kind" onClick={() => setKind('credits')}>
+                  <b>Credits</b><span>1 credit, 1 application</span>
+                </button>
+                <button type="button" role="radio" aria-checked={kind === 'unlimited_days'} className="gv-gift-choice gv-gift-kind" onClick={() => setKind('unlimited_days')}>
+                  <b>Unlimited</b><span>Every application and guide</span>
+                </button>
+              </div>
+              <div className="gv-gift-foot" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" className="gv-gift-btn" onClick={() => setStep(2)}>Next</button>
+              </div>
+            </>
+          )}
 
-              {draft ? (
-                <p className="gv-gift-hint" style={{ fontSize: 16 }}>Your year of Unlimited to give. It is free to send.</p>
-              ) : (
-                <>
-                  <div role="radiogroup" aria-label="What to give" className="gv-gift-seg" style={{ alignSelf: 'flex-start' }}>
-                    <button type="button" role="radio" aria-checked={kind === 'credits'} onClick={() => setKind('credits')}>Credits</button>
-                    <button type="button" role="radio" aria-checked={kind === 'unlimited_days'} onClick={() => setKind('unlimited_days')}>Unlimited</button>
-                  </div>
-
+          {step === 2 && (
+            <>
+              <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">How Much?</h2>
                   {kind === 'credits' ? (
                     <div>
                       <label className="gv-gift-label" htmlFor="gv-gift-qty">How many credits</label>
@@ -370,9 +386,17 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                       </button>
                     </div>
                   )}
-                </>
-              )}
+              <div className="gv-gift-foot">
+                <button type="button" className="gv-gift-btn2" onClick={() => setStep(1)}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>
+                <button type="button" className="gv-gift-btn" disabled={kind === 'credits' && !creditsValid} onClick={() => setStep(3)}>Next</button>
+              </div>
+            </>
+          )}
 
+          {step === 3 && (
+            <>
+              <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">Make It Yours</h2>
+              {draft && <p className="gv-gift-hint" style={{ fontSize: 16 }}>Your year of Unlimited to give. It is free to send.</p>}
               <div>
                 <span className="gv-gift-label" id="gv-gift-colour">Voucher colour</span>
                 <div role="radiogroup" aria-labelledby="gv-gift-colour" className="gv-gift-row">
@@ -419,13 +443,14 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                 <textarea id="gv-gift-msg" className="gv-gift-field" maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} />
               </div>
 
-              <div className="gv-gift-foot" style={{ justifyContent: 'flex-end' }}>
-                <button type="button" className="gv-gift-btn" disabled={!step1Ok} onClick={() => setStep(2)}>Continue</button>
+              <div className="gv-gift-foot" style={draft ? { justifyContent: 'flex-end' } : undefined}>
+                {!draft && <button type="button" className="gv-gift-btn2" onClick={() => setStep(2)}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>}
+                <button type="button" className="gv-gift-btn" disabled={!step1Ok} onClick={() => setStep(4)}>Next</button>
               </div>
             </>
           )}
 
-          {step === 2 && (
+          {step === 4 && (
             <>
               <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">Who Is It For?</h2>
               <div>
@@ -448,7 +473,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                   />
                 )}
                 {shownMatches.length > 0 && (
-                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2 }}>
+                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2, maxHeight: 168, overflowY: 'auto' }}>
                     {shownMatches.map((m) => (
                       <button
                         key={m.id}
@@ -486,13 +511,13 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
               </div>
 
               <div className="gv-gift-foot">
-                <button type="button" className="gv-gift-btn2" onClick={() => setStep(1)}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>
-                <button type="button" className="gv-gift-btn" disabled={!step2Ok} onClick={() => { setError(null); setShortNote(false); setStep(3); }}>Continue</button>
+                <button type="button" className="gv-gift-btn2" onClick={() => setStep(3)}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>
+                <button type="button" className="gv-gift-btn" disabled={!step2Ok} onClick={() => { setError(null); setShortNote(false); setStep(5); }}>Next</button>
               </div>
             </>
           )}
 
-          {step === 3 && (
+          {step === 5 && (
             <>
               <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">{draft ? 'Check and Send' : 'Check and Pay'}</h2>
               <dl className="gv-gift-sum">
@@ -525,7 +550,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
               <p className="gv-gift-hint">Not opened in {GIFT_RETURN_DAYS} days? It comes back to you.</p>
 
               <div className="gv-gift-foot">
-                <button type="button" className="gv-gift-btn2" onClick={() => setStep(2)} disabled={busy}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>
+                <button type="button" className="gv-gift-btn2" onClick={() => setStep(4)} disabled={busy}><ArrowLeft size={18} strokeWidth={1.8} />Back</button>
                 <button
                   type="button"
                   className="gv-gift-btn"

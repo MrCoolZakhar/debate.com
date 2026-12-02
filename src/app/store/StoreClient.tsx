@@ -232,11 +232,11 @@ export default function StoreClient() {
             <div className="gv-st-hero-copy">
               <p className="gv-s-label">Christmas on Gavelling · Until 24 December</p>
               <h1 id="gv-st-h1" className="gv-s-caps gv-st-h1"><span className="gv-st-h1-line">Motion</span><span className="gv-st-h1-line">to gift</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 19, color: '#FFF8EE' }}>Give MUN this Christmas. Credits and Unlimited, wrapped for a friend or your whole delegation</p>
+              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#FFF8EE' }}>Give MUN this Christmas. Credits and Unlimited, wrapped for a friend or your whole delegation</p>
               <Countdown endsAt={sale.ends_at} />
               <div className="gv-st-hero-cta">
                 <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openGiftPopup()}>Send a gift</button>
-                <Link href="/store/credits#unlimited" className="gv-s-btn gv-s-big gv-s-outline">Buy a year, give a year</Link>
+                <button type="button" className="gv-s-btn gv-s-big gv-s-outline" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>Buy a year, give a year</button>
               </div>
               {door !== null && (
                 <div className="gv-xmas-advent">
@@ -259,7 +259,7 @@ export default function StoreClient() {
             <div className="gv-st-hero-copy">
               <p className="gv-s-label">{sale.title || 'Black Friday'} · Until {ends}</p>
               <h1 id="gv-st-h1" className="gv-s-caps gv-st-h1"><span className="gv-st-h1-line">Motion</span><span className="gv-st-h1-line">to save</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 19, color: '#F6F2E8' }}>Discounts all weekend on Gavelling</p>
+              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#F6F2E8' }}>Discounts all weekend on Gavelling</p>
               <Countdown endsAt={sale.ends_at} />
               <div className="gv-st-hero-cta">
                 {bogo && <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={buyCredits}>Double my credits</button>}
@@ -383,7 +383,7 @@ export default function StoreClient() {
             <PhotoCard name="Premium Guides" img="/onboarding/campus-01.jpg" line="Unlock one guide forever." price={<Price n="1" unit="credit each" />} action={<Link href="/guides" className="gv-s-a gv-st-linkbtn">See guides</Link>} />
             {/* Live since prompt 15 (owner: "credits don't cost a credit"): no price, the gift pop-up. */}
             <PhotoCard name="Gift Credits" img="/onboarding/handshake-01.jpg" fresh line="Send credits to a friend or your whole delegation." price={null} action={<button type="button" className="gv-s-btn gv-s-small gv-s-cream" onClick={() => openGiftPopup({ kind: 'credits', amount: 1 })}>Gift a credit</button>} />
-            <PhotoCard name="MUN Archive" img="/onboarding/hall-02.jpg" soon line="Every conference, award and paper you have done, in one place." price={<Price n="Coming soon" />} action={<Waitlist item="mun_archive" />} />
+            <PhotoCard name="MUN Archive" img="/onboarding/hall-02.jpg" soon line="Every conference, award and paper you have done, in one place." price={<span aria-hidden />} action={<Waitlist item="mun_archive" />} />
           </div>
         </section>
 
@@ -413,8 +413,8 @@ export default function StoreClient() {
               price={promoFrom !== null ? <Price n={`From ${promoFrom.toLocaleString('en-US')}`} unit={promoFrom === 1 ? 'credit' : 'credits'} /> : <span className="gv-st-price-skel" aria-hidden />}
               action={<OrganiserButton label="Pick a listing" variant="button" onClick={() => organiser({ action: { kind: 'jobs' }, eyebrow: promoFrom !== null ? `Job Board Promotion · From ${promoFrom} ${promoFrom === 1 ? 'credit' : 'credits'}` : 'Job Board Promotion' })} />}
             />
-            <DarkCard name="Social Media Feature" soon line="A post or story about your conference on our Instagram and LinkedIn." price={<Price n="Coming soon" />} action={<Waitlist item="social_feature" />} />
-            <DarkCard name="Email Feature" soon line="Your conference in front of our whole mailing list." price={<Price n="Coming soon" />} action={<Waitlist item="email_feature" />} />
+            <DarkCard name="Social Media Feature" line="A post or story about your conference on our Instagram and LinkedIn." price={<ComingSoon />} action={<Waitlist item="social_feature" />} />
+            <DarkCard name="Email Feature" line="Your conference in front of our whole mailing list." price={<ComingSoon />} action={<Waitlist item="email_feature" />} />
           </div>
         </section>
 
@@ -424,7 +424,7 @@ export default function StoreClient() {
           <div className="gv-st-grid3">
             <DarkCard name="Delegate Sponsorship" line="Your conference pays applicants' credit, so applying is free for them." price={<Price n="1" unit="credit each" />} action={<OrganiserButton label="Add credits" variant="button" onClick={() => organiser({ action: { kind: 'sponsorship' }, eyebrow: 'Delegate Sponsorship · 1 credit each' })} />} />
             <DarkCard name="Emails" line="1,000 free per conference. After that, buy a pack." price={<Price n="100" unit="for 1 credit" />} action={<OrganiserButton label="Buy emails" variant="button" onClick={() => organiser({ action: { kind: 'emails' }, eyebrow: 'Emails · 100 for 1 credit' })} />} />
-            <DarkCard name="External Applications" soon line="Keep your conference page on Gavelling and send applicants to your own form or website to apply." price={<Price n="Coming soon" />} action={<Waitlist item="external_applications" />} />
+            <DarkCard name="External Applications" line="Keep your conference page on Gavelling and send applicants to your own form or website to apply." price={<ComingSoon />} action={<Waitlist item="external_applications" />} />
           </div>
         </section>
       </div>
@@ -439,6 +439,7 @@ export default function StoreClient() {
 const CSS = `
 .gv-st-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-st-h1{font-size:clamp(64px,7.4vw,124px)}
+@media (min-width:1024px){.gv-st-hero .gv-st-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}}
 .gv-st-h1-line{display:block;white-space:nowrap}
 .gv-st-h1-plain{font-size:clamp(56px,7.4vw,124px)}
 
@@ -449,9 +450,12 @@ const CSS = `
 .gv-st-hero-cta{display:flex;flex-wrap:wrap;gap:12px}
 .gv-st-hero-art{height:300px;display:flex;align-items:flex-end;justify-content:center;min-width:0}
 @media (min-width:1024px){
-  .gv-st-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end}
-  .gv-st-hero-copy{padding-bottom:clamp(64px,5vw,76px)}
-  .gv-st-hero-art{height:clamp(360px,30vw,440px)}
+  /* The nav band, the whole hero and the ticker on the first screen (prompt 19). */
+  .gv-st-hero{height:calc(100svh - 72px - var(--gv-sale-bar-offset, 0px) - 50px);min-height:460px}
+  .gv-st-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;height:100%}
+  .gv-st-hero-copy{gap:10px;padding-bottom:24px;justify-content:flex-end;height:100%;box-sizing:border-box}
+  .gv-st-hero-art{height:100%;min-height:0}
+  .gv-st-hero-art>svg{max-height:100%;width:auto;max-width:100%}
 }
 
 .gv-st-ticker{overflow:hidden;background:#F6F2E8;color:#0E0F0D;white-space:nowrap;border-bottom:1px solid #22251F}

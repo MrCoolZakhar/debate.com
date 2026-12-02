@@ -109,7 +109,7 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-copy">
               <p className="gv-s-label">Motion to gift · Christmas</p>
               <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">For you</span><span className="gv-cu-h1-line">or to give</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 19, color: '#FFF8EE', maxWidth: 560 }}>
+              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#FFF8EE', maxWidth: 560 }}>
                 Buy credits and Unlimited for yourself, or wrap them for a friend or your whole delegation
               </p>
               <Countdown endsAt={sale.ends_at} />
@@ -127,7 +127,7 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-copy">
               <p className="gv-s-label">Motion to save · {sale.title || 'Black Friday'}</p>
               <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">Double</span><span className="gv-cu-h1-line">your MUN</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 19, color: '#F6F2E8', maxWidth: 560 }}>
+              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#F6F2E8', maxWidth: 560 }}>
                 Buy one, get one free on all credit purchases, with no expiry on usage. Until {ends}.
               </p>
               <Countdown endsAt={sale.ends_at} />
@@ -242,7 +242,6 @@ export default function CreditsUnlimitedClient() {
                 ) : period === 'yearly' && xmas ? (
                   <>
                     <div className="gv-cu-price"><b>{yearly}</b><span>a year, plus a year to give</span></div>
-                    <p className="gv-cu-note">Your year to give arrives in Gifts and codes</p>
                   </>
                 ) : period === 'yearly' && saleYear ? (
                   <div className="gv-cu-price"><b>{first}</b><span>the first year</span><s className="gv-cu-was"><span className="sr-only">instead of </span>{yearly}</s></div>
@@ -307,6 +306,7 @@ export default function CreditsUnlimitedClient() {
 const CSS = `
 .gv-cu-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-cu-h1{font-size:clamp(64px,7.4vw,124px)}
+@media (min-width:1024px){.gv-cu-hero .gv-cu-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}}
 .gv-cu-h1-line{display:block;white-space:nowrap}
 .gv-cu-head-stack{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
 .gv-cu-head-line{max-width:60ch;text-align:left}
@@ -318,9 +318,12 @@ const CSS = `
 .gv-cu-hero-copy{display:flex;flex-direction:column;gap:16px;padding-top:clamp(28px,3.4vw,48px);padding-bottom:8px;min-width:0}
 .gv-cu-hero-art{height:300px;display:flex;align-items:flex-end;justify-content:center;min-width:0}
 @media (min-width:1024px){
-  .gv-cu-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end}
-  .gv-cu-hero-copy{padding-bottom:clamp(64px,5vw,76px)}
-  .gv-cu-hero-art{height:clamp(360px,30vw,420px)}
+  /* The nav band, the whole hero and the ticker on the first screen (prompt 19). */
+  .gv-cu-hero{height:calc(100svh - 72px - var(--gv-sale-bar-offset, 0px) - 50px);min-height:460px}
+  .gv-cu-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;height:100%}
+  .gv-cu-hero-copy{gap:10px;padding-bottom:24px;justify-content:flex-end;height:100%;box-sizing:border-box}
+  .gv-cu-hero-art{height:100%;min-height:0}
+  .gv-cu-hero-art>svg{max-height:100%;width:auto;max-width:100%}
 }
 
 .gv-cu-ticker{overflow:hidden;background:#F6F2E8;color:#0E0F0D;white-space:nowrap;border-bottom:1px solid #22251F}
@@ -343,25 +346,26 @@ const CSS = `
 
 .gv-cu-plans{display:grid;grid-template-columns:1fr;gap:20px;align-items:stretch}
 @media (min-width:900px){.gv-cu-plans{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)}}
-.gv-cu-plan{display:flex;flex-direction:column;padding:32px;box-sizing:border-box;min-width:0}
+.gv-cu-plan{display:flex;flex-direction:column;padding:clamp(20px,2vw,28px);box-sizing:border-box;min-width:0}
 .gv-cu-plan-unl{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#1B3828;border:1px solid #0E0F0D;box-shadow:0 0 0 1px #2A5A3C inset}
 .gv-cu-plan-unl>:not(.gv-cu-unl-bg){position:relative;z-index:1}
 .gv-cu-unl-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
 .gv-cu-unl-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 62%;filter:blur(6px) saturate(0.8);transform:scale(1.1)}
 .gv-cu-unl-glass{position:absolute;inset:0;background:linear-gradient(165deg,rgba(27,56,40,0.80) 0%,rgba(14,30,20,0.92) 100%);box-shadow:0 0 0 1px #2A5A3C inset;border-radius:inherit}
 .gv-cu-plan-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.gv-cu-plan-t{font-size:clamp(36px,3.6vw,52px);line-height:.9}
+.gv-cu-plan-t{font-size:clamp(30px,3vw,44px);line-height:.9}
 .gv-cu-chip{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:8px;background:#0E0F0D;color:#F6F2E8;font-size:11.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
-.gv-cu-plan-line{margin:12px 0 0;font-size:16px;line-height:1.5;color:#BDB7A8}
+.gv-cu-plan-line{margin:10px 0 0;font-size:15px;line-height:1.5;color:#BDB7A8}
 .gv-cu-plan-unl .gv-cu-plan-line{color:#E8E3D6}
-.gv-cu-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:24px}
-.gv-cu-price b{font-size:clamp(52px,6vw,76px);font-weight:900;letter-spacing:-0.05em;line-height:.9;color:#F6F2E8;font-variant-numeric:tabular-nums}
+.gv-cu-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:16px}
+.gv-cu-price b{font-size:clamp(40px,4vw,60px);font-weight:900;letter-spacing:-0.05em;line-height:.9;color:#F6F2E8;font-variant-numeric:tabular-nums}
 .gv-cu-price span{font-size:18px;font-weight:700;color:#BDB7A8}
 .gv-cu-plan-unl .gv-cu-price span{color:#E8E3D6}
 .gv-cu-was{font-size:20px;font-weight:800;color:#BDB7A8;text-decoration-thickness:2px;font-variant-numeric:tabular-nums}
 .gv-cu-note{margin:10px 0 0;font-size:15px;font-weight:800;color:#A8C9B2}
-.gv-cu-list{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
-.gv-cu-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;font-size:16px;line-height:1.4;font-weight:600;color:#F6F2E8}
+.gv-cu-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+@media (min-width:1100px){.gv-cu-plan-unl .gv-cu-list{grid-template-columns:1fr 1fr;column-gap:16px}}
+.gv-cu-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;line-height:1.4;font-weight:600;color:#F6F2E8}
 .gv-cu-tick{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(168,201,178,.14);color:#A8C9B2}
 .gv-cu-tick-on{background:#F6F2E8;color:#1B3828}
 .gv-cu-inc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
@@ -370,7 +374,7 @@ const CSS = `
 .gv-cu-go:focus{outline:none}
 .gv-cu-go:focus-visible{outline:2px solid #F6F2E8;outline-offset:2px}
 .gv-cu-soon{font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#A8C9B2}
-.gv-cu-plan-cta{margin-top:auto;padding-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.gv-cu-plan-cta{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 @media (max-width:639px){.gv-cu-plan{padding:24px}.gv-cu-seg{min-width:0}}
 @media (prefers-reduced-motion:reduce){.gv-cu-seg,.gv-cu-go{transition:none}}
 

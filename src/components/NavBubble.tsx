@@ -6,12 +6,46 @@ import type { CSSProperties } from 'react';
 // show the desktop pill pay nothing for the font until it draws.
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });
 
-export type NavBubbleTone = 'daily' | 'sale';
+export type NavBubbleTone = 'daily' | 'sale' | 'xmas';
 
 const TONES: Record<NavBubbleTone, CSSProperties> = {
   daily: { background: '#EED98A', color: '#1C1410', borderColor: '#1C1410' },
   sale: { background: '#0E0F0D', color: '#EED98A', borderColor: '#EED98A' },
+  xmas: {},
 };
+
+// The Store's Santa hat while Motion to Gift runs (prompt 19, owner Christian, 2 Dec 2026), in place of a text bubble.
+const HAT = [
+  '..........WW..',
+  '.........WWWW.',
+  '.......RRDWW..',
+  '.....RRRRD....',
+  '....RRRRRRD...',
+  '...RRRRRRRRD..',
+  '..RRRRRRRRRRD.',
+  '.WWWWWWWWWWWW.',
+  '.WSWWSWWWSWWW.',
+];
+const HAT_COLOURS: Record<string, string> = { R: '#C8343A', D: '#8E1F24', W: '#FFF8EE', S: '#E3D9C4' };
+
+function SantaHat({ style, className }: { style?: CSSProperties; className?: string }) {
+  const cells: { x: number; y: number; c: string }[] = [];
+  HAT.forEach((row, y) => { for (let x = 0; x < row.length; x += 1) { const c = HAT_COLOURS[row[x]]; if (c) cells.push({ x, y, c }); } });
+  return (
+    <svg
+      aria-hidden
+      focusable="false"
+      className={className}
+      width={28}
+      height={18}
+      viewBox="0 0 14 9"
+      shapeRendering="crispEdges"
+      style={{ filter: 'drop-shadow(2px 2px 0 #1C1410)', pointerEvents: 'none', ...style }}
+    >
+      {cells.map((p) => <rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={1} height={1} fill={p.c} />)}
+    </svg>
+  );
+}
 
 const CSS = `
 @keyframes gv-navbubble-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -2px); } }
@@ -21,6 +55,17 @@ const CSS = `
 
 /** `floating`: sits over the top edge of a desktop pill item. Otherwise it follows the label inline (the phone menu). */
 export default function NavBubble({ text, tone, floating = false }: { text: string; tone: NavBubbleTone; floating?: boolean }) {
+  if (tone === 'xmas') {
+    if (floating) {
+      return (
+        <>
+          <style dangerouslySetInnerHTML={{ __html: CSS }} />
+          <SantaHat className="gv-navbubble" style={{ position: 'absolute', top: -12, left: '50%', transform: 'translate(-50%, 0)', zIndex: 1 }} />
+        </>
+      );
+    }
+    return <SantaHat style={{ display: 'inline-block', marginInlineStart: 10, verticalAlign: 'middle' }} />;
+  }
   const base: CSSProperties = {
     ...TONES[tone],
     fontFamily: pixel.style.fontFamily,

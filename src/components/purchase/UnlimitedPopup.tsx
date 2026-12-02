@@ -19,7 +19,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { formatLongDate, manageErrorText, manageSubscription, notifyPlanChanged, useUnlimitedDetail } from '@/lib/subscriptionManage';
 import Link from 'next/link';
-import { BarChart3, Bell, BookOpen, Infinity as InfinityIcon, Loader2, Archive, Rocket } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Gift, Infinity as InfinityIcon, Loader2, Archive, Rocket } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { Emoji3D } from '@/components/neu';
 import { openAuth } from '@/lib/authModal';
@@ -286,6 +286,18 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
           </>
         ) : (
           <>
+            {yearGift && (
+              // Motion to Gift (prompt 19): the pop-up sells the sale itself.
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', marginBottom: 16, borderRadius: 14, border: '2px solid #E2B84E', background: 'rgba(0,0,0,0.22)' }}>
+                <Gift size={24} strokeWidth={1.5} aria-hidden style={{ color: '#F2D27A', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>Buy a Year, Give a Year</p>
+                  <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.5, opacity: 0.85 }}>
+                    Buy the yearly plan and you also get a second year of Unlimited to give to anyone. It waits for you in Gifts and Codes, ready to send.
+                  </p>
+                </div>
+              </div>
+            )}
             <h3 className="gv-buy-rtitle">Choose How You Pay</h3>
             <div className="gv-buy-plans" role="radiogroup" aria-label="Plan">
               <button type="button" role="radio" aria-checked={plan === 'yearly'} className="gv-buy-plan" onClick={() => { setPlan('yearly'); setErr(''); }}>
@@ -307,7 +319,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
                     <span className="gv-buy-plan-note">{formatUsd(Math.round(yearlyCents / 12))} a month, paid once a year</span>
                   </>
                 )}
-                {yearGift && <span className="gv-buy-plan-note">Comes with a year to give</span>}
+                {yearGift && <span className="gv-buy-plan-note" style={{ color: '#F2D27A', fontWeight: 700 }}>Comes with a year to give</span>}
               </button>
               <button type="button" role="radio" aria-checked={plan === 'monthly'} className="gv-buy-plan" onClick={() => { setPlan('monthly'); setErr(''); }}>
                 <span className="gv-buy-plan-name">Monthly</span>
@@ -325,7 +337,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
             {err ? <ErrorLine>{err}</ErrorLine> : null}
             <GoldButton onClick={pay} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-pay">
               {plan === 'yearly'
-                ? (firstYearCents !== null ? `PAY ${formatUsd(firstYearCents)} FOR YOUR FIRST YEAR` : `PAY ${formatUsd(yearlyCents)} A YEAR`)
+                ? (firstYearCents !== null ? `PAY ${formatUsd(firstYearCents)} FOR YOUR FIRST YEAR` : yearGift ? `PAY ${formatUsd(yearlyCents)}, GET A YEAR TO GIVE` : `PAY ${formatUsd(yearlyCents)} A YEAR`)
                 : `PAY ${formatUsd(monthlyCents)} A MONTH`}
             </GoldButton>
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}

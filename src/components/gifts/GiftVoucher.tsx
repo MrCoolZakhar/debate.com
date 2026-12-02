@@ -10,6 +10,7 @@
 // "message · sender"; the back carries the code. `side` flips between them
 // (rotateY, 600 ms ease-out; reduced motion swaps with no movement).
 
+import { useState } from 'react';
 import { inkFor, voucherBig, voucherUnit, type GiftKind } from '@/lib/giftVouchers';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -46,6 +47,50 @@ function TwoLines({ text, style }: { text: string; style: React.CSSProperties })
   return text.length > 40 ? <HoverHint text={text}>{line}</HoverHint> : line;
 }
 
+// ── The shine (prompt 19, owner: "add some design to it, some shine, some glitter") ──
+// A gold foil edge, a sheen sweeping across every 4.5 s, 16 twinkling sparkles
+// (more near the corners, none over the amount), a faint pinstripe so a flat
+// colour never reads as a blob, a gold glow on the amount of dark vouchers, and
+// a 250 ms cross-fade when the colour changes. Reduced motion: still and visible.
+
+/** [left %, top %, size px at lg, white?]; none in the amount's band (left 4 to 62 %, top 36 to 74 %). */
+const SPARKLES: [number, number, number, boolean][] = [
+  [5, 8, 9, false], [12, 22, 6, true], [22, 6, 7, false], [88, 9, 10, true], [94, 24, 7, false], [78, 16, 6, false],
+  [6, 88, 8, true], [16, 78, 6, false], [27, 92, 7, false], [90, 86, 9, false], [80, 93, 6, true], [95, 70, 7, false],
+  [70, 40, 8, true], [84, 52, 6, false], [48, 12, 6, true], [60, 88, 7, false],
+];
+
+const SHINE_CSS = `
+.gv-vs-edge{position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:2;
+  background:linear-gradient(135deg,#F7DF94,#C79A2E 40%,#FFF1B8 55%,#C79A2E 75%,#F7DF94);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.gv-vs-sheen{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:2}
+.gv-vs-sheen::after{content:'';position:absolute;top:0;bottom:0;left:-100%;width:100%;background:linear-gradient(115deg,transparent 35%,var(--vs-sheen) 50%,transparent 65%);animation:gvVsSheen 4.5s ease-in-out infinite}
+@keyframes gvVsSheen{0%{transform:translateX(0)}45%,100%{transform:translateX(200%)}}
+.gv-vs-spark{position:absolute;pointer-events:none;z-index:2;transform:translate(-50%,-50%);animation:gvVsTwinkle 2.4s ease-in-out infinite}
+@keyframes gvVsTwinkle{0%,100%{opacity:.25;transform:translate(-50%,-50%) scale(.6)}50%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.gv-vs-fade{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;animation:gvVsFade 250ms ease-out forwards}
+@keyframes gvVsFade{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gv-vs-sheen{display:none}.gv-vs-spark{animation:none;opacity:.9}.gv-vs-fade{display:none}}
+`;
+
+function Shine({ light, s }: { light: boolean; s: number }) {
+  return (
+    <>
+      <span aria-hidden className="gv-vs-edge" />
+      <span aria-hidden className="gv-vs-sheen" style={{ ['--vs-sheen' as string]: light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.32)' } as React.CSSProperties} />
+      {SPARKLES.map(([x, y, size, white], i) => {
+        const px = Math.max(5, Math.round(size * s));
+        return (
+          <svg key={i} aria-hidden className="gv-vs-spark" width={px} height={px} viewBox="0 0 10 10" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${((i * 0.37) % 2.4).toFixed(2)}s` }}>
+            <path d="M5 0 L6 4 L10 5 L6 6 L5 10 L4 6 L0 5 L4 4 Z" fill={white ? '#FFFFFF' : '#F7DF94'} />
+          </svg>
+        );
+      })}
+    </>
+  );
+}
+
 export interface GiftVoucherProps {
   kind: GiftKind;
   amount: number;
@@ -76,11 +121,21 @@ export default function GiftVoucher({
   const notch = Math.round(22 * s);
   const pad = Math.round(26 * s);
   const small = Math.max(10, Math.round(11 * s));
+  // The colour before the last change, faded out over the new one (250 ms).
+  const [shown, setShown] = useState(color);
+  const [fade, setFade] = useState<{ c: string; k: number } | null>(null);
+  if (shown !== color) {
+    setFade({ c: shown, k: (fade?.k ?? 0) + 1 });
+    setShown(color);
+  }
+  const lightVoucher = !lightInk;
+  const stripe = lightInk ? 'rgba(255,248,238,0.07)' : 'rgba(28,20,16,0.07)';
+  const pattern = `repeating-linear-gradient(45deg, ${stripe} 0 1px, transparent 1px 9px)`;
 
   const notches = (bg: string) => (
     <>
-      <span aria-hidden style={{ position: 'absolute', top: '50%', left: -notch / 2, width: notch, height: notch, marginTop: -notch / 2, borderRadius: 9999, background: bg }} />
-      <span aria-hidden style={{ position: 'absolute', top: '50%', right: -notch / 2, width: notch, height: notch, marginTop: -notch / 2, borderRadius: 9999, background: bg }} />
+      <span aria-hidden style={{ position: 'absolute', top: '50%', left: -notch / 2, width: notch, height: notch, marginTop: -notch / 2, borderRadius: 9999, background: bg, zIndex: 3 }} />
+      <span aria-hidden style={{ position: 'absolute', top: '50%', right: -notch / 2, width: notch, height: notch, marginTop: -notch / 2, borderRadius: 9999, background: bg, zIndex: 3 }} />
     </>
   );
 
@@ -104,6 +159,7 @@ export default function GiftVoucher({
         .gv-voucher-copy:active{transform:scale(0.98)}
         .gv-voucher-copy:focus{outline:none}
         .gv-voucher-copy:focus-visible{outline:2px solid #B6871F;outline-offset:3px}
+        ${SHINE_CSS}
       `}</style>
       <div
         className="gv-voucher-inner"
@@ -114,12 +170,14 @@ export default function GiftVoucher({
           aria-hidden={side === 'back'}
           style={{
             ...face, color: ink,
-            background: `linear-gradient(135deg, ${color} 0%, ${darker(color)} 100%)`,
+            background: `${pattern}, linear-gradient(135deg, ${color} 0%, ${darker(color)} 100%)`,
             padding: `${Math.round(20 * s)}px ${pad}px ${Math.round(18 * s)}px`,
             display: 'flex', flexDirection: 'column',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          {fade && <span key={fade.k} aria-hidden className="gv-vs-fade" style={{ background: `linear-gradient(135deg, ${fade.c} 0%, ${darker(fade.c)} 100%)` }} />}
+          <Shine light={lightVoucher} s={s} />
+          <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/gavelling-lockup.webp"
@@ -138,6 +196,7 @@ export default function GiftVoucher({
               style={{
                 fontSize: bigPx(big, s), fontWeight: 900, lineHeight: 1, letterSpacing: '-0.02em',
                 whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+                textShadow: lightInk ? '0 0 18px rgba(247,223,148,0.35)' : undefined,
               }}
             >
               {big}
@@ -154,11 +213,12 @@ export default function GiftVoucher({
         <div
           aria-hidden={side !== 'back'}
           style={{
-            ...face, transform: 'rotateY(180deg)', background: '#FAF6EC', color: '#1C1410',
+            ...face, transform: 'rotateY(180deg)', background: 'repeating-linear-gradient(45deg, rgba(28,20,16,0.07) 0 1px, transparent 1px 9px), #FAF6EC', color: '#1C1410',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
             gap: Math.round(10 * s), padding: `0 ${pad + 6}px`, textAlign: 'center',
           }}
         >
+          <Shine light s={s} />
           <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', color: '#5A5046' }}>YOUR CODE</span>
           <span
             style={{
