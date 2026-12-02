@@ -18,7 +18,7 @@ begin
             where p.replay is null and pa.conference_slug is not null group by 1),
   base as (
     select c.slug, trim(c.acronym) acr, c.country,
-           trim(regexp_replace(regexp_replace(trim(c.full_name), '^Harvard\s+', ''), '\s*(''?\d{2}|20\d\d)\s*$', '')) nm,
+           trim(regexp_replace(trim(c.full_name), '\s*(''?\d{2}|20\d\d)\s*$', '')) nm,
            case when trim(c.city) = lower(trim(c.city)) or trim(c.city) = upper(trim(c.city)) then initcap(trim(c.city)) else trim(c.city) end city,
            coalesce(pk.n, 0) picks, c.start_date,
            lower(regexp_replace(regexp_replace(trim(c.acronym), '\s*(''?\d{2}|20\d\d)\s*$', ''), '[^a-zA-Z0-9]', '', 'g')) k
