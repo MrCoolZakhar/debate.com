@@ -22,3 +22,8 @@ Fixed live at about 08:00 UTC: the Europe script's "remove Harvard from the name
 (10 points for typing the activity) and HNMUN "National Model United Nations" (NMUN's name). Renamed both with their Harvard names,
 moved NMUN / National Model UN to NMUN New York, and added a wrong note for "Model United Nations", "Model UN" and "MUN". The
 3 plays already scored on "Model United Nations" kept their points (owner). The strip is removed from `6-us-conference.sql`.
+
+Fixed live at about 15:30 UTC (owner): "Harvard" was refused 48 times on question 6 by the "is a university" wrong note, although
+both Harvard conferences score 10. "Harvard", "MUN Harvard", "MUNHarvard" and "University of Harvard" are now aliases of Harvard
+Model United Nations (10), "Harvard" is out of that note, and the 17 plays that had scored 0 on the question after typing one of
+them were lifted to 10 and settled. Players who were refused and then gave another right answer already had 10 or more.
