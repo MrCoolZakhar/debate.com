@@ -33,3 +33,8 @@ Then (owner, same afternoon) every university in that note whose conference is o
 UChicago / University of Chicago (MUNUC, 30, the lower of its two), UCLA (BruinMUN, 60), Stanford (SMUNC, 85), Stanford University
 (SUMUN, 85), Berkeley / UC Berkeley (BMUN, 85). 12 plays that had named one of them and ended lower were lifted to its tier and settled.
 Georgetown and Penn keep the "is a university" note: neither has a conference on today's list. "Chicago" alone stays a city.
+
+Then (owner, about 17:00 UTC) the "Did you mean" suggestions on list questions were tightened after Toronto was offered as
+Turin: same first letter and at most 1 wrong letter (2 from 9 letters), and a word that is itself an answer anywhere in
+MUNillion is never turned into something else. Every suggestion shown is now logged in `munillion_suggestions`. SQL and the
+reasons: `../suggestions-tighten.sql` (migration `munillion_suggestions_tighten`).
