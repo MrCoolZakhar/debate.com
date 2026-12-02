@@ -11,6 +11,7 @@
 // pay"), and a proof step for an in-person payment finished without a file
 // shows a calm gold "No Proof Uploaded" panel where the file would be.
 
+import { paymentWayLabel } from '@/lib/paymentWayKind';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CircleAlert, CreditCard, ExternalLink, Landmark, Wallet } from 'lucide-react';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
@@ -196,11 +197,6 @@ function SetupStep({ s, readOnly, onOpen, onSkip }: { s: SetupThing; readOnly: b
 
 // ── 1. A proof ─────────────────────────────────────────────────────────────
 
-/** How a proof was paid, by the method's manual kind (prompt 12): "Payment link (Test)". */
-const WAY_KIND_WORD: Record<string, string> = {
-  link: 'Payment link', bank: 'Bank transfer', qr: 'QR code', phone: 'Phone payment', in_person: 'In person',
-};
-
 function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
   p: ProofThing; readOnly: boolean; onDone: () => void; onSkip: () => void;
   onReviewed?: (batchId: string, accepted: boolean) => void;
@@ -279,11 +275,9 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
             Sent {formatDate(p.uploaded_at)}
             {p.replaced_count > 0 ? ` · Replaced ${p.replaced_count} time${p.replaced_count === 1 ? '' : 's'}` : ''}
           </p>
-          {(p.payment_way_name || WAY_KIND_WORD[p.payment_way_kind ?? '']) && (
+          {paymentWayLabel(p.payment_way_kind, p.payment_way_name) && (
             <p className="gv-fd-note" style={{ marginTop: 4, fontWeight: 700, overflowWrap: 'anywhere' }}>
-              Paid through: {WAY_KIND_WORD[p.payment_way_kind ?? '']
-                ? `${WAY_KIND_WORD[p.payment_way_kind ?? '']}${p.payment_way_name ? ` (${p.payment_way_name})` : ''}`
-                : p.payment_way_name}
+              Paid through: {paymentWayLabel(p.payment_way_kind, p.payment_way_name)}
             </p>
           )}
           <div className="gv-fd-rows" style={{ marginTop: 14 }}>

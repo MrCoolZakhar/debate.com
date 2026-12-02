@@ -12,6 +12,7 @@
 // proof"; a pending payment sent without a proof says so, has no View proof,
 // and offers "Add a proof" (replace_proof) instead of Replace proof.
 
+import { paymentWayLabel } from '@/lib/paymentWayKind';
 import { useEffect, useRef } from 'react';
 import { Clock, Hourglass, XCircle } from 'lucide-react';
 import { useNow } from '@/lib/useNow';
@@ -83,8 +84,8 @@ export default function StartedPayments({ payments, highlight, wayLabel, onUploa
                 </div>
                 <span style={{ textAlign: 'right' }}>
                   <span style={{ display: 'block', fontSize: 18, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{money(p.total_cents, p.currency)}</span>
-                  {p.payment_way_name && (
-                    <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, color: INK_SOFT, overflowWrap: 'anywhere' }}>Paying through {p.payment_way_name}</span>
+                  {paymentWayLabel(p.payment_way_kind, p.payment_way_name) && (
+                    <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, color: INK_SOFT, overflowWrap: 'anywhere' }}>Paying through {paymentWayLabel(p.payment_way_kind, p.payment_way_name)}</span>
                   )}
                 </span>
               </div>

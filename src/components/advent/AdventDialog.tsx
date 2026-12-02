@@ -222,14 +222,18 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const backRef = useRef<HTMLButtonElement | null>(null);
   const doorRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const fxRef = useRef<HTMLCanvasElement | null>(null);
-  const grantedRef = useRef(false);
+  // Doors whose grant was announced: door 1 (the starter card) and today's door can both be
+  // opened in one visit (prompt 13), so this is per door.
+  const grantedRef = useRef<Set<number>>(new Set());
+  // The door the calendar focuses first: door 1 while it is not opened (prompt 13), else today's.
+  const [firstFocus] = useState(() => (initialDraws.some((d) => d.day === 1) ? today : 1));
 
   // Credits and Unlimited are granted by the draw; tell every reader once the card is seen
   // (or the pop-up closes), so the balance in the nav never gives the prize away early.
   const announceGrant = useCallback((d: AdventDraw | null) => {
-    if (!d || d.preview || grantedRef.current) return;
-    if (d.prize === 'credit_1' || d.prize === 'credits_3') { grantedRef.current = true; refreshCreditsEverywhere(); }
-    else if (d.prize === 'unlimited_month') { grantedRef.current = true; notifyUnlimitedChanged(uid ?? undefined); }
+    if (!d || d.preview || grantedRef.current.has(d.day)) return;
+    if (d.prize === 'credit_1' || d.prize === 'credits_3') { grantedRef.current.add(d.day); refreshCreditsEverywhere(); }
+    else if (d.prize === 'unlimited_month') { grantedRef.current.add(d.day); notifyUnlimitedChanged(uid ?? undefined); }
   }, [uid]);
 
   const close = useCallback(() => { announceGrant(active); onClose(); }, [announceGrant, active, onClose]);
@@ -259,9 +263,9 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   // Focus in, trapped, Escape goes back from the card and closes from the calendar.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    window.setTimeout(() => (doorRefs.current[today] ?? closeRef.current)?.focus(), 60);
+    window.setTimeout(() => (doorRefs.current[firstFocus] ?? closeRef.current)?.focus(), 60);
     return () => { try { before?.focus(); } catch { /* left the page */ } };
-  }, [today]);
+  }, [firstFocus]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -336,7 +340,8 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
       setNote(`Door ${day} opens on ${day} December`);
       return;
     }
-    if (day < today) {
+    // Door 1 is the starter card (prompt 13): it opens on any day of the calendar.
+    if (day < today && day !== 1) {
       setShake(day); window.setTimeout(() => setShake(null), 450);
       setNote(`Door ${day} has closed. Today's door is ${today}`);
       return;
@@ -376,9 +381,20 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const revealed = !!active && !!scratched[active.day];
   const won = active && active.prize !== 'none' ? prizeInfo(active.prize) : null;
   const opened = Object.keys(draws).length;
-  const defaultNote = draws[today]
+  const defaultNote = !draws[1] && today !== 1
+    ? 'Start with door 1'
+    : draws[today]
     ? (today < ADVENT_DAYS ? `Door ${today + 1} opens tomorrow` : 'That was the last door. Merry Christmas')
     : `Door ${today} is ready. Open it`;
+  // After the starter card (door 1) on a later day, today's door is offered from the result (prompt 13).
+  const nextDoor = active && active.day === 1 && today !== 1 && !draws[today] ? today : null;
+  const openNext = () => {
+    if (nextDoor === null) return;
+    announceGrant(active);
+    setActive(null);
+    setPopHidden(null);
+    void pressDoor(nextDoor);
+  };
 
   return (
     <Portal>
@@ -413,13 +429,15 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
               {ORDER.map((day) => {
                 const d = draws[day];
                 const isOpen = !!d || opening === day;
-                const isToday = day === today && !d;
+                // Door 1 is the starter card (prompt 13): openable and glowing on any day until it is opened.
+                const starter = day === 1 && !d;
+                const isToday = (day === today || starter) && !d;
                 const future = day > today;
-                const missed = day < today && !d;
+                const missed = day < today && !d && !starter;
                 const [c, cd, ink] = COLOURS[(day * 5) % COLOURS.length];
                 const ribbon = day % 3 === 0;
                 const state = d ? (d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
-                  : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
+                  : starter ? 'start here, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
                     key={day}
@@ -442,7 +460,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <span className="av-leaf" aria-hidden>
                       <span className="av-face">
                         {ribbon && <><span className="av-rib-v" /><span className="av-rib-h" /></>}
-                        {isToday && <span className="av-px av-tag">SCRATCH CARD</span>}
+                        {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
                         <span className="av-px av-num">{day}</span>
                       </span>
                       <span className="av-rear" />
@@ -507,6 +525,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <p className="av-px">YOU WON</p>
                     <h3 id="av-pop-title">{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
                     <p className="av-sub">{won.won}</p>
+                    {nextDoor !== null && <p className="av-sub">And door {nextDoor} is open too.</p>}
                     {active.prize === 'gavel' && (
                       <div className="av-gavel">
                         <input
@@ -531,16 +550,21 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 ) : (
                   <>
                     <p className="av-px">NO MATCH TODAY</p>
-                    <h3 id="av-pop-title">Better Luck Tomorrow</h3>
+                    <h3 id="av-pop-title">{nextDoor !== null ? `Better Luck on Door ${nextDoor}` : 'Better Luck Tomorrow'}</h3>
                     <p className="av-sub">
-                      {active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
+                      {nextDoor !== null ? `No luck this time. Door ${nextDoor} is already open, try again.`
+                        : active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
                     </p>
                   </>
                 )}
                 {active.preview && <p className="av-terms">Preview: nothing was added to any account.</p>}
                 <div className="av-actions">
                   <button type="button" className="av-btn ghost" onClick={() => setPopHidden(active.day)}>See your card</button>
-                  <button type="button" className="av-btn gold" onClick={close}>Done</button>
+                  {nextDoor !== null ? (
+                    <button type="button" className="av-btn gold" onClick={openNext}>Open door {nextDoor}</button>
+                  ) : (
+                    <button type="button" className="av-btn gold" onClick={close}>Done</button>
+                  )}
                 </div>
               </div>
             </div>

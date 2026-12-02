@@ -64,9 +64,10 @@ export function prizeInfo(key: AdventSymbol): PrizeInfo {
 }
 
 /** Prizes the team sends by hand. On these doors they show on the card but cannot be won
- *  (owner, 1 Dec 2026: none on door 1). The database decides; this mirrors it for the preview. */
+ *  (owner, 1 Dec 2026: none on door 1; 2 Dec 2026: none on door 2 either, advent_prize_caps).
+ *  The database decides; this mirrors it for the preview. */
 const PHYSICAL: AdventPrize[] = ['voucher_10', 'voucher_50', 'gavel', 'free_mun_year'];
-const NO_PHYSICAL_DAYS = [1];
+const NO_PHYSICAL_DAYS = [1, 2];
 
 const SYMBOLS: AdventSymbol[] = ['credit_1', 'credits_3', 'unlimited_month', 'voucher_10', 'voucher_50', 'gavel', 'free_mun_year'];
 

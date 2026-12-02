@@ -30,6 +30,8 @@ export interface StartedPayment {
   /** The extra payment method it was started with (prompt 31); null for the main method. */
   payment_way_id?: string | null;
   payment_way_name?: string | null;
+  /** The method's manual kind (link, bank, qr, phone, in_person), beside its name (prompt 13). */
+  payment_way_kind?: string | null;
   items: { invoice_id: string; label: string; kind: string; amount_cents: number; invoice_status: string }[];
 }
 

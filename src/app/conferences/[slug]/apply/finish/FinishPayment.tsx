@@ -107,8 +107,10 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   // After a pop-up reports done: 'quick' polls every 2 s for 30 s, then 'slow' every 10 s.
   const [waiting, setWaiting] = useState<'no' | 'quick' | 'slow'>('no');
   // "Your Application Is Not Sent Yet": Pay later, an in-app link or the back button.
-  const [leaveAsk, setLeaveAsk] = useState(false);
-  useModalEscape(() => setLeaveAsk(false), leaveAsk);
+  // What opened it: Pay later, an in-app link (its href) or the back button. The last two
+  // also offer "Leave anyway" (prompt 13), which follows the link or goes back.
+  const [leaveAsk, setLeaveAsk] = useState<false | 'later' | 'back' | { href: string }>(false);
+  useModalEscape(() => setLeaveAsk(false), !!leaveAsk);
   const leavingRef = useRef(false);
   const finishingRef = useRef(false);
 
@@ -240,12 +242,12 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
       e.preventDefault();
       e.stopPropagation();
-      setLeaveAsk(true);
+      setLeaveAsk({ href: url.pathname + url.search + url.hash });
     };
     const onPop = () => {
       if (leavingRef.current) return;
       window.history.pushState(window.history.state, '', window.location.href);
-      setLeaveAsk(true);
+      setLeaveAsk('back');
     };
     window.history.pushState(window.history.state, '', window.location.href);
     window.addEventListener('beforeunload', onBefore);
@@ -419,6 +421,14 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   const preVoucher = roleFee ? Math.round(Math.max(0, activePhaseFee({ fee_amount: roleFee.fee_amount ?? 0, fee_phases: roleFee.fee_phases }).amount ?? 0) * 100) : null;
   const discount = ownTicket && ownTicket.paid_cents === 0 && preVoucher !== null ? Math.max(0, preVoucher - ownTicket.amount_cents) : 0;
   const leaveOk = () => { leavingRef.current = true; };
+  // "Leave anyway": the guard stands down, then the link they clicked, or back past the guard's own entry.
+  const leaveAnyway = () => {
+    const ask = leaveAsk;
+    leavingRef.current = true;
+    setLeaveAsk(false);
+    if (ask === 'back') window.history.go(-2);
+    else if (ask && ask !== 'later') router.push(ask.href);
+  };
 
   return (
     <Shell>
@@ -433,6 +443,18 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
               <Link href={dashboardHref} data-gv-leave-ok="" className="gv-pay-btn gv-pay-forest" onClick={leaveOk}>Open my applicant dashboard</Link>
               <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => setLeaveAsk(false)} autoFocus>Stay and pay</button>
             </div>
+            {leaveAsk !== 'later' && (
+              <p style={{ margin: '14px 0 0' }}>
+                <button
+                  type="button"
+                  onClick={leaveAnyway}
+                  className="focus:outline-none focus-visible:outline-2"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 14, fontWeight: 800, color: INK, textDecoration: 'underline', textUnderlineOffset: 3 }}
+                >
+                  Leave anyway
+                </button>
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -525,7 +547,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
 
       <div className="gv-fin-later">
         {guardOn && (
-          <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => setLeaveAsk(true)}>Pay later</button>
+          <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => setLeaveAsk('later')}>Pay later</button>
         )}
         <Link href={dashboardHref} data-gv-leave-ok="" className="gv-pay-btn gv-pay-outline" onClick={leaveOk}>Go to my applicant dashboard</Link>
       </div>

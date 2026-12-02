@@ -6,8 +6,9 @@ import { COMPANY } from '@/lib/companyDetails';
 
 // The Gavelling Advent Calendar terms (owner, 1 Dec 2026). Linked from the calendar's
 // "What You Can Win" list and the "You won" pop-up (ADVENT_TERMS_PATH, src/lib/advent.ts).
-// The limits here are the database's caps (advent_open_day, scratch-advent-calendar.sql):
-// change both together. The odds are deliberately not published here (owner, 1 Dec 2026).
+// The limits live only in the database (advent_prize_caps per day, advent_prize_totals for the
+// whole calendar, 2 Dec 2026) and change by day, so this page names no numbers. The odds are
+// deliberately not published here (owner, 1 Dec 2026).
 
 export const metadata: Metadata = pageMetadata({
   title: 'Advent Calendar Terms',
@@ -22,16 +23,18 @@ const OPERATOR = COMPANY.name ?? 'Gavelling';
 const A = { color: '#1B3828', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 } as const;
 const UL = 'list-disc ps-5 mt-2 space-y-1';
 
-// No odds on this page (owner, 1 Dec 2026): only the prizes and their limits.
-const PRIZE_LIMITS: [string, string][] = [
-  ['1 credit', 'No limit'],
-  ['3 credits', 'No limit'],
-  ['1 month of Unlimited', 'No limit'],
-  ['$10 conference voucher', '5 a day across everyone'],
-  ['$50 conference voucher', '1 a day across everyone'],
-  ['A custom gavel', '1 a day across everyone'],
-  ['Free MUNs for a year', '1 in the whole calendar'],
+// No odds and no per-prize numbers on this page: the prizes and what each one is.
+const PRIZES_TABLE: [string, string][] = [
+  ['1 credit', 'One Gavelling credit, added to your account.'],
+  ['3 credits', 'Three Gavelling credits, added to your account.'],
+  ['1 month of Unlimited', '30 days of Gavelling Unlimited, added after any Unlimited you already have.'],
+  ['$10 conference voucher', 'USD 10 off your own delegate fee at a conference hosted on Gavelling.'],
+  ['$50 conference voucher', 'USD 50 off your own delegate fee at a conference hosted on Gavelling.'],
+  ['A custom gavel', 'A real gavel with a name you choose, sent by the team.'],
+  ['Free MUNs for a year', 'Your own delegate fees at conferences hosted on Gavelling for a year.'],
 ];
+
+const LIMITS_LINE = 'Which prizes can be won changes from day to day, and each prize has a daily limit set by Gavelling. When a day\'s limit is reached, the remaining cards that day do not win that prize.';
 
 export default function AdventCalendarTermsPage() {
   return (
@@ -81,6 +84,7 @@ export default function AdventCalendarTermsPage() {
           <li>
             Each account can open one door a day, on that door&apos;s own date. A date counts while it is that date
             somewhere in the world (from UTC-12 to UTC+14). A door that was not opened on its date stays closed.
+            Door 1 is the starter card: it can be opened on any day of the calendar.
           </li>
           <li>
             The result is decided by our server at the moment the door is opened. Scratching the card only shows it;
@@ -91,20 +95,20 @@ export default function AdventCalendarTermsPage() {
       </LegalSection>
 
       <LegalSection n={4} title="Prizes">
-        <p>These are the prizes a door can hold, and how many of each can be won.</p>
+        <p>These are the prizes a door can hold. {LIMITS_LINE}</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ textAlign: 'start', color: '#6B5F52' }}>
                 <th className="py-2 pe-4 text-start font-semibold">Prize</th>
-                <th className="py-2 text-start font-semibold">Limit</th>
+                <th className="py-2 text-start font-semibold">What it is</th>
               </tr>
             </thead>
             <tbody>
-              {PRIZE_LIMITS.map(([name, cap]) => (
+              {PRIZES_TABLE.map(([name, what]) => (
                 <tr key={name} style={{ borderTop: '1px solid #E4DCCB' }}>
                   <td className="py-2 pe-4 font-semibold">{name}</td>
-                  <td className="py-2">{cap}</td>
+                  <td className="py-2">{what}</td>
                 </tr>
               ))}
             </tbody>
@@ -112,10 +116,10 @@ export default function AdventCalendarTermsPage() {
         </div>
         <ul className={UL}>
           <li>
-            On door 1 the conference vouchers, the custom gavel and Free MUNs for a year cannot be won; a draw that would
-            have given one of them is a card with no prize.
+            On doors 1 and 2 the conference vouchers, the custom gavel and Free MUNs for a year cannot be won; a draw that
+            would have given one of them is a card with no prize.
           </li>
-          <li>When a prize has reached its limit, a draw that would have given it gives 1 credit instead.</li>
+          <li>When a prize has reached its limit, a draw that would have given it is a card with no prize.</li>
           <li>One prize per door. Prizes are for the account that won them and cannot be transferred, sold or swapped.</li>
           <li>No prize can be exchanged for cash, except where the law says it must be.</li>
         </ul>
