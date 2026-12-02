@@ -3,9 +3,10 @@
 // /conferences/[slug]/pay — Conference Payments (rebuilt in prompt 95).
 // One screen answers "what do I owe, for what, and how do I pay it". Since
 // prompt 101 a sticky rail splits it into two tabs (?tab=completed):
-//   Outstanding  the item list and the pay bar (unpaid, rejected, refunded,
-//                and started / in review as locked lines)
-//   Completed    started payments, paid (receipts and paid items), not charged
+//   Outstanding  the item list, Started Payments (waiting for a proof, or a proof
+//                waiting for the organiser; prompt 18) and the pay bar (unpaid,
+//                rejected, refunded, and started / in review as locked lines)
+//   Completed    paid (receipts and paid items), not charged
 //                (waived, covered), and invoices and receipts
 // The items are the payer's OWN only (my_pay_overview, 8 Oct 2026).
 //   BalanceHeader   To pay (by type), Paid, Waiting for review
@@ -25,6 +26,7 @@ import AuthLink from '@/components/auth/AuthLink';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';
+import { roleLabel } from '../participant/shared';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { toSpecialFeeInfo, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import { activePhaseFee } from '@/lib/finance';
@@ -75,6 +77,8 @@ export default function PayPage() {
 
   const [loading, setLoading] = useState(true);
   const [conference, setConference] = useState<PayConference | null>(null);
+  // Applications saved but not sent yet (Pay when they apply, prompt 18), from the read below.
+  const [notSent, setNotSent] = useState<{ id: string; role: string }[]>([]);
   const [overview, setOverview] = useState<PayOverview | null>(null);
   const [loadError, setLoadError] = useState('');
   const [roleConfigs, setRoleConfigs] = useState<RoleConfigRow[]>([]);
@@ -187,6 +191,7 @@ export default function PayPage() {
         .from('applications').select('id, role, status, society_id')
         .eq('conference_id', conf.id).eq('user_id', user.id);
       const apps = (appsData ?? []) as { id: string; role: string; status: string; society_id: string | null }[];
+      if (!cancelled) setNotSent(apps.filter(a => a.status === 'payment_pending').map(a => ({ id: a.id, role: a.role })));
       // No application here: nothing to read, the "No application on file" card says so.
       if (apps.length === 0) { setOverview(null); setLoading(false); return; }
       for (const a of apps.filter(x => x.status !== 'rejected' && x.status !== 'withdrawn')) {
@@ -635,6 +640,14 @@ export default function PayPage() {
         <div className="gv-pay-mid flex flex-col gap-5" style={{ minWidth: 0 }}>
           <div className="gv-pay-head flex flex-col gap-5" style={{ minWidth: 0 }}>
             <BalanceHeader o={overview} />
+            {tab === 'outstanding' && notSent.map(a => (
+              <p key={a.id} className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 14.5, lineHeight: 1.5, color: '#1C1410' }}>
+                Your {roleLabel(a.role)} application is not sent yet. It goes to the organizers once its ticket is paid.{' '}
+                <Link href={`/conferences/${slug}/apply/finish?role=${encodeURIComponent(a.role)}&app=${a.id}`} style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3, color: 'inherit' }}>
+                  Finish it
+                </Link>
+              </p>
+            ))}
             {!canPay && <PaymentsNotSetUp contactEmail={c.contact_email} />}
             {heldInvoiceIds.size > 0 && (
               <p role="status" className="[overflow-wrap:anywhere]" style={{ margin: 0, padding: '12px 16px', borderRadius: 14, fontFamily: 'var(--font-brand), sans-serif', fontSize: 14, lineHeight: 1.5, color: '#1C1410', backgroundColor: 'color-mix(in srgb, var(--gv-accent) 16%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent) 36%, transparent)' }}>
@@ -676,6 +689,30 @@ export default function PayPage() {
               {quote && quote.skipped.length > 0 && (
                 <p className="gv-pay-quiet">{quote.skipped.join(', ')} already {quote.skipped.length === 1 ? 'has' : 'have'} a discount</p>
               )}
+              {/* Started payments are not completed (owner, Christian, 2 Dec 2026): they sit here, before the sticky PayBar. */}
+              {canPay && (manual || hasWays) && started && (
+                <StartedPayments
+                  payments={started.payments}
+                  highlight={highlight}
+                  wayLabel={manual ? wayLabel : null}
+                  wayFor={hasWays ? (p) => {
+                    const w = wayById(p.payment_way_id);
+                    if (w) return { label: labelFor(w.manual_kind, w.payment_url), inPerson: w.manual_kind === 'in_person' };
+                    return p.payment_way_id ? { label: null, inPerson: false } : null;
+                  } : undefined}
+                  onUpload={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', wayId: p.payment_way_id ?? null })}
+                  onOpenWay={openWay}
+                  onCancel={(p) => setCancelFor(p.batch_id)}
+                  onViewProof={(path) => { void viewProof(path); }}
+                  onReplace={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'replace', noProofYet: !p.proof_path, wayId: p.payment_way_id ?? null })}
+                  inPerson={kind === 'in_person'}
+                  onFinishWithout={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', askWithout: true, wayId: p.payment_way_id ?? null })}
+                  onRestart={(p) => setManualPop({
+                    batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'resubmit',
+                    reason: p.review_note, itemIds: p.items.map(i => i.invoice_id), wayId: p.payment_way_id ?? null,
+                  })}
+                />
+              )}
               {tickable.length > 0 && (
                 <PayBar
                   count={chosen.length}
@@ -700,29 +737,6 @@ export default function PayPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-5" style={{ minWidth: 0 }}>
-              {canPay && (manual || hasWays) && started && (
-                <StartedPayments
-                  payments={started.payments}
-                  highlight={highlight}
-                  wayLabel={manual ? wayLabel : null}
-                  wayFor={hasWays ? (p) => {
-                    const w = wayById(p.payment_way_id);
-                    if (w) return { label: labelFor(w.manual_kind, w.payment_url), inPerson: w.manual_kind === 'in_person' };
-                    return p.payment_way_id ? { label: null, inPerson: false } : null;
-                  } : undefined}
-                  onUpload={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', wayId: p.payment_way_id ?? null })}
-                  onOpenWay={openWay}
-                  onCancel={(p) => setCancelFor(p.batch_id)}
-                  onViewProof={(path) => { void viewProof(path); }}
-                  onReplace={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'replace', noProofYet: !p.proof_path, wayId: p.payment_way_id ?? null })}
-                  inPerson={kind === 'in_person'}
-                  onFinishWithout={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', askWithout: true, wayId: p.payment_way_id ?? null })}
-                  onRestart={(p) => setManualPop({
-                    batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'resubmit',
-                    reason: p.review_note, itemIds: p.items.map(i => i.invoice_id), wayId: p.payment_way_id ?? null,
-                  })}
-                />
-              )}
               <ReceiptsList payments={overview.payments} itemsById={itemsById} onOpen={key => { setReceiptPdfErr(''); setReceiptKey(key); }} />
               {notCharged.length > 0 && (
                 <section aria-labelledby="gv-pay-notcharged">
@@ -833,7 +847,13 @@ export default function PayPage() {
             else void startManual(ids, 'upload', undefined, null, way);
           } : undefined}
           onClose={() => { setManualPop(null); reload(); }}
-          onDone={() => { setManualPop(null); setTab('completed'); reload(); }}
+          onDone={() => {
+            const id = manualPop.batchId;
+            setManualPop(null);
+            setTab('outstanding');
+            if (id) { setHighlight(id); setTimeout(() => setHighlight(h => (h === id ? null : h)), 3500); }
+            reload();
+          }}
         />
       )}
       {wayPop && <PaymentWayPopup conference={confFor(wayById(wayPop.wayId))} wayId={wayById(wayPop.wayId)?.id ?? null} kind={wayPop.kind} totalCents={wayPop.totalCents} currency={wayPop.currency} onClose={() => setWayPop(null)} />}
@@ -858,7 +878,7 @@ export default function PayPage() {
           onGo={() => {
             const id = lockFor.batchId;
             setLockFor(null);
-            setTab('completed');
+            setTab('outstanding');
             setHighlight(id);
             setTimeout(() => setHighlight(h => (h === id ? null : h)), 3500);
           }}

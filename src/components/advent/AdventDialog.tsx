@@ -189,6 +189,7 @@ const CSS = `
 .av-pop{position:relative;width:100%;max-width:440px;max-height:100%;overflow-y:auto;text-align:center;padding:52px 26px 24px;border-radius:20px;color:#FBF7EC;
   background:radial-gradient(120% 90% at 50% 0%,#24364F,#121C2A 70%);box-shadow:0 0 0 3px #EED98A,0 0 0 7px #05080C,0 30px 70px rgba(0,0,0,.6);animation:avPopIn .45s cubic-bezier(.2,.9,.25,1.15) both;margin-top:34px}
 @keyframes avPopIn{from{transform:translateY(18px) scale(.94);opacity:0}}
+.av-pop.av-pop-plain{padding-top:26px;margin-top:0}
 .av-pop-icon{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#FBF7EC;box-shadow:0 0 0 4px #EED98A,0 0 0 8px #05080C,0 0 30px rgba(238,217,138,.5)}
 .av-pop .av-px{margin:0;font-size:11px;color:#EED98A}
 .av-pop h3{margin:10px 0 0;font-size:clamp(24px,2.6vw,30px);font-weight:800;line-height:1.1;color:#FBF7EC}
@@ -574,10 +575,12 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
           )}
           {active && showPop && (
             <div className="av-pop-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setPopHidden(active.day); }}>
-              <div ref={popRef} className="av-pop" role="group" aria-labelledby="av-pop-title" aria-live="polite">
-                <span className="av-pop-icon" aria-hidden>
-                  {won ? <PixelIcon kind={won.key} size={52} /> : <PixelIcon kind="snow" size={40} />}
-                </span>
+              <div ref={popRef} className={`av-pop${won ? '' : ' av-pop-plain'}`} role="group" aria-labelledby="av-pop-title" aria-live="polite">
+                {won && (
+                  <span className="av-pop-icon" aria-hidden>
+                    <PixelIcon kind={won.key} size={52} />
+                  </span>
+                )}
                 {won ? (
                   <>
                     <p className="av-px">YOU WON</p>

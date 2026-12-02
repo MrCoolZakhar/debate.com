@@ -30,8 +30,8 @@ const FOOT_CSS = `
 const ROW_PX = 47;
 
 const HEAD: Record<WhoKind, { title: string; line: string }> = {
-  people: { title: 'Pick People', line: 'Search by name or email' },
-  delegations: { title: 'Pick Delegations', line: 'Search by delegation name' },
+  people: { title: 'Pick People', line: 'Only the people you pick get this fee' },
+  delegations: { title: 'Pick Delegations', line: 'Everyone in a delegation you pick gets this fee' },
   answers: { title: 'Pick Answers', line: 'MUN level, committee preference or an answer from the form' },
 };
 

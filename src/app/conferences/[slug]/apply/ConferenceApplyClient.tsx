@@ -1429,6 +1429,49 @@ function ConferenceApplyInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStepKind, quoteConfId, role, quoteAnswers, experienceLevel, quoteCommittees, selectedSocietyId, quoteAppId, !!session]);
 
+  // The whole invoice on the overview (prompt 18, owner Christian, 2 Dec 2026):
+  // application_invoice_quote is a dry run of the real invoice sync, so the lines
+  // it answers (the registration fee, Delegate and Advisor Tickets) are the ones
+  // /pay will show. Read like special_fee_quote; signed out, nothing is read and
+  // a null or failed answer draws the own ticket only, as before.
+  const [invoiceQuote, setInvoiceQuote] = useState<{ kind: string; label: string; amount_cents: number; currency: string }[] | null>(null);
+  const quoteNewDelegation = isInvoicingRole && !isIndependent && !selectedSocietyId;
+  const quoteSpots = willPledgeSpots && !joiningLedDelegation ? (Number(spotsPledged) || 0) : 0;
+  const quoteAdvisors = willPledgeAdvisors && !joiningLedDelegation ? (Number(advisorsPledged) || 0) : 0;
+  const quoteSociety = !isIndependent ? (selectedSocietyId || null) : null;
+  useEffect(() => {
+    if (currentStepKind !== 'overview' || !quoteConfId || !session) return;
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const { data, error } = await getAuthedClient(session.access_token).rpc('application_invoice_quote', {
+            p_conference_id: quoteConfId,
+            p_role: role,
+            p_society_id: quoteSociety,
+            p_new_delegation: quoteNewDelegation,
+            p_spots_pledged: quoteSpots,
+            p_advisors_pledged: quoteAdvisors,
+            p_answers: JSON.parse(quoteAnswers),
+            p_level: experienceLevel || null,
+            p_committee_ids: quoteCommittees ? quoteCommittees.split(',') : [],
+          });
+          if (cancelled || error || !Array.isArray(data)) return;
+          setInvoiceQuote((data as { kind?: unknown; label?: unknown; amount_cents?: unknown; currency?: unknown }[])
+            .filter(l => typeof l?.kind === 'string')
+            .map(l => ({
+              kind: l.kind as string,
+              label: typeof l.label === 'string' ? l.label : '',
+              amount_cents: Number(l.amount_cents) || 0,
+              currency: typeof l.currency === 'string' ? l.currency : '',
+            })));
+        } catch { /* the own ticket only */ }
+      })();
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStepKind, quoteConfId, role, quoteSociety, quoteNewDelegation, quoteSpots, quoteAdvisors, quoteAnswers, experienceLevel, quoteCommittees, !!session]);
+
   // A role switch mid-flow means a different question set (different pages),
   // so any in-progress section pagination is stale — start over. Forward/back
   // step transitions into Experience reset the page themselves, right beside
@@ -3703,13 +3746,25 @@ function ConferenceApplyInner() {
     // A special fee for these answers replaces the normal one (special_fee_quote).
     const special = feeQuote && feeQuote.special !== null ? feeQuote : null;
     const resolvedFee = special ? (special.special as number) : normalFee;
-    if (!(resolvedFee > 0)) return null;
-    // The voucher is only useful when the fee is paid AT application. When the
-    // conference doesn't require payment to submit (pay after acceptance), the
-    // voucher is applied later on /pay — so hide it here, it's useless.
-    const showVoucher = rc.pay_at_application === true;
+    // The rest of the invoice from application_invoice_quote (prompt 18). Its role_fee
+    // line is ignored: the own ticket stays the client's, so special fees keep working.
+    const lines = invoiceQuote ?? [];
+    const appFees = lines.filter(l => l.kind === 'app_fee');
+    const spots = lines.filter(l => l.kind === 'pledge_spot');
+    const advisors = lines.filter(l => l.kind === 'advisor_spot');
+    const sumOf = (ls: typeof lines) => ls.reduce((t, l) => t + l.amount_cents, 0) / 100;
+    const extraRows: { key: string; label: string; amount: number }[] = [
+      ...appFees.map((l, i) => ({ key: `app-${i}`, label: l.label || 'Conference Registration Fee', amount: l.amount_cents / 100 })),
+      ...(spots.length ? [{ key: 'spots', label: `Delegate Ticket x ${spots.length}`, amount: sumOf(spots) }] : []),
+      ...(advisors.length ? [{ key: 'advisors', label: `Advisor Ticket x ${advisors.length}`, amount: sumOf(advisors) }] : []),
+    ];
+    const extraTotal = extraRows.reduce((t, r) => t + r.amount, 0);
+    if (!(resolvedFee > 0) && !(extraTotal > 0)) return null;
+    // The voucher is useful only when the fee is paid AT application (Pay when they
+    // apply); after acceptance it is applied on /pay, so it is hidden here.
+    const showVoucher = payWithApplication && resolvedFee > 0;
     const breakdown = computeCheckout({
-      feeAmount: resolvedFee,
+      feeAmount: Math.max(0, resolvedFee),
       feeCurrency: rc.fee_currency,
       voucher: appliedVoucher,
       profile: financeProfile,
@@ -3740,6 +3795,14 @@ function ConferenceApplyInner() {
           </span>
           <span style={amountStyle}>{formatFee(breakdown.baseFee, breakdown.currency)}</span>
         </div>
+
+        {/* The rest of the invoice: the registration fee, Delegate and Advisor Tickets. */}
+        {extraRows.map(r => (
+          <div key={r.key} style={{ ...summaryRow, marginBottom: 10 }}>
+            <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 75%, transparent)' }}>{r.label}</span>
+            <span style={amountStyle}>{formatFee(r.amount, breakdown.currency)}</span>
+          </div>
+        ))}
 
         {/* Voucher, single field + APPLY chip, or the applied green line.
             Hidden when payment isn't taken at application (pay-after-acceptance). */}
@@ -3826,9 +3889,9 @@ function ConferenceApplyInner() {
             direct to the conference, once the applicant is accepted. */}
         <div style={{ borderTop: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)', paddingTop: 12 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.18em', color: NEU.muted }}>CONFERENCE FEE</span>
+            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.18em', color: NEU.muted }}>TOTAL</span>
             <span style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 28, color: NEU.ink, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-              {formatFee(breakdown.postDiscount, breakdown.currency)}
+              {formatFee(breakdown.postDiscount + extraTotal, breakdown.currency)}
             </span>
           </div>
           <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>

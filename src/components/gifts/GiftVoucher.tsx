@@ -124,7 +124,7 @@ export default function GiftVoucher({
             <img
               src="/gavelling-lockup.webp"
               alt="Gavelling"
-              style={{ height: Math.round(22 * s), width: 'auto', filter: lightInk ? 'brightness(0) invert(1)' : 'none' }}
+              style={{ height: Math.round(30 * s), width: 'auto', filter: lightInk ? 'brightness(0) invert(1)' : 'none' }}
             />
             <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>GIFT VOUCHER</span>
           </div>

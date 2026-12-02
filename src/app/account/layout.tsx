@@ -215,7 +215,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25, color: INK }}>
                 {displayName}
               </p>
-              <PlanLine unlimited={unlimited} balance={balance} />
+              <PlanLine unlimited={unlimited} known={unlimitedStatus !== null} balance={balance} />
             </div>
           </div>
           <nav
@@ -330,7 +330,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                   <p className="[overflow-wrap:anywhere]" style={{ margin: 0, color: INK, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25 }}>
                     {displayName}
                   </p>
-                  <PlanLine unlimited={unlimited} balance={balance} />
+                  <PlanLine unlimited={unlimited} known={unlimitedStatus !== null} balance={balance} />
                 </div>
               </Link>
 
@@ -416,7 +416,16 @@ function RailRow({ link, active }: { link: NavLink; active: boolean }) {
 }
 
 /** The plan as a plain word (Free / Unlimited), and the credits held. */
-function PlanLine({ unlimited, balance }: { unlimited: boolean; balance: number | null }) {
+function PlanLine({ unlimited, known, balance }: { unlimited: boolean; known: boolean; balance: number | null }) {
+  // Until the plan read answers (useUnlimitedStatus is null), a grey bar instead of a word,
+  // so a member never sees Free flash before Unlimited (prompt 18). A failed read reads as Free.
+  if (!known) {
+    return (
+      <p style={{ margin: '3px 0 0' }} aria-busy="true">
+        <span aria-hidden className="inline-block align-middle rounded" style={{ width: 64, height: 12, background: 'rgba(27,56,40,0.10)' }} />
+      </p>
+    );
+  }
   return (
     <p className="flex items-center flex-wrap gap-x-2 gap-y-0.5" style={{ margin: '3px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
       <span className="inline-flex items-center gap-1" style={{ fontWeight: 700, color: unlimited ? FOREST : INK_SOFT }}>

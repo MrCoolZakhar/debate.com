@@ -295,11 +295,13 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
   const prices = unlimitedPricing(null);
   const date = formatLongDate(detail.current_period_end);
   const started = formatLongDate(sub.row?.created_at ?? null);
+  // A plan that does not renew (paid once): "One month" / "One year" (prompt 18).
+  const oneOff = !detail.renews && !detail.cancel_at_period_end;
   const billing = detail.status === 'trial'
     ? (detail.source === 'gift' ? 'Gift' : 'Trial')
     : detail.status === 'monthly'
-      ? `Monthly, ${formatUsd(Math.round(prices.monthly * 100))}`
-      : `Yearly, ${formatUsd(Math.round(prices.yearly * 100))}`;
+      ? `${oneOff ? 'One month' : 'Monthly'}, ${formatUsd(Math.round(prices.monthly * 100))}`
+      : `${oneOff ? 'One year' : 'Yearly'}, ${formatUsd(Math.round(prices.yearly * 100))}`;
   const dateTile = detail.forever
     ? { label: 'Ends on', value: 'Never' }
     : { label: detail.renews && !detail.cancel_at_period_end ? 'Renews on' : 'Ends on', value: date ?? 'Not known' };
