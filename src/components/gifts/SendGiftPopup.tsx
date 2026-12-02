@@ -75,7 +75,7 @@ const CSS = `
 .gv-gift-panel{position:relative;width:100%;max-width:1000px;max-height:calc(100dvh - 48px);overflow:hidden;border-radius:20px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
   box-shadow:0 30px 60px -20px rgba(10,8,6,0.55);display:grid;grid-template-columns:1fr;overscroll-behavior:contain}
 .gv-gift-panel:focus{outline:none}
-@media (min-width:760px){.gv-gift-panel{grid-template-columns:minmax(0,0.9fr) minmax(0,1fr)}}
+@media (min-width:760px){.gv-gift-panel{grid-template-columns:minmax(0,0.9fr) minmax(0,1fr);height:min(calc(100dvh - 48px),560px)}}
 @media (min-width:1100px){.gv-gift-panel{grid-template-columns:480px 1fr}}
 .gv-gift-left{background:var(--g-left);padding:28px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
 @media (min-width:560px){.gv-gift-left{padding:28px 24px}}

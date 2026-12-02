@@ -30,6 +30,7 @@ import { faqForStoreCredits } from '@/lib/pricingFaq';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useStoreSaleKnown } from '@/lib/storeSale';
 import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
+import { useMySubscription } from '@/lib/mySubscription';
 
 const JOBS_ROUTE = '/jobs';
 
@@ -55,6 +56,9 @@ export default function CreditsUnlimitedClient() {
   // Motion to Gift (prompt 15): the Christmas hero, copy and decor; every other sale draws as before.
   const xmas = sale?.key === CHRISTMAS_SALE_KEY;
   const status = useUnlimitedStatus();
+  // A member whose plan has an end date can add a year (prompt 21); forever members keep the link.
+  const mySub = useMySubscription();
+  const canAddYear = !!mySub.endsAt && !mySub.forever;
   const onUnlimited = isUnlimited(status);
   const [period, setPeriod] = useState<Period>('yearly');
 
@@ -109,7 +113,7 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-copy">
               <p className="gv-s-label">Motion to gift · Christmas</p>
               <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">For you</span><span className="gv-cu-h1-line">or to give</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#FFF8EE', maxWidth: 560 }}>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#FFF8EE', maxWidth: 560 }}>
                 Buy credits and Unlimited for yourself, or wrap them for a friend or your whole delegation
               </p>
               <Countdown endsAt={sale.ends_at} />
@@ -127,7 +131,7 @@ export default function CreditsUnlimitedClient() {
             <div className="gv-cu-hero-copy">
               <p className="gv-s-label">Motion to save · {sale.title || 'Black Friday'}</p>
               <h1 id="gv-cu-h1" className="gv-s-caps gv-cu-h1"><span className="gv-cu-h1-line">Double</span><span className="gv-cu-h1-line">your MUN</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#F6F2E8', maxWidth: 560 }}>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#F6F2E8', maxWidth: 560 }}>
                 Buy one, get one free on all credit purchases, with no expiry on usage. Until {ends}.
               </p>
               <Countdown endsAt={sale.ends_at} />
@@ -272,7 +276,11 @@ export default function CreditsUnlimitedClient() {
                 ))}
               </ul>
               <div className="gv-cu-plan-cta">
-                {onUnlimited ? (
+                {onUnlimited && canAddYear ? (
+                  <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>
+                    {sale?.unlimited_year_gift ? 'Add a year, get one to give' : 'Add a year'}
+                  </button>
+                ) : onUnlimited ? (
                   <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
                 ) : (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: period })}>
@@ -306,7 +314,10 @@ export default function CreditsUnlimitedClient() {
 const CSS = `
 .gv-cu-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-cu-h1{font-size:clamp(64px,7.4vw,124px)}
-@media (min-width:1024px){.gv-cu-hero .gv-cu-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}}
+/* Prompt 21: the title as before prompt 19 on normal screens; the compact sizes only on short windows. */
+@media (min-width:1024px){.gv-cu-hero .gv-cu-h1{font-size:clamp(64px,min(7.4vw,12.5svh),124px)}}
+@media (min-width:1024px) and (max-height:760px){.gv-cu-hero .gv-cu-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}.gv-cu-hero .gv-hero-line{font-size:clamp(16px,2.6svh,19px)}.gv-cu-hero-copy{gap:10px!important}}
+.gv-hero-line{font-size:19px}
 .gv-cu-h1-line{display:block;white-space:nowrap}
 .gv-cu-head-stack{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
 .gv-cu-head-line{max-width:60ch;text-align:left}
@@ -321,7 +332,7 @@ const CSS = `
   /* The nav band, the whole hero and the ticker on the first screen (prompt 19). */
   .gv-cu-hero{height:calc(100svh - 72px - var(--gv-sale-bar-offset, 0px) - 50px);min-height:460px}
   .gv-cu-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;height:100%}
-  .gv-cu-hero-copy{gap:10px;padding-bottom:24px;justify-content:flex-end;height:100%;box-sizing:border-box}
+  .gv-cu-hero-copy{gap:16px;padding-bottom:24px;justify-content:center;height:100%;box-sizing:border-box}
   .gv-cu-hero-art{height:100%;min-height:0}
   .gv-cu-hero-art>svg{max-height:100%;width:auto;max-width:100%}
 }
@@ -368,12 +379,12 @@ const CSS = `
 .gv-cu-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;line-height:1.4;font-weight:600;color:#F6F2E8}
 .gv-cu-tick{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(168,201,178,.14);color:#A8C9B2}
 .gv-cu-tick-on{background:#F6F2E8;color:#1B3828}
-.gv-cu-inc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
-.gv-cu-go{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:rgba(246,242,232,.14);color:#F6F2E8;transition:background-color 140ms ease,transform 140ms ease}
+.gv-cu-inc{display:block}
+.gv-cu-go{display:inline-flex;margin-left:6px;vertical-align:middle;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:rgba(246,242,232,.14);color:#F6F2E8;transition:background-color 140ms ease,transform 140ms ease}
 .gv-cu-go:hover{background:rgba(246,242,232,.26);transform:translateX(2px)}
 .gv-cu-go:focus{outline:none}
 .gv-cu-go:focus-visible{outline:2px solid #F6F2E8;outline-offset:2px}
-.gv-cu-soon{font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#A8C9B2}
+.gv-cu-soon{display:inline-flex;margin-left:6px;vertical-align:middle;font-size:11.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#A8C9B2}
 .gv-cu-plan-cta{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 @media (max-width:639px){.gv-cu-plan{padding:24px}.gv-cu-seg{min-width:0}}
 @media (prefers-reduced-motion:reduce){.gv-cu-seg,.gv-cu-go{transition:none}}

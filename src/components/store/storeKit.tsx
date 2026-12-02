@@ -99,7 +99,7 @@ export const STORE_CSS = `
 .gv-s-cd-n{display:block;font-size:38px;font-weight:900;line-height:1;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;color:${S.cream}}
 .gv-s-cd-w{display:block;margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${S.soft}}
 @media (max-width:639px){.gv-s-cd-box{min-width:68px}.gv-s-cd-n{font-size:30px}}
-@media (min-width:1024px){.gv-s-cd-box{padding:10px 8px 8px}.gv-s-cd-n{font-size:clamp(28px,4.4svh,38px)}}
+@media (min-width:1024px) and (max-height:760px){.gv-s-cd-box{padding:10px 8px 8px}.gv-s-cd-n{font-size:clamp(28px,4.4svh,38px)}}
 
 .gv-s-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid ${S.line};margin-bottom:24px}
 .gv-s-h2{font-size:clamp(40px,4.6vw,72px);line-height:.9}

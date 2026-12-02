@@ -151,7 +151,7 @@ const CSS = `
 /* A card wearing the decor: its content starts below the lights and bow, clear of the ribbon */
 ${X} .gv-xmas-decked{position:relative;overflow:hidden;padding-top:106px;padding-right:96px}
 ${X} .gv-sbp-panel.gv-xmas-decked{padding-top:96px;padding-right:92px}
-${X} .gv-cu-plan-unl.gv-xmas-decked{padding-top:102px;padding-right:96px}
+${X} .gv-cu-plan-unl.gv-xmas-decked{padding-top:64px;padding-right:96px}
 @media (max-width:639px){${X} .gv-xmas-decked,${X} .gv-cu-plan-unl.gv-xmas-decked{padding-top:94px;padding-right:88px}}
 
 ${X} .gv-cu-plan-unl>.gv-xd{position:absolute;z-index:2}

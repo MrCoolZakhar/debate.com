@@ -232,7 +232,7 @@ export default function StoreClient() {
             <div className="gv-st-hero-copy">
               <p className="gv-s-label">Christmas on Gavelling · Until 24 December</p>
               <h1 id="gv-st-h1" className="gv-s-caps gv-st-h1"><span className="gv-st-h1-line">Motion</span><span className="gv-st-h1-line">to gift</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#FFF8EE' }}>Give MUN this Christmas. Credits and Unlimited, wrapped for a friend or your whole delegation</p>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#FFF8EE' }}>Give MUN this Christmas. Credits and Unlimited, wrapped for a friend or your whole delegation</p>
               <Countdown endsAt={sale.ends_at} />
               <div className="gv-st-hero-cta">
                 <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openGiftPopup()}>Send a gift</button>
@@ -259,7 +259,7 @@ export default function StoreClient() {
             <div className="gv-st-hero-copy">
               <p className="gv-s-label">{sale.title || 'Black Friday'} · Until {ends}</p>
               <h1 id="gv-st-h1" className="gv-s-caps gv-st-h1"><span className="gv-st-h1-line">Motion</span><span className="gv-st-h1-line">to save</span></h1>
-              <p className="gv-s-line" style={{ fontSize: 'clamp(16px, 2.6svh, 19px)', color: '#F6F2E8' }}>Discounts all weekend on Gavelling</p>
+              <p className="gv-s-line gv-hero-line" style={{ color: '#F6F2E8' }}>Discounts all weekend on Gavelling</p>
               <Countdown endsAt={sale.ends_at} />
               <div className="gv-st-hero-cta">
                 {bogo && <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={buyCredits}>Double my credits</button>}
@@ -439,7 +439,10 @@ export default function StoreClient() {
 const CSS = `
 .gv-st-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-st-h1{font-size:clamp(64px,7.4vw,124px)}
-@media (min-width:1024px){.gv-st-hero .gv-st-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}}
+/* Prompt 21: the title as before prompt 19 on normal screens; the compact sizes only on short windows. */
+@media (min-width:1024px){.gv-st-hero .gv-st-h1{font-size:clamp(64px,min(7.4vw,12.5svh),124px)}}
+@media (min-width:1024px) and (max-height:760px){.gv-st-hero .gv-st-h1{font-size:clamp(48px,min(7.4vw,9svh),124px)}.gv-st-hero .gv-hero-line{font-size:clamp(16px,2.6svh,19px)}.gv-st-hero-copy{gap:10px!important}}
+.gv-hero-line{font-size:19px}
 .gv-st-h1-line{display:block;white-space:nowrap}
 .gv-st-h1-plain{font-size:clamp(56px,7.4vw,124px)}
 
@@ -453,7 +456,7 @@ const CSS = `
   /* The nav band, the whole hero and the ticker on the first screen (prompt 19). */
   .gv-st-hero{height:calc(100svh - 72px - var(--gv-sale-bar-offset, 0px) - 50px);min-height:460px}
   .gv-st-hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;height:100%}
-  .gv-st-hero-copy{gap:10px;padding-bottom:24px;justify-content:flex-end;height:100%;box-sizing:border-box}
+  .gv-st-hero-copy{gap:16px;padding-bottom:24px;justify-content:center;height:100%;box-sizing:border-box}
   .gv-st-hero-art{height:100%;min-height:0}
   .gv-st-hero-art>svg{max-height:100%;width:auto;max-width:100%}
 }

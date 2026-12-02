@@ -134,6 +134,9 @@ const CSS = `
 .av-pricetag{position:absolute;z-index:2;top:4px;right:10%;transform:rotate(12deg);transform-origin:50% 0}
 .av-seal{position:relative;z-index:2;flex:none;margin-top:4px}
 .av-s10 .av-face{padding-top:4px;gap:0}
+/* Compact rows (prompt 21): the bow at the top, the number (and today's tag under it) anchored to the bottom. */
+.av-compact .av-wrap .av-face{justify-content:flex-end;padding-top:0;padding-bottom:6px;gap:2px}
+.av-compact .av-wrap .av-tag{position:static;max-width:96%;margin-top:1px}
 .av-holly{position:absolute;z-index:2;top:14px}
 .av-spark{position:absolute;z-index:2;animation:avSpark 1.6s steps(2) infinite}
 .av-spark1{animation-delay:.5s}.av-spark2{animation-delay:1.1s}
@@ -498,7 +501,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
               </button>
             </div>
 
-            <div className="av-grid" ref={gridRef}>
+            <div className={`av-grid${compact ? ' av-compact' : ''}`} ref={gridRef}>
               {ORDER.map((day) => {
                 const d = draws[day];
                 const isOpen = !!d || opening === day;

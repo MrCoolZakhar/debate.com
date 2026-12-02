@@ -85,9 +85,10 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
 
 /** The bow's pixels per cell on a special door. compact: the rows are under 84px (a laptop, a phone; prompt 19). */
 export function bowScale(day: number, compact = false): number {
-  if (day === 24) return compact ? 4 : 5;
+  // Compact (prompt 21): 2 on every special door, 3 on door 24, so the bow never meets the number.
+  if (day === 24) return compact ? 3 : 5;
   if (day === 8 || day === 16) return compact ? 2 : 3;
-  return compact ? 3 : 4;
+  return compact ? 2 : 4;
 }
 
 /** Rows in each bow shape, for the space the bow takes at the top of a door. */
