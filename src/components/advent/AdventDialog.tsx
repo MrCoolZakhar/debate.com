@@ -283,20 +283,24 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const backRef = useRef<HTMLButtonElement | null>(null);
   const doorRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   // The real row height decides the bow size (prompt 19): under 84px the bows are drawn smaller.
-  const gridRef = useRef<HTMLDivElement | null>(null);
+  // Measured when the grid MOUNTS (prompt 22: it is not there on the first render), through a callback ref.
   const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid || typeof ResizeObserver === 'undefined') return undefined;
+  const gridObserver = useRef<ResizeObserver | null>(null);
+  const gridRef = useCallback((grid: HTMLDivElement | null) => {
+    gridObserver.current?.disconnect();
+    gridObserver.current = null;
+    if (!grid) return;
     const measure = () => {
       const door = grid.querySelector<HTMLElement>('.av-door');
       if (door) setCompact(door.clientHeight < 84);
     };
     measure();
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     ro.observe(grid);
-    return () => ro.disconnect();
+    gridObserver.current = ro;
   }, []);
+  useEffect(() => () => { gridObserver.current?.disconnect(); }, []);
   const fxRef = useRef<HTMLCanvasElement | null>(null);
   // Doors whose grant was announced: door 1 (the starter card) and today's door can both be
   // opened in one visit (prompt 13), so this is per door.
