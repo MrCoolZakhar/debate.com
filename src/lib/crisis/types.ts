@@ -59,6 +59,8 @@ export interface CrisisSettings {
   publicPrivateDirectives: boolean;
   /** A joint directive waits until every co-author accepts it (docs/crisis/sql/054). Default on. */
   coauthorsMustAccept: boolean;
+  /** How big units and characters are drawn on the map, for everyone (owner, 4 Dec 2026). They also grow a little as you zoom in. */
+  mapMarkerSize: 'small' | 'normal' | 'large';
 }
 
 /** A named place on the map. */
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: CrisisSettings = {
   landmarks: [],
   publicPrivateDirectives: false,
   coauthorsMustAccept: true,
+  mapMarkerSize: 'normal',
 };
 
 export function readSettings(raw: unknown): CrisisSettings {
@@ -139,6 +142,7 @@ export function readSettings(raw: unknown): CrisisSettings {
     landmarks: readLandmarks(s),
     publicPrivateDirectives: s.publicPrivateDirectives === true,
     coauthorsMustAccept: s.coauthorsMustAccept !== false,
+    mapMarkerSize: s.mapMarkerSize === 'small' || s.mapMarkerSize === 'large' ? s.mapMarkerSize : 'normal',
   };
 }
 
@@ -418,7 +422,7 @@ export const MEETING_STATUS_LABEL: Record<MeetingStatus, string> = {
 };
 
 /** A bell notification for one member, written by database triggers (docs/crisis/sql/011). */
-export type NotificationKind = 'directive_answer' | 'directive_new' | 'directive_note' | 'news' | 'unit' | 'reveal' | 'territory' | 'meeting' | 'status' | 'message';
+export type NotificationKind = 'directive_answer' | 'directive_new' | 'directive_note' | 'news' | 'unit' | 'reveal' | 'territory' | 'meeting' | 'status' | 'message' | 'resource';
 export interface CrisisNotification {
   id: string;
   crisis_id: string;

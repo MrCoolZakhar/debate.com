@@ -6,9 +6,9 @@
 import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson';
 import type { UnitKind } from '@/lib/crisis/types';
 
-export const SEA = '#DCE4DA';
-export const LAND = '#F5F0E4';
-export const LAND_LINE = '#CBBE9F';
+export const SEA = '#E1E6E7';
+export const LAND = '#F6F4EF';
+export const LAND_LINE = '#CDC7BA';
 
 export const KIND_META: Record<UnitKind, { label: string; sight: number }> = {
   army: { label: 'Army', sight: 450 },

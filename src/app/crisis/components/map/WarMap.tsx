@@ -14,7 +14,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent, Marker as MLMarker } from 'maplibre-gl';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import { Building2, Cloud, Droplets, Eye, Landmark as LandmarkIcon, Layers, Send, SquareDashed, UserRound, Users } from 'lucide-react';
+import { Building2, Cloud, Droplets, Eye, Flag, Landmark as LandmarkIcon, Layers, Send, Shield, SquareDashed, UserRound, Users } from 'lucide-react';
+import { glyphSvg } from './glyphs';
 import { useSearchParams } from 'next/navigation';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -51,6 +52,8 @@ import { freehandCorners, type FreePt } from './freehand';
 import { TIDY_KM, absorbIntoCountry, areaClaimOthers, snapToNeighbours, cleanTolFor, tidyAreaClaim } from './geomClean';
 import { useShapeMover } from './shapeMove';
 import { FULLSCREEN_CSS, useFullscreen } from './fullscreen';
+import { declutter, tokenScale, type Groups } from './declutter';
+import { DEFAULT_MAP_VIEW, readMapView, writeMapView, type MapView } from './mapView';
 import { NOTE_MS, useShortLived } from './shortLived';
 import { mountZoneHandles } from './zoneHandles';
 import { SIGHT_MAX_KM, kmFromPointer, kmText, sightHandleAt, sightKmOf, sightRing } from './sight';
@@ -60,11 +63,11 @@ import {
 import { LANDMARK_CSS, LandmarkPopover, createLandmarkLayer, type LandmarkLayer } from './landmarks';
 import { MAX_ZOOM_DEEP, MAX_ZOOM_PLAIN, OLDMAP_ATTRIBUTION, OLDMAP_CSS, OLDMAP_ATTRIBUTION_ZOOM, setOldMap } from './oldMap';
 import {
-  KIND_META, centroidOf, clampLat, clampLng, loadWorldData, shapePoints, type CountryLabel, type LngLat, type WorldData,
+  KIND_META, KIND_ORDER, centroidOf, clampLat, clampLng, loadWorldData, shapePoints, type CountryLabel, type LngLat, type WorldData,
 } from './mapData';
 import {
   BLANK_STYLE, DRAFT, L_BASE_FILL, L_LAND, LAND, L_SHAPE_FILL, L_ZONE_FILL, NOBODY, SRC_BASE, SRC_BRUSH, SRC_COUNTRIES, SRC_DRAFT, SRC_EDIT, SRC_HOVER, SRC_PLANS,
-  SRC_SEL, SRC_SHAPES, SRC_SIGHT, editLayers, mapLayers,
+  SRC_SEL, SRC_SHAPES, SRC_SIGHT, TERR_EDGE, TERR_TINT, editLayers, mapLayers,
 } from './mapStyle';
 import { BRUSH_DEFAULT_KM, brushKmForPixels, planErase, planPaint } from './brush';
 import { ownedCountryTerrs, planEraseCountries, writeCountryCuts } from './eraseCountries';
@@ -156,11 +159,16 @@ interface Live {
   onCharDrag: (id: string, lng: number, lat: number) => void;
   redrawFog: () => void;
   regroupChars: () => void;
+  /** A zoom ended: token sizes follow it, and nearby units are grouped again. */
+  zoomEnd: () => void;
   /** A brush stroke is being dragged. */
   brushDown: () => boolean;
   /** Backs out of whatever is open; answers whether it did anything. */
   escape: () => boolean;
 }
+
+/** The owner key used by Sides: a cabinet or third-party id, or 'nobody'. */
+const sideKey = (owner: string | null | undefined): string => owner ?? 'nobody';
 
 const MIN_POINTS = 3;
 const EDGE_PX = 12;
@@ -194,7 +202,7 @@ function round5(n: number): number { return Math.round(n * 1e5) / 1e5; }
 /** The new-territory preview: filled and outlined in the owner's colours, exactly like that cabinet's countries. */
 function draftFc(pts: LngLat[], color: string | null, open = false): FeatureCollection {
   if (pts.length < 2) return emptyFc;
-  const props = color ? { tint: cabinetTint(color, 0.27), edge: cabinetTint(color, 0.95) } : {};
+  const props = color ? { tint: cabinetTint(color, TERR_TINT), edge: cabinetTint(color, TERR_EDGE) } : {};
   // While the outline is being drawn it is an open line (it is not joined back to the start); letting go closes it.
   const f: Feature = pts.length >= 3 && !open
     ? { type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [[...pts, pts[0]]] } }
@@ -481,18 +489,34 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
 
   // ── view ──
   const [viewAs, setViewAs] = useState<string>('all');
-  const [fogOn, setFogOn] = useState(true);
-  const [charsOn, setCharsOn] = useState(true);
-  const [rangesOn, setRangesOn] = useState(true);
-  const [citiesOn, setCitiesOn] = useState(true);
-  const [landmarksOn, setLandmarksOn] = useState(true);
+  // What this person chose to show, remembered per crisis and person on this device (src/app/crisis/components/map/mapView.ts).
+  const viewKey = `${ref.id}:${v.memberId ?? 'me'}`;
+  // The small map on a dashboard and the map in a directive start from the defaults; only the full Map page remembers.
+  const [saved] = useState<MapView>(() => (compact || stage ? DEFAULT_MAP_VIEW : readMapView(viewKey)));
+  const [fogOn, setFogOn] = useState(saved.fog);
+  const [charsOn, setCharsOn] = useState(saved.chars);
+  const [rangesOn, setRangesOn] = useState(saved.ranges);
+  const [citiesOn, setCitiesOn] = useState(saved.cities);
+  const [landmarksOn, setLandmarksOn] = useState(saved.landmarks);
+  const [unitsOn, setUnitsOn] = useState(saved.units);
+  const [territoryOn, setTerritoryOn] = useState(saved.territory);
+  /** Owners (cabinet or third-party ids, 'nobody') and unit kinds switched off in Sides and Kinds. */
+  const [hiddenSides, setHiddenSides] = useState<string[]>(saved.hiddenSides);
+  const [hiddenKinds, setHiddenKinds] = useState<string[]>(saved.hiddenKinds);
   /** The landmark whose card is open. */
   const [lmSel, setLmSel] = useState<string | null>(null);
   /** The old map is faded in enough to need its attribution line. */
   const [oldMapShown, setOldMapShown] = useState(false);
-  const [waterOn, setWaterOn] = useState(true);
-  const [regionsOn, setRegionsOn] = useState(false);
-  const [zonesOn, setZonesOn] = useState(true);
+  const [waterOn, setWaterOn] = useState(saved.water);
+  const [regionsOn, setRegionsOn] = useState(saved.regions);
+  const [zonesOn, setZonesOn] = useState(saved.zones);
+  useEffect(() => {
+    if (compact || stage) return;
+    writeMapView(viewKey, {
+      fog: fogOn, chars: charsOn, ranges: rangesOn, cities: citiesOn, landmarks: landmarksOn, units: unitsOn, territory: territoryOn,
+      water: waterOn, regions: regionsOn, zones: zonesOn, hiddenSides, hiddenKinds,
+    });
+  }, [compact, stage, viewKey, fogOn, charsOn, rangesOn, citiesOn, landmarksOn, unitsOn, territoryOn, waterOn, regionsOn, zonesOn, hiddenSides, hiddenKinds]);
   const staffViewer = viewAs !== 'all' && cabinets.some((c) => c.id === viewAs) ? viewAs : null;
   const viewer: string | null = staff ? staffViewer : cabinetId;
   const fogActive = !!viewer && (staff && !compact ? fogOn : true);
@@ -1976,6 +2000,33 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // A crowd never becomes a big ring: the more people stand together, the smaller their circles (down to half size)
   // and the closer they pack, in a sunflower pattern centred on the spot. Inside a crowd the name labels hide; the full
   // name stays in each circle's tooltip.
+  // ── readability: nearby units grouped, names out from under tokens, token size by zoom (./declutter.ts) ──
+  const [zoomScale, setZoomScale] = useState(1);
+  const markerScale = Math.round(zoomScale * (settings.mapMarkerSize === 'small' ? 0.8 : settings.mapMarkerSize === 'large' ? 1.25 : 1) * 20) / 20;
+  const markerScaleRef = useRef(markerScale);
+  useEffect(() => { markerScaleRef.current = markerScale; }, [markerScale]);
+  const unitPxRef = useRef(32);
+  const unitInfoRef = useRef(new Map<string, { owner: string | null; strength: number; name: string }>());
+  const keepAloneRef = useRef(new Set<string>());
+  const groupsRef = useRef<Groups>(new Map());
+  const countryLabelsRef = useRef<Map<string, { mk: MLMarker; at: LngLat }> | null>(null);
+  const declutterFrame = useRef<number | null>(null);
+  const scheduleDeclutter = useCallback(() => {
+    if (declutterFrame.current !== null) return;
+    declutterFrame.current = window.requestAnimationFrame(() => {
+      declutterFrame.current = null;
+      const map = mapRef.current; const labels = countryLabelsRef.current;
+      // While zooming the positions move every frame: the end of the zoom runs it once.
+      if (!map || !labels || map.isZooming()) return;
+      groupsRef.current = declutter({
+        map, units: unitMarkers.current, chars: charMarkers.current, labels,
+        unitInfo: (id) => unitInfoRef.current.get(id) ?? null,
+        keepAlone: keepAloneRef.current, tokenPx: unitPxRef.current,
+      });
+    });
+  }, []);
+  useEffect(() => () => { if (declutterFrame.current !== null) window.cancelAnimationFrame(declutterFrame.current); }, []);
+
   const regroupFrame = useRef<number | null>(null);
   const regroupChars = useCallback(() => {
     if (regroupFrame.current !== null) return;
@@ -1983,7 +2034,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       regroupFrame.current = null;
       const map = mapRef.current;
       if (!map) return;
-      const size = compact ? 24 : 34;
+      const size = Math.round((compact ? 24 : 34) * markerScaleRef.current);
       const near = size * 1.08;
       const items = [...charMarkers.current.entries()]
         .filter(([, m]) => !m.el.dataset.drag)
@@ -2033,8 +2084,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           place(g.m, cx + r * Math.cos(ang) - g.p.x, cy + r * Math.sin(ang) - g.p.y, scale);
         });
       }
+      scheduleDeclutter();
     });
-  }, [compact]);
+  }, [compact, scheduleDeclutter]);
 
   // The Paint and Erase brushes (the pen under the pointer and the stroke being dragged).
   const brush = useBrush({
@@ -2316,6 +2368,18 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         stageOutline(dr.terr, next);
       },
       onUnitClick: (id) => {
+        // A group of units: zoom in until they stand apart (./declutter.ts fans them out at the deepest zoom).
+        const members = groupsRef.current.get(id);
+        const map = mapRef.current;
+        if (members && members.length > 1 && map) {
+          const pts = members.map((mid) => unitMarkers.current.get(mid)?.marker.getLngLat()).filter((p): p is NonNullable<typeof p> => !!p);
+          const xs = pts.map((p) => p.lng); const ys = pts.map((p) => p.lat);
+          const spread = Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys);
+          const deep = map.getMaxZoom();
+          if (spread < 1e-6) map.easeTo({ center: pts[0], zoom: deep, duration: 450 });
+          else map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: Math.max(map.getZoom() + 2, Math.min(deep, map.getZoom() + 4)), duration: 450 });
+          return;
+        }
         if (stageKind === 'unit') { stageRef.current?.onSelectUnit?.(id); return; }
         if (tool !== 'select') return;
         setNewUnit(null); setSelTerr(null); setSelChar(null); setSelZone(null);
@@ -2342,6 +2406,11 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       onCharMoved: (id, lng, lat) => { showMove(null, null); void moveChar(id, lng, lat); },
       redrawFog,
       regroupChars,
+      zoomEnd: () => {
+        const map = mapRef.current;
+        if (map) setZoomScale(tokenScale(map.getZoom(), 'normal'));
+        scheduleDeclutter();
+      },
       brushDown: () => brush.isDown(),
       escape: () => {
         if (brush.cancel()) return true;
@@ -2410,6 +2479,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     let cancelled = false;
     let map: MLMap | null = null;
     const labelMarkers = new Map<string, { mk: MLMarker; at: LngLat }>();
+    countryLabelsRef.current = labelMarkers;
     const release = () => liveRef.current?.onRelease();
     window.addEventListener('mouseup', release);
     window.addEventListener('touchend', release);
@@ -2532,8 +2602,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           m.on('move', () => liveRef.current?.redrawFog());
           m.on('resize', () => liveRef.current?.redrawFog());
           m.on('zoom', () => { syncLabels(); liveRef.current?.regroupChars(); });
+          m.on('zoomend', () => liveRef.current?.zoomEnd());
           syncLabels();
           setWorld(w);
+          liveRef.current?.zoomEnd();
           m.once('idle', () => { if (!cancelled) setMapReady(true); });
           // Re-measure and draw once the page has settled: the first frame was sometimes never painted.
           m.resize(); m.triggerRepaint();
@@ -2698,12 +2770,14 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     const next = new Map<string, string>();
     for (const [key, cab] of ownerOf) {
       const c = cabById.get(cab);
+      // Territory off, or its side switched off: the country shows as plain land.
+      if (!territoryOn || hiddenSides.includes(cab)) continue;
       if (c && world.byKey.has(key)) next.set(key, c.color);
     }
     whenStyleReady(map, () => {
       for (const [key, color] of next) {
         if (applied.current.get(key) === color) continue;
-        map.setFeatureState({ source: SRC_COUNTRIES, id: key }, { tint: cabinetTint(color, 0.27), edge: cabinetTint(color, 0.95) });
+        map.setFeatureState({ source: SRC_COUNTRIES, id: key }, { tint: cabinetTint(color, TERR_TINT), edge: cabinetTint(color, TERR_EDGE) });
         applied.current.set(key, color);
       }
       for (const key of [...applied.current.keys()]) {
@@ -2713,7 +2787,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         applied.current.delete(key);
       }
     });
-  }, [world, ownerOf, cabById]);
+  }, [world, ownerOf, cabById, territoryOn, hiddenSides]);
+  // The change animation tints only what Territory and Sides show.
+  const tintShownRef = useRef<(cab: string) => boolean>(() => true);
+  useEffect(() => { tintShownRef.current = (cab) => territoryOn && !hiddenSides.includes(cab); }, [territoryOn, hiddenSides]);
 
   // ── shapes ──
   const shapeLabels = useRef(new Map<string, MLMarker>());
@@ -2722,7 +2799,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     const map = mapRef.current; const ml = mlRef.current;
     if (!world || !map || !ml) return;
     // Zones follow the Zones switch; a zone being reshaped is drawn by the editor instead.
-    const drawn = shownShapes.filter((s) => s.kind !== 'zone' || (zonesOn && s.id !== editingZoneId));
+    // Drawn territory follows Territory and Sides like the countries; zones follow the Zones switch.
+    const drawn = shownShapes.filter((s) => (s.kind === 'zone' ? zonesOn && s.id !== editingZoneId
+      : s.kind !== 'area' || isStage || (territoryOn && !hiddenSides.includes(sideKey(s.owner_cabinet_id)))));
     const colorOf = (s: MapShape) => (s.kind === 'zone' ? safeColor(zoneColorOf(s, zoneTypes)) : shapeColor(s, cabById));
     // A zone keeps its type's fill and dashes; the cabinet that controls it outlines it in its own colour.
     const controllerOf = (s: MapShape) => (s.kind === 'zone' && s.owner_cabinet_id ? cabById.get(s.owner_cabinet_id) ?? null : null);
@@ -2732,7 +2811,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         const color = colorOf(s);
         // Territory is filled and outlined exactly like the cabinet's countries.
         // The fill is opaque (the tint worked out over the land colour), so no border or line underneath shows through a drawn area.
-        const props = s.kind === 'area' ? { tint: mixHex(LAND, color, 0.27), edge: cabinetTint(color, 0.95) } : {};
+        const props = s.kind === 'area' ? { tint: mixHex(LAND, color, TERR_TINT), edge: cabinetTint(color, TERR_EDGE) } : {};
         const ctl = controllerOf(s);
         return {
           type: 'Feature' as const,
@@ -2756,7 +2835,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     for (const [id, mk] of [...shapeLabels.current]) {
       if (!wanted.has(id)) { mk.remove(); shapeLabels.current.delete(id); }
     }
-  }, [world, shownShapes, cabById, setSource, zonesOn, zoneTypes, editingZoneId]);
+  }, [world, shownShapes, cabById, setSource, zonesOn, zoneTypes, editingZoneId, territoryOn, hiddenSides, isStage]);
 
   // The selected territory's outline (or the selected zone's).
   const selZoneMulti = useMemo<Multi>(() => (selZoneRow ? toMulti(selZoneRow.geometry) : []), [selZoneRow]);
@@ -2996,13 +3075,20 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   }, [world, pendingMove]);
 
   // ── unit tokens ──
+  // Show, Sides and Kinds decide which tokens are drawn (never what the fog or the sight circles use). The unit a reply is
+  // about and the selected one always show.
+  const unitsDrawn = useMemo(() => (isStage ? shownUnits : shownUnits.filter((u) => u.id === selUnit || u.id === stageUnitId || (
+    unitsOn && !hiddenSides.includes(sideKey(u.owner_cabinet_id)) && !hiddenKinds.includes(u.kind)
+  ))), [isStage, shownUnits, selUnit, stageUnitId, unitsOn, hiddenSides, hiddenKinds]);
   const canDrag = stageKind === 'unit' ? canUnits : editable && canUnits && tool === 'select';
   useEffect(() => {
     const map = mapRef.current; const ml = mlRef.current;
     if (!world || !map || !ml) return;
     const markers = unitMarkers.current;
-    const size = compact ? 26 : 32;
-    const wanted = new Set(shownUnits.map((u) => u.id));
+    const size = Math.round((compact ? 26 : 32) * markerScale);
+    unitPxRef.current = size;
+    unitInfoRef.current = new Map(unitsDrawn.map((u) => [u.id, { owner: u.owner_cabinet_id ?? null, strength: u.strength, name: u.name }]));
+    const wanted = new Set(unitsDrawn.map((u) => u.id));
     for (const [id, m] of [...markers]) {
       if (!wanted.has(id)) {
         const pa = pendingAnim.current;
@@ -3013,7 +3099,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         m.marker.remove(); markers.delete(id);
       }
     }
-    for (const u of shownUnits) {
+    for (const u of unitsDrawn) {
       const color = u.owner_cabinet_id ? cabById.get(u.owner_cabinet_id)?.color ?? NOBODY : NOBODY;
       let m = markers.get(u.id);
       if (!m) {
@@ -3060,7 +3146,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         m.sig = sig;
       }
     }
-  }, [world, shownUnits, cabById, selUnit, canDrag, compact, stageKind, stageUnitId, customTypes, viewer, staff]);
+    scheduleDeclutter();
+  }, [world, unitsDrawn, cabById, selUnit, canDrag, compact, stageKind, stageUnitId, customTypes, viewer, staff, markerScale, scheduleDeclutter]);
+  // What must never be folded into a group: the selected unit, the one being moved, the one a reply is about.
+  useEffect(() => {
+    keepAloneRef.current = new Set([selUnit, stageUnitId, pendingMove?.id].filter((x): x is string => !!x));
+    scheduleDeclutter();
+  }, [selUnit, stageUnitId, pendingMove, scheduleDeclutter]);
 
   // ── animation of map changes that arrived from the server (see queueAnim) ──
   const animator = useMemo(() => createMapAnimator(() => mapRef.current), []);
@@ -3095,11 +3187,11 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     const grow: GrowItem[] = [];
     // Countries that changed hands: the tint grows in (or fades out when the land was lost).
     const tinted = diff.regions.filter((r) => r.ownerFrom !== r.ownerTo && world.byKey.has(r.key));
-    const colorOfCab = (id: string | null) => (id ? cabById.get(id)?.color : undefined);
+    const colorOfCab = (id: string | null) => (id && tintShownRef.current(id) ? cabById.get(id)?.color : undefined);
     if (tinted.length) {
       const setState = (key: string, color: string | undefined, k: number) => {
         try {
-          if (color && k > 0) map.setFeatureState({ source: SRC_COUNTRIES, id: key }, { tint: cabinetTint(color, 0.27 * k), edge: cabinetTint(color, 0.95 * k) });
+          if (color && k > 0) map.setFeatureState({ source: SRC_COUNTRIES, id: key }, { tint: cabinetTint(color, TERR_TINT * k), edge: cabinetTint(color, TERR_EDGE * k) });
           else { map.removeFeatureState({ source: SRC_COUNTRIES, id: key }, 'tint'); map.removeFeatureState({ source: SRC_COUNTRIES, id: key }, 'edge'); }
         } catch { /* the style is still loading */ }
       };
@@ -3280,8 +3372,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     const map = mapRef.current; const ml = mlRef.current;
     if (!world || !map || !ml) return;
     const markers = charMarkers.current;
-    const list = showChars ? visibleChars : [];
-    const size = compact ? 24 : 34;
+    const list = showChars ? visibleChars.filter((c) => c.id === selChar || !hiddenSides.includes(sideKey(c.cabinet_id))) : [];
+    const size = Math.round((compact ? 24 : 34) * markerScale);
     const wanted = new Set(list.map((c) => c.id));
     for (const [id, m] of [...markers]) {
       if (!wanted.has(id)) { m.marker.remove(); markers.delete(id); charGlider.targets.delete(id); }
@@ -3325,7 +3417,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       }
     }
     regroupChars();
-  }, [world, visibleChars, showChars, cabById, selChar, compact, canMoveChars, regroupChars, draftCharAt, charGlider]);
+  }, [world, visibleChars, showChars, cabById, selChar, compact, canMoveChars, regroupChars, draftCharAt, charGlider, hiddenSides, markerScale]);
 
   useEffect(() => {
     const markers = unitMarkers.current;
@@ -3700,9 +3792,29 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>Viewing as {viewerCabinet.name}</span>
   ) : null;
 
-  // The map's show-and-hide switches: tucked behind "Show on the map" in the toolbar.
+  // Sides and Kinds (owner, 4 Dec 2026): the owners on the map and the unit kinds on it, each switched on and off. The legend's
+  // sides do the same with one press: show only that side, press again for every side.
+  const sideList = [...cabinets, ...allParties.filter((p) => ownedIds.has(p.id))];
+  const hasNobody = shownUnits.some((u) => !u.owner_cabinet_id);
+  const kindsPresent = KIND_ORDER.filter((k) => shownUnits.some((u) => u.kind === k));
+  const flip = (list: string[], key: string) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]);
+  const allSideKeys = [...sideList.map((c) => c.id), 'nobody'];
+  const onlyThis = (id: string) => allSideKeys.every((k) => (k === id ? !hiddenSides.includes(k) : hiddenSides.includes(k)));
+  const showOnly = (id: string) => setHiddenSides(onlyThis(id) ? [] : allSideKeys.filter((k) => k !== id));
+  const mySide = !staff ? cabinetId : null;
+
+  // The map's show-and-hide switches: tucked behind "Show on the map" in the toolbar, in three groups.
   const viewTools = (
     <>
+      <div className="wm-vgroup" role="group" aria-label="Show">
+        <span className="wm-vhead">Show</span>
+        <div className="wm-vrow">
+        <button type="button" className="wm-tool" aria-pressed={territoryOn} onClick={() => setTerritoryOn((t) => !t)} title="Show or hide who holds which land (the colour of each side)">
+          <Flag size={17} strokeWidth={1.5} /><span>Territory</span>
+        </button>
+        <button type="button" className="wm-tool" aria-pressed={unitsOn} onClick={() => setUnitsOn((u) => !u)} title="Show or hide the units">
+          <Shield size={17} strokeWidth={1.5} /><span>Units</span>
+        </button>
 
         {staff && !isStage && (
           <button
@@ -3753,6 +3865,42 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         <button type="button" className="wm-tool" aria-pressed={regionsOn} onClick={() => { regionsAuto.current = false; setRegionsOn((r) => !r); }} title="Show or hide states and provinces (United States, Canada, Brazil and Australia)">
           <SquareDashed size={17} strokeWidth={1.5} /><span>Regions</span>
         </button>
+        </div>
+      </div>
+      {sideList.length > 0 && (
+        <div className="wm-vgroup" role="group" aria-label="Sides">
+          <span className="wm-vhead">Sides</span>
+          <div className="wm-vrow">
+            {mySide && (
+              <button type="button" className="wm-vchip" aria-pressed={onlyThis(mySide)} onClick={() => showOnly(mySide)} title="Show only your own side. Press again to show every side.">
+                Only mine
+              </button>
+            )}
+            {sideList.map((c) => (
+              <button key={c.id} type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => setHiddenSides((h) => flip(h, c.id))} title={`Show or hide ${c.name}: its land, units and characters`}>
+                <i style={{ background: c.color }} />{c.short || c.name}
+              </button>
+            ))}
+            {hasNobody && (
+              <button type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes('nobody')} onClick={() => setHiddenSides((h) => flip(h, 'nobody'))} title="Show or hide units nobody owns">
+                <i style={{ background: NOBODY }} />Nobody
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {kindsPresent.length > 0 && (
+        <div className="wm-vgroup" role="group" aria-label="Kinds">
+          <span className="wm-vhead">Kinds</span>
+          <div className="wm-vrow">
+            {kindsPresent.map((k) => (
+              <button key={k} type="button" className="wm-vchip" aria-pressed={!hiddenKinds.includes(k)} onClick={() => setHiddenKinds((h) => flip(h, k))} title={`Show or hide ${KIND_META[k].label.toLowerCase()} units`}>
+                <span className="wm-vglyph" aria-hidden dangerouslySetInnerHTML={{ __html: glyphSvg(k, 15, '#FFFFFF') }} />{k === 'custom' ? 'Custom troops' : KIND_META[k].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   );
 
@@ -3882,7 +4030,14 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
 
         <div className="wm-legend">
           <div>
-            {[...cabinets, ...allParties.filter((p) => ownedIds.has(p.id))].map((c) => <span key={c.id}><i style={{ background: c.color }} />{c.name}</span>)}
+            {sideList.map((c) => (isStage ? <span key={c.id}><i style={{ background: c.color }} />{c.name}</span> : (
+              <button
+                key={c.id} type="button" className="wm-lside" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => showOnly(c.id)}
+                title={onlyThis(c.id) ? 'Show every side again' : `Show only ${c.name}`}
+              >
+                <i style={{ background: c.color }} />{c.name}
+              </button>
+            )))}
             {legendZoneTypes.map((t) => <span key={t.id} title={t.description || undefined}><i className="wm-zsw" style={{ background: `${t.color}33`, borderColor: t.color }} />{t.name}</span>)}
             {showRings && !compact && <span title="Spies are never spotted, even inside a sight range."><i style={{ border: `1.5px dashed ${CK.red}`, background: 'transparent' }} />Sight range (spies stay hidden)</span>}
             {viewer && !compact && shownUnits.some((u) => u.owner_cabinet_id !== viewer && u.revealed_to.includes(viewer)) && (

@@ -95,7 +95,8 @@ export const TOOLBAR_CSS = `
 .wm-tb-brush{display:inline-flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,0.78);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 0 0 1px rgba(27,56,40,0.07);font:700 12.5px/1.2 var(--font-brand),Inter,system-ui,sans-serif;color:#4E463C}
 .wm-tb-brush input[type=range]{width:150px;accent-color:#1B3828;cursor:pointer}
 .wm-tb-brush b{min-width:66px;font-variant-numeric:tabular-nums;color:#1C1410}
-.wm-tb-views{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px;border-radius:14px;background:rgba(255,255,255,0.6)}
+.wm-tb-viewgroup{position:relative}
+.wm-tb-views{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex;flex-direction:column;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 48px));padding:14px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(27,56,40,0.08),0 12px 32px -6px rgba(27,56,40,0.28)}
 .wm-tb-hint{margin:0;font-size:12.5px;line-height:1.4;color:#4E463C}
 @media (prefers-reduced-motion:reduce){.wm-tb,.wm-tb-view svg:last-child{transition:none}.wm-tb:active:not(:disabled){transform:none}}
 `;
@@ -126,7 +127,17 @@ function hintFor(p: MapToolbarProps, ownerName: string): string {
 
 export default function MapToolbar(p: MapToolbarProps) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [viewOpen, setViewOpen] = useState(!p.editable);
+  // Closed at first for everyone: it opens over the map.
+  const [viewOpen, setViewOpen] = useState(false);
+  const viewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!viewOpen) return;
+    const away = (ev: PointerEvent) => { if (viewRef.current && !viewRef.current.contains(ev.target as Node)) setViewOpen(false); };
+    const esc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setViewOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
+  }, [viewOpen]);
   const owner = p.owner ? p.cabinets.find((c) => c.id === p.owner) ?? null : null;
   const ownerName = owner ? owner.short : 'Nobody';
   const ownerColor = owner ? safeColor(owner.color) : '#6B6256';
@@ -230,8 +241,8 @@ export default function MapToolbar(p: MapToolbarProps) {
         </div>
         )}
 
-        <div className="wm-tb-group" role="group" aria-label="View" style={p.history ? undefined : { marginLeft: 'auto' }}>
-          <button type="button" className="wm-tb wm-tb-view" aria-expanded={viewOpen} onClick={() => setViewOpen((v) => !v)} title="Show or hide fog, sight ranges, characters, cities, zones, water and regions">
+        <div ref={viewRef} className="wm-tb-group wm-tb-viewgroup" role="group" aria-label="View" style={p.history ? undefined : { marginLeft: 'auto' }}>
+          <button type="button" className="wm-tb wm-tb-view" aria-expanded={viewOpen} onClick={() => setViewOpen((v) => !v)} title="Choose what the map shows: land, units, characters and more, which sides, and which kinds of unit">
             <SlidersHorizontal size={17} strokeWidth={1.5} aria-hidden /><span className="wm-tb-name">Show on the map</span><ChevronDown size={15} strokeWidth={1.5} aria-hidden />
           </button>
           <button
@@ -241,10 +252,10 @@ export default function MapToolbar(p: MapToolbarProps) {
             {p.fullscreen ? <Minimize2 size={17} strokeWidth={1.5} aria-hidden /> : <Maximize2 size={17} strokeWidth={1.5} aria-hidden />}
             <span className="wm-tb-name">{p.fullscreen ? 'Exit full screen' : 'Full screen'}</span>
           </button>
+          {/* Drops down over the map, never pushing it (owner, 3 Dec 2026). */}
+          {viewOpen && <div className="wm-tb-views" role="group" aria-label="Show on the map">{p.viewTools}</div>}
         </div>
       </div>
-
-      {viewOpen && <div className="wm-tb-views" role="group" aria-label="Show on the map">{p.viewTools}</div>}
 
       <p className="wm-tb-hint" role="status">{hintFor(p, ownerName)}</p>
     </div>

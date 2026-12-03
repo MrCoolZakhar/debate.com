@@ -113,15 +113,23 @@ function SettingsBody() {
           <ToggleRow title="Backroomers see every directive" checked={s.backroomPowers.seeAll} onChange={(on) => setPower('seeAll', on)} hint="Off: a backroomer sees only the directives assigned to them and unassigned ones." />
         </Card>
 
-        {full && (
-          <Card>
-            <CardTitle icon={<MapIcon size={16} strokeWidth={1.5} />}>Map</CardTitle>
+        <Card>
+          <CardTitle icon={<MapIcon size={16} strokeWidth={1.5} />}>Map</CardTitle>
+          {full && (
             <ToggleRow
               title="Map changes wait until you send them" checked={s.mapChangesWait} onChange={(on) => save('mapChangesWait', on)}
               hint="On: moves, borders and territory stay in one draft the crisis team shares, until someone presses Send to delegates. Delegates keep seeing the sent map. Off: every change reaches delegates at once."
             />
-          </Card>
-        )}
+          )}
+          <ChoiceRow title="Size of units and characters" hint="For everyone on the map. They also grow a little as you zoom in, and units of one side standing close together show as one with a number.">
+            <Segmented
+              ariaLabel="Size of units and characters"
+              value={s.mapMarkerSize}
+              onChange={(x) => save('mapMarkerSize', x)}
+              options={[{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }]}
+            />
+          </ChoiceRow>
+        </Card>
 
         {full && (
           <Card>
