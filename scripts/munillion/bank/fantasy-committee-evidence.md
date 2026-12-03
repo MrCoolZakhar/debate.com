@@ -49,3 +49,7 @@ Real, documented committee: CAHSMUN XVII (2021) ran a "Fictional Crisis Committe
 - Mythology does not count. Greek, Norse and Egyptian mythology are in "wrong" with the message "mythology, not a single fictional world". Real committees do exist (ODUMUNC 2023 "Gods of the Trojan War", real pirates at NAIMUN "The Pirates of Nassau, 1718", Empire MUNC "Republic of Pirates"), but they are myth and history, and Percy Jackson already covers the Greek gods as a story world.
 - Left out because no committee was found and the setting is not clearly political: The Simpsons, Breaking Bad, Jurassic Park, Minecraft (a Minecraft MUN conference, MMUNS, exists but its committees are real UN bodies, so Minecraft is in "wrong"), Disney, Pixar and Nintendo (real companies; Harvard MUN ran a Disney Board of Directors 1966 and FIMUN 39 a Nintendo Board of Directors, both about the real company).
 - No search hit at all for: Narnia, Shrek, Kung Fu Panda, Zootopia, Dragon Ball, Demon Slayer, Naruto, One Piece, Breaking Bad, Jurassic Park, Mass Effect, Halo, Zelda (committee), Elder Scrolls, Witcher. Narnia, Shrek and Zootopia are kept only as (b).
+
+## Added on the owner's word (3 Dec 2026)
+
+Peter asked for the worlds first ruled out to count too: Greek mythology (60), Norse mythology, Egyptian mythology, Pirates (60, NAIMUN's Pirates of Nassau, Empire MUNC's Republic of Pirates), Disney (a Harvard board committee) and Nintendo (FIMUN). "Mythology" alone asks which one.

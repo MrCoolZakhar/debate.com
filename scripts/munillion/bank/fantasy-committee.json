@@ -823,6 +823,70 @@
    ],
    "country": null,
    "note": "CAHSMUN XVII ran a Grand Fenwick crisis"
+  },
+  {
+   "answer": "Greek mythology",
+   "tier": 60,
+   "aliases": [
+    "Greek Gods",
+    "Ancient Greek mythology",
+    "Olympus",
+    "Mount Olympus",
+    "Trojan War"
+   ],
+   "country": null,
+   "note": "Gods of the Trojan War ran at ODUMUNC"
+  },
+  {
+   "answer": "Norse mythology",
+   "tier": 85,
+   "aliases": [
+    "Norse Gods",
+    "Asgard",
+    "Viking mythology",
+    "Ragnarok"
+   ],
+   "country": null,
+   "note": "Asgard and the Norse gods"
+  },
+  {
+   "answer": "Egyptian mythology",
+   "tier": 85,
+   "aliases": [
+    "Egyptian Gods",
+    "Ancient Egyptian mythology"
+   ],
+   "country": null,
+   "note": "Ra, Osiris and the Egyptian gods"
+  },
+  {
+   "answer": "Pirates",
+   "tier": 60,
+   "aliases": [
+    "Golden Age of Piracy",
+    "Republic of Pirates",
+    "Pirates of Nassau",
+    "Pirate"
+   ],
+   "country": null,
+   "note": "NAIMUN's Pirates of Nassau"
+  },
+  {
+   "answer": "Disney",
+   "tier": 85,
+   "aliases": [
+    "Walt Disney",
+    "Disney board"
+   ],
+   "country": null,
+   "note": "A Disney board committee ran at Harvard"
+  },
+  {
+   "answer": "Nintendo",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "A Nintendo committee ran at FIMUN"
   }
  ],
  "wrong": [
@@ -892,15 +956,10 @@
   },
   {
    "typed": [
-    "Greek Mythology",
-    "Norse Mythology",
-    "Egyptian Mythology",
     "Mythology",
-    "Myths",
-    "Greek Gods",
-    "Norse Gods"
+    "Myths"
    ],
-   "message": "Greek and Norse myths are mythology, not a single fictional world"
+   "message": "Say which mythology, like Greek or Norse"
   },
   {
    "typed": [
@@ -908,16 +967,6 @@
     "El Dorado"
    ],
    "message": "Atlantis is a legend, not a fictional world with a story setting"
-  },
-  {
-   "typed": [
-    "Pirates",
-    "Golden Age of Piracy",
-    "Republic of Pirates",
-    "Pirates of Nassau",
-    "Pirate"
-   ],
-   "message": "Real pirates are history. Name a story world instead"
   },
   {
    "typed": [
@@ -1051,17 +1100,15 @@
   },
   {
    "typed": [
-    "Disney",
     "Pixar",
     "Netflix",
     "HBO",
     "Warner Bros",
-    "Nintendo",
     "Sony",
     "Ubisoft",
     "Blizzard"
    ],
-   "message": "That is a real company, not a fictional world"
+   "message": "That is a real company. Disney and Nintendo count because MUN conferences ran committees on them"
   },
   {
    "typed": [

@@ -7,7 +7,7 @@ Alias keys are deduplicated per question (a key belongs to one answer; never to 
 import json, re, unicodedata, pathlib
 
 HERE = pathlib.Path(__file__).parent
-ORDER = {1: "1-asia.json", 2: "2-olympic-sport.json", 3: "3-credible-source.json", 4: "4-animal-flag.json", 5: "5-sea.json", 7: "7-spy-agency.json"}  # 6 is 6-conference.sql
+ORDER = {1: "1-asia.json", 2: "2-spy-agency.json", 3: "3-credible-source.json", 4: "4-animal-flag.json", 5: "5-sea.json", 7: "7-olympic-sport.json"}  # 6 is 6-conference.sql
 
 
 def key(s):

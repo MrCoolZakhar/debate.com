@@ -8,7 +8,8 @@ Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql
 (all written by `build_sql.py` from the JSON files), then `6-conference.sql`. Each JSON seed deletes its position first, so it can be rerun while the game is unpublished. `q1_build.py` writes `1-asia.json`.
 
 1. Country in Asia (UN M49 Asia plus Russia and Egypt). Gavel: Kuwait.
-2. Sport at the Olympic Games (Paris 2024, Milan Cortina 2026, LA 2028; disciplines count). Gavel: Nordic combined.
+2. Spy agency (owner's pick, 3 Dec 2026, replacing "international organisation not part of the UN", which he did not like):
+   139 real intelligence services, current and historical; fictional agencies, police and special forces get notes. Gavel: AIVD.
 3. Credible source you could cite in a position paper (news only when Wikipedia's Perennial sources list rates it
    generally reliable; Wikipedia, AI chatbots, social media and deprecated outlets are wrong notes). Gavel: UN Digital Library.
 4. Country with an animal on its flag (from `../bank/`). Gavel: Paraguay.
@@ -17,7 +18,6 @@ Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql
    asked): 158 conferences by conferences.expected_delegates, worldwide; every smaller conference gets a note with its
    expected size. Universities count as their conference. Gavel: VMUN. Fixed by hand after seeding: "The European
    INTERNATIONAL UNITED NATION" shown as EIUN.
-7. Spy agency (owner's pick, 3 Dec 2026, replacing "international organisation not part of the UN", which he did not like):
-   139 real intelligence services, current and historical; fictional agencies, police and special forces get notes. Gavel: AIVD.
+7. Sport at the Olympic Games (Paris 2024, Milan Cortina 2026, LA 2028; disciplines count). Gavel: Nordic combined. Moved from 2 to 7 and the spy agency from 7 to 2 (owner, 3 Dec 2026).
 
 Publish with a direct update of munillion_games (execute_sql is not admin, so munillion_admin_publish answers not_admin).
