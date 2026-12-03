@@ -27,7 +27,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import Image from 'next/image';
 import { motion, type PanInfo } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';

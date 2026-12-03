@@ -14,7 +14,9 @@ import StoreShell from '@/components/store/StoreShell';
 // sits under the sale hero.
 
 // The running sale, read on the server with the same anon read /api/store-sale uses,
-// shared for 60 seconds, so the sale look paints on the first frame (prompt 17).
+// shared for 5 minutes, so the sale look paints on the first frame (prompt 17). 5 minutes, not 60
+// seconds (Vercel cost, 3 Dec 2026): every minute rebuilt /store and /store/credits about 1,900 times a
+// day; a sale now shows up to 5 minutes after it starts.
 // A failed read is null: the browser read then decides, as before.
 const readRunningSale = unstable_cache(
   async (): Promise<unknown> => {
@@ -23,10 +25,10 @@ const readRunningSale = unstable_cache(
     return data ?? null;
   },
   ['store-sale-now'],
-  { revalidate: 60 },
+  { revalidate: 300 },
 );
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   let initialSale: unknown = null;

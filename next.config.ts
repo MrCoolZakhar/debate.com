@@ -146,6 +146,16 @@ const nextConfig: NextConfig = {
       { source: '/:file(.+\\.pdf)', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/:file(.+\\.txt)', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/sitemap.xml', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      // Public images, icons and the web manifest stay in the browser for a week (Vercel cost,
+      // 3 Dec 2026). Vercel's default for public files is max-age=0, so every page view asked again
+      // for the favicon, the manifest, the logos and the hero pictures: about 250,000 CDN requests a
+      // day. Change a picture by giving it a new name or a ?v= (as the share cards already do), or
+      // returning visitors keep the old one for up to a week. Never /_next (already immutable) or
+      // /api (the share-card and listing-image routes set their own, shorter rules).
+      {
+        source: '/:file((?!_next/|api/).+\\.(?:png|jpg|jpeg|webp|avif|gif|svg|ico|webmanifest))',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }],
+      },
     ];
   },
   /* The share-card routes read four Outfit TTFs and the brand mark off disk at

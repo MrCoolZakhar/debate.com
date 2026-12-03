@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { Users, FileText, CreditCard, Zap } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';

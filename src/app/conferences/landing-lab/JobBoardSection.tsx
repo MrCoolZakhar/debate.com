@@ -29,7 +29,8 @@
 // (Learn MUN) with no new band edge.
 
 import { useState } from 'react';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { BellRing, Banknote, BriefcaseBusiness, Clock, Gavel, Landmark, Megaphone, PlusCircle, Search, Sparkles, Crown } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';

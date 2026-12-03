@@ -50,7 +50,8 @@ import AlertsPanel from './AlertsPanel';
 import InvitesBlock, { unansweredInvites } from './InvitesBlock';
 import NoMatches from './NoMatches';
 import TalentPrompt, { TALENT_CHANGED_EVENT } from '@/components/TalentPrompt';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import JobCard, { JobCardSkeleton } from './JobCard';
 import JobFilters from './JobFilters';
 import JobListing from './JobListing';

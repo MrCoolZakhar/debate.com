@@ -24,10 +24,12 @@ import {
 // never a thin page. Never linked from the footer (CLAUDE.md §3).
 
 // ISR: rendered on first visit, then served from the cache and re-rendered
-// at most hourly. `generateStaticParams` returning [] is what makes the
+// at most daily. `generateStaticParams` returning [] is what makes the
 // dynamic segment cacheable at all (without it Next renders on every
 // request). Nothing here is per visitor.
-export const revalidate = 3600;
+// A day, not an hour (Vercel cost, 3 Dec 2026): 114 hub pages rebuilt hourly were the largest
+// share of page rebuilds. A new conference reaches its hub within a day.
+export const revalidate = 86400;
 export function generateStaticParams() {
   return [];
 }
