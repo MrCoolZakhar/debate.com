@@ -4,10 +4,11 @@ import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, TableWrap } from '@/components/blog/prose';
 import Faq, { type FaqItem } from '@/components/blog/Faq';
+import MunillionPreview from '@/components/blog/MunillionPreview';
 
-const TITLE = 'MUNillion: The Daily MUN Game (How to Play and Score)';
+const TITLE = 'MUNillion: How to Play the Official Daily MUN Game';
 const DESCRIPTION =
-  'MUNillion is a free daily MUN trivia game. Seven questions, 30 seconds each, and the rarer your correct answer, the more it scores. How to play, how scoring works and how to build a streak';
+  'MUNillion is the free daily MUN game made by Gavelling. Seven Model UN questions, 30 seconds each, and the rarer your correct answer, the more it scores. How to play, how scoring works, the leaderboard and how to build a streak';
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -15,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/blog/munillion-daily-mun-game',
   ogDescription: 'A free daily MUN trivia game: seven questions, one answer each, and rarer answers score more.',
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
-  imageAlt: 'MUNillion, the daily MUN game by Gavelling',
+  imageAlt: 'MUNillion, the official daily MUN game by Gavelling',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
 });
@@ -27,7 +28,8 @@ const articleSchema = {
   description: DESCRIPTION,
   url: 'https://gavelling.com/blog/munillion-daily-mun-game',
   datePublished: '2026-11-27',
-  dateModified: '2026-11-27',
+  dateModified: '2026-12-03',
+  about: { '@type': 'VideoGame', name: 'MUNillion', url: 'https://gavelling.com/games', creator: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' } },
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
@@ -45,6 +47,11 @@ const breadcrumbSchema = {
 };
 
 const FAQ: FaqItem[] = [
+  {
+    question: 'Where is the official MUNillion?',
+    answer:
+      'MUNillion is made by Gavelling and the only official game is at gavelling.com/games. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
+  },
   {
     question: 'Is MUNillion free?',
     answer:
@@ -71,6 +78,16 @@ const FAQ: FaqItem[] = [
       'You can play without one, but signing in keeps your daily streak on every device and saves your past games in the Games tab of your profile.',
   },
   {
+    question: 'Is there a MUNillion leaderboard?',
+    answer:
+      'Yes. Signed-in players who finish the day\'s game are ranked on the leaderboard beside the game, and every player sees their place at the end. Only your first play of the day counts.',
+  },
+  {
+    question: 'Can I play MUNillion again?',
+    answer:
+      'Signed-in players can play the day\'s game again for practice. A replay never changes your score, your place or your streak.',
+  },
+  {
     question: 'Can I add a MUN conference that is missing from the list?',
     answer:
       'Yes. Every conference listed on Gavelling counts as a valid answer on the MUN conference question, and players can add a conference that is missing.',
@@ -91,6 +108,16 @@ export default function Article() {
           live in as a delegate: countries, committees, clause openers, conferences and the history of the Security
           Council. You type one answer per question, and the rarer your correct answer is, the more it scores. You can{' '}
           <Link href="/games">play MUNillion for free in your browser</Link> in about four minutes.
+        </p>
+
+        <MunillionPreview prompt="Name a UN member state in Asia" answer="Bhutan" />
+
+        <H2>The Official MUNillion</H2>
+        <p>
+          Gavelling made MUNillion and launched it on 27 November 2026. The official game is only at{' '}
+          <Link href="/games">gavelling.com/games</Link>. Since then other sites have started using the name. They are
+          not run by Gavelling, they use different questions, and they cannot see your streak, your past games or the
+          MUNillion leaderboard. If you want the questions everyone at your club is playing today, use the link above.
         </p>
 
         <H2>What MUNillion Is</H2>
@@ -152,20 +179,24 @@ export default function Article() {
           each question has exactly one answer that earns it.
         </p>
 
-        <H2>The Questions in Game One</H2>
-        <p>The first game covers seven kinds of question that a delegate should be comfortable with:</p>
+        <H2>The Kinds of Question in MUNillion</H2>
+        <p>
+          Every day brings a new mix of seven, but they come from the world a delegate already knows. Questions so far
+          have asked for:
+        </p>
         <ul>
-          <li>A UN member state</li>
-          <li>A committee you would find at a MUN</li>
-          <li>An operative clause opener, the kind you meet in our <Link href="/blog/mun-clause-phrases">guide to MUN clause phrases</Link></li>
-          <li>A MUN conference: every conference listed on Gavelling counts, and players can add a missing conference</li>
-          <li>A UN member whose flag has no red</li>
-          <li>A Security Council resolution, asked by number</li>
-          <li>A Nobel Peace Prize winner</li>
+          <li>A UN member state in a region, such as Africa, Asia or the Middle East</li>
+          <li>A country with a star, an animal or no red on its flag</li>
+          <li>A committee you would find at a MUN, or a UN agency</li>
+          <li>An operative or preambulatory clause opener, the kind you meet in our <Link href="/blog/mun-clause-phrases">guide to MUN clause phrases</Link></li>
+          <li>A MUN conference anywhere in the world, in the United States or in the EU: every conference listed on Gavelling counts, and players can add a missing one</li>
+          <li>A city that hosts a UN headquarters, or an Olympic host city</li>
+          <li>A Sustainable Development Goal, a Security Council resolution or a Nobel Peace Prize winner</li>
+          <li>A woman who led a country, a monarch who is head of state, or a currency</li>
         </ul>
         <p>
           Some of these have huge answer lists and some have small ones. That mix is on purpose, because it changes how
-          you play from one question to the next.
+          you play from one question to the next. The first question of the day is usually the friendliest one.
         </p>
 
         <H2>Tips for Finding Rare Answers</H2>
@@ -196,6 +227,14 @@ export default function Article() {
           Playing on consecutive days builds a daily streak. You can play without signing in, but if you sign in the
           streak follows you to every device, and your past games are saved in the Games tab of your profile. That
           makes it easy to see how you do on a bad day compared with a good one.
+        </p>
+
+        <H2>The MUNillion Leaderboard</H2>
+        <p>
+          Signed-in players are ranked on the leaderboard beside the game, and every player sees their place among
+          everyone who finished that day. Only your first play of the day counts, so the board is fair: you cannot look
+          up the answers and come back. Signed-in players can also press Play again for practice, which never changes
+          the score that counts.
         </p>
 
         <H2>After the Game</H2>
