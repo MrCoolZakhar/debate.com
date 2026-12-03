@@ -1820,6 +1820,14 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     return 'open';
   }
 
+  // "1 April", with the year only when it is not this year.
+  function fmtUntil(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString('en-GB', sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   function isRoleOpen(r: RoleConfig): boolean {
     const s = getRoleWindowStatus(r);
     return s === 'open' || s === 'open-always';
@@ -1843,6 +1851,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           opensLabel: windowStatus === 'opens-soon' && r.applications_open_at
             ? `Opens ${fmtWindowDate(r.applications_open_at)}`
             : null,
+          closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
         };
       })}
       onPick={(role) => { router.push(`/conferences/${slug}/apply?role=${role}`); }}
@@ -3015,6 +3024,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               opensLabel: windowStatus === 'opens-soon' && r.applications_open_at
                                 ? `Opens ${fmtWindowDate(r.applications_open_at)}`
                                 : null,
+                              closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
                             };
                           })}
                           onPick={(role) => {

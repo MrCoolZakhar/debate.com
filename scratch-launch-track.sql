@@ -1,0 +1,47 @@
+-- scratch-launch-track.sql
+-- NOT APPLIED. A draft for the chat's Supabase work (owners' sign-off needed:
+-- the checklist's 7 stable keys are an owner decision in CLAUDE.md).
+--
+-- The organiser dashboard's launch track (Option C, Peter, 4 Dec 2026) shows
+-- seven steps: page, committees, applications, share, financials, chairs, tour.
+-- Until this is applied the client maps them onto today's keys:
+--   page          -> page
+--   committees    -> committees ("Add them later" is a local skip only)
+--   applications  -> applications (a role window not yet closed; a later opening counts)
+--   share         -> no database key; done on this browser once the organiser shares
+--                    (localStorage gv-launch-shared:<conference id>)
+--   financials    -> financials
+--   chairs        -> chairs
+--   tour          -> communications AND store (the tour stamps both through
+--                    mark_organiser_visit, so it ticks both today)
+--
+-- Proposed database changes, in order:
+--
+-- A. Applications count as done when SET UP, not only when open today.
+--    Already true: conference_setup_status() counts an enabled role whose
+--    close date has not passed (a window opening later included). Only the
+--    wording changes: title 'Set up applications', todo
+--    'Set up your roles, fees and questions, and open them now or on a date.'
+--
+-- B. A 'share' key: conferences.shared_at timestamptz, stamped by
+--    mark_organiser_visit(p_conference, 'share') when the organiser copies the
+--    link, sends the WhatsApp message or downloads the badge or poster.
+--
+--      alter table public.conferences add column if not exists shared_at timestamptz;
+--      -- in mark_organiser_visit: when p_page = 'share' then update conferences set shared_at = coalesce(shared_at, now()) ...
+--      -- in conference_setup_status(): add after 'applications':
+--      jsonb_build_object('key','share','title','Share your conference','minutes',2,
+--        'done', c.shared_at is not null,
+--        'todo','Send your page to school MUN clubs: a WhatsApp message, a delegate badge and a QR poster are ready.',
+--        'href','/')
+--
+-- C. A 'tour' key replacing 'communications' and 'store' in v_ver_keys:
+--      'done' = (c.comms_visited_at is not null or c.emails_explored_at is not null)
+--               and (c.store_visited_at is not null or c.is_verified or exists (checkmark_store_exempt))
+--    v_ver_keys := array['page','committees','applications','share','financials','chairs','tour'];
+--    Conferences already verified keep their mark (refresh_conference_verification never removes it? check first).
+--
+-- D. Committees optional in the track: the 22 Nov 2026 owner rule (publish needs a
+--    logo, a banner and one committee; src/lib/publishReadiness.ts and the wizard)
+--    stays as it is unless an owner changes it. The track only lets the organiser
+--    skip the step for now; the checkmark still needs one committee.

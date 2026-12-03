@@ -47,6 +47,7 @@ import { fetchDelegatePrices, TBD_PRICE, type DelegatePrice } from '@/lib/public
 import { supabase } from '@/lib/supabase';
 import { ShareLinkRow, ShareHero } from '@/components/conferences/ShareConferenceLink';
 import { DASH_CSS, UnallocatedBadge, useDialSize } from '@/components/conferences/dashboardLayout';
+import LaunchDashboard, { LAUNCH_TRACK_LIVE } from './_launch/LaunchDashboard';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import VerifiedCheck, { minutesToCheckmarkLabel } from '@/components/VerifiedCheck';
 import PublishModal from './PublishModal';
@@ -1593,6 +1594,35 @@ export default function DashboardPage() {
       {/* ── The one-screen grid (src/components/conferences/dashboardLayout.tsx).
           From 1024x600 up it takes exactly the window under the top bar and
           nothing grows the page; below that it stacks and scrolls. ── */}
+      {LAUNCH_TRACK_LIVE ? (
+        <>
+          {/* Headless, as in the grid below: the stored checkmark, the
+              wizard's outcome and the step-done cards keep working. */}
+          <VerificationRefresher doneCount={doneCount} />
+          <CreateOutcomeNotice />
+          <SetupCompletionNotices
+            conferenceId={conference.id}
+            items={checklist.map(c => ({ key: c.key, done: c.done }))}
+            ready={!!dash && serverDoneLoaded && visitsRead}
+          />
+          <LaunchDashboard
+            conference={conference}
+            slug={slug}
+            apps={dash.apps}
+            acceptedChairs={dialStages.find(s => s.key === 'chairs')?.applied ?? 0}
+            money={money}
+            truth={{
+              page: checklist.find(c => c.key === 'page')?.done ?? false,
+              committees: committeeCount > 0,
+              applications: applicationsLaunched,
+              financials: conferencePaymentsReady(conference),
+              chairs: checklist.find(c => c.key === 'chairs')?.done ?? false,
+              communications: commsStageDone,
+              store: storeStageDone,
+            }}
+          />
+        </>
+      ) : (
       <div className="gv-dash-grid">
 
         {/* Column 1: priorities (shrinks, its rows scroll inside) over the
@@ -1762,6 +1792,7 @@ export default function DashboardPage() {
         </NeuCard>
         </div>
       </div>
+      )}
 
       {showPublishModal && (
         <PublishModal

@@ -79,6 +79,8 @@ export interface RoleTile {
   price: string;
   /** "Opens 12 Nov" for an upcoming role. */
   opensLabel?: string | null;
+  /** "Open until 1 April" for an open role with a closing date. */
+  closesLabel?: string | null;
 }
 
 const TILE_CSS = `
@@ -97,7 +99,7 @@ const TILE_CSS = `
 
 function stateLineOf(t: RoleTile): string {
   return t.state === 'open'
-    ? 'Open now'
+    ? (t.closesLabel ?? 'Open now')
     : t.state === 'opens-soon'
       ? (t.opensLabel ?? 'Not yet open')
       : 'Applications closed';
@@ -114,7 +116,9 @@ export function RoleApplyCards({ tiles: given, onPick }: { tiles: RoleTile[]; on
         {tiles.map(t => {
           const open = t.state === 'open';
           const stateLine = stateLineOf(t);
-          const StateIcon = t.state === 'opens-soon' ? CalendarClock : Lock;
+          const StateIcon = t.state === 'opens-soon' || open ? CalendarClock : Lock;
+          const showState = !open || !!t.closesLabel;
+          const stateColor = open ? '#1d6b3c' : '#5A4A3C';
           return (
             <li key={t.role} className="min-w-0">
               <button
@@ -139,10 +143,10 @@ export function RoleApplyCards({ tiles: given, onPick }: { tiles: RoleTile[]; on
                 >
                   {t.label}
                 </span>
-                {!open && (
+                {showState && (
                   <span
                     className="inline-flex items-start justify-center gap-1 w-full [overflow-wrap:anywhere]"
-                    style={{ fontFamily: 'var(--font-brand), sans-serif', fontWeight: 600, fontSize: 10.5, lineHeight: 1.25, color: '#5A4A3C' }}
+                    style={{ fontFamily: 'var(--font-brand), sans-serif', fontWeight: 600, fontSize: 10.5, lineHeight: 1.25, color: stateColor }}
                   >
                     <StateIcon size={11} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
                     <span className="min-w-0">{stateLine}</span>
@@ -159,7 +163,9 @@ export function RoleApplyCards({ tiles: given, onPick }: { tiles: RoleTile[]; on
         {tiles.map(t => {
           const open = t.state === 'open';
           const stateLine = stateLineOf(t);
-          const StateIcon = t.state === 'opens-soon' ? CalendarClock : Lock;
+          const StateIcon = t.state === 'opens-soon' || open ? CalendarClock : Lock;
+          const showState = !open || !!t.closesLabel;
+          const stateColor = open ? '#1d6b3c' : '#5A4A3C';
           return (
             <li key={t.role}>
               <button
@@ -186,10 +192,10 @@ export function RoleApplyCards({ tiles: given, onPick }: { tiles: RoleTile[]; on
                   >
                     {t.label}
                   </span>
-                  {!open && (
+                  {showState && (
                     <span
                       className="mt-0.5 inline-flex items-center gap-1"
-                      style={{ fontFamily: 'var(--font-brand), sans-serif', fontWeight: 600, fontSize: 12, color: '#5A4A3C' }}
+                      style={{ fontFamily: 'var(--font-brand), sans-serif', fontWeight: 600, fontSize: 12, color: stateColor }}
                     >
                       <StateIcon size={12} strokeWidth={2.4} aria-hidden />
                       {stateLine}
