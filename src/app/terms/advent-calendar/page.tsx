@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 1, 2026';
+const EFFECTIVE_DATE = 'December 2, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -34,7 +34,7 @@ const PRIZES_TABLE: [string, string][] = [
   ['Free MUNs for a year', 'Your own delegate fees at conferences hosted on Gavelling for a year.'],
 ];
 
-const LIMITS_LINE = 'Which prizes can be won changes from day to day, and each prize has a daily limit set by Gavelling. When a day\'s limit is reached, the remaining cards that day do not win that prize.';
+const LIMITS_LINE = 'Which prizes can be won changes from door to door, each prize has a limit set by Gavelling, and a door\'s prizes are released in parts through its day. When a limit is reached, the remaining cards do not win that prize.';
 
 export default function AdventCalendarTermsPage() {
   return (
@@ -82,9 +82,9 @@ export default function AdventCalendarTermsPage() {
         <ul className={UL}>
           <li>There are 24 doors, one for each day from 1 to 24 December 2026.</li>
           <li>
-            Each account can open one door a day, on that door&apos;s own date. A date counts while it is that date
-            somewhere in the world (from UTC-12 to UTC+14). A door that was not opened on its date stays closed.
-            Door 1 is the starter card: it can be opened on any day of the calendar.
+            Each account can open every door once. A door opens on its own date: a date counts once it has begun
+            somewhere in the world (UTC+14). A door you did not open on its date stays open for you until the calendar
+            ends on 24 December 2026.
           </li>
           <li>
             The result is decided by our server at the moment the door is opened. Scratching the card only shows it;
@@ -116,11 +116,15 @@ export default function AdventCalendarTermsPage() {
         </div>
         <ul className={UL}>
           <li>
-            On doors 1 and 2 the conference vouchers, the custom gavel and Free MUNs for a year cannot be won; a draw that
-            would have given one of them is a card with no prize.
+            The conference vouchers and the custom gavel can only be won on some doors, and Free MUNs for a year may be
+            added on a later date. A draw that would give a prize that is not available is a card with no prize.
           </li>
           <li>When a prize has reached its limit, a draw that would have given it is a card with no prize.</li>
           <li>One prize per door. Prizes are for the account that won them and cannot be transferred, sold or swapped.</li>
+          <li>
+            Each person can win at most 2 prizes across the whole calendar, and at most one of them can be a conference
+            voucher or the custom gavel. After that, cards show no prize.
+          </li>
           <li>No prize can be exchanged for cash, except where the law says it must be.</li>
         </ul>
       </LegalSection>
