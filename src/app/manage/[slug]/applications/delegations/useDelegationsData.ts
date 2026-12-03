@@ -62,7 +62,7 @@ export interface DelegationView<M extends DelegationMemberLite = DelegationMembe
    *  the twin of `_society_paid_delegate_spots`, so the tab, the pop-up and the
    *  allocation page show one number. Never `societies.spots_purchased`. */
   paid: number;
-  /** Seats the delegation holds: block seats plus seats of its members. Doubles count as 2. */
+  /** Seats the delegation holds: block seats plus seats of its members. A shared country counts one per delegate. */
   seatsGiven: number;
   /** Of those, seats with a person on them. */
   seatsFilled: number;

@@ -67,7 +67,6 @@ function shortReason(m: string): string {
   if ((x = m.match(/^(.*) is already allocated in (.*), so imported/))) return `${x[1]} is taken in ${x[2]}`;
   if ((x = m.match(/^Already allocated to (.*), so the new assignment/))) return `Keeps their seat (${x[1]})`;
   if (m.startsWith('Already imported, and this row adds nothing new')) return 'Already imported';
-  if ((x = m.match(/Seat must be (1 or 2|1)/))) return `Seat must be ${x[1]} or empty`;
   return m.replace(/\.$/, '');
 }
 
@@ -91,7 +90,7 @@ function markOf(r: ClassifiedImportRow): { mark: Mark; reason: string | null } {
 }
 
 /** Which raw cells an error row needs, so the inline fix shows only those. */
-type FixField = 'email' | 'name' | 'role' | 'payment' | 'committee' | 'seat';
+type FixField = 'email' | 'name' | 'role' | 'payment' | 'committee';
 function fixFieldsOf(r: ClassifiedImportRow): FixField[] {
   const out = new Set<FixField>();
   for (const m of r.reasons) {
@@ -100,7 +99,6 @@ function fixFieldsOf(r: ClassifiedImportRow): FixField[] {
     if (m.startsWith("Chairs aren't importable") || m.startsWith('Add a role') || m.startsWith('Unknown role')) out.add('role');
     if (m.startsWith('Unknown payment value')) out.add('payment');
     if (m.startsWith('Country given without a committee')) out.add('committee');
-    if (m.includes('Seat must be')) out.add('seat');
   }
   return Array.from(out);
 }
@@ -243,7 +241,6 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
   const color = MARK_COLOR[mark];
   const Icon = mark === 'ready' ? CheckCircle2 : mark === 'noSeat' ? MinusCircle : XCircle;
   const r = row.resolved;
-  const isDouble = !!r.committeeId && committees.some(c => c.id === r.committeeId && c.delegation_size === 2);
   const emailBad = row.reasons.some(m => m.startsWith('Invalid email address'));
   // Accented letters: offer the plain spelling as one tap, never applied alone.
   const emailFix = onFix && emailBad ? asciiEmailSuggestion(row.raw.email) : null;
@@ -255,7 +252,6 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
     setDraft({
       ...row.raw,
       payment: ['paid', 'unpaid', 'waived'].includes(pay) ? pay : 'unpaid',
-      seat: ['1', '2'].includes(row.raw.seat.trim()) ? row.raw.seat.trim() : '',
     });
     setEditing(true);
   }
@@ -282,7 +278,7 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
         <span style={{ minWidth: 0 }}>
           <span className="block" style={{ fontSize: 15, fontWeight: 600, color: INK, overflowWrap: 'anywhere' }}>{r.countryName}</span>
           <span className="block" style={{ fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>
-            {r.committeeLabel}{isDouble && r.seat != null ? ` · seat ${r.seat}` : ''}
+            {r.committeeLabel}
           </span>
         </span>
       </span>
@@ -394,12 +390,6 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
             <label className="gv-imp-field">Committee
               <GSelect value={draft.committee} onChange={v => setDraft({ ...draft, committee: v })} searchPlaceholder="Search committees"
                 options={[{ value: '', label: 'No committee (no seat)' }, ...committees.map(c => ({ value: c.abbreviation ?? c.name, label: c.abbreviation ?? c.name, hint: c.abbreviation ? c.name : undefined }))]} />
-            </label>
-          )}
-          {fields.includes('seat') && (
-            <label className="gv-imp-field" style={{ flexBasis: 120 }}>Seat
-              <GSelect value={['1', '2'].includes(draft.seat.trim()) ? draft.seat.trim() : ''} onChange={v => setDraft({ ...draft, seat: v })}
-                options={[{ value: '', label: 'Next free' }, { value: '1', label: '1' }, { value: '2', label: '2' }]} />
             </label>
           )}
           <div className="flex gap-2" style={{ flex: '0 0 auto' }}>

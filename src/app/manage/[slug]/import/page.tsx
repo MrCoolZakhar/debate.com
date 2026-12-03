@@ -13,9 +13,9 @@ import { useConfirmModal, type ConfirmModalConfig, type ConfirmModalResult } fro
 import { GoldWord } from '@/components/BrandHeading';
 import { NEU, NEU_GRADIENTS, NeuCard, NeuIconDisc } from '@/components/neu';
 import {
-  buildImportTemplateCSV, parseImportFile, classifyImportRows,
+  buildImportTemplateWorkbook, parseImportFile, classifyImportRows,
   type ClassifiedImportRow, type CommitteeLite, type ImportableRole, type RosterSlot,
-  type ExistingApplication, type ParsedImportRow,
+  type ExistingApplication, type ParsedImportRow, type TemplateCommittee,
 } from '@/lib/applicantImport';
 import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
@@ -118,11 +118,11 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
   if (committeeIds.length > 0) {
     const { data: slots } = await supabase
       .from('committee_country_slots')
-      .select('conference_committee_id, country_code, country_name')
+      .select('conference_committee_id, country_code, country_name, delegation_size')
       .in('conference_committee_id', committeeIds);
-    for (const s of (slots ?? []) as { conference_committee_id: string; country_code: string; country_name: string }[]) {
+    for (const s of (slots ?? []) as { conference_committee_id: string; country_code: string; country_name: string; delegation_size: number | null }[]) {
       if (!committeeSlots.has(s.conference_committee_id)) committeeSlots.set(s.conference_committee_id, []);
-      committeeSlots.get(s.conference_committee_id)!.push({ country_code: s.country_code, country_name: s.country_name });
+      committeeSlots.get(s.conference_committee_id)!.push({ country_code: s.country_code, country_name: s.country_name, delegation_size: s.delegation_size });
     }
   }
 
@@ -262,13 +262,35 @@ export default function ImportPage() {
     }
   }
 
-  function handleDownloadTemplate() {
-    const csv = buildImportTemplateCSV();
-    const blob = new Blob([csv], { type: 'text/csv' });
+  // The template is an Excel file with this conference's committees and countries on a
+  // second sheet, "Committees", to copy from (owner, 3 Dec 2026). Read inside the click.
+  async function handleDownloadTemplate() {
+    if (!conference) return;
+    let committees: TemplateCommittee[] = [];
+    try {
+      const supabase = session ? getAuthedClient(session.access_token) : null;
+      if (supabase) {
+        const { data: cs } = await supabase.from('conference_committees')
+          .select('id, name, abbreviation, delegation_size').eq('conference_id', conference.id);
+        const list = (cs ?? []) as { id: string; name: string; abbreviation: string | null; delegation_size: number | null }[];
+        const { data: sl } = list.length === 0 ? { data: [] } : await supabase.from('committee_country_slots')
+          .select('conference_committee_id, country_name, delegation_size, is_observer')
+          .in('conference_committee_id', list.map(c => c.id));
+        const slots = (sl ?? []) as { conference_committee_id: string; country_name: string; delegation_size: number | null; is_observer: boolean | null }[];
+        committees = list.map(c => ({
+          name: c.name, abbreviation: c.abbreviation, delegation_size: c.delegation_size ?? 1,
+          slots: slots.filter(x => x.conference_committee_id === c.id),
+        }));
+      }
+    } catch {
+      committees = []; // the template still downloads, with an empty Committees sheet
+    }
+    const buf = buildImportTemplateWorkbook(committees);
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'gavelling-import-template.csv';
+    a.download = `${conference.acronym || 'gavelling'} import template.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -781,7 +803,7 @@ export default function ImportPage() {
               fileError={fileError}
               onChoose={() => fileInputRef.current?.click()}
               onFile={file => { void handleFile(file); }}
-              onTemplate={handleDownloadTemplate}
+              onTemplate={() => { void handleDownloadTemplate(); }}
             />
             <div className="flex flex-col gap-3 mt-8">
               {invitesLine}

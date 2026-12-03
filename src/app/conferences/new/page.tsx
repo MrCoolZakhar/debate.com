@@ -64,7 +64,7 @@ import {
   type CommitteeDraft,
 } from '@/components/CommitteeEditorModal';
 import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
-import { effectiveEmblem } from '@/components/committeeSetupKit';
+import { effectiveEmblem, draftDelegationSize } from '@/components/committeeSetupKit';
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 // Drafts (12 Oct 2026) and signing in to publish (19 Oct 2026).
 import { openAuth } from '@/lib/authModal';
@@ -1110,7 +1110,7 @@ export default function NewConferencePage() {
             difficulty: c.difficulty,
             topics: c.topics,
             total_slots: Math.max(1, c.roster.length),
-            delegation_size: c.doubleDelegation ? 2 : 1,
+            delegation_size: draftDelegationSize(c),
             groups: c.type === 'custom' ? c.groups : [],
             logo_url: effectiveEmblem(c),
             working_language: normaliseCommitteeLanguage(c.workingLanguage) ?? DEFAULT_COMMITTEE_LANGUAGE,
@@ -1161,7 +1161,7 @@ export default function NewConferencePage() {
       const slotRows = committees.flatMap((c) => {
         const created = (createdCommittees ?? []).find((r) => committeeKey(r.name) === committeeKey(c.name));
         if (!created) return [];
-        const size = c.doubleDelegation ? 2 : 1;
+        const size = draftDelegationSize(c);
         const isCustom = c.type === 'custom';
         return c.roster.map((r) => ({
           conference_committee_id: created.id,

@@ -186,7 +186,7 @@ function PointsInfo() {
             {row(`Experience fit  +${EXPERIENCE_MATCH_BONUS} / 0 / −${EXPERIENCE_GAP_STEP} / −${EXPERIENCE_GAP_STEP * 2}`, `An exact match between their experience level and the committee difficulty adds ${EXPERIENCE_MATCH_BONUS}. One level apart scores 0. Two apart subtracts ${EXPERIENCE_GAP_STEP}, three apart ${EXPERIENCE_GAP_STEP * 2}, the same either way round, so an expert in a beginner committee is penalised exactly like a beginner in an expert one. Scores 0 if their level or the committee difficulty is unset.`)}
             {row(`Room fill  up to +${ROOM_FILL_MAX}`, `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of the committee's seats still open, so a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)} and a full room adds 0.`)}
             {row(`Seat importance  up to +${IMPORTANCE_NEED_WEIGHT.high}`, `An open high-importance seat adds ${IMPORTANCE_NEED_WEIGHT.high}, medium ${IMPORTANCE_NEED_WEIGHT.medium}, low ${IMPORTANCE_NEED_WEIGHT.low}, standard 0, so higher-priority seats fill first and delegates with no preferences still slot into where they are most needed.`)}
-            {row(`Delegation coherence  +${PAIR_BONUS} / −${CONCENTRATION_PENALTY}`, `Completing a valid double delegation (their society already holds the country’s other seat) adds a ${PAIR_BONUS} bonus, never needed for 100% and never shown above it; placing them where a societymate is already seated but not as a pair subtracts ${CONCENTRATION_PENALTY} to spread the delegation. Cross-society double seats are never suggested.`)}
+            {row(`Delegation coherence  +${PAIR_BONUS} / −${CONCENTRATION_PENALTY}`, `Completing a valid shared country (their society already holds another place in it) adds a ${PAIR_BONUS} bonus, never needed for 100% and never shown above it; placing them where a societymate is already seated but not as a pair subtracts ${CONCENTRATION_PENALTY} to spread the delegation. Shared countries held by another delegation are never suggested.`)}
             <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.muted, lineHeight: 1.4, paddingTop: 2, borderTop: `1px solid ${NEU.base}` }}>
               Seat importance also orders the seats inside a committee overview, most urgent first.
             </span>
@@ -374,7 +374,7 @@ async function insertAllocation(
   }).select('id').maybeSingle();
   if (insertErr) {
     if (insertErr.message.includes('SEAT_UNAVAILABLE')) {
-      return 'That country does not have a second seat in this committee.';
+      return 'That country has no open place left in this committee.';
     }
     if (insertErr.code === '23505') {
       // CONFERENCE-WIDE duplicate: this delegate already sits somewhere else.
@@ -481,7 +481,7 @@ async function insertSocietyAllocation(
   });
   if (insertErr) {
     if (insertErr.message.includes('SEAT_UNAVAILABLE')) {
-      return 'That country does not have a second seat in this committee.';
+      return 'That country has no open place left in this committee.';
     }
     if (insertErr.code === '23505') {
       return insertErr.message.includes('country_code')
@@ -494,11 +494,12 @@ async function insertSocietyAllocation(
 }
 
 // DELEGATION (block) assignment: the society takes the WHOLE country. On a
-// delegation_size 1 slot this is exactly today's single insert. On a double
-// slot it inserts both seats in sequence — if the second insert fails, the
-// first is deleted so a delegation never half-holds a double country. Refuses
-// up front if any seat in the country is already occupied (a block
-// assignment never fills around an existing occupant).
+// delegation_size 1 slot this is exactly today's single insert. On a shared
+// slot (2 or 3 delegates) it inserts every place in sequence; if one insert
+// fails, the places already inserted are deleted so a delegation never
+// half-holds a shared country. Refuses up front if any place in the country
+// is already occupied (a block assignment never fills around an existing
+// occupant).
 async function insertSocietyBlockAllocation(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
@@ -510,26 +511,30 @@ async function insertSocietyBlockAllocation(
   const existing = committee.conference_allocations.filter(a => a.country_code === slot.country_code);
   if (existing.length > 0) {
     return slot.delegation_size >= 2
-      ? 'One seat in this country is already taken. A delegation can only take a fully open country.'
+      ? 'One place in this country is already taken. A delegation can only take a fully open country.'
       : 'This country is already allocated in this committee.';
   }
   if (slot.delegation_size < 2) {
     return insertSocietyAllocation(supabase, conferenceId, committee, society, slot, 1, actorId);
   }
-  const err1 = await insertSocietyAllocation(supabase, conferenceId, committee, society, slot, 1, actorId);
-  if (err1) return err1;
-  const err2 = await insertSocietyAllocation(supabase, conferenceId, committee, society, slot, 2, actorId);
-  if (err2) {
-    const { error: rollbackErr } = await supabase.from('conference_allocations')
-      .delete()
-      .eq('conference_committee_id', committee.id)
-      .eq('country_code', slot.country_code)
-      .eq('seat', 1)
-      .eq('society_id', society.id);
-    if (rollbackErr) {
-      return `${err2} The first seat could not be rolled back automatically. Check ${slot.country_name} manually.`;
+  const inserted: number[] = [];
+  for (let seat = 1; seat <= slot.delegation_size; seat++) {
+    const err = await insertSocietyAllocation(supabase, conferenceId, committee, society, slot, seat, actorId);
+    if (err) {
+      if (inserted.length > 0) {
+        const { error: rollbackErr } = await supabase.from('conference_allocations')
+          .delete()
+          .eq('conference_committee_id', committee.id)
+          .eq('country_code', slot.country_code)
+          .in('seat', inserted)
+          .eq('society_id', society.id);
+        if (rollbackErr) {
+          return `${err} The first places could not be rolled back automatically. Check ${slot.country_name} manually.`;
+        }
+      }
+      return err;
     }
-    return err2;
+    inserted.push(seat);
   }
   return null;
 }
@@ -1053,7 +1058,7 @@ function DelegationConflictModal({
   const siblingName = sibling.delegation?.name ?? sibling.applications?.societies?.name ?? 'that delegation';
   const siblingHolderName = sibling.society_id && !sibling.user_id
     ? (sibling.delegation?.name ?? 'The delegation')
-    : (sibling.profiles?.display_name ?? sibling.applications?.invited_name ?? 'The other seat holder');
+    : (sibling.profiles?.display_name ?? sibling.applications?.invited_name ?? 'The other delegate');
   const appName = app.profiles?.display_name ?? app.invited_name ?? 'This delegate';
   const incomingDelegationName = app.societies?.name ?? 'their delegation';
 
@@ -1068,19 +1073,19 @@ function DelegationConflictModal({
 
   const bodyText = canAddSiblingToIncoming ? (
     <>
-      {slot.country_name}&apos;s other seat in {committeeLabels(committee).big} is held independently by{' '}
+      {slot.country_name}&apos;s other place in {committeeLabels(committee).big} is held independently by{' '}
       <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingHolderName}</strong>, and {appName} belongs to{' '}
       <strong style={{ color: NEU.ink, fontWeight: 800 }}>{incomingDelegationName}</strong>.
     </>
   ) : bothDifferentDelegations ? (
     <>
-      {slot.country_name}&apos;s other seat in {committeeLabels(committee).big} belongs to{' '}
+      {slot.country_name}&apos;s other place in {committeeLabels(committee).big} belongs to{' '}
       <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName} belongs to{' '}
       <strong style={{ color: NEU.ink, fontWeight: 800 }}>{incomingDelegationName}</strong>, a different delegation.
     </>
   ) : (
     <>
-      {slot.country_name}&apos;s other seat in {committeeLabels(committee).big} belongs to{' '}
+      {slot.country_name}&apos;s other place in {committeeLabels(committee).big} belongs to{' '}
       <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName} isn&apos;t part of that delegation.
     </>
   );
@@ -1092,7 +1097,7 @@ function DelegationConflictModal({
   async function handleRemoveBoth() {
     if (!session || !conference || busy) return;
     if (sibling.id.startsWith('temp-')) {
-      setError('The other seat is still saving. Try again in a moment.');
+      setError('The other place is still saving. Try again in a moment.');
       return;
     }
     setBusy('remove');
@@ -1106,7 +1111,7 @@ function DelegationConflictModal({
     const { error: delErr } = await supabase.from('conference_allocations').delete().eq('id', sibling.id);
     if (delErr) {
       setBusy(null);
-      onResolved(`${appName} allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}, but the other seat holder could not be removed automatically. Deallocate them manually.`);
+      onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}, but the other delegate could not be removed automatically. Deallocate them manually.`);
       return;
     }
     if (sibling.application_id) {
@@ -1125,7 +1130,7 @@ function DelegationConflictModal({
       }
     }
     setBusy(null);
-    onResolved(`${appName} allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}. ${siblingHolderName} was removed from the other seat.`, sibling.id);
+    onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}. ${siblingHolderName} was removed from the other place.`, sibling.id);
   }
 
   async function handleAddIncomingToSibling() {
@@ -1145,10 +1150,10 @@ function DelegationConflictModal({
       .select('id');
     setBusy(null);
     if (socErr || !data || data.length !== 1) {
-      onResolved(`${appName} allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}, but could not be added to ${siblingName}. Set their delegation manually.`);
+      onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}, but could not be added to ${siblingName}. Set their delegation manually.`);
       return;
     }
-    onResolved(`${appName} added to ${siblingName} and allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}.`);
+    onResolved(`${appName} added to ${siblingName} and allocated to ${slot.country_name} in ${committeeShortName(committee)}.`);
   }
 
   // Mirror of handleAddIncomingToSibling: the incoming delegate is the one
@@ -1157,7 +1162,7 @@ function DelegationConflictModal({
   async function handleAddSiblingToIncoming() {
     if (!session || !conference || !incomingSocId || busy) return;
     if (sibling.id.startsWith('temp-') || !sibling.application_id) {
-      setError('The other seat is still saving. Try again in a moment.');
+      setError('The other place is still saving. Try again in a moment.');
       return;
     }
     setBusy('add');
@@ -1175,10 +1180,10 @@ function DelegationConflictModal({
       .select('id');
     setBusy(null);
     if (socErr || !data || data.length !== 1) {
-      onResolved(`${appName} allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}, but ${siblingHolderName} could not be added to ${incomingDelegationName}. Set their delegation manually.`);
+      onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}, but ${siblingHolderName} could not be added to ${incomingDelegationName}. Set their delegation manually.`);
       return;
     }
-    onResolved(`${siblingHolderName} added to ${incomingDelegationName} and ${appName} allocated to ${slot.country_name} (seat ${seat}) in ${committeeShortName(committee)}.`);
+    onResolved(`${siblingHolderName} added to ${incomingDelegationName} and ${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}.`);
   }
 
   return (
@@ -1394,9 +1399,10 @@ function CountrySlotGrid({
           />
         );
 
-        // Double slot: the flag once, then two seat positions beside it —
-        // each an occupied-seat chip or a small dimmed clickable "Seat N"
-        // placeholder wired to onAssignSlot for that exact seat.
+        // Shared slot (2 or 3 delegates): the flag once, then one position per
+        // delegate beside it — each an occupied chip or a small dimmed
+        // clickable "Open" placeholder wired to onAssignSlot (which takes the
+        // lowest free place; seat numbers are never shown).
         if (slot.delegation_size >= 2) {
           const bySeat = new Map(rows.map(r => [r.seat, r]));
           return (
@@ -1415,19 +1421,19 @@ function CountrySlotGrid({
                   return (
                     <button
                       key={seatNum}
-                      onClick={e => { e.stopPropagation(); onAssignSlot(slot, seatNum); }}
-                      title={`Allocate seat ${seatNum} of ${slot.country_name}`}
+                      onClick={e => { e.stopPropagation(); onAssignSlot(slot, lowestOpenSeat(slot, byCountry)); }}
+                      title={`Allocate ${slot.country_name}`}
                       className="focus:outline-none rounded-full"
                       style={{ border: 'none', backgroundColor: NEU.base, padding: '4px 9px', cursor: 'pointer', opacity: 0.65 }}
                     >
-                      <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Seat {seatNum}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Open</span>
                     </button>
                   );
                 }
                 const drop = seatDrop(slot, seatNum);
                 return (
                   <span key={seatNum} data-drop={drop['data-drop']} className="rounded-full" style={{ backgroundColor: NEU.base, padding: '4px 9px', opacity: slotDrops ? 1 : 0.55, ...drop.style }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Seat {seatNum}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Open</span>
                   </span>
                 );
               })}

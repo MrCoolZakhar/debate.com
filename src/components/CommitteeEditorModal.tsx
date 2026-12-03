@@ -35,6 +35,8 @@ import {
   COMMITTEE_TYPE_LABEL,
   type CommitteeType,
   type CommitteeSetupDraft,
+  type DelegationSize,
+  draftDelegationSize,
 } from '@/components/committeeSetupKit';
 import { resolveSeatGroup, seatsWithMovedGroup, syncSeatGroupsToRoom } from '@/lib/seatGroupSync';
 import { type SlotGroup, parseGroups } from '@/lib/slotGroups';
@@ -621,6 +623,55 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
 
 // ── CommitteeEditor (create + edit) ───────────────────────────────────────────
 
+// ── Fewer delegates per country: keep everyone who still fits ──────────────
+// Seats of a country are equal, so lowering the size only removes the people a
+// country cannot hold any more. Before that, anyone sitting above the new size
+// moves down into a free place of the same country (owner, 3 Dec 2026).
+
+type SeatedRow = { id: string; country_code: string; seat: number | null };
+
+function groupByCountry(rows: SeatedRow[]): Map<string, SeatedRow[]> {
+  const m = new Map<string, SeatedRow[]>();
+  for (const r of rows) {
+    const list = m.get(r.country_code) ?? [];
+    list.push(r);
+    m.set(r.country_code, list);
+  }
+  return m;
+}
+
+/** How many people lose their seat when every country holds at most `size`. */
+function seatOverflow(rows: SeatedRow[], size: number): number {
+  let n = 0;
+  for (const list of groupByCountry(rows).values()) n += Math.max(0, list.length - size);
+  return n;
+}
+
+/** Moves allocations above `size` into free places at or below it, per country.
+ *  Verified writes; false when one did not land. Those still above `size` afterwards
+ *  are the overflow the caller removes. */
+async function compactSeats(supabase: ReturnType<typeof getAuthedClient>, committeeId: string, size: number): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('conference_allocations')
+    .select('id, country_code, seat')
+    .eq('conference_committee_id', committeeId);
+  if (error) return false;
+  for (const list of groupByCountry((data ?? []) as SeatedRow[]).values()) {
+    const taken = new Set(list.map(r => r.seat ?? 1));
+    const free: number[] = [];
+    for (let n = 1; n <= size; n++) if (!taken.has(n)) free.push(n);
+    const above = list.filter(r => (r.seat ?? 1) > size).sort((a, b) => (a.seat ?? 1) - (b.seat ?? 1));
+    for (const r of above) {
+      const to = free.shift();
+      if (to === undefined) break;
+      const { data: upd, error: uErr } = await supabase.from('conference_allocations')
+        .update({ seat: to }).eq('id', r.id).select('id');
+      if (uErr || !upd || upd.length !== 1) return false;
+    }
+  }
+  return true;
+}
+
 function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster, initialDelegationSize = 1, initialGroups, initialLanguage = null, onClose, onSaved, draftMode }: {
   conferenceId: string;
   /** See CommitteeDraftMode. Undefined on every database-backed call site. */
@@ -659,11 +710,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   const [baselineGroups] = useState<SlotGroup[]>(initialGroups ?? []);
   // Committee-level toggle: off = every country/character seats one delegate
   // (delegation_size 1, today's behavior), on = every slot seats two. No
-  // per-country control — this single toggle drives every slot's size.
-  const [doubleDelegation, setDoubleDelegation] = useState<boolean>(initialDelegationSize === 2);
+  // per-country control: this single stepper (1, 2 or 3) drives every slot's size.
+  const [delegationSize, setDelegationSize] = useState<DelegationSize>(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
   const [pendingRemovalCount, setPendingRemovalCount] = useState<number | null>(null);
-  // Turning double delegation OFF is destructive when second seats are
-  // occupied — count of affected delegates, shown in the danger confirm modal.
+  // Lowering the delegates per country is destructive when the seats above the
+  // new size are occupied: count of affected delegates, shown in the danger confirm.
   const [pendingDoubleOffCount, setPendingDoubleOffCount] = useState<number | null>(null);
   // Removed seats that are in use in the live room: the sentences shown in place above
   // Save, and whether double delegation was already confirmed off on the way here.
@@ -702,7 +753,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // baselines — is untouched and still reads the individual pieces of state.
   const draft: CommitteeSetupDraft = {
     name, abbreviation, topics, difficulty,
-    roster, groups, doubleDelegation,
+    roster, groups, delegationSize,
     logoUrl, emblemManuallySet, presetRosterMode,
     workingLanguage,
   };
@@ -713,7 +764,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     if (p.difficulty !== undefined) setDifficulty(p.difficulty);
     if (p.roster !== undefined) setRoster(p.roster);
     if (p.groups !== undefined) setGroups(p.groups);
-    if (p.doubleDelegation !== undefined) setDoubleDelegation(p.doubleDelegation);
+    if (p.delegationSize !== undefined) setDelegationSize(p.delegationSize);
     if (p.logoUrl !== undefined) setLogoUrl(p.logoUrl);
     if (p.emblemManuallySet !== undefined) setEmblemManuallySet(p.emblemManuallySet);
     if (p.presetRosterMode !== undefined) setPresetRosterMode(p.presetRosterMode);
@@ -794,7 +845,6 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // nothing else in this file read them.
 
   async function doCreate(supabase: ReturnType<typeof getAuthedClient>): Promise<boolean> {
-    const delegationSize = doubleDelegation ? 2 : 1;
     const { data: created, error: err } = await supabase.from('conference_committees').insert({
       conference_id: conferenceId,
       name: name.trim(),
@@ -927,8 +977,9 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       baseLogo.get(r.name) !== (r.logoUrl ?? null) ||
       baseGroup.get(r.name) !== (isCustom ? validGroupId(r.groupId) : null)
     ));
-    const turnedDoubleOn = initialDelegationSize === 1 && doubleDelegation;
-    const turnedDoubleOff = initialDelegationSize === 2 && !doubleDelegation;
+    const sizeNow: number = initialDelegationSize;
+    const turnedDoubleOn = delegationSize > sizeNow;
+    const turnedDoubleOff = delegationSize < sizeNow;
 
     if (removed.length > 0 && !forceRemoval) {
       const { data: allocs } = await supabase
@@ -942,17 +993,20 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       }
     }
 
-    // Turning double delegation OFF is destructive when second seats are
-    // occupied — count and gate BEFORE any write, exactly like the removal
-    // check above. Turning it ON only opens second seats, always safe.
+    // Lowering the delegates per country is destructive when the seats above the
+    // new size are occupied: count and gate BEFORE any write, exactly like the
+    // removal check above. Raising it only opens more seats, always safe.
+    // Places are equal (owner, 3 Dec 2026), so only the people who do not fit
+    // (more people on a country than the new size) lose their seat; the others
+    // move down into free places first (seatOverflow / compactSeats).
     if (turnedDoubleOff && !forceDoubleOff) {
-      const { data: seat2 } = await supabase
+      const { data: seated } = await supabase
         .from('conference_allocations')
-        .select('id')
-        .eq('conference_committee_id', ex.id)
-        .eq('seat', 2);
-      if ((seat2?.length ?? 0) > 0) {
-        setPendingDoubleOffCount(seat2!.length);
+        .select('id, country_code, seat')
+        .eq('conference_committee_id', ex.id);
+      const overflow = seatOverflow((seated ?? []) as SeatedRow[], delegationSize);
+      if (overflow > 0) {
+        setPendingDoubleOffCount(overflow);
         return 'needs_confirm_double_off';
       }
     }
@@ -1056,7 +1110,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           conference_committee_id: ex.id,
           country_code: getCountryByName(r.name)?.code ?? r.name,
           country_name: r.name,
-          delegation_size: doubleDelegation ? 2 : 1,
+          delegation_size: delegationSize,
           importance: r.importance,
           is_observer: !!r.isObserver,
           logo_url: r.logoUrl ?? null,
@@ -1153,34 +1207,39 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       }
     }
 
-    // Double delegation direction change, verified writes throughout.
+    // Delegates-per-country change (up or down), verified writes throughout.
     if (turnedDoubleOn) {
       const { data: cUpd, error: cErr } = await supabase.from('conference_committees')
-        .update({ delegation_size: 2 })
+        .update({ delegation_size: delegationSize })
         .eq('id', ex.id)
         .select('id');
       if (cErr || !cUpd || cUpd.length !== 1) {
-        setDoubleDelegation(false);
-        setError('Could not enable double delegation. Please try again.');
+        setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
+        setError('Could not change the delegates per country. Please try again.');
         return 'fail';
       }
       const { data: sUpd, error: sErr } = await supabase.from('committee_country_slots')
-        .update({ delegation_size: 2 })
+        .update({ delegation_size: delegationSize })
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('Double delegation was enabled, but some slots may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
         return 'fail';
       }
     } else if (turnedDoubleOff) {
+      if (!(await compactSeats(supabase, ex.id, delegationSize))) {
+        setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
+        setError('Could not change the delegates per country. Please try again.');
+        return 'fail';
+      }
       const { data: seat2Rows, error: fetchErr } = await supabase
         .from('conference_allocations')
         .select('id, application_id')
         .eq('conference_committee_id', ex.id)
-        .eq('seat', 2);
+        .gt('seat', delegationSize);
       if (fetchErr) {
-        setDoubleDelegation(true);
-        setError('Could not turn off double delegation. Please try again.');
+        setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
+        setError('Could not change the delegates per country. Please try again.');
         return 'fail';
       }
       // Revert any linked application from 'assigned' back to 'accepted' before
@@ -1192,7 +1251,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           .in('id', appIds)
           .eq('status', 'assigned');
         if (appErr) {
-          setDoubleDelegation(true);
+          setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
           setError('Could not revert affected applications. Please try again.');
           return 'fail';
         }
@@ -1200,28 +1259,28 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       const { error: delErr } = await supabase.from('conference_allocations')
         .delete()
         .eq('conference_committee_id', ex.id)
-        .eq('seat', 2)
+        .gt('seat', delegationSize)
         .select('id');
       if (delErr) {
-        setDoubleDelegation(true);
-        setError('Could not remove second-seat allocations. Please try again.');
+        setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
+        setError('Could not remove the extra seat allocations. Please try again.');
         return 'fail';
       }
       const { data: cUpd, error: cErr } = await supabase.from('conference_committees')
-        .update({ delegation_size: 1 })
+        .update({ delegation_size: delegationSize })
         .eq('id', ex.id)
         .select('id');
       if (cErr || !cUpd || cUpd.length !== 1) {
-        setDoubleDelegation(true);
-        setError('Could not turn off double delegation. Please try again.');
+        setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
+        setError('Could not change the delegates per country. Please try again.');
         return 'fail';
       }
       const { data: sUpd, error: sErr } = await supabase.from('committee_country_slots')
-        .update({ delegation_size: 1 })
+        .update({ delegation_size: delegationSize })
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('Double delegation was turned off, but some slots may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
         return 'fail';
       }
     }
@@ -1616,12 +1675,12 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     )}
     {pendingDoubleOffCount !== null && (
       <ConfirmModal
-        title="Turn Off Double Delegations?"
+        title="Fewer Delegates Per Country?"
         body={<>This changes the allocations of {pendingDoubleOffCount} delegates and can&apos;t be undone.</>}
-        confirmLabel="Turn off and save"
+        confirmLabel="Change and save"
         danger
         onConfirm={() => { setPendingDoubleOffCount(null); handleSave(true, true); }}
-        onCancel={() => { setPendingDoubleOffCount(null); setDoubleDelegation(true); }}
+        onCancel={() => { setPendingDoubleOffCount(null); setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1); }}
       />
     )}
     {/* Drag-to-fit crop step, flattens the chosen framing into a square
@@ -1685,7 +1744,7 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   // is already in hand, so it never waits.
   const [initialRoster, setInitialRoster] = useState<RosterEntry[] | null>(committee ? null : (draftInitial?.roster ?? []));
   // Edit flow: null until the committee's current delegation_size is fetched.
-  const [initialDelegationSize, setInitialDelegationSize] = useState<number | null>(committee ? null : (draftInitial?.doubleDelegation ? 2 : 1));
+  const [initialDelegationSize, setInitialDelegationSize] = useState<number | null>(committee ? null : (draftInitial ? draftDelegationSize(draftInitial) : 1));
   // Edit flow: seat groups off the committee row, fetched with the slots.
   const [initialGroups, setInitialGroups] = useState<SlotGroup[]>(committee ? parseGroups(committee.groups) : (draftInitial?.groups ?? []));
   const [initialLanguage, setInitialLanguage] = useState<string | null>(committee ? (committee.working_language ?? null) : (draftInitial?.workingLanguage ?? null));

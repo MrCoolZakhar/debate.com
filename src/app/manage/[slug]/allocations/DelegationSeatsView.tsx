@@ -6,7 +6,7 @@
 //
 // Left: the conference's delegations, each with the paid spots still needing a
 // seat. Right: the selected delegation's progress and a countries x committees
-// grid. A free cell gives the whole slot (both seats of a double) as a block
+// grid. A free cell gives the whole slot (every place of a shared country) as a block
 // seat; tapping the delegation's own EMPTY block seat takes it back; a seat with
 // a person on it is never taken back here. Optimistic first, then the write
 // (delegationSeatWrites.ts); a refusal puts the cell back and says why.
@@ -481,7 +481,7 @@ export default function DelegationSeatsView({ conference, initialSocietyId, onSi
               <span style={{ width: 14, height: 14, borderRadius: 4, background: OTHER_BG }} />
               Another delegation or a single delegate
             </span>
-            {hasDoubles && <span>An allocation marked 2 holds 2 delegates and counts as 2</span>}
+            {hasDoubles && <span>A number on an allocation is how many delegates it holds</span>}
           </div>
         </div>
       </div>
@@ -562,7 +562,7 @@ function Cell({ cell, committee, countryName, countryCode, selected, isBusy, onG
     opacity: isBusy ? 0.6 : 1, cursor: isBusy ? 'progress' : undefined,
   };
   const where = `${countryName} in ${committeeShort(committee)}`;
-  const seats = (n: number) => (n >= 2 ? `, ${n} seats` : '');
+  const seats = (n: number) => (n >= 2 ? `, ${n} delegates` : '');
 
   if (cell.kind === 'none') return <div aria-hidden style={{ height: CELL_H }} />;
 

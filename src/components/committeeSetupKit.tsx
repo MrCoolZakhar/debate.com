@@ -489,6 +489,16 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
  *  useStates and assembles this view of them; the wizard stores one per draft
  *  committee. Every field maps onto a `conference_committees` column or onto
  *  `committee_country_slots`. */
+export type DelegationSize = 1 | 2 | 3;
+
+/** The delegates per seat a draft means, reading drafts saved before triple
+ *  delegations (they carry `doubleDelegation: true`, meaning 2). */
+export function draftDelegationSize(d: { delegationSize?: number | null; doubleDelegation?: boolean | null }): DelegationSize {
+  const n = d.delegationSize;
+  if (n === 1 || n === 2 || n === 3) return n;
+  return d.doubleDelegation ? 2 : 1;
+}
+
 export interface CommitteeSetupDraft {
   name: string;
   /** `conference_committees.abbreviation`. '' means "none": saved as NULL, and
@@ -499,8 +509,11 @@ export interface CommitteeSetupDraft {
   roster: RosterEntry[];
   /** `conference_committees.groups`, custom (parliamentary) committees only. */
   groups: SlotGroup[];
-  /** delegation_size 2 when on. */
-  doubleDelegation: boolean;
+  /** `delegation_size`: delegates per seat, 1, 2 or 3. */
+  delegationSize: DelegationSize;
+  /** LEGACY: drafts saved before triple delegations carry this boolean (true =
+   *  2). Never written any more; read only through `draftDelegationSize`. */
+  doubleDelegation?: boolean;
   /** The organiser's OWN emblem, or null. Never the derived one — see
    *  `effectiveEmblem`. */
   logoUrl: string | null;
@@ -520,7 +533,7 @@ export interface CommitteeSetupDraft {
 export function emptyCommitteeSetupDraft(): CommitteeSetupDraft {
   return {
     name: '', abbreviation: '', topics: [], difficulty: 'intermediate',
-    roster: [], groups: [], doubleDelegation: false,
+    roster: [], groups: [], delegationSize: 1,
     logoUrl: null, emblemManuallySet: false, presetRosterMode: null,
     workingLanguage: DEFAULT_COMMITTEE_LANGUAGE,
   };
@@ -590,25 +603,30 @@ export function committeeSetupPreview(draft: CommitteeSetupDraft) {
 // (23 Sep 2026, owner: "I don't like the single/double delegation slider".) A
 // stepper that states the answer as a number and a plain sentence: "[−] 2 [+]
 // delegates per country". It stores exactly what it always did: the draft's
-// `doubleDelegation` boolean, written as delegation_size 1 or 2 (all the
-// allocation model supports).
+// `delegationSize`, written as delegation_size 1, 2 or 3 (triple delegations,
+// 3 Dec 2026; the database never accepts more).
 export function DelegationSizeStepper({ value, onChange, noun }: {
-  value: 1 | 2;
-  onChange: (next: 1 | 2) => void;
+  value: DelegationSize;
+  onChange: (next: DelegationSize) => void;
   /** "country", "character", "member". */
   noun: string;
 }) {
   const btn = (dir: -1 | 1) => {
-    const next = (value + dir) as 1 | 2;
-    const can = next === 1 || next === 2;
+    const next = (value + dir) as DelegationSize;
+    const can = next === 1 || next === 2 || next === 3;
     const Icon = dir < 0 ? Minus : Plus;
     return (
       <button
         type="button"
         onClick={() => { if (can) onChange(next); }}
         disabled={!can}
-        aria-label={dir < 0 ? 'One delegate per seat' : 'Two delegates per seat'}
-        title={dir < 0 ? `Single delegation: one delegate per ${noun}` : `Double delegation: two delegates share each ${noun}`}
+        aria-label={dir < 0 ? 'Fewer delegates per seat' : 'More delegates per seat'}
+        title={
+          next === 1 ? `Single delegation: one delegate per ${noun}`
+            : next === 2 ? `Double delegation: two delegates share each ${noun}`
+            : next === 3 ? `Triple delegation: three delegates share each ${noun}`
+            : undefined
+        }
         className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white transition-[background-color,color,transform,opacity] duration-150 enabled:hover:bg-[#1B3828] enabled:hover:text-[#EED98A] enabled:active:scale-[0.94] disabled:opacity-35 focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
         style={{ color: C.forest, boxShadow: '0 1px 2px rgba(27,56,40,0.14), inset 0 0 0 1px rgba(27,56,40,0.12)' }}
       >
@@ -1312,8 +1330,8 @@ export function CommitteeSeatsStep({
   const { noun: seatNoun } = seatNounsOf(committeeType, isCharacterRoster);
   const stepper = (
     <DelegationSizeStepper
-      value={draft.doubleDelegation ? 2 : 1}
-      onChange={(n) => onChange({ doubleDelegation: n === 2 })}
+      value={draftDelegationSize(draft)}
+      onChange={(n) => onChange({ delegationSize: n, doubleDelegation: undefined })}
       noun={seatNoun}
     />
   );

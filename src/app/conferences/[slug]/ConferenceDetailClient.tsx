@@ -3538,7 +3538,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       block), so this row leads with the seats. */}
                                   <div className="flex items-center gap-2 mt-1.5">
                                     <span className="text-[12px] font-semibold" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
-                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · 2 delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
+                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
                                     </span>
                                     {isCrisis && (
                                       <>
@@ -3690,7 +3690,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       const isCrisis = c.committee_type === 'crisis';
                       const { countryCapacity } = committeeStats(c);
                       const seatsLine = !isCrisis && c.delegation_size >= 2
-                        ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · 2 delegates each`
+                        ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each`
                         : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`;
                       return <CommitteeInfoDialog committee={c} seatsLine={seatsLine} onClose={() => setCommitteeInfoId(null)} />;
                     })()}

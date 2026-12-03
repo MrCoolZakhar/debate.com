@@ -125,9 +125,6 @@ function AdvisorCommitteeCard({ committee: c, live }: {
 }) {
   const short = (c.abbreviation ?? '').trim() || committeeDisplayName(c.name, c.abbreviation);
   const showFull = c.name.trim() !== short.trim();
-  // Two seats of one country (a double delegation) say which seat each is.
-  const perCountry = new Map<string, number>();
-  for (const s of c.seats) perCountry.set(s.countryName, (perCountry.get(s.countryName) ?? 0) + 1);
 
   return (
     <section style={cardStyle} className="flex flex-col gap-4 p-5 @[640px]:p-6 min-w-0" aria-label={c.name}>
@@ -182,7 +179,7 @@ function AdvisorCommitteeCard({ committee: c, live }: {
         </div>
         <div className="flex flex-col gap-2">
           {c.seats.map(s => (
-            <SeatRow key={s.key} seat={s} showSeatNumber={(perCountry.get(s.countryName) ?? 0) > 1} />
+            <SeatRow key={s.key} seat={s} />
           ))}
         </div>
       </div>
@@ -192,12 +189,12 @@ function AdvisorCommitteeCard({ committee: c, live }: {
   );
 }
 
-function SeatRow({ seat: s, showSeatNumber }: { seat: AdvisorCommitteeSeat; showSeatNumber: boolean }) {
+function SeatRow({ seat: s }: { seat: AdvisorCommitteeSeat }) {
   const country = (
     <span className="inline-flex items-center gap-1.5 min-w-0" style={{ fontFamily: FONT, fontSize: 14.5, color: INK_SOFT }}>
       <CircleFlag code={s.countryCode} country={s.countryName} size={20} decorative />
       <span className="min-w-0 [overflow-wrap:anywhere]">
-        {s.countryName}{showSeatNumber ? `, seat ${s.seat}` : ''}
+        {s.countryName}
       </span>
     </span>
   );
@@ -212,7 +209,7 @@ function SeatRow({ seat: s, showSeatNumber }: { seat: AdvisorCommitteeSeat; show
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>Open allocation</span>
           <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
-            {s.countryName}{showSeatNumber ? `, seat ${s.seat}` : ''}
+            {s.countryName}
           </span>
         </div>
       </div>

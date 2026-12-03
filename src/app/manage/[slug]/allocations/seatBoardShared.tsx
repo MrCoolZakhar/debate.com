@@ -5,7 +5,7 @@
 // with its gold choice bubbles, the seat importance mark (the app's dashes),
 // the reason badges (one per reason type, its own icon, tone and points, one
 // row), the hover cards ("How this scores" on a score, "How smart allocations
-// are scored" beside the title), the gold score disc and the seat "double
+// are scored" beside the title), the gold score disc and the seat "shared
 // pill" of the classic board. Presentation only; nothing here writes.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -200,7 +200,7 @@ export function firstName(name: string): string {
   return clean.split(/\s+/)[0];
 }
 
-/** Seats (not countries): a double country is two seats. */
+/** Seats (not countries): a shared country counts one per delegate. */
 export function seatCounts(c: CommitteeData): { total: number; filled: number; open: number } {
   const byCountry = groupAllocationsByCountry(c.conference_allocations);
   let total = 0;
@@ -363,7 +363,7 @@ export function CommitteeRing({ committee, size = 52, marker, markers, lit, halo
 }
 
 /** Under a committee ring: seats given of all seats, "9/15" (owner, 22 Oct
- *  2026), a double country counting as two seats. */
+ *  2026), a shared country counting one seat per delegate. */
 export function RingTally({ committee }: { committee: CommitteeData }) {
   const { total, filled } = seatCounts(committee);
   return (
@@ -483,7 +483,7 @@ const BADGES: Record<string, BadgeSpec> = {
   'EXP TOO HIGH': { label: 'High experience', Icon: TrendingUp, tone: TONE.amber },
   'HIGH PRIORITY': { label: 'High seat', tone: TIER.high.color, tier: 'high', points: IMPORTANCE_NEED_WEIGHT.high },
   'PRIORITY SEAT': { label: 'Medium seat', tone: '#8A6A12', tier: 'medium', points: IMPORTANCE_NEED_WEIGHT.medium },
-  'COMPLETES PAIR': { label: 'Pair', Icon: Link2, tone: TONE.teal, points: PAIR_BONUS },
+  'COMPLETES PAIR': { label: 'Shared', Icon: Link2, tone: TONE.teal, points: PAIR_BONUS },
   'DELEGATION CONCENTRATION': { label: 'Delegation here', Icon: UsersRound, tone: TONE.red, points: -CONCENTRATION_PENALTY },
   'MEMBER PICK': { label: 'Member pick', Icon: ThumbsUp, tone: TONE.green, points: MEMBER_PICK_BONUS },
   [NEEDS_DELEGATES_REASON]: { label: 'Needs people', Icon: UserPlus, tone: TONE.blue },
@@ -830,7 +830,7 @@ const SCORE_RULES: { spec: BadgeLook; title: string; points: string; line: strin
   { spec: BADGES['EXP MATCH'], title: 'Experience fit', points: `+${EXPERIENCE_MATCH_BONUS} / 0 / −${EXPERIENCE_GAP_STEP} per level`, line: 'Their level against the committee difficulty, either way round' },
   { spec: BADGES['HIGH PRIORITY'], title: 'Seat importance', points: `+${IMPORTANCE_NEED_WEIGHT.high} / +${IMPORTANCE_NEED_WEIGHT.medium} / +${IMPORTANCE_NEED_WEIGHT.low}`, line: 'High, medium and low importance seats fill first' },
   { spec: ROOM_FILL, title: 'Room fill', points: `up to +${ROOM_FILL_MAX}`, line: `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of seats still open (a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)})` },
-  { spec: BADGES['COMPLETES PAIR'], title: 'Completes a pair', points: `+${PAIR_BONUS}`, line: 'A bonus when their delegation holds the other seat of a double. Never needed for 100%, and a score never shows above it' },
+  { spec: BADGES['COMPLETES PAIR'], title: 'Completes a shared country', points: `+${PAIR_BONUS}`, line: 'A bonus when their delegation holds another place in the same country. Never needed for 100%, and a score never shows above it' },
   { spec: BADGES['DELEGATION CONCENTRATION'], title: 'Delegation already here', points: `−${CONCENTRATION_PENALTY}`, line: 'Spreads a delegation across the rooms' },
 ];
 
@@ -1034,7 +1034,7 @@ export function SeatDoublePill({ committee, slot, holders, trailing }: {
       </span>
       {seats.map(n => {
         const h = bySeat.get(n) ?? (n === 1 ? loose[0] : undefined);
-        return h ? <HolderChip key={n} alloc={h} /> : <OpenChip key={n} label={slot.delegation_size > 1 ? `Seat ${n} open` : 'Open'} />;
+        return h ? <HolderChip key={n} alloc={h} /> : <OpenChip key={n} label="Open" />;
       })}
       {trailing}
     </span>

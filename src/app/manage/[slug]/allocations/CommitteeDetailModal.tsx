@@ -37,7 +37,7 @@ import {
   AvatarWithFlag, CommitteeLevelMark, ImportanceDisc, NameAge, POPUP_RING_INSET, POPUP_RING_RISE, PopupRingBadge, WELL, nationalityOf,
 } from '@/app/manage/[slug]/allocations/seatBoardShared';
 import {
-  type ImportanceTier, distinctCountryFilled, groupAllocationsByCountry, isSlotFull,
+  type ImportanceTier, distinctCountryFilled, groupAllocationsByCountry, isSlotFull, lowestOpenSeat,
 } from '@/lib/assignmentFit';
 
 // Rebuild an AcceptedApp shape from an allocation row so the existing
@@ -405,7 +405,7 @@ export function CommitteeOverviewModal({
   onChangeAllocation?: (a: AllocationRow) => void;
   mode?: CommitteeModalMode;
 }) {
-  // Keyed by `${slot.id}-${seat}` since a double slot now shows up to two rows.
+  // Keyed by `${slot.id}-${seat}` since a shared slot shows one row per delegate.
   const [expandedSeatKey, setExpandedSeatKey] = useState<string | null>(null);
   const person = mode?.kind === 'person' ? mode : null;
   const filled = distinctCountryFilled(committee.conference_allocations);
@@ -483,15 +483,13 @@ export function CommitteeOverviewModal({
           {slots.flatMap(slot => {
             const rows = byCountry.get(slot.country_code) ?? [];
             const bySeat = new Map(rows.map(r => [r.seat, r]));
-            const seatLabel = (seatNum: number) => (slot.delegation_size >= 2 ? `, seat ${seatNum}` : '');
-            const openLine = (seatNum: number) => (slot.delegation_size >= 2 ? `Open, seat ${seatNum}` : 'Open');
-            const flag = (dim?: number) => (
+                                    const flag = (dim?: number) => (
               <CountryFlag code={slot.country_code} w={34} h={34} dim={dim} alt={slot.country_name} title={slot.country_name} logoUrl={slotLogoUrl(committee, slot)} />
             );
-            const countryLine = (seatNum: number) => (
+            const countryLine = () => (
               <span className="flex flex-col min-w-0 flex-1" style={{ gap: 1 }}>
                 <CountryName name={slot.country_name} code={slot.country_code} style={{ fontSize: 15, fontWeight: 700, color: NEU.ink, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.15 }} />
-                <span style={{ fontSize: 12, color: NEU.inkSoft }}>{openLine(seatNum)}</span>
+                <span style={{ fontSize: 12, color: NEU.inkSoft }}>Open</span>
               </span>
             );
 
@@ -500,22 +498,23 @@ export function CommitteeOverviewModal({
               const seatKey = `${slot.id}-${seatNum}`;
 
               if (!alloc) {
-                // Open seat — clicking assigns this exact seat. With a person
+                // Open place — clicking assigns the lowest free place of this country. With a person
                 // open on the seat board it seats THAT person here instead.
                 return (
                   <button
                     key={seatKey}
                     type="button"
                     onClick={() => {
-                      if (person) person.onSeat(slot, seatNum);
-                      else onAssignSlot?.(slot, seatNum);
+                      const freeSeat = lowestOpenSeat(slot, byCountry);
+                      if (person) person.onSeat(slot, freeSeat);
+                      else onAssignSlot?.(slot, freeSeat);
                       onClose();
                     }}
                     className="w-full flex items-center gap-3 focus:outline-none focus-visible:ring-2 text-left transition-colors duration-150 hover:!bg-[#FAF8F3]"
                     style={{ ...LIGHT_OPEN_ROW, padding: rowPad, cursor: 'pointer' }}
                   >
                     {flag(0.6)}
-                    {countryLine(seatNum)}
+                    {countryLine()}
                     <ImportanceDisc tier={slot.importance} />
                     <PillLook><Plus size={13} strokeWidth={1.75} aria-hidden /> {person ? `Seat ${person.firstName}` : 'Allocate'}</PillLook>
                   </button>
@@ -535,7 +534,7 @@ export function CommitteeOverviewModal({
                     <DelegationDisc />
                     <span className="flex flex-col flex-1 min-w-0" style={{ gap: 1 }}>
                       <span className="[overflow-wrap:anywhere]" style={{ fontSize: 15, fontWeight: 700, color: NEU.ink, lineHeight: 1.15 }}>{socName}</span>
-                      <span style={{ fontSize: 12, color: NEU.inkSoft }}><CountryName name={slot.country_name} code={slot.country_code} suffix={seatLabel(seatNum)} /></span>
+                      <span style={{ fontSize: 12, color: NEU.inkSoft }}><CountryName name={slot.country_name} code={slot.country_code} /></span>
                     </span>
                     <span className="inline-flex items-center gap-1 flex-shrink-0" style={{ fontSize: 13, fontWeight: 600, color: '#8A6614', whiteSpace: 'nowrap' }}>
                       <Users size={15} strokeWidth={1.5} aria-hidden="true" /> Delegation
@@ -579,7 +578,7 @@ export function CommitteeOverviewModal({
                     <span className="flex flex-col flex-1 min-w-0" style={{ gap: 2 }}>
                       <NameAge name={name} app={app} size={15} />
                       <span className="[overflow-wrap:anywhere]" style={{ fontSize: 12, color: NEU.inkSoft, lineHeight: 1.25 }}>
-                        <CountryName name={slot.country_name} code={slot.country_code} suffix={seatLabel(seatNum)} />
+                        <CountryName name={slot.country_name} code={slot.country_code} />
                         {soc ? <> · {soc}</> : null}
                       </span>
                     </span>

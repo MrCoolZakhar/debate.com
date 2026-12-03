@@ -12,10 +12,10 @@
 // Verified against production (`luruhkwrgisytejswlas`), not assumed:
 //
 //   • `conference_allocations.seat` is `smallint NOT NULL DEFAULT 1`. It is
-//     never null — 0 of 192 rows — and only ever 1 or 2.
+//     never null — 0 of 192 rows — and is 1 to 3 (an internal place index, never shown).
 //   • The double marker lives on the SLOT, as
 //     `committee_country_slots.delegation_size` (`integer NOT NULL DEFAULT 1`,
-//     values 1 and 2 only). There is no `double_delegation` column, no `seats`
+//     values 1 to 3). There is no `double_delegation` column, no `seats`
 //     and no `capacity`. `committee_country_slots` is UNIQUE on
 //     (conference_committee_id, country_code), so doubleness is a VALUE on one
 //     slot row, never a second row.
@@ -56,7 +56,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /** One human holding one seat of one delegation. */
 export interface AllocatedPerson {
   allocationId: string;
-  /** 1 or 2. A single delegation only ever has seat 1. */
+  /** 1 to 3, an internal place index (never shown). A single delegation only ever has seat 1. */
   seat: number;
   /** Resolved display name, or null when the seat is allocated to nobody yet. */
   name: string | null;
@@ -65,7 +65,7 @@ export interface AllocatedPerson {
 }
 
 /** Every allocated seat in a conference, keyed `${confCommitteeId}|${countryName}`
- *  and sorted by seat. A country with a double delegation has two entries. */
+ *  and sorted by seat. A shared country has one entry per delegate. */
 export type AllocationIndex = Map<string, AllocatedPerson[]>;
 
 export const allocationKey = (confCommitteeId: string, country: string) =>

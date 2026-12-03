@@ -5,7 +5,7 @@
 // press, rows counted). While it is on, organiser_give_society_seats with the
 // contract in scratch-delegations-rebuild.sql (CLIENT CONTRACT):
 //   p_seats = [{ conference_committee_id, country_code, seat }], one entry per
-//   SEAT (both seats of a double), all or nothing; refuses over the conference's
+//   SEAT (every place of a shared country), all or nothing; refuses over the conference's
 //   seat limit with `allowed_more` and a plain sentence in `error`.
 // The v2 path is written inline here; it sends the same body as v2.ts's
 // giveSocietySeatsRpc (conference_committee_id, country_code, seat) and also
@@ -14,7 +14,7 @@
 // Take back: only an EMPTY block seat of the delegation (society_id set, no
 // person). A seat with a person on it is never taken back here.
 //   v1  the whole slot (committee + country) goes back or nothing does: when
-//       any seat of the slot (both seats of a double) holds a person, or is not
+//       any seat of the slot (every place of a shared country) holds a person, or is not
 //       a block seat of this delegation, nothing is deleted and a plain
 //       sentence says why; otherwise every seat of the slot is deleted,
 //       filtered on empty block seats of this society, rows counted (RLS
