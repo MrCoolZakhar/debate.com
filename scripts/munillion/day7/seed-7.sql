@@ -3,160 +3,185 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
-  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 7, 'Name an international organisation that is not part of the UN', 'Between governments or not: NATO and the Red Cross both count', 'list', 'Anything not on the UN System Chart counts. The WTO, IAEA, IOM, OPCW and CTBTO are UN related organizations, so they do not', 'https://www.un.org/en/delivering-results/un-system-chart', null, null) returning id into qid;
+  delete from public.munillion_questions where game_id = g and position = 7;
+  insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 7, 'Name a spy agency', 'A real intelligence service of any country, past or present', 'list', 'National intelligence and security services, current and historical, as listed in Wikipedia''s List of intelligence agencies and List of defunct intelligence agencies.', 'https://en.wikipedia.org/wiki/List_of_intelligence_agencies', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
-    (qid, 'NATO', 10, array['North Atlantic Treaty Organization','North Atlantic Treaty Organisation','North Atlantic Alliance']::text[], 'Military alliance, 32 members', null, null),
-    (qid, 'European Union', 10, array['EU']::text[], 'Political and economic union, 27 members', null, null),
-    (qid, 'Red Cross', 10, array['International Committee of the Red Cross','ICRC','Red Crescent','Red Cross and Red Crescent','International Red Cross','Red Cross Red Crescent Movement','IFRC','International Federation of Red Cross and Red Crescent Societies']::text[], 'Humanitarian movement founded in 1863', null, null),
-    (qid, 'FIFA', 30, array['Federation Internationale de Football Association','International Federation of Association Football']::text[], 'World football''s governing body', null, null),
-    (qid, 'African Union', 30, array['AU']::text[], 'Continental union of 55 African states', null, null),
-    (qid, 'ASEAN', 30, array['Association of Southeast Asian Nations','Association of South East Asian Nations']::text[], 'Southeast Asian nations bloc', null, null),
-    (qid, 'Interpol', 30, array['International Criminal Police Organization','International Criminal Police Organisation']::text[], 'Police cooperation body, 196 members', null, null),
-    (qid, 'OPEC', 30, array['Organization of the Petroleum Exporting Countries','Organisation of the Petroleum Exporting Countries']::text[], 'Oil producers'' group', null, null),
-    (qid, 'Amnesty International', 30, array['Amnesty']::text[], 'Human rights NGO founded in 1961', null, null),
-    (qid, 'International Criminal Court', 60, array['ICC']::text[], 'Tries war crimes, based in The Hague', null, null),
-    (qid, 'OECD', 60, array['Organisation for Economic Co-operation and Development','Organization for Economic Cooperation and Development','Organisation for Economic Cooperation and Development']::text[], 'Economic policy group, Paris', null, null),
-    (qid, 'Commonwealth of Nations', 60, array['Commonwealth','The Commonwealth','British Commonwealth']::text[], '56 states, mostly former British empire', null, null),
-    (qid, 'G7', 60, array['Group of Seven','G-7']::text[], 'Seven large advanced economies', null, null),
-    (qid, 'G20', 60, array['Group of Twenty','G-20']::text[], 'Major economies forum', null, null),
-    (qid, 'BRICS', 60, '{}'::text[], 'Emerging economies bloc', null, null),
-    (qid, 'Arab League', 60, array['League of Arab States']::text[], '22 Arab states, based in Cairo', null, null),
-    (qid, 'Organization of American States', 60, array['OAS','Organisation of American States']::text[], 'Americas regional body', null, null),
-    (qid, 'Greenpeace', 60, '{}'::text[], 'Environmental NGO founded in 1971', null, null),
-    (qid, 'Doctors Without Borders', 60, array['Medecins Sans Frontieres','MSF','Medecins Sans Frontieres (MSF)','Doctors Without Borders MSF']::text[], 'Medical aid NGO, Nobel Peace Prize 1999', null, null),
-    (qid, 'International Olympic Committee', 60, array['IOC','Olympic Committee','Olympics']::text[], 'Runs the Olympic Games, Lausanne', null, null),
-    (qid, 'World Economic Forum', 60, array['WEF','Davos']::text[], 'Meets yearly in Davos', null, null),
-    (qid, 'Council of Europe', 60, array['CoE']::text[], '46 members, human rights in Europe', null, null),
-    (qid, 'Shanghai Cooperation Organisation', 60, array['SCO','Shanghai Cooperation Organization']::text[], 'Eurasian security and economic bloc', null, null),
-    (qid, 'OSCE', 60, array['Organization for Security and Co-operation in Europe','Organisation for Security and Co-operation in Europe','Organization for Security and Cooperation in Europe']::text[], '57 states, security and monitoring', null, null),
-    (qid, 'World Wide Fund for Nature', 60, array['WWF','World Wildlife Fund']::text[], 'Conservation NGO, panda logo', null, null),
-    (qid, 'Human Rights Watch', 60, array['HRW']::text[], 'Human rights research NGO', null, null),
-    (qid, 'Oxfam', 60, array['Oxfam International']::text[], 'Anti-poverty confederation', null, null),
-    (qid, 'Gulf Cooperation Council', 60, array['GCC','Cooperation Council for the Arab States of the Gulf']::text[], 'Six Gulf monarchies', null, null),
-    (qid, 'Organisation of Islamic Cooperation', 60, array['OIC','Organization of Islamic Cooperation']::text[], '57 states, second largest after the UN', null, null),
-    (qid, 'Mercosur', 60, array['Southern Common Market']::text[], 'South American trade bloc', null, null),
-    (qid, 'USMCA', 60, array['United States Mexico Canada Agreement','CUSMA','T-MEC']::text[], 'North American trade pact, replaced NAFTA', null, null),
-    (qid, 'Transparency International', 60, '{}'::text[], 'Anti-corruption NGO, Berlin', null, null),
-    (qid, 'Save the Children', 60, '{}'::text[], 'Child welfare NGO founded in 1919', null, null),
-    (qid, 'UEFA', 60, array['Union of European Football Associations']::text[], 'European football body', null, null),
-    (qid, 'Non-Aligned Movement', 60, array['NAM']::text[], 'Over 100 states outside big blocs', null, null),
-    (qid, 'ECOWAS', 85, array['Economic Community of West African States']::text[], 'West African economic community', null, null),
-    (qid, 'SADC', 85, array['Southern African Development Community']::text[], 'Southern African community, 16 members', null, null),
-    (qid, 'CARICOM', 85, array['Caribbean Community']::text[], 'Caribbean community, 15 members', null, null),
-    (qid, 'APEC', 85, array['Asia-Pacific Economic Cooperation','Asia Pacific Economic Cooperation']::text[], '21 Pacific Rim economies', null, null),
-    (qid, 'CERN', 85, array['European Organization for Nuclear Research']::text[], 'Particle physics lab near Geneva', null, null),
-    (qid, 'European Space Agency', 85, array['ESA']::text[], 'European space body, Paris', null, null),
-    (qid, 'Asian Development Bank', 85, array['ADB']::text[], 'Development bank, Manila', null, null),
-    (qid, 'Asian Infrastructure Investment Bank', 85, array['AIIB']::text[], 'Development bank led by China', null, null),
-    (qid, 'African Development Bank', 85, array['AfDB']::text[], 'Development bank for Africa', null, null),
-    (qid, 'Inter-American Development Bank', 85, array['IDB','IADB']::text[], 'Americas development bank', null, null),
-    (qid, 'European Investment Bank', 85, array['EIB']::text[], 'The EU''s lending arm', null, null),
-    (qid, 'European Central Bank', 85, array['ECB']::text[], 'Runs the euro, Frankfurt', null, null),
-    (qid, 'New Development Bank', 85, array['NDB','BRICS Bank']::text[], 'BRICS bank, Shanghai', null, null),
-    (qid, 'Arctic Council', 85, '{}'::text[], 'Eight Arctic states', null, null),
-    (qid, 'Visegrad Group', 85, array['V4','Visegrad Four','Visegrad']::text[], 'Poland, Czechia, Slovakia, Hungary', null, null),
-    (qid, 'Quad', 85, array['Quadrilateral Security Dialogue']::text[], 'US, India, Japan, Australia', null, null),
-    (qid, 'AUKUS', 85, '{}'::text[], 'Australia, UK, US security pact', null, null),
-    (qid, 'Five Eyes', 85, array['FVEY']::text[], 'Intelligence alliance of five states', null, null),
-    (qid, 'Francophonie', 85, array['Organisation internationale de la Francophonie','OIF','La Francophonie']::text[], 'French-speaking states and governments', null, null),
-    (qid, 'Community of Portuguese Language Countries', 85, array['CPLP']::text[], 'Portuguese-speaking states', null, null),
-    (qid, 'Pacific Islands Forum', 85, array['PIF']::text[], 'Pacific region leaders'' group', null, null),
-    (qid, 'Commonwealth of Independent States', 85, array['CIS']::text[], 'Ex-Soviet states'' loose group', null, null),
-    (qid, 'Eurasian Economic Union', 85, array['EAEU','EEU']::text[], 'Russia-led economic union', null, null),
-    (qid, 'Nordic Council', 85, array['Nordic Council of Ministers']::text[], 'Nordic cooperation', null, null),
-    (qid, 'Benelux', 85, array['Benelux Union']::text[], 'Belgium, Netherlands, Luxembourg', null, null),
-    (qid, 'Andean Community', 85, array['CAN','Comunidad Andina']::text[], 'Andean trade bloc', null, null),
-    (qid, 'Permanent Court of Arbitration', 85, array['PCA']::text[], 'Settles disputes, oldest in The Hague', null, null),
-    (qid, 'Organisation of Turkic States', 85, array['OTS','Organization of Turkic States','Turkic Council']::text[], 'Turkic-speaking states', null, null),
-    (qid, 'East African Community', 85, array['EAC']::text[], 'Regional bloc, Arusha', null, null),
-    (qid, 'IGAD', 85, array['Intergovernmental Authority on Development']::text[], 'Horn of Africa bloc', null, null),
-    (qid, 'COMESA', 85, array['Common Market for Eastern and Southern Africa']::text[], 'African common market', null, null),
-    (qid, 'Pacific Alliance', 85, array['Alianza del Pacifico']::text[], 'Latin American trade bloc', null, null),
-    (qid, 'CELAC', 85, array['Community of Latin American and Caribbean States']::text[], '33 Latin American and Caribbean states', null, null),
-    (qid, 'UNASUR', 85, array['Union of South American Nations']::text[], 'South American union, largely defunct', null, null),
-    (qid, 'EFTA', 85, array['European Free Trade Association']::text[], 'Iceland, Liechtenstein, Norway, Switzerland', null, null),
-    (qid, 'Central American Integration System', 85, array['SICA']::text[], 'Central American integration', null, null),
-    (qid, 'Collective Security Treaty Organization', 85, array['CSTO','Collective Security Treaty Organisation']::text[], 'Russia-led military alliance', null, null),
-    (qid, 'International Organization for Standardization', 85, array['ISO','International Organisation for Standardisation']::text[], 'Sets standards, Geneva', null, null),
-    (qid, 'IUCN', 85, array['International Union for Conservation of Nature']::text[], 'Keeper of the Red List', null, null),
-    (qid, 'World Organization of the Scout Movement', 85, array['Scouts','Scout Movement','Boy Scouts','World Scouting','WOSM','Scouting']::text[], 'Scouting movement, 170 countries', null, null),
-    (qid, 'Rotary International', 85, array['Rotary','Rotary Club']::text[], 'Service clubs, leaders in the fight against polio', null, null),
-    (qid, 'Lions Clubs International', 85, array['Lions Club','Lions Clubs']::text[], 'Service clubs', null, null),
-    (qid, 'World Anti-Doping Agency', 85, array['WADA']::text[], 'Anti-doping in sport, Montreal', null, null),
-    (qid, 'Court of Arbitration for Sport', 85, array['CAS']::text[], 'Sports court, Lausanne', null, null),
-    (qid, 'International Paralympic Committee', 85, array['IPC','Paralympic Committee']::text[], 'Runs the Paralympic Games', null, null),
-    (qid, 'World Organisation for Animal Health', 85, array['WOAH','OIE','World Organization for Animal Health']::text[], 'Animal health body, Paris', null, null),
-    (qid, 'Bill and Melinda Gates Foundation', 85, array['Gates Foundation','Bill & Melinda Gates Foundation']::text[], 'Large private health foundation', null, null),
-    (qid, 'Medecins du Monde', 85, array['Doctors of the World']::text[], 'Medical aid NGO, Paris', null, null),
-    (qid, 'CARE International', 85, array['CARE']::text[], 'Anti-poverty humanitarian NGO', null, null),
-    (qid, 'World Vision', 85, array['World Vision International']::text[], 'Christian relief NGO', null, null),
-    (qid, 'International Rescue Committee', 85, array['IRC']::text[], 'Refugee aid NGO, New York', null, null),
-    (qid, 'Mercy Corps', 85, '{}'::text[], 'Humanitarian aid NGO', null, null),
-    (qid, 'Habitat for Humanity', 85, '{}'::text[], 'Builds affordable housing', null, null),
-    (qid, 'Reporters Without Borders', 85, array['RSF','Reporters sans frontieres']::text[], 'Press freedom NGO, Paris', null, null),
-    (qid, 'Committee to Protect Journalists', 85, array['CPJ']::text[], 'Press freedom NGO', null, null),
-    (qid, 'Freedom House', 85, '{}'::text[], 'Democracy watchdog, Washington', null, null),
-    (qid, 'International Crisis Group', 85, array['Crisis Group','ICG']::text[], 'Conflict prevention think tank', null, null),
-    (qid, 'Open Society Foundations', 85, array['Open Society']::text[], 'Philanthropy network', null, null),
-    (qid, 'Fairtrade International', 85, array['Fairtrade']::text[], 'Fair trade labelling body', null, null),
-    (qid, 'Wikimedia Foundation', 85, array['Wikimedia']::text[], 'Runs Wikipedia', null, null),
-    (qid, 'International Chamber of Commerce', 85, array['ICC World Business Organization']::text[], 'Business body, Paris', null, null),
-    (qid, 'International Air Transport Association', 85, array['IATA']::text[], 'Airlines'' trade group', null, null),
-    (qid, 'International Bar Association', 85, array['IBA']::text[], 'Lawyers'' body', null, null),
-    (qid, 'International Energy Agency', 85, array['IEA']::text[], 'Energy agency, Paris', null, null),
-    (qid, 'African Continental Free Trade Area', 85, array['AfCFTA']::text[], 'Continent-wide trade area', null, null),
-    (qid, 'Southern African Customs Union', 85, array['SACU']::text[], 'Oldest customs union', null, null),
-    (qid, 'Economic Cooperation Organization', 85, array['ECO']::text[], 'Central and West Asian bloc', null, null),
-    (qid, 'BIMSTEC', 85, array['Bay of Bengal Initiative for Multi-Sectoral Technical and Economic Cooperation']::text[], 'Bay of Bengal states', null, null),
-    (qid, 'SAARC', 85, array['South Asian Association for Regional Cooperation']::text[], 'South Asian bloc, inactive', null, null),
-    (qid, 'Group of 77', 85, array['G77','G-77','Group of 77 and China']::text[], 'Developing states'' bloc at the UN', null, null),
-    (qid, 'International Hydrographic Organization', 85, array['IHO']::text[], 'Charts the seas, Monaco', null, null),
-    (qid, 'International Union of Railways', 85, array['UIC']::text[], 'Railways body', null, null),
-    (qid, 'European Organisation for the Safety of Air Navigation', 85, array['Eurocontrol']::text[], 'European air traffic body', null, null),
-    (qid, 'European Court of Human Rights', 85, array['ECHR','ECtHR']::text[], 'Council of Europe''s court, Strasbourg', null, null),
-    (qid, 'European Bank for Reconstruction and Development', 85, array['EBRD']::text[], 'Bank for post-communist economies', null, null),
-    (qid, 'Organisation of Eastern Caribbean States', 85, array['OECS']::text[], 'Small Caribbean states', null, null),
-    (qid, 'Union for the Mediterranean', 85, '{}'::text[], '43 members', null, null),
-    (qid, 'Bank for International Settlements', 100, array['BIS']::text[], 'The central banks'' bank, Basel', null, null);
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['World Bank','The World Bank','IBRD']::text[], null, 'The World Bank is part of the UN system');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IMF','International Monetary Fund']::text[], null, 'The IMF is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WHO','World Health Organization','World Health Organisation']::text[], null, 'The WHO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNESCO']::text[], null, 'UNESCO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNICEF']::text[], null, 'UNICEF is a UN fund, part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ICJ','International Court of Justice','World Court']::text[], null, 'The ICJ is the UN''s own court. The ICC is separate');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IAEA','International Atomic Energy Agency']::text[], null, 'The IAEA is related to the UN system');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WTO','World Trade Organization','World Trade Organisation']::text[], null, 'The WTO is listed as a UN related organization');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IOM','International Organization for Migration']::text[], null, 'The IOM became a UN related organization in 2016');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['OPCW']::text[], null, 'The OPCW is a UN related organization');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['CTBTO']::text[], null, 'The CTBTO is a UN related organization');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHCR','UN Refugee Agency']::text[], null, 'UNHCR is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['FAO','Food and Agriculture Organization']::text[], null, 'The FAO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ILO','International Labour Organization','International Labor Organization']::text[], null, 'The ILO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ITU','International Telecommunication Union']::text[], null, 'The ITU is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UPU','Universal Postal Union']::text[], null, 'The UPU is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WIPO']::text[], null, 'WIPO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Security Council','UN Security Council','UNSC']::text[], null, 'The Security Council is a main organ of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['General Assembly','UN General Assembly','UNGA']::text[], null, 'The General Assembly is a main organ of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ECOSOC','Economic and Social Council']::text[], null, 'ECOSOC is a main organ of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHRC','Human Rights Council','UN Human Rights Council']::text[], null, 'The Human Rights Council is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['United Nations','UN']::text[], null, 'The UN itself is not an answer here');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WFP','World Food Programme']::text[], null, 'The WFP is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNDP']::text[], null, 'UNDP is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IMO','International Maritime Organization']::text[], null, 'The IMO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['ICAO']::text[], null, 'ICAO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNHCHR','OHCHR']::text[], null, 'OHCHR is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['League of Nations']::text[], null, 'The League of Nations closed in 1946');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Warsaw Pact']::text[], null, 'The Warsaw Pact dissolved in 1991');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USSR','Soviet Union']::text[], null, 'The USSR was a country, and ended in 1991');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Yugoslavia']::text[], null, 'Yugoslavia was a country, not an organisation');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['NAFTA']::text[], null, 'NAFTA was replaced in 2020');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Google','Apple','Microsoft','Amazon','Meta','Facebook','Tesla']::text[], null, 'That is a company, not an international organisation');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Coca-Cola','Coca Cola','McDonalds','Nike']::text[], null, 'That is a company, not an international organisation');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Avengers','SHIELD','S.H.I.E.L.D.']::text[], null, 'That one is fictional');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['USA','United States','China','Russia','France','Germany','UK','United Kingdom','India']::text[], null, 'A country is not an international organisation');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WEOG']::text[], null, 'WEOG is a UN regional group, not a separate organisation');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNEP']::text[], null, 'UNEP is part of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['World Meteorological Organization','WMO']::text[], null, 'The WMO is a UN specialized agency');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Secretariat','UN Secretariat']::text[], null, 'The Secretariat is a main organ of the UN');
-  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Model United Nations','MUN']::text[], null, 'Model UN is a simulation of the UN, not an organisation of states');
+    (qid, 'CIA', 10, array['Central Intelligence Agency','The Company','Langley']::text[], 'America''s foreign intelligence service', 'United States', null),
+    (qid, 'MI6', 10, array['SIS','Secret Intelligence Service','Military Intelligence 6','British Secret Intelligence Service']::text[], 'Britain''s foreign intelligence service', 'United Kingdom', null),
+    (qid, 'KGB', 10, array['Committee for State Security','Komitet Gosudarstvennoy Bezopasnosti']::text[], 'Soviet agency 1954 to 1991; Belarus keeps the name', 'Russia', null),
+    (qid, 'Mossad', 30, array['Institute for Intelligence and Special Operations','HaMossad']::text[], 'Israel''s foreign intelligence service', 'Israel', null),
+    (qid, 'FBI', 30, array['Federal Bureau of Investigation']::text[], 'Law enforcement and counterintelligence', 'United States', null),
+    (qid, 'NSA', 30, array['National Security Agency']::text[], 'America''s signals intelligence agency', 'United States', null),
+    (qid, 'FSB', 30, array['Federal Security Service','Federal''naya Sluzhba Bezopasnosti']::text[], 'Russia''s main domestic security service', 'Russia', null),
+    (qid, 'MI5', 30, array['Security Service','Military Intelligence 5']::text[], 'Britain''s domestic security service', 'United Kingdom', null),
+    (qid, 'Stasi', 60, array['Ministry for State Security','MfS','Staatssicherheit']::text[], 'East Germany''s secret police, 1950 to 1990', 'Germany', null),
+    (qid, 'ISI', 60, array['Inter-Services Intelligence']::text[], 'Pakistan''s main spy agency', 'Pakistan', null),
+    (qid, 'RAW', 60, array['R and AW','Research and Analysis Wing','Research & Analysis Wing']::text[], 'India''s foreign intelligence agency', 'India', null),
+    (qid, 'GRU', 60, array['Main Intelligence Directorate','Glavnoye Razvedyvatelnoye Upravlenie']::text[], 'Russia''s military intelligence', 'Russia', null),
+    (qid, 'BND', 60, array['Bundesnachrichtendienst','Federal Intelligence Service Germany','German Federal Intelligence Service']::text[], 'Germany''s foreign intelligence service', 'Germany', null),
+    (qid, 'DGSE', 60, array['Directorate General for External Security','Direction Generale de la Securite Exterieure','General Directorate for External Security']::text[], 'France''s foreign intelligence service', 'France', null),
+    (qid, 'GCHQ', 60, array['Government Communications Headquarters']::text[], 'Britain''s signals intelligence agency', 'United Kingdom', null),
+    (qid, 'OSS', 60, array['Office of Strategic Services']::text[], 'America''s wartime spy agency, 1942 to 1945', 'United States', null),
+    (qid, 'Shin Bet', 60, array['Shabak','Shin Beth','ISA','Israel Security Agency','General Security Service']::text[], 'Israel''s domestic security service', 'Israel', null),
+    (qid, 'ASIO', 60, array['Australian Security Intelligence Organisation','Australian Security Intelligence Organization']::text[], 'Australia''s domestic security service', 'Australia', null),
+    (qid, 'ASIS', 60, array['Australian Secret Intelligence Service']::text[], 'Australia''s foreign intelligence service', 'Australia', null),
+    (qid, 'CSIS', 60, array['Canadian Security Intelligence Service']::text[], 'Canada''s domestic intelligence service', 'Canada', null),
+    (qid, 'MSS', 60, array['Ministry of State Security','Guoanbu','Chinese Ministry of State Security']::text[], 'China''s civilian intelligence service', 'China', null),
+    (qid, 'SVR', 60, array['Foreign Intelligence Service of Russia','Sluzhba Vneshney Razvedki','Russian Foreign Intelligence Service']::text[], 'Russia''s foreign intelligence service', 'Russia', null),
+    (qid, 'Cheka', 60, array['VChK','All-Russian Extraordinary Commission']::text[], 'Soviet secret police, 1917 to 1922', 'Russia', null),
+    (qid, 'NKVD', 60, array['People''s Commissariat for Internal Affairs']::text[], 'Soviet secret police, 1934 to 1946', 'Russia', null),
+    (qid, 'Unit 8200', 60, array['8200','Israeli Unit 8200']::text[], 'Israel''s signals intelligence unit', 'Israel', null),
+    (qid, 'MOIS', 60, array['VAJA','Vevak','Ministry of Intelligence of Iran','Iranian Ministry of Intelligence','Ministry of Intelligence and National Security']::text[], 'Iran''s intelligence ministry', 'Iran', null),
+    (qid, 'SAVAK', 60, array['Sazeman-e Ettela''at va Amniyat-e Keshvar']::text[], 'Shah''s secret police, 1957 to 1979', 'Iran', null),
+    (qid, 'Securitate', 60, array['Departamentul Securitatii Statului']::text[], 'Communist Romania''s secret police', 'Romania', null),
+    (qid, 'Abwehr', 60, '{}'::text[], 'German military intelligence, 1920 to 1945', 'Germany', null),
+    (qid, 'MIT', 60, array['Milli Istihbarat Teskilati','National Intelligence Organization','National Intelligence Organisation']::text[], 'Türkiye''s national intelligence agency', 'Türkiye', null),
+    (qid, 'SMERSH', 60, array['Smert Shpionam']::text[], 'Soviet wartime counterintelligence, 1943 to 1946', 'Russia', null),
+    (qid, 'Aman', 85, array['Military Intelligence Directorate','IDF Military Intelligence','Israeli Military Intelligence']::text[], 'Israel''s military intelligence directorate', 'Israel', null),
+    (qid, 'DIA', 85, array['Defense Intelligence Agency']::text[], 'America''s military intelligence agency', 'United States', null),
+    (qid, 'NRO', 85, array['National Reconnaissance Office']::text[], 'Runs America''s spy satellites', 'United States', null),
+    (qid, 'NGA', 85, array['National Geospatial-Intelligence Agency']::text[], 'America''s imagery and mapping intelligence', 'United States', null),
+    (qid, 'INR', 85, array['Bureau of Intelligence and Research','State Department Bureau of Intelligence and Research']::text[], 'The US State Department''s intelligence bureau', 'United States', null),
+    (qid, 'Okhrana', 85, array['Okhranka','Imperial Russian Secret Police']::text[], 'Tsarist secret police, 1866 to 1917', 'Russia', null),
+    (qid, 'OGPU', 85, array['Joint State Political Directorate']::text[], 'Soviet secret police, 1923 to 1934', 'Russia', null),
+    (qid, 'MGB', 85, array['Ministry for State Security USSR','Soviet Ministry for State Security']::text[], 'Soviet state security ministry, 1946 to 1953', 'Russia', null),
+    (qid, 'MI9', 85, array['Military Intelligence 9']::text[], 'British wartime escape and evasion service', 'United Kingdom', null),
+    (qid, 'SOE', 85, array['Special Operations Executive']::text[], 'Britain''s wartime sabotage and resistance service', 'United Kingdom', null),
+    (qid, 'Defence Intelligence', 85, array['UK Defence Intelligence','British Defence Intelligence']::text[], 'Britain''s military intelligence organisation', 'United Kingdom', null),
+    (qid, 'Gehlen Organization', 85, array['Gehlen Organisation','Org Gehlen','Gehlen Org']::text[], 'West Germany''s first spy service, 1946 to 1956', 'Germany', null),
+    (qid, 'SD', 85, array['Sicherheitsdienst','Sicherheitsdienst des Reichsfuhrers SS','SS Security Service','Nazi Security Service']::text[], 'The SS''s intelligence service, 1931 to 1945', 'Germany', null),
+    (qid, 'BfV', 85, array['Bundesamt fur Verfassungsschutz','Federal Office for the Protection of the Constitution','Verfassungsschutz']::text[], 'Germany''s domestic intelligence service', 'Germany', null),
+    (qid, 'MAD', 85, array['Militarischer Abschirmdienst','Military Counterintelligence Service']::text[], 'Germany''s military counterintelligence service', 'Germany', null),
+    (qid, 'DGSI', 85, array['Direction Generale de la Securite Interieure','General Directorate for Internal Security']::text[], 'France''s domestic intelligence service', 'France', null),
+    (qid, 'DCRI', 85, array['Central Directorate of Interior Intelligence']::text[], 'France''s domestic service, 2008 to 2014', 'France', null),
+    (qid, 'DRM', 85, array['Direction du Renseignement Militaire','Directorate of Military Intelligence France']::text[], 'France''s military intelligence directorate', 'France', null),
+    (qid, 'DRSD', 85, array['Direction du Renseignement et de la Securite de la Defense']::text[], 'French military security and counterintelligence', 'France', null),
+    (qid, 'SDECE', 85, array['Service de Documentation Exterieure et de Contre-Espionnage']::text[], 'France''s foreign service, 1945 to 1982', 'France', null),
+    (qid, 'AIVD', 100, array['General Intelligence and Security Service','Algemene Inlichtingen- en Veiligheidsdienst','Dutch General Intelligence and Security Service']::text[], 'The Netherlands'' intelligence and security service', 'Netherlands', null),
+    (qid, 'MIVD', 85, array['Defence Intelligence and Security Service','Militaire Inlichtingen- en Veiligheidsdienst','Dutch Military Intelligence']::text[], 'The Netherlands'' military intelligence service', 'Netherlands', null),
+    (qid, 'BVD', 85, array['Binnenlandse Veiligheidsdienst']::text[], 'Dutch domestic security service, 1947 to 2002', 'Netherlands', null),
+    (qid, 'AISE', 85, array['Agenzia Informazioni e Sicurezza Esterna','Agency for External Information and Security']::text[], 'Italy''s foreign intelligence agency', 'Italy', null),
+    (qid, 'AISI', 85, array['Agenzia Informazioni e Sicurezza Interna','Agency for Internal Information and Security']::text[], 'Italy''s domestic intelligence agency', 'Italy', null),
+    (qid, 'DIS', 85, array['Dipartimento delle Informazioni per la Sicurezza','Department of Information for Security']::text[], 'Coordinates Italy''s intelligence agencies', 'Italy', null),
+    (qid, 'CNI', 85, array['Centro Nacional de Inteligencia','National Intelligence Centre']::text[], 'Spain''s national intelligence centre', 'Spain', null),
+    (qid, 'CESID', 85, array['Centro Superior de Informacion de la Defensa']::text[], 'Spain''s intelligence service, 1977 to 2002', 'Spain', null),
+    (qid, 'SIED', 85, array['Servico de Informacoes Estrategicas de Defesa']::text[], 'Portugal''s defence intelligence service', 'Portugal', null),
+    (qid, 'PIDE', 85, array['Policia Internacional e de Defesa do Estado']::text[], 'Portugal''s secret police, 1933 to 1969', 'Portugal', null),
+    (qid, 'EYP', 85, array['Greek National Intelligence Service','Hellenic National Intelligence Service','Ethniki Ypiresia Pliroforion']::text[], 'Greece''s national intelligence service', 'Greece', null),
+    (qid, 'Sapo', 85, array['Swedish Security Service','Sakerhetspolisen','Säkerhetspolisen']::text[], 'Sweden''s security service', 'Sweden', null),
+    (qid, 'FRA', 85, array['National Defence Radio Establishment','Forsvarets Radioanstalt','Försvarets radioanstalt']::text[], 'Sweden''s signals intelligence agency', 'Sweden', null),
+    (qid, 'MUST', 85, array['Militara underrattelse- och sakerhetstjansten','Swedish Military Intelligence and Security Service']::text[], 'Sweden''s military intelligence service', 'Sweden', null),
+    (qid, 'PET', 85, array['Danish Security and Intelligence Service','Politiets Efterretningstjeneste']::text[], 'Denmark''s security and intelligence service', 'Denmark', null),
+    (qid, 'Danish Defence Intelligence Service', 85, array['FE','Forsvarets Efterretningstjeneste']::text[], 'Denmark''s foreign and military intelligence', 'Denmark', null),
+    (qid, 'PST', 85, array['Norwegian Police Security Service','Politiets sikkerhetstjeneste']::text[], 'Norway''s police security service', 'Norway', null),
+    (qid, 'Norwegian Intelligence Service', 85, array['E-tjenesten','Etterretningstjenesten']::text[], 'Norway''s foreign intelligence service', 'Norway', null),
+    (qid, 'Supo', 85, array['Finnish Security and Intelligence Service','Suojelupoliisi']::text[], 'Finland''s security intelligence service', 'Finland', null),
+    (qid, 'NDB', 85, array['Federal Intelligence Service Switzerland','Swiss Federal Intelligence Service','Nachrichtendienst des Bundes']::text[], 'Switzerland''s federal intelligence service', 'Switzerland', null),
+    (qid, 'DSN', 85, array['Direktion Staatsschutz und Nachrichtendienst','Directorate State Protection and Intelligence Service']::text[], 'Austria''s state protection service', 'Austria', null),
+    (qid, 'VSSE', 85, array['Veiligheid van de Staat','Surete de l''Etat','State Security Service Belgium']::text[], 'Belgium''s civilian intelligence service', 'Belgium', null),
+    (qid, 'SGRS', 85, array['ADIV','General Intelligence and Security Service Belgium']::text[], 'Belgium''s military intelligence service', 'Belgium', null),
+    (qid, 'AW', 85, array['Agencja Wywiadu','Foreign Intelligence Agency Poland']::text[], 'Poland''s foreign intelligence agency', 'Poland', null),
+    (qid, 'ABW', 85, array['Agencja Bezpieczenstwa Wewnetrznego','Internal Security Agency Poland']::text[], 'Poland''s internal security agency', 'Poland', null),
+    (qid, 'BIS', 85, array['Bezpecnostni informacni sluzba','Security Information Service Czech']::text[], 'Czech Republic''s domestic intelligence service', 'Czech Republic', null),
+    (qid, 'StB', 85, array['Statni bezpecnost','Czechoslovak State Security','Czechoslovak StB']::text[], 'Czechoslovakia''s secret police, 1945 to 1990', 'Czech Republic', null),
+    (qid, 'AVH', 85, array['State Protection Authority','Allamvedelmi Hatosag']::text[], 'Hungary''s secret police, 1945 to 1956', 'Hungary', null),
+    (qid, 'SRI', 85, array['Serviciul Roman de Informatii','Romanian Intelligence Service']::text[], 'Romania''s domestic intelligence service', 'Romania', null),
+    (qid, 'SIE', 85, array['Serviciul de Informatii Externe','Romanian Foreign Intelligence Service']::text[], 'Romania''s foreign intelligence service', 'Romania', null),
+    (qid, 'DANS', 85, array['State Agency for National Security','Durzhavna Agentsia Natsionalna Sigurnost']::text[], 'Bulgaria''s national security agency', 'Bulgaria', null),
+    (qid, 'Durzhavna Sigurnost', 85, array['Bulgarian State Security','Bulgarian DS']::text[], 'Communist Bulgaria''s secret police', 'Bulgaria', null),
+    (qid, 'BIA', 85, array['Security Intelligence Agency Serbia','Bezbednosno-informativna agencija','Serbian Security Information Agency']::text[], 'Serbia''s security and intelligence agency', 'Serbia', null),
+    (qid, 'UDBA', 85, array['Uprava drzavne bezbednosti','Yugoslav State Security Administration']::text[], 'Yugoslavia''s secret police, 1946 to 1991', null, null),
+    (qid, 'Sigurimi', 85, array['Drejtoria e Sigurimit te Shtetit','Albanian Sigurimi']::text[], 'Communist Albania''s secret police', 'Albania', null),
+    (qid, 'SHISH', 85, array['State Intelligence Service Albania','Sherbimi Informativ Shteteror']::text[], 'Albania''s state intelligence service', 'Albania', null),
+    (qid, 'SOA', 85, array['Security and Intelligence Agency Croatia','Sigurnosno-obavjestajna agencija']::text[], 'Croatia''s security and intelligence agency', 'Croatia', null),
+    (qid, 'SOVA', 85, array['Slovenian Intelligence and Security Agency','Slovenska obvescevalno-varnostna agencija']::text[], 'Slovenia''s intelligence and security agency', 'Slovenia', null),
+    (qid, 'SBU', 85, array['Security Service of Ukraine','Sluzhba Bezpeky Ukrainy']::text[], 'Ukraine''s security service', 'Ukraine', null),
+    (qid, 'HUR', 85, array['Main Directorate of Intelligence Ukraine','Ukrainian Defence Intelligence','Holovne Upravlinnia Rozvidky']::text[], 'Ukraine''s military intelligence', 'Ukraine', null),
+    (qid, 'GIP', 85, array['General Intelligence Presidency','Saudi General Intelligence Presidency','Saudi General Intelligence','Saudi Intelligence']::text[], 'Saudi Arabia''s foreign intelligence agency', 'Saudi Arabia', null),
+    (qid, 'Mabahith', 85, array['General Directorate of Investigations','Saudi Mabahith']::text[], 'Saudi Arabia''s domestic security police', 'Saudi Arabia', null),
+    (qid, 'Egyptian General Intelligence Service', 85, array['Egyptian Mukhabarat','Egypt Mukhabarat','Egyptian General Intelligence Directorate','Egyptian GIS','Egypt General Intelligence','Mukhabarat al-Amma']::text[], 'Egypt''s main intelligence agency', 'Egypt', null),
+    (qid, 'Jordanian General Intelligence Department', 85, array['Jordan GID','Jordanian GID','Jordanian Mukhabarat','Jordan General Intelligence Department','Dairat al-Mukhabarat al-Amma']::text[], 'Jordan''s main intelligence agency', 'Jordan', null),
+    (qid, 'INIS', 85, array['Iraqi National Intelligence Service']::text[], 'Iraq''s national intelligence service', 'Iraq', null),
+    (qid, 'IRGC Intelligence', 60, array['IRGC Intelligence Organization','IRGC Intelligence Organisation','Sepah Intelligence','Revolutionary Guards Intelligence','IRGC-IO']::text[], 'Intelligence arm of Iran''s Revolutionary Guards', 'Iran', null),
+    (qid, 'Intelligence Bureau', 85, array['IB','Indian Intelligence Bureau','India Intelligence Bureau']::text[], 'India''s domestic intelligence agency', 'India', null),
+    (qid, 'NTRO', 85, array['National Technical Research Organisation','National Technical Research Organization']::text[], 'India''s technical intelligence agency', 'India', null),
+    (qid, 'DGFI', 85, array['Directorate General of Forces Intelligence']::text[], 'Bangladesh''s military intelligence agency', 'Bangladesh', null),
+    (qid, 'NIS', 85, array['Korean NIS','South Korean National Intelligence Service','South Korea National Intelligence Service']::text[], 'South Korea''s intelligence agency', 'South Korea', null),
+    (qid, 'KCIA', 85, array['Korean Central Intelligence Agency']::text[], 'South Korea''s intelligence agency, 1961 to 1981', 'South Korea', null),
+    (qid, 'Reconnaissance General Bureau', 85, array['RGB','North Korean Reconnaissance General Bureau']::text[], 'North Korea''s main foreign intelligence agency', 'North Korea', null),
+    (qid, 'PSIA', 85, array['Public Security Intelligence Agency']::text[], 'Japan''s domestic intelligence agency', 'Japan', null),
+    (qid, 'CIRO', 85, array['Cabinet Intelligence and Research Office','Naicho']::text[], 'Japan''s cabinet intelligence office', 'Japan', null),
+    (qid, 'DIH', 85, array['Defense Intelligence Headquarters','Japan Defense Intelligence Headquarters']::text[], 'Japan''s military intelligence headquarters', 'Japan', null),
+    (qid, 'ISD', 85, array['Internal Security Department','Singapore Internal Security Department']::text[], 'Singapore''s domestic security agency', 'Singapore', null),
+    (qid, 'NSB', 85, array['National Security Bureau','Taiwan National Security Bureau']::text[], 'Taiwan''s top intelligence agency', 'Taiwan', null),
+    (qid, 'MJIB', 85, array['Investigation Bureau','Ministry of Justice Investigation Bureau']::text[], 'Taiwan''s investigation and counterespionage bureau', 'Taiwan', null),
+    (qid, 'BIN', 85, array['State Intelligence Agency','Badan Intelijen Negara','Indonesian State Intelligence Agency']::text[], 'Indonesia''s state intelligence agency', 'Indonesia', null),
+    (qid, 'NICA', 85, array['National Intelligence Coordinating Agency']::text[], 'The Philippines'' intelligence coordinating agency', 'Philippines', null),
+    (qid, 'NDS', 85, array['National Directorate of Security','Afghan National Directorate of Security']::text[], 'Afghanistan''s intelligence service, 2002 to 2021', 'Afghanistan', null),
+    (qid, 'KHAD', 85, array['Khadamat-e Aetela''at-e Dawlati']::text[], 'Afghan communist-era intelligence, 1980 to 1992', 'Afghanistan', null),
+    (qid, 'ASD', 85, array['Australian Signals Directorate','DSD','Defence Signals Directorate']::text[], 'Australia''s signals intelligence agency', 'Australia', null),
+    (qid, 'DIO', 85, array['Defence Intelligence Organisation','Defence Intelligence Organization']::text[], 'Australia''s defence intelligence agency', 'Australia', null),
+    (qid, 'NZSIS', 85, array['New Zealand Security Intelligence Service']::text[], 'New Zealand''s domestic security service', 'New Zealand', null),
+    (qid, 'GCSB', 85, array['Government Communications Security Bureau']::text[], 'New Zealand''s signals intelligence agency', 'New Zealand', null),
+    (qid, 'CSE', 85, array['Communications Security Establishment','CSEC']::text[], 'Canada''s signals intelligence agency', 'Canada', null),
+    (qid, 'CISEN', 85, array['Centro de Investigacion y Seguridad Nacional']::text[], 'Mexico''s intelligence service, 1989 to 2018', 'Mexico', null),
+    (qid, 'ABIN', 85, array['Agencia Brasileira de Inteligencia','Brazilian Intelligence Agency']::text[], 'Brazil''s intelligence agency', 'Brazil', null),
+    (qid, 'SNI', 85, array['Servico Nacional de Informacoes']::text[], 'Brazil''s intelligence service, 1964 to 1990', 'Brazil', null),
+    (qid, 'AFI', 85, array['Agencia Federal de Inteligencia','Federal Intelligence Agency Argentina']::text[], 'Argentina''s federal intelligence agency', 'Argentina', null),
+    (qid, 'SIDE', 85, array['Secretaria de Inteligencia del Estado']::text[], 'Argentina''s intelligence secretariat until 2015', 'Argentina', null),
+    (qid, 'DINA', 85, array['Direccion de Inteligencia Nacional']::text[], 'Pinochet''s secret police, 1973 to 1977', 'Chile', null),
+    (qid, 'ANI', 85, array['Agencia Nacional de Inteligencia']::text[], 'Chile''s national intelligence agency', 'Chile', null),
+    (qid, 'DAS', 85, array['Departamento Administrativo de Seguridad']::text[], 'Colombia''s security department until 2011', 'Colombia', null),
+    (qid, 'DGI', 85, array['Cuban DGI','Cuban Intelligence Directorate','Direccion General de Inteligencia']::text[], 'Cuba''s intelligence directorate', 'Cuba', null),
+    (qid, 'SEBIN', 85, array['Servicio Bolivariano de Inteligencia Nacional','Bolivarian National Intelligence Service']::text[], 'Venezuela''s national intelligence service', 'Venezuela', null),
+    (qid, 'DINI', 85, array['Direccion Nacional de Inteligencia']::text[], 'Peru''s national intelligence directorate', 'Peru', null),
+    (qid, 'NIA', 85, array['National Intelligence Agency','Nigerian NIA','Nigeria National Intelligence Agency']::text[], 'Nigeria''s foreign intelligence agency', 'Nigeria', null),
+    (qid, 'Nigerian Department of State Services', 85, array['DSS Nigeria','Nigerian DSS','Nigeria Department of State Services']::text[], 'Nigeria''s domestic intelligence service', 'Nigeria', null),
+    (qid, 'SSA', 85, array['State Security Agency','South African State Security Agency']::text[], 'South Africa''s civilian intelligence agency', 'South Africa', null),
+    (qid, 'BOSS', 85, array['Bureau of State Security']::text[], 'Apartheid-era intelligence bureau, 1969 to 1980', 'South Africa', null),
+    (qid, 'NISS', 85, array['National Intelligence and Security Service','Ethiopian NISS']::text[], 'Ethiopia''s intelligence and security service', 'Ethiopia', null),
+    (qid, 'CIO', 85, array['Central Intelligence Organisation','Central Intelligence Organization','Zimbabwe CIO']::text[], 'Zimbabwe''s intelligence organisation', 'Zimbabwe', null),
+    (qid, 'DGED', 85, array['Direction Generale des Etudes et de la Documentation','Directorate of Research and Documentation']::text[], 'Morocco''s foreign intelligence service', 'Morocco', null),
+    (qid, 'DRS', 85, array['Departement du Renseignement et de la Securite','Algerian DRS']::text[], 'Algeria''s intelligence department until 2016', 'Algeria', null),
+    (qid, 'TISS', 85, array['Tanzania Intelligence and Security Service']::text[], 'Tanzania''s intelligence and security service', 'Tanzania', null),
+    (qid, 'BNI', 85, array['Bureau of National Investigations']::text[], 'Ghana''s national intelligence bureau', 'Ghana', null);
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Interpol','International Criminal Police Organization']::text[], null, 'Interpol is police cooperation, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Europol']::text[], null, 'Europol is police cooperation, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Secret Service','US Secret Service','USSS','United States Secret Service']::text[], null, 'The US Secret Service protects the president and fights financial crime. It is not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Gestapo','Geheime Staatspolizei']::text[], null, 'The Gestapo was Nazi Germany''s secret police. Its intelligence services were the SD and the Abwehr');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['SHIELD','S.H.I.E.L.D.','Shield']::text[], null, 'S.H.I.E.L.D. is a fictional Marvel agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Kingsman']::text[], null, 'Kingsman is a fictional agency from the films');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['IMF','Impossible Missions Force']::text[], null, 'The Impossible Missions Force is fictional. The real IMF is a financial institution');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['SPECTRE']::text[], null, 'SPECTRE is a fictional criminal group from James Bond');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['HYDRA']::text[], null, 'HYDRA is a fictional Marvel organisation');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['TIA','Total Information Awareness']::text[], null, 'Total Information Awareness was a US research programme, not an agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Men in Black','MIB']::text[], null, 'Men in Black is a fictional agency from the films');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Section 31']::text[], null, 'Section 31 is fictional, from Star Trek');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Division','The Division']::text[], null, 'Division is a fictional agency from video games');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['CONTROL','KAOS']::text[], null, 'CONTROL and KAOS are fictional, from Get Smart');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['UNCLE','U.N.C.L.E.','The Man from UNCLE']::text[], null, 'U.N.C.L.E. is a fictional agency from a TV series');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['The Agency','Agency']::text[], null, 'Name a real agency. The Agency is a nickname or a TV title');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['James Bond','Bond','007']::text[], null, 'James Bond is a fictional MI6 agent. MI6 counts');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Black Widow','Natasha Romanoff']::text[], null, 'Black Widow is a fictional Marvel spy, not an agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Jason Bourne','Bourne']::text[], null, 'Jason Bourne is a fictional CIA operative. The CIA counts');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Area 51']::text[], null, 'Area 51 is a secret US air force base, not an agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Pentagon','Department of Defense','Department of War','DOD','DoD']::text[], null, 'The Pentagon is the Defense Department''s headquarters. Try the DIA or NSA');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Homeland Security','DHS','Department of Homeland Security']::text[], null, 'DHS is a department. Its Office of Intelligence and Analysis is only one part of it');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['NATO','North Atlantic Treaty Organization']::text[], null, 'NATO is a military alliance, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Police','Scotland Yard','Metropolitan Police','NYPD']::text[], null, 'The police are law enforcement, not an intelligence service');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Army','Military','Navy','US Army']::text[], null, 'Armed forces are not intelligence services. Name one of their intelligence agencies');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['SWAT']::text[], null, 'SWAT is a police tactical unit, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Navy SEALs','SEALs','Seal Team Six','Delta Force','Green Berets']::text[], null, 'Special forces are military units, not intelligence services');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['SAS','Special Air Service','Spetsnaz']::text[], null, 'Special forces are military units, not intelligence services');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Wagner Group','Wagner','PMC Wagner']::text[], null, 'The Wagner Group was a private military company');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Anonymous']::text[], null, 'Anonymous is a hacker collective, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['WikiLeaks']::text[], null, 'WikiLeaks is a publisher of leaked documents, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Five Eyes','FVEY']::text[], null, 'Five Eyes is an alliance of five countries'' agencies. Name one of them');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Mukhabarat']::text[], null, 'Mukhabarat is the Arabic word for intelligence. Name the country''s agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['General Intelligence Service','General Intelligence Directorate','GIS']::text[], null, 'Several countries use that name. Add the country, for example Egypt''s');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['State Security','State Security Service']::text[], null, 'Several countries use that name. Name the country''s service');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['Secret police']::text[], null, 'Secret police is a type of agency, not a name');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['NCIS']::text[], null, 'NCIS is a law enforcement agency and a TV show, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['DEA','Drug Enforcement Administration','ATF']::text[], null, 'That is a law enforcement agency, not a spy agency');
+  insert into public.munillion_wrong_notes (question_id, typed, pattern, message) values (qid, array['CTU','Counter Terrorist Unit']::text[], null, 'CTU is a fictional agency from the TV series 24');
 end $$;

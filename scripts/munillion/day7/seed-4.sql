@@ -3,6 +3,7 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
+  delete from public.munillion_questions where game_id = g and position = 4;
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 4, 'Name a country with an animal on its flag', 'A UN member state. Animals inside a coat of arms count', 'list', 'Current national flags of UN member states, checked against Wikipedia''s list of national flags and the flag articles for Croatia, Paraguay, Moldova, Fiji, Andorra, Guatemala and Ecuador', 'https://en.wikipedia.org/wiki/List_of_national_flags_of_sovereign_states', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'Mexico', 10, array['United Mexican States','Mejico']::text[], 'An eagle eating a snake', 'Mexico', null),

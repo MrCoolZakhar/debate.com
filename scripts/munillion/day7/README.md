@@ -5,7 +5,7 @@ from Google, finished 65% against the usual 80%; returning players 90%). The aim
 hard questions in a row, one MUN-jargon question, the conference question worldwide instead of one region.
 
 Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql` to `seed-5.sql`, `seed-7.sql`
-(all written by `build_sql.py` from the JSON files), then `6-conference.sql`. `q1_build.py` writes `1-asia.json`.
+(all written by `build_sql.py` from the JSON files), then `6-conference.sql`. Each JSON seed deletes its position first, so it can be rerun while the game is unpublished. `q1_build.py` writes `1-asia.json`.
 
 1. Country in Asia (UN M49 Asia plus Russia and Egypt). Gavel: Kuwait.
 2. Sport at the Olympic Games (Paris 2024, Milan Cortina 2026, LA 2028; disciplines count). Gavel: Nordic combined.
@@ -17,6 +17,7 @@ Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql
    asked): 158 conferences by conferences.expected_delegates, worldwide; every smaller conference gets a note with its
    expected size. Universities count as their conference. Gavel: VMUN. Fixed by hand after seeding: "The European
    INTERNATIONAL UNITED NATION" shown as EIUN.
-7. International organisation that is not part of the UN (from `../bank/`). Owner does not like it: to be replaced.
+7. Spy agency (owner's pick, 3 Dec 2026, replacing "international organisation not part of the UN", which he did not like):
+   139 real intelligence services, current and historical; fictional agencies, police and special forces get notes. Gavel: AIVD.
 
 Publish with a direct update of munillion_games (execute_sql is not admin, so munillion_admin_publish answers not_admin).

@@ -3,6 +3,7 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
+  delete from public.munillion_questions where game_id = g and position = 3;
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 3, 'Name a credible source you could cite in a position paper', 'UN and government sites, research bodies, reference works and reliable news', 'list', 'News sources count when Wikipedia''s Reliable sources/Perennial sources list rates them generally reliable; UN, government, intergovernmental, academic, research and reference sources count too.', 'https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'United Nations', 10, array['UN','UN website','UN.org','un.org','UN official website']::text[], 'The UN''s official website and documents', null, null),

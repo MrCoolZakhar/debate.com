@@ -3,6 +3,7 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
+  delete from public.munillion_questions where game_id = g and position = 1;
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 1, 'Name a country in Asia', 'A UN member state', 'list', 'The UN member states in Asia, following the UN Statistics Division M49 regions, plus Russia and Egypt, which both have land in Asia', 'https://unstats.un.org/unsd/methodology/m49/', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'China', 10, array['PRC','People''s Republic of China']::text[], 'The most people in Asia after India', 'China', null),

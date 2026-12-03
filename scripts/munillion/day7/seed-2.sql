@@ -3,6 +3,7 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
+  delete from public.munillion_questions where game_id = g and position = 2;
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 2, 'Name a sport at the Olympic Games', 'Summer or Winter, at Paris 2024, Milan Cortina 2026 or LA 2028', 'list', 'The official sport programmes for Paris 2024, Milan Cortina 2026 and LA 2028 on the Olympics website.', 'https://olympics.com/en/sports/', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'Football', 10, array['Soccer']::text[], 'Men''s and women''s tournaments', null, null),

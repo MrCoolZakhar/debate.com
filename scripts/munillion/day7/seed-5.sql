@@ -3,6 +3,7 @@ declare g uuid; qid uuid;
 begin
   select id into g from public.munillion_games where number = 7 and not published;
   if g is null then raise exception 'game 7 missing or already published'; end if;
+  delete from public.munillion_questions where game_id = g and position = 5;
   insert into public.munillion_questions (game_id, position, prompt, hint, kind, source_note, source_url, auto_add_after, auto_add_pattern) values (g, 5, 'Name an ocean or a sea', 'Gulfs and bays on the official list count, and so do lakes called seas', 'list', 'The five oceans and the seas, gulfs and bays in the International Hydrographic Organization''s Limits of Oceans and Seas, plus inland lakes named seas.', 'https://en.wikipedia.org/wiki/List_of_seas_on_Earth', null, null) returning id into qid;
   insert into public.munillion_answers (question_id, answer, tier, aliases, note, country, link_slug) values
     (qid, 'Pacific Ocean', 10, array['Pacific']::text[], 'The largest ocean', null, null),

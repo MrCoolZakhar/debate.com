@@ -7,7 +7,7 @@ Alias keys are deduplicated per question (a key belongs to one answer; never to 
 import json, re, unicodedata, pathlib
 
 HERE = pathlib.Path(__file__).parent
-ORDER = {1: "1-asia.json", 2: "2-olympic-sport.json", 3: "3-credible-source.json", 4: "4-animal-flag.json", 5: "5-sea.json", 7: "7-non-un-org.json"}  # 6 is 6-conference.sql
+ORDER = {1: "1-asia.json", 2: "2-olympic-sport.json", 3: "3-credible-source.json", 4: "4-animal-flag.json", 5: "5-sea.json", 7: "7-spy-agency.json"}  # 6 is 6-conference.sql
 
 
 def key(s):
@@ -33,7 +33,8 @@ parts = {0: ["insert into public.munillion_games (number, game_date, published) 
 for pos, fname in ORDER.items():
     out = ["do $$", "declare g uuid; qid uuid;", "begin",
            "  select id into g from public.munillion_games where number = 7 and not published;",
-           "  if g is null then raise exception 'game 7 missing or already published'; end if;"]
+           "  if g is null then raise exception 'game 7 missing or already published'; end if;",
+           f"  delete from public.munillion_questions where game_id = g and position = {pos};"]
     parts[pos] = out
     if not (HERE / fname).exists():
         print("skip", fname); del parts[pos]; continue
