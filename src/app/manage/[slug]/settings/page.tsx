@@ -1739,7 +1739,7 @@ export default function SettingsPage() {
         notifyErr('Your session has expired, please refresh and sign in again.', 'settings-privacy');
         return;
       }
-      // Going public needs a logo, a banner and a committee (owner, 22 Nov 2026).
+      // Going public needs a banner (src/lib/publishReadiness.ts; logo and committees optional since 4 Dec 2026).
       if (next) {
         const ready = await checkPublishReady(supabase, conference.id, conference);
         if (ready.error || ready.sentence) {

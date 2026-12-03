@@ -98,10 +98,10 @@ export function MarkDisc({ src, label, size = 26, color, style }: { src?: string
 
 /** A pop-up in the launch track's look: one at a time, never stacked. A
  *  second step replaces its content (CLAUDE.md, owner rule). */
-export function LaunchPopup({ title, onClose, onBack, children, labelId }: { title: ReactNode; onClose: () => void; onBack?: () => void; children: ReactNode; labelId: string }) {
+export function LaunchPopup({ title, onClose, onBack, children, labelId, width }: { title: ReactNode; onClose: () => void; onBack?: () => void; children: ReactNode; labelId: string; width?: number }) {
   return (
     <div className="lt-scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="lt-pop" role="dialog" aria-modal="true" aria-labelledby={labelId} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+      <div className="lt-pop" style={width ? { width: `min(${width}px,100%)` } : undefined} role="dialog" aria-modal="true" aria-labelledby={labelId} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
           {onBack && (
             <button type="button" className="lt-iconbtn" onClick={onBack} aria-label="Back">

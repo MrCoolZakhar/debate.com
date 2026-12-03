@@ -2,15 +2,17 @@
 
 /**
  * Step 2, "Add Your Committees": one card per committee and a big plus that
- * opens the committee editor (the same pop-up as Committees, so a committee
- * gets its countries, topic and live room exactly as it does there). No
- * presets: committees are added one at a time. "Add them later" moves on.
+ * opens the one-page Add a Committee pop-up (AddCommitteePopup: name, short
+ * name, topic, countries; Peter, 4 Dec 2026, replacing the full committee
+ * editor here, which was "way too much"). The committees are no longer asked
+ * in the creation wizard, so this is where most are added. Everything else
+ * about a committee is edited in Committees. "Add them later" moves on.
  */
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, FileText, Plus, Users } from 'lucide-react';
-import { CommitteeEditorModal } from '@/components/CommitteeEditorModal';
+import { AddCommitteePopup } from './AddCommitteePopup';
 import { CircleFlag } from '@/components/CircleFlag';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { GoButton, MarkDisc } from './launchKit';
@@ -75,7 +77,7 @@ export function CommitteesStep({ data, slug, onDone, onSkip, renderFooter }: {
         <button type="button" className="lt-cadd" onClick={() => setAdding(true)}>
           <i><Plus /></i>
           Add a committee
-          <small>Name, size, topic and countries</small>
+          <small>Name, topic and countries</small>
         </button>
       </div>
 
@@ -89,10 +91,10 @@ export function CommitteesStep({ data, slug, onDone, onSkip, renderFooter }: {
       )}
 
       {adding && (
-        <CommitteeEditorModal
-          conference={{ id: data.conference.id }}
-          committee={null}
-          onSaved={() => { setAdding(false); data.reload(); }}
+        <AddCommitteePopup
+          conferenceId={data.conference.id}
+          existingNames={list.map((c) => c.name)}
+          onSaved={() => data.reload()}
           onClose={() => setAdding(false)}
         />
       )}

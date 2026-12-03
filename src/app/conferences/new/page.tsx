@@ -28,7 +28,7 @@
 import { pressAwareCommitteeType } from '@/lib/press';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Mail, Pencil, Check, Camera, ThumbsUp, Music2, MessageCircle, Globe, Plus, Trash2, Gift, Banknote, UserPlus, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Mail, Check, Camera, ThumbsUp, Music2, MessageCircle, Globe, Gift, Banknote, type LucideIcon } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';
@@ -60,10 +60,9 @@ import { sendChairInvite } from '@/lib/chairInvites';
 // file, and the rank insignia from the account pages, so a card here draws
 // exactly what the committees page draws.
 import {
-  CommitteeEditorModal, MonogramMedallion, medallionTone, COMMITTEE_TYPE_LABEL,
+  CommitteeEditorModal, MonogramMedallion, medallionTone,
   type CommitteeDraft,
 } from '@/components/CommitteeEditorModal';
-import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
 import { effectiveEmblem, draftDelegationSize } from '@/components/committeeSetupKit';
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 // Drafts (12 Oct 2026) and signing in to publish (19 Oct 2026).
@@ -83,22 +82,31 @@ const ROLE_DEFAULTS = ['delegate', 'chair', 'head-delegate', 'faculty-advisor', 
 
 // ── Step model ─────────────────────────────────────────────────────────────
 
-const TOTAL_STEPS = 10;
+const TOTAL_STEPS = 9;
 const REVIEW_STEP = TOTAL_STEPS;
-// 1 your conference: name + acronym (REQUIRED), logo (REQUIRED since 22 Nov
+// 1 your conference: name + acronym (REQUIRED), logo (optional since 4 Dec
 // 2026), banner (always set: a random bundled one is picked until the organiser
 // chooses another, 22 Nov 2026), dates (optional) · 2 format · 3 level · 4 where
-// · 5 delegates (REQUIRED) · 6 committees (REQUIRED, at least one, and chairs
-// can be invited there since 22 Nov 2026) · 7 description + socials
-// (skippable) · 8 how delegates pay (REQUIRED) · 9 what they will use
-// Gavelling for (REQUIRED) · 10 review.
+// · 5 delegates (REQUIRED) · 6 description + socials (skippable) · 7 how
+// delegates pay (REQUIRED) · 8 what they will use Gavelling for (REQUIRED)
+// · 9 review.
+//
+// THERE IS NO COMMITTEES STEP (Peter, 4 Dec 2026). It was step 6 and required
+// since 22 Nov 2026, and it was where the wizard lost people: 54 drafts stopped
+// there against 100 that finished, and 54 of the 56 conferences that added one
+// committee to get past it never added another. Committees are added in the
+// dashboard's launch track (step 2, "Add Your Committees", a slim one-page
+// pop-up), and the checkmark still needs one. A draft saved before this change
+// may still carry committees: they are created with the conference as before.
+// Drafts saved with the old numbering (data.v 1) are moved one step back on
+// restore when they were past the old step 6 (restoreDraft).
 //
 // Step 1 used to be four screens (name, then logo, banner and dates as steps
 // 5, 8 and 9 of 12). Owner, 24 Sep 2026: "make the first wizard have more
 // information in one page and better looking ... do name, logo, banner and
 // dates in that first step". It is one page with a live preview now
 // (IdentityStep.tsx); every rule each old step had is kept except that the logo
-// is now required and a banner is always set (owner, 22 Nov 2026); the dates
+// was required from 22 Nov to 4 Dec 2026 and a banner is always set; the dates
 // were optional (or TBD) and still are, and the last day still may not be
 // before the first.
 //
@@ -106,21 +114,17 @@ const REVIEW_STEP = TOTAL_STEPS;
 // before a conference exists: the conference and the delegate role config are
 // created at a fee of 0 and applications closed, prices are set in Settings →
 // Financials, and every public surface shows "TBD" until delegate applications
-// are open (displayDelegatePrice in src/lib/publicFees.ts). Step 8 asks the
+// are open (displayDelegatePrice in src/lib/publicFees.ts). Step 7 asks the
 // payment METHOD, never an amount, and that distinction is the whole reason it
 // can be asked here at all.
 //
 // Every optional field stays exactly as editable from Settings afterwards as
 // it already was.
 //
-// WHY COMMITTEES ARE REQUIRED. A conference with no committees cannot receive
-// a meaningful application, and the wizard used to let organisers leave
-// without one: 76 of 169 conferences never added a single committee, and the
-// setup checklist's committee item is the first and biggest funnel cliff
-// (169 → 83). It goes straight after the head count, because "how many
-// delegates" and "which rooms do they sit in" are one thought.
+// Committees were required here from 22 Nov to 4 Dec 2026 (see THERE IS NO
+// COMMITTEES STEP above for why they left the wizard).
 
-// STEP 8, "How Do Delegates Pay?", is asked BEFORE the insert and is REQUIRED
+// STEP 7, "How Do Delegates Pay?", is asked BEFORE the insert and is REQUIRED
 // (owner, 7 Oct 2026): 181 of 302 non-demo conferences had no payment_method.
 // Since 12 Oct 2026 applications never wait for payments (only paying on /pay
 // does), but every organizer still answers it. Since 12 Oct 2026 (owner) it asks
@@ -133,7 +137,7 @@ const REVIEW_STEP = TOTAL_STEPS;
 // It rides along in `insertRow` (`...paymentColumns`) like every other answer,
 // so there is no second write to fail. It asks no price.
 
-// STEP 9, "What will you use Gavelling for?", is asked BEFORE the insert and
+// STEP 8, "What will you use Gavelling for?", is asked BEFORE the insert and
 // is REQUIRED.
 //
 // It used to be a bonus screen shown after the row was already real, recorded
@@ -145,7 +149,7 @@ const REVIEW_STEP = TOTAL_STEPS;
 // skip link and a disabled Continue.
 
 
-// ── Step 8, how delegates pay ──────────────────────────────────────────────
+// ── Step 7, how delegates pay ──────────────────────────────────────────────
 
 /** 'free' stores payment_method 'manual' with the free note; 'paid' stores
  *  nothing (payments are set up in Financials, owner 12 Oct 2026). */
@@ -222,7 +226,6 @@ function committeeKey(name: string): string {
 // main button is the forest gradient rounded rectangle in sentence case.
 const FIELD_BORDER = 'rgba(27,56,40,0.22)';
 const CARD_SHADOW = '0 1px 2px rgba(27,56,40,0.06), 0 6px 20px -6px rgba(27,56,40,0.16)';
-const CARD_SHADOW_HOVER = '0 2px 4px rgba(27,56,40,0.08), 0 12px 28px -8px rgba(27,56,40,0.22)';
 const FOREST_BUTTON = 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)';
 
 const bigInputStyle: React.CSSProperties = {
@@ -344,148 +347,6 @@ function CommitteeEmblem({ committee, size }: { committee: DraftCommittee; size:
       tone={medallionTone(committee.type)}
       size={size}
     />
-  );
-}
-
-/** The rank insignia with its level named underneath, the corner stamp from the
- *  organiser's committee card. */
-function DifficultyStamp({ level }: { level: string }) {
-  const accent = LEVEL_ACCENT[level] ?? NEU.muted;
-  return (
-    <span className="inline-flex flex-col items-center flex-shrink-0" style={{ gap: 4 }}>
-      <span
-        className="inline-flex items-center justify-center flex-shrink-0"
-        style={{
-          width: 30, height: 30, borderRadius: 9999,
-          background: `linear-gradient(150deg, ${accent}26, ${accent}12)`,
-          border: `1px solid ${accent}55`,
-        }}
-      >
-        <LevelInsignia level={level} size={21} />
-      </span>
-      <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: NEU.ink, lineHeight: '13px' }}>
-        {level.charAt(0).toUpperCase() + level.slice(1)}
-      </span>
-    </span>
-  );
-}
-
-/** One committee on the wizard's list (step 6), drawn as the card an organiser
- *  will see on /manage/[slug]/committees once the conference exists: difficulty
- *  stamp in the corner, emblem, acronym eyebrow, full name, type. Edit and
- *  remove sit in the footer. */
-function DraftCommitteeCard({
-  committee, onEdit, onRemove,
-}: { committee: DraftCommittee; onEdit: () => void; onRemove: () => void }) {
-  const [hovered, setHovered] = useState(false);
-  const [removeHover, setRemoveHover] = useState(false);
-  const [editHover, setEditHover] = useState(false);
-  return (
-    <article
-      className="flex flex-col"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        backgroundColor: '#FFFFFF',
-        borderRadius: 18,
-        boxShadow: hovered ? CARD_SHADOW_HOVER : CARD_SHADOW,
-        transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `transform 300ms ${EASE}, box-shadow 300ms ${EASE}`,
-      }}
-    >
-      <div className="flex flex-col items-center px-3.5 pt-2 flex-1">
-        <div className="w-full flex justify-end" style={{ minHeight: 47 }}>
-          <DifficultyStamp level={committee.difficulty} />
-        </div>
-
-        <CommitteeEmblem committee={committee} size={56} />
-
-        {/* Two rows (CLAUDE.md §8): the acronym big, the full name smaller
-            beneath, wrapping, never cut. */}
-        {committee.abbreviation && (
-          <p
-            style={{
-              margin: '9px 0 0 0', fontFamily: OUTFIT, fontSize: 16, fontWeight: 800,
-              color: NEU.ink, lineHeight: 1.15, textAlign: 'center',
-              overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {committee.abbreviation.toUpperCase()}
-          </p>
-        )}
-
-        {/* `balance` so a two-line name breaks evenly instead of leaving an orphan. */}
-        <h3
-          className="text-center"
-          style={{
-            color: committee.abbreviation ? NEU.inkSoft : NEU.ink, fontFamily: OUTFIT,
-            fontSize: committee.abbreviation ? 12 : 14, fontWeight: committee.abbreviation ? 600 : 800,
-            lineHeight: 1.35,
-            margin: committee.abbreviation ? '3px 0 0 0' : '10px 0 0 0',
-            minHeight: '2.4em', textWrap: 'balance', overflowWrap: 'anywhere',
-          }}
-        >
-          {committee.name}
-        </h3>
-
-        <span
-          style={{
-            marginTop: 4, fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: NEU.inkSoft,
-          }}
-        >
-          {COMMITTEE_TYPE_LABEL[committee.type] ?? committee.type}
-        </span>
-
-        {(committee.chairInvites?.length ?? 0) > 0 && (
-          <span
-            className="inline-flex items-center gap-1"
-            aria-label={`${committee.chairInvites!.length} ${committee.chairInvites!.length === 1 ? 'chair' : 'chairs'} to invite`}
-            style={{ marginTop: 5, fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}
-          >
-            <UserPlus size={13} strokeWidth={2} aria-hidden />
-            {committee.chairInvites!.length}
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-center justify-center gap-2" style={{ padding: '12px 12px 14px' }}>
-        <button
-          type="button"
-          onClick={onEdit}
-          onMouseEnter={() => setEditHover(true)}
-          onMouseLeave={() => setEditHover(false)}
-          className="flex items-center gap-1.5 focus:outline-none"
-          style={{
-            height: 32, padding: '0 12px', borderRadius: 10,
-            border: `1.5px solid ${editHover ? NEU.ink : FIELD_BORDER}`,
-            backgroundColor: '#FFFFFF',
-            color: NEU.ink, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
-            cursor: 'pointer',
-            transition: `border-color 200ms ${EASE}`,
-          }}
-        >
-          <Pencil size={13} strokeWidth={2.4} />
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          onMouseEnter={() => setRemoveHover(true)}
-          onMouseLeave={() => setRemoveHover(false)}
-          aria-label={`Remove ${committee.name}`}
-          className="flex items-center justify-center focus:outline-none"
-          style={{
-            width: 32, height: 32, borderRadius: 10,
-            border: `1.5px solid ${removeHover ? '#8B2020' : FIELD_BORDER}`,
-            backgroundColor: '#FFFFFF',
-            color: '#8B2020', cursor: 'pointer',
-            transition: `border-color 200ms ${EASE}`,
-          }}
-        >
-          <Trash2 size={14} strokeWidth={2.4} />
-        </button>
-      </div>
-    </article>
   );
 }
 
@@ -617,8 +478,9 @@ export default function NewConferencePage() {
   const [datesTbd, setDatesTbd] = useState(false);
   const [delegateRange, setDelegateRange] = useState('');
   const [expectedDelegates, setExpectedDelegates] = useState('');
-  // Committees (step 6). At least one is REQUIRED to create — see the step
-  // model note at the top of this file. Written to conference_committees by
+  // Committees. No wizard step asks for them any more (see the step
+  // model note at the top of this file); a restored older draft or the review
+  // step may still hold some. Written to conference_committees by
   // handleCreate, right after the conferences row.
   //
   // `committeeModal` is the open pop-up: null key = adding a new committee,
@@ -646,10 +508,10 @@ export default function NewConferencePage() {
   const [bannerUploading, setBannerUploading] = useState(false);
   const [bannerError, setBannerError] = useState('');
 
-  // Free or paid (step 8). Required, and written as part of the conferences insert.
+  // Free or paid (step 7). Required, and written as part of the conferences insert.
   const [payChoice, setPayChoice] = useState<PayChoice>('');
 
-  // What they came here to do (step 9). Required, and written as part of the
+  // What they came here to do (step 8). Required, and written as part of the
   // conferences insert — there is no second write and nothing to fail.
   const [intentKeys, setIntentKeys] = useState<string[]>([]);
 
@@ -676,7 +538,7 @@ export default function NewConferencePage() {
   // saved. The conference id minted at mount rides along, because the logo,
   // banner and emblem files were uploaded under it.
   const draftData = useMemo(() => ({
-    v: 1,
+    v: 2,
     conferenceId: conferenceIdRef.current,
     fullName, acronym, contactEmail, format, studentLevel, country, city,
     startDate, endDate, datesTbd, delegateRange, expectedDelegates,
@@ -729,7 +591,11 @@ export default function NewConferencePage() {
     setWhatsapp(str('whatsapp'));
     setWebsite(str('website'));
     setReturnToReview(false);
-    setStep(Math.min(REVIEW_STEP, Math.max(1, Math.round(savedStep) || 1)));
+    // A draft saved with the old numbering (v 1, ten steps with committees at 6)
+    // moves one step back when it was past the committees step.
+    let at = Math.round(savedStep) || 1;
+    if (d.v !== 2 && at >= 7) at -= 1;
+    setStep(Math.min(REVIEW_STEP, Math.max(1, at)));
   }
 
   const draft = useConferenceDraft({
@@ -787,7 +653,7 @@ export default function NewConferencePage() {
     [],
   );
 
-  // ── How delegates pay (step 8) ───────────────────────────────────────────
+  // ── How delegates pay (step 7) ───────────────────────────────────────────
 
   /**
    * The payment columns `insertRow` spreads. An EMPTY object for 'paid', so
@@ -808,7 +674,7 @@ export default function NewConferencePage() {
 
   const paymentAnswered = payChoice === 'free' || payChoice === 'paid';
 
-  // ── Committees (step 6) ──────────────────────────────────────────────────
+  // ── Committees (only from a draft saved before 4 Dec 2026, and the review step) ──────────────────────────────────────────────────
   function removeCommittee(key: string) {
     setCommittees((prev) => prev.filter((c) => c.key !== key));
     setStepError('');
@@ -919,12 +785,9 @@ export default function NewConferencePage() {
     // before the sign-in pop-up comes back from the ref (or sessionStorage).
     const mode: CreateMode = modeArg ?? createModeRef.current ?? recallCreateMode();
 
-    // What a conference needs to be created (owner, 22 Nov 2026): a logo, a
-    // banner and a committee. Step 1 and step 6 refuse too; this is the net
-    // for a restored draft that got past them.
-    if (!logoUrl) { editFromReview(1); setStepError('Add your conference logo to continue.'); return; }
+    // What a conference needs to be created: a banner (always set, see step 1).
+    // The logo and committees are optional since 4 Dec 2026 (Peter).
     if (!bannerUrl) { editFromReview(1); setStepError('Pick a banner to continue.'); return; }
-    if (committees.length === 0) { editFromReview(6); setStepError('Add at least one committee to continue.'); return; }
 
     if (!user || !session) {
       // Signed out: save the answers (in this browser, or to their server
@@ -1009,10 +872,10 @@ export default function NewConferencePage() {
             // `expectedDelegates > 0` and offers SET AN EXPECTED HEAD COUNT,
             // and admin's isShortOnSeats() skips it.
             expected_delegates: expectedDelegates ? parseInt(expectedDelegates) : 0,
-            // How delegates pay, step 8. An EMPTY spread for "I'll set this up
+            // How delegates pay, step 7. An EMPTY spread for "I'll set this up
             // later", so that answer writes no payment column at all.
             ...paymentColumns,
-            // What they came here to do, step 9. Part of the insert, so it can
+            // What they came here to do, step 8. Part of the insert, so it can
             // never be a follow-up write that fails after the conference is real.
             intent: intentPayload(intentKeys),
             // No price is asked while creating (see the step model): the
@@ -1057,10 +920,10 @@ export default function NewConferencePage() {
           ROLE_DEFAULTS.map(role => ({
             conference_id: conferenceId,
             role,
-            // Applications still start CLOSED by design, even now that step 8
+            // Applications still start CLOSED by design, even now that step 7
             // can put a payment method on file: when applications open, and at
             // what price, is a decision the organiser makes in Settings once
-            // the committees and the fee stages are how they want them. Step 8
+            // the committees and the fee stages are how they want them. Step 7
             // only removes the blocker (`conference_payments_ready`) that used
             // to make opening them impossible; it does not open them.
             is_enabled: false,
@@ -1076,16 +939,15 @@ export default function NewConferencePage() {
         }
       }
 
-      // Committees. NOT optional and NOT best-effort: an organiser who leaves
-      // here with zero committees has a conference that cannot receive a
-      // meaningful application, which is the whole reason step 6 exists. They
-      // cannot be written before the conference (conference_id is a FK), so a
-      // failure is undone rather than shrugged off.
+      // Committees, when the draft has any (optional since 4 Dec 2026; they are
+      // normally added in the dashboard's launch track). NOT best-effort when
+      // there are some: they cannot be written before the conference
+      // (conference_id is a FK), so a failure is undone rather than shrugged off.
       //
       // EVERY field the committee pop-up collects is written here (23 Sep
       // 2026; the pop-up itself since 24 Sep): name, abbreviation, type, difficulty,
       // topics, delegation size, parliamentary groups and the emblem. Nothing
-      // the organiser filled in on step 6 is dropped. The emblem goes through
+      // the organiser filled in the pop-up is dropped. The emblem goes through
       // `effectiveEmblem`, the one derivation the committee editor saves with
       // too: their own pick or upload when they made one, otherwise whatever
       // `matchPresetEmblem` resolves from the name and acronym.
@@ -1099,9 +961,10 @@ export default function NewConferencePage() {
       // "Add committees with enough seats".
       //
       // `.select('id, name')` because the seats and the chair invites below need
-      // the minted ids. At least one committee is required (owner, 22 Nov
-      // 2026), so the insert always runs.
-      const { data: createdCommittees, error: committeesError } = await supabase
+      // the minted ids. With no committees nothing is inserted.
+      const { data: createdCommittees, error: committeesError } = committees.length === 0
+        ? { data: [] as { id: string; name: string }[], error: null }
+        : await supabase
         .from('conference_committees')
         .insert(
           committees.map((c) => ({
@@ -1222,8 +1085,8 @@ export default function NewConferencePage() {
 
       // ── PUBLISH OR SAVE AS DRAFT (owner, 22 Nov 2026) ───────────────────
       //
-      // A conference needs a logo, a banner and a committee to be created, and
-      // the organiser chooses at the end. The row above is inserted private
+      // A conference needs a banner to be created (logo and committees are
+      // optional since 4 Dec 2026), and the organiser chooses at the end. The row above is inserted private
       // (is_public false, status 'private'); this is the final write, verified
       // with .select('id') and a row count.
       //   Publish: is_public true, status 'public' (a database trigger clears
@@ -1301,9 +1164,8 @@ export default function NewConferencePage() {
     if (problem) { setStepError(problem); return; }
     if (!datesTbd && startDate && endDate && endDate < startDate) { setStepError('The end date cannot be before the start date.'); return; }
     if (logoUploading || bannerUploading) { setStepError('Wait for the upload to finish.'); return; }
-    // Required since 22 Nov 2026 (owner): a conference needs its logo, and a
-    // banner is always set (a random bundled one is picked until they choose).
-    if (!logoUrl) { setStepError('Add your conference logo to continue.'); return; }
+    // A banner is always set (a random bundled one is picked until they choose);
+    // the logo is optional since 4 Dec 2026 (Peter).
     if (!bannerUrl) { setStepError('Pick a banner to continue.'); return; }
     advance(1);
   }
@@ -1318,13 +1180,6 @@ export default function NewConferencePage() {
     const n = parseInt(expectedDelegates);
     if (!expectedDelegates || isNaN(n) || n < 1) { setStepError('Give us a rough number of delegates.'); return; }
     advance(5);
-  }
-
-  function continueCommittees() {
-    // At least one committee is required again (owner, 22 Nov 2026): delegates
-    // apply to a committee, so a conference without one cannot be applied to.
-    if (committees.length === 0) { setStepError('Add at least one committee to continue.'); return; }
-    advance(6);
   }
 
   // Acronyms where there is one, so the row reads "UNSC, DISEC, WHO" rather
@@ -1621,81 +1476,10 @@ export default function NewConferencePage() {
               </WizardShell>
             )}
 
-            {/* ── Step 6, committees (REQUIRED, no skip) ─────────────── */}
-            {/* The page an organiser will run this conference from, in
-                miniature: the committee cards /manage/[slug]/committees shows,
-                one big plus to add, a card to edit. Adding and editing open THE
-                SAME pop-up as that page (CommitteeEditorModal, draft mode):
-                nothing is written until Create conference. */}
+            {/* ── Step 6, description + socials (SKIPPABLE) ──────────── */}
             {step === 6 && (
               <WizardShell
                 step={6} total={TOTAL_STEPS}
-                title="Set up your committees"
-                sub="Delegates apply to a committee, so you need at least one. Add as many as you like, you can add more any time."
-                onBack={back}
-              >
-                <div
-                  className="grid gap-3.5 items-stretch"
-                  // Floor picked so the row is two cards wide on a 375px
-                  // phone and four wide in the 720px shell.
-                  style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 152px), 1fr))' }}
-                >
-                  {committees.map((c) => (
-                    <DraftCommitteeCard
-                      key={c.key}
-                      committee={c}
-                      onEdit={() => openEditCommittee(c)}
-                      onRemove={() => removeCommittee(c.key)}
-                    />
-                  ))}
-                  <button
-                    type="button"
-                    onClick={openNewCommittee}
-                    className="flex flex-col items-center justify-center gap-2 focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-                    style={{
-                      minHeight: 176, borderRadius: 22,
-                      border: '1.5px dashed rgba(27,56,40,0.26)',
-                      backgroundColor: 'color-mix(in srgb, var(--gv-surface) 55%, transparent)',
-                      color: NEU.forest, cursor: 'pointer',
-                      transition: `background-color 220ms ${EASE}, border-color 220ms ${EASE}`,
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = NEU.forest; e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--gv-surface) 90%, transparent)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(27,56,40,0.26)'; e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--gv-surface) 55%, transparent)'; }}
-                  >
-                    <span
-                      className="flex items-center justify-center"
-                      style={{
-                        width: 54, height: 54, borderRadius: 9999,
-                        background: 'linear-gradient(150deg, color-mix(in srgb, var(--gv-main) 14%, transparent), color-mix(in srgb, var(--gv-main) 6%, transparent))',
-                        border: '1.5px solid color-mix(in srgb, var(--gv-main) 20%, transparent)',
-                      }}
-                    >
-                      <Plus size={26} strokeWidth={2.6} />
-                    </span>
-                    <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 800 }}>
-                      {committees.length === 0 ? 'Add your first committee' : 'Add a committee'}
-                    </span>
-                  </button>
-                </div>
-
-                <p
-                  style={{
-                    fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.6, color: NEU.inkSoft,
-                    textAlign: 'center', marginTop: 18, padding: '0 8px',
-                  }}
-                >
-                  Invite each committee&apos;s chairs by email in its pop-up. They get the invite as soon as your conference is created.
-                </p>
-
-                {stepError && <ErrorNote>{stepError}</ErrorNote>}
-                <ContinueButton onClick={continueCommittees} />
-              </WizardShell>
-            )}
-
-            {/* ── Step 7, description + socials (SKIPPABLE) ──────────── */}
-            {step === 7 && (
-              <WizardShell
-                step={7} total={TOTAL_STEPS}
                 title="Tell delegates about it"
                 sub="A short description and your social links for the public page. All optional, skip if you'd rather add them later."
                 onBack={back}
@@ -1731,13 +1515,13 @@ export default function NewConferencePage() {
                   </div>
                 </div>
 
-                <ContinueButton onClick={() => advance(7)} />
+                <ContinueButton onClick={() => advance(6)} />
                 <div className="flex justify-center" style={{ marginTop: 12 }}>
                   <SkipLink
                     onClick={() => {
                       setDescription('');
                       setInstagram(''); setFacebook(''); setTiktok(''); setWhatsapp(''); setWebsite('');
-                      advance(7);
+                      advance(6);
                     }}
                     label="Do this later"
                   />
@@ -1745,10 +1529,10 @@ export default function NewConferencePage() {
               </WizardShell>
             )}
 
-            {/* ── Step 8, how delegates pay (REQUIRED) ───────────────── */}
-            {step === 8 && (
+            {/* ── Step 7, how delegates pay (REQUIRED) ───────────────── */}
+            {step === 7 && (
               <WizardShell
-                step={8} total={TOTAL_STEPS}
+                step={7} total={TOTAL_STEPS}
                 title="How Do Delegates Pay?"
                 sub="You can change this later in Financials"
                 onBack={back}
@@ -1776,15 +1560,15 @@ export default function NewConferencePage() {
                 {stepError && <ErrorNote>{stepError}</ErrorNote>}
                 <ContinueButton
                   disabled={!paymentAnswered}
-                  onClick={() => (paymentAnswered ? advance(8) : setStepError('Pick whether delegates pay.'))}
+                  onClick={() => (paymentAnswered ? advance(7) : setStepError('Pick whether delegates pay.'))}
                 />
               </WizardShell>
             )}
 
-            {/* ── Step 9, what they will use Gavelling for (REQUIRED) ─── */}
-            {step === 9 && (
+            {/* ── Step 8, what they will use Gavelling for (REQUIRED) ─── */}
+            {step === 8 && (
               <WizardShell
-                step={9} total={TOTAL_STEPS}
+                step={8} total={TOTAL_STEPS}
                 maxWidth={960}
                 title="What will you use Gavelling for?"
                 sub="Pick everything that applies. Your dashboard puts those first."
@@ -1829,12 +1613,12 @@ export default function NewConferencePage() {
                 <ContinueButton
                   label="Continue to review"
                   disabled={intentKeys.length === 0}
-                  onClick={() => (intentKeys.length > 0 ? advance(9) : setStepError('Pick at least one.'))}
+                  onClick={() => (intentKeys.length > 0 ? advance(8) : setStepError('Pick at least one.'))}
                 />
               </WizardShell>
             )}
 
-            {/* ── Step 10, review + create ───────────────────────────── */}
+            {/* ── Step 9, review + create ───────────────────────────── */}
             {step === REVIEW_STEP && (
               <WizardShell
                 step={REVIEW_STEP} total={TOTAL_STEPS}

@@ -24,7 +24,7 @@ import {
   readLocalDraftToken, writeLocalDraftToken, type MyConferenceDraft,
 } from '@/lib/conferenceDrafts';
 
-const TOTAL_WIZARD_STEPS = 10;
+const TOTAL_WIZARD_STEPS = 9;
 
 function relativeTime(iso: string): string {
   const then = new Date(iso).getTime();

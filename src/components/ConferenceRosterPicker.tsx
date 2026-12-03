@@ -255,7 +255,8 @@ export const CONFERENCE_COMMITTEE_PRESETS: CommitteePreset[] = (() => {
 })();
 
 // ── Country bundles (kept in sync with /create) ───────────────────────────────
-const BUNDLES: Record<string, { label: string; logoPath?: string; members: string[] }> = {
+// Exported for the launch track's one-page Add a Committee pop-up (_launch/AddCommitteePopup.tsx).
+export const BUNDLES: Record<string, { label: string; logoPath?: string; members: string[] }> = {
   P5:         { label: 'P5',          logoPath: '/logos/un.svg',           members: ['China', 'France', 'Russia', 'United Kingdom', 'United States'] },
   G7:         { label: 'G7',                    members: ['Canada', 'France', 'Germany', 'Italy', 'Japan', 'United Kingdom', 'United States'] },
   BRICS:      { label: 'BRICS+',             members: ['Brazil', 'Russia', 'India', 'China', 'South Africa', 'Egypt', 'Ethiopia', 'Iran', 'Saudi Arabia', 'United Arab Emirates'] },

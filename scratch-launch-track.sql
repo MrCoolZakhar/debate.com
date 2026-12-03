@@ -41,7 +41,8 @@
 --    v_ver_keys := array['page','committees','applications','share','financials','chairs','tour'];
 --    Conferences already verified keep their mark (refresh_conference_verification never removes it? check first).
 --
--- D. Committees optional in the track: the 22 Nov 2026 owner rule (publish needs a
---    logo, a banner and one committee; src/lib/publishReadiness.ts and the wizard)
---    stays as it is unless an owner changes it. The track only lets the organiser
---    skip the step for now; the checkmark still needs one committee.
+-- D. Committees and the logo are optional to create and publish since 4 Dec 2026
+--    (Peter): the wizard has no committees step and publishReadiness.ts asks only for
+--    a banner. Nothing to change in the database for that (the 22 Nov rule lived in
+--    the client). The checkmark still needs one committee ('committees' key), and the
+--    launch track's step 2 is where they are added.

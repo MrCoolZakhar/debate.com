@@ -10,7 +10,7 @@
 // Left: PagePreview, the public page in miniature, live as anything changes. Right: one overview,
 // a row per answer. Edit opens that row's own editor IN the row (one at a time; Done closes it),
 // writing straight to the wizard's state through `set`, so the preview follows every keystroke;
-// committees open the dashboard's committee pop-up as on step 6. The Publish dock is fixed to the
+// committees (only a draft saved before 4 Dec 2026 has any) open the dashboard's committee pop-up. The Publish dock is fixed to the
 // bottom of the window, always in view: a big forest button with the 3D gavel that swings on
 // hover, strikes on press and keeps tapping while it publishes, with Save as draft beside it.
 // Hovering or editing a row lights the matching part of the preview.
@@ -365,7 +365,9 @@ export default function ReviewStep(p: ReviewStepProps) {
               </>,
             )}
 
-            {row('committees', ico(LayoutGrid),
+            {/* Committees are no longer asked in the wizard (4 Dec 2026); a draft
+                saved before may still carry some, and they stay editable here. */}
+            {p.committees.length > 0 && row('committees', ico(LayoutGrid),
               <>
                 <div className="gv-rv-k">{p.committees.length === 1 ? '1 committee' : `${p.committees.length} committees`}{p.chairsToInvite > 0 ? `, ${p.chairsToInvite} ${p.chairsToInvite === 1 ? 'chair' : 'chairs'} to invite` : ''}</div>
                 <div className="gv-rv-s" style={{ marginTop: 0 }}>{p.committees.map((c) => committeeDisplayName(c.name, c.abbreviation)).join(', ')}</div>
@@ -378,9 +380,7 @@ export default function ReviewStep(p: ReviewStepProps) {
                         <span style={{ display: 'inline-flex' }}>{p.renderEmblem(c, 26)}</span>
                         {c.abbreviation ? c.abbreviation.toUpperCase() : c.name}
                       </button>
-                      {p.committees.length > 1 && (
-                        <button type="button" onClick={() => p.onRemoveCommittee(c.key)} aria-label={`Remove ${c.name}`}><X size={14} strokeWidth={2.2} /></button>
-                      )}
+                      <button type="button" onClick={() => p.onRemoveCommittee(c.key)} aria-label={`Remove ${c.name}`}><X size={14} strokeWidth={2.2} /></button>
                     </span>
                   ))}
                   <button type="button" className="gv-ed-btn" onClick={p.onAddCommittee}><Plus size={15} strokeWidth={2} />Add a committee</button>
