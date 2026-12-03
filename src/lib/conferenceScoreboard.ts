@@ -566,6 +566,7 @@ export const COMMENT_LEVEL_LABEL: Record<FeedbackLevel, string> = {
   session: 'Session recap',
   conference: 'Conference recap',
   document: 'Document note',
+  caucus: 'Caucus note',
 };
 
 /** The label a note's speaking context reads as. English defaults, for the same

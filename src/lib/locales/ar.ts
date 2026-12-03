@@ -14,6 +14,7 @@ import { placeholderTranslations } from '../translationsPlaceholders';
 import { floorToolsTranslations } from '../translationsFloorTools';
 import { createJoinTranslations } from '../translationsCreateJoin';
 import { restartTranslations } from '../translationsRestart';
+import { deviceChairTranslations } from '../translationsDeviceChair';
 import { sessionsVideoTranslations } from '../translationsSessionsVideo';
 import { seatAdmissionTranslations } from '../translationsSeatAdmission';
 import { rollCallPickerTranslations } from '../translationsRollCallPicker';
@@ -33,6 +34,7 @@ const ar: LocaleStrings = {
     ...floorToolsTranslations.ar,
     ...createJoinTranslations.ar,
     ...restartTranslations.ar,
+    ...deviceChairTranslations.ar,
     ...sessionsVideoTranslations.ar,
     ...seatAdmissionTranslations.ar,
     ...rollCallPickerTranslations.ar,

@@ -60,6 +60,8 @@ import { rolePossessive, type CopySource } from './roleCopy';
 import { PartnerEditPanel, type PartnerEditPatch } from './partnerEdit';
 import { GENERAL_CSS, IdentityBanner, IdentityLogo, IdField, PlainField, NameField, IconInput } from './generalUi';
 import { PlatformLogo } from '@/components/conferences/ApplicationSourceMark';
+import RichDescriptionEditor from '@/components/RichDescriptionEditor';
+import { descriptionVisibleLength } from '@/lib/richDescription';
 import { SettingsShell, type ShellSection } from './settingsShell';
 import { CountryPicker } from './countryPicker';
 import { SettingsMembersOnlyContext } from './settingsMode';
@@ -3570,15 +3572,18 @@ export default function SettingsPage() {
                     that section"). Same state, same autosave. */}
                 <IdField
                   label="About your conference" emoji="Memo" htmlFor="set-description" span={6}
-                  aside={<span className="gvg-note" style={{ margin: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{description.length} / 1500</span>}
+                  aside={<span className="gvg-note" style={{ margin: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{descriptionVisibleLength(description)} / 1500</span>}
                   note="Shown on your public page."
                 >
-                  <textarea
+                  <RichDescriptionEditor
                     id="set-description"
-                    rows={3}
-                    className="gvg-input gvg-area"
+                    className="gvg-input"
+                    style={{ padding: 0, height: 'auto' }}
+                    accent="#1B3828"
+                    onAccent="#FFFFFF"
+                    minHeight={96}
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={setDescription}
                     placeholder="Tell delegates about your conference, theme, highlights, what to expect"
                     maxLength={1500}
                   />

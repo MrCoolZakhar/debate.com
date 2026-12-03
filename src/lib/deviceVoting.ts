@@ -212,3 +212,67 @@ export function joinedSeatsFrom(seats: { country: string; active: boolean }[]): 
   }
   return m;
 }
+
+// ── Votes entered from the chair device (3 Dec 2026) ─────────────────────────
+// Owner: "If device voting is turned on, still have everyone needs to join however if someone
+// can't vote it can still be done from chair device".
+//
+// A delegation with no phone can be voted for by the Moderator on the chair's own screen.
+// `cast_device_vote` only accepts the device holding that delegation's seat claim, so the
+// chair cannot cast through it. Instead:
+//   • the LIST of such delegations is persisted in `vote_state.chairVoterIds` (ids only,
+//     written when the ballot starts or changed with one updateVote);
+//   • each CHOICE stays in this browser's localStorage (key below: code + document + ballot
+//     id), never in vote_state before the reveal, because `documents` is publicly readable;
+//   • a ballot counts phone votes + chair-entered votes; when that reaches the total the
+//     Moderator's panel reveals (reveal_device_votes with force when the phone part alone is
+//     short only because of chair-voted delegations);
+//   • at the reveal a phone vote wins for a delegation, else the chair's choice
+//     (`mergeRevealedVotes`). A chair-voted delegation whose phone joins anyway can still vote.
+//
+// Honest limit: the chair-entered choices live on the Moderator's device until the reveal. A
+// gavel handover mid-ballot (or clearing the browser's storage) loses them: the new Moderator
+// sees those delegations as still needing a choice and enters them again.
+
+const CHAIR_VOTES_PREFIX = 'gavelling-chair-device-votes:';
+const chairVotesKey = (code: string, documentId: string, ballot: string) =>
+  `${CHAIR_VOTES_PREFIX}${code.toUpperCase()}:${documentId}:${ballot}`;
+
+/** The choices this device holds for the chair-voted delegations of one ballot, by delegate id. */
+export function loadChairDeviceVotes(code: string, documentId: string, ballot: string): Record<string, VoteChoice> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(chairVotesKey(code, documentId, ballot));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, VoteChoice> = {};
+    for (const [id, c] of Object.entries(parsed as Record<string, unknown>)) if (isChoice(c)) out[id] = c;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Replace the stored choices of one ballot (an empty map removes the entry). Best effort. */
+export function saveChairDeviceVotes(code: string, documentId: string, ballot: string, votes: Record<string, VoteChoice>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = chairVotesKey(code, documentId, ballot);
+    if (Object.keys(votes).length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(votes));
+  } catch { /* storage full or blocked: the choices then live in the panel's state only */ }
+}
+
+/** Abstain exactly as `cast_device_vote` allows it: abstentions on, and the delegation was Present
+ *  (not Present and voting) when the ballot opened; older entries fall back to the live status. */
+export function mayAbstainOnDevice(allowAbstentions: boolean, frozenStatus: string | undefined, liveStatus: string | undefined): boolean {
+  return allowAbstentions && (frozenStatus ?? liveStatus) !== 'present-voting';
+}
+
+/** The revealed phone votes with the chair-entered ones added for every delegation that has no
+ *  phone vote. A phone vote always wins. */
+export function mergeRevealedVotes(phone: DelegateVote[], chair: DelegateVote[]): DelegateVote[] {
+  const have = new Set(phone.map((v) => v.delegateId));
+  return [...phone, ...chair.filter((v) => !have.has(v.delegateId))];
+}

@@ -274,7 +274,8 @@ export function DelegateDetail({ row, summary = false, extra, labels = DEFAULT_S
     c.level === 'session' ? labels.commentLevelSession
       : c.level === 'conference' ? labels.commentLevelConference
         : c.level === 'document' ? COMMENT_LEVEL_LABEL.document
-          : labels.commentLevelSpeech;
+          : c.level === 'caucus' ? COMMENT_LEVEL_LABEL.caucus
+            : labels.commentLevelSpeech;
 
   // A speech note leads with WHERE it was given; anything else leads with what
   // kind of note it is. An unknown context falls back to the stored value rather

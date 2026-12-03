@@ -9,6 +9,7 @@ import { placeholderTranslations } from './translationsPlaceholders';
 import { floorToolsTranslations } from './translationsFloorTools';
 import { createJoinTranslations } from './translationsCreateJoin';
 import { restartTranslations } from './translationsRestart';
+import { deviceChairTranslations } from './translationsDeviceChair';
 import { sessionsVideoTranslations } from './translationsSessionsVideo';
 import { seatAdmissionTranslations } from './translationsSeatAdmission';
 import { rollCallPickerTranslations } from './translationsRollCallPicker';
@@ -32,6 +33,7 @@ export const enTranslations = {
     ...floorToolsTranslations.en,
     ...createJoinTranslations.en,
     ...restartTranslations.en,
+    ...deviceChairTranslations.en,
     ...sessionsVideoTranslations.en,
     ...seatAdmissionTranslations.en,
     ...rollCallPickerTranslations.en,

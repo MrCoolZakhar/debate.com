@@ -24,6 +24,8 @@ import { Emoji3D } from '@/components/neu';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { INTENT_OPTIONS } from '@/lib/conferenceIntent';
 import { committeeDisplayName } from '@/lib/presetNames';
+import { descriptionPlainText } from '@/lib/richDescription';
+import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import type { CommitteeDraft } from '@/components/CommitteeEditorModal';
 import { BRAND } from './brandMarks';
 import PagePreview from './PagePreview';
@@ -388,8 +390,13 @@ export default function ReviewStep(p: ReviewStepProps) {
             )}
 
             {row('about', ico(FileText),
-              <><div className="gv-rv-k">Description</div><div className="gv-rv-s" style={{ marginTop: 0 }}>{v.description.trim() ? excerpt(v.description, 150) : 'Not added'}</div></>,
-              <textarea aria-label="Description" value={v.description} onChange={(e) => p.set({ description: e.target.value })} placeholder="What makes your conference worth the trip" />,
+              <><div className="gv-rv-k">Description</div><div className="gv-rv-s" style={{ marginTop: 0 }}>{descriptionPlainText(v.description).trim() ? excerpt(descriptionPlainText(v.description), 150) : 'Not added'}</div></>,
+              <RichDescriptionEditor
+                aria-label="Description" value={v.description} onChange={(d) => p.set({ description: d })}
+                placeholder="What makes your conference worth the trip" maxLength={1500} minHeight={110}
+                accent="#1B3828" onAccent="#FFFFFF"
+                style={{ width: '100%', fontSize: 14, color: '#1C1410', background: '#FFFFFF', border: '1.5px solid #E2D9C6', borderRadius: 12 }}
+              />,
             )}
 
             {row('links', ico(Link2),

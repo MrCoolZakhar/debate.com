@@ -9,7 +9,12 @@ import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { getScoringConfig, RATING_MIN } from '@/lib/scoring';
 import { factorName } from '@/lib/scoringNames';
 import { serverNow } from '@/lib/serverClock';
-import { buildSessionHistory, liveSegment, RTR_CONTEXT, type SegmentKind } from '@/lib/sessionHistory';
+import { buildSessionHistory, liveSegment, readPois, RTR_CONTEXT, type LedgerPoi, type SegmentKind } from '@/lib/sessionHistory';
+import { logPoi, logPoiRemoved, seatedSpeechKey } from '@/lib/floorSpeech';
+import { newRowId } from '@/lib/offlineResilience';
+import { notifyErr } from '@/lib/appNotify';
+import PoiControl from '@/components/dock/PoiControl';
+import CaucusNotesPanel from '@/components/dock/CaucusNotesPanel';
 import { motionNames } from '@/lib/committeeFlags';
 import { fetchDockFeedback } from '@/lib/feedbackEdit';
 import type { FeedbackEntry } from '@/lib/committeeService';
@@ -64,6 +69,9 @@ interface FeedItem {
   spokenAt?: string;
   seconds?: number;
   timestamp?: string;
+  /** The floor turn key of the speech this card is about (the seat nonce), when it has one: it
+   *  files the card's POIs. Absent on upcoming cards, rights of reply and a floor with no seat. */
+  turnKey?: string;
 }
 interface RowState { content: string; scores: Record<string, number>; country: string; }
 /** Another chair's note on the same speech. Read-only here — each chair edits only their own row. */
@@ -205,6 +213,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // so a delegation queued again later gets a fresh, empty card.
   const [nextGen, setNextGen] = useState<Record<string, number>>({});
   const [failing, setFailing] = useState<Record<string, boolean>>({});
+  const [caucusRows, setCaucusRows] = useState<FeedbackEntry[]>([]);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const mountedRef = useRef(true);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
@@ -259,9 +268,12 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   const focusedKeyRef = useRef<string | null>(null);
   const lastTypeRef = useRef<{ key: string; at: number } | null>(null);
   const lastBlurRef = useRef(0);
+  /** The card whose POI list is open: the dock stays on it, like a box being written in. */
+  const pickerKeyRef = useRef<string | null>(null);
   /** The floor moved while the chair was writing: go to it once they have stopped. */
   const returnPendingRef = useRef(false);
   const busyKey = (): string | null => {
+    if (pickerKeyRef.current) return pickerKeyRef.current;
     if (focusedKeyRef.current) return focusedKeyRef.current;
     const last = lastTypeRef.current;
     return last && Date.now() - last.at < TYPING_IDLE_MS ? last.key : null;
@@ -280,6 +292,9 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   const recentRef = useRef(recent);
   useEffect(() => { recentRef.current = recent; }, [recent]);
   const turnsRef = useRef<Record<string, { at: number; leftAt: number }>>({});
+  /** The speech turn key of each live card, remembered while it holds the floor, so the card a
+   *  turn leaves behind (held, not logged yet) still files its POIs under the right speech. */
+  const turnKeysRef = useRef<Record<string, string>>({});
   /** The turn that has just left the floor, drained into `recent` by an effect below. */
   const pendingHoldRef = useRef<FeedItem | null>(null);
   if (turn.country !== currentCountry) {
@@ -291,6 +306,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
       const held: FeedItem = {
         key: `live|${turn.country}|${turn.at}`, kind: 'past', country: turn.country,
         context: ctxRef.current, topic: topicRef.current, spokenAt: new Date(turn.at).toISOString(),
+        turnKey: turnKeysRef.current[`live|${turn.country}|${turn.at}`],
       };
       pendingHoldRef.current = held;
       // Into the list in THIS render, so the outgoing card (and a box being typed in) is
@@ -311,6 +327,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   }
   const turnStart = turn.country === currentCountry ? turn.at : serverNow();
   const liveNatural = currentCountry ? `live|${currentCountry}|${turnStart}` : null;
+  const liveSeatKey = currentCountry && committee.currentSpeaker?.country === currentCountry ? seatedSpeechKey(committee) : null;
+  if (liveNatural && liveSeatKey) turnKeysRef.current[liveNatural] = liveSeatKey;
   // A note written on this delegation's upcoming card moves onto the floor with them. Derived
   // here as well as recorded by the effect below, so the box keeps its key (and its caret)
   // from the very first render of the new turn.
@@ -452,7 +470,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
       for (const p of sg.speeches) {
         push(out[i], {
           key: res(`past|${p.country}|${p.timestamp}`), kind: 'past', country: p.country, context: p.context,
-          topic: p.topic, spokenAt: p.timestamp, seconds: p.seconds, timestamp: p.timestamp,
+          topic: p.topic, spokenAt: p.timestamp, seconds: p.seconds, timestamp: p.timestamp, turnKey: p.turnKey,
         });
       }
       // A right of reply: seconds 0 (never null), so nothing mistakes its note for one
@@ -482,7 +500,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     const newest = out[0];
     if (newest) {
       if (currentCountry && liveKey) {
-        push(newest, { key: liveKey, kind: 'live', country: currentCountry, context: ctx, topic: liveTopicNow, spokenAt: new Date(turnStart).toISOString() });
+        push(newest, { key: liveKey, kind: 'live', country: currentCountry, context: ctx, topic: liveTopicNow, spokenAt: new Date(turnStart).toISOString(), turnKey: liveSeatKey ?? undefined });
       }
       // Upcoming delegations only in the newest section, once each.
       for (const u of upcoming) {
@@ -500,7 +518,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segments, recent, currentCountry, liveKey, turnStart, nextIds, ctx, liveTopicNow, alias, nextGen, state, focusKey]);
+  }, [segments, recent, currentCountry, liveKey, liveSeatKey, turnStart, nextIds, ctx, liveTopicNow, alias, nextGen, state, focusKey]);
 
   // The cards in the order they are drawn: the focus recede reads this.
   const items: FeedItem[] = useMemo(() => sections.flatMap((sc) => sc.items), [sections]);
@@ -556,6 +574,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
       const res = (k: string) => resolveKey(k, a);
       const sync = getSyncRef.current();
       const m = matchDockRows(rows, chairName, inp.speeches, inp.replies, inp.live, inp.next);
+      // Notes written on a delegation during an unmoderated caucus: not speech notes, kept apart.
+      setCaucusRows(rows.filter((r) => r.level === 'caucus'));
 
       const theirs: Record<string, OtherNote[]> = {};
       for (const [nat, list] of Object.entries(m.others)) {
@@ -712,7 +732,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // written in is never collapsed for even one commit.)
   useEffect(() => {
     const id = setInterval(() => {
-      if (!returnPendingRef.current || focusedKeyRef.current) return;
+      if (!returnPendingRef.current || focusedKeyRef.current || pickerKeyRef.current) return;
       const last = Math.max(lastTypeRef.current?.at ?? 0, lastBlurRef.current);
       if (Date.now() - last < TYPING_IDLE_MS) return;
       returnPendingRef.current = false;
@@ -735,6 +755,69 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
       return { ...prev, [item.key]: { ...cur, scores, country: item.country } };
     });
   };
+
+  // ── Points of information (Dec 2026): who raised one on a speech. Tracking only. ──────────
+  //
+  // The record is the ledger (`poi` / `poi-removed` rows, src/lib/floorSpeech.ts), read from
+  // `committee.messages` (never mutated, never `updateLocal`). A POI just added or struck out
+  // shows at once from this overlay and is dropped from it if the write did not land; the
+  // ledger row replaces it by id when it arrives.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ledgerPois = useMemo(() => readPois(committee), [committee.messages]);
+  const [localPoi, setLocalPoi] = useState<{ added: Record<string, LedgerPoi>; removed: Record<string, true> }>({ added: {}, removed: {} });
+  const allPois = useMemo(() => {
+    const m = new Map<string, LedgerPoi>();
+    for (const p of Object.values(localPoi.added)) m.set(p.id, p);
+    for (const p of ledgerPois) m.set(p.id, p);
+    return [...m.values()].filter((p) => !localPoi.removed[p.id])
+      .sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
+  }, [ledgerPois, localPoi]);
+  // Everyone who could have raised one: the room's delegations, observers excluded.
+  const poiRaisers = useMemo(
+    () => committee.delegates.filter((d) => !d.isObserver).map((d) => d.country),
+    [committee.delegates],
+  );
+  const poisFor = (item: FeedItem): LedgerPoi[] => allPois.filter((p) => {
+    if (p.speechKey) return !!item.turnKey && p.speechKey === item.turnKey;
+    // Written with no turn key (a floor with no seat): this speaker, around this speech.
+    if (p.speaker !== item.country) return false;
+    const at = instant(p.timestamp);
+    if (item.kind === 'live') return !Number.isFinite(at) || at >= (instant(item.spokenAt) || 0) - 1000;
+    const ts = instant(item.timestamp);
+    return Number.isFinite(at) && Number.isFinite(ts) && Math.abs(at - ts) <= 90_000;
+  });
+  const addPoi = (item: FeedItem, raiser: string) => {
+    const poiId = newRowId();
+    const rec: LedgerPoi = { id: poiId, raiser, speaker: item.country, speechKey: item.turnKey ?? null, timestamp: new Date(serverNow()).toISOString() };
+    setLocalPoi((prev) => ({ ...prev, added: { ...prev.added, [poiId]: rec } }));
+    const undo = () => {
+      if (!mountedRef.current) return;
+      setLocalPoi((prev) => { const added = { ...prev.added }; delete added[poiId]; return { ...prev, added }; });
+      notifyErr(t('fb_poi_failed'), 'poi');
+    };
+    void logPoi(committee, { poiId, raiser, speaker: item.country, speechKey: rec.speechKey, context: item.context, topic: item.topic ?? '' })
+      .then((ok) => { if (!ok) undo(); })
+      .catch(undo);
+  };
+  const removePoi = (id: string) => {
+    const p = allPois.find((x) => x.id === id);
+    if (!p) return;
+    setLocalPoi((prev) => ({ ...prev, removed: { ...prev.removed, [id]: true } }));
+    const undo = () => {
+      if (!mountedRef.current) return;
+      setLocalPoi((prev) => { const removed = { ...prev.removed }; delete removed[id]; return { ...prev, removed }; });
+      notifyErr(t('fb_poi_failed'), 'poi');
+    };
+    void logPoiRemoved(committee, { poiId: id, raiser: p.raiser })
+      .then((ok) => { if (!ok) undo(); })
+      .catch(undo);
+  };
+
+  // Plain unmoderated caucus: no floor, so the dock offers delegation notes instead (a
+  // Consultation of the Whole keeps its floor-holder cards).
+  const unmodNotes = committee.phase === 'unmoderated-caucus' && !committee.caucus?.isConsultation
+    && !committee.endedAt && !committee.suspendedAt;
+  const caucusDelegations = useMemo(() => committee.delegates.map((d) => d.country), [committee.delegates]);
 
   const effectiveFocus = focusKey && items.some((i) => i.key === focusKey) ? focusKey : liveKey;
   const focusIdx = items.findIndex((i) => i.key === effectiveFocus);
@@ -860,6 +943,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     const scored = hasRating(rs.scores);
     const notes = notesFor(item.key, rs);
     const theirs = notes.filter((n) => !n.isMine);
+    const capsulePois = item.kind !== 'next' ? poisFor(item) : [];
     const dist = focusIdx >= 0 ? Math.min(Math.abs(idx - focusIdx), 3) : 0;
 
     let scale = scaleByDist[dist], opacity = opacityByDist[dist];
@@ -919,6 +1003,21 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
             {failing[item.key] && (
               <p role="status" className="mt-1 px-1 text-[11px] leading-snug" style={{ color: '#8B2020' }}>{t('fb_note_unsaved')}</p>
             )}
+            {/* Points of information raised on this speech: tracking only (Dec 2026). */}
+            {item.kind !== 'next' && item.context !== RTR_CONTEXT && (
+              <div className="mt-1.5 px-1">
+                <PoiControl
+                  pois={poisFor(item).map((p) => ({ id: p.id, country: p.raiser }))}
+                  options={poiRaisers.filter((c) => c !== item.country)}
+                  onAdd={(c) => { lastTypeRef.current = { key: item.key, at: Date.now() }; addPoi(item, c); }}
+                  onRemove={removePoi}
+                  onOpenChange={(open) => {
+                    pickerKeyRef.current = open ? item.key : null;
+                    if (!open) lastBlurRef.current = Date.now();
+                  }}
+                />
+              </div>
+            )}
             {/* What the other chairs wrote on this same speech — read-only. */}
             {theirs.length > 0 && (
               <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-snug px-1">
@@ -963,6 +1062,14 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
                 ))}
               </span>
             ) : <span className="flex-1" />}
+            {capsulePois.length > 0 && (
+              <span className="flex shrink-0 items-center gap-1" title={`${t('fb_poi')}: ${capsulePois.map((p) => getCountryDisplayName(p.raiser, language)).join(', ')}`}>
+                <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: '#1B3828' }}>{t('fb_poi')}</span>
+                <span className="flex items-center -space-x-1">
+                  {capsulePois.map((p) => <SeatCircleFlag key={p.id} country={p.raiser} size={16} decorative />)}
+                </span>
+              </span>
+            )}
             {failing[item.key] && <span aria-hidden className="shrink-0 text-sm font-black" style={{ color: '#8B2020' }}>!</span>}
             {scored && <span className="shrink-0 text-sm font-black" style={{ color: '#1B3828' }}>✓</span>}
           </div>
@@ -979,6 +1086,18 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   return (
     <div className="flex-1 min-h-0 flex flex-col" style={{ fontFamily: "'Poppins',var(--font-brand), sans-serif" }}>
       <style>{`.fb-dock-scroll::-webkit-scrollbar{display:none}`}</style>
+      {unmodNotes && (
+        <CaucusNotesPanel
+          committeeId={committee.id}
+          code={committee.code}
+          chairSuffix={suffix}
+          chairName={chairName}
+          topic={liveTopicNow}
+          delegations={caucusDelegations}
+          since={committee.caucus?.acceptedAt ?? ''}
+          serverRows={caucusRows}
+        />
+      )}
       {items.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
           <p className="text-xs px-4" style={{ color: '#9A8A78' }}>{t('fb_empty')}</p>

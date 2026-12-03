@@ -19,21 +19,31 @@
  *    by itself. Revealed votes go to the page (`onRevealed`), which writes them into vote_state
  *    through the existing ballot path and evaluates the result there.
  *
+ *  • Chair-device votes (owner, 3 Dec 2026: "everyone needs to join however if someone can't
+ *    vote it can still be done from chair device"): a delegation with no phone can be set to
+ *    "Vote from this device" in the gate (and in the ballot). The gate then no longer blocks
+ *    on it. Only the id list is persisted (`vote_state.chairVoterIds`); the Moderator's panel
+ *    takes each choice and keeps it in localStorage until the reveal (src/lib/deviceVoting.ts,
+ *    which also states the honest limit). Counting is phone votes + chair-entered votes.
+ *
  * Polling only (the vote tables have no realtime and must not): the status every 2 s while
  * the tab is visible, the joined check every 5 s. No committee state, no updateLocal, no
  * localUpdateTime (AGENTS.md rules 3 to 5).
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Eye, WifiOff } from 'lucide-react';
+import { Check, Eye, Smartphone, WifiOff } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import { getCountryDisplayName } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
 import { getSessionParticipants } from '@/lib/sessionParticipants';
-import { getDeviceVoteStatus, revealDeviceVotes, joinedSeatsFrom, type DeviceVoteStatus, type VotingMethod } from '@/lib/deviceVoting';
-import type { DelegateVote } from '@/lib/voteState';
+import {
+  getDeviceVoteStatus, revealDeviceVotes, joinedSeatsFrom, loadChairDeviceVotes, saveChairDeviceVotes, mayAbstainOnDevice,
+  type DeviceVoteStatus, type VotingMethod,
+} from '@/lib/deviceVoting';
+import type { DelegateVote, FrozenSeat, VoteChoice } from '@/lib/voteState';
 import type { Delegate } from '@/lib/types';
 
 const FOREST = '#1B3828';
@@ -59,13 +69,17 @@ type JoinCheck = { state: 'checking' } | { state: 'error' } | { state: 'ready'; 
 export interface DeviceVoteGateView {
   /** The drawer content: the one switch, then (on devices) who has joined and who is missing. */
   panel: ReactNode;
-  /** Start voting is not allowed yet: a delegation of this ballot is not joined on a device. */
+  /** Start voting is not allowed yet: a delegation of this ballot is neither joined on a device nor
+   *  set to vote from the chair device. */
   blocked: boolean;
   /** Something needs the chair's eye (the ribbon's red dot): missing delegations or a failed check. */
   warn: boolean;
+  /** The delegations (ids) the ballot should freeze as voted from the chair device: set to it AND
+   *  still without a phone right now (one that joined meanwhile votes on its own phone). */
+  chairVoters: string[];
 }
 
-export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seats, starting, readOnly, children }: {
+export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seats, starting, readOnly, chairVoterIds, onChairVoterChange, children }: {
   code: string;
   chairSuffix?: string | null;
   method: VotingMethod;
@@ -76,6 +90,9 @@ export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seat
    *  Only then does a missing delegation block; the list is shown either way. */
   starting: boolean;
   readOnly?: boolean;
+  /** Delegations (ids) the Moderator will vote for from this device because they have no phone. */
+  chairVoterIds: string[];
+  onChairVoterChange: (id: string, on: boolean) => void;
   children: (view: DeviceVoteGateView) => ReactNode;
 }) {
   const t = useT();
@@ -104,20 +121,45 @@ export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seat
   // checked against the last poll at once, never waved through until the next one.
   const keyOf = (d: Delegate) => d.country.trim().toLowerCase();
   const joinedSeats = check.state === 'ready' ? seats.filter((d) => check.joined.has(keyOf(d))) : [];
-  const missing = check.state === 'ready' ? seats.filter((d) => !check.joined.has(keyOf(d))) : [];
+  const notJoined = check.state === 'ready' ? seats.filter((d) => !check.joined.has(keyOf(d))) : [];
+  // A delegation set to vote from the chair device is no longer "missing": it is listed on its own.
+  const chairSet = new Set(chairVoterIds);
+  const missing = notJoined.filter((d) => !chairSet.has(d.id));
+  const byChair = notJoined.filter((d) => chairSet.has(d.id));
   const idle = check.state === 'ready' ? seats.filter((d) => check.joined.get(keyOf(d))?.active === false) : [];
   const blocked = device && starting && (check.state !== 'ready' || missing.length > 0);
   const warn = device && (check.state === 'error' || missing.length > 0);
   const names = (list: Delegate[]) => list.map((d) => getCountryDisplayName(d.country, language)).join(language === 'ar' ? '، ' : ', ');
 
-  const seatRow = (d: Delegate, state: 'joined' | 'idle' | 'missing') => (
+  const seatRow = (d: Delegate, state: 'joined' | 'idle' | 'missing' | 'chair') => (
     <li key={d.id} className="flex items-center gap-3 min-h-12 rounded-2xl ps-2 pe-3"
       style={{ backgroundColor: state === 'missing' ? 'rgba(139,32,32,0.07)' : 'rgba(27,56,40,0.05)' }}>
       <SeatCircleFlag country={d.country} size={34} decorative fallback="initials" />
       <SeatName name={getCountryDisplayName(d.country, language)} max={22} className="flex-1 min-w-0 leading-tight text-[15px] font-semibold" style={{ color: INK }} />
-      {state === 'missing'
-        ? <WifiOff size={17} strokeWidth={2.3} aria-hidden style={{ color: RED }} />
-        : <Check size={17} strokeWidth={2.6} aria-hidden style={{ color: state === 'idle' ? '#8A6A10' : '#2A5A3C' }} />}
+      {state === 'missing' && (
+        <>
+          {!readOnly && (
+            <button type="button" onClick={() => onChairVoterChange(d.id, true)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] active:scale-[0.96] transition-transform motion-reduce:transition-none"
+              style={{ backgroundColor: FOREST, color: GOLD }}>
+              {t('device_chair_vote_btn')}
+            </button>
+          )}
+          <WifiOff size={17} strokeWidth={2.3} aria-hidden style={{ color: RED }} />
+        </>
+      )}
+      {state === 'chair' && (
+        <>
+          {!readOnly && (
+            <button type="button" onClick={() => onChairVoterChange(d.id, false)}
+              className="text-[12.5px] font-bold underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] rounded">
+              {t('device_chair_undo')}
+            </button>
+          )}
+          <Smartphone size={17} strokeWidth={2.3} aria-hidden style={{ color: '#2A5A3C' }} />
+        </>
+      )}
+      {(state === 'joined' || state === 'idle') && <Check size={17} strokeWidth={2.6} aria-hidden style={{ color: state === 'idle' ? '#8A6A10' : '#2A5A3C' }} />}
     </li>
   );
 
@@ -156,9 +198,11 @@ export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seat
             }}>
             {check.state === 'checking' && t('device_join_checking')}
             {check.state === 'error' && t('device_join_error')}
-            {check.state === 'ready' && (missing.length === 0
-              ? t('device_join_all', { n: seats.length })
-              : t('device_join_missing', { names: names(missing) }))}
+            {check.state === 'ready' && (missing.length > 0
+              ? t('device_join_missing', { names: names(missing) })
+              : byChair.length > 0
+                ? t('device_chair_all', { names: names(byChair) })
+                : t('device_join_all', { n: seats.length }))}
             {check.state === 'ready' && idle.length > 0 && (
               <span className="block mt-1" style={{ color: '#8A6A10' }}>{t('device_join_idle', { names: names(idle) })}</span>
             )}
@@ -175,6 +219,12 @@ export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seat
               <ul className="grid gap-1.5">{missing.map((d) => seatRow(d, 'missing'))}</ul>
             </>
           )}
+          {check.state === 'ready' && byChair.length > 0 && (
+            <>
+              <h3 className="mt-5 mb-2 text-[13px] font-bold" style={{ color: INK_SOFT }}>{t('device_chair_heading', { n: byChair.length })}</h3>
+              <ul className="grid gap-1.5">{byChair.map((d) => seatRow(d, 'chair'))}</ul>
+            </>
+          )}
           {check.state === 'ready' && joinedSeats.length > 0 && (
             <>
               <h3 className="mt-5 mb-2 text-[13px] font-bold" style={{ color: INK_SOFT }}>{t('device_join_joined_heading', { n: joinedSeats.length })}</h3>
@@ -185,11 +235,11 @@ export function DeviceVoteGate({ code, chairSuffix, method, onMethodChange, seat
       )}
     </div>
   );
-  return <>{children({ panel, blocked, warn })}</>;
+  return <>{children({ panel, blocked, warn, chairVoters: device ? byChair.map((d) => d.id) : [] })}</>;
 }
 
 // ── The ballot in progress ───────────────────────────────────────────────────
-export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, seats, isViewOnly, headName, onCount, onRevealed }: {
+export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, seats, order, isViewOnly, headName, chairVoterIds, allowRights, allowAbstentions, onChairVoterIdsChange, onCount, onRevealed }: {
   code: string;
   chairSuffix?: string | null;
   documentId: string;
@@ -197,11 +247,21 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
   ballotId: string;
   /** The frozen order, resolved to live rows. */
   seats: Delegate[];
+  /** The frozen order as stored (seat status when the ballot opened: who may abstain). */
+  order: FrozenSeat[];
   isViewOnly: boolean;
   headName: string | null;
+  /** vote_state.chairVoterIds: delegations the Moderator votes for from this device. */
+  chairVoterIds: string[];
+  allowRights: boolean;
+  allowAbstentions: boolean;
+  /** Moderator only: the next full list of chair-voted delegations (the page writes it with one updateVote). */
+  onChairVoterIdsChange?: (ids: string[]) => void;
   onCount?: (cast: number, total: number) => void;
-  /** Moderator only: every choice, once revealed. The page writes them into vote_state. */
-  onRevealed: (votes: DelegateVote[]) => void;
+  /** Moderator only: every phone choice, once revealed, and the choices entered on this device
+   *  for the delegations in `chairVoterIds`. The page merges them (a phone vote wins) and
+   *  writes them into vote_state. */
+  onRevealed: (votes: DelegateVote[], chairVotes: DelegateVote[]) => void;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -211,6 +271,21 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const [revealFailed, setRevealFailed] = useState(false);
+  // Choices entered here for the chair-voted delegations. Local to the Moderator's device on
+  // purpose (see src/lib/deviceVoting.ts): never in vote_state before the reveal.
+  const [chairChoices, setChairChoices] = useState<Record<string, VoteChoice>>(() => (isViewOnly ? {} : loadChairDeviceVotes(code, documentId, ballotId)));
+  const chairChoicesRef = useRef(chairChoices);
+  // The gavel moved to or from this device mid-ballot: re-read what this device holds (a
+  // Commenter holds nothing and never shows or counts any).
+  // Adjusted during render (not in an effect) when the device's role or the ballot changes.
+  const chairChoicesKey = `${isViewOnly ? 'c' : 'm'}|${code}|${documentId}|${ballotId}`;
+  const [chairChoicesFor, setChairChoicesFor] = useState(chairChoicesKey);
+  if (chairChoicesFor !== chairChoicesKey) {
+    setChairChoicesFor(chairChoicesKey);
+    setChairChoices(isViewOnly ? {} : loadChairDeviceVotes(code, documentId, ballotId));
+  }
+  useEffect(() => { chairChoicesRef.current = chairChoices; }, [chairChoices]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const revealedBallotRef = useRef<string | null>(null);
   const revealBtnRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -219,6 +294,31 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
   const onRevealedRef = useRef(onRevealed);
   const onCountRef = useRef(onCount);
   useEffect(() => { onRevealedRef.current = onRevealed; onCountRef.current = onCount; });
+
+  const chairSet = new Set(chairVoterIds);
+  // Only entries of delegations still on the chair list count (a removed one is forgotten).
+  const chairEntered = (id: string) => !isViewOnly && chairSet.has(id) && !!chairChoices[id];
+  const chairVotesNow = (): DelegateVote[] => seats
+    .filter((d) => chairEntered(d.id))
+    .map((d) => ({ delegateId: d.id, country: d.country, choice: chairChoices[d.id] }));
+  const chairVotesRef = useRef(chairVotesNow);
+  useEffect(() => { chairVotesRef.current = chairVotesNow; });
+
+  const setChairChoice = (id: string, choice: VoteChoice | null) => {
+    if (isViewOnly) return;
+    const next = { ...chairChoicesRef.current };
+    if (choice) next[id] = choice; else delete next[id];
+    chairChoicesRef.current = next;
+    saveChairDeviceVotes(code, documentId, ballotId, next);
+    setChairChoices(next);
+    setEditingId(null);
+  };
+  const setChairVoter = (id: string, on: boolean) => {
+    if (isViewOnly || !onChairVoterIdsChange) return;
+    const next = on ? Array.from(new Set([...chairVoterIds, id])) : chairVoterIds.filter((x) => x !== id);
+    if (!on) setChairChoice(id, null);
+    onChairVoterIdsChange(next);
+  };
 
   const reveal = async (force: boolean) => {
     if (isViewOnly || revealedBallotRef.current === ballotId) return;
@@ -230,7 +330,7 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
       if (r.ballot !== ballotId || revealedBallotRef.current === ballotId) return;
       revealedBallotRef.current = ballotId;
       setConfirmOpen(false);
-      onRevealedRef.current(r.votes);
+      onRevealedRef.current(r.votes, chairVotesRef.current());
       return;
     }
     // 'incomplete' on an automatic reveal means a vote was withdrawn meanwhile: keep waiting.
@@ -252,17 +352,32 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
       if (!s || s.ballot !== ballotId) { setReadFailed(!s); return; }
       setReadFailed(false);
       setStatus(s);
-      onCountRef.current?.(s.cast, s.total);
-      // Everyone has voted, or the ballot was already revealed (a reload mid-reveal):
-      // reveal (idempotent) and hand the votes to the page.
-      if ((s.revealed || (s.total > 0 && s.cast >= s.total)) && revealedBallotRef.current !== ballotId) {
-        void revealRef.current(false);
-      }
     };
     void run();
     const timer = setInterval(run, 2000);
     return () => { cancelled = true; clearInterval(timer); };
   }, [visible, code, documentId, chairSuffix, ballotId]);
+
+  const byId = new Map((status?.seats ?? []).map((s) => [s.id, s]));
+  const total = status?.total ?? seats.length;
+  // Phone votes (the server's count) + the delegations voted for from this device that have
+  // no phone vote (a phone vote wins at the reveal, so it is never counted twice).
+  const chairOnly = seats.filter((d) => chairEntered(d.id) && byId.get(d.id)?.voted !== true).length;
+  const phoneCast = status?.cast ?? 0;
+  const cast = phoneCast + chairOnly;
+  const notVoted = Math.max(0, total - cast);
+  // The phone part alone is short only because of chair-voted delegations: the reveal is forced.
+  const phoneShort = !!status && status.cast < status.total;
+
+  // Header progress, and the automatic reveal: everyone has voted (phones + this device), or the
+  // ballot was already revealed (a reload mid-reveal). Reveal is idempotent and the Moderator's
+  // alone; it runs again on every status read until it lands.
+  useEffect(() => {
+    if (!status) return;
+    onCountRef.current?.(cast, total);
+    if (isViewOnly || revealedBallotRef.current === ballotId || revealingRef.current) return;
+    if (status.revealed || (total > 0 && cast >= total)) void revealRef.current(status.revealed || phoneShort);
+  }, [status, cast, total, phoneShort, isViewOnly, ballotId]);
 
   // The reveal confirmation is modal: Tab stays inside it, Escape closes it wherever focus is
   // (capture phase, so no page-level Escape handler sees it), and focus goes back to Reveal.
@@ -295,11 +410,6 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
     };
   }, [confirmOpen]);
 
-  const byId = new Map((status?.seats ?? []).map((s) => [s.id, s]));
-  const total = status?.total ?? seats.length;
-  const cast = status?.cast ?? 0;
-  const notVoted = Math.max(0, total - cast);
-
   return (
     <div className="flex-1 min-h-0 flex flex-col items-center px-8 pt-6 pb-8 gap-6">
       <div className="text-center shrink-0">
@@ -313,12 +423,72 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
         {readFailed && <p role="status" className="mt-3 text-[13px] font-semibold" style={{ color: RED }}>{t('device_vote_status_failed')}</p>}
       </div>
 
+      {!isViewOnly && seats.some((d) => chairSet.has(d.id)) && (
+        <section className="shrink-0 w-full max-w-5xl max-h-[34%] overflow-y-auto rounded-2xl p-3" style={{ backgroundColor: 'rgba(27,56,40,0.05)' }} aria-label={t('device_chair_section')}>
+          <h3 className="px-1 pb-2 text-[13px] font-bold" style={{ color: INK_SOFT }}>{t('device_chair_section')}</h3>
+          <ul className="grid gap-2">
+            {seats.filter((d) => chairSet.has(d.id)).map((d) => {
+              const phoneVoted = byId.get(d.id)?.voted === true;
+              const entered = !!chairChoices[d.id];
+              const frozen = order.find((o) => o.id === d.id);
+              const options: { choice: VoteChoice; label: string }[] = [
+                { choice: 'for', label: t('voting_choice_for') },
+                ...(allowRights ? [{ choice: 'for-rights' as const, label: t('voting_choice_for_rights') }] : []),
+                { choice: 'against', label: t('voting_choice_against') },
+                ...(allowRights ? [{ choice: 'against-rights' as const, label: t('voting_choice_against_rights') }] : []),
+                ...(mayAbstainOnDevice(allowAbstentions, frozen?.status, d.status) ? [{ choice: 'abstain' as const, label: t('voting_choice_abstain') }] : []),
+              ];
+              const choosing = !entered || editingId === d.id;
+              return (
+                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-2 py-2" style={{ backgroundColor: '#FAF8F3', boxShadow: '0 0 0 1px rgba(27,56,40,0.10)' }}>
+                  <SeatCircleFlag seat={d} size={34} decorative />
+                  <SeatName name={getCountryDisplayName(d.country, language)} max={22} className="flex-1 min-w-[120px] leading-tight text-[15px] font-semibold" style={{ color: INK }} />
+                  {phoneVoted ? (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: INK_SOFT }}>
+                      <Check size={15} strokeWidth={2.6} aria-hidden style={{ color: '#2A5A3C' }} />{t('device_vote_voted')}
+                    </span>
+                  ) : choosing ? (
+                    <div role="group" aria-label={t('device_chair_pick', { name: getCountryDisplayName(d.country, language) })} className="flex flex-wrap gap-1.5">
+                      {options.map((o) => (
+                        <button key={o.choice} type="button" onClick={() => setChairChoice(d.id, o.choice)}
+                          className="h-9 px-3.5 rounded-full text-[13px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] active:scale-[0.96] transition-transform motion-reduce:transition-none"
+                          style={{ backgroundColor: FOREST, color: GOLD }}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: INK_SOFT }}>
+                        <Check size={15} strokeWidth={2.6} aria-hidden style={{ color: '#2A5A3C' }} />{t('device_vote_voted')}
+                      </span>
+                      <button type="button" onClick={() => setEditingId(d.id)}
+                        className="text-[13px] font-bold underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] rounded">
+                        {t('device_chair_change')}
+                      </button>
+                    </>
+                  )}
+                  <button type="button" onClick={() => setChairVoter(d.id, false)}
+                    className="text-[12.5px] font-bold underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] rounded"
+                    style={{ color: INK_SOFT }}>
+                    {t('device_chair_undo')}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <ul className="flex-1 min-h-0 w-full max-w-5xl overflow-y-auto grid gap-3 content-start [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]" aria-label={t('device_vote_waiting')}>
         {seats.map((d) => {
           const s = byId.get(d.id);
-          const voted = s?.voted === true;
-          const offline = !!s && !s.joined;
-          const label = voted ? t('device_vote_voted') : offline ? t('device_vote_not_joined') : t('device_vote_not_voted');
+          const byChair = chairSet.has(d.id);
+          const voted = s?.voted === true || chairEntered(d.id);
+          const offline = !!s && !s.joined && !byChair;
+          const label = voted ? t('device_vote_voted')
+            : byChair ? (isViewOnly ? t('device_chair_by_chair') : t('device_chair_needs'))
+            : offline ? t('device_vote_not_joined') : t('device_vote_not_voted');
           return (
             <li key={d.id} className="flex flex-col items-center gap-2 rounded-2xl px-3 py-3 text-center"
               style={{ backgroundColor: voted ? 'rgba(27,56,40,0.08)' : '#FAF8F3', boxShadow: voted ? 'none' : '0 0 0 1px rgba(27,56,40,0.10)' }}>
@@ -331,6 +501,12 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
               </span>
               <SeatName name={getCountryDisplayName(d.country, language)} max={14} block align="center" className="text-[14px] font-semibold leading-tight" style={{ color: INK }} subScale={0.8} />
               <span className="text-[12px] font-medium" style={{ color: offline ? RED : INK_SOFT }}>{label}</span>
+              {offline && !isViewOnly && onChairVoterIdsChange && (
+                <button type="button" onClick={() => setChairVoter(d.id, true)}
+                  className="mt-0.5 text-[12px] font-bold underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] rounded">
+                  {t('device_chair_vote_btn')}
+                </button>
+              )}
             </li>
           );
         })}
@@ -345,7 +521,7 @@ export function DeviceVotingPanel({ code, chairSuffix, documentId, ballotId, sea
             ref={revealBtnRef}
             type="button"
             disabled={revealing}
-            onClick={() => { if (notVoted > 0) setConfirmOpen(true); else void reveal(false); }}
+            onClick={() => { if (notVoted > 0) setConfirmOpen(true); else void reveal(phoneShort); }}
             className="inline-flex items-center gap-2 h-12 px-8 rounded-full font-semibold text-[15px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 transition-transform duration-150 active:scale-[0.96] motion-reduce:transition-none disabled:opacity-60"
             style={{ backgroundColor: FOREST, color: GOLD, boxShadow: '0 2px 4px rgba(27,56,40,0.22), 0 12px 32px rgba(27,56,40,0.26)' }}
           >

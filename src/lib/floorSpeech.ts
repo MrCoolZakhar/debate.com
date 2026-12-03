@@ -430,3 +430,57 @@ export async function logYield(
   }
   return true;
 }
+
+// ── Points of information (Dec 2026, owner: "record who raised a POI", tracking only) ──────────
+//
+// A POI is two kinds of ledger row on the same `__log__` channel, written through the same
+// parkable `insertLogRows` as every other row (client uuid, 23505 = landed):
+//
+//   poi          { country: RAISER, type: 'poi', speaker, speechKey, poiId, context, topic,
+//                  turnKey: `${speechKey}|poi:${poiId}`, timestamp }
+//   poi-removed  { country: RAISER, type: 'poi-removed', poiId, turnKey: `${poiId}|removed`,
+//                  timestamp }   (append-only: a POI is never deleted, only struck out)
+//
+// `speechKey` is the floor turn key of the speech the POI was raised on (`seatedSpeechKey`, or
+// the logged speech's own `turnKey`), so History files the POI on that speech exactly. It is
+// NOT written as `turnKey`, which `parseLogEvents` uses to drop duplicate speeches. Neither type
+// is read by any scoring fold (scoring.ts keeps only the types it knows): nothing here scores.
+
+/** The turn key of the speech on the floor right now, or null when there is no seated speaker
+ *  (on deck, no floor, a legacy row without `seated_at`). Same shape as `floorTurnKey`. */
+export function seatedSpeechKey(committee: Committee): string | null {
+  const country = committee.currentSpeaker?.country;
+  const seatedMs = committee.speakerSeatedAt ? new Date(committee.speakerSeatedAt).getTime() : NaN;
+  if (!country || !Number.isFinite(seatedMs)) return null;
+  return `${committee.id}|${country}|seat:${seatedMs}`;
+}
+
+/** Write one `poi` row. Returns whether it landed (retried and parked offline by `insertLogRows`). */
+export async function logPoi(
+  committee: Committee,
+  e: { poiId: string; raiser: string; speaker: string; speechKey: string | null; context: string; topic: string },
+): Promise<boolean> {
+  const row = {
+    committee_id: committee.id, sender: '__system__', is_private: true, recipient: '__log__',
+    content: `__log__:${JSON.stringify({
+      country: e.raiser, type: 'poi', speaker: e.speaker, speechKey: e.speechKey, poiId: e.poiId,
+      context: e.context, topic: e.topic,
+      turnKey: `${e.speechKey ?? e.speaker}|poi:${e.poiId}`,
+      timestamp: new Date(serverNow()).toISOString(),
+    })}`,
+  };
+  return insertLogRows(committee.id, [row], committee.code, committee.dbChairJoinSuffix ?? undefined, 'logging POI');
+}
+
+/** Strike a POI out: one append-only `poi-removed` row naming its id. */
+export async function logPoiRemoved(committee: Committee, e: { poiId: string; raiser: string }): Promise<boolean> {
+  const row = {
+    committee_id: committee.id, sender: '__system__', is_private: true, recipient: '__log__',
+    content: `__log__:${JSON.stringify({
+      country: e.raiser, type: 'poi-removed', poiId: e.poiId,
+      turnKey: `${e.poiId}|removed`,
+      timestamp: new Date(serverNow()).toISOString(),
+    })}`,
+  };
+  return insertLogRows(committee.id, [row], committee.code, committee.dbChairJoinSuffix ?? undefined, 'removing POI');
+}

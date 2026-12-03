@@ -146,3 +146,54 @@ export async function fetchDockFeedback(committeeId: string, code: string, chair
     createdAt: row.created_at as string,
   }));
 }
+
+// ============================================================
+// NOTES WRITTEN DURING AN UNMODERATED CAUCUS (Dec 2026)
+//
+// The comment dock lets a Commenter choose a delegation and write on it while an unmoderated
+// caucus runs (there is no speech to hang the note on). It is a `feedback` row with
+// `level = 'caucus'`: every reader that takes `level === 'speech'` (the dock's own matcher,
+// History's note attachment, the quality score) ignores it, so it can never be filed on a speech
+// or count as a rating. `speech_context` is 'unmoderated-caucus', `speech_seconds` 0 and
+// `spoken_at` the save time (database clock), so the scoreboard's metadata line and History can
+// say when it was written. Same transport rules as the speech notes above: a client-chosen id
+// (23505 = the first attempt landed), rows counted, the chair session client.
+// ============================================================
+
+export const CAUCUS_NOTE_LEVEL = 'caucus' as const;
+export const CAUCUS_NOTE_CONTEXT = 'unmoderated-caucus';
+
+export interface CaucusNoteRow {
+  id: string;
+  committeeId: string;
+  country: string;
+  chairName: string;
+  content: string;
+  /** What the caucus is about (its purpose), for the scoreboard's metadata line. */
+  topic: string | null;
+  /** serverNowIso() at save time. */
+  spokenAt: string;
+}
+
+/** 'ok' = inserted now, 'exists' = an earlier attempt already inserted it, 'error' = not saved. */
+export async function insertCaucusNote(row: CaucusNoteRow, code: string, chairSuffix?: string): Promise<'ok' | 'exists' | 'error'> {
+  const { data, error } = await sessionClient(code, chairSuffix).from('feedback').insert({
+    id: row.id,
+    committee_id: row.committeeId,
+    country: row.country,
+    chair_name: row.chairName,
+    content: row.content,
+    level: CAUCUS_NOTE_LEVEL,
+    factor_scores: {},
+    speech_context: CAUCUS_NOTE_CONTEXT,
+    speech_seconds: 0,
+    speech_topic: row.topic,
+    spoken_at: row.spokenAt,
+  }).select('id');
+  if (error) {
+    if ((error as { code?: string }).code === '23505') return 'exists';
+    console.error('Error saving a caucus note:', error);
+    return 'error';
+  }
+  return (data?.length ?? 0) > 0 ? 'ok' : 'error';
+}

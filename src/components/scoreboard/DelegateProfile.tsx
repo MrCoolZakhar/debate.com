@@ -369,7 +369,12 @@ export default function DelegateProfile({ row, rank, rankTotal, slices, speeches
         {otherComments.length > 0 && (
           <div style={{ marginBlockStart: 8 }}>
             <span style={{ ...MICRO, display: 'block', marginBlockEnd: 2 }}>{t('sb_profile_other_comments')}</span>
-            {otherComments.map((c) => noteLine({ id: c.id, content: c.content.trim(), chairName: c.chairName }))}
+            {otherComments.map((c) => (c.level === 'caucus' ? (
+              <span key={c.id} style={{ display: 'block' }}>
+                <span style={{ ...MICRO, display: 'block', marginBlockStart: 2 }}>{t('fb_cn_tag')}</span>
+                {noteLine({ id: c.id, content: c.content.trim(), chairName: c.chairName })}
+              </span>
+            ) : noteLine({ id: c.id, content: c.content.trim(), chairName: c.chairName })))}
           </div>
         )}
       </div>

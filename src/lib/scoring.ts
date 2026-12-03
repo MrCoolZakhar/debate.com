@@ -30,6 +30,18 @@ export interface LedgerEvent {
   prevMotionId?: string;
   /** manual-award / manual-deduct: the chair who made the adjustment (display only). */
   by?: string;
+  /** yield: who received the time, and how ('next' = added to the next speaker's slot,
+   *  'other' = timed for another delegation). Scores nothing. */
+  to?: string;
+  mode?: string;
+  /** poi / poi-removed (Dec 2026, src/lib/floorSpeech.ts `logPoi`): a point of information is a
+   *  TRACKING row only, it scores nothing anywhere. `country` is the RAISER; `speaker` the
+   *  delegation that held the floor; `speechKey` the floor turn key of that speech (the
+   *  speech's own `turnKey`, deliberately NOT written as `turnKey`, which would make the
+   *  dedupe above drop the speech or the poi); `poiId` the client id a `poi-removed` names. */
+  speaker?: string;
+  speechKey?: string;
+  poiId?: string;
 }
 
 export interface LedgerRow {

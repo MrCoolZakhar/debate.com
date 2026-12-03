@@ -46,6 +46,7 @@ import {
   loadVoteStates, saveVoteState, setVotingPhase, isVoteOpen,
   type VoteChoice, type DelegateVote, type VoteStateV1, type VoteStatus, type FrozenSeat,
 } from '@/lib/voteState';
+import { mergeRevealedVotes } from '@/lib/deviceVoting';
 import { computeVoteOutcome, isVetoDelegation } from '@/components/VotingRulesPanel';
 import { useAuth } from '@/components/AuthProvider';
 import type { ConferenceAccess } from '@/lib/conferenceAccess';
@@ -498,6 +499,10 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   const [vetoAsk, setVetoAsk] = useState<{ delegateId: string; country: string; choice: VoteChoice } | null>(null);
   /** Device ballot: how many delegations have voted, as DeviceVotingPanel last read it (header progress). */
   const [deviceCast, setDeviceCast] = useState<{ ballot: string; cast: number } | null>(null);
+  /** Device voting, before the ballot starts: delegations (ids) the Moderator marked "Vote from
+   *  this device" in the roll call's Voting drawer. Only those still without a phone when Start
+   *  is pressed are frozen into the ballot (`vote_state.chairVoterIds`). */
+  const [chairVoterSel, setChairVoterSel] = useState<string[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   // Local delegate statuses for roll call modal (mirrors committee.delegates)
   const [rollCallStatuses, setRollCallStatuses] = useState<Record<string, DelegateStatus>>({});
@@ -1459,7 +1464,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
     applyRules({ vetoMode: mode });
   };
 
-  const startNewVote = (docId: string) => {
+  const startNewVote = (docId: string, chairVoterIds: string[] = []) => {
     if (isViewOnly) return;
     // A suspended or ended room takes no new ballot; say why instead of freezing a vote.
     if (committee?.endedAt || committee?.suspendedAt) { setPhaseNotice('closed'); return; }
@@ -1481,6 +1486,11 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
       startedAt: serverNowIso(),   // database clock (T-1): compared across chair devices
       // Frozen with the ballot: changing the setting later never changes a vote in progress.
       method: settings.votingMethod === 'device' ? 'device' : 'rollcall',
+      // Device ballots only: delegations the chair votes for from this device (ids; the choices
+      // stay on this device until the reveal, src/lib/deviceVoting.ts). Only seats on the ballot.
+      ...(settings.votingMethod === 'device' && chairVoterIds.length > 0
+        ? { chairVoterIds: chairVoterIds.filter((id) => livePresent.some((d) => d.id === id)) }
+        : {}),
     }));
     // A re-vote has started: the old verdict no longer stands, so the paper goes back to
     // `introduced`, written once this ballot's vote state has landed (flushBackStatus,
@@ -1699,11 +1709,15 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   /** A device ballot was revealed (DeviceVotingPanel): the choices enter vote_state in ONE
    *  write, straight to the rights speakers or the result. No pass round in device mode. The
    *  verdict is `evaluate` over the revealed list, exactly as for a roll call. */
-  const applyDeviceReveal = (docId: string, revealed: DelegateVote[]) => {
+  const applyDeviceReveal = (docId: string, phoneVotes: DelegateVote[], chairVotes: DelegateVote[] = []) => {
     if (isViewOnly || !selectedDoc || selectedDoc.id !== docId) return;
     const cur = voteStatesRef.current[docId];
     if (!cur || cur.method !== 'device' || cur.status !== 'voting' || cur.currentVoterIndex >= cur.order.length) return;
     const inOrder = new Set(cur.order.map((s) => s.id));
+    // Votes entered on the chair device count only for the delegations the ballot froze as
+    // chair-voted, and only where no phone vote exists (a phone vote always wins).
+    const chairIds = new Set(cur.chairVoterIds ?? []);
+    const revealed = mergeRevealedVotes(phoneVotes, chairVotes.filter((v) => chairIds.has(v.delegateId)));
     // Rights switched off: a rights choice cast before the switch counts as the plain vote.
     const list = revealed
       .filter((v) => inOrder.has(v.delegateId))
@@ -1958,6 +1972,8 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
       seats={livePresent}
       starting={!!pendingDoc}
       readOnly={isViewOnly}
+      chairVoterIds={chairVoterSel}
+      onChairVoterChange={(id, on) => setChairVoterSel((prev) => (on ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id)))}
     >{(gate) => (
     <VotingRollCall
       delegates={committee.delegates}
@@ -1972,7 +1988,8 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         const docId = pendingDoc?.id ?? null;
         closeRollCall();
         setNewSeatIds([]);
-        if (docId) startNewVote(docId);
+        if (docId) startNewVote(docId, gate.chairVoters);
+        setChairVoterSel([]);
       }}
       settings={settings}
       onRulesChange={applyRules}
@@ -2301,10 +2318,15 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
           documentId={selectedDoc.id}
           ballotId={vote.startedAt}
           seats={presentDelegates}
+          order={vote.order}
           isViewOnly={isViewOnly}
           headName={gavelRole.head}
+          chairVoterIds={vote.chairVoterIds ?? []}
+          allowRights={allowRights}
+          allowAbstentions={settings.allowAbstentions}
+          onChairVoterIdsChange={(ids) => updateVote(() => ({ chairVoterIds: ids }))}
           onCount={(cast) => { const ballot = `${selectedDoc.id}:${vote.startedAt}`; setDeviceCast((prev) => (prev?.ballot === ballot && prev.cast === cast ? prev : { ballot, cast })); }}
-          onRevealed={(list) => applyDeviceReveal(selectedDoc.id, list)}
+          onRevealed={(list, chairList) => applyDeviceReveal(selectedDoc.id, list, chairList)}
         />
       )}
 

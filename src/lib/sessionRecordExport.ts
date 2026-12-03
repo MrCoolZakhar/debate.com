@@ -52,6 +52,7 @@ const EVENT_LABEL: Record<string, string> = {
   'dr-sponsor': 'Draft resolution sponsor',
   'dr-passed': 'Draft resolution passed',
   attendance: 'Attendance',
+  'caucus-note': 'Unmoderated caucus note',
 };
 
 const OUTCOME: Record<HistoryMotion['status'], string> = {
