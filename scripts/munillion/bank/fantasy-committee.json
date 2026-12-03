@@ -1,0 +1,1179 @@
+{
+ "prompt": "Name a fictional world you could debate in at a MUN conference",
+ "hint": "Books, films, TV shows or games used for fantasy and fictional committees",
+ "source_note": "Real fantasy and fictional committees run at Model UN conferences, from their committee pages and background guides",
+ "source_url": "https://bestdelegate.com/analysis-of-college-conferences-committees-should-delegates-be-outraged-by-fantasy-committees",
+ "answers": [
+  {
+   "answer": "Harry Potter",
+   "tier": 10,
+   "aliases": [
+    "Hogwarts",
+    "Wizarding World",
+    "The Wizarding World",
+    "Ministry of Magic",
+    "Wizengamot",
+    "International Confederation of Wizards",
+    "Second Wizarding War",
+    "Order of the Phoenix",
+    "Fantastic Beasts",
+    "Death Eaters",
+    "HP"
+   ],
+   "country": null,
+   "note": "A Ministry of Magic crisis is a classic"
+  },
+  {
+   "answer": "Game of Thrones",
+   "tier": 10,
+   "aliases": [
+    "GoT",
+    "Westeros",
+    "A Song of Ice and Fire",
+    "ASOIAF",
+    "Seven Kingdoms",
+    "Small Council",
+    "House of the Dragon",
+    "Dance of the Dragons",
+    "Iron Throne",
+    "King's Landing",
+    "Fire and Blood"
+   ],
+   "country": null,
+   "note": "A Small Council crisis is a favourite"
+  },
+  {
+   "answer": "Marvel",
+   "tier": 10,
+   "aliases": [
+    "Marvel Cinematic Universe",
+    "MCU",
+    "Avengers",
+    "Marvel Universe",
+    "Marvel Comics",
+    "Avengers Council",
+    "Sokovia Accords",
+    "S.H.I.E.L.D.",
+    "SHIELD",
+    "Wakanda",
+    "X-Men",
+    "Infinity War",
+    "Marvel Summit"
+   ],
+   "country": null,
+   "note": "Avengers and Sokovia Accords committees exist"
+  },
+  {
+   "answer": "Star Wars",
+   "tier": 30,
+   "aliases": [
+    "Galactic Senate",
+    "Jedi Council",
+    "Galactic Republic",
+    "Galactic Empire",
+    "Rebel Alliance",
+    "Clone Wars",
+    "Naboo",
+    "Coruscant",
+    "Andor",
+    "The Mandalorian",
+    "Mandalorian",
+    "Sith",
+    "Jedi",
+    "Tatooine",
+    "A Galaxy Far Far Away",
+    "Galactic Civil War",
+    "Star Wars Galaxy"
+   ],
+   "country": null,
+   "note": "Several conferences run Star Wars crises"
+  },
+  {
+   "answer": "The Hunger Games",
+   "tier": 30,
+   "aliases": [
+    "Hunger Games",
+    "Panem",
+    "The Capitol",
+    "Capitol",
+    "District 12",
+    "Catching Fire",
+    "Mockingjay",
+    "Ballad of Songbirds and Snakes",
+    "THG"
+   ],
+   "country": null,
+   "note": "Panem crises run at several conferences"
+  },
+  {
+   "answer": "The Lord of the Rings",
+   "tier": 30,
+   "aliases": [
+    "Lord of the Rings",
+    "LOTR",
+    "LotR",
+    "Middle-earth",
+    "Middle Earth",
+    "Tolkien",
+    "Council of Elrond",
+    "Elrond's Council",
+    "The Hobbit",
+    "Hobbit",
+    "Rivendell",
+    "Gondor",
+    "Mordor",
+    "The Shire",
+    "Rings of Power",
+    "Fellowship of the Ring"
+   ],
+   "country": null,
+   "note": "Elrond's Council ran at Harvard MUN"
+  },
+  {
+   "answer": "Avatar: The Last Airbender",
+   "tier": 30,
+   "aliases": [
+    "Avatar",
+    "Avatar The Last Airbender",
+    "The Last Airbender",
+    "Last Airbender",
+    "ATLA",
+    "Fire Nation",
+    "Four Nations",
+    "Earth Kingdom",
+    "Legend of Korra",
+    "The Legend of Korra",
+    "Avatar Aang"
+   ],
+   "country": null,
+   "note": "Fire Nation war committees exist"
+  },
+  {
+   "answer": "Percy Jackson",
+   "tier": 30,
+   "aliases": [
+    "Percy Jackson and the Olympians",
+    "Percy Jackson & the Olympians",
+    "Camp Half-Blood",
+    "Camp Half Blood",
+    "Heroes of Olympus",
+    "Riordanverse",
+    "Rick Riordan",
+    "PJO"
+   ],
+   "country": null,
+   "note": "Camp Half-Blood is a MUN favourite"
+  },
+  {
+   "answer": "Dune",
+   "tier": 60,
+   "aliases": [
+    "Arrakis",
+    "Landsraad",
+    "House Atreides",
+    "Dune Spice Wars",
+    "Dune Universe",
+    "Dune Part Two"
+   ],
+   "country": null,
+   "note": "FIMUN ran a War for Arrakis crisis"
+  },
+  {
+   "answer": "Doctor Who",
+   "tier": 60,
+   "aliases": [
+    "Dr Who",
+    "TARDIS",
+    "TARDIS Council",
+    "Time Lords",
+    "Gallifrey",
+    "Doctor Who Universe"
+   ],
+   "country": null,
+   "note": "CMUNCE ran a TARDIS Council"
+  },
+  {
+   "answer": "Star Trek",
+   "tier": 60,
+   "aliases": [
+    "Federation",
+    "United Federation of Planets",
+    "Starfleet",
+    "Federation Council",
+    "Klingon Empire",
+    "Romulan Senate",
+    "Romulan Imperial Senate",
+    "Romulan Star Empire",
+    "Star Trek The Next Generation",
+    "Federations vs Klingons"
+   ],
+   "country": null,
+   "note": "Federation vs Klingons crises exist"
+  },
+  {
+   "answer": "The Chronicles of Narnia",
+   "tier": 60,
+   "aliases": [
+    "Narnia",
+    "Chronicles of Narnia",
+    "The Lion, the Witch and the Wardrobe",
+    "The Lion the Witch and the Wardrobe",
+    "Cair Paravel",
+    "Narnia Kingdoms"
+   ],
+   "country": null,
+   "note": "A world of kings and talking beasts"
+  },
+  {
+   "answer": "DC Universe",
+   "tier": 60,
+   "aliases": [
+    "DC",
+    "DC Comics",
+    "Justice League",
+    "DCEU",
+    "DC Extended Universe",
+    "Gotham City",
+    "Justice League Council",
+    "DC Multiverse"
+   ],
+   "country": null,
+   "note": "A Justice League Council ran at UYLOMUN"
+  },
+  {
+   "answer": "Fallout",
+   "tier": 60,
+   "aliases": [
+    "Fallout Universe",
+    "Vault-Tec",
+    "Vault Tec",
+    "Vault 37",
+    "The Wasteland",
+    "Brotherhood of Steel",
+    "New Vegas",
+    "Fallout New Vegas",
+    "Fallout 4"
+   ],
+   "country": null,
+   "note": "FIMUN ran a Vault 37 board of directors"
+  },
+  {
+   "answer": "The Witcher",
+   "tier": 60,
+   "aliases": [
+    "Witcher",
+    "Northern Realms",
+    "Nilfgaard",
+    "Witcher Universe",
+    "The Witcher Universe"
+   ],
+   "country": null,
+   "note": "Kingdoms and monsters, a political world"
+  },
+  {
+   "answer": "The Expanse",
+   "tier": 60,
+   "aliases": [
+    "Expanse",
+    "Belters",
+    "Outer Planets Alliance",
+    "The Expanse Universe"
+   ],
+   "country": null,
+   "note": "The UN, Mars and the Belt all feature"
+  },
+  {
+   "answer": "1984",
+   "tier": 60,
+   "aliases": [
+    "Nineteen Eighty-Four",
+    "Nineteen Eighty Four",
+    "Oceania",
+    "Big Brother",
+    "Orwell 1984",
+    "George Orwell's 1984",
+    "Airstrip One"
+   ],
+   "country": null,
+   "note": "Orwell's superstate Oceania"
+  },
+  {
+   "answer": "Animal Farm",
+   "tier": 60,
+   "aliases": [
+    "Orwell's Animal Farm",
+    "Manor Farm",
+    "Animals' Farm"
+   ],
+   "country": null,
+   "note": "Orwell's farm run by its animals"
+  },
+  {
+   "answer": "Warhammer 40,000",
+   "tier": 60,
+   "aliases": [
+    "Warhammer",
+    "Warhammer 40k",
+    "Warhammer 40K",
+    "40k",
+    "WH40K",
+    "Imperium of Man",
+    "The Imperium",
+    "Warhammer 40000"
+   ],
+   "country": null,
+   "note": "The Imperium of Man and its rivals"
+  },
+  {
+   "answer": "Camelot",
+   "tier": 60,
+   "aliases": [
+    "King Arthur",
+    "Arthurian Legend",
+    "Arthurian Legends",
+    "Knights of the Round Table",
+    "Court of Camelot",
+    "Holy Grail",
+    "Once and Future King"
+   ],
+   "country": null,
+   "note": "FIMUN ran The Court of Camelot"
+  },
+  {
+   "answer": "Squid Game",
+   "tier": 60,
+   "aliases": [
+    "Squid Games",
+    "Squid Game 2025"
+   ],
+   "country": null,
+   "note": "DEMUN ran a Squid Game committee"
+  },
+  {
+   "answer": "Pokémon",
+   "tier": 60,
+   "aliases": [
+    "Pokemon",
+    "Pokémon League",
+    "Pokemon League",
+    "International Pokémon League",
+    "International Pokemon League",
+    "Hoenn",
+    "Alola",
+    "Kanto",
+    "Pokémon World",
+    "Pokemon World"
+   ],
+   "country": null,
+   "note": "TechMUN ran an International Pokémon League"
+  },
+  {
+   "answer": "Zombie Apocalypse",
+   "tier": 60,
+   "aliases": [
+    "Zombies",
+    "Zombie",
+    "Zombie Outbreak",
+    "Zombie Crisis",
+    "Zombie Apocalypse Crisis",
+    "The Walking Dead",
+    "Walking Dead"
+   ],
+   "country": null,
+   "note": "Harvard and DMUN have run Zombie Apocalypse"
+  },
+  {
+   "answer": "Pirates of the Caribbean",
+   "tier": 85,
+   "aliases": [
+    "POTC",
+    "Pirates of Caribbean",
+    "Brethren Court",
+    "Pirates Caribbean"
+   ],
+   "country": null,
+   "note": "UTM MUN ran a Pirates of the Caribbean crisis"
+  },
+  {
+   "answer": "Super Mario",
+   "tier": 85,
+   "aliases": [
+    "Mario",
+    "Mario Bros",
+    "Super Mario Bros",
+    "Super Mario Bros.",
+    "Mushroom Kingdom",
+    "New Super Mario Bros"
+   ],
+   "country": null,
+   "note": "MUNI ran a Mushroom Kingdom crisis"
+  },
+  {
+   "answer": "The Legend of Zelda",
+   "tier": 85,
+   "aliases": [
+    "Zelda",
+    "Legend of Zelda",
+    "Hyrule",
+    "Breath of the Wild",
+    "Tears of the Kingdom"
+   ],
+   "country": null,
+   "note": "Hyrule, a kingdom with its own politics"
+  },
+  {
+   "answer": "Fortnite",
+   "tier": 85,
+   "aliases": [
+    "Fortnite Battle Royale",
+    "Fortnite Chapter 1"
+   ],
+   "country": null,
+   "note": "TechMUN ran a Fortnite island crisis"
+  },
+  {
+   "answer": "Cars",
+   "tier": 85,
+   "aliases": [
+    "Pixar Cars",
+    "Disney Cars",
+    "Radiator Springs",
+    "Cars Movie",
+    "Cars Universe"
+   ],
+   "country": null,
+   "note": "FIMUN ran a United Automobiles committee"
+  },
+  {
+   "answer": "Willy Wonka",
+   "tier": 85,
+   "aliases": [
+    "Wonka",
+    "Charlie and the Chocolate Factory",
+    "Chocolate Factory",
+    "Wonka Chocolate Factory",
+    "Willy Wonka Chocolate Council",
+    "Willy Wonka and the Chocolate Factory"
+   ],
+   "country": null,
+   "note": "A Chocolate Council ran at WarriorMUN"
+  },
+  {
+   "answer": "Romance of the Three Kingdoms",
+   "tier": 85,
+   "aliases": [
+    "Three Kingdoms",
+    "Sanguo Yanyi",
+    "Sangokushi",
+    "Romance of Three Kingdoms"
+   ],
+   "country": null,
+   "note": "ODU ran it as a fictional crisis"
+  },
+  {
+   "answer": "Dracula",
+   "tier": 85,
+   "aliases": [
+    "Bram Stoker's Dracula",
+    "Bram Stokers Dracula"
+   ],
+   "country": null,
+   "note": "ODU ran a Dracula crisis in Victorian Europe"
+  },
+  {
+   "answer": "Invincible",
+   "tier": 85,
+   "aliases": [
+    "Invincible Universe",
+    "Viltrum",
+    "Invincible Comic",
+    "Invincible TV Series"
+   ],
+   "country": null,
+   "note": "TechMUN ran an Invincible crisis in 2026"
+  },
+  {
+   "answer": "Attack on Titan",
+   "tier": 85,
+   "aliases": [
+    "Shingeki no Kyojin",
+    "AoT",
+    "SNK",
+    "Paradis Island",
+    "Paradis"
+   ],
+   "country": null,
+   "note": "MWMUN ran an Eren's fate crisis"
+  },
+  {
+   "answer": "Naruto",
+   "tier": 85,
+   "aliases": [
+    "Naruto Shippuden",
+    "Hidden Leaf Village",
+    "Konoha",
+    "Five Great Nations",
+    "Kage Summit"
+   ],
+   "country": null,
+   "note": "Ninja villages and a Kage Summit"
+  },
+  {
+   "answer": "One Piece",
+   "tier": 85,
+   "aliases": [
+    "Grand Line",
+    "Straw Hat Pirates",
+    "Straw Hats",
+    "Straw Hat Crew"
+   ],
+   "country": null,
+   "note": "Pirates, Marines and a world government"
+  },
+  {
+   "answer": "The Elder Scrolls",
+   "tier": 85,
+   "aliases": [
+    "Elder Scrolls",
+    "Skyrim",
+    "Tamriel",
+    "Morrowind",
+    "Elder Scrolls Skyrim"
+   ],
+   "country": null,
+   "note": "Skyrim's civil war is a ready-made crisis"
+  },
+  {
+   "answer": "Mass Effect",
+   "tier": 85,
+   "aliases": [
+    "Citadel Council",
+    "Citadel",
+    "Mass Effect Universe",
+    "Mass Effect Andromeda"
+   ],
+   "country": null,
+   "note": "The Citadel Council is a galactic UN"
+  },
+  {
+   "answer": "Halo",
+   "tier": 85,
+   "aliases": [
+    "Halo Universe",
+    "United Nations Space Command",
+    "UN Space Command",
+    "Halo Infinite"
+   ],
+   "country": null,
+   "note": "Humans and the Covenant, run by a space UN"
+  },
+  {
+   "answer": "Warcraft",
+   "tier": 85,
+   "aliases": [
+    "World of Warcraft",
+    "WoW",
+    "Azeroth",
+    "Alliance and Horde",
+    "Warcraft Universe"
+   ],
+   "country": null,
+   "note": "Alliance and Horde politics"
+  },
+  {
+   "answer": "League of Legends",
+   "tier": 85,
+   "aliases": [
+    "LoL",
+    "Runeterra",
+    "Demacia",
+    "Noxus",
+    "Arcane",
+    "Piltover"
+   ],
+   "country": null,
+   "note": "Rival nations of Runeterra"
+  },
+  {
+   "answer": "Genshin Impact",
+   "tier": 85,
+   "aliases": [
+    "Genshin",
+    "Teyvat"
+   ],
+   "country": null,
+   "note": "Teyvat has seven nations and their Archons"
+  },
+  {
+   "answer": "Dragon Age",
+   "tier": 85,
+   "aliases": [
+    "Thedas",
+    "Dragon Age Inquisition",
+    "Dragon Age Origins"
+   ],
+   "country": null,
+   "note": "Mages, templars and the Chantry"
+  },
+  {
+   "answer": "StarCraft",
+   "tier": 85,
+   "aliases": [
+    "Starcraft",
+    "Terran Dominion",
+    "Protoss",
+    "Zerg"
+   ],
+   "country": null,
+   "note": "Terrans, Protoss and Zerg"
+  },
+  {
+   "answer": "Overwatch",
+   "tier": 85,
+   "aliases": [
+    "Overwatch 2",
+    "Overwatch Universe"
+   ],
+   "country": null,
+   "note": "A UN-backed strike team and the Omnic Crisis"
+  },
+  {
+   "answer": "Transformers",
+   "tier": 85,
+   "aliases": [
+    "Cybertron",
+    "Autobots",
+    "Decepticons",
+    "Autobots and Decepticons"
+   ],
+   "country": null,
+   "note": "Autobots and Decepticons"
+  },
+  {
+   "answer": "Battlestar Galactica",
+   "tier": 85,
+   "aliases": [
+    "Battlestar",
+    "BSG",
+    "Twelve Colonies",
+    "Colonial Fleet",
+    "Cylons"
+   ],
+   "country": null,
+   "note": "The Twelve Colonies and their Quorum"
+  },
+  {
+   "answer": "The Handmaid's Tale",
+   "tier": 85,
+   "aliases": [
+    "Handmaid's Tale",
+    "Handmaids Tale",
+    "The Handmaids Tale",
+    "Gilead",
+    "Republic of Gilead"
+   ],
+   "country": null,
+   "note": "Gilead, a theocracy in a future America"
+  },
+  {
+   "answer": "Gundam",
+   "tier": 85,
+   "aliases": [
+    "Mobile Suit Gundam",
+    "Universal Century",
+    "Zeon",
+    "Principality of Zeon",
+    "Earth Federation"
+   ],
+   "country": null,
+   "note": "Earth Federation against Zeon"
+  },
+  {
+   "answer": "Fullmetal Alchemist",
+   "tier": 85,
+   "aliases": [
+    "Fullmetal Alchemist Brotherhood",
+    "FMA",
+    "FMAB",
+    "Amestris"
+   ],
+   "country": null,
+   "note": "Amestris, a military state with alchemy"
+  },
+  {
+   "answer": "The Wheel of Time",
+   "tier": 85,
+   "aliases": [
+    "Wheel of Time",
+    "Aes Sedai",
+    "Randland"
+   ],
+   "country": null,
+   "note": "Nations, Aes Sedai and a Dragon Reborn"
+  },
+  {
+   "answer": "Planet of the Apes",
+   "tier": 85,
+   "aliases": [
+    "Planet of Apes",
+    "Kingdom of the Planet of the Apes"
+   ],
+   "country": null,
+   "note": "Apes ruling a world with their own laws"
+  },
+  {
+   "answer": "Rick and Morty",
+   "tier": 85,
+   "aliases": [
+    "Rick & Morty",
+    "Citadel of Ricks",
+    "Rick and Morty Universe"
+   ],
+   "country": null,
+   "note": "The Citadel of Ricks has its own council"
+  },
+  {
+   "answer": "Divergent",
+   "tier": 85,
+   "aliases": [
+    "Divergent Series",
+    "Divergent Trilogy",
+    "Dauntless"
+   ],
+   "country": null,
+   "note": "A city split into five factions"
+  },
+  {
+   "answer": "Discworld",
+   "tier": 85,
+   "aliases": [
+    "Terry Pratchett's Discworld",
+    "Ankh-Morpork",
+    "Ankh Morpork"
+   ],
+   "country": null,
+   "note": "Ankh-Morpork is full of politics"
+  },
+  {
+   "answer": "Babylon 5",
+   "tier": 85,
+   "aliases": [
+    "Babylon Five",
+    "B5",
+    "Minbari"
+   ],
+   "country": null,
+   "note": "A space station for diplomats"
+  },
+  {
+   "answer": "Shrek",
+   "tier": 85,
+   "aliases": [
+    "Far Far Away",
+    "Shrek 2",
+    "Shrek Universe"
+   ],
+   "country": null,
+   "note": "Far Far Away is a kingdom with its own court"
+  },
+  {
+   "answer": "Zootopia",
+   "tier": 85,
+   "aliases": [
+    "Zootropolis",
+    "Zootopia Universe"
+   ],
+   "country": null,
+   "note": "A city of predators and prey"
+  },
+  {
+   "answer": "Foundation",
+   "tier": 85,
+   "aliases": [
+    "Asimov's Foundation",
+    "Isaac Asimov's Foundation",
+    "Foundation Series",
+    "Trantor",
+    "Galactic Empire Foundation"
+   ],
+   "country": null,
+   "note": "A falling galactic empire"
+  },
+  {
+   "answer": "The Lion King",
+   "tier": 85,
+   "aliases": [
+    "Lion King",
+    "Pride Lands",
+    "Pride Rock"
+   ],
+   "country": null,
+   "note": "The Pride Lands, ruled by kings"
+  },
+  {
+   "answer": "The Mouse That Roared",
+   "tier": 100,
+   "aliases": [
+    "Mouse That Roared",
+    "Grand Fenwick",
+    "Duchy of Grand Fenwick",
+    "The Mouse on the Moon",
+    "Mouse on the Moon",
+    "Fenwick"
+   ],
+   "country": null,
+   "note": "CAHSMUN XVII ran a Grand Fenwick crisis"
+  },
+  {
+   "answer": "Greek mythology",
+   "tier": 60,
+   "aliases": [
+    "Greek Gods",
+    "Ancient Greek mythology",
+    "Olympus",
+    "Mount Olympus",
+    "Trojan War"
+   ],
+   "country": null,
+   "note": "Gods of the Trojan War ran at ODUMUNC"
+  },
+  {
+   "answer": "Norse mythology",
+   "tier": 85,
+   "aliases": [
+    "Norse Gods",
+    "Asgard",
+    "Viking mythology",
+    "Ragnarok"
+   ],
+   "country": null,
+   "note": "Asgard and the Norse gods"
+  },
+  {
+   "answer": "Egyptian mythology",
+   "tier": 85,
+   "aliases": [
+    "Egyptian Gods",
+    "Ancient Egyptian mythology"
+   ],
+   "country": null,
+   "note": "Ra, Osiris and the Egyptian gods"
+  },
+  {
+   "answer": "Pirates",
+   "tier": 60,
+   "aliases": [
+    "Golden Age of Piracy",
+    "Republic of Pirates",
+    "Pirates of Nassau",
+    "Pirate"
+   ],
+   "country": null,
+   "note": "NAIMUN's Pirates of Nassau"
+  },
+  {
+   "answer": "Disney",
+   "tier": 85,
+   "aliases": [
+    "Walt Disney",
+    "Disney board"
+   ],
+   "country": null,
+   "note": "A Disney board committee ran at Harvard"
+  },
+  {
+   "answer": "Nintendo",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "A Nintendo committee ran at FIMUN"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "UNSC",
+    "UN Security Council",
+    "Security Council",
+    "United Nations Security Council"
+   ],
+   "message": "The UNSC is the real Security Council, not a fictional world"
+  },
+  {
+   "typed": [
+    "NATO",
+    "North Atlantic Treaty Organization"
+   ],
+   "message": "NATO is a real alliance, not a fictional world"
+  },
+  {
+   "typed": [
+    "Crisis",
+    "Crisis Committee",
+    "Joint Crisis Committee",
+    "JCC",
+    "Continuous Crisis"
+   ],
+   "message": "Crisis is a committee format, not a fictional world"
+  },
+  {
+   "typed": [
+    "Cold War"
+   ],
+   "message": "The Cold War is history, not fiction"
+  },
+  {
+   "typed": [
+    "World War 2",
+    "World War II",
+    "WW2",
+    "WWII",
+    "World War 1",
+    "World War I",
+    "WW1",
+    "WWI"
+   ],
+   "message": "The World Wars are history, not fiction"
+  },
+  {
+   "typed": [
+    "Cuban Missile Crisis",
+    "Vietnam War",
+    "French Revolution",
+    "American Revolution"
+   ],
+   "message": "That is a real historical crisis, not a fictional world"
+  },
+  {
+   "typed": [
+    "Ancient Rome",
+    "Roman Empire",
+    "Rome",
+    "Ancient Greece",
+    "Ancient Egypt"
+   ],
+   "message": "Ancient civilisations were real, not fictional"
+  },
+  {
+   "typed": [
+    "Mythology",
+    "Myths"
+   ],
+   "message": "Say which mythology, like Greek or Norse"
+  },
+  {
+   "typed": [
+    "Atlantis",
+    "El Dorado"
+   ],
+   "message": "Atlantis is a legend, not a fictional world with a story setting"
+  },
+  {
+   "typed": [
+    "Fantasy",
+    "Fiction",
+    "Fictional",
+    "Fantasy Committee",
+    "Fantasy World",
+    "Fictional Crisis",
+    "Fictional Committee"
+   ],
+   "message": "That is a genre, not a world. Name one, like Harry Potter"
+  },
+  {
+   "typed": [
+    "Sci-Fi",
+    "Science Fiction",
+    "Futuristic",
+    "Dystopia",
+    "Cyberpunk"
+   ],
+   "message": "That is a genre, not a world. Name the story world itself"
+  },
+  {
+   "typed": [
+    "Model UN",
+    "MUN",
+    "Model United Nations",
+    "Gavelling",
+    "Debate"
+   ],
+   "message": "Model UN is the activity itself, not a fictional world"
+  },
+  {
+   "typed": [
+    "United Nations",
+    "UN",
+    "General Assembly",
+    "UNGA",
+    "UNICEF",
+    "WHO"
+   ],
+   "message": "The UN is real, not a fictional world"
+  },
+  {
+   "typed": [
+    "Batman",
+    "Superman",
+    "Wonder Woman",
+    "Joker",
+    "Aquaman",
+    "Flash"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Spider-Man",
+    "Spiderman",
+    "Iron Man",
+    "Thor",
+    "Hulk",
+    "Captain America",
+    "Black Panther",
+    "Deadpool"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Darth Vader",
+    "Luke Skywalker",
+    "Yoda",
+    "Baby Yoda",
+    "Han Solo"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Gandalf",
+    "Frodo",
+    "Aragorn",
+    "Gollum",
+    "Sauron"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Dumbledore",
+    "Voldemort",
+    "Hermione",
+    "Snape",
+    "Draco Malfoy"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Katniss",
+    "Katniss Everdeen",
+    "President Snow",
+    "Jon Snow",
+    "Daenerys",
+    "Tyrion"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Sherlock Holmes",
+    "Sherlock",
+    "James Bond",
+    "007",
+    "Jack Sparrow"
+   ],
+   "message": "That is a character, not a world. Name the world, not a character"
+  },
+  {
+   "typed": [
+    "Donald Trump",
+    "Barack Obama",
+    "Joe Biden",
+    "Vladimir Putin",
+    "Elon Musk",
+    "Taylor Swift",
+    "Napoleon"
+   ],
+   "message": "A real person is not a fictional world"
+  },
+  {
+   "typed": [
+    "Pixar",
+    "Netflix",
+    "HBO",
+    "Warner Bros",
+    "Sony",
+    "Ubisoft",
+    "Blizzard"
+   ],
+   "message": "That is a real company. Disney and Nintendo count because MUN conferences ran committees on them"
+  },
+  {
+   "typed": [
+    "Minecraft",
+    "Roblox",
+    "Among Us",
+    "Fall Guys"
+   ],
+   "message": "That is a sandbox or party game with no world of its own to debate"
+  },
+  {
+   "typed": [
+    "Dungeons and Dragons",
+    "Dungeons & Dragons",
+    "D&D",
+    "DnD",
+    "RPG",
+    "Roleplay"
+   ],
+   "message": "D&D is a game system with many worlds. Name one world"
+  },
+  {
+   "typed": [
+    "Mars",
+    "The Moon",
+    "Space",
+    "Outer Space",
+    "Aliens"
+   ],
+   "message": "Space is real. Name a fictional world"
+  },
+  {
+   "typed": [
+    "Pandemic",
+    "COVID",
+    "COVID-19",
+    "Climate Change"
+   ],
+   "message": "That is a real crisis, not a fictional world"
+  },
+  {
+   "typed": [
+    "Earth",
+    "The Real World",
+    "Real Life",
+    "Reality"
+   ],
+   "message": "Earth is the real world, which MUN already covers"
+  },
+  {
+   "typed": [
+    "Magic",
+    "Wizards",
+    "Dragons",
+    "Elves",
+    "Vampires"
+   ],
+   "message": "That is a theme, not a world. Name the story world"
+  },
+  {
+   "typed": [
+    "Hunger",
+    "Squid"
+   ],
+   "message": "Try the full name of the story, not part of it"
+  }
+ ]
+}

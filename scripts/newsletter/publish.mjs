@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FROM_NAME = 'Peter at Gavelling';
-const REPLY_TO = 'wearegavelling@gmail.com';
+const REPLY_TO = 'info@gavelling.com';
 
 const [edition, slugArg] = process.argv.slice(2);
 if (!edition) die('Usage: node scripts/newsletter/publish.mjs <edition> [campaign-slug]');

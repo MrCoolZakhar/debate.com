@@ -1,0 +1,250 @@
+<!doctype html><html><head><meta name="size" content="1120x760"><meta charset="utf-8">
+<!-- The Advent Calendar pop-up around 2 December 2026, redrawn from src/components/advent/*
+     (AdventDialog.tsx CSS and markup, PixelIcon.tsx, PixelBow.tsx, doorWraps.ts, ScratchCard.tsx, src/lib/advent.ts).
+     Made-up data: door 1 opened (3 credits), door 2 is today's, a card in progress. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/inter-latin.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1120px;height:760px;overflow:hidden;background:#fff}
+body{position:relative;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+/* The calendar is drawn at 1.25x and bleeds off the bottom edge: the grid is the real one (6 columns, 6 rows), the lower rows are cropped. */
+#cal{position:absolute;left:24px;top:24px;width:640px;height:720px;transform:scale(1.25);transform-origin:0 0}
+/* The scratch card is drawn at 1.3x, overlapping the calendar on the right. */
+#card{position:absolute;left:618px;top:142px;width:380px;transform:scale(1.3);transform-origin:0 0;font-family:'Inter',system-ui,sans-serif}
+
+/* ---- copied from AdventDialog.tsx CSS (animations removed, states frozen) ---- */
+.av{position:relative;width:640px;height:720px;display:flex;border-radius:20px;overflow:hidden;color:#F3EEDF;
+  background:radial-gradient(120% 85% at 50% 0%,#1F324B 0%,#121C2A 55%,#0A1018 100%);
+  box-shadow:0 0 0 4px #05080C,inset 0 0 0 3px rgba(238,217,138,.28),0 30px 80px rgba(0,0,0,.28)}
+.av-px{font-family:'Press Start 2P',monospace;font-weight:400!important;letter-spacing:.02em;line-height:1.5}
+.av-cal{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:20px 22px 22px}
+.av-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.av-flake{position:absolute;background:#FBF7EC;opacity:.75}
+.av-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.av-eyebrow{margin:0;font-size:10px;color:#EED98A}
+.av-title{margin:6px 0 0;font-size:30px;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FBF7EC}
+.av-line{margin:6px 0 0;font-size:14px;line-height:1.45;color:#C9CFD6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-eyebrow,.av-head>div{min-width:0}
+.av-eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-x{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(251,247,236,.14)}
+.av-grid{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:dense;gap:10px;margin-top:14px}
+.av-s24{grid-column:span 2;grid-row:span 2}
+.av-s1,.av-s4,.av-s6,.av-s10,.av-s12,.av-s14,.av-s18,.av-s22,.av-s23{grid-column:span 2}
+.av-door{position:relative;border:0;padding:0;margin:0;background:transparent;border-radius:8px;perspective:520px;overflow:hidden;box-shadow:0 0 0 3px #05080C,0 6px 0 #05080C;color:inherit;font:inherit;text-align:center}
+.av-in{position:absolute;inset:0;border-radius:8px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#27395A,#090E15);box-shadow:inset 0 0 0 3px #05080C,inset 0 10px 18px rgba(0,0,0,.7)}
+.av-leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d}
+.av-door.open .av-leaf{transform:rotateY(-80deg)}
+.av-face,.av-rear{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.av-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;background:var(--c);box-shadow:inset 4px 4px 0 rgba(255,255,255,.2),inset -4px -4px 0 rgba(0,0,0,.28)}
+.av-rear{transform:rotateY(180deg);background:var(--cd);box-shadow:inset -5px 0 0 rgba(0,0,0,.3)}
+.av-num{position:relative;z-index:1;font-size:22px;color:var(--ink);text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+.av-s24 .av-num{font-size:46px}
+.av-tag{position:relative;z-index:1;max-width:92%;font-size:8px;line-height:1.6;text-align:center;color:var(--ink);opacity:.95}
+.av-reg .av-face{padding-top:14px}
+.av-bow{position:absolute;z-index:2;top:6px;left:50%;transform:translateX(-50%)}
+.av-wrap .av-face{padding-top:var(--bow-pt,20px);padding-bottom:var(--tag-pb,0px)}
+.av-wrap .av-num{line-height:1.2}
+.av-wrap .av-tag{position:absolute;left:4%;right:4%;bottom:5px;max-width:none;z-index:3;white-space:nowrap;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.av-numbox{position:relative;z-index:2;padding:6px 6px 3px;border-radius:4px;background:rgba(0,0,0,.28)}
+.av-numbox.light{background:rgba(255,255,255,.55)}
+.av-numbox.light .av-num{text-shadow:none}
+.av-r{position:absolute;z-index:1;background:var(--rb)}
+.av-r-v{top:0;bottom:0;left:calc(50% - 6px);width:12px;box-shadow:inset 2px 0 0 rgba(255,255,255,.35),inset -2px 0 0 rgba(0,0,0,.25)}
+.av-r-v2{top:0;bottom:0;width:10px;box-shadow:inset 2px 0 0 rgba(255,255,255,.35),inset -2px 0 0 rgba(0,0,0,.25)}
+.av-r-h{left:0;right:0;top:calc(50% - 6px);height:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.25)}
+.av-r-V{top:0;bottom:0;left:calc(50% - 13px);width:26px;box-shadow:inset 3px 0 0 rgba(255,255,255,.35),inset -3px 0 0 rgba(0,0,0,.25)}
+.av-r-H{left:0;right:0;top:calc(50% - 13px);height:26px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25)}
+.av-r-tv{top:0;bottom:0;left:calc(50% - 2.5px);width:5px;box-shadow:inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(0,0,0,.25)}
+.av-r-th{left:0;right:0;top:calc(50% - 2.5px);height:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25)}
+.av-r-tape{left:calc(50% - 8px);top:-30%;width:16px;height:160%;transform:rotate(18deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
+.av-r-tape2{left:-20%;right:-20%;top:calc(50% - 8px);height:16px;transform:rotate(-12deg);background:repeating-linear-gradient(45deg,#E0464F 0 6px,#16181C 6px 12px)}
+.av-pricetag{position:absolute;z-index:2;top:4px;right:10%;transform:rotate(12deg);transform-origin:50% 0}
+.av-seal{position:relative;z-index:2;flex:none;margin-top:4px}
+.av-s10 .av-face{padding-top:4px;gap:0}
+.av-compact .av-wrap .av-face{justify-content:flex-end;padding-top:0;padding-bottom:6px;gap:2px}
+.av-compact .av-wrap .av-tag{position:static;max-width:96%;margin-top:1px}
+.av-holly{position:absolute;z-index:2;top:14px}
+.av-spark{position:absolute;z-index:2}
+.av-sheen{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.av-sheen::after{content:'';position:absolute;top:-20%;bottom:-20%;left:58%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg)}
+.av-door.today{box-shadow:0 0 0 3px #FFF6CF,0 6px 0 #05080C,0 0 26px 6px rgba(238,217,138,.55)}
+.av-door.future .av-face{filter:saturate(.7) brightness(.82)}
+.av-ground{position:relative;z-index:1;flex:none;margin:12px -22px -22px;height:24px;background:#E9EEF2;clip-path:polygon(0 40%,6% 40%,6% 20%,14% 20%,14% 50%,24% 50%,24% 10%,33% 10%,33% 35%,45% 35%,45% 15%,56% 15%,56% 45%,66% 45%,66% 25%,78% 25%,78% 5%,86% 5%,86% 40%,94% 40%,94% 20%,100% 20%,100% 100%,0 100%)}
+.av-note{position:relative;z-index:1;flex:none;margin:10px 0 0;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;color:#EED98A}
+
+/* ---- the scratch card (AdventDialog.tsx .av-card*, ScratchCard.tsx) ---- */
+.av-ticket-wrap{filter:drop-shadow(0 22px 30px rgba(10,16,24,.32)) drop-shadow(0 4px 8px rgba(10,16,24,.18))}
+.av-card{position:relative;color:#FFF4E6;border-radius:18px;padding:18px 26px 14px;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px),radial-gradient(120% 90% at 50% 0%,#C8343A 0%,#9E2A2B 45%,#6E1C1D 100%);
+  box-shadow:inset 0 0 0 3px #EED98A,inset 0 0 0 7px #9E2A2B,inset 0 0 0 8px rgba(238,217,138,.55);
+  -webkit-mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 62%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 62%,transparent 13px,#000 14px) right/51% 100% no-repeat}
+.av-card-top{display:flex;justify-content:space-between;gap:10px;font-size:8px;color:#EED98A;opacity:.9}
+.av-card-title{margin:10px 0 0;text-align:center;font-size:28px;color:#EED98A;text-shadow:3px 3px 0 #4A0F11,0 0 18px rgba(238,217,138,.35)}
+.av-card-sub{margin:6px 0 14px;text-align:center;font-size:13.5px;font-weight:600;color:#FFE3D6}
+.av-cells-frame{padding:6px;border-radius:14px;background:linear-gradient(180deg,#F6E7A8,#D9B852);box-shadow:0 0 0 2px #4A0F11,inset 0 -3px 0 #B8952E}
+.av-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:2px dashed rgba(238,217,138,.55);font-size:12.5px;font-weight:600;color:#FFE3D6}
+.av-cells-wrap{position:relative;border-radius:10px;overflow:hidden;width:316px;height:256px}
+.av-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#F3EAD3}
+.av-cell{height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#FFFFFF;border-radius:10px;box-shadow:inset 0 0 0 2px #E4DCCB;font-size:12.5px;font-weight:700;color:#4E463C;text-align:center;padding:6px}
+.av-foil{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.av-coin{position:absolute;z-index:3;left:150px;top:44px;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));transform:rotate(-18deg)}
+.av-link{border:0;background:none;padding:2px;font:700 12.5px 'Inter',sans-serif;color:#FBF7EC;text-decoration:underline;text-underline-offset:3px}
+</style></head><body>
+
+<div id="cal"><div class="av">
+  <div class="av-cal">
+    <div class="av-snow" id="snow" aria-hidden="true"></div>
+    <div class="av-head">
+      <div>
+        <p class="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
+        <h2 class="av-title">Advent Calendar</h2>
+        <p class="av-line">One door a day until Christmas Eve. Today&#39;s glowing door holds a scratch card.</p>
+      </div>
+      <button class="av-x" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="av-grid av-compact" id="grid"></div>
+    <p class="av-note">Door 2 is ready. Open it</p>
+    <div class="av-ground"></div>
+  </div>
+</div></div>
+
+<div id="card"><div class="av-ticket-wrap"><div class="av-card">
+  <div class="av-card-top"><span class="av-px">GAVELLING</span><span class="av-px">No. 2026-12-02</span></div>
+  <h3 class="av-px av-card-title">SCRATCH CARD</h3>
+  <p class="av-card-sub">Find three of the same to win that prize</p>
+  <div class="av-cells-frame"><div class="av-cells-wrap" id="cw">
+    <div class="av-cells" id="cells"></div>
+    <svg class="av-foil" id="foil" viewBox="0 0 316 256" width="316" height="256"></svg>
+    <div class="av-coin" id="coin"></div>
+  </div></div>
+  <div class="av-card-foot"><span>Door 2 · 2 December 2026</span><button class="av-link" type="button">Reveal all</button></div>
+</div></div></div>
+
+<script>
+// ---- PixelIcon.tsx, literally ----
+var PALETTE={K:'#1C1410',G:'#EED98A',D:'#B8952E',Y:'#FFF6CF',W:'#FBF7EC',R:'#B3262B',F:'#1B3828',f:'#3F8A5A',S:'#C9D3DC',B:'#8A5A33',b:'#5A3420'};
+var MAPS={
+credit_1:['...KKKKKK...','..KGGGGGGK..','.KGYGGKGGDK.','KGYGGKKGGGDK','KGGGGGKGGGDK','KGGGGGKGGGDK','KGGGGGKGGGDK','KGGGGGKGGGDK','KGGGGKKKGGDK','.KGGGGGGGDK.','..KDDDDDDK..','...KKKKKK...'],
+credits_3:['..KKKKKKKK..','.KYGGGGGGGK.','.KDDDDDDDDK.','.KKKKKKKKKK.','.KYGGGGGGGK.','.KDDDDDDDDK.','.KKKKKKKKKK.','.KYGGGGGGGK.','.KGGGGGGGGK.','.KDDDDDDDDK.','..KKKKKKKK..','............'],
+unlimited_month:['............','............','............','.KKK....KKK.','KfffK..KfffK','KfK.fKKf.KfK','KfK..ff..KfK','KfK.fKKf.KfK','KfffK..KfffK','.KKK....KKK.','............','............'],
+voucher_10:['............','KKKKKKKKKKKK','KffffffffffK','KffffWfffffK','KfffWWWffffK','KfffWffffffK','KfffWWWffffK','KfffffWffffK','KfffWWWffffK','KffffWfffffK','KFFFFFFFFFFK','KKKKKKKKKKKK'],
+voucher_50:['.KKKKKKKKKK.','.KDDDDDDDDK.','KKKKKKKKKKKK','KGGGGKGGGGGK','KGGGKKKGGGGK','KGGGKGGGGGGK','KGGGKKKGGGGK','KGGGGGKGGGGK','KGGGKKKGGGGK','KGGGGKGGGGGK','KDDDDDDDDDDK','KKKKKKKKKKKK'],
+gavel:['.KKKKKKK....','KBBBBBBBK...','KSSSSSSSK...','KBBYBBBBK...','KBBBBBBBK...','KSSSSSSSK...','.KKKKbbKK...','.....KbbK...','......KbbK..','.......KbbK.','........KbbK','.........KK.'],
+free_mun_year:['.KK......KK.','KKKKKKKKKKKK','KRRRRRRRRRRK','KRRRRRRRRRRK','KKKKKKKKKKKK','KWWWWGGWWWWK','KWWWGGGGWWWK','KWGGGGGGGGWK','KWWGGGGGGWWK','KWWGGWWGGWWK','KWWWWWWWWWWK','KKKKKKKKKKKK'],
+snow:['...W...','.W.W.W.','..WWW..','WWWWWWW','..WWW..','.W.W.W.','...W...']};
+function pixelIcon(kind,size){var rows=MAPS[kind],h=rows.length,w=rows[0].length,r='';
+  rows.forEach(function(row,y){for(var x=0;x<row.length;x++){var c=PALETTE[row[x]];if(c)r+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02" fill="'+c+'"/>';}});
+  return '<svg viewBox="0 0 '+w+' '+h+'" width="'+size+'" height="'+size+'" shape-rendering="crispEdges" style="display:block">'+r+'</svg>';}
+
+// ---- PixelBow.tsx, literally ----
+var BOWS={bow:['AA...AA','AAA.AAA','AABBBAA','AAA.AAA','..A.A..','.A...A.'],
+big:['AA......AA','AAA....AAA','AAAA..AAAA','AABAABBAAA','AAAABBAAAA','AABAABBAAA','..A.BB.A..','.A..BB..A.','A........A'],
+infinity:['.AA...AA.','A..A.A..A','A...B...A','A..A.A..A','.AA...AA.']};
+function pixelArt(grid,pal,scale,cls,style){var w=Math.max.apply(null,grid.map(function(r){return r.length})),h=grid.length,r='';
+  grid.forEach(function(row,y){for(var x=0;x<row.length;x++){var c=pal[row[x]];if(c)r+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>';}});
+  return '<svg class="'+(cls||'')+'" style="'+(style||'')+'" width="'+w*scale+'" height="'+h*scale+'" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+r+'</svg>';}
+function pixelBow(shape,a,b,scale,cls){return pixelArt(BOWS[shape],{A:a,B:b},scale,cls);}
+
+// ---- doorWraps.ts, literally ----
+var REGULAR={0:['#9E2A2B','#6E1C1D','#FBF7EC'],1:['#1B3828','#10241A','#EED98A'],2:['#F3EEDF','#CFC6AE','#9E2A2B']};
+var GOLD_BOW={shape:'bow',a:'#EED98A',b:'#B8952E'},PATTERN_INSIDE='#10241A';
+var DOOR_WRAPS={
+1:{bg:'#2F6B45',inside:'#1E4A2F',ribbons:['v','h'],ribbon:'#EED98A',bow:GOLD_BOW,num:'#EED98A'},
+4:{bg:'radial-gradient(circle, #EED98A 0 1.5px, transparent 2px) 0 0 / 22px 22px, radial-gradient(circle, #FFF6CF 0 1px, transparent 1.5px) 11px 11px / 22px 22px, #24364F',inside:PATTERN_INSIDE,ribbons:['v'],ribbon:'#EED98A',bow:GOLD_BOW,num:'#EED98A'},
+6:{bg:'repeating-linear-gradient(135deg, #B3242B 0 10px, #8E1C22 10px 20px)',inside:PATTERN_INSIDE,ribbons:['h'],ribbon:'#FFF8EE',bow:{shape:'bow',a:'#FFF8EE',b:'#D9D0BE'},extras:['priceTag'],num:'#FFF8EE'},
+8:{bg:'#1B3828',inside:'#10241A',ribbons:['v2','h'],ribbon:'#D52B39',bow:{shape:'bow',a:'#D52B39',b:'#8E1420'},num:'#EED98A'},
+10:{bg:'linear-gradient(160deg, transparent calc(50% - .5px), #D9D0BE calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), linear-gradient(20deg, transparent calc(50% - .5px), #D9D0BE calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), #F3EEDF',inside:'#CFC6AE',ribbons:[],extras:['waxSeal'],num:'#9E2A2B',light:true},
+12:{bg:'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',inside:PATTERN_INSIDE,ribbons:['tv','th'],ribbon:'#F3E2C0',bow:{shape:'bow',a:'#F3E2C0',b:'#C9A36B'},num:'#3A2512',light:true},
+14:{bg:'repeating-linear-gradient(0deg, rgba(238,217,138,.18) 0 4px, transparent 4px 20px), repeating-linear-gradient(90deg, rgba(158,42,43,.45) 0 6px, transparent 6px 20px), #1E5A3A',inside:PATTERN_INSIDE,ribbons:['v'],ribbon:'#FFF8EE',bow:{shape:'bow',a:'#FFF8EE',b:'#D9D0BE'},num:'#FFF8EE'},
+16:{bg:'linear-gradient(180deg, #F08A3C, #C2401C)',inside:'#7E2A12',ribbons:['v'],ribbon:'linear-gradient(180deg, #EED98A, #E0464F)',bow:{shape:'bow',a:'#EED98A',b:'#E0464F'},num:'#FFF6CF'},
+18:{bg:'linear-gradient(135deg, #24364F, #141E2E)',inside:'#0D141F',ribbons:['v','h'],ribbon:'#7FC8F8',bow:{shape:'infinity',a:'#7FC8F8',b:'#FFF8EE'},num:'#CFE9FB'},
+22:{bg:'linear-gradient(135deg, #F6E7A8 0%, #D9B852 40%, #FFF1B8 55%, #A98C34 100%)',inside:'#7A6424',ribbons:['v','h'],ribbon:'#FFF8EE',bow:{shape:'bow',a:'#FFF8EE',b:'#E9DCB8'},extras:['sheen'],sparkles:[[12,22],[84,18],[22,74],[72,78],[48,88]],sparkle:'#FFF8EE',num:'#5A4108',light:true},
+23:{bg:'#16181C',inside:'#0B0C0E',ribbons:['tape'],num:'#FFF8EE'},
+24:{bg:'radial-gradient(90% 80% at 50% 30%, #C8343A, #7A1A1D)',inside:'#4A0F11',ribbons:['V','H'],ribbon:'#EED98A',bow:{shape:'big',a:'#EED98A',b:'#B8952E'},extras:['holly'],sparkles:[[10,14],[88,12],[14,84],[86,82],[30,56],[70,60]],sparkle:'#FFF6CF',num:'#FFF8EE'}};
+function bowScale(day,compact){if(day===24)return compact?3:5;if(day===8||day===16)return compact?2:3;return compact?2:4;}
+var BOW_ROWS={bow:6,big:9,infinity:5};
+var PRICE_TAG=['....GG....','...G..G...','...G..G...','..CCCCCC..','.CCCCCCCC.','CCCCRRCCCC','CCCCRRCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC','CCCCCCCCCC'];
+var WAX_SEAL=['..RRRR..','.RRRRRR.','RRRCCRRR','RRCCCCRR','RRCCCCRR','RRRCCRRR','.RRRRRR.','..RRRR..'];
+var HOLLY=['LL.......MM','LLL..B..MMM','.LLLBbBMMM.','..LL.B.MM..','...L...M...'];
+var SPARKLE=['.A.','AAA','.A.'];
+
+// ---- AdventDialog.tsx: ORDER, WrapFace and the door markup ----
+var ORDER=[7,15,1,20,3,11,24,9,5,17,2,22,13,18,10,6,14,21,12,4,19,8,16,23];
+var TODAY=2, COMPACT=true, OPENED={1:'credits_3'};
+function wrapFace(day,wrap,compact,isToday){var s='';
+  wrap.ribbons.forEach(function(r){
+    if(r==='v2')s+='<span class="av-r av-r-v2" style="left:calc(25% - 5px)"></span><span class="av-r av-r-v2" style="left:calc(75% - 5px)"></span>';
+    else if(r==='tape')s+='<span class="av-r av-r-tape"></span><span class="av-r av-r-tape2"></span>';
+    else s+='<span class="av-r av-r-'+r+'"></span>';});
+  var scale=bowScale(day,compact);
+  if(wrap.extras&&wrap.extras.indexOf('sheen')>=0)s+='<span class="av-sheen"></span>';
+  if(wrap.sparkles)wrap.sparkles.forEach(function(p,i){s+=pixelArt(SPARKLE,{A:wrap.sparkle||'#FFF6CF'},4,'av-spark','left:'+p[0]+'%;top:'+p[1]+'%');});
+  if(wrap.extras&&wrap.extras.indexOf('priceTag')>=0)s+=pixelArt(PRICE_TAG,{C:'#FFF8EE',G:'#EED98A',R:'#B3242B'},3,'av-pricetag');
+  if(wrap.extras&&wrap.extras.indexOf('holly')>=0)s+=pixelArt(HOLLY,{L:'#2E7D4F',M:'#246B45',B:'#D52B39',b:'#B51A27'},4,'av-holly','right:calc(50% + '+(5*scale+4)+'px)');
+  if(wrap.bow)s+=pixelBow(wrap.bow.shape,wrap.bow.a,wrap.bow.b,scale,'av-bow');
+  return s;}
+var g='';
+ORDER.forEach(function(day){
+  var d=OPENED[day], isOpen=!!d, isToday=(day===TODAY)&&!d, future=day>TODAY;
+  var wrap=DOOR_WRAPS[day], col=wrap?[wrap.bg,wrap.inside,wrap.num]:REGULAR[day%3];
+  var bowPx=wrap&&wrap.bow?BOW_ROWS[wrap.bow.shape]*bowScale(day,COMPACT)+4+4:4, tagPx=isToday?22:0;
+  var inner=d?pixelIcon(d,day===24?64:36):'';
+  var face='';
+  if(wrap){
+    face=wrapFace(day,wrap,COMPACT,isToday)+'<span class="av-numbox'+(wrap.light?' light':'')+'"><span class="av-px av-num">'+day+'</span></span>';
+    if(day===10)face+=pixelArt(WAX_SEAL,{R:'#9E2A2B',C:'#C8343A'},COMPACT?2:3,'av-seal');
+    if(isToday)face+='<span class="av-px av-tag">SCRATCH CARD</span>';
+  }else{
+    face=pixelBow('bow','#EED98A','#B8952E',2,'av-bow')+(isToday?'<span class="av-px av-tag">SCRATCH CARD</span>':'')+'<span class="av-px av-num">'+day+'</span>';
+  }
+  g+='<button type="button" class="'+['av-door','av-s'+day,isOpen?'open':'',isToday?'today':'',future?'future':'',wrap?'av-wrap':'av-reg'].filter(Boolean).join(' ')+'" style="--c:'+col[0]+';--cd:'+col[1]+';--ink:'+col[2]+';--rb:'+(wrap&&wrap.ribbon?wrap.ribbon:'transparent')+';--bow-pt:'+bowPx+'px;--tag-pb:'+tagPx+'px">'+
+    '<span class="av-in">'+inner+'</span><span class="av-leaf"><span class="av-face">'+face+'</span><span class="av-rear"></span></span></button>';
+});
+document.getElementById('grid').innerHTML=g;
+
+// Snow: the same flakes as SNOW in AdventDialog.tsx, frozen mid-fall.
+var sn='';for(var i=0;i<34;i++){var size=i%3===0?4:3,left=(i*37)%100,top=((i*61)%97)+1;sn+='<span class="av-flake" style="left:'+left+'%;top:'+top+'%;width:'+size+'px;height:'+size+'px"></span>';}
+document.getElementById('snow').innerHTML=sn;
+
+// ---- ScratchCard.tsx: the cells and the foil ----
+var SHORT={credit_1:'1 credit',credits_3:'3 credits',unlimited_month:'Unlimited',voucher_10:'$10 voucher',voucher_50:'$50 voucher',gavel:'Gavel',free_mun_year:'MUNs for a year'};
+// Four different symbols, three credits_3 (the win, still half under the foil), as the database builds a card.
+var CELLS=['credits_3','gavel','credits_3','free_mun_year','credits_3','voucher_50'];
+document.getElementById('cells').innerHTML=CELLS.map(function(c){return '<div class="av-cell">'+pixelIcon(c,46)+'<span>'+SHORT[c]+'</span></div>';}).join('');
+document.getElementById('coin').innerHTML=pixelIcon('credit_1',36);
+
+var seed=20261202;function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+var W=316,H=256,f='';
+f+='<defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="'+H+'"><stop offset="0" stop-color="#C9D1D8"/><stop offset=".25" stop-color="#F4F7F9"/><stop offset=".5" stop-color="#B4BEC7"/><stop offset=".75" stop-color="#EEF2F5"/><stop offset="1" stop-color="#A3AEB8"/></linearGradient>';
+// The scratched parts: serpentine coin strokes (radius 11, as BRUSH_R) over the two outer columns.
+function serp(x0,x1,y0,y1,step){var pts=[],y=y0,dir=1;while(y<=y1){var a=x0+rnd()*5,b=x1-rnd()*5;pts.push(dir>0?[a,y+rnd()*3]:[b,y+rnd()*3]);pts.push(dir>0?[b,y+rnd()*3]:[a,y+rnd()*3]);y+=step;dir=-dir;}return pts;}
+function path(p){return 'M'+p.map(function(q){return q[0].toFixed(1)+' '+q[1].toFixed(1)}).join(' L');}
+var strokes=[serp(20,90,20,102,17),serp(224,296,20,102,17),serp(20,90,160,232,17),serp(224,296,160,232,17)];
+var m='<mask id="mk" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+m+='<g fill="none" stroke="#000" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">';
+strokes.forEach(function(s){m+='<path d="'+path(s)+'"/>';});
+m+='<path d="M136 62 L158 48 L146 72 L172 60"/>';  // a first scratch in the middle square
+m+='</g><g fill="#000">';
+for(var k=0;k<40;k++){var bx=[30,236][k%2]+rnd()*60,by=(k%4<2?24:164)+rnd()*80;m+='<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+(1+rnd()*2.2).toFixed(1)+'"/>';}
+m+='</g></mask></defs>';
+f+=m+'<g mask="url(#mk)"><rect width="'+W+'" height="'+H+'" fill="url(#fg)"/>';
+// Candy-cane stripes.
+f+='<g stroke="rgba(179,38,43,0.16)" stroke-width="12">';for(var x=-H;x<W+H;x+=34)f+='<line x1="'+x+'" y1="0" x2="'+(x+H)+'" y2="'+H+'"/>';f+='</g>';
+// Glitter.
+for(var i2=0;i2<900;i2++)f+='<rect x="'+Math.floor(rnd()*W)+'" y="'+Math.floor(rnd()*H)+'" width="2" height="2" fill="rgba(255,255,255,'+(rnd()*0.5).toFixed(2)+')"/>';
+// Pixel snowflakes.
+f+='<g fill="rgba(255,255,255,0.85)">';
+for(var x2=22;x2<W;x2+=70){for(var y2=18;y2<H;y2+=54){var ox=x2+((y2/54)%2?35:0);
+  f+='<rect x="'+(ox-1)+'" y="'+(y2-5)+'" width="2" height="10"/><rect x="'+(ox-5)+'" y="'+(y2-1)+'" width="10" height="2"/><rect x="'+(ox-3)+'" y="'+(y2-3)+'" width="2" height="2"/><rect x="'+(ox+1)+'" y="'+(y2-3)+'" width="2" height="2"/><rect x="'+(ox-3)+'" y="'+(y2+1)+'" width="2" height="2"/><rect x="'+(ox+1)+'" y="'+(y2+1)+'" width="2" height="2"/>';}}
+f+='</g>';
+// The label, 14px pixel font: width 12 characters x 14px.
+var tw=12*14;
+f+='<rect x="'+(W/2-tw/2-12)+'" y="'+(H/2-16)+'" width="'+(tw+24)+'" height="32" fill="rgba(28,20,16,0.82)"/>';
+f+='<text x="'+(W/2)+'" y="'+(H/2+1)+'" text-anchor="middle" dominant-baseline="central" font-family="\'Press Start 2P\',monospace" font-size="14" fill="#EED98A">SCRATCH HERE</text>';
+f+='</g>';
+document.getElementById('foil').innerHTML=f;
+</script>
+</body></html>

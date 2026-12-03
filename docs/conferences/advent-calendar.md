@@ -15,11 +15,11 @@ Owner (Peter), 1 Dec 2026: a Christmas calendar is THE pop-up on the first visit
 
 ## When it opens
 
-- Signed-in accounts only, on the first page of the day (this device's date), 1 to 24 December 2026.
-- Once per browser and account per day (`gv-advent-shown-2026-<day>:<uid>`, stamped when it opens), and not at all when today's door was already opened on another device (`advent_my_days`).
+- Everyone, signed in or not (owner, 3 Dec 2026), on the first page of the day (this device's date), 1 to 24 December 2026. Signed out: the calendar shows with no doors opened, and pressing an open door closes it and opens the sign-up pop-up ("Sign Up to Scratch Your Card"); once the account exists the calendar opens again for it and they scratch for real. Nothing is drawn before sign-up, because the draw and the grant are one database call tied to the account (so a signed-out visitor can never reroll by clearing the browser).
+- Once per browser and account per day (`gv-advent-shown-2026-<day>:<uid>`, or `:anon` signed out, stamped when it opens), and not at all when today's door was already opened on another device (`advent_my_days`). MUNillion (`/games`) has its own stamp (`<uid>:games` / `anon:games`), so it shows there once a day while today's door is unopened even after it was closed elsewhere; it never opens while a question is in play (the `mn-playing` class on the page).
 - It waits for the sign-up gates (`useBasicsGateBlocking`). While it decides it publishes `checking`, and once open `took`, which lasts for the rest of the page visit (`setAdventGateStatus`, `src/lib/basicsGateState.ts`). Every pop-up gate after it (credits welcome, set-up reminder, "Your room is live", crisis gift, sale, allocation reveal, review ask, the wizard's existing-conference prompt) reads `usePopupGatesBlocking()` and stays closed. The creation wizard's create and MUNillion's save still read `useBasicsGateBlocking()`, so the calendar never holds them.
 - A failed read (or the SQL not applied) shows nothing and holds nothing; a read slower than 8 s gives up.
-- Never on the `isLiveRoomsExcludedPath` paths, `/crisis`, `/games` or `/admin`.
+- Never on the `isLiveRoomsExcludedPath` paths, `/crisis` or `/admin`.
 - The gift button beside the credits opens it any time, on any page with the top bar; that open also stamps the day as shown.
 - `?advent_preview=1` opens it with a made-up draw at the real odds that grants nothing (signed in or not); `?advent_preview=gavel` (any prize key) or `=none` forces the card.
 
@@ -35,7 +35,14 @@ About 20% of doors win something. On doors 1 and 2 the vouchers, the gavel and t
 
 "Today" is checked against the database clock: a day is accepted when it is the date somewhere on Earth (UTC-12 to UTC+14), so a changed device clock cannot open a later door. Missed doors stay closed, except door 1, the starter card (2 Dec 2026).
 
+## Phone layout
+
+On phones the card stage scrolls (the prize list sits under the card) and the result pop-up scrolls it back to the top when it opens; the header line wraps; today's plain door hides its bow so SCRATCH CARD fits (3 Dec 2026).
+
+## Admin view
+
+/admin → Games → Advent calendar (`src/app/admin/games/AdventPanel.tsx`) shows doors opened, people, prizes given against their caps, opens per door and every winner with email, prize, door and the gavel engraving name. One read, `admin_advent_stats()` (SECURITY DEFINER, platform admins only; migration `admin_advent_stats`, 2 Dec 2026, record `scratch-admin-advent-stats.sql`).
+
 ## Open questions for the owners
 
 - What the later doors hold (days 2 to 24).
-- Whether signed-out visitors should see the calendar too (today they do not).

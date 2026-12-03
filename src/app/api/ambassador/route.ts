@@ -5,7 +5,7 @@
 // Mirrors src/app/api/contact/route.ts in shape.
 //
 // This route ONLY saves the application. The team alert to
-// wearegavelling@gmail.com is sent by the database: an AFTER INSERT trigger on
+// info@gavelling.com is sent by the database: an AFTER INSERT trigger on
 // ambassador_applications (notify_gavelling_on_ambassador_application) calls
 // queue_gavelling_enquiry_notification, which inserts an email_outbox row with
 // conference_id = NULL and reply_to = the applicant. The drain-email-outbox

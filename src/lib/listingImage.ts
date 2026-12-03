@@ -6,9 +6,9 @@
  * visitor's IP and browser to a third party (CLAUDE.md §3: no third parties). So every surface that
  * draws a conference logo or banner passes it through `conferenceImageSrc`, which answers:
  *   - organiser conferences, our own storage and the /banners/ presets: the URL unchanged;
- *   - a listing's third-party image: `/api/listing-image?c=<slug>&k=<logo|banner>&v=<hash>`.
+ *   - a listing's third-party image: `/_next/image?url=/api/listing-image/<slug>/<logo|banner>/<hash>`.
  *
- * The route (src/app/api/listing-image/route.ts) is NOT an open proxy: it takes no URL. It looks the
+ * The route (src/lib/listingImageServe.ts) is NOT an open proxy: it takes no URL. It looks the
  * conference up by slug, requires `listed_by = 'gavelling'`, and fetches only the address stored in
  * that row's column (src/lib/listingImageFetch.ts: https only, public host names, image/* only, no
  * SVG, 5 MB cap). `v` is a hash of the stored address, so a changed image gets a new cache key.
@@ -42,9 +42,19 @@ function shortHash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-/** Our proxied address for a listing's image. */
+/** Width the image cache resizes to: a logo is drawn at most about 120 px, a banner up to full width. */
+const IMAGE_CACHE_WIDTH: Record<ListingImageKind, number> = { logo: 256, banner: 1920 };
+
+/**
+ * Our address for a listing's image: Vercel's image cache (/_next/image) in front of the proxy path
+ * /api/listing-image/<slug>/<kind>/<v>. The cache keeps a resized WebP for a week (the proxy's
+ * max-age) across deploys, so the proxy runs about once a week per image instead of streaming the
+ * full-size original on every edge miss (Vercel cost, 3 Dec 2026: the proxy was most of the daily
+ * Fast Origin Transfer). Widths and the quality are ones next.config allows (Next defaults).
+ */
 export function listingImagePath(slug: string, kind: ListingImageKind, sourceUrl: string): string {
-  return `/api/listing-image?c=${encodeURIComponent(slug)}&k=${kind}&v=${shortHash(sourceUrl)}`;
+  const origin = `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}`;
+  return `/_next/image?url=${encodeURIComponent(origin)}&w=${IMAGE_CACHE_WIDTH[kind]}&q=75`;
 }
 
 /**

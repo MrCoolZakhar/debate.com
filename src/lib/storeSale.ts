@@ -65,6 +65,26 @@ function set(next: StoreSale | null) {
   listeners.forEach((l) => l());
 }
 
+const SALE_CACHE_KEY = 'gavelling-store-sale';
+const SALE_CACHE_MS = 5 * 60_000;
+
+/** The last /api/store-sale answer this tab read, while under 5 minutes old; undefined otherwise. */
+function readCachedSale(): unknown {
+  try {
+    const raw = sessionStorage.getItem(SALE_CACHE_KEY);
+    if (!raw) return undefined;
+    const saved = JSON.parse(raw) as { at?: unknown; body?: unknown };
+    if (typeof saved.at !== 'number' || Date.now() - saved.at > SALE_CACHE_MS || Date.now() < saved.at) return undefined;
+    return saved.body ?? null;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCachedSale(body: unknown) {
+  try { sessionStorage.setItem(SALE_CACHE_KEY, JSON.stringify({ at: Date.now(), body: body ?? null })); } catch { /* no storage: read again next load */ }
+}
+
 async function readSale(): Promise<StoreSale | null> {
   let preview: string | null = null;
   try { preview = new URLSearchParams(window.location.search).get('sale_preview'); } catch { preview = null; }
@@ -78,10 +98,17 @@ async function readSale(): Promise<StoreSale | null> {
       return error ? null : parseSale(data);
     }
     // The running sale comes from /api/store-sale (store_sale_now() read once a minute on
-    // the server and shared by the CDN), not from one database call per page view.
+    // the server and shared by the CDN), not from one database call per page view. The
+    // answer is kept for 5 minutes in this tab (Vercel cost, 3 Dec 2026: the read ran on
+    // every full page load, about 28,000 requests a day), the same 5 minutes the Store
+    // pages themselves now keep it.
+    const cached = readCachedSale();
+    if (cached !== undefined) return parseSale(cached);
     const res = await fetch('/api/store-sale');
     if (!res.ok) return null;
-    return parseSale(await res.json());
+    const body: unknown = await res.json();
+    writeCachedSale(body);
+    return parseSale(body);
   } catch {
     return null;
   }

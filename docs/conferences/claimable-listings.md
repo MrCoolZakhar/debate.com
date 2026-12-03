@@ -4,7 +4,7 @@ Status: BUILT (19 Oct 2026). Database applied (migration `gavelling_listings`; `
 
 ## Owner decisions (19 Oct 2026), these override anything below
 
-- **Claims are purely manual:** "Claim it free" asks the organiser to email us (wearegavelling@gmail.com, subject prefilled with the conference). Peter reviews several times a day and approves in /admin. No automatic domain-email or website-code methods.
+- **Claims are purely manual:** "Claim it free" asks the organiser to email us (info@gavelling.com, subject prefilled with the conference). Peter reviews several times a day and approves in /admin. No automatic domain-email or website-code methods.
 - **Listings are added automatically by Claude** (a daily job), not by a person. Each listing still goes live only if it passes the quality bar; otherwise it stays a draft for Peter to see in /admin.
 - **Explore shows listings,** marked "Not on Gavelling yet".
 - **Logos are shown.** The banner is the conference's own banner when one can be found on its site; otherwise a free-to-use photo of its city (public domain, CC0 or a licence that allows reuse, credited where required).

@@ -38,7 +38,7 @@ Triggers on `current_speaker` / `speakers_list` would give the lowest latency bu
 |---|---|---|
 | Edge function secret | `VAPID_PUBLIC_KEY` | base64url raw P-256 public key (65 bytes) |
 | Edge function secret | `VAPID_PRIVATE_KEY` | base64url raw private key (32 bytes) |
-| Edge function secret | `VAPID_SUBJECT` | `mailto:wearegavelling@gmail.com` (the default if unset) |
+| Edge function secret | `VAPID_SUBJECT` | `mailto:info@gavelling.com` (the default if unset) |
 | Vercel env | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the same public key; inlined at build, so a redeploy is needed |
 | Database | `internal_secrets.cron_edge_secret` | already exists; the tick sends it as `x-cron-secret` |
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const EFFECTIVE_DATE = 'September 24, 2026';
-const CONTACT_EMAIL = 'wearegavelling@gmail.com';
+const CONTACT_EMAIL = 'info@gavelling.com';
 
 const A = { color: '#1B3828', fontWeight: 700 } as const;
 const UL = 'list-disc ps-5 mt-2 space-y-1';

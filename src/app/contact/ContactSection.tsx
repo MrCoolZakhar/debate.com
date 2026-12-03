@@ -16,7 +16,7 @@ import { useFitOneLine } from '@/lib/useFitOneLine';
 const FOREST = '#1B3828';
 const INK = '#1C1410';
 const INK_SOFT = '#5A5046';
-export const TEAM_EMAIL = 'wearegavelling@gmail.com';
+export const TEAM_EMAIL = 'info@gavelling.com';
 const CALL_URL = 'https://calendar.app.google/BgWXxMdKmEJE3dDq6';
 
 const SUBJECTS = [

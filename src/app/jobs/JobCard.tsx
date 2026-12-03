@@ -18,7 +18,8 @@
 // The card is a real <a href="/jobs?listing=<id>"> so the server-rendered list
 // is crawlable; `onSelect` takes the click in place on /jobs.
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { Clock, Crown, Sparkles } from 'lucide-react';
 import { JobRoleGlyph } from '@/lib/jobRoleIcon';
 import { LogoDisc } from '@/components/LogoDisc';

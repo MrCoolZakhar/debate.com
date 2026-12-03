@@ -13,7 +13,9 @@ import { Breadcrumbs, breadcrumbSchema, H2, HubGrid, HubShell, HubTitle, INLINE_
 // with /conferences/all). Which hubs exist is src/lib/countryHubs.ts.
 
 // ISR: a static page re-rendered at most hourly. Nothing here is per visitor.
-export const revalidate = 3600;
+// A day, not an hour (Vercel cost, 3 Dec 2026): 114 hub pages rebuilt hourly were the largest
+// share of page rebuilds. A new conference reaches its hub within a day.
+export const revalidate = 86400;
 
 export const metadata: Metadata = pageMetadata({
   title: 'Model UN Conferences by Country',

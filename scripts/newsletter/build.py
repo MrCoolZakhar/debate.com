@@ -30,7 +30,7 @@ BUCKET = ("https://luruhkwrgisytejswlas.supabase.co/storage/v1/object/public/"
 LOGO = "https://gavelling.com/gavelling-lockup.png"
 TRACK = "https://gavelling.com/r/{{CLICK_TOKEN}}/"
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEAM_INBOX = "wearegavelling@gmail.com"
+TEAM_INBOX = "info@gavelling.com"
 # Off-site links go direct: the /r route only ever redirects to gavelling.com.
 INSTAGRAM = "https://www.instagram.com/wearegavelling/"
 LINKEDIN = "https://www.linkedin.com/company/gavelling/"

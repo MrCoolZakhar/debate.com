@@ -11,7 +11,7 @@
 //     payment gate still applies, and the checkmark is refreshed afterwards.
 //   • admin_email_conference_organisers()  one email_outbox row per organiser,
 //     conference_id NULL (a platform email, so it never lands in the
-//     organisers' own outbox), reply_to wearegavelling@gmail.com. The insert
+//     organisers' own outbox), reply_to info@gavelling.com. The insert
 //     trigger renders it and suppresses unsubscribed addresses.
 //   • admin_delete_conference(id, name)    re-checks the typed name on the
 //     server, deletes the conference (everything under it cascades) and its
@@ -537,7 +537,7 @@ function EmailPane({ detail, onDone }: { detail: Detail; onDone: () => void }) {
     <form onSubmit={e => { e.preventDefault(); void send(); }}>
       <p className="mb-3" style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.inkSoft, lineHeight: 1.5 }}>
         To {recipients.length === 0 ? 'nobody (no organiser has an email)' : recipients.map(r => r.email).join(', ')}.
-        {' '}Sent from Gavelling. Replies go to wearegavelling@gmail.com.
+        {' '}Sent from Gavelling. Replies go to info@gavelling.com.
       </p>
       <Field label="Subject">
         <input value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} style={fieldStyle} />

@@ -159,8 +159,8 @@ export default function FooterLegal({
           Your Rights
         </Link>{' '}
         or email{' '}
-        <a href="mailto:wearegavelling@gmail.com" className={t.link}>
-          wearegavelling@gmail.com
+        <a href="mailto:info@gavelling.com" className={t.link}>
+          info@gavelling.com
         </a>
         .
       </p>

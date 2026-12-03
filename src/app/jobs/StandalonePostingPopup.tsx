@@ -27,7 +27,8 @@
 // deadline can only move earlier.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { ArrowLeft, Gavel, ImagePlus, Landmark, Users } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { DatePicker } from '@/components/DatePicker';

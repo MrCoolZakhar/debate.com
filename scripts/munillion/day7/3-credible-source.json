@@ -1,0 +1,2265 @@
+{
+ "prompt": "Name a credible source you could cite in a position paper",
+ "hint": "UN and government sites, research bodies, reference works and reliable news",
+ "source_note": "News sources count when Wikipedia's Reliable sources/Perennial sources list rates them generally reliable; UN, government, intergovernmental, academic, research and reference sources count too.",
+ "source_url": "https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources",
+ "answers": [
+  {
+   "answer": "United Nations",
+   "tier": 10,
+   "aliases": [
+    "UN",
+    "UN website",
+    "UN.org",
+    "un.org",
+    "The United Nations",
+    "UN official website"
+   ],
+   "country": null,
+   "note": "The UN's official website and documents"
+  },
+  {
+   "answer": "BBC",
+   "tier": 10,
+   "aliases": [
+    "BBC News",
+    "British Broadcasting Corporation",
+    "BBC World Service"
+   ],
+   "country": "United Kingdom",
+   "note": "UK public broadcaster"
+  },
+  {
+   "answer": "Reuters",
+   "tier": 10,
+   "aliases": [
+    "Thomson Reuters",
+    "Reuters News"
+   ],
+   "country": "United Kingdom",
+   "note": "International news agency"
+  },
+  {
+   "answer": "CIA World Factbook",
+   "tier": 30,
+   "aliases": [
+    "CIA Factbook",
+    "World Factbook",
+    "The World Factbook",
+    "Factbook",
+    "CIA"
+   ],
+   "country": "United States",
+   "note": "US facts on every country"
+  },
+  {
+   "answer": "World Bank",
+   "tier": 30,
+   "aliases": [
+    "World Bank Open Data",
+    "World Bank Data",
+    "The World Bank",
+    "data.worldbank.org",
+    "WB"
+   ],
+   "country": null,
+   "note": "Development bank and data source"
+  },
+  {
+   "answer": "The New York Times",
+   "tier": 30,
+   "aliases": [
+    "New York Times",
+    "NYT",
+    "NY Times",
+    "NYTimes"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper"
+  },
+  {
+   "answer": "The Guardian",
+   "tier": 30,
+   "aliases": [
+    "Guardian",
+    "The Guardian UK",
+    "Guardian News"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper"
+  },
+  {
+   "answer": "Al Jazeera",
+   "tier": 30,
+   "aliases": [
+    "Al-Jazeera",
+    "Aljazeera",
+    "Al Jazeera English",
+    "Al Jazeera News"
+   ],
+   "country": "Qatar",
+   "note": "News channel, Doha"
+  },
+  {
+   "answer": "JSTOR",
+   "tier": 60,
+   "aliases": [
+    "JSTOR.org"
+   ],
+   "country": "United States",
+   "note": "Library of academic journals"
+  },
+  {
+   "answer": "Google Scholar",
+   "tier": 60,
+   "aliases": [
+    "Scholar",
+    "Google Scholar Search",
+    "scholar.google.com"
+   ],
+   "country": null,
+   "note": "Search engine for academic papers"
+  },
+  {
+   "answer": "Council on Foreign Relations",
+   "tier": 60,
+   "aliases": [
+    "CFR",
+    "CFR.org"
+   ],
+   "country": "United States",
+   "note": "US foreign policy think tank"
+  },
+  {
+   "answer": "Pew Research Center",
+   "tier": 60,
+   "aliases": [
+    "Pew Research",
+    "Pew",
+    "Pew Center"
+   ],
+   "country": "United States",
+   "note": "US research and polling centre"
+  },
+  {
+   "answer": "Our World in Data",
+   "tier": 60,
+   "aliases": [
+    "OWID",
+    "OurWorldInData",
+    "ourworldindata.org"
+   ],
+   "country": "United Kingdom",
+   "note": "Free charts on global issues"
+  },
+  {
+   "answer": "Encyclopaedia Britannica",
+   "tier": 60,
+   "aliases": [
+    "Britannica",
+    "Encyclopedia Britannica",
+    "Encyclopædia Britannica",
+    "Britannica.com"
+   ],
+   "country": "United States",
+   "note": "Reference encyclopedia"
+  },
+  {
+   "answer": "The Economist",
+   "tier": 60,
+   "aliases": [
+    "Economist",
+    "The Economist Magazine"
+   ],
+   "country": "United Kingdom",
+   "note": "Weekly news magazine, London"
+  },
+  {
+   "answer": "SIPRI",
+   "tier": 60,
+   "aliases": [
+    "Stockholm International Peace Research Institute"
+   ],
+   "country": "Sweden",
+   "note": "Arms and conflict research institute"
+  },
+  {
+   "answer": "Chatham House",
+   "tier": 60,
+   "aliases": [
+    "Royal Institute of International Affairs"
+   ],
+   "country": "United Kingdom",
+   "note": "Royal Institute of International Affairs"
+  },
+  {
+   "answer": "Brookings Institution",
+   "tier": 60,
+   "aliases": [
+    "Brookings",
+    "The Brookings Institution"
+   ],
+   "country": "United States",
+   "note": "US think tank, Washington"
+  },
+  {
+   "answer": "Foreign Affairs",
+   "tier": 60,
+   "aliases": [
+    "Foreign Affairs Magazine",
+    "Foreign Affairs Journal"
+   ],
+   "country": "United States",
+   "note": "Journal on world affairs"
+  },
+  {
+   "answer": "Nature",
+   "tier": 60,
+   "aliases": [
+    "Nature Journal",
+    "Nature.com"
+   ],
+   "country": "United Kingdom",
+   "note": "Scientific journal"
+  },
+  {
+   "answer": "The Lancet",
+   "tier": 60,
+   "aliases": [
+    "Lancet",
+    "Lancet Journal"
+   ],
+   "country": "United Kingdom",
+   "note": "Medical journal"
+  },
+  {
+   "answer": "Carnegie Endowment for International Peace",
+   "tier": 60,
+   "aliases": [
+    "Carnegie Endowment",
+    "Carnegie",
+    "Carnegie Endowment for Peace"
+   ],
+   "country": "United States",
+   "note": "US foreign policy think tank"
+  },
+  {
+   "answer": "International Crisis Group",
+   "tier": 60,
+   "aliases": [
+    "Crisis Group",
+    "ICG"
+   ],
+   "country": "Belgium",
+   "note": "Conflict analysis group, Brussels"
+  },
+  {
+   "answer": "Human Rights Watch",
+   "tier": 60,
+   "aliases": [
+    "HRW"
+   ],
+   "country": "United States",
+   "note": "Human rights group, New York"
+  },
+  {
+   "answer": "Amnesty International",
+   "tier": 60,
+   "aliases": [
+    "Amnesty"
+   ],
+   "country": "United Kingdom",
+   "note": "Human rights group, London"
+  },
+  {
+   "answer": "Freedom House",
+   "tier": 60,
+   "aliases": [
+    "Freedom in the World"
+   ],
+   "country": "United States",
+   "note": "Reports on freedom by country"
+  },
+  {
+   "answer": "Transparency International",
+   "tier": 60,
+   "aliases": [
+    "Corruption Perceptions Index",
+    "TI"
+   ],
+   "country": "Germany",
+   "note": "Corruption watchdog, Berlin"
+  },
+  {
+   "answer": "Financial Times",
+   "tier": 60,
+   "aliases": [
+    "The Financial Times",
+    "FT",
+    "FT.com"
+   ],
+   "country": "United Kingdom",
+   "note": "Business newspaper, London"
+  },
+  {
+   "answer": "Associated Press",
+   "tier": 60,
+   "aliases": [
+    "AP",
+    "AP News",
+    "The Associated Press"
+   ],
+   "country": "United States",
+   "note": "US news agency"
+  },
+  {
+   "answer": "Agence France-Presse",
+   "tier": 60,
+   "aliases": [
+    "AFP",
+    "Agence France Presse"
+   ],
+   "country": "France",
+   "note": "News agency, Paris"
+  },
+  {
+   "answer": "World Health Organization",
+   "tier": 60,
+   "aliases": [
+    "WHO",
+    "who.int"
+   ],
+   "country": null,
+   "note": "UN health agency"
+  },
+  {
+   "answer": "International Monetary Fund",
+   "tier": 60,
+   "aliases": [
+    "IMF",
+    "The IMF"
+   ],
+   "country": null,
+   "note": "Global financial institution"
+  },
+  {
+   "answer": "The Washington Post",
+   "tier": 60,
+   "aliases": [
+    "Washington Post",
+    "WaPo",
+    "The Post"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper"
+  },
+  {
+   "answer": "NPR",
+   "tier": 60,
+   "aliases": [
+    "National Public Radio"
+   ],
+   "country": "United States",
+   "note": "US public radio"
+  },
+  {
+   "answer": "Bloomberg",
+   "tier": 60,
+   "aliases": [
+    "Bloomberg News",
+    "Bloomberg L.P.",
+    "Bloomberg Businessweek"
+   ],
+   "country": "United States",
+   "note": "Business news, New York"
+  },
+  {
+   "answer": "The Wall Street Journal",
+   "tier": 60,
+   "aliases": [
+    "Wall Street Journal",
+    "WSJ",
+    "The WSJ"
+   ],
+   "country": "United States",
+   "note": "US business newspaper (news pages)"
+  },
+  {
+   "answer": "Foreign Policy",
+   "tier": 60,
+   "aliases": [
+    "Foreign Policy Magazine",
+    "FP"
+   ],
+   "country": "United States",
+   "note": "Magazine on world affairs"
+  },
+  {
+   "answer": "RAND Corporation",
+   "tier": 60,
+   "aliases": [
+    "RAND",
+    "Rand"
+   ],
+   "country": "United States",
+   "note": "US research organisation"
+  },
+  {
+   "answer": "Uppsala Conflict Data Program",
+   "tier": 60,
+   "aliases": [
+    "UCDP"
+   ],
+   "country": "Sweden",
+   "note": "Data on armed conflicts"
+  },
+  {
+   "answer": "UN News",
+   "tier": 60,
+   "aliases": [
+    "UN News Centre",
+    "news.un.org",
+    "UN News Service"
+   ],
+   "country": null,
+   "note": "The UN's news service"
+  },
+  {
+   "answer": "UN Digital Library",
+   "tier": 100,
+   "aliases": [
+    "United Nations Digital Library",
+    "digitallibrary.un.org",
+    "UNDL",
+    "UN Library",
+    "Dag Hammarskjold Library",
+    "United Nations Library"
+   ],
+   "country": null,
+   "note": "The UN's online library of documents"
+  },
+  {
+   "answer": "UNdata",
+   "tier": 85,
+   "aliases": [
+    "UN Data",
+    "data.un.org"
+   ],
+   "country": null,
+   "note": "UN statistics database"
+  },
+  {
+   "answer": "UN Treaty Collection",
+   "tier": 85,
+   "aliases": [
+    "UNTC",
+    "United Nations Treaty Collection",
+    "UN Treaty Series",
+    "treaties.un.org"
+   ],
+   "country": null,
+   "note": "UN database of treaties"
+  },
+  {
+   "answer": "Security Council Report",
+   "tier": 85,
+   "aliases": [
+    "SCR",
+    "securitycouncilreport.org"
+   ],
+   "country": "United States",
+   "note": "Independent group tracking the Council"
+  },
+  {
+   "answer": "UNICEF",
+   "tier": 85,
+   "aliases": [
+    "United Nations Children's Fund",
+    "unicef.org"
+   ],
+   "country": null,
+   "note": "UN children's agency"
+  },
+  {
+   "answer": "UNHCR",
+   "tier": 85,
+   "aliases": [
+    "UN Refugee Agency",
+    "United Nations High Commissioner for Refugees"
+   ],
+   "country": null,
+   "note": "UN refugee agency"
+  },
+  {
+   "answer": "UNDP",
+   "tier": 85,
+   "aliases": [
+    "United Nations Development Programme",
+    "Human Development Report",
+    "UN Development Programme"
+   ],
+   "country": null,
+   "note": "UN development programme"
+  },
+  {
+   "answer": "UNEP",
+   "tier": 85,
+   "aliases": [
+    "UN Environment Programme",
+    "United Nations Environment Programme",
+    "UN Environment"
+   ],
+   "country": null,
+   "note": "UN environment programme"
+  },
+  {
+   "answer": "International Labour Organization",
+   "tier": 85,
+   "aliases": [
+    "ILO",
+    "International Labor Organization"
+   ],
+   "country": null,
+   "note": "UN labour agency"
+  },
+  {
+   "answer": "Food and Agriculture Organization",
+   "tier": 85,
+   "aliases": [
+    "FAO",
+    "UN FAO",
+    "FAOSTAT"
+   ],
+   "country": null,
+   "note": "UN food agency"
+  },
+  {
+   "answer": "UNESCO",
+   "tier": 85,
+   "aliases": [
+    "United Nations Educational, Scientific and Cultural Organization"
+   ],
+   "country": null,
+   "note": "UN education and culture agency"
+  },
+  {
+   "answer": "UNODC",
+   "tier": 85,
+   "aliases": [
+    "UN Office on Drugs and Crime",
+    "United Nations Office on Drugs and Crime"
+   ],
+   "country": null,
+   "note": "UN drugs and crime office"
+  },
+  {
+   "answer": "OHCHR",
+   "tier": 85,
+   "aliases": [
+    "UN Human Rights Office",
+    "Office of the High Commissioner for Human Rights",
+    "UN Human Rights"
+   ],
+   "country": null,
+   "note": "UN human rights office"
+  },
+  {
+   "answer": "IPCC",
+   "tier": 85,
+   "aliases": [
+    "Intergovernmental Panel on Climate Change",
+    "IPCC Report"
+   ],
+   "country": null,
+   "note": "UN climate science panel"
+  },
+  {
+   "answer": "UNCTAD",
+   "tier": 85,
+   "aliases": [
+    "UN Trade and Development",
+    "United Nations Conference on Trade and Development"
+   ],
+   "country": null,
+   "note": "UN trade and development body"
+  },
+  {
+   "answer": "World Trade Organization",
+   "tier": 85,
+   "aliases": [
+    "WTO",
+    "wto.org"
+   ],
+   "country": null,
+   "note": "Global trade body"
+  },
+  {
+   "answer": "OECD",
+   "tier": 85,
+   "aliases": [
+    "Organisation for Economic Co-operation and Development",
+    "Organization for Economic Cooperation and Development",
+    "OECD Data"
+   ],
+   "country": null,
+   "note": "Economic research and data, Paris"
+  },
+  {
+   "answer": "UN Women",
+   "tier": 85,
+   "aliases": [
+    "UN Women Website",
+    "United Nations Entity for Gender Equality"
+   ],
+   "country": null,
+   "note": "UN gender equality agency"
+  },
+  {
+   "answer": "UNFPA",
+   "tier": 85,
+   "aliases": [
+    "United Nations Population Fund",
+    "UN Population Fund"
+   ],
+   "country": null,
+   "note": "UN population agency"
+  },
+  {
+   "answer": "World Food Programme",
+   "tier": 85,
+   "aliases": [
+    "WFP",
+    "UN World Food Programme"
+   ],
+   "country": null,
+   "note": "UN food aid agency"
+  },
+  {
+   "answer": "International Atomic Energy Agency",
+   "tier": 85,
+   "aliases": [
+    "IAEA"
+   ],
+   "country": null,
+   "note": "UN nuclear watchdog"
+  },
+  {
+   "answer": "International Organization for Migration",
+   "tier": 85,
+   "aliases": [
+    "IOM",
+    "International Organisation for Migration"
+   ],
+   "country": null,
+   "note": "UN migration agency"
+  },
+  {
+   "answer": "UN-Habitat",
+   "tier": 85,
+   "aliases": [
+    "UN Habitat"
+   ],
+   "country": null,
+   "note": "UN cities and housing programme"
+  },
+  {
+   "answer": "UNAIDS",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "UN HIV and AIDS programme"
+  },
+  {
+   "answer": "International Court of Justice",
+   "tier": 85,
+   "aliases": [
+    "ICJ",
+    "World Court"
+   ],
+   "country": null,
+   "note": "UN principal court, The Hague"
+  },
+  {
+   "answer": "International Criminal Court",
+   "tier": 85,
+   "aliases": [
+    "ICC"
+   ],
+   "country": null,
+   "note": "Court for war crimes, The Hague"
+  },
+  {
+   "answer": "UN Department of Economic and Social Affairs",
+   "tier": 85,
+   "aliases": [
+    "UN DESA",
+    "DESA",
+    "UNDESA"
+   ],
+   "country": null,
+   "note": "UN economic and social data"
+  },
+  {
+   "answer": "World Meteorological Organization",
+   "tier": 85,
+   "aliases": [
+    "WMO"
+   ],
+   "country": null,
+   "note": "UN weather and climate agency"
+  },
+  {
+   "answer": "International Telecommunication Union",
+   "tier": 85,
+   "aliases": [
+    "ITU"
+   ],
+   "country": null,
+   "note": "UN telecom agency"
+  },
+  {
+   "answer": "International Maritime Organization",
+   "tier": 85,
+   "aliases": [
+    "IMO"
+   ],
+   "country": null,
+   "note": "UN shipping agency"
+  },
+  {
+   "answer": "UN Statistics Division",
+   "tier": 85,
+   "aliases": [
+    "UNSD",
+    "UN Statistics"
+   ],
+   "country": null,
+   "note": "UN statistics office"
+  },
+  {
+   "answer": "Inter Press Service",
+   "tier": 85,
+   "aliases": [
+    "IPS",
+    "IPS News",
+    "IPS News Agency"
+   ],
+   "country": "Italy",
+   "note": "News agency covering the UN"
+  },
+  {
+   "answer": "US State Department",
+   "tier": 85,
+   "aliases": [
+    "State Department",
+    "Department of State",
+    "US Department of State",
+    "State.gov",
+    "US State Dept"
+   ],
+   "country": "United States",
+   "note": "US foreign ministry"
+  },
+  {
+   "answer": "UK Foreign Office",
+   "tier": 85,
+   "aliases": [
+    "FCDO",
+    "Foreign Office",
+    "Foreign Commonwealth and Development Office",
+    "Foreign, Commonwealth and Development Office",
+    "Foreign and Commonwealth Office",
+    "FCO"
+   ],
+   "country": "United Kingdom",
+   "note": "UK foreign ministry (FCDO)"
+  },
+  {
+   "answer": "Government website",
+   "tier": 85,
+   "aliases": [
+    "Government Website",
+    "Gov website",
+    ".gov",
+    "Official government website",
+    "Government sites",
+    "Government",
+    "Ministry website",
+    "Government report",
+    "Ministry of Foreign Affairs",
+    "Official government source"
+   ],
+   "country": null,
+   "note": "A ministry or official .gov site"
+  },
+  {
+   "answer": "European Union",
+   "tier": 85,
+   "aliases": [
+    "EU",
+    "EU website",
+    "europa.eu",
+    "European Commission",
+    "EU Commission",
+    "European Parliament"
+   ],
+   "country": "European Union",
+   "note": "Official EU sources"
+  },
+  {
+   "answer": "Eurostat",
+   "tier": 85,
+   "aliases": [
+    "Eurostat Database"
+   ],
+   "country": "European Union",
+   "note": "Statistics office of the EU"
+  },
+  {
+   "answer": "African Union",
+   "tier": 85,
+   "aliases": [
+    "AU",
+    "au.int"
+   ],
+   "country": null,
+   "note": "Africa's continental body"
+  },
+  {
+   "answer": "NATO",
+   "tier": 85,
+   "aliases": [
+    "North Atlantic Treaty Organization",
+    "nato.int"
+   ],
+   "country": null,
+   "note": "North Atlantic alliance, Brussels"
+  },
+  {
+   "answer": "OSCE",
+   "tier": 85,
+   "aliases": [
+    "Organization for Security and Co-operation in Europe"
+   ],
+   "country": null,
+   "note": "Security body for Europe and beyond"
+  },
+  {
+   "answer": "ASEAN",
+   "tier": 85,
+   "aliases": [
+    "Association of Southeast Asian Nations"
+   ],
+   "country": null,
+   "note": "Southeast Asian regional body"
+  },
+  {
+   "answer": "Organization of American States",
+   "tier": 85,
+   "aliases": [
+    "OAS"
+   ],
+   "country": null,
+   "note": "Americas regional body"
+  },
+  {
+   "answer": "Arab League",
+   "tier": 85,
+   "aliases": [
+    "League of Arab States"
+   ],
+   "country": null,
+   "note": "Arab states' regional body"
+  },
+  {
+   "answer": "Council of Europe",
+   "tier": 85,
+   "aliases": [
+    "CoE"
+   ],
+   "country": "France",
+   "note": "European human rights body, Strasbourg"
+  },
+  {
+   "answer": "International Committee of the Red Cross",
+   "tier": 85,
+   "aliases": [
+    "ICRC",
+    "Red Cross",
+    "The Red Cross"
+   ],
+   "country": "Switzerland",
+   "note": "Humanitarian body, Geneva"
+  },
+  {
+   "answer": "Congressional Research Service",
+   "tier": 85,
+   "aliases": [
+    "CRS"
+   ],
+   "country": "United States",
+   "note": "US Congress's research arm"
+  },
+  {
+   "answer": "Government Accountability Office",
+   "tier": 85,
+   "aliases": [
+    "GAO"
+   ],
+   "country": "United States",
+   "note": "US government watchdog"
+  },
+  {
+   "answer": "US Census Bureau",
+   "tier": 85,
+   "aliases": [
+    "Census Bureau",
+    "Census.gov",
+    "United States Census Bureau"
+   ],
+   "country": "United States",
+   "note": "US official statistics"
+  },
+  {
+   "answer": "Library of Congress",
+   "tier": 85,
+   "aliases": [
+    "LOC",
+    "loc.gov"
+   ],
+   "country": "United States",
+   "note": "US national library"
+  },
+  {
+   "answer": "Office for National Statistics",
+   "tier": 85,
+   "aliases": [
+    "ONS",
+    "UK ONS"
+   ],
+   "country": "United Kingdom",
+   "note": "UK official statistics"
+  },
+  {
+   "answer": "UK Parliament",
+   "tier": 85,
+   "aliases": [
+    "parliament.uk",
+    "House of Commons Library",
+    "UK Parliament website"
+   ],
+   "country": "United Kingdom",
+   "note": "Reports and Hansard-style records"
+  },
+  {
+   "answer": "UK Government",
+   "tier": 85,
+   "aliases": [
+    "gov.uk",
+    "GOV.UK",
+    "UK Gov"
+   ],
+   "country": "United Kingdom",
+   "note": "gov.uk official site"
+  },
+  {
+   "answer": "White House",
+   "tier": 85,
+   "aliases": [
+    "whitehouse.gov",
+    "The White House"
+   ],
+   "country": "United States",
+   "note": "US presidential website"
+  },
+  {
+   "answer": "European Central Bank",
+   "tier": 85,
+   "aliases": [
+    "ECB"
+   ],
+   "country": "European Union",
+   "note": "Euro area central bank, Frankfurt"
+  },
+  {
+   "answer": "Bank for International Settlements",
+   "tier": 85,
+   "aliases": [
+    "BIS"
+   ],
+   "country": "Switzerland",
+   "note": "Central banks' bank, Basel"
+  },
+  {
+   "answer": "International Energy Agency",
+   "tier": 85,
+   "aliases": [
+    "IEA"
+   ],
+   "country": "France",
+   "note": "Energy data and analysis, Paris"
+  },
+  {
+   "answer": "World Economic Forum",
+   "tier": 85,
+   "aliases": [
+    "WEF",
+    "Davos",
+    "WEF Global Risks Report"
+   ],
+   "country": "Switzerland",
+   "note": "Reports on global risks, Geneva"
+  },
+  {
+   "answer": "Center for Strategic and International Studies",
+   "tier": 85,
+   "aliases": [
+    "CSIS"
+   ],
+   "country": "United States",
+   "note": "US think tank, Washington"
+  },
+  {
+   "answer": "International Institute for Strategic Studies",
+   "tier": 85,
+   "aliases": [
+    "IISS",
+    "The Military Balance"
+   ],
+   "country": "United Kingdom",
+   "note": "Security think tank, London"
+  },
+  {
+   "answer": "European Council on Foreign Relations",
+   "tier": 85,
+   "aliases": [
+    "ECFR"
+   ],
+   "country": null,
+   "note": "Pan-European think tank"
+  },
+  {
+   "answer": "ACLED",
+   "tier": 85,
+   "aliases": [
+    "Armed Conflict Location and Event Data",
+    "Armed Conflict Location & Event Data Project"
+   ],
+   "country": "United States",
+   "note": "Conflict event data"
+  },
+  {
+   "answer": "Gapminder",
+   "tier": 85,
+   "aliases": [
+    "Gapminder Foundation",
+    "gapminder.org"
+   ],
+   "country": "Sweden",
+   "note": "Data on global development"
+  },
+  {
+   "answer": "Oxfam",
+   "tier": 85,
+   "aliases": [
+    "Oxfam International"
+   ],
+   "country": "United Kingdom",
+   "note": "Poverty and inequality charity"
+  },
+  {
+   "answer": "Wilson Center",
+   "tier": 85,
+   "aliases": [
+    "Woodrow Wilson Center",
+    "Woodrow Wilson International Center for Scholars"
+   ],
+   "country": "United States",
+   "note": "US policy forum, Washington"
+  },
+  {
+   "answer": "Atlantic Council",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US think tank, Washington"
+  },
+  {
+   "answer": "Institute for the Study of War",
+   "tier": 85,
+   "aliases": [
+    "ISW"
+   ],
+   "country": "United States",
+   "note": "US military research institute"
+  },
+  {
+   "answer": "Stimson Center",
+   "tier": 85,
+   "aliases": [
+    "Henry L. Stimson Center"
+   ],
+   "country": "United States",
+   "note": "US peace and security think tank"
+  },
+  {
+   "answer": "Peterson Institute for International Economics",
+   "tier": 85,
+   "aliases": [
+    "PIIE",
+    "Peterson Institute"
+   ],
+   "country": "United States",
+   "note": "US economics think tank"
+  },
+  {
+   "answer": "Lowy Institute",
+   "tier": 85,
+   "aliases": [
+    "Lowy"
+   ],
+   "country": "Australia",
+   "note": "Australian think tank, Sydney"
+  },
+  {
+   "answer": "Observer Research Foundation",
+   "tier": 85,
+   "aliases": [
+    "ORF"
+   ],
+   "country": "India",
+   "note": "Indian think tank, New Delhi"
+  },
+  {
+   "answer": "Global Witness",
+   "tier": 85,
+   "aliases": [],
+   "country": "United Kingdom",
+   "note": "Campaigners on resources and corruption"
+  },
+  {
+   "answer": "Reporters Without Borders",
+   "tier": 85,
+   "aliases": [
+    "RSF",
+    "Reporters sans frontieres",
+    "World Press Freedom Index"
+   ],
+   "country": "France",
+   "note": "Press freedom group, Paris"
+  },
+  {
+   "answer": "Institute for Economics and Peace",
+   "tier": 85,
+   "aliases": [
+    "IEP",
+    "Global Peace Index"
+   ],
+   "country": "Australia",
+   "note": "Publishes the Global Peace Index"
+  },
+  {
+   "answer": "Gallup",
+   "tier": 85,
+   "aliases": [
+    "Gallup Poll",
+    "Gallup World Poll"
+   ],
+   "country": "United States",
+   "note": "US polling and analytics firm"
+  },
+  {
+   "answer": "Bellingcat",
+   "tier": 85,
+   "aliases": [
+    "Bellingcat Investigation"
+   ],
+   "country": "Netherlands",
+   "note": "Open-source investigations"
+  },
+  {
+   "answer": "PolitiFact",
+   "tier": 85,
+   "aliases": [
+    "Politifact"
+   ],
+   "country": "United States",
+   "note": "US fact-checking site"
+  },
+  {
+   "answer": "Snopes",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US fact-checking site"
+  },
+  {
+   "answer": "The Conversation",
+   "tier": 85,
+   "aliases": [
+    "Conversation"
+   ],
+   "country": "Australia",
+   "note": "Articles written by academics"
+  },
+  {
+   "answer": "Scientific American",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US science magazine"
+  },
+  {
+   "answer": "National Geographic",
+   "tier": 85,
+   "aliases": [
+    "Nat Geo",
+    "NatGeo"
+   ],
+   "country": "United States",
+   "note": "US science and geography magazine"
+  },
+  {
+   "answer": "JAMA",
+   "tier": 85,
+   "aliases": [
+    "Journal of the American Medical Association"
+   ],
+   "country": "United States",
+   "note": "US medical journal"
+  },
+  {
+   "answer": "Stockholm Resilience Centre",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sweden",
+   "note": "Sustainability research centre"
+  },
+  {
+   "answer": "Academic journal",
+   "tier": 85,
+   "aliases": [
+    "Academic journals",
+    "Peer reviewed journal",
+    "Peer reviewed journals",
+    "Scholarly articles",
+    "Scholarly journal",
+    "Journal article",
+    "Journal articles",
+    "Peer reviewed article",
+    "Peer reviewed articles",
+    "Academic paper",
+    "Academic papers",
+    "Research paper",
+    "Research papers",
+    "Academic articles",
+    "Academic sources"
+   ],
+   "country": null,
+   "note": "Peer-reviewed research papers"
+  },
+  {
+   "answer": "University website",
+   "tier": 85,
+   "aliases": [
+    "University websites",
+    "University",
+    "University research",
+    ".edu",
+    "Harvard",
+    "Oxford",
+    "Stanford",
+    "MIT",
+    "Cambridge",
+    "Yale"
+   ],
+   "country": null,
+   "note": "A university's own research pages"
+  },
+  {
+   "answer": "Science",
+   "tier": 85,
+   "aliases": [
+    "Science Magazine",
+    "Science Journal",
+    "Science.org"
+   ],
+   "country": "United States",
+   "note": "Journal of the AAAS"
+  },
+  {
+   "answer": "Oxford Reference",
+   "tier": 85,
+   "aliases": [
+    "Oxford Reference Online",
+    "Oxford University Press",
+    "Oxford Academic"
+   ],
+   "country": "United Kingdom",
+   "note": "Oxford University Press reference"
+  },
+  {
+   "answer": "PubMed",
+   "tier": 85,
+   "aliases": [
+    "Pubmed",
+    "PubMed Central",
+    "NCBI"
+   ],
+   "country": "United States",
+   "note": "US database of medical papers"
+  },
+  {
+   "answer": "SSRN",
+   "tier": 85,
+   "aliases": [
+    "Social Science Research Network"
+   ],
+   "country": "United States",
+   "note": "Preprint server for social sciences"
+  },
+  {
+   "answer": "Stanford Encyclopedia of Philosophy",
+   "tier": 85,
+   "aliases": [
+    "SEP",
+    "Stanford Encyclopaedia of Philosophy"
+   ],
+   "country": "United States",
+   "note": "Reference work by Stanford"
+  },
+  {
+   "answer": "Cambridge University Press",
+   "tier": 85,
+   "aliases": [
+    "CUP",
+    "Cambridge Core"
+   ],
+   "country": "United Kingdom",
+   "note": "Academic publisher"
+  },
+  {
+   "answer": "Project MUSE",
+   "tier": 85,
+   "aliases": [
+    "Project Muse",
+    "MUSE"
+   ],
+   "country": "United States",
+   "note": "Library of humanities journals"
+  },
+  {
+   "answer": "Springer",
+   "tier": 85,
+   "aliases": [
+    "SpringerLink",
+    "Springer Nature"
+   ],
+   "country": "Germany",
+   "note": "Academic publisher"
+  },
+  {
+   "answer": "Taylor & Francis",
+   "tier": 85,
+   "aliases": [
+    "Taylor and Francis",
+    "Taylor & Francis Online",
+    "Routledge"
+   ],
+   "country": "United Kingdom",
+   "note": "Academic publisher"
+  },
+  {
+   "answer": "Wiley Online Library",
+   "tier": 85,
+   "aliases": [
+    "Wiley"
+   ],
+   "country": "United States",
+   "note": "Academic publisher"
+  },
+  {
+   "answer": "CNN",
+   "tier": 85,
+   "aliases": [
+    "Cable News Network",
+    "CNN International",
+    "CNN News"
+   ],
+   "country": "United States",
+   "note": "US news channel, Atlanta"
+  },
+  {
+   "answer": "NBC News",
+   "tier": 85,
+   "aliases": [
+    "NBC"
+   ],
+   "country": "United States",
+   "note": "US TV news network"
+  },
+  {
+   "answer": "ABC News",
+   "tier": 85,
+   "aliases": [
+    "ABC",
+    "American Broadcasting Company",
+    "ABC News US"
+   ],
+   "country": "United States",
+   "note": "US TV news network"
+  },
+  {
+   "answer": "PBS",
+   "tier": 85,
+   "aliases": [
+    "PBS NewsHour",
+    "Public Broadcasting Service",
+    "PBS News"
+   ],
+   "country": "United States",
+   "note": "US public TV network"
+  },
+  {
+   "answer": "Deutsche Welle",
+   "tier": 85,
+   "aliases": [
+    "DW",
+    "DW News"
+   ],
+   "country": "Germany",
+   "note": "German international broadcaster"
+  },
+  {
+   "answer": "The Times",
+   "tier": 85,
+   "aliases": [
+    "Times of London",
+    "The London Times",
+    "The Times UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper, London"
+  },
+  {
+   "answer": "The Independent",
+   "tier": 85,
+   "aliases": [
+    "Independent",
+    "The Independent UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK online news outlet"
+  },
+  {
+   "answer": "The Daily Telegraph",
+   "tier": 85,
+   "aliases": [
+    "The Telegraph",
+    "Telegraph",
+    "Daily Telegraph"
+   ],
+   "country": "United Kingdom",
+   "note": "UK daily newspaper"
+  },
+  {
+   "answer": "Sky News",
+   "tier": 85,
+   "aliases": [
+    "Sky News UK"
+   ],
+   "country": "United Kingdom",
+   "note": "UK news channel (not Sky News Australia)"
+  },
+  {
+   "answer": "The Atlantic",
+   "tier": 85,
+   "aliases": [
+    "Atlantic",
+    "The Atlantic Monthly"
+   ],
+   "country": "United States",
+   "note": "US magazine"
+  },
+  {
+   "answer": "Politico",
+   "tier": 85,
+   "aliases": [
+    "Politico News",
+    "Politico Europe"
+   ],
+   "country": "United States",
+   "note": "Political news site, Virginia"
+  },
+  {
+   "answer": "Axios",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US news site, Virginia"
+  },
+  {
+   "answer": "The Hindu",
+   "tier": 85,
+   "aliases": [
+    "Hindu"
+   ],
+   "country": "India",
+   "note": "Indian English daily, Chennai"
+  },
+  {
+   "answer": "The Indian Express",
+   "tier": 85,
+   "aliases": [
+    "Indian Express"
+   ],
+   "country": "India",
+   "note": "Indian English daily"
+  },
+  {
+   "answer": "ProPublica",
+   "tier": 85,
+   "aliases": [
+    "Pro Publica"
+   ],
+   "country": "United States",
+   "note": "US investigative newsroom"
+  },
+  {
+   "answer": "Time",
+   "tier": 85,
+   "aliases": [
+    "Time Magazine",
+    "TIME",
+    "Time magazine"
+   ],
+   "country": "United States",
+   "note": "US news magazine"
+  },
+  {
+   "answer": "USA Today",
+   "tier": 85,
+   "aliases": [
+    "USA TODAY"
+   ],
+   "country": "United States",
+   "note": "US national daily newspaper"
+  },
+  {
+   "answer": "Los Angeles Times",
+   "tier": 85,
+   "aliases": [
+    "LA Times",
+    "L.A. Times",
+    "LAT"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, California"
+  },
+  {
+   "answer": "The Hill",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US political news outlet"
+  },
+  {
+   "answer": "Vox",
+   "tier": 85,
+   "aliases": [
+    "Vox Media"
+   ],
+   "country": "United States",
+   "note": "US explanatory news site"
+  },
+  {
+   "answer": "The Intercept",
+   "tier": 85,
+   "aliases": [
+    "Intercept"
+   ],
+   "country": "United States",
+   "note": "US investigative news site"
+  },
+  {
+   "answer": "Mother Jones",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US investigative magazine"
+  },
+  {
+   "answer": "The Nation",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US weekly magazine"
+  },
+  {
+   "answer": "The New Republic",
+   "tier": 85,
+   "aliases": [
+    "New Republic"
+   ],
+   "country": "United States",
+   "note": "US political magazine"
+  },
+  {
+   "answer": "The New Yorker",
+   "tier": 85,
+   "aliases": [
+    "New Yorker"
+   ],
+   "country": "United States",
+   "note": "US magazine, New York"
+  },
+  {
+   "answer": "The Christian Science Monitor",
+   "tier": 85,
+   "aliases": [
+    "Christian Science Monitor",
+    "CSM"
+   ],
+   "country": "United States",
+   "note": "US news outlet, Boston"
+  },
+  {
+   "answer": "Voice of America",
+   "tier": 85,
+   "aliases": [
+    "VOA"
+   ],
+   "country": "United States",
+   "note": "US government international broadcaster"
+  },
+  {
+   "answer": "Radio Free Asia",
+   "tier": 85,
+   "aliases": [
+    "RFA"
+   ],
+   "country": "United States",
+   "note": "US-funded broadcaster to Asia"
+  },
+  {
+   "answer": "MS NOW",
+   "tier": 85,
+   "aliases": [
+    "MSNBC",
+    "MSNBC News"
+   ],
+   "country": "United States",
+   "note": "US cable news channel (formerly MSNBC)"
+  },
+  {
+   "answer": "NewsNation",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US cable news channel"
+  },
+  {
+   "answer": "Yahoo News",
+   "tier": 85,
+   "aliases": [],
+   "country": "United States",
+   "note": "US news portal"
+  },
+  {
+   "answer": "New York Daily News",
+   "tier": 85,
+   "aliases": [
+    "NY Daily News",
+    "Daily News"
+   ],
+   "country": "United States",
+   "note": "US daily newspaper, New York"
+  },
+  {
+   "answer": "The Straits Times",
+   "tier": 85,
+   "aliases": [
+    "Straits Times"
+   ],
+   "country": "Singapore",
+   "note": "Singapore English daily"
+  },
+  {
+   "answer": "Channel NewsAsia",
+   "tier": 85,
+   "aliases": [
+    "CNA",
+    "Channel News Asia"
+   ],
+   "country": "Singapore",
+   "note": "Singapore news channel"
+  },
+  {
+   "answer": "South China Morning Post",
+   "tier": 85,
+   "aliases": [
+    "SCMP",
+    "The South China Morning Post"
+   ],
+   "country": "Hong Kong",
+   "note": "English daily, Hong Kong"
+  },
+  {
+   "answer": "Der Spiegel",
+   "tier": 85,
+   "aliases": [
+    "Spiegel",
+    "Spiegel Online"
+   ],
+   "country": "Germany",
+   "note": "News magazine, Hamburg"
+  },
+  {
+   "answer": "Le Monde diplomatique",
+   "tier": 85,
+   "aliases": [
+    "Le Monde Diplomatique",
+    "Monde Diplomatique"
+   ],
+   "country": "France",
+   "note": "Monthly paper on world affairs"
+  },
+  {
+   "answer": "Haaretz",
+   "tier": 85,
+   "aliases": [
+    "Ha'aretz",
+    "Haaretz Daily"
+   ],
+   "country": "Israel",
+   "note": "Israeli daily newspaper"
+  },
+  {
+   "answer": "The Times of Israel",
+   "tier": 85,
+   "aliases": [
+    "Times of Israel"
+   ],
+   "country": "Israel",
+   "note": "Israeli online news outlet"
+  },
+  {
+   "answer": "The Jerusalem Post",
+   "tier": 85,
+   "aliases": [
+    "Jerusalem Post"
+   ],
+   "country": "Israel",
+   "note": "Israeli English daily"
+  },
+  {
+   "answer": "The Sydney Morning Herald",
+   "tier": 85,
+   "aliases": [
+    "Sydney Morning Herald",
+    "SMH"
+   ],
+   "country": "Australia",
+   "note": "Australian daily, Sydney"
+  },
+  {
+   "answer": "The Age",
+   "tier": 85,
+   "aliases": [],
+   "country": "Australia",
+   "note": "Australian daily, Melbourne"
+  },
+  {
+   "answer": "The Australian",
+   "tier": 85,
+   "aliases": [],
+   "country": "Australia",
+   "note": "Australian national daily"
+  },
+  {
+   "answer": "New Zealand Herald",
+   "tier": 85,
+   "aliases": [
+    "NZ Herald",
+    "The New Zealand Herald"
+   ],
+   "country": "New Zealand",
+   "note": "NZ daily newspaper, Auckland"
+  },
+  {
+   "answer": "The Globe and Mail",
+   "tier": 85,
+   "aliases": [
+    "Globe and Mail",
+    "Globe & Mail"
+   ],
+   "country": "Canada",
+   "note": "Canadian national daily"
+  },
+  {
+   "answer": "National Post",
+   "tier": 85,
+   "aliases": [
+    "The National Post"
+   ],
+   "country": "Canada",
+   "note": "Canadian daily newspaper"
+  },
+  {
+   "answer": "Gazeta Wyborcza",
+   "tier": 85,
+   "aliases": [
+    "Wyborcza"
+   ],
+   "country": "Poland",
+   "note": "Polish daily newspaper"
+  },
+  {
+   "answer": "Kommersant",
+   "tier": 85,
+   "aliases": [
+    "Kommersant Daily"
+   ],
+   "country": "Russia",
+   "note": "Russian business daily"
+  },
+  {
+   "answer": "Meduza",
+   "tier": 85,
+   "aliases": [],
+   "country": "Latvia",
+   "note": "Russian-language news site, Riga"
+  },
+  {
+   "answer": "Rappler",
+   "tier": 85,
+   "aliases": [],
+   "country": "Philippines",
+   "note": "Philippine news site"
+  },
+  {
+   "answer": "The Diplomat",
+   "tier": 85,
+   "aliases": [
+    "Diplomat"
+   ],
+   "country": null,
+   "note": "Asia-Pacific news magazine"
+  },
+  {
+   "answer": "Sixth Tone",
+   "tier": 85,
+   "aliases": [],
+   "country": "China",
+   "note": "English news site, Shanghai"
+  },
+  {
+   "answer": "Mail & Guardian",
+   "tier": 85,
+   "aliases": [
+    "Mail and Guardian",
+    "M&G"
+   ],
+   "country": "South Africa",
+   "note": "South African weekly"
+  },
+  {
+   "answer": "Le Monde",
+   "tier": 85,
+   "aliases": [
+    "LeMonde"
+   ],
+   "country": "France",
+   "note": "France's newspaper of record"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Wikipedia",
+    "Wiki",
+    "Wikipedia.org",
+    "en.wikipedia.org"
+   ],
+   "message": "Wikipedia is a great starting point, but chairs want the sources it cites"
+  },
+  {
+   "typed": [
+    "ChatGPT",
+    "Chat GPT",
+    "GPT",
+    "GPT-4",
+    "GPT-5",
+    "OpenAI"
+   ],
+   "message": "ChatGPT is not a source. Cite what it found"
+  },
+  {
+   "typed": [
+    "AI",
+    "An AI",
+    "Artificial intelligence",
+    "AI chatbot",
+    "A chatbot",
+    "Chatbot"
+   ],
+   "message": "An AI chatbot is not a source. Cite what it found"
+  },
+  {
+   "typed": [
+    "Gemini",
+    "Google Gemini",
+    "Bard"
+   ],
+   "message": "Gemini is an AI chatbot, not a source. Cite what it found"
+  },
+  {
+   "typed": [
+    "Claude",
+    "Claude AI",
+    "Anthropic"
+   ],
+   "message": "An AI chatbot is not a source. Cite what it found"
+  },
+  {
+   "typed": [
+    "Perplexity",
+    "Copilot",
+    "Grok",
+    "DeepSeek",
+    "Meta AI"
+   ],
+   "message": "An AI tool is not a source. Cite what it found"
+  },
+  {
+   "typed": [
+    "Google",
+    "Google Search",
+    "Googling",
+    "Bing",
+    "DuckDuckGo"
+   ],
+   "message": "Google is a search engine, not a source"
+  },
+  {
+   "typed": [
+    "The internet",
+    "Internet",
+    "Online",
+    "A website",
+    "Websites",
+    "Web",
+    "Any website"
+   ],
+   "message": "The internet is where sources live. Name the source itself"
+  },
+  {
+   "typed": [
+    "YouTube",
+    "You Tube",
+    "A YouTube video"
+   ],
+   "message": "YouTube is a video platform, not a source"
+  },
+  {
+   "typed": [
+    "TikTok",
+    "Tik Tok"
+   ],
+   "message": "TikTok is a social media app, not a source"
+  },
+  {
+   "typed": [
+    "Instagram",
+    "Insta"
+   ],
+   "message": "Instagram is a social media app, not a source"
+  },
+  {
+   "typed": [
+    "Twitter",
+    "X",
+    "X (Twitter)",
+    "X.com",
+    "Tweets"
+   ],
+   "message": "X is a social media platform, not a source"
+  },
+  {
+   "typed": [
+    "Facebook",
+    "Meta"
+   ],
+   "message": "Facebook is a social network, not a source"
+  },
+  {
+   "typed": [
+    "Reddit"
+   ],
+   "message": "Reddit is a forum, not a source"
+  },
+  {
+   "typed": [
+    "Quora"
+   ],
+   "message": "Quora is a Q&A site, not a source"
+  },
+  {
+   "typed": [
+    "Snapchat",
+    "Pinterest",
+    "Telegram",
+    "WhatsApp",
+    "Tumblr",
+    "LinkedIn",
+    "Discord"
+   ],
+   "message": "That is a social app, not a source"
+  },
+  {
+   "typed": [
+    "Blog",
+    "A blog",
+    "Blogs",
+    "Blogspot",
+    "WordPress"
+   ],
+   "message": "A blog is one person's view. Chairs want sources with editors"
+  },
+  {
+   "typed": [
+    "Medium",
+    "Substack"
+   ],
+   "message": "Medium and Substack are publishing platforms, not sources"
+  },
+  {
+   "typed": [
+    "Daily Mail",
+    "The Daily Mail",
+    "Mail Online",
+    "MailOnline"
+   ],
+   "message": "Wikipedia's editors deprecated the Daily Mail as unreliable"
+  },
+  {
+   "typed": [
+    "The Sun",
+    "The Sun UK"
+   ],
+   "message": "Wikipedia's editors deprecated The Sun as generally unreliable"
+  },
+  {
+   "typed": [
+    "RT",
+    "Russia Today",
+    "RT News"
+   ],
+   "message": "Wikipedia's editors deprecated RT as an unreliable source"
+  },
+  {
+   "typed": [
+    "Sputnik",
+    "Sputnik News"
+   ],
+   "message": "Wikipedia's editors deprecated Sputnik as an unreliable source"
+  },
+  {
+   "typed": [
+    "Breitbart",
+    "Breitbart News"
+   ],
+   "message": "Wikipedia's editors deprecated Breitbart as unreliable"
+  },
+  {
+   "typed": [
+    "Infowars",
+    "InfoWars",
+    "Info Wars"
+   ],
+   "message": "Wikipedia's editors deprecated Infowars for publishing false stories"
+  },
+  {
+   "typed": [
+    "Newsmax",
+    "OAN",
+    "One America News",
+    "The Epoch Times",
+    "Epoch Times",
+    "The Gateway Pundit",
+    "Gateway Pundit",
+    "Zero Hedge"
+   ],
+   "message": "Wikipedia's editors deprecated that outlet as unreliable"
+  },
+  {
+   "typed": [
+    "Global Times",
+    "CGTN",
+    "Press TV",
+    "PressTV",
+    "teleSUR",
+    "Telesur",
+    "Daily Star"
+   ],
+   "message": "Wikipedia's editors deprecated that outlet as unreliable"
+  },
+  {
+   "typed": [
+    "New York Post",
+    "NY Post",
+    "NYPost",
+    "Daily Express",
+    "The Express",
+    "TASS",
+    "Bild",
+    "GB News"
+   ],
+   "message": "Wikipedia's editors rate that outlet as generally unreliable"
+  },
+  {
+   "typed": [
+    "The Onion",
+    "Onion",
+    "Babylon Bee",
+    "The Babylon Bee"
+   ],
+   "message": "The Onion is satire, not a source"
+  },
+  {
+   "typed": [
+    "The Daily Show",
+    "Daily Show",
+    "SNL"
+   ],
+   "message": "A comedy show is not a source"
+  },
+  {
+   "typed": [
+    "Fox News",
+    "Fox",
+    "Fox News Channel",
+    "FNC"
+   ],
+   "message": "Wikipedia's editors found no consensus on Fox News and rate its politics and science coverage generally unreliable"
+  },
+  {
+   "typed": [
+    "Investopedia"
+   ],
+   "message": "Wikipedia's editors advise against citing Investopedia"
+  },
+  {
+   "typed": [
+    "Statista"
+   ],
+   "message": "Statista collects other sources' numbers, so cite its original source"
+  },
+  {
+   "typed": [
+    "SparkNotes",
+    "Spark Notes",
+    "CliffsNotes",
+    "Cliff Notes",
+    "Shmoop"
+   ],
+   "message": "A study guide is not a research source. Find the original"
+  },
+  {
+   "typed": [
+    "Brainly",
+    "Course Hero",
+    "CourseHero",
+    "Quizlet",
+    "Chegg",
+    "Study.com"
+   ],
+   "message": "That is a homework help site, not a research source"
+  },
+  {
+   "typed": [
+    "My teacher",
+    "Teacher",
+    "My professor",
+    "My lecturer",
+    "Teachers"
+   ],
+   "message": "Your teacher can point you to sources, but is not one to cite"
+  },
+  {
+   "typed": [
+    "My notes",
+    "Notes",
+    "Class notes",
+    "Lecture notes",
+    "My own notes"
+   ],
+   "message": "Your notes are not a source. Cite what they came from"
+  },
+  {
+   "typed": [
+    "Best Delegate",
+    "BestDelegate",
+    "Best Delegate.com"
+   ],
+   "message": "Best Delegate is a MUN training site: great for learning, but cite the sources behind it"
+  },
+  {
+   "typed": [
+    "WikiLeaks",
+    "Wikileaks"
+   ],
+   "message": "Wikipedia's editors rate WikiLeaks as generally unreliable"
+  },
+  {
+   "typed": [
+    "Urban Dictionary",
+    "Wikihow",
+    "WikiHow",
+    "Answers.com",
+    "Ask.com"
+   ],
+   "message": "That is a crowd-written site, not a source"
+  },
+  {
+   "typed": [
+    "News",
+    "The news",
+    "Newspaper",
+    "Newspapers",
+    "The media",
+    "Media",
+    "Press"
+   ],
+   "message": "Name the outlet, like Reuters or the BBC"
+  },
+  {
+   "typed": [
+    "Books",
+    "A book",
+    "My textbook",
+    "Textbook"
+   ],
+   "message": "Which one? Name the author or publisher so a chair can check it"
+  },
+  {
+   "typed": [
+    "Google News",
+    "Apple News",
+    "Flipboard",
+    "Yahoo"
+   ],
+   "message": "That is an aggregator, not the source itself"
+  },
+  {
+   "typed": [
+    "Netflix",
+    "Spotify",
+    "Podcast",
+    "A podcast",
+    "Podcasts"
+   ],
+   "message": "Entertainment is not a source for a position paper"
+  }
+ ]
+}

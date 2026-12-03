@@ -1,0 +1,601 @@
+{
+ "prompt": "Name a country in Asia",
+ "hint": "A UN member state",
+ "source_note": "The UN member states in Asia, following the UN Statistics Division M49 regions, plus Russia and Egypt, which both have land in Asia",
+ "source_url": "https://unstats.un.org/unsd/methodology/m49/",
+ "answers": [
+  {
+   "answer": "China",
+   "tier": 10,
+   "aliases": [
+    "PRC",
+    "People's Republic of China"
+   ],
+   "country": "China",
+   "note": "The most people in Asia after India"
+  },
+  {
+   "answer": "Japan",
+   "tier": 10,
+   "aliases": [],
+   "country": "Japan",
+   "note": null
+  },
+  {
+   "answer": "India",
+   "tier": 10,
+   "aliases": [],
+   "country": "India",
+   "note": "The most people of any country"
+  },
+  {
+   "answer": "South Korea",
+   "tier": 30,
+   "aliases": [
+    "Korea",
+    "ROK",
+    "Republic of Korea"
+   ],
+   "country": "South Korea",
+   "note": null
+  },
+  {
+   "answer": "Indonesia",
+   "tier": 30,
+   "aliases": [],
+   "country": "Indonesia",
+   "note": "More than 17,000 islands"
+  },
+  {
+   "answer": "Thailand",
+   "tier": 30,
+   "aliases": [],
+   "country": "Thailand",
+   "note": null
+  },
+  {
+   "answer": "Vietnam",
+   "tier": 30,
+   "aliases": [
+    "Viet Nam"
+   ],
+   "country": "Vietnam",
+   "note": null
+  },
+  {
+   "answer": "Philippines",
+   "tier": 30,
+   "aliases": [
+    "Philipines",
+    "Phillipines",
+    "Republic of the Philippines"
+   ],
+   "country": "Philippines",
+   "note": null
+  },
+  {
+   "answer": "Russia",
+   "tier": 30,
+   "aliases": [
+    "Russian Federation"
+   ],
+   "country": "Russia",
+   "note": "Most of its land is in Asia, the UN groups it with Europe"
+  },
+  {
+   "answer": "Bhutan",
+   "tier": 60,
+   "aliases": [],
+   "country": "Bhutan",
+   "note": "Measures Gross National Happiness"
+  },
+  {
+   "answer": "Maldives",
+   "tier": 60,
+   "aliases": [],
+   "country": "Maldives",
+   "note": "The smallest country in Asia by area and people"
+  },
+  {
+   "answer": "Brunei",
+   "tier": 60,
+   "aliases": [
+    "Brunei Darussalam"
+   ],
+   "country": "Brunei",
+   "note": "Shares Borneo with Indonesia and Malaysia"
+  },
+  {
+   "answer": "Timor-Leste",
+   "tier": 60,
+   "aliases": [
+    "East Timor",
+    "Timor",
+    "Timor Leste"
+   ],
+   "country": "Timor-Leste",
+   "note": "Independent since 2002"
+  },
+  {
+   "answer": "Mongolia",
+   "tier": 60,
+   "aliases": [],
+   "country": "Mongolia",
+   "note": "The least densely populated country"
+  },
+  {
+   "answer": "North Korea",
+   "tier": 60,
+   "aliases": [
+    "DPRK",
+    "Democratic People's Republic of Korea"
+   ],
+   "country": "North Korea",
+   "note": null
+  },
+  {
+   "answer": "Singapore",
+   "tier": 60,
+   "aliases": [],
+   "country": "Singapore",
+   "note": "A city state"
+  },
+  {
+   "answer": "Cyprus",
+   "tier": 60,
+   "aliases": [],
+   "country": "Cyprus",
+   "note": "An island the UN places in Western Asia"
+  },
+  {
+   "answer": "Nepal",
+   "tier": 60,
+   "aliases": [],
+   "country": "Nepal",
+   "note": null
+  },
+  {
+   "answer": "Kazakhstan",
+   "tier": 60,
+   "aliases": [
+    "Kazakstan"
+   ],
+   "country": "Kazakhstan",
+   "note": "The largest landlocked country"
+  },
+  {
+   "answer": "Afghanistan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Afghanistan",
+   "note": null
+  },
+  {
+   "answer": "Armenia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Armenia",
+   "note": "The UN places it in Western Asia"
+  },
+  {
+   "answer": "Azerbaijan",
+   "tier": 85,
+   "aliases": [
+    "Azerbajan"
+   ],
+   "country": "Azerbaijan",
+   "note": "The UN places it in Western Asia"
+  },
+  {
+   "answer": "Bahrain",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bahrain",
+   "note": null
+  },
+  {
+   "answer": "Bangladesh",
+   "tier": 85,
+   "aliases": [],
+   "country": "Bangladesh",
+   "note": null
+  },
+  {
+   "answer": "Cambodia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Cambodia",
+   "note": null
+  },
+  {
+   "answer": "Egypt",
+   "tier": 85,
+   "aliases": [],
+   "country": "Egypt",
+   "note": "Its Sinai Peninsula is in Asia"
+  },
+  {
+   "answer": "Georgia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Georgia",
+   "note": "The UN places it in Western Asia"
+  },
+  {
+   "answer": "Iran",
+   "tier": 85,
+   "aliases": [
+    "Islamic Republic of Iran",
+    "Persia"
+   ],
+   "country": "Iran",
+   "note": null
+  },
+  {
+   "answer": "Iraq",
+   "tier": 85,
+   "aliases": [],
+   "country": "Iraq",
+   "note": null
+  },
+  {
+   "answer": "Israel",
+   "tier": 85,
+   "aliases": [],
+   "country": "Israel",
+   "note": null
+  },
+  {
+   "answer": "Jordan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Jordan",
+   "note": null
+  },
+  {
+   "answer": "Kyrgyzstan",
+   "tier": 85,
+   "aliases": [
+    "Kirghizstan",
+    "Kyrgystan",
+    "Kyrgyz Republic"
+   ],
+   "country": "Kyrgyzstan",
+   "note": null
+  },
+  {
+   "answer": "Laos",
+   "tier": 85,
+   "aliases": [
+    "Lao PDR",
+    "Lao People's Democratic Republic"
+   ],
+   "country": "Laos",
+   "note": null
+  },
+  {
+   "answer": "Lebanon",
+   "tier": 85,
+   "aliases": [
+    "Lebanese Republic"
+   ],
+   "country": "Lebanon",
+   "note": null
+  },
+  {
+   "answer": "Malaysia",
+   "tier": 85,
+   "aliases": [],
+   "country": "Malaysia",
+   "note": null
+  },
+  {
+   "answer": "Myanmar",
+   "tier": 85,
+   "aliases": [
+    "Burma"
+   ],
+   "country": "Myanmar",
+   "note": null
+  },
+  {
+   "answer": "Oman",
+   "tier": 85,
+   "aliases": [],
+   "country": "Oman",
+   "note": null
+  },
+  {
+   "answer": "Pakistan",
+   "tier": 85,
+   "aliases": [],
+   "country": "Pakistan",
+   "note": null
+  },
+  {
+   "answer": "Qatar",
+   "tier": 85,
+   "aliases": [],
+   "country": "Qatar",
+   "note": null
+  },
+  {
+   "answer": "Saudi Arabia",
+   "tier": 85,
+   "aliases": [
+    "KSA",
+    "Kingdom of Saudi Arabia"
+   ],
+   "country": "Saudi Arabia",
+   "note": null
+  },
+  {
+   "answer": "Sri Lanka",
+   "tier": 85,
+   "aliases": [],
+   "country": "Sri Lanka",
+   "note": null
+  },
+  {
+   "answer": "Syria",
+   "tier": 85,
+   "aliases": [
+    "Syrian Arab Republic"
+   ],
+   "country": "Syria",
+   "note": null
+  },
+  {
+   "answer": "Tajikistan",
+   "tier": 85,
+   "aliases": [
+    "Tajikstan"
+   ],
+   "country": "Tajikistan",
+   "note": null
+  },
+  {
+   "answer": "Türkiye",
+   "tier": 85,
+   "aliases": [
+    "Republic of Turkey",
+    "Turkey",
+    "Turkiye"
+   ],
+   "country": "Türkiye",
+   "note": "Most of its land is in Asia"
+  },
+  {
+   "answer": "Turkmenistan",
+   "tier": 85,
+   "aliases": [
+    "Turkmenia"
+   ],
+   "country": "Turkmenistan",
+   "note": null
+  },
+  {
+   "answer": "United Arab Emirates",
+   "tier": 85,
+   "aliases": [
+    "Emirates",
+    "UAE"
+   ],
+   "country": "United Arab Emirates",
+   "note": null
+  },
+  {
+   "answer": "Uzbekistan",
+   "tier": 85,
+   "aliases": [
+    "Uzbekstan"
+   ],
+   "country": "Uzbekistan",
+   "note": null
+  },
+  {
+   "answer": "Yemen",
+   "tier": 85,
+   "aliases": [],
+   "country": "Yemen",
+   "note": null
+  },
+  {
+   "answer": "Kuwait",
+   "tier": 100,
+   "aliases": [],
+   "country": "Kuwait",
+   "note": "A small Gulf state with huge oil reserves"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Taiwan",
+    "Republic of China",
+    "ROC",
+    "Chinese Taipei"
+   ],
+   "message": "Taiwan is not a UN member state"
+  },
+  {
+   "typed": [
+    "Hong Kong",
+    "Macau",
+    "Macao",
+    "Tibet",
+    "Xinjiang"
+   ],
+   "message": "{x} is part of China, not a UN member"
+  },
+  {
+   "typed": [
+    "Palestine",
+    "State of Palestine",
+    "Gaza",
+    "West Bank"
+   ],
+   "message": "Palestine is a UN observer state, not a member"
+  },
+  {
+   "typed": [
+    "Northern Cyprus",
+    "Abkhazia",
+    "South Ossetia",
+    "Kurdistan",
+    "Nagorno-Karabakh",
+    "Artsakh"
+   ],
+   "message": "{x} is not a UN member state"
+  },
+  {
+   "typed": [
+    "Kashmir"
+   ],
+   "message": "Kashmir is a disputed region, not a country"
+  },
+  {
+   "typed": [
+    "Siberia",
+    "Chechnya"
+   ],
+   "message": "{x} is part of Russia. Type Russia"
+  },
+  {
+   "typed": [
+    "Persia"
+   ],
+   "message": "Persia is the old name of Iran. Type Iran"
+  },
+  {
+   "typed": [
+    "Siam"
+   ],
+   "message": "Siam is the old name of Thailand. Type Thailand"
+  },
+  {
+   "typed": [
+    "Ceylon"
+   ],
+   "message": "Ceylon is the old name of Sri Lanka. Type Sri Lanka"
+  },
+  {
+   "typed": [
+    "Kampuchea"
+   ],
+   "message": "Kampuchea is an old name of Cambodia. Type Cambodia"
+  },
+  {
+   "typed": [
+    "Australia",
+    "New Zealand",
+    "Papua New Guinea",
+    "Fiji",
+    "Samoa",
+    "Tonga",
+    "Vanuatu",
+    "Solomon Islands",
+    "Palau",
+    "Nauru",
+    "Tuvalu",
+    "Kiribati",
+    "Micronesia",
+    "Marshall Islands"
+   ],
+   "message": "{x} is in Oceania, not Asia"
+  },
+  {
+   "typed": [
+    "Ukraine",
+    "Belarus",
+    "Greece",
+    "Bulgaria",
+    "Moldova",
+    "Romania"
+   ],
+   "message": "{x} is in Europe, not Asia"
+  },
+  {
+   "typed": [
+    "Madagascar",
+    "Somalia",
+    "Sudan",
+    "Ethiopia",
+    "Eritrea",
+    "Djibouti",
+    "Libya",
+    "Mauritius",
+    "Seychelles",
+    "Comoros"
+   ],
+   "message": "{x} is in Africa, not Asia"
+  },
+  {
+   "typed": [
+    "Borneo"
+   ],
+   "message": "Borneo is an island shared by Indonesia, Malaysia and Brunei"
+  },
+  {
+   "typed": [
+    "Bali",
+    "Java",
+    "Sumatra"
+   ],
+   "message": "{x} is an island in Indonesia. Type Indonesia"
+  },
+  {
+   "typed": [
+    "Okinawa",
+    "Hokkaido"
+   ],
+   "message": "{x} is part of Japan. Type Japan"
+  },
+  {
+   "typed": [
+    "Tokyo",
+    "Beijing",
+    "Shanghai",
+    "Seoul",
+    "Bangkok",
+    "Dubai",
+    "Abu Dhabi",
+    "Mumbai",
+    "Delhi",
+    "New Delhi",
+    "Manila",
+    "Jakarta",
+    "Hanoi",
+    "Karachi",
+    "Riyadh",
+    "Doha",
+    "Tehran",
+    "Baghdad",
+    "Kathmandu",
+    "Kabul"
+   ],
+   "message": "{x} is a city. Name the country it is in"
+  },
+  {
+   "typed": [
+    "Asia",
+    "Middle East",
+    "Southeast Asia",
+    "Central Asia",
+    "Arabia",
+    "Indochina",
+    "Himalayas"
+   ],
+   "message": "{x} is a region, not a country"
+  },
+  {
+   "typed": [
+    "Soviet Union",
+    "USSR",
+    "Ottoman Empire",
+    "Mughal Empire"
+   ],
+   "message": "{x} no longer exists. Name a country today"
+  }
+ ]
+}

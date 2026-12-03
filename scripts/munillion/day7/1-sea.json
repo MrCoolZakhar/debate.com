@@ -1,0 +1,1027 @@
+{
+ "prompt": "Name an ocean or a sea",
+ "hint": "Gulfs and bays on the official list count, and so do lakes called seas",
+ "source_note": "The five oceans and the seas, gulfs and bays in the International Hydrographic Organization's Limits of Oceans and Seas, plus inland lakes named seas.",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_seas_on_Earth",
+ "answers": [
+  {
+   "answer": "Pacific Ocean",
+   "tier": 10,
+   "aliases": [
+    "Pacific"
+   ],
+   "country": null,
+   "note": "The largest ocean"
+  },
+  {
+   "answer": "Atlantic Ocean",
+   "tier": 10,
+   "aliases": [
+    "Atlantic"
+   ],
+   "country": null,
+   "note": "Separates the Americas from Europe and Africa"
+  },
+  {
+   "answer": "Mediterranean Sea",
+   "tier": 10,
+   "aliases": [
+    "Mediterranean",
+    "Med",
+    "The Med"
+   ],
+   "country": null,
+   "note": "Between Europe, Africa and Asia"
+  },
+  {
+   "answer": "Indian Ocean",
+   "tier": 30,
+   "aliases": [
+    "Indian"
+   ],
+   "country": null,
+   "note": "The third largest ocean"
+  },
+  {
+   "answer": "Arctic Ocean",
+   "tier": 30,
+   "aliases": [
+    "Arctic"
+   ],
+   "country": null,
+   "note": "The smallest ocean"
+  },
+  {
+   "answer": "Red Sea",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "Between Africa and Arabia"
+  },
+  {
+   "answer": "Black Sea",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "Bordered by Turkey, Ukraine and Russia"
+  },
+  {
+   "answer": "Caribbean Sea",
+   "tier": 30,
+   "aliases": [
+    "Caribbean"
+   ],
+   "country": null,
+   "note": "Part of the Atlantic"
+  },
+  {
+   "answer": "Southern Ocean",
+   "tier": 60,
+   "aliases": [
+    "Antarctic Ocean",
+    "Antarctic",
+    "Austral Ocean"
+   ],
+   "country": null,
+   "note": "Around Antarctica"
+  },
+  {
+   "answer": "Dead Sea",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Actually a lake, the lowest land on Earth"
+  },
+  {
+   "answer": "Caspian Sea",
+   "tier": 60,
+   "aliases": [
+    "Caspian"
+   ],
+   "country": null,
+   "note": "Actually a lake, the largest in the world"
+  },
+  {
+   "answer": "Aral Sea",
+   "tier": 60,
+   "aliases": [
+    "Aral"
+   ],
+   "country": null,
+   "note": "Actually a lake, mostly dried up"
+  },
+  {
+   "answer": "Sea of Galilee",
+   "tier": 60,
+   "aliases": [
+    "Galilee",
+    "Lake Tiberias",
+    "Lake Kinneret",
+    "Kinneret"
+   ],
+   "country": null,
+   "note": "Actually a freshwater lake"
+  },
+  {
+   "answer": "Salton Sea",
+   "tier": 85,
+   "aliases": [
+    "Salton"
+   ],
+   "country": null,
+   "note": "Actually a lake, in California"
+  },
+  {
+   "answer": "Sargasso Sea",
+   "tier": 60,
+   "aliases": [
+    "Sargasso"
+   ],
+   "country": null,
+   "note": "Bounded by ocean currents, no coast"
+  },
+  {
+   "answer": "Baltic Sea",
+   "tier": 60,
+   "aliases": [
+    "Baltic"
+   ],
+   "country": null,
+   "note": "Northern Europe"
+  },
+  {
+   "answer": "North Sea",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Between Britain and Europe"
+  },
+  {
+   "answer": "South China Sea",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Big and heavily disputed"
+  },
+  {
+   "answer": "Coral Sea",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Off Queensland, home of the Great Barrier Reef"
+  },
+  {
+   "answer": "Weddell Sea",
+   "tier": 60,
+   "aliases": [
+    "Weddell"
+   ],
+   "country": null,
+   "note": "Off Antarctica"
+  },
+  {
+   "answer": "Ross Sea",
+   "tier": 60,
+   "aliases": [
+    "Ross"
+   ],
+   "country": null,
+   "note": "Off Antarctica"
+  },
+  {
+   "answer": "Bering Sea",
+   "tier": 60,
+   "aliases": [
+    "Bering"
+   ],
+   "country": null,
+   "note": "Between Alaska and Russia"
+  },
+  {
+   "answer": "Adriatic Sea",
+   "tier": 60,
+   "aliases": [
+    "Adriatic"
+   ],
+   "country": null,
+   "note": "Between Italy and the Balkans"
+  },
+  {
+   "answer": "Aegean Sea",
+   "tier": 60,
+   "aliases": [
+    "Aegean"
+   ],
+   "country": null,
+   "note": "Between Greece and Turkey"
+  },
+  {
+   "answer": "Arabian Sea",
+   "tier": 60,
+   "aliases": [
+    "Arabian"
+   ],
+   "country": null,
+   "note": "Northwest Indian Ocean"
+  },
+  {
+   "answer": "Tasman Sea",
+   "tier": 60,
+   "aliases": [
+    "Tasman"
+   ],
+   "country": null,
+   "note": "Between Australia and New Zealand"
+  },
+  {
+   "answer": "Sea of Japan",
+   "tier": 60,
+   "aliases": [
+    "East Sea",
+    "Japan Sea"
+   ],
+   "country": null,
+   "note": "Called the East Sea in Korea"
+  },
+  {
+   "answer": "Bay of Bengal",
+   "tier": 60,
+   "aliases": [
+    "Bengal"
+   ],
+   "country": null,
+   "note": "Northeast Indian Ocean"
+  },
+  {
+   "answer": "Gulf of Mexico",
+   "tier": 60,
+   "aliases": [
+    "Gulf of America",
+    "Mexican Gulf"
+   ],
+   "country": null,
+   "note": "Also called the Gulf of America in the US"
+  },
+  {
+   "answer": "Persian Gulf",
+   "tier": 60,
+   "aliases": [
+    "Arabian Gulf",
+    "The Gulf"
+   ],
+   "country": null,
+   "note": "Also called the Arabian Gulf"
+  },
+  {
+   "answer": "Irish Sea",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Between Ireland and Great Britain"
+  },
+  {
+   "answer": "Bay of Biscay",
+   "tier": 60,
+   "aliases": [
+    "Biscay"
+   ],
+   "country": null,
+   "note": "Off France and Spain"
+  },
+  {
+   "answer": "Hudson Bay",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Large inland sea in Canada"
+  },
+  {
+   "answer": "Sea of Marmara",
+   "tier": 100,
+   "aliases": [
+    "Marmara",
+    "Marmara Sea"
+   ],
+   "country": null,
+   "note": "The small sea inside Turkey"
+  },
+  {
+   "answer": "East China Sea",
+   "tier": 85,
+   "aliases": [
+    "East Sea of China"
+   ],
+   "country": null,
+   "note": "Between China, Korea and Japan"
+  },
+  {
+   "answer": "Yellow Sea",
+   "tier": 85,
+   "aliases": [
+    "Huanghai"
+   ],
+   "country": null,
+   "note": "Between China and Korea"
+  },
+  {
+   "answer": "Sea of Okhotsk",
+   "tier": 85,
+   "aliases": [
+    "Okhotsk",
+    "Okhotsk Sea"
+   ],
+   "country": null,
+   "note": "Between Russia and Japan"
+  },
+  {
+   "answer": "Ionian Sea",
+   "tier": 85,
+   "aliases": [
+    "Ionian"
+   ],
+   "country": null,
+   "note": "Between Italy and Greece"
+  },
+  {
+   "answer": "Tyrrhenian Sea",
+   "tier": 85,
+   "aliases": [
+    "Tyrrhenian"
+   ],
+   "country": null,
+   "note": "West of Italy"
+  },
+  {
+   "answer": "Ligurian Sea",
+   "tier": 85,
+   "aliases": [
+    "Ligurian"
+   ],
+   "country": null,
+   "note": "Off Genoa"
+  },
+  {
+   "answer": "Balearic Sea",
+   "tier": 85,
+   "aliases": [
+    "Balearic",
+    "Iberian Sea"
+   ],
+   "country": null,
+   "note": "Off eastern Spain"
+  },
+  {
+   "answer": "Alboran Sea",
+   "tier": 85,
+   "aliases": [
+    "Alboran",
+    "Alborean Sea"
+   ],
+   "country": null,
+   "note": "Western Mediterranean"
+  },
+  {
+   "answer": "Celtic Sea",
+   "tier": 85,
+   "aliases": [
+    "Celtic"
+   ],
+   "country": null,
+   "note": "South of Ireland"
+  },
+  {
+   "answer": "Norwegian Sea",
+   "tier": 85,
+   "aliases": [
+    "Norwegian"
+   ],
+   "country": null,
+   "note": "Between Norway and Iceland"
+  },
+  {
+   "answer": "Greenland Sea",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between Greenland and Svalbard"
+  },
+  {
+   "answer": "Labrador Sea",
+   "tier": 85,
+   "aliases": [
+    "Labrador"
+   ],
+   "country": null,
+   "note": "Between Greenland and Canada"
+  },
+  {
+   "answer": "Beaufort Sea",
+   "tier": 85,
+   "aliases": [
+    "Beaufort"
+   ],
+   "country": null,
+   "note": "North of Alaska and Canada"
+  },
+  {
+   "answer": "Chukchi Sea",
+   "tier": 85,
+   "aliases": [
+    "Chukchi"
+   ],
+   "country": null,
+   "note": "North of Bering Strait"
+  },
+  {
+   "answer": "Kara Sea",
+   "tier": 85,
+   "aliases": [
+    "Kara"
+   ],
+   "country": null,
+   "note": "North of Siberia"
+  },
+  {
+   "answer": "Laptev Sea",
+   "tier": 85,
+   "aliases": [
+    "Laptev"
+   ],
+   "country": null,
+   "note": "North of Siberia"
+  },
+  {
+   "answer": "East Siberian Sea",
+   "tier": 85,
+   "aliases": [
+    "East Siberian"
+   ],
+   "country": null,
+   "note": "Arctic, north of Siberia"
+  },
+  {
+   "answer": "Barents Sea",
+   "tier": 85,
+   "aliases": [
+    "Barents"
+   ],
+   "country": null,
+   "note": "Arctic, north of Norway and Russia"
+  },
+  {
+   "answer": "White Sea",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Inlet of the Barents Sea in Russia"
+  },
+  {
+   "answer": "Lincoln Sea",
+   "tier": 85,
+   "aliases": [
+    "Lincoln"
+   ],
+   "country": null,
+   "note": "Arctic, north of Greenland"
+  },
+  {
+   "answer": "Sea of Azov",
+   "tier": 85,
+   "aliases": [
+    "Azov",
+    "Azov Sea"
+   ],
+   "country": null,
+   "note": "Shallow sea north of the Black Sea"
+  },
+  {
+   "answer": "Java Sea",
+   "tier": 85,
+   "aliases": [
+    "Java"
+   ],
+   "country": null,
+   "note": "Between Java and Borneo"
+  },
+  {
+   "answer": "Banda Sea",
+   "tier": 85,
+   "aliases": [
+    "Banda"
+   ],
+   "country": null,
+   "note": "Indonesia"
+  },
+  {
+   "answer": "Celebes Sea",
+   "tier": 85,
+   "aliases": [
+    "Celebes",
+    "Sulawesi Sea"
+   ],
+   "country": null,
+   "note": "Between Sulawesi and the Philippines"
+  },
+  {
+   "answer": "Sulu Sea",
+   "tier": 85,
+   "aliases": [
+    "Sulu"
+   ],
+   "country": null,
+   "note": "Southwest of the Philippines"
+  },
+  {
+   "answer": "Philippine Sea",
+   "tier": 85,
+   "aliases": [
+    "Philippine"
+   ],
+   "country": null,
+   "note": "The largest sea on Earth"
+  },
+  {
+   "answer": "Andaman Sea",
+   "tier": 85,
+   "aliases": [
+    "Andaman"
+   ],
+   "country": null,
+   "note": "Between Myanmar and the Andaman Islands"
+  },
+  {
+   "answer": "Timor Sea",
+   "tier": 85,
+   "aliases": [
+    "Timor"
+   ],
+   "country": null,
+   "note": "Between Timor and Australia"
+  },
+  {
+   "answer": "Arafura Sea",
+   "tier": 85,
+   "aliases": [
+    "Arafura"
+   ],
+   "country": null,
+   "note": "Between Australia and New Guinea"
+  },
+  {
+   "answer": "Bismarck Sea",
+   "tier": 85,
+   "aliases": [
+    "Bismarck"
+   ],
+   "country": null,
+   "note": "Off Papua New Guinea"
+  },
+  {
+   "answer": "Solomon Sea",
+   "tier": 85,
+   "aliases": [
+    "Solomon"
+   ],
+   "country": null,
+   "note": "Off Papua New Guinea"
+  },
+  {
+   "answer": "Flores Sea",
+   "tier": 85,
+   "aliases": [
+    "Flores"
+   ],
+   "country": null,
+   "note": "Indonesia"
+  },
+  {
+   "answer": "Savu Sea",
+   "tier": 85,
+   "aliases": [
+    "Sawu Sea"
+   ],
+   "country": null,
+   "note": "Indonesia, near Timor"
+  },
+  {
+   "answer": "Molucca Sea",
+   "tier": 85,
+   "aliases": [
+    "Maluku Sea"
+   ],
+   "country": null,
+   "note": "Between Sulawesi and Halmahera"
+  },
+  {
+   "answer": "Ceram Sea",
+   "tier": 85,
+   "aliases": [
+    "Seram Sea"
+   ],
+   "country": null,
+   "note": "Indonesia"
+  },
+  {
+   "answer": "Laccadive Sea",
+   "tier": 85,
+   "aliases": [
+    "Lakshadweep Sea"
+   ],
+   "country": null,
+   "note": "Off India and Sri Lanka"
+  },
+  {
+   "answer": "Seto Inland Sea",
+   "tier": 85,
+   "aliases": [
+    "Inland Sea",
+    "Seto Naikai"
+   ],
+   "country": null,
+   "note": "Between Honshu, Shikoku and Kyushu"
+  },
+  {
+   "answer": "Kattegat",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between Denmark and Sweden"
+  },
+  {
+   "answer": "Skagerrak",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between Norway, Sweden and Denmark"
+  },
+  {
+   "answer": "Gulf of Bothnia",
+   "tier": 85,
+   "aliases": [
+    "Bothnian Gulf"
+   ],
+   "country": null,
+   "note": "Northern Baltic"
+  },
+  {
+   "answer": "Gulf of Finland",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Eastern Baltic, to St Petersburg"
+  },
+  {
+   "answer": "Gulf of Riga",
+   "tier": 85,
+   "aliases": [
+    "Gulf of Livonia"
+   ],
+   "country": null,
+   "note": "Baltic, off Latvia"
+  },
+  {
+   "answer": "English Channel",
+   "tier": 85,
+   "aliases": [
+    "The Channel",
+    "La Manche"
+   ],
+   "country": null,
+   "note": "Between England and France"
+  },
+  {
+   "answer": "Gulf of Guinea",
+   "tier": 85,
+   "aliases": [
+    "Bight of Guinea"
+   ],
+   "country": null,
+   "note": "West coast of Africa"
+  },
+  {
+   "answer": "Gulf of Aden",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between Yemen and Somalia"
+  },
+  {
+   "answer": "Gulf of Oman",
+   "tier": 85,
+   "aliases": [
+    "Sea of Oman",
+    "Oman Sea"
+   ],
+   "country": null,
+   "note": "Leads to the Persian Gulf"
+  },
+  {
+   "answer": "Gulf of Thailand",
+   "tier": 85,
+   "aliases": [
+    "Gulf of Siam"
+   ],
+   "country": null,
+   "note": "Between Thailand and Vietnam"
+  },
+  {
+   "answer": "Gulf of Alaska",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Southern coast of Alaska"
+  },
+  {
+   "answer": "Gulf of California",
+   "tier": 85,
+   "aliases": [
+    "Sea of Cortez",
+    "Sea of Cortes",
+    "Vermilion Sea"
+   ],
+   "country": null,
+   "note": "Between Baja California and Mexico"
+  },
+  {
+   "answer": "Gulf of Carpentaria",
+   "tier": 85,
+   "aliases": [
+    "Carpentaria"
+   ],
+   "country": null,
+   "note": "Northern Australia"
+  },
+  {
+   "answer": "Gulf of St. Lawrence",
+   "tier": 85,
+   "aliases": [
+    "Gulf of Saint Lawrence"
+   ],
+   "country": null,
+   "note": "Eastern Canada"
+  },
+  {
+   "answer": "Gulf of Suez",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Northwest tip of the Red Sea"
+  },
+  {
+   "answer": "Gulf of Aqaba",
+   "tier": 85,
+   "aliases": [
+    "Gulf of Eilat"
+   ],
+   "country": null,
+   "note": "Northeast tip of the Red Sea"
+  },
+  {
+   "answer": "Gulf of Mannar",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between India and Sri Lanka"
+  },
+  {
+   "answer": "Great Australian Bight",
+   "tier": 85,
+   "aliases": [
+    "Australian Bight"
+   ],
+   "country": null,
+   "note": "Southern Australia"
+  },
+  {
+   "answer": "Baffin Bay",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Between Greenland and Canada"
+  },
+  {
+   "answer": "Bohai Sea",
+   "tier": 85,
+   "aliases": [
+    "Bohai",
+    "Gulf of Chihli",
+    "Bo Hai"
+   ],
+   "country": null,
+   "note": "Inner bay of the Yellow Sea, China"
+  },
+  {
+   "answer": "Amundsen Sea",
+   "tier": 85,
+   "aliases": [
+    "Amundsen"
+   ],
+   "country": null,
+   "note": "Off West Antarctica"
+  },
+  {
+   "answer": "Bellingshausen Sea",
+   "tier": 85,
+   "aliases": [
+    "Bellingshausen"
+   ],
+   "country": null,
+   "note": "Off West Antarctica"
+  },
+  {
+   "answer": "Scotia Sea",
+   "tier": 85,
+   "aliases": [
+    "Scotia"
+   ],
+   "country": null,
+   "note": "Between South America and Antarctica"
+  },
+  {
+   "answer": "Davis Sea",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Off East Antarctica"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Nile",
+    "River Nile",
+    "The Nile"
+   ],
+   "message": "The Nile is a river, not a sea"
+  },
+  {
+   "typed": [
+    "Amazon",
+    "Amazon River"
+   ],
+   "message": "The Amazon is a river, not a sea"
+  },
+  {
+   "typed": [
+    "Mississippi",
+    "Mississippi River"
+   ],
+   "message": "The Mississippi is a river, not a sea"
+  },
+  {
+   "typed": [
+    "Yangtze",
+    "Yangtze River"
+   ],
+   "message": "The Yangtze is a river, not a sea"
+  },
+  {
+   "typed": [
+    "Danube",
+    "Rhine",
+    "Thames"
+   ],
+   "message": "That is a river, not a sea"
+  },
+  {
+   "typed": [
+    "Lake Victoria",
+    "Victoria"
+   ],
+   "message": "Lake Victoria is a lake. Lakes count only when they are called a sea"
+  },
+  {
+   "typed": [
+    "Lake Superior",
+    "Superior"
+   ],
+   "message": "Lake Superior is a lake. Lakes count only when they are called a sea"
+  },
+  {
+   "typed": [
+    "Great Lakes",
+    "Lake Michigan",
+    "Lake Huron",
+    "Lake Erie",
+    "Lake Ontario"
+   ],
+   "message": "The Great Lakes are lakes. Lakes count only when they are called a sea"
+  },
+  {
+   "typed": [
+    "Lake Baikal",
+    "Baikal"
+   ],
+   "message": "Lake Baikal is a lake. Lakes count only when they are called a sea"
+  },
+  {
+   "typed": [
+    "Lake Geneva",
+    "Lake Como",
+    "Lake Tanganyika",
+    "Lake Titicaca"
+   ],
+   "message": "That is a lake. Lakes count only when they are called a sea"
+  },
+  {
+   "typed": [
+    "Suez Canal",
+    "Suez"
+   ],
+   "message": "The Suez Canal is a canal, not a sea"
+  },
+  {
+   "typed": [
+    "Panama Canal"
+   ],
+   "message": "The Panama Canal is a canal, not a sea"
+  },
+  {
+   "typed": [
+    "Strait of Gibraltar",
+    "Gibraltar"
+   ],
+   "message": "Gibraltar is a strait, not a sea"
+  },
+  {
+   "typed": [
+    "Seven Seas",
+    "The Seven Seas",
+    "7 Seas"
+   ],
+   "message": "The Seven Seas is a figure of speech, not a real body of water"
+  },
+  {
+   "typed": [
+    "Sea of Thieves"
+   ],
+   "message": "Sea of Thieves is a video game"
+  },
+  {
+   "typed": [
+    "Atlantis",
+    "Sea of Atlantis"
+   ],
+   "message": "Atlantis is a legend, not a real sea"
+  },
+  {
+   "typed": [
+    "Ocean"
+   ],
+   "message": "Ocean on its own is not a name. Which one?"
+  },
+  {
+   "typed": [
+    "Sea",
+    "The Sea"
+   ],
+   "message": "Sea on its own is not a name. Which one?"
+  },
+  {
+   "typed": [
+    "Lake Chad",
+    "Chad"
+   ],
+   "message": "Lake Chad is a lake, and Chad is a country"
+  },
+  {
+   "typed": [
+    "Great Barrier Reef"
+   ],
+   "message": "The Great Barrier Reef is a reef, not a sea"
+  },
+  {
+   "typed": [
+    "Sea of Tranquility",
+    "Sea of Tranquillity",
+    "Sea of Serenity"
+   ],
+   "message": "That is a plain on the Moon, not a sea on Earth"
+  },
+  {
+   "typed": [
+    "Panama",
+    "Mexico",
+    "Japan",
+    "China"
+   ],
+   "message": "That is a country, not a sea"
+  },
+  {
+   "typed": [
+    "Strait of Hormuz",
+    "Hormuz",
+    "Bosphorus",
+    "Bosporus",
+    "Dardanelles",
+    "Strait of Malacca",
+    "Malacca Strait",
+    "Bass Strait",
+    "Bering Strait",
+    "Taiwan Strait",
+    "Strait of Dover"
+   ],
+   "message": "{x} is a strait, a narrow channel between seas. Name a sea or an ocean"
+  }
+ ]
+}

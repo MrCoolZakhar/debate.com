@@ -27,7 +27,8 @@
 // Every write is verified: a refusal is shown, never an optimistic success.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { ChevronLeft, Bookmark, BookmarkCheck, Check, ExternalLink, ListChecks, Loader2, Mail, Share2 } from 'lucide-react';
 import ShareCardPopup from './ShareCardPopup';
 import MoreFromConference from './MoreFromConference';

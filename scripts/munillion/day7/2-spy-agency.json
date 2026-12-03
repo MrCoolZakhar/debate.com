@@ -1,0 +1,1689 @@
+{
+ "prompt": "Name a spy agency",
+ "hint": "A real intelligence service of any country, past or present",
+ "source_note": "National intelligence and security services, current and historical, as listed in Wikipedia's List of intelligence agencies and List of defunct intelligence agencies.",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_intelligence_agencies",
+ "answers": [
+  {
+   "answer": "CIA",
+   "tier": 10,
+   "aliases": [
+    "Central Intelligence Agency",
+    "The Company",
+    "Langley"
+   ],
+   "country": "United States",
+   "note": "America's foreign intelligence service"
+  },
+  {
+   "answer": "MI6",
+   "tier": 10,
+   "aliases": [
+    "SIS",
+    "Secret Intelligence Service",
+    "Military Intelligence 6",
+    "British Secret Intelligence Service"
+   ],
+   "country": "United Kingdom",
+   "note": "Britain's foreign intelligence service"
+  },
+  {
+   "answer": "KGB",
+   "tier": 10,
+   "aliases": [
+    "Committee for State Security",
+    "Komitet Gosudarstvennoy Bezopasnosti"
+   ],
+   "country": "Russia",
+   "note": "Soviet agency 1954 to 1991; Belarus keeps the name"
+  },
+  {
+   "answer": "Mossad",
+   "tier": 30,
+   "aliases": [
+    "Institute for Intelligence and Special Operations",
+    "HaMossad"
+   ],
+   "country": "Israel",
+   "note": "Israel's foreign intelligence service"
+  },
+  {
+   "answer": "FBI",
+   "tier": 30,
+   "aliases": [
+    "Federal Bureau of Investigation"
+   ],
+   "country": "United States",
+   "note": "Law enforcement and counterintelligence"
+  },
+  {
+   "answer": "NSA",
+   "tier": 30,
+   "aliases": [
+    "National Security Agency"
+   ],
+   "country": "United States",
+   "note": "America's signals intelligence agency"
+  },
+  {
+   "answer": "FSB",
+   "tier": 30,
+   "aliases": [
+    "Federal Security Service",
+    "Federal'naya Sluzhba Bezopasnosti"
+   ],
+   "country": "Russia",
+   "note": "Russia's main domestic security service"
+  },
+  {
+   "answer": "MI5",
+   "tier": 30,
+   "aliases": [
+    "Security Service",
+    "Military Intelligence 5"
+   ],
+   "country": "United Kingdom",
+   "note": "Britain's domestic security service"
+  },
+  {
+   "answer": "Stasi",
+   "tier": 60,
+   "aliases": [
+    "Ministry for State Security",
+    "MfS",
+    "Staatssicherheit"
+   ],
+   "country": "Germany",
+   "note": "East Germany's secret police, 1950 to 1990"
+  },
+  {
+   "answer": "ISI",
+   "tier": 60,
+   "aliases": [
+    "Inter-Services Intelligence"
+   ],
+   "country": "Pakistan",
+   "note": "Pakistan's main spy agency"
+  },
+  {
+   "answer": "RAW",
+   "tier": 60,
+   "aliases": [
+    "R and AW",
+    "Research and Analysis Wing",
+    "Research & Analysis Wing"
+   ],
+   "country": "India",
+   "note": "India's foreign intelligence agency"
+  },
+  {
+   "answer": "GRU",
+   "tier": 60,
+   "aliases": [
+    "Main Intelligence Directorate",
+    "Glavnoye Razvedyvatelnoye Upravlenie"
+   ],
+   "country": "Russia",
+   "note": "Russia's military intelligence"
+  },
+  {
+   "answer": "BND",
+   "tier": 60,
+   "aliases": [
+    "Bundesnachrichtendienst",
+    "Federal Intelligence Service Germany",
+    "German Federal Intelligence Service"
+   ],
+   "country": "Germany",
+   "note": "Germany's foreign intelligence service"
+  },
+  {
+   "answer": "DGSE",
+   "tier": 60,
+   "aliases": [
+    "Directorate General for External Security",
+    "Direction Generale de la Securite Exterieure",
+    "General Directorate for External Security"
+   ],
+   "country": "France",
+   "note": "France's foreign intelligence service"
+  },
+  {
+   "answer": "GCHQ",
+   "tier": 60,
+   "aliases": [
+    "Government Communications Headquarters"
+   ],
+   "country": "United Kingdom",
+   "note": "Britain's signals intelligence agency"
+  },
+  {
+   "answer": "OSS",
+   "tier": 60,
+   "aliases": [
+    "Office of Strategic Services"
+   ],
+   "country": "United States",
+   "note": "America's wartime spy agency, 1942 to 1945"
+  },
+  {
+   "answer": "Shin Bet",
+   "tier": 60,
+   "aliases": [
+    "Shabak",
+    "Shin Beth",
+    "ISA",
+    "Israel Security Agency",
+    "General Security Service"
+   ],
+   "country": "Israel",
+   "note": "Israel's domestic security service"
+  },
+  {
+   "answer": "ASIO",
+   "tier": 60,
+   "aliases": [
+    "Australian Security Intelligence Organisation",
+    "Australian Security Intelligence Organization"
+   ],
+   "country": "Australia",
+   "note": "Australia's domestic security service"
+  },
+  {
+   "answer": "ASIS",
+   "tier": 60,
+   "aliases": [
+    "Australian Secret Intelligence Service"
+   ],
+   "country": "Australia",
+   "note": "Australia's foreign intelligence service"
+  },
+  {
+   "answer": "CSIS",
+   "tier": 60,
+   "aliases": [
+    "Canadian Security Intelligence Service"
+   ],
+   "country": "Canada",
+   "note": "Canada's domestic intelligence service"
+  },
+  {
+   "answer": "MSS",
+   "tier": 60,
+   "aliases": [
+    "Ministry of State Security",
+    "Guoanbu",
+    "Chinese Ministry of State Security"
+   ],
+   "country": "China",
+   "note": "China's civilian intelligence service"
+  },
+  {
+   "answer": "SVR",
+   "tier": 60,
+   "aliases": [
+    "Foreign Intelligence Service of Russia",
+    "Sluzhba Vneshney Razvedki",
+    "Russian Foreign Intelligence Service"
+   ],
+   "country": "Russia",
+   "note": "Russia's foreign intelligence service"
+  },
+  {
+   "answer": "Cheka",
+   "tier": 60,
+   "aliases": [
+    "VChK",
+    "All-Russian Extraordinary Commission"
+   ],
+   "country": "Russia",
+   "note": "Soviet secret police, 1917 to 1922"
+  },
+  {
+   "answer": "NKVD",
+   "tier": 60,
+   "aliases": [
+    "People's Commissariat for Internal Affairs"
+   ],
+   "country": "Russia",
+   "note": "Soviet secret police, 1934 to 1946"
+  },
+  {
+   "answer": "Unit 8200",
+   "tier": 60,
+   "aliases": [
+    "8200",
+    "Israeli Unit 8200"
+   ],
+   "country": "Israel",
+   "note": "Israel's signals intelligence unit"
+  },
+  {
+   "answer": "MOIS",
+   "tier": 60,
+   "aliases": [
+    "VAJA",
+    "Vevak",
+    "Ministry of Intelligence of Iran",
+    "Iranian Ministry of Intelligence",
+    "Ministry of Intelligence and National Security"
+   ],
+   "country": "Iran",
+   "note": "Iran's intelligence ministry"
+  },
+  {
+   "answer": "SAVAK",
+   "tier": 60,
+   "aliases": [
+    "Sazeman-e Ettela'at va Amniyat-e Keshvar"
+   ],
+   "country": "Iran",
+   "note": "Shah's secret police, 1957 to 1979"
+  },
+  {
+   "answer": "Securitate",
+   "tier": 60,
+   "aliases": [
+    "Departamentul Securitatii Statului"
+   ],
+   "country": "Romania",
+   "note": "Communist Romania's secret police"
+  },
+  {
+   "answer": "Abwehr",
+   "tier": 60,
+   "aliases": [],
+   "country": "Germany",
+   "note": "German military intelligence, 1920 to 1945"
+  },
+  {
+   "answer": "MIT",
+   "tier": 60,
+   "aliases": [
+    "Milli Istihbarat Teskilati",
+    "National Intelligence Organization",
+    "National Intelligence Organisation"
+   ],
+   "country": "Türkiye",
+   "note": "Türkiye's national intelligence agency"
+  },
+  {
+   "answer": "SMERSH",
+   "tier": 60,
+   "aliases": [
+    "Smert Shpionam"
+   ],
+   "country": "Russia",
+   "note": "Soviet wartime counterintelligence, 1943 to 1946"
+  },
+  {
+   "answer": "Aman",
+   "tier": 85,
+   "aliases": [
+    "Military Intelligence Directorate",
+    "IDF Military Intelligence",
+    "Israeli Military Intelligence"
+   ],
+   "country": "Israel",
+   "note": "Israel's military intelligence directorate"
+  },
+  {
+   "answer": "DIA",
+   "tier": 85,
+   "aliases": [
+    "Defense Intelligence Agency"
+   ],
+   "country": "United States",
+   "note": "America's military intelligence agency"
+  },
+  {
+   "answer": "NRO",
+   "tier": 85,
+   "aliases": [
+    "National Reconnaissance Office"
+   ],
+   "country": "United States",
+   "note": "Runs America's spy satellites"
+  },
+  {
+   "answer": "NGA",
+   "tier": 85,
+   "aliases": [
+    "National Geospatial-Intelligence Agency"
+   ],
+   "country": "United States",
+   "note": "America's imagery and mapping intelligence"
+  },
+  {
+   "answer": "INR",
+   "tier": 85,
+   "aliases": [
+    "Bureau of Intelligence and Research",
+    "State Department Bureau of Intelligence and Research"
+   ],
+   "country": "United States",
+   "note": "The US State Department's intelligence bureau"
+  },
+  {
+   "answer": "Okhrana",
+   "tier": 85,
+   "aliases": [
+    "Okhranka",
+    "Imperial Russian Secret Police"
+   ],
+   "country": "Russia",
+   "note": "Tsarist secret police, 1866 to 1917"
+  },
+  {
+   "answer": "OGPU",
+   "tier": 85,
+   "aliases": [
+    "Joint State Political Directorate"
+   ],
+   "country": "Russia",
+   "note": "Soviet secret police, 1923 to 1934"
+  },
+  {
+   "answer": "MGB",
+   "tier": 85,
+   "aliases": [
+    "Ministry for State Security USSR",
+    "Soviet Ministry for State Security"
+   ],
+   "country": "Russia",
+   "note": "Soviet state security ministry, 1946 to 1953"
+  },
+  {
+   "answer": "MI9",
+   "tier": 85,
+   "aliases": [
+    "Military Intelligence 9"
+   ],
+   "country": "United Kingdom",
+   "note": "British wartime escape and evasion service"
+  },
+  {
+   "answer": "SOE",
+   "tier": 85,
+   "aliases": [
+    "Special Operations Executive"
+   ],
+   "country": "United Kingdom",
+   "note": "Britain's wartime sabotage and resistance service"
+  },
+  {
+   "answer": "Defence Intelligence",
+   "tier": 85,
+   "aliases": [
+    "UK Defence Intelligence",
+    "British Defence Intelligence"
+   ],
+   "country": "United Kingdom",
+   "note": "Britain's military intelligence organisation"
+  },
+  {
+   "answer": "Gehlen Organization",
+   "tier": 85,
+   "aliases": [
+    "Gehlen Organisation",
+    "Org Gehlen",
+    "Gehlen Org"
+   ],
+   "country": "Germany",
+   "note": "West Germany's first spy service, 1946 to 1956"
+  },
+  {
+   "answer": "SD",
+   "tier": 85,
+   "aliases": [
+    "Sicherheitsdienst",
+    "Sicherheitsdienst des Reichsfuhrers SS",
+    "SS Security Service",
+    "Nazi Security Service"
+   ],
+   "country": "Germany",
+   "note": "The SS's intelligence service, 1931 to 1945"
+  },
+  {
+   "answer": "BfV",
+   "tier": 85,
+   "aliases": [
+    "Bundesamt fur Verfassungsschutz",
+    "Federal Office for the Protection of the Constitution",
+    "Verfassungsschutz"
+   ],
+   "country": "Germany",
+   "note": "Germany's domestic intelligence service"
+  },
+  {
+   "answer": "MAD",
+   "tier": 85,
+   "aliases": [
+    "Militarischer Abschirmdienst",
+    "Military Counterintelligence Service"
+   ],
+   "country": "Germany",
+   "note": "Germany's military counterintelligence service"
+  },
+  {
+   "answer": "DGSI",
+   "tier": 85,
+   "aliases": [
+    "Direction Generale de la Securite Interieure",
+    "General Directorate for Internal Security"
+   ],
+   "country": "France",
+   "note": "France's domestic intelligence service"
+  },
+  {
+   "answer": "DCRI",
+   "tier": 85,
+   "aliases": [
+    "Central Directorate of Interior Intelligence"
+   ],
+   "country": "France",
+   "note": "France's domestic service, 2008 to 2014"
+  },
+  {
+   "answer": "DRM",
+   "tier": 85,
+   "aliases": [
+    "Direction du Renseignement Militaire",
+    "Directorate of Military Intelligence France"
+   ],
+   "country": "France",
+   "note": "France's military intelligence directorate"
+  },
+  {
+   "answer": "DRSD",
+   "tier": 85,
+   "aliases": [
+    "Direction du Renseignement et de la Securite de la Defense"
+   ],
+   "country": "France",
+   "note": "French military security and counterintelligence"
+  },
+  {
+   "answer": "SDECE",
+   "tier": 85,
+   "aliases": [
+    "Service de Documentation Exterieure et de Contre-Espionnage"
+   ],
+   "country": "France",
+   "note": "France's foreign service, 1945 to 1982"
+  },
+  {
+   "answer": "AIVD",
+   "tier": 100,
+   "aliases": [
+    "General Intelligence and Security Service",
+    "Algemene Inlichtingen- en Veiligheidsdienst",
+    "Dutch General Intelligence and Security Service"
+   ],
+   "country": "Netherlands",
+   "note": "The Netherlands' intelligence and security service"
+  },
+  {
+   "answer": "MIVD",
+   "tier": 85,
+   "aliases": [
+    "Defence Intelligence and Security Service",
+    "Militaire Inlichtingen- en Veiligheidsdienst",
+    "Dutch Military Intelligence"
+   ],
+   "country": "Netherlands",
+   "note": "The Netherlands' military intelligence service"
+  },
+  {
+   "answer": "BVD",
+   "tier": 85,
+   "aliases": [
+    "Binnenlandse Veiligheidsdienst"
+   ],
+   "country": "Netherlands",
+   "note": "Dutch domestic security service, 1947 to 2002"
+  },
+  {
+   "answer": "AISE",
+   "tier": 85,
+   "aliases": [
+    "Agenzia Informazioni e Sicurezza Esterna",
+    "Agency for External Information and Security"
+   ],
+   "country": "Italy",
+   "note": "Italy's foreign intelligence agency"
+  },
+  {
+   "answer": "AISI",
+   "tier": 85,
+   "aliases": [
+    "Agenzia Informazioni e Sicurezza Interna",
+    "Agency for Internal Information and Security"
+   ],
+   "country": "Italy",
+   "note": "Italy's domestic intelligence agency"
+  },
+  {
+   "answer": "DIS",
+   "tier": 85,
+   "aliases": [
+    "Dipartimento delle Informazioni per la Sicurezza",
+    "Department of Information for Security"
+   ],
+   "country": "Italy",
+   "note": "Coordinates Italy's intelligence agencies"
+  },
+  {
+   "answer": "CNI",
+   "tier": 85,
+   "aliases": [
+    "Centro Nacional de Inteligencia",
+    "National Intelligence Centre"
+   ],
+   "country": "Spain",
+   "note": "Spain's national intelligence centre"
+  },
+  {
+   "answer": "CESID",
+   "tier": 85,
+   "aliases": [
+    "Centro Superior de Informacion de la Defensa"
+   ],
+   "country": "Spain",
+   "note": "Spain's intelligence service, 1977 to 2002"
+  },
+  {
+   "answer": "SIED",
+   "tier": 85,
+   "aliases": [
+    "Servico de Informacoes Estrategicas de Defesa"
+   ],
+   "country": "Portugal",
+   "note": "Portugal's defence intelligence service"
+  },
+  {
+   "answer": "PIDE",
+   "tier": 85,
+   "aliases": [
+    "Policia Internacional e de Defesa do Estado"
+   ],
+   "country": "Portugal",
+   "note": "Portugal's secret police, 1933 to 1969"
+  },
+  {
+   "answer": "EYP",
+   "tier": 85,
+   "aliases": [
+    "Greek National Intelligence Service",
+    "Hellenic National Intelligence Service",
+    "Ethniki Ypiresia Pliroforion"
+   ],
+   "country": "Greece",
+   "note": "Greece's national intelligence service"
+  },
+  {
+   "answer": "Sapo",
+   "tier": 85,
+   "aliases": [
+    "Säpo",
+    "Swedish Security Service",
+    "Sakerhetspolisen",
+    "Säkerhetspolisen"
+   ],
+   "country": "Sweden",
+   "note": "Sweden's security service"
+  },
+  {
+   "answer": "FRA",
+   "tier": 85,
+   "aliases": [
+    "National Defence Radio Establishment",
+    "Forsvarets Radioanstalt",
+    "Försvarets radioanstalt"
+   ],
+   "country": "Sweden",
+   "note": "Sweden's signals intelligence agency"
+  },
+  {
+   "answer": "MUST",
+   "tier": 85,
+   "aliases": [
+    "Militara underrattelse- och sakerhetstjansten",
+    "Swedish Military Intelligence and Security Service"
+   ],
+   "country": "Sweden",
+   "note": "Sweden's military intelligence service"
+  },
+  {
+   "answer": "PET",
+   "tier": 85,
+   "aliases": [
+    "Danish Security and Intelligence Service",
+    "Politiets Efterretningstjeneste"
+   ],
+   "country": "Denmark",
+   "note": "Denmark's security and intelligence service"
+  },
+  {
+   "answer": "Danish Defence Intelligence Service",
+   "tier": 85,
+   "aliases": [
+    "FE",
+    "Forsvarets Efterretningstjeneste"
+   ],
+   "country": "Denmark",
+   "note": "Denmark's foreign and military intelligence"
+  },
+  {
+   "answer": "PST",
+   "tier": 85,
+   "aliases": [
+    "Norwegian Police Security Service",
+    "Politiets sikkerhetstjeneste"
+   ],
+   "country": "Norway",
+   "note": "Norway's police security service"
+  },
+  {
+   "answer": "Norwegian Intelligence Service",
+   "tier": 85,
+   "aliases": [
+    "E-tjenesten",
+    "Etterretningstjenesten"
+   ],
+   "country": "Norway",
+   "note": "Norway's foreign intelligence service"
+  },
+  {
+   "answer": "Supo",
+   "tier": 85,
+   "aliases": [
+    "Finnish Security and Intelligence Service",
+    "Suojelupoliisi"
+   ],
+   "country": "Finland",
+   "note": "Finland's security intelligence service"
+  },
+  {
+   "answer": "NDB",
+   "tier": 85,
+   "aliases": [
+    "Federal Intelligence Service Switzerland",
+    "Swiss Federal Intelligence Service",
+    "Nachrichtendienst des Bundes"
+   ],
+   "country": "Switzerland",
+   "note": "Switzerland's federal intelligence service"
+  },
+  {
+   "answer": "DSN",
+   "tier": 85,
+   "aliases": [
+    "Direktion Staatsschutz und Nachrichtendienst",
+    "Directorate State Protection and Intelligence Service"
+   ],
+   "country": "Austria",
+   "note": "Austria's state protection service"
+  },
+  {
+   "answer": "VSSE",
+   "tier": 85,
+   "aliases": [
+    "Veiligheid van de Staat",
+    "Surete de l'Etat",
+    "State Security Service Belgium"
+   ],
+   "country": "Belgium",
+   "note": "Belgium's civilian intelligence service"
+  },
+  {
+   "answer": "SGRS",
+   "tier": 85,
+   "aliases": [
+    "ADIV",
+    "General Intelligence and Security Service Belgium"
+   ],
+   "country": "Belgium",
+   "note": "Belgium's military intelligence service"
+  },
+  {
+   "answer": "AW",
+   "tier": 85,
+   "aliases": [
+    "Agencja Wywiadu",
+    "Foreign Intelligence Agency Poland"
+   ],
+   "country": "Poland",
+   "note": "Poland's foreign intelligence agency"
+  },
+  {
+   "answer": "ABW",
+   "tier": 85,
+   "aliases": [
+    "Agencja Bezpieczenstwa Wewnetrznego",
+    "Internal Security Agency Poland"
+   ],
+   "country": "Poland",
+   "note": "Poland's internal security agency"
+  },
+  {
+   "answer": "BIS",
+   "tier": 85,
+   "aliases": [
+    "Bezpecnostni informacni sluzba",
+    "Security Information Service Czech"
+   ],
+   "country": "Czech Republic",
+   "note": "Czech Republic's domestic intelligence service"
+  },
+  {
+   "answer": "StB",
+   "tier": 85,
+   "aliases": [
+    "Statni bezpecnost",
+    "Czechoslovak State Security",
+    "Czechoslovak StB"
+   ],
+   "country": "Czech Republic",
+   "note": "Czechoslovakia's secret police, 1945 to 1990"
+  },
+  {
+   "answer": "AVH",
+   "tier": 85,
+   "aliases": [
+    "ÁVH",
+    "State Protection Authority",
+    "Allamvedelmi Hatosag"
+   ],
+   "country": "Hungary",
+   "note": "Hungary's secret police, 1945 to 1956"
+  },
+  {
+   "answer": "SRI",
+   "tier": 85,
+   "aliases": [
+    "Serviciul Roman de Informatii",
+    "Romanian Intelligence Service"
+   ],
+   "country": "Romania",
+   "note": "Romania's domestic intelligence service"
+  },
+  {
+   "answer": "SIE",
+   "tier": 85,
+   "aliases": [
+    "Serviciul de Informatii Externe",
+    "Romanian Foreign Intelligence Service"
+   ],
+   "country": "Romania",
+   "note": "Romania's foreign intelligence service"
+  },
+  {
+   "answer": "DANS",
+   "tier": 85,
+   "aliases": [
+    "State Agency for National Security",
+    "Durzhavna Agentsia Natsionalna Sigurnost"
+   ],
+   "country": "Bulgaria",
+   "note": "Bulgaria's national security agency"
+  },
+  {
+   "answer": "Durzhavna Sigurnost",
+   "tier": 85,
+   "aliases": [
+    "Bulgarian State Security",
+    "Bulgarian DS"
+   ],
+   "country": "Bulgaria",
+   "note": "Communist Bulgaria's secret police"
+  },
+  {
+   "answer": "BIA",
+   "tier": 85,
+   "aliases": [
+    "Security Intelligence Agency Serbia",
+    "Bezbednosno-informativna agencija",
+    "Serbian Security Information Agency"
+   ],
+   "country": "Serbia",
+   "note": "Serbia's security and intelligence agency"
+  },
+  {
+   "answer": "UDBA",
+   "tier": 85,
+   "aliases": [
+    "Uprava drzavne bezbednosti",
+    "Yugoslav State Security Administration"
+   ],
+   "country": null,
+   "note": "Yugoslavia's secret police, 1946 to 1991"
+  },
+  {
+   "answer": "Sigurimi",
+   "tier": 85,
+   "aliases": [
+    "Drejtoria e Sigurimit te Shtetit",
+    "Albanian Sigurimi"
+   ],
+   "country": "Albania",
+   "note": "Communist Albania's secret police"
+  },
+  {
+   "answer": "SHISH",
+   "tier": 85,
+   "aliases": [
+    "State Intelligence Service Albania",
+    "Sherbimi Informativ Shteteror"
+   ],
+   "country": "Albania",
+   "note": "Albania's state intelligence service"
+  },
+  {
+   "answer": "SOA",
+   "tier": 85,
+   "aliases": [
+    "Security and Intelligence Agency Croatia",
+    "Sigurnosno-obavjestajna agencija"
+   ],
+   "country": "Croatia",
+   "note": "Croatia's security and intelligence agency"
+  },
+  {
+   "answer": "SOVA",
+   "tier": 85,
+   "aliases": [
+    "Slovenian Intelligence and Security Agency",
+    "Slovenska obvescevalno-varnostna agencija"
+   ],
+   "country": "Slovenia",
+   "note": "Slovenia's intelligence and security agency"
+  },
+  {
+   "answer": "SBU",
+   "tier": 85,
+   "aliases": [
+    "Security Service of Ukraine",
+    "Sluzhba Bezpeky Ukrainy"
+   ],
+   "country": "Ukraine",
+   "note": "Ukraine's security service"
+  },
+  {
+   "answer": "HUR",
+   "tier": 85,
+   "aliases": [
+    "Main Directorate of Intelligence Ukraine",
+    "Ukrainian Defence Intelligence",
+    "Holovne Upravlinnia Rozvidky"
+   ],
+   "country": "Ukraine",
+   "note": "Ukraine's military intelligence"
+  },
+  {
+   "answer": "GIP",
+   "tier": 85,
+   "aliases": [
+    "General Intelligence Presidency",
+    "Saudi General Intelligence Presidency",
+    "Saudi General Intelligence",
+    "Saudi Intelligence"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Saudi Arabia's foreign intelligence agency"
+  },
+  {
+   "answer": "Mabahith",
+   "tier": 85,
+   "aliases": [
+    "General Directorate of Investigations",
+    "Saudi Mabahith"
+   ],
+   "country": "Saudi Arabia",
+   "note": "Saudi Arabia's domestic security police"
+  },
+  {
+   "answer": "Egyptian General Intelligence Service",
+   "tier": 85,
+   "aliases": [
+    "Egyptian Mukhabarat",
+    "Egypt Mukhabarat",
+    "Egyptian General Intelligence Directorate",
+    "Egyptian GIS",
+    "Egypt General Intelligence",
+    "Mukhabarat al-Amma"
+   ],
+   "country": "Egypt",
+   "note": "Egypt's main intelligence agency"
+  },
+  {
+   "answer": "Jordanian General Intelligence Department",
+   "tier": 85,
+   "aliases": [
+    "Jordan GID",
+    "Jordanian GID",
+    "Jordanian Mukhabarat",
+    "Jordan General Intelligence Department",
+    "Dairat al-Mukhabarat al-Amma"
+   ],
+   "country": "Jordan",
+   "note": "Jordan's main intelligence agency"
+  },
+  {
+   "answer": "INIS",
+   "tier": 85,
+   "aliases": [
+    "Iraqi National Intelligence Service"
+   ],
+   "country": "Iraq",
+   "note": "Iraq's national intelligence service"
+  },
+  {
+   "answer": "IRGC Intelligence",
+   "tier": 60,
+   "aliases": [
+    "IRGC Intelligence Organization",
+    "IRGC Intelligence Organisation",
+    "Sepah Intelligence",
+    "Revolutionary Guards Intelligence",
+    "IRGC-IO"
+   ],
+   "country": "Iran",
+   "note": "Intelligence arm of Iran's Revolutionary Guards"
+  },
+  {
+   "answer": "Intelligence Bureau",
+   "tier": 85,
+   "aliases": [
+    "IB",
+    "Indian Intelligence Bureau",
+    "India Intelligence Bureau"
+   ],
+   "country": "India",
+   "note": "India's domestic intelligence agency"
+  },
+  {
+   "answer": "NTRO",
+   "tier": 85,
+   "aliases": [
+    "National Technical Research Organisation",
+    "National Technical Research Organization"
+   ],
+   "country": "India",
+   "note": "India's technical intelligence agency"
+  },
+  {
+   "answer": "DGFI",
+   "tier": 85,
+   "aliases": [
+    "Directorate General of Forces Intelligence"
+   ],
+   "country": "Bangladesh",
+   "note": "Bangladesh's military intelligence agency"
+  },
+  {
+   "answer": "NIS",
+   "tier": 85,
+   "aliases": [
+    "Korean NIS",
+    "South Korean National Intelligence Service",
+    "South Korea National Intelligence Service"
+   ],
+   "country": "South Korea",
+   "note": "South Korea's intelligence agency"
+  },
+  {
+   "answer": "KCIA",
+   "tier": 85,
+   "aliases": [
+    "Korean Central Intelligence Agency"
+   ],
+   "country": "South Korea",
+   "note": "South Korea's intelligence agency, 1961 to 1981"
+  },
+  {
+   "answer": "Reconnaissance General Bureau",
+   "tier": 85,
+   "aliases": [
+    "RGB",
+    "North Korean Reconnaissance General Bureau"
+   ],
+   "country": "North Korea",
+   "note": "North Korea's main foreign intelligence agency"
+  },
+  {
+   "answer": "PSIA",
+   "tier": 85,
+   "aliases": [
+    "Public Security Intelligence Agency"
+   ],
+   "country": "Japan",
+   "note": "Japan's domestic intelligence agency"
+  },
+  {
+   "answer": "CIRO",
+   "tier": 85,
+   "aliases": [
+    "Cabinet Intelligence and Research Office",
+    "Naicho"
+   ],
+   "country": "Japan",
+   "note": "Japan's cabinet intelligence office"
+  },
+  {
+   "answer": "DIH",
+   "tier": 85,
+   "aliases": [
+    "Defense Intelligence Headquarters",
+    "Japan Defense Intelligence Headquarters"
+   ],
+   "country": "Japan",
+   "note": "Japan's military intelligence headquarters"
+  },
+  {
+   "answer": "ISD",
+   "tier": 85,
+   "aliases": [
+    "Internal Security Department",
+    "Singapore Internal Security Department"
+   ],
+   "country": "Singapore",
+   "note": "Singapore's domestic security agency"
+  },
+  {
+   "answer": "NSB",
+   "tier": 85,
+   "aliases": [
+    "National Security Bureau",
+    "Taiwan National Security Bureau"
+   ],
+   "country": "Taiwan",
+   "note": "Taiwan's top intelligence agency"
+  },
+  {
+   "answer": "MJIB",
+   "tier": 85,
+   "aliases": [
+    "Investigation Bureau",
+    "Ministry of Justice Investigation Bureau"
+   ],
+   "country": "Taiwan",
+   "note": "Taiwan's investigation and counterespionage bureau"
+  },
+  {
+   "answer": "BIN",
+   "tier": 85,
+   "aliases": [
+    "State Intelligence Agency",
+    "Badan Intelijen Negara",
+    "Indonesian State Intelligence Agency"
+   ],
+   "country": "Indonesia",
+   "note": "Indonesia's state intelligence agency"
+  },
+  {
+   "answer": "NICA",
+   "tier": 85,
+   "aliases": [
+    "National Intelligence Coordinating Agency"
+   ],
+   "country": "Philippines",
+   "note": "The Philippines' intelligence coordinating agency"
+  },
+  {
+   "answer": "NDS",
+   "tier": 85,
+   "aliases": [
+    "National Directorate of Security",
+    "Afghan National Directorate of Security"
+   ],
+   "country": "Afghanistan",
+   "note": "Afghanistan's intelligence service, 2002 to 2021"
+  },
+  {
+   "answer": "KHAD",
+   "tier": 85,
+   "aliases": [
+    "Khadamat-e Aetela'at-e Dawlati"
+   ],
+   "country": "Afghanistan",
+   "note": "Afghan communist-era intelligence, 1980 to 1992"
+  },
+  {
+   "answer": "ASD",
+   "tier": 85,
+   "aliases": [
+    "Australian Signals Directorate",
+    "DSD",
+    "Defence Signals Directorate"
+   ],
+   "country": "Australia",
+   "note": "Australia's signals intelligence agency"
+  },
+  {
+   "answer": "DIO",
+   "tier": 85,
+   "aliases": [
+    "Defence Intelligence Organisation",
+    "Defence Intelligence Organization"
+   ],
+   "country": "Australia",
+   "note": "Australia's defence intelligence agency"
+  },
+  {
+   "answer": "NZSIS",
+   "tier": 85,
+   "aliases": [
+    "New Zealand Security Intelligence Service"
+   ],
+   "country": "New Zealand",
+   "note": "New Zealand's domestic security service"
+  },
+  {
+   "answer": "GCSB",
+   "tier": 85,
+   "aliases": [
+    "Government Communications Security Bureau"
+   ],
+   "country": "New Zealand",
+   "note": "New Zealand's signals intelligence agency"
+  },
+  {
+   "answer": "CSE",
+   "tier": 85,
+   "aliases": [
+    "Communications Security Establishment",
+    "CSEC"
+   ],
+   "country": "Canada",
+   "note": "Canada's signals intelligence agency"
+  },
+  {
+   "answer": "CISEN",
+   "tier": 85,
+   "aliases": [
+    "Centro de Investigacion y Seguridad Nacional"
+   ],
+   "country": "Mexico",
+   "note": "Mexico's intelligence service, 1989 to 2018"
+  },
+  {
+   "answer": "ABIN",
+   "tier": 85,
+   "aliases": [
+    "Agencia Brasileira de Inteligencia",
+    "Brazilian Intelligence Agency"
+   ],
+   "country": "Brazil",
+   "note": "Brazil's intelligence agency"
+  },
+  {
+   "answer": "SNI",
+   "tier": 85,
+   "aliases": [
+    "Servico Nacional de Informacoes"
+   ],
+   "country": "Brazil",
+   "note": "Brazil's intelligence service, 1964 to 1990"
+  },
+  {
+   "answer": "AFI",
+   "tier": 85,
+   "aliases": [
+    "Agencia Federal de Inteligencia",
+    "Federal Intelligence Agency Argentina"
+   ],
+   "country": "Argentina",
+   "note": "Argentina's federal intelligence agency"
+  },
+  {
+   "answer": "SIDE",
+   "tier": 85,
+   "aliases": [
+    "Secretaria de Inteligencia del Estado"
+   ],
+   "country": "Argentina",
+   "note": "Argentina's intelligence secretariat until 2015"
+  },
+  {
+   "answer": "DINA",
+   "tier": 85,
+   "aliases": [
+    "Direccion de Inteligencia Nacional"
+   ],
+   "country": "Chile",
+   "note": "Pinochet's secret police, 1973 to 1977"
+  },
+  {
+   "answer": "ANI",
+   "tier": 85,
+   "aliases": [
+    "Agencia Nacional de Inteligencia"
+   ],
+   "country": "Chile",
+   "note": "Chile's national intelligence agency"
+  },
+  {
+   "answer": "DAS",
+   "tier": 85,
+   "aliases": [
+    "Departamento Administrativo de Seguridad"
+   ],
+   "country": "Colombia",
+   "note": "Colombia's security department until 2011"
+  },
+  {
+   "answer": "DGI",
+   "tier": 85,
+   "aliases": [
+    "Cuban DGI",
+    "Cuban Intelligence Directorate",
+    "Direccion General de Inteligencia"
+   ],
+   "country": "Cuba",
+   "note": "Cuba's intelligence directorate"
+  },
+  {
+   "answer": "SEBIN",
+   "tier": 85,
+   "aliases": [
+    "Servicio Bolivariano de Inteligencia Nacional",
+    "Bolivarian National Intelligence Service"
+   ],
+   "country": "Venezuela",
+   "note": "Venezuela's national intelligence service"
+  },
+  {
+   "answer": "DINI",
+   "tier": 85,
+   "aliases": [
+    "Direccion Nacional de Inteligencia"
+   ],
+   "country": "Peru",
+   "note": "Peru's national intelligence directorate"
+  },
+  {
+   "answer": "NIA",
+   "tier": 85,
+   "aliases": [
+    "National Intelligence Agency",
+    "Nigerian NIA",
+    "Nigeria National Intelligence Agency"
+   ],
+   "country": "Nigeria",
+   "note": "Nigeria's foreign intelligence agency"
+  },
+  {
+   "answer": "Nigerian Department of State Services",
+   "tier": 85,
+   "aliases": [
+    "DSS Nigeria",
+    "Nigerian DSS",
+    "Nigeria Department of State Services"
+   ],
+   "country": "Nigeria",
+   "note": "Nigeria's domestic intelligence service"
+  },
+  {
+   "answer": "SSA",
+   "tier": 85,
+   "aliases": [
+    "State Security Agency",
+    "South African State Security Agency"
+   ],
+   "country": "South Africa",
+   "note": "South Africa's civilian intelligence agency"
+  },
+  {
+   "answer": "BOSS",
+   "tier": 85,
+   "aliases": [
+    "Bureau of State Security"
+   ],
+   "country": "South Africa",
+   "note": "Apartheid-era intelligence bureau, 1969 to 1980"
+  },
+  {
+   "answer": "NISS",
+   "tier": 85,
+   "aliases": [
+    "National Intelligence and Security Service",
+    "Ethiopian NISS"
+   ],
+   "country": "Ethiopia",
+   "note": "Ethiopia's intelligence and security service"
+  },
+  {
+   "answer": "CIO",
+   "tier": 85,
+   "aliases": [
+    "Central Intelligence Organisation",
+    "Central Intelligence Organization",
+    "Zimbabwe CIO"
+   ],
+   "country": "Zimbabwe",
+   "note": "Zimbabwe's intelligence organisation"
+  },
+  {
+   "answer": "DGED",
+   "tier": 85,
+   "aliases": [
+    "Direction Generale des Etudes et de la Documentation",
+    "Directorate of Research and Documentation"
+   ],
+   "country": "Morocco",
+   "note": "Morocco's foreign intelligence service"
+  },
+  {
+   "answer": "DRS",
+   "tier": 85,
+   "aliases": [
+    "Departement du Renseignement et de la Securite",
+    "Algerian DRS"
+   ],
+   "country": "Algeria",
+   "note": "Algeria's intelligence department until 2016"
+  },
+  {
+   "answer": "TISS",
+   "tier": 85,
+   "aliases": [
+    "Tanzania Intelligence and Security Service"
+   ],
+   "country": "Tanzania",
+   "note": "Tanzania's intelligence and security service"
+  },
+  {
+   "answer": "BNI",
+   "tier": 85,
+   "aliases": [
+    "Bureau of National Investigations"
+   ],
+   "country": "Ghana",
+   "note": "Ghana's national intelligence bureau"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Interpol",
+    "International Criminal Police Organization"
+   ],
+   "message": "Interpol is police cooperation, not a spy agency"
+  },
+  {
+   "typed": [
+    "Europol"
+   ],
+   "message": "Europol is police cooperation, not a spy agency"
+  },
+  {
+   "typed": [
+    "Secret Service",
+    "US Secret Service",
+    "USSS",
+    "United States Secret Service"
+   ],
+   "message": "The US Secret Service protects the president and fights financial crime. It is not a spy agency"
+  },
+  {
+   "typed": [
+    "Gestapo",
+    "Geheime Staatspolizei"
+   ],
+   "message": "The Gestapo was Nazi Germany's secret police. Its intelligence services were the SD and the Abwehr"
+  },
+  {
+   "typed": [
+    "SHIELD",
+    "S.H.I.E.L.D.",
+    "Shield"
+   ],
+   "message": "S.H.I.E.L.D. is a fictional Marvel agency"
+  },
+  {
+   "typed": [
+    "Kingsman"
+   ],
+   "message": "Kingsman is a fictional agency from the films"
+  },
+  {
+   "typed": [
+    "IMF",
+    "Impossible Missions Force"
+   ],
+   "message": "The Impossible Missions Force is fictional. The real IMF is a financial institution"
+  },
+  {
+   "typed": [
+    "SPECTRE"
+   ],
+   "message": "SPECTRE is a fictional criminal group from James Bond"
+  },
+  {
+   "typed": [
+    "HYDRA"
+   ],
+   "message": "HYDRA is a fictional Marvel organisation"
+  },
+  {
+   "typed": [
+    "TIA",
+    "Total Information Awareness"
+   ],
+   "message": "Total Information Awareness was a US research programme, not an agency"
+  },
+  {
+   "typed": [
+    "Men in Black",
+    "MIB"
+   ],
+   "message": "Men in Black is a fictional agency from the films"
+  },
+  {
+   "typed": [
+    "Section 31"
+   ],
+   "message": "Section 31 is fictional, from Star Trek"
+  },
+  {
+   "typed": [
+    "Division",
+    "The Division"
+   ],
+   "message": "Division is a fictional agency from video games"
+  },
+  {
+   "typed": [
+    "CONTROL",
+    "KAOS"
+   ],
+   "message": "CONTROL and KAOS are fictional, from Get Smart"
+  },
+  {
+   "typed": [
+    "UNCLE",
+    "U.N.C.L.E.",
+    "The Man from UNCLE"
+   ],
+   "message": "U.N.C.L.E. is a fictional agency from a TV series"
+  },
+  {
+   "typed": [
+    "The Agency",
+    "Agency"
+   ],
+   "message": "Name a real agency. The Agency is a nickname or a TV title"
+  },
+  {
+   "typed": [
+    "James Bond",
+    "Bond",
+    "007"
+   ],
+   "message": "James Bond is a fictional MI6 agent. MI6 counts"
+  },
+  {
+   "typed": [
+    "Black Widow",
+    "Natasha Romanoff"
+   ],
+   "message": "Black Widow is a fictional Marvel spy, not an agency"
+  },
+  {
+   "typed": [
+    "Jason Bourne",
+    "Bourne"
+   ],
+   "message": "Jason Bourne is a fictional CIA operative. The CIA counts"
+  },
+  {
+   "typed": [
+    "Area 51"
+   ],
+   "message": "Area 51 is a secret US air force base, not an agency"
+  },
+  {
+   "typed": [
+    "Pentagon",
+    "Department of Defense",
+    "Department of War",
+    "DOD",
+    "DoD"
+   ],
+   "message": "The Pentagon is the Defense Department's headquarters. Try the DIA or NSA"
+  },
+  {
+   "typed": [
+    "Homeland Security",
+    "DHS",
+    "Department of Homeland Security"
+   ],
+   "message": "DHS is a department. Its Office of Intelligence and Analysis is only one part of it"
+  },
+  {
+   "typed": [
+    "NATO",
+    "North Atlantic Treaty Organization"
+   ],
+   "message": "NATO is a military alliance, not a spy agency"
+  },
+  {
+   "typed": [
+    "Police",
+    "Scotland Yard",
+    "Metropolitan Police",
+    "NYPD"
+   ],
+   "message": "The police are law enforcement, not an intelligence service"
+  },
+  {
+   "typed": [
+    "Army",
+    "Military",
+    "Navy",
+    "US Army"
+   ],
+   "message": "Armed forces are not intelligence services. Name one of their intelligence agencies"
+  },
+  {
+   "typed": [
+    "SWAT"
+   ],
+   "message": "SWAT is a police tactical unit, not a spy agency"
+  },
+  {
+   "typed": [
+    "Navy SEALs",
+    "SEALs",
+    "Seal Team Six",
+    "Delta Force",
+    "Green Berets"
+   ],
+   "message": "Special forces are military units, not intelligence services"
+  },
+  {
+   "typed": [
+    "SAS",
+    "Special Air Service",
+    "Spetsnaz"
+   ],
+   "message": "Special forces are military units, not intelligence services"
+  },
+  {
+   "typed": [
+    "Wagner Group",
+    "Wagner",
+    "PMC Wagner"
+   ],
+   "message": "The Wagner Group was a private military company"
+  },
+  {
+   "typed": [
+    "Anonymous"
+   ],
+   "message": "Anonymous is a hacker collective, not a spy agency"
+  },
+  {
+   "typed": [
+    "WikiLeaks"
+   ],
+   "message": "WikiLeaks is a publisher of leaked documents, not a spy agency"
+  },
+  {
+   "typed": [
+    "Five Eyes",
+    "FVEY"
+   ],
+   "message": "Five Eyes is an alliance of five countries' agencies. Name one of them"
+  },
+  {
+   "typed": [
+    "Mukhabarat"
+   ],
+   "message": "Mukhabarat is the Arabic word for intelligence. Name the country's agency"
+  },
+  {
+   "typed": [
+    "General Intelligence Service",
+    "General Intelligence Directorate",
+    "GIS"
+   ],
+   "message": "Several countries use that name. Add the country, for example Egypt's"
+  },
+  {
+   "typed": [
+    "State Security",
+    "State Security Service"
+   ],
+   "message": "Several countries use that name. Name the country's service"
+  },
+  {
+   "typed": [
+    "Secret police"
+   ],
+   "message": "Secret police is a type of agency, not a name"
+  },
+  {
+   "typed": [
+    "NCIS"
+   ],
+   "message": "NCIS is a law enforcement agency and a TV show, not a spy agency"
+  },
+  {
+   "typed": [
+    "DEA",
+    "Drug Enforcement Administration",
+    "ATF"
+   ],
+   "message": "That is a law enforcement agency, not a spy agency"
+  },
+  {
+   "typed": [
+    "CTU",
+    "Counter Terrorist Unit"
+   ],
+   "message": "CTU is a fictional agency from the TV series 24"
+  }
+ ]
+}

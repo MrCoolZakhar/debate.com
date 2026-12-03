@@ -31,7 +31,8 @@
  * state (341 of 1891 profiles have any CV entry).
  */
 
-import Link from 'next/link';
+// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
+import Link from '@/app/conferences/IntentLink';
 import { cvHref } from '@/lib/cvLink';
 
 export default function ProfileLink({

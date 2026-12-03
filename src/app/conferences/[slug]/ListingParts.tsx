@@ -12,7 +12,7 @@ const FONT = "var(--font-brand), sans-serif";
 const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
 /** The team inbox. Claims, corrections and removals all come here and are handled by hand. */
-export const LISTINGS_INBOX = 'wearegavelling@gmail.com';
+export const LISTINGS_INBOX = 'info@gavelling.com';
 
 function mailto(subject: string, body?: string): string {
   const q = [`subject=${encodeURIComponent(subject)}`, ...(body ? [`body=${encodeURIComponent(body)}`] : [])].join('&');
