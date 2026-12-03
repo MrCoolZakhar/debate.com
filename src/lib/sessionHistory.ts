@@ -68,7 +68,7 @@ export interface HistoryNote {
   ratings: { id: string; value: number }[];
 }
 
-/** A point of information raised during a speech (tracking only: it scores nothing). */
+/** A point of information raised during a speech (it scores the `poi` source in scoring.ts). */
 export interface HistoryPoi { id: string; country: string; timestamp: string }
 
 /** Time yielded: `country` is the OTHER delegation (who it went to, or who it came from). */
@@ -295,8 +295,8 @@ function attachReplyNotes(replies: HistoryEvent[], feedback: FeedbackEntry[]): v
 // ── Points of information (Dec 2026) ─────────────────────────────────────────
 //
 // A POI is a `poi` ledger row naming its RAISER (`country`), the speaker and the speech's floor
-// turn key (`speechKey`); a `poi-removed` row strikes one out by id. Tracking only: nothing
-// scores them. `speechKey` is matched against the speech's own `turnKey`; a POI written with
+// turn key (`speechKey`); a `poi-removed` row strikes one out by id. They score the `poi` source
+// (scoring.ts), not here. `speechKey` is matched against the speech's own `turnKey`; a POI written with
 // no key (a speaker with no seat nonce, a Consultation floor) falls back to the nearest speech
 // of that speaker within half an hour. A POI whose speech is not logged yet stays unfiled.
 

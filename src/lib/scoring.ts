@@ -4,6 +4,7 @@ import type { Committee } from './types';
 import { DEFAULT_SCORING, DEFAULT_DOCUMENT_NAMES, withBuiltinSources, type ScoringConfig } from './settingsStore';
 import { docName } from './docNames';
 import { describeMotion, type MotionFields } from './motionLog';
+import { getCountryDisplayName } from './countries';
 
 // Parsed __log__ event (superset of the legacy speaking-log entry).
 export interface LedgerEvent {
@@ -34,8 +35,9 @@ export interface LedgerEvent {
    *  'other' = timed for another delegation). Scores nothing. */
   to?: string;
   mode?: string;
-  /** poi / poi-removed (Dec 2026, src/lib/floorSpeech.ts `logPoi`): a point of information is a
-   *  TRACKING row only, it scores nothing anywhere. `country` is the RAISER; `speaker` the
+  /** poi / poi-removed (Dec 2026, src/lib/floorSpeech.ts `logPoi`): a point of information
+   *  scores the `poi` source for its RAISER (3 Dec 2026) unless a `poi-removed` names its
+   *  `poiId`. `country` is the RAISER; `speaker` the
    *  delegation that held the floor; `speechKey` the floor turn key of that speech (the
    *  speech's own `turnKey`, deliberately NOT written as `turnKey`, which would make the
    *  dedupe above drop the speech or the poi); `poiId` the client id a `poi-removed` names. */
@@ -62,6 +64,9 @@ export interface LedgerRow {
   timePts?: number;
   /** Motion rows: the motion itself, so a surface can describe it in its own language. */
   motion?: MotionFields;
+  /** Point of information rows: the delegation that held the floor (stored name), so a surface
+   *  can write it in its own language. `detail` carries the English name. */
+  speaker?: string;
 }
 
 // committee.dbScoring merged over DEFAULT_SCORING — never reads localStorage.
@@ -237,6 +242,20 @@ function raiseCredits(events: LedgerEvent[]): Map<LedgerEvent, RaiseCredit | nul
   return out;
 }
 
+// ── Points of information (3 Dec 2026) ─────────────────────────────────────
+// A `poi` row scores the `poi` source for its raiser. It is struck out by an append-only
+// `poi-removed` naming the same `poiId` (src/lib/floorSpeech.ts `logPoiRemoved`), and a
+// `poiId` counts once. Memoised on the parsed events array like the raise credits.
+const poiRemovedCache = new WeakMap<LedgerEvent[], Set<string>>();
+function removedPoiIds(events: LedgerEvent[]): Set<string> {
+  const hit = poiRemovedCache.get(events);
+  if (hit) return hit;
+  const out = new Set<string>();
+  for (const e of events) if (e.type === 'poi-removed' && e.poiId) out.add(e.poiId);
+  poiRemovedCache.set(events, out);
+  return out;
+}
+
 /** The `motion-raised` events that score for `country`, each with the motion as last edited. */
 export function raisedMotionsFor(committee: Committee, country: string): { event: LedgerEvent; motion: MotionFields }[] {
   const events = parseLogEvents(committee);
@@ -268,6 +287,8 @@ export function computeLedger(committee: Committee, country: string, opts?: Scor
   const per10 = val(cfg, 'speakingTimePer10s');
   const allEvents = parseLogEvents(committee);
   const credits = raiseCredits(allEvents);
+  const removedPois = removedPoiIds(allEvents);
+  const seenPois = new Set<string>();
   // A motion-raised scores for whoever its latest edit names (see raiseCredits).
   const events = allEvents.filter((e) => {
     if (e.type === 'motion-raised') return credits.get(e)?.country === country;
@@ -296,6 +317,16 @@ export function computeLedger(committee: Committee, country: string, opts?: Scor
     } else if (type === 'right-of-reply') {
       const v = val(cfg, 'rightOfReply'); if (v == null) continue;
       rows.push({ type, sourceId: 'rightOfReply', label: name(cfg, 'rightOfReply'), country, pts: v, detail: '', timestamp: e.timestamp ?? '' });
+    } else if (type === 'poi') {
+      const v = val(cfg, 'poi'); if (v == null) continue;
+      // Only a row with an id can be struck out, and an id counts once.
+      if (!e.poiId || removedPois.has(e.poiId) || seenPois.has(e.poiId)) continue;
+      seenPois.add(e.poiId);
+      rows.push({
+        type, sourceId: 'poi', label: name(cfg, 'poi'), country, pts: v,
+        detail: e.speaker ? getCountryDisplayName(e.speaker, 'en') : '', timestamp: e.timestamp ?? '',
+        speaker: e.speaker || undefined,
+      });
     } else if (type === 'manual-award') {
       rows.push({ type, sourceId: 'manual', label: e.note || 'Bonus', country, pts: Math.abs(e.value ?? 0), detail: e.note ?? '', timestamp: e.timestamp ?? '' });
     } else if (type === 'manual-deduct') {

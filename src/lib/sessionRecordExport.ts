@@ -28,6 +28,7 @@ import { buildSessionHistory, speechKey, type HistoryEvent, type HistoryMotion, 
 import { describeMotion } from './motionLog';
 import { getCountryDisplayName } from './countries';
 import { docName } from './docNames';
+import { floorName } from './floorName';
 import { loadVoteStates, type VoteStateV1 } from './voteState';
 import { everPresentFromHistory, type LedgerRow } from './scoring';
 import { readSessionStatusHistory, type StatusHistoryRow } from './attendanceHistory';
@@ -82,8 +83,8 @@ function motionText(committee: Committee, m: HistoryMotion | undefined): string 
   return describeMotion(committee, m, 'en') ?? (m.motionType ?? 'Motion');
 }
 
-function segmentName(seg: HistorySegment): string {
-  const label = SEGMENT_LABEL[seg.kind] ?? seg.kind;
+function segmentName(seg: HistorySegment, committee: Committee): string {
+  const label = seg.kind === 'speakers-list' ? floorName(committee, SEGMENT_LABEL[seg.kind]) : (SEGMENT_LABEL[seg.kind] ?? seg.kind);
   return seg.topic && seg.kind !== 'speakers-list' ? `${label}: ${seg.topic}` : label;
 }
 
@@ -146,7 +147,7 @@ export async function downloadSessionRecord(committee: Committee, feedbackIn?: F
   type Item = { at: string; row: Row };
   for (const seg of segments) {
     const items: Item[] = [];
-    const segName = segmentName(seg);
+    const segName = segmentName(seg, committee);
     for (const sp of seg.speeches) {
       const pts = speechPts.get(speechKey(sp.country, sp.timestamp, sp.context, sp.seconds));
       items.push({ at: sp.timestamp, row: {
@@ -166,12 +167,14 @@ export async function downloadSessionRecord(committee: Committee, feedbackIn?: F
   }
 
   // ── Scores ────────────────────────────────────────────────────────────────
+  // The main floor's column reads the chair's own name for it, like the screens do.
+  const gslSpeechesCol = `${floorName(committee, 'GSL')} speeches`;
   const sourceLabels: string[] = [];
   const scoreRows: Row[] = [...rows].sort((a, b) => b.headline - a.headline).map((r) => {
     const out: Row = {
       Delegation: name(r.country), Observer: r.isObserver ? 'Yes' : '',
       Score: r.headline, 'Points (objective)': r.objective, 'Quality /100': r.quality ?? '',
-      'GSL speeches': r.gslSpeeches, 'Caucus speeches': r.caucusSpeeches,
+      [gslSpeechesCol]: r.gslSpeeches, 'Caucus speeches': r.caucusSpeeches,
       'Speaking time': mmss(r.speakingSeconds), 'Speaking (s)': r.speakingSeconds,
       Motions: r.motions, 'Rights of reply': r.rightsOfReply,
       'Working papers': r.workingPapers, 'Draft resolutions': r.draftResolutions, 'Manual ±': r.manual,
@@ -235,7 +238,7 @@ export async function downloadSessionRecord(committee: Committee, feedbackIn?: F
     ['Time', 'Segment', 'Type', 'Delegation', 'Duration', 'Seconds', 'Motion', 'Outcome', 'Points', 'Chair comments'],
     [20, 34, 22, 24, 9, 8, 40, 14, 8, 60]);
   add('Scores', scoreRows, [
-    'Delegation', 'Observer', 'Score', 'Points (objective)', 'Quality /100', 'GSL speeches', 'Caucus speeches',
+    'Delegation', 'Observer', 'Score', 'Points (objective)', 'Quality /100', gslSpeechesCol, 'Caucus speeches',
     'Speaking time', 'Speaking (s)', 'Motions', 'Rights of reply', 'Working papers', 'Draft resolutions', 'Manual ±',
     ...sourceLabels,
     ...[...new Set(rows.flatMap((r) => r.factors.map((f) => `Rating: ${f.name}`)))],

@@ -40,3 +40,6 @@
 - currentSpeaker → null (will be set when chair clicks Next on GSL)
 
 ---
+
+### Extend (3 Dec 2026)
+- The total bar's Extend opens the shared `ExtendTimePopover` (a `DraggablePopover` like Add time, z 40 / 41, sticky, closes with the caucus identity, suspend or end). The maths in `handleExtendMod` is unchanged. A Tour de Table hides the total bar and so has no Extend.

@@ -24,3 +24,7 @@
 - When caucus ends, same cleanup as moderated caucus
 
 ---
+
+### 3 Dec 2026 (owner): bigger clock, Commenters drive it, Extend is a pop-up
+- "Make the timer in unmods bigger and controllable by commenters too." The clock caps rose from 5rem to 11rem (Consultation 8rem); the container-query formulas are unchanged. A real Commenter (`isCommenter`) gets the button row and starts / pauses / extends through the Moderator's handlers; End caucus, the Consultation taps and timer and the expiry stay Moderator only. The row apply holds the ROW slice while the device has its own caucus write pending, so a fetch in flight cannot put the old anchor back.
+- "Make the extend time in all motions a pop-up similar to add time." `src/components/ExtendTimePopover.tsx` replaces the inline panel here and the Portal box in the moderated caucus.

@@ -13,6 +13,7 @@ import { speakerRemainingNow, moderatedCaucusRemainingNow, caucusRemainingNow, g
 import type { SessionPhase } from '../types';
 import type { CaucusState } from '../types';
 import { isRoomOrderCaucus, roomOrderNumber, roomOrderQueue } from '../roomOrderQueue';
+import { floorNameFromMotionNames } from '../floorName';
 import type { BoardLogEvent, RoomData, RoomDelegate, RoomQueueRow } from './types';
 
 /** A reminder fires when a student is this many speakers away (and again when they speak). */
@@ -45,6 +46,8 @@ export interface SeatState {
   mode: RoomMode;
   /** The caucus's own label (motion name given by the chair), when one runs. */
   caucusLabel: string | null;
+  /** The chair's own name for the main floor (Settings -> Motions), or null when never renamed. */
+  floorName: string | null;
   /** Speaking: time left. Next / ahead: estimated wait. Unmoderated room: time left. */
   clock: ClockSpec | null;
   /** The delegation is not on this room's roster at all. */
@@ -147,7 +150,7 @@ function epoch(iso: string | null | undefined): string {
 export function deriveSeat(room: RoomData | null, country: string, countryCode: string | null, codeKnown = true, loading = false): SeatState {
   const mode = roomMode(room, codeKnown, loading);
   const base: SeatState = {
-    kind: 'not-in-session', ahead: 0, mode, caucusLabel: null, clock: null,
+    kind: 'not-in-session', ahead: 0, mode, caucusLabel: null, floorName: room ? floorNameFromMotionNames(room.motionNames, '') || null : null, clock: null,
     notOnRoster: false, delegate: null, speakingKey: null, queueKey: null, roomOrderLeft: null,
   };
   if (!room || !inSession(mode)) {

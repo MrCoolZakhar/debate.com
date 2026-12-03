@@ -28,7 +28,7 @@ function useNow(ms: number): number {
   return now;
 }
 
-export default function PeopleTab({ committee, t, language, isViewOnly, myChairName, onlineChairs, requestConfirm }: TabProps & {
+export default function PeopleTab({ committee, t, language, isModerator, myChairName, onlineChairs, requestConfirm }: TabProps & {
   onlineChairs?: ReadonlySet<string>;
   requestConfirm: (req: ConfirmRequest) => void;
 }) {
@@ -68,7 +68,6 @@ export default function PeopleTab({ committee, t, language, isViewOnly, myChairN
     return t('stg_seen_min', { n: m });
   };
 
-  const isModerator = !isViewOnly;
   const listedChairs = committee.chairNames ?? [];
   // A chair who opened the chair link without going through the join page is on the
   // presence channel but not in chair_names: show them too.

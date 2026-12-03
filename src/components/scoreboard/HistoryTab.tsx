@@ -70,6 +70,7 @@ import {
 } from '@/lib/sessionHistory';
 import { describeMotion } from '@/lib/motionLog';
 import { motionNames } from '@/lib/committeeFlags';
+import { floorName } from '@/lib/floorName';
 import { eventIcon, TINT } from './SessionScoreboardParts';
 import EditableNote from './EditableNote';
 import { manualAuthorKey } from '@/lib/sessionScoreboard';
@@ -129,7 +130,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
 
   const kindLabel = (k: SegmentKind): string => {
     switch (k) {
-      case 'speakers-list': return t('sb_hist_seg_gsl');
+      case 'speakers-list': return floorName(committee, t('sb_hist_seg_gsl'));
       case 'moderated-caucus': return t('sb_hist_seg_moderated');
       case 'unmoderated-caucus': return t('sb_hist_seg_unmoderated');
       case 'tour-de-table': return t('sb_hist_seg_tour');

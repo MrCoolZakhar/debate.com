@@ -55,6 +55,10 @@ export const DEFAULT_SCORING: ScoringConfig = {
     // time through `withBuiltinSources` below, with no backfill.
     { id: 'motionPassed',       name: 'Motion passed',      value: 10, enabled: true, builtin: true },
     { id: 'rightOfReply',       name: 'Right of reply',     value: 5,  enabled: true, builtin: true },
+    // A point of information the chair recorded in the comment dock (src/lib/floorSpeech.ts
+    // `logPoi`), credited to whoever RAISED it. Added 3 Dec 2026; committees that stored their
+    // sources before then pick it up at read time through `withBuiltinSources`, no backfill.
+    { id: 'poi',                name: 'Point of information', value: 1, enabled: true, builtin: true },
     { id: 'wpSponsor',          name: 'Working paper',      value: 10, enabled: true, builtin: true },
     { id: 'drSponsor',          name: 'Draft resolution',   value: 20, enabled: true, builtin: true },
     { id: 'drPassed',           name: 'DR passed',          value: 10, enabled: true, builtin: true },

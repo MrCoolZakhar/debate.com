@@ -54,6 +54,7 @@ import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { eventIcon } from './SessionScoreboardParts';
 import EditableNote from './EditableNote';
 import { motionNames } from '@/lib/committeeFlags';
+import { floorTranslate } from '@/lib/floorName';
 
 const fmt = (tpl: string, vars: Record<string, string | number>): string =>
   tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
@@ -66,6 +67,7 @@ const SLICE_COLOUR: Record<string, string> = {
   motionRaised: '#B8844A',
   motionPassed: '#8E6A2E',
   rightOfReply: '#A35D4A',
+  poi: '#B0707A',
   wpSponsor: '#5D86A8',
   drSponsor: '#34587A',
   drPassed: '#3F7A77',
@@ -82,7 +84,7 @@ type TimelineItem =
   | { kind: 'speech'; at: string; speech: HistorySpeech; pts: number | null }
   | { kind: 'event'; at: string; row: ScoreboardDelegateRow['ledger'][number] };
 
-export default function DelegateProfile({ row, rank, rankTotal, slices, speeches, manualAuthors, extra, consultationName, hideRank }: {
+export default function DelegateProfile({ row, rank, rankTotal, slices, speeches, manualAuthors, extra, consultationName, hideRank, floorSettings }: {
   row: ScoreboardDelegateRow;
   /** 1-based place by score among `rankTotal` delegations (ties share a place). */
   rank: number;
@@ -102,8 +104,12 @@ export default function DelegateProfile({ row, rank, rankTotal, slices, speeches
   /** The committee's own name for a Consultation of the Whole (`motionNames(...).consultation`).
    *  Optional: without it the localized default name is used. */
   consultationName?: string;
+  /** The committee row's `dbSettings` (or the committee itself): lets the chair's own name for
+   *  the main floor read in the labels that name it. Optional: without it the default shows. */
+  floorSettings?: { dbSettings?: Record<string, unknown> | null } | null;
 }) {
-  const t = useT();
+  const baseT = useT();
+  const t = React.useMemo(() => floorTranslate(baseT, floorSettings), [baseT, floorSettings]);
   const { language } = useLanguage();
   const dateLocale = language === 'en' ? 'en-GB' : language;
   const clock = (iso: string) => (iso
@@ -170,6 +176,8 @@ export default function DelegateProfile({ row, rank, rankTotal, slices, speeches
       const base = by ? t('sb_adjust_by').replace('{action}', action).replace('{name}', by) : action;
       return r.detail ? `${r.detail} · ${base}` : base.charAt(0).toLocaleUpperCase(language) + base.slice(1);
     }
+    // A point of information names the delegation that held the floor, in the reader's language.
+    if (r.type === 'poi') return r.speaker ? `${r.label} · ${getCountryDisplayName(r.speaker, language)}` : r.label;
     if (r.type === 'wp' || r.type === 'dr' || r.type === 'drPassed' || r.type === 'motion-raised' || r.type === 'motion-passed') return r.detail ? `${r.label} · ${r.detail}` : r.label;
     return r.label;
   };

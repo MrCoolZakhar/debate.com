@@ -431,7 +431,7 @@ export async function logYield(
   return true;
 }
 
-// ── Points of information (Dec 2026, owner: "record who raised a POI", tracking only) ──────────
+// ── Points of information (Dec 2026, owner: "record who raised a POI"; points 3 Dec 2026) ───────
 //
 // A POI is two kinds of ledger row on the same `__log__` channel, written through the same
 // parkable `insertLogRows` as every other row (client uuid, 23505 = landed):
@@ -443,8 +443,9 @@ export async function logYield(
 //
 // `speechKey` is the floor turn key of the speech the POI was raised on (`seatedSpeechKey`, or
 // the logged speech's own `turnKey`), so History files the POI on that speech exactly. It is
-// NOT written as `turnKey`, which `parseLogEvents` uses to drop duplicate speeches. Neither type
-// is read by any scoring fold (scoring.ts keeps only the types it knows): nothing here scores.
+// NOT written as `turnKey`, which `parseLogEvents` uses to drop duplicate speeches. Since
+// 3 Dec 2026 `computeLedger` (scoring.ts) credits each live `poi` to its raiser under the `poi`
+// score source (default 1 point, Settings > Points), unless a `poi-removed` names the same id.
 
 /** The turn key of the speech on the floor right now, or null when there is no seated speaker
  *  (on deck, no floor, a legacy row without `seated_at`). Same shape as `floorTurnKey`. */

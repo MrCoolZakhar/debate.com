@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, Gavel, GripVertical, Hourglass, Infinity as InfinityIcon, ListOrdered, Sparkles, Timer } from 'lucide-react';
 import { DEFAULT_DOCUMENT_NAMES, DEFAULT_MOTION_NAMES, type CommitteeSettings, type DocumentNames, type MotionNames } from '@/lib/settingsStore';
 import { localizedMotionDefaults } from '@/lib/committeeFlags';
+import { FLOOR_NAME_DEFAULT, FLOOR_NAME_KEY, FLOOR_NAME_MAX, storedFloorName } from '@/lib/floorName';
 import { K, T, W, GLYPH, Section, SettingRow, GavelSwitch, ClockStepper, InlineRename, HoverHint, InfoHint, TallyStepper } from './settingsKit';
 import type { TabProps } from './settingsTypes';
 
@@ -52,6 +53,14 @@ function LimitControl({ value, onChange, label, unlimitedLabel, limitLabel }: {
       {!unlimited && <TallyStepper label={label} value={value} min={0} max={999} onChange={(v) => onChange(v)} />}
     </span>
   );
+}
+
+/** The one visible name of a document type: the singular when renamed, else the plural when
+ *  only that was renamed (an old row), else the English default. */
+function docFieldValue(names: DocumentNames, singular: keyof DocumentNames, plural: keyof DocumentNames): string {
+  if (names[singular] && names[singular] !== DEFAULT_DOCUMENT_NAMES[singular]) return names[singular];
+  if (names[plural] && names[plural] !== DEFAULT_DOCUMENT_NAMES[plural]) return names[plural];
+  return DEFAULT_DOCUMENT_NAMES[singular];
 }
 
 export default function MotionsTab({ s, upd, t, language, isViewOnly }: TabProps) {
@@ -146,6 +155,18 @@ export default function MotionsTab({ s, upd, t, language, isViewOnly }: TabProps
       </div>
 
       <div className="min-w-0">
+      {/* The main floor's name (owner, 3 Dec 2026). ONE field, stored beside the motion names
+          as motionNames.gsl (src/lib/floorName.ts); a name equal to the English default means
+          "not renamed" and the localized default shows. Written through `upd` like any rename. */}
+      <Section icon={ListOrdered} title={t('stg_floor_title')} hint={t('stg_floor_hint')} delay={20}>
+        <div className="flex items-center gap-3" style={{ minHeight: 58, padding: '8px 0' }}>
+          <span className="flex-1 min-w-0">
+            <InlineRename {...renameProps} defaultName={t('gsl_full_name')} resetValue={FLOOR_NAME_DEFAULT}
+              value={storedFloorName(s.motionNames)}
+              onChange={(v) => upd('motionNames', { ...s.motionNames, [FLOOR_NAME_KEY]: v.trim().slice(0, FLOOR_NAME_MAX) } as MotionNames)} />
+          </span>
+        </div>
+      </Section>
       <Section icon={Gavel} title={t('stg_other_motions')} hint={t('settings_procedural_motions_desc')} delay={40}>
         {/* Custom motions: outside the ranking on purpose (no motionOrder position). */}
         <div className="flex items-center gap-3" style={{ minHeight: 58, padding: '8px 0' }}>
@@ -212,18 +233,18 @@ export default function MotionsTab({ s, upd, t, language, isViewOnly }: TabProps
                 <div className="flex items-start gap-2.5">
                 <span aria-hidden className="stg-num inline-flex items-center justify-center shrink-0" style={{ marginTop: 5, height: 20, padding: '0 7px', borderRadius: '6px 10px 6px 6px', background: K.forest, color: K.gold, fontSize: T.caption, fontWeight: W.section, letterSpacing: '0.06em' }}>{g.tag}</span>
                 <div className="flex-1 min-w-0">
-                {([
-                  { key: g.singular, label: t('settings_doc_name_singular'), loc: g.sd },
-                  { key: g.plural, label: t('settings_doc_name_plural'), loc: g.pd },
-                ]).map(({ key, label, loc }) => (
-                  <div key={key} className="flex items-center gap-2" style={{ padding: '2px 0' }}>
-                    <span className="shrink-0" style={{ width: 58, fontSize: T.caption, fontWeight: W.label, color: K.inkSoft }}>{label}</span>
-                    <span className="flex-1 min-w-0">
-                      <InlineRename {...renameProps} defaultName={loc} resetValue={DEFAULT_DOCUMENT_NAMES[key]} value={docNames[key] ?? DEFAULT_DOCUMENT_NAMES[key]}
-                        onChange={(v) => upd('documentNames', { ...docNames, [key]: v })} />
-                    </span>
-                  </div>
-                ))}
+                  {/* ONE field: the name. Typing it fills both stored forms (docName reads
+                      singular and plural), so "Submit a ..." and "... tab" show the same words.
+                      Old rows with two different names keep showing as before until edited:
+                      the field shows the singular, else the plural, and a press resets both. */}
+                  <InlineRename {...renameProps} defaultName={g.sd} resetValue={DEFAULT_DOCUMENT_NAMES[g.singular]}
+                    value={docFieldValue(docNames, g.singular, g.plural)}
+                    onChange={(v) => upd('documentNames', {
+                      ...docNames,
+                      ...(v === DEFAULT_DOCUMENT_NAMES[g.singular]
+                        ? { [g.singular]: DEFAULT_DOCUMENT_NAMES[g.singular], [g.plural]: DEFAULT_DOCUMENT_NAMES[g.plural] }
+                        : { [g.singular]: v, [g.plural]: v }),
+                    })} />
                 </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-auto" style={{ paddingTop: 8, borderTop: `1px solid ${K.hair}` }}>

@@ -15,6 +15,7 @@ import {
 import { getScoringConfig, everPresentFromHistory } from '@/lib/scoring';
 import { readStatusHistory } from '@/lib/attendanceHistory';
 import type { ScoringConfig } from '@/lib/settingsStore';
+import { customFloorName } from '@/lib/floorName';
 import { loadConferenceScoreboard, sessionHeadlineScores, type ConferenceScoreboard } from '@/lib/conferenceScoreboard';
 import { getAwardsConfig } from '@/lib/awards';
 import {
@@ -466,6 +467,9 @@ export default function LiveStatusPage() {
                 // outside the chair page — the store is not hydrated here.
                 quorumThreshold:
                   ((sRow.settings as { quorumThreshold?: string } | null)?.quorumThreshold) ?? 'none',
+                // The chair's own name for the main floor (settings.motionNames.gsl), null when
+                // never renamed. Straight off the row, like the line above.
+                floorName: customFloorName({ dbSettings: (sRow.settings as Record<string, unknown> | null) ?? null }),
                 scoringFactors: scoring.factors.filter((f) => f.enabled).map((f) => ({ id: f.id, name: f.name })),
                 factorScaleMax: scoring.factorScaleMax,
               }

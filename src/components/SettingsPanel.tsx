@@ -8,8 +8,12 @@
  *   - `upd` updates the local store at once and debounces (400 ms) a key-level patch of ONLY
  *     the keys changed since the last flush, through saveCommitteeSettings. Never a blob.
  *   - `updScoring` patches `{ scoring }` through updateCommitteeScoringInDB.
- *   - Both are no-ops for a Commenter (UI gate only, rule 15), and a refused write shows
- *     `settings_write_failed`.
+ *   - Both are no-ops only when the dialog is read only (`settingsLocked`: a device with no
+ *     chair name, i.e. the secretariat's silent view). A real Commenter (a named chair who does
+ *     not hold the gavel) edits settings through the same patches (owner, 3 Dec 2026). UI gate
+ *     only, rule 15; a refused write shows `settings_write_failed`.
+ *   - The gavel stays Moderator-only: the chair code is never minted or changed from here by a
+ *     Commenter (rule 13), and Settings -> People kicks are the Moderator's.
  *   - The chair code is adopted from the DB and minted only when the DB has none.
  * The tabs in src/components/settings/ only render and call these.
  */
@@ -43,9 +47,11 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
   committee: Committee;
   onClose: () => void;
   myChairName?: string;
-  // UI GATE ONLY. RLS authenticates the SESSION (anyone holding the chair suffix can write
-  // anything to it), never the chair's role. It hides and disables the write affordances for
-  // a Commenter. Never a security boundary (AGENTS.md rule 15).
+  // True for every chair who does not hold the gavel (a Commenter) AND for the secretariat's
+  // silent view. UI GATE ONLY: RLS authenticates the SESSION (anyone holding the chair suffix
+  // can write anything to it), never the chair's role. Here it only decides Moderator-only
+  // things (the chair code, People kicks); whether the settings themselves are editable is
+  // `settingsLocked` below. Never a security boundary (AGENTS.md rule 15).
   isViewOnly?: boolean;
   /** Chair names live on the chair-presence channel (chair page only). */
   onlineChairs?: ReadonlySet<string>;
@@ -61,6 +67,12 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
   const { getSettings, updateSetting } = useSettingsStore();
   const s = getSettings(committee.code);
   const headChairName = committee.dbHeadChair || committee.chairNames?.[0] || '';
+  // Who may change settings (owner, 3 Dec 2026: "have the commenter have access to editing
+  // settings"). The Moderator, and a REAL Commenter: a chair who joined under a name and so
+  // holds the chair password. The secretariat's silent view has no chair name (`?secretariat=1`,
+  // myChairName ''), so it stays read only. A kicked device never mounts this dialog.
+  const isModerator = !isViewOnly;
+  const settingsLocked = isViewOnly && !(myChairName ?? '').trim();
   const isConference = committee.sessionOrigin === 'conference';
   // Awards tab only when the conference set awards up for this committee (11 Oct 2026).
   const awardsOffered = useChairAwards(committee.code, isConference)?.offered === true;
@@ -109,7 +121,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
   }, []);
 
   const upd = <Key extends keyof CommitteeSettings>(key: Key, value: CommitteeSettings[Key]) => {
-    if (isViewOnly) return;
+    if (settingsLocked) return;
     updateSetting(committee.code, key, value);
     setWriteFailed(false);
     pendingSettings.current = { ...(pendingSettings.current ?? {}), [key]: value };
@@ -118,7 +130,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
 
   const scoring: ScoringConfig = s.scoring ?? DEFAULT_SCORING;
   const updScoring = (next: ScoringConfig) => {
-    if (isViewOnly) return;
+    if (settingsLocked) return;
     updateSetting(committee.code, 'scoring', next);
     setWriteFailed(false);
     pendingScoring.current = next;
@@ -134,7 +146,9 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
       if (s.chairJoinSuffix !== dbChairSuffix) updateSetting(committee.code, 'chairJoinSuffix', dbChairSuffix);
       return;
     }
-    if (isViewOnly) return;
+    // Moderator only (rule 13): a Commenter adopts the DB's code above and never mints or
+    // writes one, so it can never regenerate the write credential.
+    if (!isModerator) return;
     if (s.chairJoinSuffix) {
       updateCommitteeChairSuffixInDB(committee.id, s.chairJoinSuffix, committee.code, s.chairJoinSuffix);
       return;
@@ -143,7 +157,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
     updateSetting(committee.code, 'chairJoinSuffix', newSuffix);
     updateCommitteeChairSuffixInDB(committee.id, newSuffix, committee.code, newSuffix);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [committee.id, dbChairSuffix, s.chairJoinSuffix, isViewOnly]);
+  }, [committee.id, dbChairSuffix, s.chairJoinSuffix, isModerator]);
   const displayChairSuffix = dbChairSuffix || s.chairJoinSuffix || '????';
 
   // ── Tabs ────────────────────────────────────────────────────────────────────
@@ -191,7 +205,9 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
     });
   };
 
-  const tabProps: TabProps = { committee, s, upd, scoring, updScoring, isViewOnly, myChairName, t, language };
+  // `isViewOnly` in the tabs means "the settings cannot be changed here" (it dims a tab and
+  // PointsTab reads it that way); `isModerator` is the gavel, for the Moderator-only controls.
+  const tabProps: TabProps = { committee, s, upd, scoring, updScoring, isViewOnly: settingsLocked, isModerator, myChairName, t, language };
   const panelId = 'stg-tabpanel';
 
   // Ribbon shapes: a swallowtail notch at the inline-end, mirrored in Arabic.
@@ -313,8 +329,8 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
               </div>
               <div className="shrink-0 flex items-center gap-2">
                 <span className={`${active.id === 'people' || active.id === 'awards' ? 'hidden' : 'hidden lg:inline-flex'} items-center gap-1.5`} aria-live="polite" style={{ height: 28, padding: '0 10px', borderRadius: 999, fontSize: T.caption, fontWeight: W.label, background: writeFailed ? K.dangerTint : 'rgba(27,56,40,0.06)', color: writeFailed ? K.danger : K.forestMid }}>
-                  {isViewOnly ? <Eye size={13} strokeWidth={2.4} aria-hidden /> : writeFailed ? <CircleAlert size={13} strokeWidth={2.4} aria-hidden /> : <Check size={13} strokeWidth={2.8} aria-hidden />}
-                  {isViewOnly ? t('stg_read_only') : writeFailed ? t('stg_not_saved') : t('stg_saves_instantly')}
+                  {settingsLocked ? <Eye size={13} strokeWidth={2.4} aria-hidden /> : writeFailed ? <CircleAlert size={13} strokeWidth={2.4} aria-hidden /> : <Check size={13} strokeWidth={2.8} aria-hidden />}
+                  {settingsLocked ? t('stg_read_only') : writeFailed ? t('stg_not_saved') : t('stg_saves_instantly')}
                 </span>
                 <button type="button" onClick={requestClose} aria-label={t('sb_close')} className="stg-focus stg-press inline-flex items-center justify-center"
                   style={{ width: 38, height: 38, borderRadius: 12, border: 'none', background: K.surface, color: K.inkSoft, boxShadow: K.outSm, cursor: 'pointer' }}>
@@ -323,7 +339,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
               </div>
             </header>
 
-            {(writeFailed || isViewOnly) && (
+            {(writeFailed || settingsLocked) && (
               <div className="shrink-0" style={{ padding: '0 26px 10px 28px' }}>
                 {writeFailed && (
                   <div role="alert" className="flex items-center gap-3" style={{ padding: '10px 14px', borderRadius: 14, background: K.dangerTint, color: K.danger, fontSize: T.body, fontWeight: W.label }}>
@@ -332,7 +348,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
                     <button type="button" onClick={() => setWriteFailed(false)} aria-label={t('sb_close')} className="stg-focus inline-flex items-center justify-center" style={{ width: 28, height: 28, borderRadius: 8, border: 'none', background: 'transparent', color: K.danger, cursor: 'pointer' }}><X size={15} strokeWidth={2.6} /></button>
                   </div>
                 )}
-                {isViewOnly && !writeFailed && (
+                {settingsLocked && !writeFailed && (
                   <div className="flex items-center gap-3" style={{ padding: '10px 14px', borderRadius: 14, background: 'rgba(182,135,31,0.10)', color: '#6E5114', fontSize: T.body, fontWeight: W.body }}>
                     <Gavel size={16} strokeWidth={2.4} aria-hidden />
                     <span className="flex-1">

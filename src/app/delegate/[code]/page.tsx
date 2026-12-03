@@ -27,6 +27,7 @@ import CowDelegationBoard from '@/components/CowDelegationBoard';
 import SeatName from '@/components/SeatName';
 import ChatDisabledNotice from '@/components/ChatDisabledNotice';
 import { getCommitteeFlags, sponsorLabel, motionNames } from '@/lib/committeeFlags';
+import { floorName } from '@/lib/floorName';
 import { docName, docCount, docLimit, docLimitReached } from '@/lib/docNames';
 import { chatUnreadTotal, mergeMessagesById } from '@/lib/chatConversations';
 import { useBroadcastHistory } from '@/lib/broadcastHistory';
@@ -726,7 +727,7 @@ function StatisticsTab({ committee, country }: { committee: Committee; country: 
     if (ctx === 'moderated-caucus') return mn.moderated;
     if (ctx === 'unmoderated-caucus') return mn.unmoderated;
     if (ctx === 'tour-de-table') return mn.tour;
-    return t('delegate_gsl_fallback');
+    return floorName(committee, t('delegate_gsl_fallback'));
   };
 
   // The chair's factor ratings are deliberately NOT shown here. CLAUDE.md section 2 is
@@ -1869,6 +1870,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     // type alone would mislabel it. `mn` is the fallback and covers every other surface.
     if (committee.phase === 'moderated-caucus') return committee.caucus?.motionLabel || mn.moderated || PHASE_LABEL['moderated-caucus'];
     if (committee.phase === 'unmoderated-caucus') return committee.caucus?.motionLabel || mn.unmoderated || PHASE_LABEL['unmoderated-caucus'];
+    // The main floor reads the chair's own name for it when renamed (Settings -> Motions).
+    if (committee.phase === 'speakers-list') return floorName(committee, PHASE_LABEL['speakers-list']);
     return PHASE_LABEL[committee.phase] ?? committee.phase;
   })();
 
