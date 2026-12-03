@@ -13,9 +13,10 @@ Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql
    generally reliable; Wikipedia, AI chatbots, social media and deprecated outlets are wrong notes). Gavel: UN Digital Library.
 4. Country with an animal on its flag (from `../bank/`). Gavel: Paraguay.
 5. Ocean or sea (seas, IHO gulfs and bays, lakes called seas; straits get a note). Gavel: Sea of Marmara.
-6. MUN conference, anywhere (every public conference on Gavelling, one per acronym; universities count as their
-   conference). Gavel: MUNOL. Fixed by hand after seeding: "rimun" shown as RIMUN, "Speak boldly ~ Lead fearlessly"
-   renamed NAVCHETNA MUN, a stray quote dropped from Libertas Youth Conclave, and the test-like "Conferencia Ejemplo RSD" removed.
-7. International organisation that is not part of the UN (from `../bank/`). Gavel: Bank for International Settlements.
+6. MUN conference with 500 or more delegates (owner, 3 Dec 2026, replacing a plain "Name a MUN conference", which game 1
+   asked): 158 conferences by conferences.expected_delegates, worldwide; every smaller conference gets a note with its
+   expected size. Universities count as their conference. Gavel: VMUN. Fixed by hand after seeding: "The European
+   INTERNATIONAL UNITED NATION" shown as EIUN.
+7. International organisation that is not part of the UN (from `../bank/`). Owner does not like it: to be replaced.
 
 Publish with a direct update of munillion_games (execute_sql is not admin, so munillion_admin_publish answers not_admin).
