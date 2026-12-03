@@ -90,7 +90,7 @@ export function explainReason(reason: string, ctx: ReasonContext): string | null
     return `${ctx.committeeName} has fewer seats filled than the other committees.`;
   }
   if (reason.startsWith('COMPLETES PAIR')) {
-    return `${ctx.societyName ?? 'Their delegation'} already holds the other seat of ${ctx.countryName}. This completes the pair${tail}.`;
+    return `${ctx.societyName ?? 'Their delegation'} already holds another place in ${ctx.countryName}. This keeps the country together${tail}.`;
   }
   if (reason.startsWith('DELEGATION CONCENTRATION')) {
     return `${ctx.societyName ?? 'Their delegation'} already has a delegate in ${ctx.committeeName}. Spreading a delegation out is preferred until it sits in 70% of the committees${tail}.`;

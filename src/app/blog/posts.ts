@@ -1038,10 +1038,11 @@ export const articles: BlogPost[] = [
   {
     slug: 'munillion-daily-mun-game',
     photo: 'mun-delegate-notes',
-    title: 'MUNillion: The Daily MUN Game (How to Play and Score)',
-    description: 'MUNillion is a free daily MUN trivia game: seven questions, one answer each, and rarer correct answers score more',
+    title: 'MUNillion: How to Play the Official Daily MUN Game',
+    description: 'MUNillion is the free daily MUN game made by Gavelling: seven questions, one answer each, and rarer correct answers score more',
     category: 'delegates',
     date: '2026-11-27',
+    updated: '2026-12-03',
     readingMinutes: 7,
     related: ['mun-games', 'mun-krillion'],
   },

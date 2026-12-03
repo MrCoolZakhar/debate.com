@@ -7,7 +7,7 @@
 // is a second step INSIDE this one dialog (a back button returns to the calendar),
 // never a second pop-up. Opened by src/components/advent/AdventGate.tsx.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Press_Start_2P } from 'next/font/google';
 import { ArrowLeft, X } from 'lucide-react';
 import Portal from '@/components/Portal';
@@ -15,7 +15,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, openAdventDoor, prizeInfo, previewDraw, saveGavelName,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, formatCountdown, msToNextDoor, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
   type AdventDraw, type AdventPrize,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
@@ -148,12 +148,9 @@ const CSS = `
 @keyframes avGlow{0%,100%{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C,0 0 0 rgba(238,217,138,0)}50%{box-shadow:0 0 0 3px #FFF6CF,0 6px 0 #05080C,0 0 26px 6px rgba(238,217,138,.55)}}
 .av-door.future{cursor:default}
 .av-door.future .av-face{filter:saturate(.7) brightness(.82)}
-.av-door.missed{cursor:default}
-.av-door.missed .av-face{filter:saturate(.35) brightness(.7)}
-.av-door.missed .av-face::before{content:'';position:absolute;z-index:4;left:0;right:0;top:0;height:14px;background:#FBF7EC;clip-path:polygon(0 0,100% 0,100% 60%,88% 60%,88% 100%,70% 100%,70% 50%,52% 50%,52% 85%,34% 85%,34% 45%,16% 45%,16% 75%,0 75%)}
 .av-door.shake{animation:avShake .42s steps(6)}
 @keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
-.av-door:not(.future):not(.missed):not(.open):hover .av-leaf{transform:rotateY(-14deg)}
+.av-door:not(.future):not(.open):hover .av-leaf{transform:rotateY(-14deg)}
 .av-ground{position:relative;z-index:1;flex:none;margin:12px -22px -22px;height:24px;background:#E9EEF2;clip-path:polygon(0 40%,6% 40%,6% 20%,14% 20%,14% 50%,24% 50%,24% 10%,33% 10%,33% 35%,45% 35%,45% 15%,56% 15%,56% 45%,66% 45%,66% 25%,78% 25%,78% 5%,86% 5%,86% 40%,94% 40%,94% 20%,100% 20%,100% 100%,0 100%)}
 .av-note{position:relative;z-index:1;flex:none;margin:10px 0 0;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;color:#EED98A}
 
@@ -252,6 +249,29 @@ const CSS = `
 }
 `;
 
+/** "Next door in HH:MM:SS", ticking once a second, paused while the tab is hidden. onZero runs when a
+ *  door unlocks (06:00 UTC), so the dialog can read today's door again without closing. */
+function DoorCountdown({ prefix, onZero }: { prefix: string; onZero?: () => void }) {
+  const [ms, setMs] = useState(() => msToNextDoor(Date.now()));
+  const zeroRef = useRef(onZero);
+  useEffect(() => { zeroRef.current = onZero; });
+  useEffect(() => {
+    let last = msToNextDoor(Date.now());
+    const tick = () => {
+      if (document.hidden) return;
+      const next = msToNextDoor(Date.now());
+      // The count wrapped round: a door has just unlocked.
+      if (next > last + 1000) zeroRef.current?.();
+      last = next;
+      setMs(next);
+    };
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{prefix}{formatCountdown(ms)}</span>;
+}
+
 type Props = {
   uid: string | null;
   today: number;
@@ -264,7 +284,12 @@ type Props = {
   onSignUp?: () => void;
 };
 
-export default function AdventDialog({ uid, today, initialDraws, preview, displayName, onClose, onSignUp }: Props) {
+export default function AdventDialog({ uid, today: todayProp, initialDraws, preview, displayName, onClose, onSignUp }: Props) {
+  // Today's door, read again when the countdown reaches 06:00 UTC (prompt 26).
+  const [today, setToday] = useState(todayProp);
+  // A tomorrow's-door press shows a live countdown in the note instead of text.
+  const [countNote, setCountNote] = useState<number | null>(null);
+  const nextDoorUnlocked = useCallback(() => { setToday((t) => todayDoor() ?? t); setCountNote(null); }, []);
   const guest = !uid && !preview.on;
   const [draws, setDraws] = useState<Record<number, AdventDraw>>(() => {
     const m: Record<number, AdventDraw> = {};
@@ -424,17 +449,12 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
 
   const pressDoor = useCallback(async (day: number) => {
     if (opening !== null) return;
+    setCountNote(null);
     const existing = draws[day];
     if (existing) { showCard(existing); return; }
     if (day > today) {
       setShake(day); window.setTimeout(() => setShake(null), 450);
-      setNote(`Door ${day} opens on ${day} December`);
-      return;
-    }
-    // Door 1 is the starter card (prompt 13): it opens on any day of the calendar.
-    if (day < today && day !== 1) {
-      setShake(day); window.setTimeout(() => setShake(null), 450);
-      setNote(`Door ${day} has closed. Today's door is ${today}`);
+      if (day === today + 1) { setNote(''); setCountNote(day); } else setNote(`Door ${day} opens on ${day} December`);
       return;
     }
     if (guest) { onSignUp?.(); return; }
@@ -473,11 +493,15 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const revealed = !!active && !!scratched[active.day];
   const won = active && active.prize !== 'none' ? prizeInfo(active.prize) : null;
   const opened = Object.keys(draws).length;
-  const defaultNote = guest ? 'Tap the glowing door to sign up and scratch'
+  // Missed doors stay open until the calendar ends (owner, 2 Dec 2026): the lowest one not opened yet.
+  const waitingDoor = Array.from({ length: Math.max(0, today - 1) }, (_, i) => i + 1).find((n) => !draws[n]) ?? null;
+  const defaultNote: ReactNode = guest ? 'Tap the glowing door to sign up and scratch'
     : !draws[1] && today !== 1
     ? 'Start with door 1'
+    : draws[today] && waitingDoor !== null
+    ? `Door ${waitingDoor} is still waiting. Open it`
     : draws[today]
-    ? (today < ADVENT_DAYS ? `Door ${today + 1} opens tomorrow` : 'That was the last door. Merry Christmas')
+    ? (today < ADVENT_DAYS ? <DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /> : 'That was the last door. Merry Christmas')
     : `Door ${today} is ready. Open it`;
   // After the starter card (door 1) on a later day, today's door is offered from the result (prompt 13).
   const nextDoor = active && active.day === 1 && today !== 1 && !draws[today] ? today : null;
@@ -512,8 +536,8 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 <p className="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
                 <h2 id="av-title" className="av-title">Advent Calendar</h2>
                 <p className="av-line">{guest
-                  ? 'One door a day until Christmas Eve. Make a free account to open today\'s door and scratch your card.'
-                  : <>One door a day until Christmas Eve. Today&apos;s glowing door holds a scratch card.</>}</p>
+                  ? 'One door a day until Christmas Eve. Make a free account to open today\'s door and every door you missed.'
+                  : 'One door a day until Christmas Eve. Missed one? It is still waiting for you.'}</p>
               </div>
               <button ref={closeRef} type="button" className="av-x" aria-label="Close" onClick={close}>
                 <X size={20} strokeWidth={1.75} aria-hidden />
@@ -526,9 +550,10 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 const isOpen = !!d || opening === day;
                 // Door 1 is the starter card (prompt 13): openable and glowing on any day until it is opened.
                 const starter = day === 1 && !d;
-                const isToday = (day === today || starter) && !d;
+                // A past door not opened yet glows and opens like today's (owner, 2 Dec 2026).
+                const pastOpen = day < today && !d && !starter;
+                const isToday = (day === today || starter || (day < today && !d)) && !d;
                 const future = day > today;
-                const missed = day < today && !d && !starter;
                 const wrap = DOOR_WRAPS[day];
                 const [c, cd, ink] = wrap ? [wrap.bg, wrap.inside, wrap.num] : REGULAR[day % 3];
                 // Three bands on a special door (prompt 19): the bow at the top, the number in
@@ -536,7 +561,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 const bowPx = wrap?.bow ? BOW_ROWS[wrap.bow.shape] * bowScale(day, compact) + 4 + 4 : 4;
                 const tagPx = isToday ? 22 : 0;
                 const state = d ? (d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
-                  : starter ? 'start here, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
+                  : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
                     key={day}
@@ -544,12 +569,12 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     type="button"
                     className={[
                       'av-door', `av-s${day}`,
-                      isOpen ? 'open' : '', isToday ? 'today' : '', future ? 'future' : '', missed ? 'missed' : '',
+                      isOpen ? 'open' : '', isToday ? 'today' : '', future ? 'future' : '',
                       shake === day ? 'shake' : '', wrap ? 'av-wrap' : 'av-reg',
                     ].filter(Boolean).join(' ')}
                     style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent', '--bow-pt': `${bowPx}px`, '--tag-pb': `${tagPx}px` } as CSSProperties}
                     aria-label={`Door ${day}, ${state}`}
-                    aria-disabled={future || missed ? true : undefined}
+                    aria-disabled={future ? true : undefined}
                     onClick={() => void pressDoor(day)}
                   >
                     <span className="av-in" aria-hidden>
@@ -579,7 +604,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 );
               })}
             </div>
-            <p className="av-note" aria-live="polite">{note || defaultNote}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
+            <p className="av-note" aria-live="polite">{countNote !== null ? <DoorCountdown prefix={`Door ${countNote} opens in `} onZero={nextDoorUnlocked} /> : (note || defaultNote)}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
             <div className="av-ground" aria-hidden />
           </div>
 
@@ -678,6 +703,9 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <button type="button" className="av-btn gold" onClick={close}>Done</button>
                   )}
                 </div>
+                {active.day === today && today < ADVENT_DAYS && (
+                  <p className="av-sub"><DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /></p>
+                )}
               </div>
             </div>
           )}

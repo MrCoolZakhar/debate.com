@@ -7,10 +7,10 @@ import MunillionGame from './munillion/MunillionGame';
 import { MUNILLION_CSS } from './munillion/styles';
 
 const DESCRIPTION =
-  'MUNillion is a free daily MUN game: seven Model UN trivia questions, 30 seconds each. Name a UN member, a committee, a clause, a resolution or a MUN conference, and the rarer your answer, the more points you score.';
+  'The official MUNillion, made by Gavelling. A free daily MUN game: seven Model UN trivia questions, 30 seconds each. Name a UN member, a committee, a clause, a resolution or a MUN conference, and the rarer your answer, the more points you score.';
 
 export const metadata = pageMetadata({
-  title: { absolute: 'MUNillion: The Free Daily MUN Game and Model UN Trivia | Gavelling' },
+  title: { absolute: 'MUNillion: The Official Daily MUN Game and Model UN Trivia | Gavelling' },
   description: DESCRIPTION,
   path: '/games',
   keywords: ['MUNillion', 'MUN games', 'MUN game', 'Model UN game', 'MUN trivia', 'Model UN trivia', 'daily MUN quiz', 'MUN Krillion', 'Krillion for MUN', 'Gavelling games'],
@@ -40,6 +40,10 @@ const FAQ: { q: string; a: string }[] = [
     a: 'A new set of seven questions goes live every day at 06:00 UTC. Play every day to build your streak.',
   },
   {
+    q: 'Is this the official MUNillion?',
+    a: 'Yes. Gavelling made MUNillion and launched it on 27 November 2026, and gavelling.com/games is the only official place to play. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
+  },
+  {
     q: 'Is MUNillion related to Krillion?',
     a: 'MUNillion takes the idea of a daily game where rarer answers score more, which Krillion made popular, and applies it to Model UN. It is made by Gavelling and is not affiliated with Krillion.',
   },
@@ -49,6 +53,8 @@ const gameSchema = {
   '@context': 'https://schema.org',
   '@type': ['VideoGame', 'WebApplication'],
   name: 'MUNillion',
+  alternateName: 'The official MUNillion',
+  datePublished: '2026-11-27',
   url: 'https://gavelling.com/games',
   description: DESCRIPTION,
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
@@ -61,6 +67,7 @@ const gameSchema = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   audience: { '@type': 'EducationalAudience', educationalRole: 'student', audienceType: 'Model UN delegates' },
   publisher: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
+  creator: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
 };
 
 const faqSchema = {
@@ -84,8 +91,8 @@ export default function GamesPage() {
             <header className="mn-title-row">
               <h1 className="mn-title mn-px">MUNillion</h1>
               <p className="mn-tagline mn-tx">
-                <span className="mn-tag-long">7 MUN questions a day. The rarer your answer, the bigger your placard grows</span>
-                <span className="mn-tag-short">7 MUN questions a day. Rarer answers grow your placard</span>
+                <span className="mn-tag-long">The official daily MUN game. Rarer answers grow your placard</span>
+                <span className="mn-tag-short">The official daily MUN game</span>
               </p>
             </header>
           }

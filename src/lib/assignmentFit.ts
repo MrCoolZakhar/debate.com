@@ -102,14 +102,14 @@ export function allocationSocietyId(a: FitAllocation): string | null {
   return a.society_id ?? a.applications?.society_id ?? null;
 }
 
-// The row occupying the OTHER seat of a double country when exactly one of
-// its two seats is currently held — the delegation-purity safeguard only
-// applies in that exact situation (single-seat countries, empty double
-// countries, and already-full double countries are all unaffected).
+// A row already holding a place in a shared country (2 or 3 delegates) that
+// still has an open place — the delegation-purity safeguard only applies in
+// that exact situation (single-seat countries, empty shared countries, and
+// already-full shared countries are all unaffected).
 export function siblingSeatAllocation<A extends FitAllocation>(slot: FitSlotSize, byCountry: ReadonlyMap<string, readonly A[]>): A | null {
   if (slot.delegation_size < 2) return null;
   const rows = byCountry.get(slot.country_code) ?? [];
-  return rows.length === 1 ? rows[0] : null;
+  return rows.length >= 1 && rows.length < slot.delegation_size ? rows[0] : null;
 }
 
 // Distinct allocated COUNTRIES (not seats) — the "filled" numerator against
@@ -483,7 +483,7 @@ export function scoreSocietyFit(
   spread: ReadonlySet<string>,
 ): SocietyFit {
   const soc = app.society_id ?? null;
-  // Non-null only for a DOUBLE country with exactly ONE of its two seats taken —
+  // Non-null only for a shared country (2 or 3 delegates) that is part-held —
   // the one situation where a sibling-society rule can bite.
   const sibling = siblingSeatAllocation(slot, byCountry);
   const siblingSoc = sibling ? allocationSocietyId(sibling) : null;
@@ -599,7 +599,7 @@ export interface SeatedIdentities {
 }
 
 /** One open seat scored for one person (rankSeatsForPerson). `disallowed` is
- *  the purity rule: the other seat of this double country belongs to another
+ *  the purity rule: another place of this shared country belongs to another
  *  delegation, so the suggestion builder never offers it; a pick list may
  *  still show it, and the page's assign path then asks how to resolve it. */
 export type RankedSeat<A extends FitApp, C extends FitCommittee> = FitSuggestion<A, C> & { disallowed: boolean };

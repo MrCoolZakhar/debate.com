@@ -30,6 +30,7 @@ import {
 } from '@/lib/conferenceSeo';
 import { delegatePriceLabel, type DelegatePrice } from '@/lib/publicFees';
 import { committeeDisplayName } from '@/lib/presetNames';
+import { descriptionPlainText } from '@/lib/richDescription';
 
 /** Under this many words (HTML and markdown stripped) the organiser's
  *  description counts as thin, and the About section is added. */
@@ -114,7 +115,7 @@ const SAYS_MUN = /mun\b|model\s+u(nited\s+)?n(ations?)?\b/i;
 
 /** Words in the organiser's description, with HTML, markdown and links removed. */
 export function descriptionWordCount(raw: string | null | undefined): number {
-  const text = (raw ?? '')
+  const text = descriptionPlainText(raw)
     .replace(/<[^>]*>/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

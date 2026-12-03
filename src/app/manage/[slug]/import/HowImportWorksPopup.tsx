@@ -4,9 +4,9 @@
 // The purchase pop-up shell, one column, like src/app/jobs/JobApplyPopup.tsx.
 // ONE pop-up: it never opens another. Every rule below is copied from the
 // code that enforces it, so change them together:
-//   the columns and their order   CANONICAL_HEADERS, buildImportTemplateCSV (src/lib/applicantImport.ts)
+//   the columns and their order   CANONICAL_HEADERS, buildImportTemplateWorkbook (src/lib/applicantImport.ts)
 //   the header rule               recordsToRows + page.tsx handleFile ("Missing required column")
-//   role, payment, seat values    mapRole / ROLE_ALIASES, mapPayment, classifyImportRows
+//   role and payment values       mapRole / ROLE_ALIASES, mapPayment, classifyImportRows
 //   committee and country         matchCommitteeCell (committeeMatch.ts), matchRosterSlot
 //   invites                       ImportReview's inviteCount (new rows only)
 //   the cost                      IMPORTS_PAID_LAUNCH (importQuote.ts), GavellingImportPopup
@@ -59,12 +59,7 @@ const COLUMNS: Record<CanonicalHeader, Column> = {
   country: {
     what: 'The country or character they represent',
     needed: 'No, and only with a committee',
-    values: "One from that committee's country list",
-  },
-  seat: {
-    what: 'Which seat, in a double delegation',
-    needed: 'No',
-    values: '1 or 2. Empty fills the next free seat',
+    values: "One from that committee's country list. Two or three people on one country share it: give each their own row with the same committee and country",
   },
 };
 
@@ -88,7 +83,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <span className="gv-hiw-num" aria-hidden>1</span>
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Download the Template</h3>
-              <p className="gv-hiw-text">A CSV file with every column already in place. Open it in Excel, Google Sheets or Numbers</p>
+              <p className="gv-hiw-text">An Excel file with every column already in place. Its Committees sheet lists your committees and countries to copy from</p>
               <div>
                 <button type="button" className="gv-hiw-btn" onClick={onDownloadTemplate}>
                   <Download size={16} aria-hidden /> Download the template

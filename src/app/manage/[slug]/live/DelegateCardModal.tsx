@@ -40,8 +40,8 @@ import { allocationKey, type AllocationIndex, type AllocatedPerson } from './all
 import { SOFT, RED, AMBER_INK, CARD_BORDER_COLOR } from './tokens';
 
 
-/** One seat of the delegation, and whoever holds it. */
-function SeatRow({ person, showSeat }: { person: AllocatedPerson; showSeat: boolean }) {
+/** One place of the delegation, and whoever holds it. */
+function SeatRow({ person }: { person: AllocatedPerson }) {
   return (
     <div
       className="flex items-center gap-2.5 min-w-0"
@@ -75,11 +75,6 @@ function SeatRow({ person, showSeat }: { person: AllocatedPerson; showSeat: bool
         >
           {person.name ?? 'Seat not assigned to anyone yet'}
         </p>
-        {showSeat && (
-          <p style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.09em', color: SOFT, marginBlockStart: 2 }}>
-            DELEGATE {person.seat}
-          </p>
-        )}
       </div>
     </div>
   );
@@ -161,22 +156,22 @@ export function DelegateCardModal({
       </div>
 
       {/* ── The people behind the nameplate ──
-          A delegation is one seat on the floor and, under double delegation, two
+          A delegation is one seat on the floor and, with a shared country, two or three
           people. The live session tables cannot express that — `delegates` is
           UNIQUE on (committee_id, country) — so this is the only surface on the
           page where the second person can appear at all. */}
       <div className="mb-5">
         <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: NEU.forest, marginBlockEnd: 8 }}>
-          {isDouble ? 'DOUBLE DELEGATION' : 'REPRESENTED BY'}
+          {isDouble ? 'SHARED DELEGATION' : 'REPRESENTED BY'}
         </p>
         {people.length > 0 ? (
           <div className="flex flex-col gap-2">
             {people.map((p) => (
-              <SeatRow key={p.allocationId} person={p} showSeat={isDouble || people.length > 1} />
+              <SeatRow key={p.allocationId} person={p} />
             ))}
-            {isDouble && people.length === 1 && (
+            {isDouble && people.length < (data.conf.delegationSize ?? 1) && (
               <p className="text-[11.5px]" style={{ color: AMBER_INK, fontFamily: OUTFIT }}>
-                This is a double-delegation seat and only one of its two places is allocated.
+                This delegation has {data.conf.delegationSize} places and only {people.length} {people.length === 1 ? 'is' : 'are'} allocated.
               </p>
             )}
           </div>

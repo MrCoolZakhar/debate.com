@@ -34,6 +34,8 @@
 .gvg-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .gvg-toc li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 14.5px; line-height: 1.4; padding: 5px 0; }
 .gvg-toc li svg { margin-top: 2px; color: var(--gvg-ink-soft); }
+/* Unlocked: no lock icon, so the title takes the whole row (it used to fall into the 18px icon column, one word per line). */
+.gvg-toc li > :only-child { grid-column: 1 / -1; }
 .gvg-toc a { color: var(--gvg-forest); font-weight: 600; text-decoration: none; }
 .gvg-toc a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .gvg-toc .gvg-locked { color: var(--gvg-ink-soft); }

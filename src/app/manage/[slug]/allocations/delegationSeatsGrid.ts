@@ -7,7 +7,7 @@
 //   free    nobody holds any seat of the slot: tapping gives it to the delegation
 //   mine    the selected delegation holds it (a block seat or a member's seat)
 //   other   another delegation or a single delegate holds it
-// A double slot (delegation_size 2) is two seats and counts as 2, and a
+// A shared slot (delegation_size 2 or 3) is that many seats and counts as many, and a
 // delegation always takes a WHOLE slot, as `insertSocietyBlockAllocation` on the
 // assignment page and `societySeats.ts` in Applications do.
 //

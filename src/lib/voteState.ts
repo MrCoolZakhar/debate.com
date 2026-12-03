@@ -71,6 +71,11 @@ export interface VoteStateV1 {
    *  'device': choices are cast on delegates' own devices into document_device_votes and only
    *  enter `votes` when revealed; there is no pass round. */
   method?: 'rollcall' | 'device';
+  /** Device ballots only (3 Dec 2026): the delegations whose vote the Moderator enters from the
+   *  chair device because they cannot vote on a phone. Only the LIST lives here; the choices
+   *  never do (this blob is anon-readable) and stay on the Moderator's device until the reveal
+   *  (src/lib/deviceVoting.ts, `loadChairDeviceVotes`). Absent = nobody. */
+  chairVoterIds?: string[];
 }
 
 const CHOICES: VoteChoice[] = ['for', 'against', 'for-rights', 'against-rights', 'abstain'];
@@ -117,6 +122,9 @@ export function parseVoteState(raw: unknown): VoteStateV1 | null {
   if (r.v !== 1 || typeof r.seq !== 'number') return null;
   const status = r.status === 'rights-speakers' || r.status === 'result' ? r.status : 'voting';
   const int = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : d);
+  const chairVoterIds = Array.isArray(r.chairVoterIds)
+    ? Array.from(new Set(r.chairVoterIds.filter((x): x is string => typeof x === 'string' && x.length > 0)))
+    : [];
   return {
     v: 1,
     seq: r.seq,
@@ -136,6 +144,7 @@ export function parseVoteState(raw: unknown): VoteStateV1 | null {
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : '',
     driver: typeof r.driver === 'string' ? r.driver : null,
     method: r.method === 'device' ? 'device' : 'rollcall',
+    ...(chairVoterIds.length > 0 ? { chairVoterIds } : {}),
   };
 }
 

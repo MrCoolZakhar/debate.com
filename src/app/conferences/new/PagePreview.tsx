@@ -17,6 +17,8 @@ import { Monitor, GraduationCap, Users, LayoutGrid, User, Star, Globe } from 'lu
 import { NEU, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
 import { CircleFlag } from '@/components/CircleFlag';
 import { themeCssVars } from '@/lib/theme';
+import RichDescriptionText from '@/components/RichDescriptionText';
+import { descriptionPlainText } from '@/lib/richDescription';
 import { RoleApplyCards, type RoleTile } from '@/app/conferences/[slug]/RoleApplyCards';
 import type { CommitteeDraft } from '@/components/CommitteeEditorModal';
 import { BRAND } from './brandMarks';
@@ -168,8 +170,8 @@ export default function PagePreview(p: PagePreviewProps) {
 
           <div style={{ ...hot('about'), background: NEU.surface, borderRadius: 22, padding: '26px 28px', boxShadow: NEU.outSm }}>
             <h3 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 800 }}>About the Conference</h3>
-            {p.description.trim()
-              ? <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: NEU.ink, whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description.trim()}</p>
+            {descriptionPlainText(p.description).trim()
+              ? <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: NEU.ink, whiteSpace: 'pre-line', display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><RichDescriptionText text={p.description.trim()} /></p>
               : <p style={{ margin: 0, fontSize: 15, color: NEU.muted, fontStyle: 'italic' }}>Your description goes here</p>}
             {p.links.length > 0 && (
               <div style={{ ...hot('links'), display: 'flex', gap: 10, marginTop: 18, width: 'fit-content', borderRadius: 999 }}>

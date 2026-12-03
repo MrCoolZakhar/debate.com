@@ -1,6 +1,6 @@
 {
- "prompt": "Name a country in Asia",
- "hint": "A UN member state",
+ "prompt": "Name a UN member state in Asia",
+ "hint": null,
  "source_note": "The UN member states in Asia, following the UN Statistics Division M49 regions, plus Russia and Egypt, which both have land in Asia",
  "source_url": "https://unstats.un.org/unsd/methodology/m49/",
  "answers": [

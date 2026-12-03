@@ -25,6 +25,7 @@ import {
 import ConferenceAbout from './ConferenceAbout';
 import { buildConferenceAbout, type AboutRole } from '@/lib/conferenceAbout';
 import { isGavellingListing, listingMeta } from '@/lib/listings';
+import { descriptionPlainText } from '@/lib/richDescription';
 import { listingOutboundLink } from './ListingParts';
 
 // ISR (19 Oct 2026). Server-rendered shell only; the client always does its
@@ -427,7 +428,7 @@ function eventSchema(
   if (conf.is_public === false || hasNoDates(conf) || !conf.start_date) return null;
   const pageUrl = `https://gavelling.com/conferences/${slug}`;
   const name = conf.full_name || conf.acronym || 'Model UN Conference';
-  const rawDesc = (conf.description ?? '').replace(/\s+/g, ' ').trim();
+  const rawDesc = descriptionPlainText(conf.description).replace(/\s+/g, ' ').trim();
   const website = organiserWebsite(conf.website_url);
   const attendanceMode =
     conf.format === 'online'

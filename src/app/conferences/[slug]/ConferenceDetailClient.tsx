@@ -12,6 +12,8 @@ import { CircleFlag } from '@/components/CircleFlag';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import Portal from '@/components/Portal';
+import RichDescriptionText from '@/components/RichDescriptionText';
+import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { DifficultyTile, levelAccent } from '@/components/DifficultyTile';
 import { CardTopic, CommitteeDais, CommitteeInfoDialog, PersonAvatar, committeeHasMore } from '@/app/conferences/[slug]/CommitteeInfoDialog';
 import { useAuth } from '@/components/AuthProvider';
@@ -492,7 +494,7 @@ function ConferenceDescription({ text }: { text: string }) {
         className={`text-[15px] ${expanded ? '' : 'max-sm:line-clamp-10'}`}
         style={{ color: '#3B342C', fontFamily: "var(--font-brand), sans-serif", whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.9, margin: 0 }}
       >
-        {text}
+        <RichDescriptionText text={text} />
       </p>
       {(overflows || expanded) && (
         <button
@@ -3538,7 +3540,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       block), so this row leads with the seats. */}
                                   <div className="flex items-center gap-2 mt-1.5">
                                     <span className="text-[12px] font-semibold" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
-                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · 2 delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
+                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
                                     </span>
                                     {isCrisis && (
                                       <>
@@ -3690,7 +3692,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       const isCrisis = c.committee_type === 'crisis';
                       const { countryCapacity } = committeeStats(c);
                       const seatsLine = !isCrisis && c.delegation_size >= 2
-                        ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · 2 delegates each`
+                        ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each`
                         : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`;
                       return <CommitteeInfoDialog committee={c} seatsLine={seatsLine} onClose={() => setCommitteeInfoId(null)} />;
                     })()}
@@ -4009,15 +4011,14 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                 <p className="text-base font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>About the Conference</p>
                 <button onClick={() => { if (!editSaving) setEditModal(null); }} className="focus:outline-none" style={{ color: 'var(--gv-muted)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close"><X size={18} /></button>
               </div>
-              <textarea
+              <RichDescriptionEditor
                 value={descDraft}
-                onChange={(e) => setDescDraft(e.target.value)}
-                rows={9}
+                onChange={setDescDraft}
+                aria-label="About the conference"
+                minHeight={190}
                 placeholder="Tell delegates what your conference is about: history, venue, what makes it special..."
-                className="w-full rounded-xl px-4 py-3 text-sm focus:outline-none resize-none"
+                className="w-full rounded-xl text-sm"
                 style={{ border: '1px solid var(--gv-border)', backgroundColor: 'rgba(237,231,216,0.25)', color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.7 }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--gv-main)'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--gv-border)'; }}
               />
               {editError && <p className="text-xs mt-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", margin: '8px 0 0 0' }}>{editError}</p>}
               <div className="flex gap-3 mt-5">

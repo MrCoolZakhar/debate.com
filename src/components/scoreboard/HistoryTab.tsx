@@ -20,8 +20,15 @@
 // spoken; each row says who spoke, when and for how long, with the chair comment
 // inline. No topic is printed (17 Sep 2026, owner): the caucus purpose rides in
 // the header's tooltip only.
-// Motions raised, rights of reply and manual awards sit in the segment that was
-// running when they happened, in time order with the speeches.
+// Rights of reply, manual awards and the Commenters' unmoderated-caucus notes sit in the
+// segment that was running when they happened, in time order with the speeches.
+//
+// DEC 2026 (owner): MOTIONS ARE NOT ROWS OF A SEGMENT. Each one is a single very compact line
+// BETWEEN the segments (`buildHistoryTimeline`), so a GSL stretch reads as speeches only. A
+// YIELD is part of the speech it belongs to: the yielder's row says "yielded 0:32 to X", the
+// next delegate's row "+0:32 yielded by X", and time yielded to another delegation is a
+// speech-style row of its own right after. A POI is a "POI" mark with the raiser's round flag
+// on the speech it was raised on.
 //
 // NEWEST FIRST, THROUGHOUT (17 Sep 2026, owner: "the most recent at the top").
 // The segments read newest first, and so do the rows inside each one. Nothing else
@@ -50,6 +57,7 @@ import {
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { SOFT, RED, CARD_BORDER_COLOR } from '@/components/scoreboardTokens';
 import { SeatCircleFlag } from '@/components/CircleFlag';
+import { HoverHint } from '@/components/HoverHint';
 import { getCountryDisplayName } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
 import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
@@ -57,7 +65,8 @@ import { useLanguage, useT } from '@/contexts/LanguageContext';
 import type { Committee } from '@/lib/types';
 import type { FeedbackEntry } from '@/lib/committeeService';
 import {
-  buildSessionHistory, type HistorySpeech, type HistoryEvent, type SegmentKind, type MotionStatus,
+  buildHistoryTimeline, type HistorySpeech, type HistoryEvent,
+  type SegmentKind, type MotionStatus,
 } from '@/lib/sessionHistory';
 import { describeMotion } from '@/lib/motionLog';
 import { motionNames } from '@/lib/committeeFlags';
@@ -95,7 +104,11 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
   const { language } = useLanguage();
   const dateLocale = language === 'en' ? 'en-GB' : language;
 
-  const segments = useMemo(() => buildSessionHistory(committee, feedback), [committee, feedback]);
+  const timeline = useMemo(() => buildHistoryTimeline(committee, feedback), [committee, feedback]);
+  const segments = useMemo(
+    () => timeline.flatMap((it) => (it.kind === 'segment' ? [it.seg] : [])),
+    [timeline],
+  );
 
   // `null` = nobody has pressed anything yet, so the newest segment reads as open
   // and the rest as closed. Materialised on the first press. Deriving it this way
@@ -145,7 +158,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
     }
   };
 
-  if (segments.length === 0) {
+  if (timeline.length === 0) {
     return (
       <p style={{ fontFamily: OUTFIT, fontSize: 13, color: SOFT, textAlign: 'center', padding: '40px 0', textWrap: 'pretty' }}>
         {t('sb_hist_empty')}
@@ -158,6 +171,45 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
   // header already says GSL or moderated caucus, and repeating the committee
   // topic or the caucus purpose on every line was noise. The chair comment sits
   // where the topic used to be.
+  // The marks that belong to a speech and so share its line (Dec 2026, owner): time yielded to
+  // it by the previous speaker, the POIs raised on it, and time it yielded away. One small row
+  // under the name; nothing is drawn when the speech has none of them.
+  const mm = (secs: number) => {
+    const v = Math.max(0, Math.round(secs));
+    return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+  };
+  const markStyle: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: OUTFIT, fontSize: 11, color: SOFT, lineHeight: 1.2 };
+  const markFlag = (country: string, hint: string, key?: string) => (
+    <HoverHint key={key} text={hint}>
+      <span className="inline-flex"><SeatCircleFlag country={country} size={14} decorative /></span>
+    </HoverHint>
+  );
+  const renderSpeechMarks = (s: HistorySpeech) => {
+    if (!s.yieldedBy && s.pois.length === 0 && !s.yieldedTo) return null;
+    return (
+      <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 3, marginBlockStart: 1 }}>
+        {s.yieldedBy && (
+          <span style={markStyle}>
+            {t('sb_hist_yielded_by').replace('{time}', mm(s.yieldedBy.seconds))}
+            {markFlag(s.yieldedBy.country, getCountryDisplayName(s.yieldedBy.country, language))}
+          </span>
+        )}
+        {s.pois.length > 0 && (
+          <span style={markStyle}>
+            <span style={{ fontWeight: 800, letterSpacing: '0.06em', color: NEU.forest }}>{t('sb_hist_poi')}</span>
+            {s.pois.map((p) => markFlag(p.country, t('sb_hist_poi_by').replace('{country}', getCountryDisplayName(p.country, language)), p.id))}
+          </span>
+        )}
+        {s.yieldedTo && (
+          <span style={markStyle}>
+            {t('sb_hist_yielded_to').replace('{time}', mm(s.yieldedTo.seconds))}
+            {markFlag(s.yieldedTo.country, getCountryDisplayName(s.yieldedTo.country, language))}
+          </span>
+        )}
+      </span>
+    );
+  };
+
   const renderSpeech = (s: HistorySpeech) => (
     <li style={{ display: 'flex', gap: 10, paddingBlock: 7, borderBlockEnd: `1px solid ${CARD_BORDER_COLOR}` }}>
       <SeatCircleFlag country={s.country} size={26} decorative style={{ marginBlockStart: 1 }} />
@@ -181,6 +233,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
             {formatSpeakingTime(s.seconds)}
           </span>
         </span>
+        {renderSpeechMarks(s)}
         {/* A chair's own comment edits in place here (EditableNote); another
             chair's is read-only and says whose it is on hover. */}
         {s.notes.map((n) => (
@@ -229,9 +282,99 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
     );
   };
 
+  // ── A motion between segments: ONE very compact line (Dec 2026, owner): the raiser's small
+  // flag, the motion, how it ended, the time. No row padding, small type.
+  const renderMotionLine = (e: HistoryEvent) => {
+    const m = e.motion!;
+    const byChair = !e.country || e.country === '__chair__';
+    const what = describeMotion(committee, m, language) ?? t('sb_hist_motion_raised');
+    const look = m.status !== 'unknown' ? STATUS_LOOK[m.status] : null;
+    const who = byChair ? t('sb_hist_motion_chair') : getCountryDisplayName(e.country, language);
+    return (
+      <li style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBlock: 2.5 }}>
+        {byChair ? (
+          <span aria-hidden className="inline-flex items-center justify-center" style={{ width: 14, height: 14, borderRadius: 999, flexShrink: 0, backgroundColor: TINT.forest.bg, color: TINT.forest.fg }}>
+            <Gavel size={8} strokeWidth={2.6} />
+          </span>
+        ) : (
+          <SeatCircleFlag country={e.country} size={14} decorative />
+        )}
+        <span style={{ flex: 1, minWidth: 0, fontFamily: OUTFIT, fontSize: 11, color: SOFT, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
+          <strong style={{ fontWeight: 700, color: NEU.ink }}>{who}</strong>
+          {' · '}
+          {what}
+        </span>
+        {look && (
+          <span className="inline-flex items-center gap-0.5" style={{ flexShrink: 0, fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, color: look.color }}>
+            <look.icon size={10} strokeWidth={2.7} aria-hidden />
+            {t(look.key)}
+          </span>
+        )}
+        <span style={{ flexShrink: 0, minWidth: 34, textAlign: 'end', fontFamily: OUTFIT, fontSize: 10.5, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+          {stamp(e.timestamp)}
+        </span>
+      </li>
+    );
+  };
+
+  // ── Time yielded to ANOTHER delegation: a speech-style row of its own, right after the
+  // yielder's, marked as yielded time (the recipient had no speech row to carry it).
+  const renderYieldRow = (e: HistoryEvent) => (
+    <li style={{ display: 'flex', gap: 10, paddingBlock: 7, borderBlockEnd: `1px solid ${CARD_BORDER_COLOR}` }}>
+      <SeatCircleFlag country={e.to ?? ''} size={26} decorative style={{ marginBlockStart: 1 }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 10, minHeight: 26 }}>
+          <SeatName
+            name={getCountryDisplayName(e.to ?? '', language)}
+            max={26}
+            style={{ flex: 1, minWidth: 0, fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: NEU.ink, lineHeight: 1.25, alignSelf: 'center' }}
+          />
+          <span style={{ flexShrink: 0, alignSelf: 'center', fontFamily: OUTFIT, fontSize: 11, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+            {stamp(e.timestamp)}
+          </span>
+          <span style={{ flexShrink: 0, alignSelf: 'center', minWidth: 52, textAlign: 'end', fontFamily: OUTFIT, fontWeight: 800, fontSize: 12.5, color: NEU.forest, fontVariantNumeric: 'tabular-nums' }}>
+            {mm(e.seconds ?? 0)}
+          </span>
+        </span>
+        <span style={{ display: 'flex', marginBlockStart: 1 }}>
+          <span style={markStyle}>
+            {t('sb_hist_yielded_by_plain')}
+            {markFlag(e.country, getCountryDisplayName(e.country, language))}
+          </span>
+        </span>
+      </span>
+    </li>
+  );
+
+  // ── A note a Commenter wrote on a delegation during an unmoderated caucus: compact, the
+  // delegation's flag and name, then the note (editable by its author, like any chair note).
+  const renderCaucusNote = (e: HistoryEvent) => (
+    <li style={{ display: 'flex', gap: 10, paddingBlock: 6, borderBlockEnd: `1px solid ${CARD_BORDER_COLOR}` }}>
+      <SeatCircleFlag country={e.country} size={22} decorative style={{ marginBlockStart: 1 }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <SeatName
+            name={getCountryDisplayName(e.country, language)}
+            max={26}
+            style={{ minWidth: 0, fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: NEU.ink, lineHeight: 1.25 }}
+          />
+          <span style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: SOFT }}>{t('sb_hist_note')}</span>
+          <span style={{ marginInlineStart: 'auto', flexShrink: 0, fontFamily: OUTFIT, fontSize: 11, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+            {stamp(e.timestamp)}
+          </span>
+        </span>
+        {(e.notes ?? []).map((n) => (
+          <EditableNote key={n.id} id={n.id} content={n.content} author={n.chairName} style={{ marginBlockStart: 2 }} />
+        ))}
+      </span>
+    </li>
+  );
+
   // ── A right of reply, a manual adjustment ─────────────────────────────────
   const renderEvent = (e: HistoryEvent) => {
     if (e.type === 'motion' && e.motion) return renderMotion(e);
+    if (e.type === 'yield' && e.mode === 'other' && e.sortAt && e.to) return renderYieldRow(e);
+    if (e.type === 'caucus-note') return renderCaucusNote(e);
     const Icon = eventIcon(e.type);
     const signed = e.type === 'manual-deduct' ? -Math.abs(e.value ?? 0) : e.type === 'manual-award' ? Math.abs(e.value ?? 0) : null;
     return (
@@ -255,7 +398,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
     );
   };
   // A right of reply carries the notes the Commenters wrote on it in the comment dock.
-  const renderEventWithNotes = (e: HistoryEvent) => (e.notes?.length ? (
+  const renderEventWithNotes = (e: HistoryEvent) => (e.notes?.length && e.type !== 'caucus-note' ? (
     <>
       {renderEvent(e)}
       <li style={{ paddingInlineStart: 36, paddingBlock: 4, borderBlockEnd: `1px solid ${CARD_BORDER_COLOR}` }}>
@@ -268,7 +411,27 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {segments.map((seg, i) => {
+      {timeline.map((item, ti) => {
+        // A motion is one tight line between the segments; a run of them reads as one block.
+        if (item.kind === 'motion') {
+          if (ti > 0 && timeline[ti - 1].kind === 'motion') return null;
+          const run: HistoryEvent[] = [];
+          for (let k = ti; k < timeline.length; k++) {
+            const it = timeline[k];
+            if (it.kind !== 'motion') break;
+            if (it.event.motion) run.push(it.event);
+          }
+          if (run.length === 0) return null;
+          return (
+            <ol key={`m-${run[0].id}`} style={{ listStyle: 'none', margin: 0, paddingBlock: 0, paddingInline: 4 }}>
+              {run.map((ev) => (
+                <React.Fragment key={ev.id}>{renderMotionLine(ev)}</React.Fragment>
+              ))}
+            </ol>
+          );
+        }
+        const seg = item.seg;
+        const i = segments.indexOf(seg);
         const open = isOpen(seg.id, i);
         const Icon = KIND_ICON[seg.kind];
         // One stream, NEWEST FIRST — speeches and events interleaved, the most
@@ -279,7 +442,9 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
         // chair had just left put its last speech at the bottom of the list.
         const items: ({ kind: 'speech'; at: string; s: HistorySpeech } | { kind: 'event'; at: string; e: HistoryEvent })[] = [
           ...seg.speeches.map((s) => ({ kind: 'speech' as const, at: s.timestamp, s })),
-          ...seg.events.map((e) => ({ kind: 'event' as const, at: e.timestamp, e })),
+          ...seg.events
+            .filter((e) => e.type !== 'motion' && !(e.type === 'yield' && e.folded))
+            .map((e) => ({ kind: 'event' as const, at: e.sortAt ?? e.timestamp, e })),
         ].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 
         return (

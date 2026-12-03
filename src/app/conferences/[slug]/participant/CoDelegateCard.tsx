@@ -1,6 +1,6 @@
 'use client';
 
-// "Your delegation" on a double-delegation seat (owner, 24 Sep 2026: "they
+// "Your delegation" on a shared seat (2 or 3 delegates) (owner, 24 Sep 2026: "they
 // should be able to see the name and email of their double delegate. Make
 // sure they are set up to share a delegate portal"). Both seat holders of the
 // same committee + country see the same card: the partner, the shared seat,
@@ -58,10 +58,13 @@ function initials(name: string | null): string {
  *  Shared by this card and the delegate's committee card. */
 export function useCoDelegate(conferenceId: string, myAllocation: ParticipantAllocation | null): {
   row: CoDelegateRow | null;
+  /** Every co-delegate the database returns for this seat (one row per partner). */
+  rows: CoDelegateRow[];
   paperStatus: string | null | undefined;
 } {
   const { session } = useAuth();
   const [row, setRow] = useState<CoDelegateRow | null>(null);
+  const [rows, setRows] = useState<CoDelegateRow[]>([]);
   const [paperStatus, setPaperStatus] = useState<string | null | undefined>(undefined);
   const token = session?.access_token ?? null;
   const allocationId = myAllocation?.id ?? null;
@@ -73,8 +76,10 @@ export function useCoDelegate(conferenceId: string, myAllocation: ParticipantAll
       const supabase = getAuthedClient(token);
       const { data, error } = await supabase.rpc('my_co_delegates', { p_conference: conferenceId });
       if (cancelled || error) return;
-      const mine = ((data ?? []) as CoDelegateRow[]).find(r => r.allocation_id === allocationId) ?? null;
-      setRow(mine && mine.capacity >= 2 ? mine : null);
+      const all = ((data ?? []) as CoDelegateRow[]).filter(r => r.allocation_id === allocationId && r.capacity >= 2);
+      const mine = all[0] ?? null;
+      setRow(mine);
+      setRows(all);
       if (mine && mine.capacity >= 2 && myAllocation) {
         const { data: paper } = await supabase
           .from('position_papers')
@@ -89,27 +94,37 @@ export function useCoDelegate(conferenceId: string, myAllocation: ParticipantAll
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, allocationId, conferenceId]);
 
-  return { row, paperStatus };
+  return { row, rows, paperStatus };
 }
 
 export default function CoDelegateCard({ conferenceId, myAllocation }: {
   conferenceId: string;
   myAllocation: ParticipantAllocation | null;
 }) {
-  const { row, paperStatus } = useCoDelegate(conferenceId, myAllocation);
-  const [copied, setCopied] = useState(false);
+  const { row, rows, paperStatus } = useCoDelegate(conferenceId, myAllocation);
+  const [copied, setCopied] = useState<string | null>(null);
 
   if (!row || !myAllocation) return null;
 
-  const hasPartner = !!(row.partner_name || row.partner_email);
+  // One entry per co-delegate; a seat of 3 shows both of the others. An empty
+  // place still reads "not assigned yet".
+  // my_co_delegates returns one row per partner (one row with no partner when
+  // nobody else holds the country), so the empty places are capacity - 1 - partners.
+  const filled = (rows.length > 0 ? rows : [row]).filter(p => !!(p.partner_name || p.partner_email || p.partner_user_id));
+  const empties = Math.max(0, row.capacity - 1 - filled.length);
+  const partners: CoDelegateRow[] = [
+    ...filled,
+    ...Array.from({ length: empties }, () => ({ ...row, partner_user_id: null, partner_name: null, partner_email: null, partner_avatar_url: null, partner_seat: null })),
+  ];
+  const everyone = row.capacity >= 3 ? 'all' : 'both';
   const committeeLabel = row.committee_abbreviation || row.committee_name;
   const sessionCode = myAllocation.conference_committees?.session_code ?? null;
 
-  function copyEmail() {
-    if (!row?.partner_email) return;
-    navigator.clipboard?.writeText(row.partner_email).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  function copyEmail(email: string | null) {
+    if (!email) return;
+    navigator.clipboard?.writeText(email).then(() => {
+      setCopied(email);
+      setTimeout(() => setCopied(null), 2000);
     }).catch(() => {});
   }
 
@@ -122,11 +137,15 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
         </h3>
       </div>
 
-      {/* The partner */}
-      <div className="flex items-center gap-4">
-        {row.partner_avatar_url ? (
+      {/* The co-delegates */}
+      <div className="flex flex-col gap-5">
+      {partners.map((p, idx) => {
+        const hasPartner = !!(p.partner_name || p.partner_email);
+        return (
+      <div key={p.partner_user_id ?? p.partner_email ?? idx} className="flex items-center gap-4">
+        {p.partner_avatar_url ? (
           <img
-            src={row.partner_avatar_url}
+            src={p.partner_avatar_url}
             alt=""
             style={{ width: 56, height: 56, borderRadius: 9999, objectFit: 'cover', flexShrink: 0, boxShadow: '0 4px 12px color-mix(in srgb, var(--gv-main) 18%, transparent)' }}
           />
@@ -136,7 +155,7 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
             className="flex items-center justify-center font-bold"
             style={{ width: 56, height: 56, borderRadius: 9999, flexShrink: 0, backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontSize: 18 }}
           >
-            {hasPartner ? initials(row.partner_name ?? row.partner_email) : '?'}
+            {hasPartner ? initials(p.partner_name ?? p.partner_email) : '?'}
           </div>
         )}
         <div className="min-w-0 flex-1">
@@ -144,20 +163,20 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
           {hasPartner ? (
             <>
               <p className="font-bold text-[17px] [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, margin: '2px 0 0' }}>
-                {row.partner_name
-                  ? <ProfileLink userId={row.partner_user_id} name={row.partner_name}>{row.partner_name}</ProfileLink>
-                  : row.partner_email}
+                {p.partner_name
+                  ? <ProfileLink userId={p.partner_user_id} name={p.partner_name}>{p.partner_name}</ProfileLink>
+                  : p.partner_email}
               </p>
-              {row.partner_email && (
+              {p.partner_email && (
                 <div className="flex items-center gap-2 mt-1 min-w-0">
                   <span className="text-[13px] min-w-0 [overflow-wrap:anywhere] select-all" style={{ color: '#574B40', fontFamily: OUTFIT }}>
-                    {row.partner_email}
+                    {p.partner_email}
                   </span>
                   <button
                     type="button"
-                    onClick={copyEmail}
-                    aria-label={copied ? 'Email copied' : 'Copy email address'}
-                    title={copied ? 'Copied' : 'Copy email address'}
+                    onClick={() => copyEmail(p.partner_email)}
+                    aria-label={copied === p.partner_email ? 'Email copied' : 'Copy email address'}
+                    title={copied === p.partner_email ? 'Copied' : 'Copy email address'}
                     className="flex items-center justify-center focus:outline-none flex-shrink-0"
                     style={{ width: 28, height: 28, borderRadius: 9999, border: 'none', cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--gv-main) 7%, transparent)' }}
                   >
@@ -175,8 +194,11 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
           )}
         </div>
       </div>
+        );
+      })}
+      </div>
 
-      {/* What the two of you share */}
+      {/* What you share */}
       <div className="mt-6 pt-5 flex flex-col gap-3.5" style={{ borderTop: '1px solid rgba(221,212,192,0.55)' }}>
         <div className="flex items-center gap-3">
           <Armchair size={16} strokeWidth={2.2} style={{ color: 'var(--gv-main)', flexShrink: 0 }} aria-hidden />
@@ -189,15 +211,15 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
           <FileText size={16} strokeWidth={2.2} style={{ color: 'var(--gv-main)', flexShrink: 0 }} aria-hidden />
           <span className="text-[13.5px]" style={{ color: '#2E2820', fontFamily: OUTFIT }}>
             One position paper:{' '}
-            {paperStatus === undefined ? '' : paperStatus ? (PAPER_WORDS[paperStatus] ?? 'Submitted') : 'not submitted yet. Either of you can submit it.'}
+            {paperStatus === undefined ? '' : paperStatus ? (PAPER_WORDS[paperStatus] ?? 'Submitted') : 'not submitted yet. Any of you can submit it.'}
           </span>
         </div>
         <div className="flex items-center gap-3">
           <Radio size={16} strokeWidth={2.2} style={{ color: 'var(--gv-main)', flexShrink: 0 }} aria-hidden />
           <span className="text-[13.5px]" style={{ color: '#2E2820', fontFamily: OUTFIT }}>
             {sessionCode
-              ? 'One placard in the live session. You can both join the same seat, each on your own phone.'
-              : 'One placard in the live session. You can both join the same seat once it opens.'}
+              ? `One placard in the live session. You can ${everyone} join the same seat, each on your own phone.`
+              : `One placard in the live session. You can ${everyone} join the same seat once it opens.`}
           </span>
         </div>
       </div>

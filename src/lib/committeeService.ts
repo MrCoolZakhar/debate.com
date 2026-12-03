@@ -2325,7 +2325,10 @@ export async function insertLogRows(
 // ============================================================
 
 // 'document': a chair note on a sponsor during a document introduction (DocumentsModal).
-export type FeedbackLevel = 'speech' | 'session' | 'conference' | 'document';
+// 'caucus': a Commenter's note on a delegation during an unmoderated caucus (the comment dock's
+// caucus notes, Dec 2026). Every reader that filters `level === 'speech'` ignores it, so it is
+// never filed on a speech and never counts as a rating.
+export type FeedbackLevel = 'speech' | 'session' | 'conference' | 'document' | 'caucus';
 
 export interface FeedbackEntry {
   id: string;

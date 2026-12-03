@@ -100,7 +100,7 @@ function saveLeftWidth(n: number) {
 }
 
 function seatLabel(c: SeatChip): string {
-  return `${c.countryName} in ${c.committeeLabel}${c.slotSize > 1 ? `, seat ${c.seat}` : ''}`;
+  return `${c.countryName} in ${c.committeeLabel}`;
 }
 
 /** Why an allocation of this delegation cannot be removed here, or null when it can. */
@@ -389,7 +389,7 @@ export default function SeatsTab<M extends DelegationMemberLite>({ conference, r
                     <div className="flex items-center justify-between" style={{ gap: 10 }}>
                       <span className="inline-flex items-center gap-1.5 min-w-0" title={h.committeeName} style={{ fontFamily: FONT, fontSize: 12.5, flex: '0 1 auto' }}>
                         <CommitteeDisc src={committeeEmblemSrc(h.logoUrl, h.committeeName, h.abbreviation)} size={18} />
-                        <span className="[overflow-wrap:anywhere]" style={{ color: INK }}>{h.committeeLabel}{h.slotSize > 1 ? `, seat ${h.seat}` : ''}</span>
+                        <span className="[overflow-wrap:anywhere]" style={{ color: INK }}>{h.committeeLabel}</span>
                       </span>
                       {person && personName ? (
                         <span className="inline-flex items-center gap-1.5 min-w-0 justify-end">
@@ -547,7 +547,6 @@ function Chip<M extends DelegationMemberLite>({ chip, busy, person, holder, dele
     <>
       <CommitteeDisc src={committeeEmblemSrc(chip.logoUrl, chip.committeeName, chip.abbreviation)} size={18} />
       <span className="[overflow-wrap:anywhere]">{chip.committeeLabel}</span>
-      {chip.slotSize > 1 && <span style={{ fontSize: 12, color: INK_SOFT }}>Seat {chip.seat}</span>}
     </>
   );
 

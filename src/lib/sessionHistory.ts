@@ -42,6 +42,13 @@
 // first speech are held and shown at the head of the first segment, so nothing
 // in the log is ever silently dropped.
 //
+// DEC 2026 (owner): History is a flat timeline of segments, with one compact line per motion
+// BETWEEN them (`buildHistoryTimeline`); a yield is folded into the speech it belongs to
+// (the yielder's row says "yielded 0:32 to X", the next delegate's row "+0:32 yielded by X",
+// and time yielded to another delegation is a speech-style row of its own); POIs sit on the
+// speech they were raised on; an unmoderated caucus carries the Commenters' notes. All of it
+// is still a pure fold of the log and the `feedback` rows.
+//
 // NOTHING HERE IS A READ PATH AROUND ANYTHING. It folds objects the caller
 // already holds; it does no I/O, scores nothing, and writes nothing. Chair notes
 // are chair-private (CLAUDE.md §2) — the only surface that renders this is the
@@ -61,6 +68,12 @@ export interface HistoryNote {
   ratings: { id: string; value: number }[];
 }
 
+/** A point of information raised during a speech (tracking only: it scores nothing). */
+export interface HistoryPoi { id: string; country: string; timestamp: string }
+
+/** Time yielded: `country` is the OTHER delegation (who it went to, or who it came from). */
+export interface HistoryYield { country: string; seconds: number; mode: 'next' | 'other' }
+
 export interface HistorySpeech {
   id: string;
   country: string;
@@ -70,6 +83,14 @@ export interface HistorySpeech {
   topic: string;
   timestamp: string;
   notes: HistoryNote[];
+  /** The floor turn key the speech was logged with (floorSpeech.ts), when it has one. */
+  turnKey?: string;
+  /** POIs raised on this speech, one per raiser, oldest first. */
+  pois: HistoryPoi[];
+  /** This speech's remaining time was yielded away (to the next speaker or another delegation). */
+  yieldedTo?: HistoryYield;
+  /** Time yielded to this delegation by the previous speaker (it came with the slot). */
+  yieldedBy?: HistoryYield;
 }
 
 /** How a motion ended, as far as the log knows. `unknown` = it left the floor with no
@@ -106,6 +127,14 @@ export interface HistoryEvent {
   /** Yields only (type 'yield', Oct 2026): who received the time, and how many seconds. */
   to?: string;
   seconds?: number;
+  /** Yields only: 'next' = added to the next speaker's slot, 'other' = timed for another delegation. */
+  mode?: 'next' | 'other';
+  /** Yields only: already shown on the speech rows (`yieldedTo` / `yieldedBy`), so a surface
+   *  draws no row of its own for it. */
+  folded?: boolean;
+  /** Where the row sorts when that is not its own timestamp (a yield to another delegation sits
+   *  directly after the speech it belongs to). */
+  sortAt?: string;
 }
 
 export type SegmentKind =
@@ -263,6 +292,144 @@ function attachReplyNotes(replies: HistoryEvent[], feedback: FeedbackEntry[]): v
   }
 }
 
+// ── Points of information (Dec 2026) ─────────────────────────────────────────
+//
+// A POI is a `poi` ledger row naming its RAISER (`country`), the speaker and the speech's floor
+// turn key (`speechKey`); a `poi-removed` row strikes one out by id. Tracking only: nothing
+// scores them. `speechKey` is matched against the speech's own `turnKey`; a POI written with
+// no key (a speaker with no seat nonce, a Consultation floor) falls back to the nearest speech
+// of that speaker within half an hour. A POI whose speech is not logged yet stays unfiled.
+
+/** One live (not struck out) POI, as the comment dock reads it. */
+export interface LedgerPoi {
+  id: string;
+  /** The delegation that raised it. */
+  raiser: string;
+  /** The delegation that held the floor. */
+  speaker: string;
+  speechKey: string | null;
+  timestamp: string;
+}
+
+/** Every POI in the committee's log that has not been struck out, oldest first. Memoised
+ *  upstream on `committee.messages` (parseLedgerEvents); never mutates anything. */
+export function readPois(committee: Committee): LedgerPoi[] {
+  const removed = new Set<string>();
+  const out: LedgerPoi[] = [];
+  const seen = new Set<string>();
+  const events = parseLedgerEvents(committee);
+  for (const e of events) if (e.type === 'poi-removed' && e.poiId) removed.add(e.poiId);
+  for (const e of events) {
+    if (e.type !== 'poi' || !e.poiId || removed.has(e.poiId) || seen.has(e.poiId)) continue;
+    seen.add(e.poiId);
+    out.push({
+      id: e.poiId, raiser: e.country, speaker: e.speaker ?? '', speechKey: e.speechKey ?? null,
+      timestamp: e.timestamp ?? '',
+    });
+  }
+  return out.sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
+}
+
+function attachPois(speeches: HistorySpeech[], rows: LedgerEvent[], removed: Set<string>): void {
+  if (rows.length === 0 || speeches.length === 0) return;
+  const byKey = new Map<string, HistorySpeech>();
+  for (const s of speeches) if (s.turnKey && !byKey.has(s.turnKey)) byKey.set(s.turnKey, s);
+  const seen = new Set<string>();
+  const sorted = [...rows].sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
+  for (const p of sorted) {
+    const id = p.poiId as string;
+    if (seen.has(id) || removed.has(id)) continue;
+    seen.add(id);
+    let hit: HistorySpeech | undefined = p.speechKey ? byKey.get(p.speechKey) : undefined;
+    if (!hit && !p.speechKey && p.speaker) {
+      const at = ms(p.timestamp);
+      const pool = speeches.filter((s) => s.country === p.speaker);
+      if (Number.isFinite(at) && pool.length) {
+        const near = pool.reduce((best, s) => (Math.abs(ms(s.timestamp) - at) < Math.abs(ms(best.timestamp) - at) ? s : best));
+        if (Math.abs(ms(near.timestamp) - at) <= 30 * 60_000) hit = near;
+      }
+    }
+    // One mark per raiser on a speech, even when two chairs both wrote it down.
+    if (!hit || hit.pois.some((x) => x.country === p.country)) continue;
+    hit.pois.push({ id, country: p.country, timestamp: p.timestamp ?? '' });
+  }
+}
+
+// ── Yields (Dec 2026): the yield reads on the speech, not as a row of its own ─────────
+//
+// `logYield` writes ONE `yield` row whose `turnKey` is the yielder's speech key plus `|yield`.
+// The yielder's speech row says "yielded 0:32 to X" (`yieldedTo`). A yield to the NEXT speaker
+// is added to that delegate's slot, so their next speech row says "+0:32 yielded by X"
+// (`yieldedBy`) and the yield draws no row. A yield to ANOTHER delegation has no speech of its
+// own, so the row stays and is drawn like a speech (the recipient's yielded time), directly
+// after the yielder's: `sortAt` is one millisecond after the yielder's speech.
+function attachYields(speeches: HistorySpeech[], rows: { row: HistoryEvent; e: LedgerEvent }[]): void {
+  if (rows.length === 0) return;
+  const byKey = new Map<string, HistorySpeech>();
+  for (const s of speeches) if (s.turnKey && !byKey.has(s.turnKey)) byKey.set(s.turnKey, s);
+  const lc = (x: string | undefined) => (x ?? '').trim().toLowerCase();
+  for (const { row, e } of rows) {
+    const mode = row.mode;
+    const seconds = Math.max(0, Math.round(row.seconds ?? 0));
+    if (!mode || !row.to || seconds <= 0) continue;
+    const base = e.turnKey && e.turnKey.endsWith('|yield') ? e.turnKey.slice(0, -'|yield'.length) : '';
+    let sp: HistorySpeech | undefined = base ? byKey.get(base) : undefined;
+    if (!sp) {
+      // A yield logged before the speech was (or a legacy key): the yielder's speech nearest
+      // in time, within a minute.
+      const at = ms(row.timestamp);
+      const pool = speeches.filter((s) => s.country === row.country);
+      if (Number.isFinite(at) && pool.length) {
+        const near = pool.reduce((best, s) => (Math.abs(ms(s.timestamp) - at) < Math.abs(ms(best.timestamp) - at) ? s : best));
+        if (Math.abs(ms(near.timestamp) - at) <= 60_000) sp = near;
+      }
+    }
+    if (!sp) continue;
+    sp.yieldedTo = { country: row.to, seconds, mode };
+    if (mode === 'next') {
+      // `speeches` is in log order: the first LATER speech of the recipient.
+      const from = speeches.indexOf(sp);
+      const next = speeches.slice(from + 1).find((s) => lc(s.country) === lc(row.to) && !s.yieldedBy);
+      if (next) { next.yieldedBy = { country: row.country, seconds, mode }; row.folded = true; }
+    } else {
+      const anchor = Math.max(ms(sp.timestamp) || 0, ms(row.timestamp) || 0);
+      if (anchor > 0) row.sortAt = new Date(anchor + 1).toISOString();
+    }
+  }
+}
+
+// ── Notes written during an unmoderated caucus (Dec 2026) ────────────────────
+//
+// The comment dock lets a Commenter pick a delegation and write on it while an unmoderated
+// caucus runs. Such a note is a `feedback` row with `level = 'caucus'` (so every reader that
+// takes `level === 'speech'` leaves it alone) and `speech_context = 'unmoderated-caucus'`.
+// It is filed in the segment that was running when it was written: the latest segment that
+// had begun by then, or the live unmoderated segment the log has not opened yet.
+function attachCaucusNotes(segments: HistorySegment[], feedback: FeedbackEntry[]): void {
+  const notes = feedback
+    .filter((f) => f.level === 'caucus' && f.content.trim())
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  if (notes.length === 0 || segments.length === 0) return;
+  const isUnmod = (s: HistorySegment) => s.kind === 'unmoderated-caucus' || s.kind === 'consultation';
+  const last = segments[segments.length - 1];
+  for (const f of notes) {
+    const at = ms(f.spokenAt ?? undefined) || ms(f.createdAt);
+    let hit: HistorySegment | undefined;
+    for (const s of segments) {
+      if (s.live) continue;
+      const st = ms(s.startedAt);
+      if (Number.isFinite(st) && Number.isFinite(at) && st <= at) hit = s;
+    }
+    if (last.live && isUnmod(last) && !(hit && isUnmod(hit))) hit = last;
+    if (!hit) hit = segments[0];
+    const stamp = Number.isFinite(at) ? new Date(at).toISOString() : '';
+    hit.events.push({
+      id: `cn-${f.id}`, type: 'caucus-note', country: f.country, timestamp: stamp,
+      notes: [{ id: f.id, chairName: f.chairName, content: f.content.trim(), ratings: [] }],
+    });
+  }
+}
+
 // ── Which segment a caucus motion opens ──────────────────────────────────────
 const OPENS: Partial<Record<PendingMotionType, { kind: SegmentKind; accepts: string[] }>> = {
   moderated: { kind: 'moderated-caucus', accepts: ['moderated-caucus'] },
@@ -316,6 +483,9 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
   const allSpeeches: HistorySpeech[] = [];
   const replies: HistoryEvent[] = [];
   const motionLines = new Map<string, HistoryEvent>();
+  const poiRows: LedgerEvent[] = [];
+  const poiRemoved = new Set<string>();
+  const yieldRows: { row: HistoryEvent; e: LedgerEvent }[] = [];
   let pending: HistoryEvent[] = [];
   let currentKey = '';
   /** Set while the newest segment was opened by a caucus motion: the speech contexts it takes. */
@@ -365,6 +535,8 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
         topic,
         timestamp: stamp,
         notes: [],
+        pois: [],
+        ...(e.turnKey ? { turnKey: e.turnKey } : {}),
       };
       seg.speeches.push(speech);
       allSpeeches.push(speech);
@@ -420,6 +592,11 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
         if (e.motionId) motionLines.set(e.motionId, fresh);
         place(fresh);
       }
+    } else if (type === 'poi') {
+      // Points of information are tracking rows: filed on their speech below, never a row.
+      if (e.poiId) poiRows.push(e);
+    } else if (type === 'poi-removed') {
+      if (e.poiId) poiRemoved.add(e.poiId);
     } else {
       const row: HistoryEvent = {
         id: `ev-${n++}`, type, country: e.country, timestamp: stamp,
@@ -429,13 +606,15 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
         // "France yielded 0:42 to Brazil". The note is the English fallback a surface shows
         // when it does not know the type yet; `to` / `seconds` are there to localise it
         // (`sb_hist_yield`, {time} {to}).
-        const to = (e as { to?: unknown }).to;
+        const to = e.to;
         row.to = typeof to === 'string' ? to : '';
+        if (e.mode === 'next' || e.mode === 'other') row.mode = e.mode;
         row.seconds = Math.max(0, Math.round(e.seconds ?? 0));
         const secs = row.seconds;
         row.note = `yielded ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${row.to ? ` to ${row.to}` : ''}`;
       }
       if (type === 'right-of-reply') replies.push(row);
+      if (type === 'yield') yieldRows.push({ row, e });
       place(row);
     }
   }
@@ -486,6 +665,9 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
 
   attachNotes(allSpeeches, feedback);
   attachReplyNotes(replies, feedback);
+  attachPois(allSpeeches, poiRows, poiRemoved);
+  attachYields(allSpeeches, yieldRows);
+  attachCaucusNotes(segments, feedback);
 
   for (const seg of segments) {
     seg.speakerCount = new Set(seg.speeches.map((s) => s.country)).size;
@@ -495,6 +677,69 @@ export function buildSessionHistory(committee: Committee, feedback: FeedbackEntr
   // Newest first: the segment the committee is in (or just left) is the one a
   // chair wants open, and it is the one the tab expands by default.
   return segments.reverse();
+}
+
+
+// ── The timeline: segments with one compact line per motion BETWEEN them ──────────────
+//
+// Motions used to sit inside the segment that was running when they were raised, as rows among
+// its speeches. The owner asked for them as very compact single lines between the segments
+// (Dec 2026). A motion that PASSED and opened a segment goes directly before that segment; any
+// other motion (rejected, failed, fell, still on the floor) goes after the latest segment that
+// had begun by the time it was raised. Motion lines are removed from the segments' own event
+// lists here (a copy; `buildSessionHistory` itself is unchanged, the comment dock and the
+// export still read the motions in place). The live segment, which has no start yet, never
+// takes a motion.
+
+export type HistoryTimelineItem =
+  | { kind: 'segment'; seg: HistorySegment }
+  | { kind: 'motion'; event: HistoryEvent };
+
+/** NEWEST FIRST. */
+export function buildHistoryTimeline(committee: Committee, feedback: FeedbackEntry[]): HistoryTimelineItem[] {
+  // A catch-all segment that held only motions would be an empty header once they leave it.
+  const onlyMotions = (s: HistorySegment) =>
+    s.kind === 'other' && !s.live && s.speeches.length === 0 && s.events.every((ev) => ev.type === 'motion');
+  const newestFirst = buildSessionHistory(committee, feedback);
+  const oldestFirst = [...newestFirst].reverse();
+  const allMotionsOf = oldestFirst.flatMap((s) => (onlyMotions(s) ? s.events : []));
+  for (let i = oldestFirst.length - 1; i >= 0; i--) if (onlyMotions(oldestFirst[i])) oldestFirst.splice(i, 1);
+  const motions: HistoryEvent[] = [...allMotionsOf];
+  const segs: HistorySegment[] = oldestFirst.map((seg) => {
+    const rest = seg.events.filter((ev) => {
+      if (ev.type === 'motion' && ev.motion) { motions.push(ev); return false; }
+      return true;
+    });
+    return rest.length === seg.events.length ? seg : { ...seg, events: rest };
+  });
+
+  // gap[i] = the motions that sit directly BEFORE segment i; gap[n] trails after the newest.
+  const gaps: HistoryEvent[][] = Array.from({ length: segs.length + 1 }, () => []);
+  for (const ev of motions) {
+    const opened = oldestFirst.findIndex((s) => !!ev.motion && s.motion === ev.motion);
+    if (opened >= 0) { gaps[opened].push(ev); continue; }
+    const at = ms(ev.timestamp);
+    let after = -1;
+    for (let i = 0; i < segs.length; i++) {
+      if (segs[i].live) continue;
+      const st = ms(segs[i].startedAt);
+      if (Number.isFinite(st) && Number.isFinite(at) && st <= at) after = i;
+    }
+    gaps[after + 1].push(ev);
+  }
+
+  const out: HistoryTimelineItem[] = [];
+  const pushGap = (g: HistoryEvent[]) => {
+    for (const ev of [...g].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))) {
+      out.push({ kind: 'motion', event: ev });
+    }
+  };
+  pushGap(gaps[segs.length]);
+  for (let i = segs.length - 1; i >= 0; i--) {
+    out.push({ kind: 'segment', seg: segs[i] });
+    pushGap(gaps[i]);
+  }
+  return out;
 }
 
 /**

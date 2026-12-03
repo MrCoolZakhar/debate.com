@@ -4,6 +4,7 @@ import { roomKeptUntil, formatKeptUntil, ENDED_KEEP_HOURS } from '@/lib/roomRete
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Portal from '@/components/Portal';
 import GrowDialog from '@/components/GrowDialog';
+import MotionFlightNotice from '@/components/MotionFlightNotice';
 import { portalFrame } from '@/components/chat/chatTokens';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import { Committee, PendingMotion, PendingMotionType } from '@/lib/types';
@@ -360,14 +361,13 @@ const optionalProposerPlaceholder = (language: string) =>
   language === 'ar' ? 'اختياري: اتركه فارغًا' : language === 'fr' ? 'Facultatif : laisser vide' : language === 'pt' ? 'Opcional: deixe em branco' : language === 'es' ? 'Opcional: dejar en blanco' : 'Optional: leave blank';
 
 // ── Raise Motion Form ─────────────────────────────────────────────────────────
-function RaiseMotionForm({ committee, typeMeta, onBack, onRaised, editingMotion, belowQuorum = false, isViewOnly = false, floorFull = false }: {
+function RaiseMotionForm({ committee, typeMeta, onBack, onRaised, editingMotion, belowQuorum = false, floorFull = false }: {
   committee: Committee;
   typeMeta: TypeMeta;
   onBack: () => void;
   onRaised: (motion: Omit<PendingMotion, 'id' | 'disruptiveness'>) => void;
   editingMotion?: PendingMotion | null;
   belowQuorum?: boolean;
-  isViewOnly?: boolean;
   /** MAX_FLOOR_MOTIONS are already waiting. Raising is refused; editing one is not. */
   floorFull?: boolean;
 }) {
@@ -713,12 +713,12 @@ function RaiseMotionForm({ committee, typeMeta, onBack, onRaised, editingMotion,
             </p>
           )}
           {error && <p className="text-[#8B2020] text-sm font-medium mb-3">{error}</p>}
-          {!isViewOnly && (
-            <button onClick={submit} disabled={!canSubmit() || belowQuorum || raiseBlocked}
-              className="w-full bg-[#1B3828] hover:bg-[#2A5A3C] disabled:bg-[#DDD4C0] disabled:text-[#9A8A78] text-white py-5 rounded-2xl text-base font-black transition-colors focus:outline-none gv-lift" style={{ letterSpacing: '0.05em' }}>
-              {editingMotion ? t('motions_edit_btn') : t('motions_raise_btn')}
-            </button>
-          )}
+          {/* Raising is open to a Commenter too (owner, 3 Dec 2026); editing is reachable only
+              from the Moderator's edit buttons, so a Commenter never arrives here with one. */}
+          <button onClick={submit} disabled={!canSubmit() || belowQuorum || raiseBlocked}
+            className="w-full bg-[#1B3828] hover:bg-[#2A5A3C] disabled:bg-[#DDD4C0] disabled:text-[#9A8A78] text-white py-5 rounded-2xl text-base font-black transition-colors focus:outline-none gv-lift" style={{ letterSpacing: '0.05em' }}>
+            {editingMotion ? t('motions_edit_btn') : t('motions_raise_btn')}
+          </button>
         </div>
       )}
     </div>
@@ -726,7 +726,7 @@ function RaiseMotionForm({ committee, typeMeta, onBack, onRaised, editingMotion,
 }
 
 // ── Voting View ───────────────────────────────────────────────────────────────
-function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBack, onEdit, pendingIds, isViewOnly = false, onCommenterAttempt, rank }: {
+function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBack, onEdit, pendingIds, isViewOnly = false, canRaise = true, onCommenterAttempt, rank }: {
   committee: Committee;
   typeMeta: TypeMeta;
   onAccepted: (motion: PendingMotion) => void;
@@ -736,8 +736,11 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
   onEdit: (motionId: string) => void;
   pendingIds: ReadonlySet<string>;
   isViewOnly?: boolean;
-  /** A Commenter: Accept / Reject / Edit and Raise are drawn disabled and a press raises the
-   *  "only the Moderator" notice (the chair page's). Nothing is written (rule 15). */
+  /** The Raise button is offered: the Moderator, and a real Commenter (owner, 3 Dec 2026). */
+  canRaise?: boolean;
+  /** A Commenter: Accept / Reject are drawn disabled and a press raises the "only the
+   *  Moderator" notice (the chair page's). Raising is open to them. Nothing else is written
+   *  from here (rule 15). */
   onCommenterAttempt?: () => void;
   /** B7 — recompute disruptiveness from the CURRENT motionOrder instead of trusting the
    *  value baked into the row at insert time. See rankMotion in MotionsModal. */
@@ -821,10 +824,10 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
     return (
       <div className="px-7 pb-7 text-center py-8">
         <p className="text-[#6A5A4A]">{t('motions_no_vote')}</p>
-        {isViewOnly && onCommenterAttempt && (
-          // A Commenter with an empty floor still sees where raising lives; a press explains the gavel.
-          <button type="button" aria-disabled onClick={onCommenterAttempt} title={t('commenter_only_hint')}
-            className="mt-4 mx-auto block w-full max-w-sm bg-[#2A5A3C] text-white py-3 rounded-2xl font-black text-sm opacity-40 cursor-not-allowed focus:outline-none"
+        {canRaise && (
+          // Moderator and Commenter alike can raise from an empty floor.
+          <button type="button" onClick={onBack}
+            className="mt-4 mx-auto block w-full max-w-sm bg-[#2A5A3C] hover:bg-[#3D7A52] text-white py-3 rounded-2xl font-black text-sm transition-colors focus:outline-none gv-lift"
             style={{ letterSpacing: '0.05em' }}>
             {t('motions_raise_motion_btn')}
           </button>
@@ -1022,7 +1025,7 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
             )}
           </div>
           {rest.length > 0 && <div className="shrink-0" style={{ height: '6px' }} />}
-          {!isViewOnly && (
+          {canRaise && (
             <div className="shrink-0 pe-4">
               <button
                 onClick={onBack}
@@ -1037,15 +1040,6 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
                   {t('motions_floor_full', { n: MAX_FLOOR_MOTIONS })}
                 </p>
               )}
-            </div>
-          )}
-          {isViewOnly && onCommenterAttempt && (
-            <div className="shrink-0 pe-4">
-              <button type="button" aria-disabled onClick={onCommenterAttempt} title={t('commenter_only_hint')}
-                className="w-full bg-[#2A5A3C] text-white py-3 rounded-2xl font-black text-sm opacity-40 cursor-not-allowed focus:outline-none"
-                style={{ letterSpacing: '0.05em' }}>
-                {t('motions_raise_motion_btn')}
-              </button>
             </div>
           )}
         </div>
@@ -1139,7 +1133,15 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   const typeMeta = buildTypeMeta(motionNames);
   const pending = [...(committee.pendingMotions ?? [])].filter((m) => m.type !== ('join-request' as string) && (m.type as string) !== 'gsl-request').sort((a, b) => rankMotion(b) - rankMotion(a));
   const floorFull = pending.length >= MAX_FLOOR_MOTIONS;
-  const [view, setView] = useState<ModalView>(pending.length === 0 && !isViewOnly ? 'raise' : 'vote');
+  // WHO MAY RAISE (owner, 3 Dec 2026: "when a chair is a commenter they can still add motions
+  // and they will appear for the head chair too"). The Moderator, and a REAL Commenter: the
+  // chair page passes `onCommenterAttempt` only for one (the secretariat's silent view is
+  // view-only too, has no chair name and still cannot raise). A Commenter's motion is an
+  // ordinary `motions` row written through the same optimistic path and ledger line; the
+  // Moderator receives it through the normal realtime motions slice. Accept, Reject, Edit,
+  // Suspend / End Yes / No and removing a motion stay Moderator only (UI gate, rule 15).
+  const canRaise = !isViewOnly || !!onCommenterAttempt;
+  const [view, setView] = useState<ModalView>(pending.length === 0 && canRaise ? 'raise' : 'vote');
   const [specialVoteMotion, setSpecialVoteMotion] = useState<PendingMotion | null>(null);
   // Suspend / End "Yes" awaits the motion delete before the break (ordering rule). On bad
   // Wi-Fi that can take up to the write timeout, so both buttons show a busy state meanwhile.
@@ -1155,6 +1157,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   const close = () => (animatedCloseRef.current ?? onClose)();
 
   const handleRaised = (motion: Omit<PendingMotion, 'id' | 'disruptiveness'>) => {
+    if (!canRaise) return;
     const existing = committee.pendingMotions ?? [];
     // Backstop for the disabled Raise button: the floor holds MAX_FLOOR_MOTIONS at most.
     if (existing.filter(isVotableMotion).length >= MAX_FLOOR_MOTIONS) return;
@@ -1182,6 +1185,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   };
 
   const handleRemove = (motionId: string) => {
+    if (isViewOnly) { onCommenterAttempt?.(); return; }   // backstop: removing is Moderator only
     // Every remove affordance is disabled while the id is temporary (M-2); if one still
     // slips through, the store deletes the real row as soon as the insert returns.
     const rejected = (committee.pendingMotions ?? []).find((m) => m.id === motionId);
@@ -1190,7 +1194,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   };
 
   const handleEdited = (motion: Omit<PendingMotion, 'id' | 'disruptiveness'>) => {
-    if (!editingMotionId) return;
+    if (!editingMotionId || isViewOnly) return;
     const oldId = editingMotionId;
     const existing = committee.pendingMotions ?? [];
     const original = existing.find((m) => m.id === oldId);
@@ -1230,6 +1234,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
     // GSL is exactly as it was.
     // Never act on a temp id (M-2): the buttons are disabled, this is the backstop.
     if (isTempMotionId(motion.id)) return;
+    if (isViewOnly) { onCommenterAttempt?.(); return; }   // backstop: accepting is Moderator only
 
     // ── CUSTOM MOTION: DELIBERATE NO-OP ───────────────────────────────────────
     // This branch is FIRST and returns unconditionally so a Custom motion can
@@ -1596,6 +1601,11 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   return (
     // Grows out of the Motions tab. Rendered from the committee already in memory: nothing
     // here waits on the network, so a slow connection cannot delay or stutter the opening.
+    <>
+    {/* The chair page mounts the notice for the Moderator only (`!isViewOnly`). A Commenter who
+        raises needs its "already has a motion" and "not saved" lines too, so the modal carries
+        its own while it is open (never both: this renders only for a real Commenter). */}
+    {isViewOnly && canRaise && <MotionFlightNotice committeeId={committee.id} closed={!!committee.suspendedAt || !!committee.endedAt} />}
     <GrowDialog
       originSelector='[data-tutorial="tab-motions"]'
       onClose={onClose}
@@ -1617,7 +1627,6 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
               onRaised={editingMotionId ? handleEdited : handleRaised}
               editingMotion={editingMotionId ? ((committee.pendingMotions ?? []).find((m) => m.id === editingMotionId) ?? null) : null}
               belowQuorum={belowQuorum}
-              isViewOnly={isViewOnly}
               floorFull={floorFull}
             />
           )}
@@ -1632,6 +1641,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
               onEdit={(motionId) => { setEditingMotionId(motionId); setView('raise'); }}
               pendingIds={pendingIds}
               isViewOnly={isViewOnly}
+              canRaise={canRaise}
               onCommenterAttempt={onCommenterAttempt}
               rank={rankMotion}
             />
@@ -1664,6 +1674,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
                           </div>
                           <button onClick={() => { if (!isTempMotionId(m.id)) handleRemove(m.id); }}
                             disabled={isTempMotionId(m.id)}
+                            aria-disabled={isViewOnly || undefined}
                             title={isTempMotionId(m.id) ? t('motions_saving') : t('motions_reject_btn')}
                             aria-label={t('motions_reject_btn')}
                             className="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-[#5A4A3C] hover:text-[#8B2020] hover:bg-[#8B2020]/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"><X size={18} strokeWidth={1.5} aria-hidden /></button>
@@ -1690,5 +1701,6 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
         </div>
       </>)}
     </GrowDialog>
+    </>
   );
 }

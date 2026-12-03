@@ -7,8 +7,8 @@
 // so a "free seat" means the same thing on every screen.
 //
 // Rules:
-//   - A seat is one person. A double delegation slot (`delegation_size` 2) is
-//     two seats, and counts as 2 everywhere.
+//   - A seat is one person. A shared slot (`delegation_size` 2 or 3) is that
+//     many seats, and counts as many everywhere.
 //   - A delegation is given WHOLE country slots (a block seat takes every seat
 //     of the country in that committee, as the assignment page does), so only
 //     a slot with no allocation at all is free to give.
@@ -59,7 +59,7 @@ export interface FreeSlot {
   logoUrl: string | null;
   countryCode: string;
   countryName: string;
-  /** Seats in the slot: 1, or 2 for a double delegation. */
+  /** Seats in the slot: 1, 2 or 3. */
   size: number;
 }
 
@@ -67,7 +67,7 @@ export interface FreeSlot {
 export interface CountrySeats {
   code: string;
   name: string;
-  /** Free seats, doubles counted as 2. */
+  /** Free seats, a shared slot counted as its size. */
   free: number;
   freeSlots: FreeSlot[];
   /** Every committee seating this country, free or not, in committee order. */
@@ -150,7 +150,7 @@ export function societyAllocations(
 export interface SuggestedCountry {
   code: string;
   name: string;
-  /** Seats taken from this country (doubles as 2). */
+  /** Seats taken from this country (a shared slot as its size). */
   n: number;
   /** True when every free seat of the country is used. */
   whole: boolean;
@@ -165,25 +165,41 @@ export interface Suggestion {
   exact: boolean;
 }
 
-/** Seat counts a country can give PART of: any k below its total, except odd k when it has no single slots. */
+/** Seat counts a country can give PART of: any k below its total that some set of its free slots (1 to 3 seats each) adds up to. */
 function partialAmounts(c: CountrySeats): number[] {
-  const ones = c.freeSlots.filter(s => s.size === 1).length;
-  const twos = c.freeSlots.filter(s => s.size >= 2).length;
-  const out: number[] = [];
-  for (let k = 1; k < c.free; k++) {
-    const t = Math.min(twos, Math.floor(k / 2));
-    if (k - 2 * t <= ones) out.push(k);
+  const reach = new Set<number>([0]);
+  for (const slot of c.freeSlots) {
+    for (const r of Array.from(reach)) reach.add(r + slot.size);
   }
+  const out: number[] = [];
+  for (let k = 1; k < c.free; k++) if (reach.has(k)) out.push(k);
   return out;
 }
 
-/** The slots that make up exactly k seats of a country: doubles first, then singles, in committee order. */
+/** The slots that make up exactly k seats of a country: bigger slots first, then smaller, in committee order. */
 function pickSlots(c: CountrySeats, k: number): FreeSlot[] {
   if (k >= c.free) return c.freeSlots.slice();
-  const twos = c.freeSlots.filter(s => s.size >= 2);
-  const ones = c.freeSlots.filter(s => s.size === 1);
-  const t = Math.min(twos.length, Math.floor(k / 2));
-  const picked = [...twos.slice(0, t), ...ones.slice(0, k - 2 * t)];
+  const ordered = c.freeSlots.map((slot, i) => ({ slot, i })).sort((x, y) => y.slot.size - x.slot.size || x.i - y.i).map(x => x.slot);
+  // can(i, left): do slots i.. add up to exactly `left`?
+  const memo = new Map<string, boolean>();
+  const can = (i: number, left: number): boolean => {
+    if (left === 0) return true;
+    if (i >= ordered.length || left < 0) return false;
+    const key = `${i}:${left}`;
+    const hit = memo.get(key);
+    if (hit !== undefined) return hit;
+    const ok = can(i + 1, left - ordered[i].size) || can(i + 1, left);
+    memo.set(key, ok);
+    return ok;
+  };
+  const picked: FreeSlot[] = [];
+  let left = k;
+  for (let i = 0; i < ordered.length && left > 0; i++) {
+    if (ordered[i].size <= left && can(i + 1, left - ordered[i].size)) {
+      picked.push(ordered[i]);
+      left -= ordered[i].size;
+    }
+  }
   return picked;
 }
 
@@ -266,7 +282,7 @@ export function suggestSeats(countries: CountrySeats[], need: number): Suggestio
 // "Show all possible countries, not only those free in all committees; show
 // which committees each country is available in; add and remove simply."
 // Every country that is a delegate slot in ANY committee, A to Z, with one chip
-// per SEAT of each committee (a double is seat 1 and seat 2), A to Z by
+// per SEAT of each committee (a shared country has one per delegate), A to Z by
 // committee acronym. A seat is this delegation's, another holder's, or free.
 // A seat is matched by (committee, country, seat number); a row with no seat
 // number is seat 1, as everywhere else.
@@ -284,9 +300,9 @@ export interface SeatChip {
   committeeLabel: string;
   countryCode: string;
   countryName: string;
-  /** 1, or 2 for the second seat of a double. */
+  /** The place's number inside the slot (1 to 3); internal, never shown. */
   seat: number;
-  /** Seats in the slot: 1, or 2 for a double delegation. */
+  /** Seats in the slot: 1, 2 or 3. */
   slotSize: number;
   state: SeatChipState;
   /** The allocation on the seat, null when free. */

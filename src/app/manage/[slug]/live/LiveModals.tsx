@@ -114,13 +114,13 @@ export interface LiveCommittee {
     /** RETIRED (owner, 23 Oct 2026: no organiser release date any more). The live
      *  wall no longer reads or shows it; optional so older loaders still type. */
     releasedToChairsAt?: string | null;
-    /** `conference_committees.delegation_size` — 1, or 2 for a DOUBLE
-     *  DELEGATION committee (two people share one country seat).
+    /** `conference_committees.delegation_size` — 1, 2 or 3 (a shared
+     *  country: that many people share one country seat).
      *
      *  This is the committee-wide mirror of
      *  `committee_country_slots.delegation_size`, and reading it rather than the
      *  slot rows is a deliberate, measured choice: in production all 22
-     *  committees with any double slot have EVERY slot double, the two columns
+     *  committees with any shared slot have EVERY slot shared, the two columns
      *  never disagree, and `committee_country_slots` is 17,189 rows against 393
      *  committees. See ./allocations for the full model. */
     delegationSize: number;

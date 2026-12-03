@@ -11,7 +11,10 @@ import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
 
 // ── Canonical columns ────────────────────────────────────────────────────────
 
-export const CANONICAL_HEADERS = ['email', 'name', 'role', 'delegation', 'payment', 'committee', 'country', 'seat'] as const;
+// No seat column (owner, 3 Dec 2026): delegates sharing a country are equal, so rows
+// naming the same committee and country take its places in order. A "seat" column in
+// an older file is ignored like any other unknown column.
+export const CANONICAL_HEADERS = ['email', 'name', 'role', 'delegation', 'payment', 'committee', 'country'] as const;
 export type CanonicalHeader = (typeof CANONICAL_HEADERS)[number];
 /** The only columns a file must have. Every other column, when absent, reads
  *  as blank in every row, exactly as if it were there with empty cells. */
@@ -59,19 +62,55 @@ function normalizeHeaderKey(h: string): string {
 
 // ── Template download ────────────────────────────────────────────────────────
 
-export function buildImportTemplateCSV(): string {
-  const header = CANONICAL_HEADERS.join(',');
+/** One committee as the template's Committees sheet lists it. */
+export interface TemplateCommittee {
+  name: string;
+  abbreviation: string | null;
+  delegation_size: number;
+  slots: { country_name: string; delegation_size: number | null; is_observer: boolean | null }[];
+}
+
+const MAX_DELEGATION = 3;
+
+function placesWord(n: number): string {
+  return n <= 1 ? '1 delegate' : `${n} delegates share it`;
+}
+
+/** The import template as an Excel workbook: the "Import" sheet to fill in (read on
+ *  upload, always the first sheet), and a "Committees" sheet listing every committee
+ *  and country of this conference exactly as the importer matches them, to copy from. */
+export function buildImportTemplateWorkbook(committees: TemplateCommittee[]): ArrayBuffer {
+  const sorted = [...committees].sort((a, b) => (a.abbreviation ?? a.name).localeCompare(b.abbreviation ?? b.name));
+  const first = sorted.find(c => c.slots.length > 0);
   const example = [
     'delegate@example.com',
     'Jordan Rivera',
     'delegate',
     'Riverside High School',
     'unpaid',
-    'UNSC',
-    'France',
-    '', // seat: optional. Leave empty and double-delegation seats fill in order.
-  ].map(v => `"${v.replace(/"/g, '""')}"`).join(',');
-  return `${header}\n${example}\n`;
+    first ? (first.abbreviation ?? first.name) : 'UNSC',
+    first ? [...first.slots].sort((a, b) => a.country_name.localeCompare(b.country_name))[0].country_name : 'France',
+  ];
+  const importSheet = XLSX.utils.aoa_to_sheet([[...CANONICAL_HEADERS], example]);
+  importSheet['!cols'] = [{ wch: 30 }, { wch: 22 }, { wch: 16 }, { wch: 28 }, { wch: 10 }, { wch: 14 }, { wch: 22 }];
+
+  const index: (string | number)[][] = [['Committee', 'Full name', 'Country', 'Delegates']];
+  for (const c of sorted) {
+    const slots = [...c.slots].sort((a, b) => a.country_name.localeCompare(b.country_name));
+    for (const sl of slots) {
+      const size = Math.min(MAX_DELEGATION, Math.max(1, sl.delegation_size ?? c.delegation_size ?? 1));
+      index.push([c.abbreviation ?? c.name, c.name, sl.country_name, sl.is_observer ? 'Observer' : placesWord(size)]);
+    }
+    if (slots.length === 0) index.push([c.abbreviation ?? c.name, c.name, '(no countries yet)', '']);
+  }
+  if (sorted.length === 0) index.push(['Add your committees in Committees first, then download the template again.', '', '', '']);
+  const indexSheet = XLSX.utils.aoa_to_sheet(index);
+  indexSheet['!cols'] = [{ wch: 14 }, { wch: 44 }, { wch: 28 }, { wch: 22 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, importSheet, 'Import');
+  XLSX.utils.book_append_sheet(wb, indexSheet, 'Committees');
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
 }
 
 // ── File parsing ─────────────────────────────────────────────────────────────
@@ -85,10 +124,6 @@ export interface ParsedImportRow {
   payment: string;
   committee: string;
   country: string;
-  /** Raw text, "1", "2", or empty. OPTIONAL — when empty the importer fills the
-   *  next free seat for that country, so listing a country once per delegate is
-   *  enough. An explicit value pins the delegate to that half instead. */
-  seat: string;
 }
 
 export interface ParseFileResult {
@@ -127,10 +162,9 @@ function recordsToRows(records: Record<string, string>[]): ParseFileResult {
       payment: get('payment'),
       committee: get('committee'),
       country: get('country'),
-      seat: get('seat'),
     };
     // Skip fully-blank rows (trailing spreadsheet rows, etc).
-    if (!row.email && !row.name && !row.role && !row.delegation && !row.payment && !row.committee && !row.country && !row.seat) continue;
+    if (!row.email && !row.name && !row.role && !row.delegation && !row.payment && !row.committee && !row.country) continue;
     rowNumber += 1;
     row.rowNumber = rowNumber;
     rows.push(row);
@@ -197,8 +231,8 @@ export interface ClassifiedImportRow {
     committeeMatchedVia: CommitteeMatchVia | null;
     countryCode: string | null;
     countryName: string | null;
-    /** 1 or 2 in a double-delegation committee, 1 in a single-delegation
-     *  committee, null when no allocation resolved at all. */
+    /** The internal place index (1 to the country's delegation size, never shown),
+     *  null when no allocation resolved at all. */
     seat: number | null;
   };
 }
@@ -217,6 +251,8 @@ export interface CommitteeLite {
 export interface RosterSlot {
   country_code: string;
   country_name: string;
+  /** People sharing this country (1 to 3); null falls back to the committee's own size. */
+  delegation_size?: number | null;
 }
 
 /** An application already on this conference, keyed by `${email}|${role}`.
@@ -379,23 +415,15 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
           if (!slot) {
             reasons.push({ severity: 'warning', message: `'${raw.country.trim()}' is not in ${committeeLabel}'s roster, so imported without allocation.` });
           } else {
-            // Seat resolution. The `seat` column is OPTIONAL: listing a country
-            // once per delegate is all an organiser has to do. In a
-            // double-delegation committee the first row naming France takes
-            // seat 1 and the second takes seat 2 — writing "France" twice does
-            // the obvious thing. An explicit 1/2 is still honoured for anyone
-            // who wants to pin which half a delegate sits in.
-            //
-            // This used to demand an explicit seat and raise an ERROR without
-            // one, which dropped the delegate entirely rather than merely
-            // leaving them unallocated — so a 200-row file with no seat column
-            // imported nobody at all.
-            const isDouble = committee.delegation_size === 2;
-            const capacity = isDouble ? 2 : 1;
-            const seatRaw = raw.seat.trim();
+            // Places fill in order (owner, 3 Dec 2026: there is no seat column).
+            // Delegates sharing a country are equal, so the first row naming France
+            // takes its first free place, the next row the next one, up to the
+            // country's delegation size (1, 2 or 3). The seat number is kept only
+            // as the database's internal place index.
+            const capacity = Math.min(MAX_DELEGATION, Math.max(1, slot.delegation_size ?? committee.delegation_size ?? 1));
             const seatTaken = (n: number) => {
-              // A seat this same delegate already occupies is not "taken" from
-              // their point of view — otherwise re-importing an unchanged row
+              // A place this same delegate already occupies is not "taken" from
+              // their point of view, otherwise re-importing an unchanged row
               // would warn that they are blocking themselves.
               if (existing
                   && existing.committeeId === committee.id
@@ -407,28 +435,11 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
               return ctx.existingAllocations.has(k) || claimedInFile.has(k);
             };
             let seatValue: number | null = null;
-
-            if (seatRaw === '') {
-              for (let n = 1; n <= capacity; n++) {
-                if (!seatTaken(n)) { seatValue = n; break; }
-              }
-              if (seatValue === null) {
-                reasons.push({ severity: 'warning', message: `${slot.country_name} is fully allocated in ${committeeLabel}, so imported without allocation.` });
-              }
-            } else {
-              const n = Number(seatRaw);
-              if (!Number.isInteger(n) || n < 1 || n > capacity) {
-                reasons.push({
-                  severity: 'error',
-                  message: capacity === 1
-                    ? `${committeeLabel} seats one delegate per country, so Seat must be 1 or left empty.`
-                    : `Seat must be 1 or 2 in ${committeeLabel}, or left empty to fill the next free seat.`,
-                });
-              } else if (seatTaken(n)) {
-                reasons.push({ severity: 'warning', message: `${slot.country_name}${isDouble ? ` seat ${n}` : ''} is already allocated in ${committeeLabel}, so imported without allocation.` });
-              } else {
-                seatValue = n;
-              }
+            for (let n = 1; n <= capacity; n++) {
+              if (!seatTaken(n)) { seatValue = n; break; }
+            }
+            if (seatValue === null) {
+              reasons.push({ severity: 'warning', message: `${slot.country_name} is fully allocated in ${committeeLabel}, so imported without allocation.` });
             }
 
             if (seatValue !== null) {
