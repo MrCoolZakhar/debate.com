@@ -305,3 +305,127 @@ export function SpareTopRow({ item, onChanged }: { item: SpareItem; onChanged?: 
     </div>
   );
 }
+
+/**
+ * The dashboards' dead, arrested or missing characters (owner, 3 Dec 2026): small tiles, up to three on a line (greyed portrait, the
+ * delegate, the character and its state) each with a "Give a character" button that drops the spare picker (SpareOffer) down under the
+ * tiles. Only SpareOffer writes.
+ */
+export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?: () => void }) {
+  const { core } = useCrisis();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = items.find((x) => x.id === openId) ?? null;
+  if (items.length === 0) return null;
+  return (
+    <div style={{ flex: 'none', margin: '0 0 6px' }}>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+        {items.map((x) => {
+          const cab = core.cabinets.find((c) => c.id === x.char.cabinet_id);
+          const on = x.id === openId;
+          return (
+            <div key={x.id} className="flex flex-col items-center text-center"
+              style={{ gap: 3, padding: '7px 6px 6px', borderRadius: 12, background: 'rgba(163,65,47,0.07)', boxShadow: `inset 0 0 0 ${on ? 2 : 1}px rgba(163,65,47,${on ? 0.5 : 0.22})`, minWidth: 0 }}>
+              <span style={{ lineHeight: 0, opacity: 0.6, filter: 'grayscale(0.9)' }}><Avatar name={x.char.name} src={x.char.picture_url} size={26} color={cab?.color ?? CK.red} /></span>
+              <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.2, color: CK.ink, overflowWrap: 'anywhere' }}>{x.member.display_name}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: 1.2, color: CK.danger, overflowWrap: 'anywhere' }}>{x.char.name}, {goneWord(x.char).toLowerCase()}</span>
+              <button type="button" onClick={() => setOpenId(on ? null : x.id)} aria-expanded={on}
+                className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+                style={{ marginTop: 2, gap: 3, border: 0, borderRadius: 9, padding: '3px 8px', fontSize: 11, fontWeight: 800, cursor: 'pointer', background: CK.card, color: CK.forest, boxShadow: CK.shadowSm, fontFamily: CK.font, whiteSpace: 'nowrap' }}>
+                <UserRoundPlus size={12} strokeWidth={1.5} aria-hidden />Give a character
+                <ChevronDown size={12} strokeWidth={1.5} aria-hidden style={{ transform: on ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {open && (
+        <div style={{ marginTop: 6, padding: 10, borderRadius: 12, background: 'rgba(163,65,47,0.05)', boxShadow: 'inset 0 0 0 1px rgba(163,65,47,0.18)' }}>
+          <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>Give {open.member.display_name} a new character</p>
+          <SpareOffer key={open.id} delegate={open.member} char={open.char} framed={false} onDone={() => { setOpenId(null); onChanged?.(); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A meeting request as a compact row in a dashboard's Waiting for a Reply (owner, 3 Dec 2026): "<Asker> wants to meet <A>", the length
+ * and the wait; pressing it drops down the reason and Approve or Decline (with an optional note), decided in place.
+ */
+export function MeetingTopRow({ item, now, onChanged }: { item: MeetingItem; now: number; onChanged?: () => void }) {
+  const { ref, core } = useCrisis();
+  const people = usePeople(core.characters, NO_WORLD);
+  const m = item.m;
+  const asking = m.status === 'awaiting_delegates';
+  const who = requesterName(m, people, core.members);
+  const invited = invitedOf(m);
+  const reason = reasonOf(m);
+  const sev = asking ? null : waitSeverity(m.created_at, now);
+  const [open, setOpen] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const decide = async (status: 'approved' | 'declined') => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const landed = await decideMeetingChecked(ref, m.id, status, status === 'declined' ? note : null, null);
+      if (landed) notifyOk(status === 'approved' ? 'Meeting approved' : 'Meeting declined', 'crisis-meeting');
+      else notifyErr(MEETING_ALREADY_DECIDED, 'crisis-meeting');
+      setDeclining(false); setNote(''); setOpen(false);
+      onChanged?.();
+    } catch (e) {
+      notifyErr(crisisError(e, 'Could not save that meeting decision.'), 'crisis-meeting');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div style={{ position: 'relative', marginTop: 14, borderRadius: 16, background: cabinetWash(MEETING_BLUE), boxShadow: `inset 0 0 0 2px ${MEETING_BLUE}, ${CK.shadowSm}`, opacity: asking ? 0.72 : 1 }}>
+      <span style={{ position: 'absolute', zIndex: 2, top: -11, left: 12 }}><MeetingBadge small grey={asking} /></span>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex items-center w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+        style={{ gap: 10, padding: '15px 12px 10px', border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 16, fontFamily: CK.font, color: CK.ink }}>
+        <span style={{ flex: 'none', lineHeight: 0 }}><AvatarStack ids={meetingPeople(m).slice(0, 3)} people={people} cabinets={core.cabinets} size={30} /></span>
+        <span style={{ minWidth: 0, flex: 1 }}>
+          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+            <b style={{ fontWeight: 800 }}>{who}</b>
+            {invited.length > 0 ? <> wants to meet <InvitedNames ids={invited} people={people} /></> : ' asks for a meeting'}
+          </span>
+          <span className="flex items-center flex-wrap" style={{ gap: '2px 10px', marginTop: 4, fontSize: 12, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+            <span className="inline-flex items-center" style={{ gap: 3, color: MEETING_BLUE }}><Timer size={12} strokeWidth={1.6} aria-hidden />{lengthLabel(m.duration_minutes)}</span>
+            <span className="inline-flex items-center" style={{ gap: 3, color: sev ? WAIT_COLOR[sev] : CK.inkSoft }}>
+              <Clock size={12} strokeWidth={1.6} aria-hidden />{asking ? `Asked ${agoLabel(m.created_at, now)}` : waitLabel(m.created_at, now)}
+            </span>
+            {asking && <span className="inline-flex items-center" style={{ gap: 3, color: CK.goldDeep }}><Hourglass size={12} strokeWidth={1.6} aria-hidden />Asking the others</span>}
+          </span>
+        </span>
+        <ChevronDown size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: CK.inkSoft, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
+      </button>
+      {open && (
+        <div style={{ padding: '0 12px 12px' }}>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, fontWeight: reason ? 500 : 600, color: reason ? CK.inkSoft : CK.muted, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{reason ?? 'No reason given'}</p>
+          {asking ? (
+            <p style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: CK.goldDeep }}>Nothing to decide until they all answer.</p>
+          ) : (
+            <div className="flex items-center flex-wrap" style={{ gap: 8, marginTop: 10 }}>
+              {!declining ? (
+                <>
+                  <Btn size="sm" tone="green" icon={<Check size={14} strokeWidth={1.6} aria-hidden />} disabled={busy} onClick={() => { void decide('approved'); }}>Approve</Btn>
+                  <Btn size="sm" tone="danger" icon={<X size={14} strokeWidth={1.6} aria-hidden />} disabled={busy} onClick={() => setDeclining(true)}>Decline</Btn>
+                </>
+              ) : (
+                <>
+                  <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} placeholder="Note to the delegates (optional)" aria-label="Note to the delegates" autoFocus
+                    style={{ ...fieldStyle, flex: '1 1 180px', minWidth: 0, padding: '6px 10px', fontSize: 13.5, borderRadius: 10 }} />
+                  <Btn size="sm" tone="red" disabled={busy} onClick={() => { void decide('declined'); }}>Decline meeting</Btn>
+                  <Btn size="sm" tone="ghost" disabled={busy} onClick={() => { setDeclining(false); setNote(''); }}>Back</Btn>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

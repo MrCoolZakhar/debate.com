@@ -3,40 +3,48 @@
 
 import { useMemo } from 'react';
 import { Hourglass, Pencil } from 'lucide-react';
-import type { Directive } from '@/lib/crisis/types';
+import type { Directive, Meeting } from '@/lib/crisis/types';
 import { CK, Card, Skeleton, waitLabel, waitSeverity } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import DirectivePopup from '../directives/DirectivePopup';
 import { buildNames, isOpenStatus, lastAnsweredByAuthor, sortDirectives } from '../directives/directiveKit';
 import QueueRow from '../directives/QueueRow';
-import { SpareTopRow } from '../directives/InboxExtraCards';
-import { buildExtras, type SpareItem } from '../directives/inboxItems';
+import { MeetingTopRow, SpareGrid } from '../directives/InboxExtraCards';
+import { buildExtras, extraInLane, type MeetingItem, type SpareItem } from '../directives/inboxItems';
 import { isCabinetDirective } from '../directives/cabinetStamp';
 import AssignControl from './commandAssign';
 import { beingWritten, isStaffRow, staffLoads } from './commandData';
 import { EmptyLine, LinkBtn } from './commandParts';
 
-export function WaitingCard({ directives, base, now, onOpen, onChanged, big = false }: {
+export function WaitingCard({ directives, base, now, onOpen, onChanged, big = false, mine = null, meetings = null }: {
   directives: Directive[] | null; base: string; now: number; onOpen: (d: Directive) => void;
   /** The backroomer's dashboard: the full-size directive cards instead of the compact ones. */
   big?: boolean;
   /** After a directive was moved to someone else: re-read the directives. */
   onChanged?: () => void;
+  /** The backroomer's dashboard: only what is assigned to this member (directives they are responsible for, the characters and
+   *  meetings of characters they look after). Empty is fine. */
+  mine?: string | null;
+  /** Meeting requests waiting on staff (useInboxMeetings); listed only with `mine`. */
+  meetings?: Meeting[] | null;
 }) {
   const { core, settings, ref } = useCrisis();
   const names = useMemo(() => buildNames(core.cabinets, core.characters, core.members), [core]);
   const staff = useMemo(() => core.members.filter(isStaffRow), [core.members]);
 
   // Delegates whose character is dead, arrested or missing and who need a new one: the very top of the list.
-  const spares = useMemo(
-    () => buildExtras(null, core.characters, core.members).filter((x): x is SpareItem => x.extra === 'spare').sort((a, b) => a.member.display_name.localeCompare(b.member.display_name)),
-    [core.characters, core.members],
-  );
+  const { spares, meetingRows } = useMemo(() => {
+    const extras = buildExtras(mine ? meetings : null, core.characters, core.members).filter((x) => !mine || extraInLane(x, 'mine', mine));
+    return {
+      spares: extras.filter((x): x is SpareItem => x.extra === 'spare').sort((a, b) => a.member.display_name.localeCompare(b.member.display_name)),
+      meetingRows: extras.filter((x): x is MeetingItem => x.extra === 'meeting').sort((a, b) => a.m.created_at.localeCompare(b.m.created_at)),
+    };
+  }, [core.characters, core.members, mine, meetings]);
 
   // A directive someone is writing a reply to right now is being dealt with: it leaves the waiting list and is counted apart.
   const { waiting, writing, counts } = useMemo(() => {
     const all = directives ?? [];
-    const openList = all.filter(isOpenStatus);
+    const openList = all.filter((d) => isOpenStatus(d) && (!mine || d.assigned_member_id === mine));
     const written = openList.filter((d) => beingWritten(d, now));
     const still = openList.filter((d) => !beingWritten(d, now));
     const sorted = sortDirectives(still, settings.queueOrder, 'open', lastAnsweredByAuthor(all));
@@ -45,7 +53,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
       writing: written.length,
       counts: new Map(staffLoads(core.members, all, now).map((l) => [l.member.id, l.open.length])),
     };
-  }, [directives, settings.queueOrder, now, core.members]);
+  }, [directives, settings.queueOrder, now, core.members, mine]);
 
   return (
     <Card warm className="cmd-card cmd-wait">
@@ -67,16 +75,17 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
       ) : (
         <>
           {/* Every open directive nobody is writing to yet; the list scrolls inside the card, the footer stays. */}
-          {waiting.length === 0 && spares.length === 0 ? <EmptyLine>{writing > 0 ? 'Everything open is being written.' : 'Every directive has an answer.'}</EmptyLine> : (
+          {waiting.length === 0 && spares.length === 0 && meetingRows.length === 0 ? <EmptyLine>{writing > 0 ? 'Everything open is being written.' : mine ? 'Nothing assigned to you is waiting.' : 'Every directive has an answer.'}</EmptyLine> : (
             <div className="cmd-scroll flex flex-col" style={{ gap: 2 }}>
-              {spares.map((x) => <SpareTopRow key={x.id} item={x} onChanged={() => onChanged?.()} />)}
+              <SpareGrid items={spares} onChanged={() => onChanged?.()} />
+              {meetingRows.map((x) => <MeetingTopRow key={x.id} item={x} now={now} onChanged={() => onChanged?.()} />)}
               {waiting.map((d) => (
                 <div key={d.id} style={{ position: 'relative' }}>
-                  <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} />
+                  <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} tight={big} />
                   {/* Change the backroomer right here. Other directives: hangs on the top edge, opposite the number badge. A cabinet directive: the
                       assignee's avatar hangs over the card's top right border, half outside (the card starts 24px down, the room its seal needs
                       above it, so the 30px avatar's centre is at 24). */}
-                  <span style={{ position: 'absolute', zIndex: 3, top: isCabinetDirective(d) ? 9 : 3, right: isCabinetDirective(d) ? 16 : 10, lineHeight: 0 }}>
+                  <span style={{ position: 'absolute', zIndex: 3, top: isCabinetDirective(d) ? (big ? -1 : 9) : 3, right: isCabinetDirective(d) ? 16 : 10, lineHeight: 0 }}>
                     <AssignControl cref={ref} directive={d} staff={staff} openCounts={counts} onChanged={() => onChanged?.()} hanging={isCabinetDirective(d)} />
                   </span>
                 </div>

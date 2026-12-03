@@ -1,6 +1,6 @@
 'use client';
 // Gavelling Crisis: the backroomer's dashboard, their home (owner, 3 Dec 2026). Crisis Command's pieces, in TWO columns:
-// left, Waiting for a Reply with the full-size directive cards; right, the Map with Cabinet Resources under it. No news
+// left, Waiting for a Reply with only what is assigned to this backroomer (their directives, meeting requests and dead characters); right, the Map with Cabinet Resources under it. No news
 // approval, no front rooms, no Needs Attention. The status strip is read only. The full inbox stays at /directives.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { loadLastChanges } from './commandData';
 import { CommandHeader, LinkBtn } from './commandParts';
 import { ResourcesStrip } from './commandResources';
 import { DirectiveDrawer, WaitingCard } from './commandQueue';
+import { useInboxMeetings } from '../directives/inboxItems';
 
 const WarMap = dynamic(() => import('../map/WarMap'), {
   ssr: false,
@@ -37,7 +38,7 @@ const GRID_CSS = `
 .brh-grid .cmd-wait .cmd-scroll { gap: 8px !important; }
 @media (min-width: 1100px) {
   .cmd-page { height: calc(100dvh - 80px); min-height: 560px; }
-  .brh-grid { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(380px, 44%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .brh-grid { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(340px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .cmd-col { min-height: 0; }
   .cmd-wait { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden !important; }
   .cmd-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 3px 4px; margin: -8px -3px 0; }
@@ -48,7 +49,8 @@ const GRID_CSS = `
 
 export default function BackroomHome() {
   const v = useCrisis();
-  const { ref, core, reloadCore } = v;
+  const { ref, core, reloadCore, memberId } = v;
+  const { meetings, reload: reloadMeetings } = useInboxMeetings(ref, true);
   const base = crisisBase(ref);
   usePresencePoll();
 
@@ -112,7 +114,7 @@ export default function BackroomHome() {
 
       <div className="brh-grid">
         <section className="cmd-col">
-          <WaitingCard big directives={directives} base={base} now={now} onOpen={(d) => setOpen(d.id)} onChanged={() => { void readDirectives(); }} />
+          <WaitingCard big mine={memberId ?? '__none__'} meetings={meetings} directives={directives} base={base} now={now} onOpen={(d) => setOpen(d.id)} onChanged={() => { void readDirectives(); void reloadMeetings(); void reloadCore(); }} />
         </section>
 
         <section className="cmd-col">

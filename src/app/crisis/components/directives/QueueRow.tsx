@@ -24,7 +24,7 @@ import { useNow } from './useNow';
 
 export const WAIT_COLOR = { ok: CK.ink, late: CK.goldDeep, very: CK.danger } as const;
 
-export default function QueueRow({ d, names, whenLabel, sev, selected, delegateNote, onOpen, onTakeOver, compact }: {
+export default function QueueRow({ d, names, whenLabel, sev, selected, delegateNote, onOpen, onTakeOver, compact, tight }: {
   d: Directive;
   names: Names;
   /** "14 min", "Answered 3 min ago". */
@@ -39,6 +39,9 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
   onTakeOver?: () => void;
   /** Command's one-screen card: smaller portrait and title, no backroomer name. */
   compact?: boolean;
+  /** The backroomer's dashboard (owner, 3 Dec 2026): a cabinet card sits closer to the one above (its seal pushed down into the card)
+   *  and shows the first lines of the directive's text. */
+  tight?: boolean;
 }) {
   const now = useNow(60_000);
   const { memberId } = useCrisis();
@@ -59,15 +62,18 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
     const ring = selected ? 3 : 2;
     const seal = compact ? 40 : SEAL_ROW;
     const padX = compact ? 12 : 14;
+    // Tight: the seal hangs only a quarter of its height above the card, so the card needs that much room above it, not half.
+    const above = tight ? Math.round(seal / 4) : Math.round(seal / 2);
+    const excerpt = tight ? d.body.replace(/\s+/g, ' ').trim() : '';
     return (
       <div
         style={{
           position: 'relative', overflow: 'visible', background: cabinetWash(cc), borderRadius: compact ? 14 : 18, minWidth: 0,
-          margin: `${Math.round(seal / 2) + 2}px 3px ${CARD_GAP_BELOW}px`, boxShadow: cabinetRing(cc, ring, CK.shadowSm), opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
+          margin: `${above + 2}px 3px ${CARD_GAP_BELOW}px`, boxShadow: cabinetRing(cc, ring, CK.shadowSm), opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
         }}
       >
         {/* The seal, the number and the small stamp sit ON the card's top border; the submitter is not shown on the card. */}
-        <CabinetCrest cabinet={cab} sealSize={seal} left={padX} stamp={compact ? 'xs' : 'row'} />
+        <CabinetCrest cabinet={cab} sealSize={seal} left={padX} stamp={compact ? 'xs' : 'row'} sealTop={tight ? -above : undefined} />
         <button
           type="button"
           onClick={onOpen}
@@ -79,6 +85,9 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
           {/* The name: one line beside the seal; Command hangs the assignee's avatar on the card's top right corner, so it keeps clear of it. */}
           <CabinetName cabinet={cab} size={compact ? 12.5 : 13.5} indent={crestIndent(seal)} style={{ paddingRight: compact ? 40 : 0 }} />
           <span style={{ display: 'block', marginTop: compact ? 5 : 7, fontSize: compact ? 15.5 : 18, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</span>
+          {excerpt && (
+            <span title={excerpt} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginTop: 4, fontSize: 13.5, lineHeight: 1.45, fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{excerpt}</span>
+          )}
           {/* The bottom line: the icons and the wait. */}
           <CabinetFoot marginTop={compact ? 6 : 8}>
             <VisibilityMark v={visibilityOf(d)} size="sm" />
