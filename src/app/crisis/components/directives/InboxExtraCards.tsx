@@ -327,7 +327,7 @@ export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?
       const r = gridRef.current?.getBoundingClientRect();
       if (!r) return;
       const top = r.bottom + 6;
-      setRect({ top, left: r.left, width: Math.max(r.width, 300), maxH: Math.max(160, window.innerHeight - top - 12) });
+      setRect({ top, left: r.left, width: Math.min(r.width, 320), maxH: Math.max(160, window.innerHeight - top - 12) });
     };
     place();
     const away = (e: MouseEvent) => {
@@ -377,7 +377,7 @@ export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?
             style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxH, overflowY: 'auto', zIndex: 120,
               padding: 12, borderRadius: 14, background: CK.card, boxShadow: '0 14px 36px rgba(58,14,15,0.28), inset 0 0 0 1px rgba(163,65,47,0.22)', fontFamily: CK.font }}>
             <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>Give {open.member.display_name} a new character</p>
-            <SpareOffer key={open.id} delegate={open.member} char={open.char} framed={false} onDone={() => { setOpenId(null); onChanged?.(); }} />
+            <SpareOffer key={open.id} bare delegate={open.member} char={open.char} framed={false} onDone={() => { setOpenId(null); onChanged?.(); }} />
           </div>
         </Portal>
       )}
