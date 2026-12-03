@@ -1,4 +1,4 @@
--- Owner, 4 Dec 2026. Two changes, applied together.
+-- Owner, 4 Dec 2026. Two changes, applied together. APPLIED 4 Dec 2026 (migration crisis_cabinet_directives_and_chair_default, Peter's go).
 -- 1. Chairs see every directive of their cabinet BY DEFAULT: settings.chairReadsPersonal missing now reads as ON (the Crisis Director
 --    can still switch it off). Only the coalesce default changes in directives_read.
 -- 2. Delegates read their cabinet's cabinet directives (any status but withdrawn and awaiting co-authors, approved or not), through one
