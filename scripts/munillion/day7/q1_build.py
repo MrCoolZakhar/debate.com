@@ -1,4 +1,4 @@
-"""Game 7 question 1 (3 Dec 2026): Name a country in Asia. UN M49 Asia (47 UN members) plus Russia and Egypt,
+"""Game 7 question 5 (3 Dec 2026; first written as question 1): Name a country in Asia. UN M49 Asia (47 UN members) plus Russia and Egypt,
 which both have land in Asia. Aliases come from earlier games (../day5/country-aliases.json)."""
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
@@ -55,5 +55,5 @@ wrong = [w for w in wrong if w['typed'] != ['Korea']]
 d = {'prompt': 'Name a country in Asia', 'hint': 'A UN member state',
      'source_note': 'The UN member states in Asia, following the UN Statistics Division M49 regions, plus Russia and Egypt, which both have land in Asia',
      'source_url': 'https://unstats.un.org/unsd/methodology/m49/', 'answers': ans, 'wrong': wrong}
-json.dump(d, open(HERE / '1-asia.json', 'w'), ensure_ascii=False, indent=1)
+json.dump(d, open(HERE / '5-asia.json', 'w'), ensure_ascii=False, indent=1)
 print(len(ans), 'answers', sum(a['tier'] == 100 for a in ans), 'gavel')
