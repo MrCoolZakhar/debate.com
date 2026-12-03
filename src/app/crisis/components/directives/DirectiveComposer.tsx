@@ -96,7 +96,7 @@ export default function DirectiveComposer({ d, reply, who, effectsButton, onNote
         <div style={{ position: 'relative' }}>
           <textarea
             value={text} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={8000}
-            aria-label={`Reply to ${who}`} placeholder={`Reply to ${who}`}
+            aria-label={`Reply to ${who}`} placeholder={`Reply to ${who} (optional)`}
             style={{ ...fieldStyle, resize: 'none', background: CK.page, paddingBottom: 28 }}
           />
           {saved && (

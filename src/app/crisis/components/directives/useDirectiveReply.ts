@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { answerDirective, crisisError, markDrafting, type AnswerEffects, type CrisisRef } from '@/lib/crisis/api';
-import type { Directive, DirectiveOutcome } from '@/lib/crisis/types';
+import { OUTCOME_LABEL, type Directive, type DirectiveOutcome } from '@/lib/crisis/types';
 import { effectsToAnswer, type ReplyPowers } from './ReplyActions';
 import { addReplyMapToDraft, applyReplyCharMoves, hasReplyMapParts, stagedChars } from './replyToDraft';
 import { emptyEffects, readReplyDraft, writeReplyDraft, type EffectsDraft } from './replyDraft';
@@ -103,12 +103,15 @@ export function useDirectiveReply(ref: CrisisRef, d: Directive, who: string, pow
   const setEffects = (next: EffectsDraft | ((prev: EffectsDraft) => EffectsDraft)) => { requestId.current = null; touched.current = true; setEffectsState(next); setSaved(false); };
   const startEditing = () => { requestId.current = null; touched.current = true; setOutcome(d.outcome); setReplyText(d.reply ?? ''); setSaved(false); setEditing(true); };
 
-  const canSend = !!outcome && !!reply.trim() && !busy;
+  // A reply needs no words (owner, 3 Dec 2026): sent empty, it goes out as the outcome itself ("Approved"), since the database
+  // keeps every answer's text non-empty.
+  const canSend = !!outcome && !busy;
   // Changing the words of an answered directive runs nothing, so it never touches the unsent map.
   const mapToDraft = mapChangesWait && !(editing && d.status === 'answered') && hasReplyMapParts(effects, powers);
 
   const send = async () => {
-    if (!outcome || !reply.trim() || busy) return;
+    if (!outcome || busy) return;
+    const words = reply.trim() || OUTCOME_LABEL[outcome];
     setBusy(true);
     try {
       // Changing the words of an answered directive runs nothing again, so no staged change is sent with it.
@@ -122,7 +125,7 @@ export function useDirectiveReply(ref: CrisisRef, d: Directive, who: string, pow
       if (liveMoves) await applyReplyCharMoves(ref, effects, powers);
       const staged: AnswerEffects = isEdit ? {} : effectsToAnswer(effects, powers, { mapToDraft: mapChangesWait });
       if (!requestId.current) requestId.current = newRequestId();
-      const res = await answerDirective(ref, d.id, outcome, reply.trim(), { ...staged, request_id: requestId.current, ...(isEdit ? { edit: true } : {}) });
+      const res = await answerDirective(ref, d.id, outcome, words, { ...staged, request_id: requestId.current, ...(isEdit ? { edit: true } : {}) });
       if (!res.ok) {
         // Not a failure of the network: the directive is not in the state this reply was written for. Keep the text, refresh the view.
         requestId.current = null;

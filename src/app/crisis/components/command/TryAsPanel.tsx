@@ -5,7 +5,7 @@
 // top bar (or the Trying-as banner) removes it. Nobody is signed out by it. Used on /crisis and on the Command page.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, Gavel, GraduationCap, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr } from '@/lib/appNotify';
@@ -28,6 +28,17 @@ async function loadDemo(crisisId: string): Promise<Loaded> {
   const rooms = new Map<string, { code: string; chairPassword: string | null }>();
   for (const r of d.rooms) rooms.set(r.cabinet_id, { code: r.code, chairPassword: r.chair_password });
   return { members: d.members, characters: d.characters as Character[], cabinets: d.cabinets as Cabinet[], rooms, selfUserId: null };
+}
+
+/** The people this device tried last in a crisis, newest first (localStorage, ids only). */
+const TRIED_KEY = (crisisId: string) => `gavelling-crisis-tried:${crisisId}`;
+function recentTried(crisisId: string): string[] {
+  try { const v = JSON.parse(window.localStorage.getItem(TRIED_KEY(crisisId)) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; }
+  catch { return []; }
+}
+function rememberTried(crisisId: string, memberId: string) {
+  try { window.localStorage.setItem(TRIED_KEY(crisisId), JSON.stringify([memberId, ...recentTried(crisisId).filter((x) => x !== memberId)].slice(0, 12))); }
+  catch { /* private mode: nothing remembered */ }
 }
 
 async function loadTryAs(crisisId: string): Promise<Loaded> {
@@ -102,6 +113,7 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
       }
       // The test token belongs to THIS TAB only: the director's own session, their other tabs and any code sign-in
       // on this device are untouched, and closing the tab or "Back to my account" ends it.
+      rememberTried(cref.id, m.id);
       const before = peekDeviceToken(cref.conf, cref.crisis);
       await viewAs(cref, m.id);
       if (!keepViewTokenInThisTab(cref.conf, cref.crisis, before)) throw new Error('view token not kept');
@@ -113,17 +125,26 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
     }
   };
 
-  const teamRank: Record<string, number> = { director: 0, assistant_director: 1, backroomer: 2 };
-  const byName = (a: Member, b: Member) => a.display_name.localeCompare(b.display_name);
-  const staff = (data?.members ?? [])
-    .filter((m) => m.role === 'director' || m.role === 'backroomer' || m.role === 'assistant_director')
-    .sort((a, b) => (teamRank[a.role] - teamRank[b.role]) || byName(a, b));
+  // One of each (owner, 3 Dec 2026): one director, one assistant director, one backroomer, one press, one chair per cabinet and two
+  // delegates per cabinet. Who is picked: the people tried last on this device first, then you, then whoever was online last.
+  const tried = recentTried(cref.id);
   const isYou = (m: Member) => !!data?.selfUserId && m.user_id === data.selfUserId;
+  const rank = (m: Member) => {
+    const i = tried.indexOf(m.id);
+    return [i < 0 ? 999 : i, isYou(m) ? 0 : 1, -(m.last_seen_at ? new Date(m.last_seen_at).getTime() : 0)];
+  };
+  const best = (list: Member[], n: number) => [...list].sort((a, b) => {
+    const ra = rank(a); const rb = rank(b);
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2] || a.display_name.localeCompare(b.display_name);
+  }).slice(0, n);
+  const all = data?.members ?? [];
+  const ofRole = (r: string) => all.filter((m) => m.role === r);
+  const staff = [...best(ofRole('director'), 1), ...best(ofRole('assistant_director'), 1), ...best(ofRole('backroomer'), 1)];
   const cabinetName = (id: string | null) => data?.cabinets.find((c) => c.id === id)?.name ?? null;
   const cabinetColor = (id: string | null) => data?.cabinets.find((c) => c.id === id)?.color ?? CK.forest2;
-  const chairs = (data?.members ?? []).filter((m) => m.role === 'chair').sort(byName);
-  const press = (data?.members ?? []).filter((m) => m.role === 'press').sort(byName);
-  const delegates = (data?.members ?? []).filter((m) => m.role === 'delegate');
+  const chairs = (data?.cabinets ?? []).flatMap((cab) => best(ofRole('chair').filter((m) => m.cabinet_id === cab.id), 1));
+  const press = best(ofRole('press'), 1);
+  const delegates = ofRole('delegate');
 
   return (
     <Card>
@@ -178,24 +199,16 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
           )}
           {data.cabinets.map((cab) => {
             const dels = delegates.filter((m) => m.cabinet_id === cab.id);
-            const room = data.rooms.get(cab.id);
             return (
               <div key={cab.id}>
                 <p style={{ margin: '0 0 6px', fontSize: 11.5, fontWeight: 800, color: cab.color, overflowWrap: 'anywhere' }}>{cab.name}</p>
                 <div className="flex flex-wrap" style={{ gap: 6 }}>
-                  {dels.map((m) => (
+                  {best(dels, 2).map((m) => (
                     <Chip key={m.id} busy={busy === m.id} onClick={() => enter(m)} icon={face(m, cab.color)}>
                       Delegate · {m.character_id ? charName.get(m.character_id) ?? m.display_name : m.display_name}
                     </Chip>
                   ))}
-                  {room && (
-                    <>
-                      <Chip tone="red" href={`/join?code=${encodeURIComponent(room.chairPassword ? `${room.code}-${room.chairPassword}` : room.code)}&mode=chair`} icon={<Gavel size={14} strokeWidth={1.5} />}>Live room as chair</Chip>
-                      <Chip tone="red" href={`/chair/${room.code}?secretariat=1`} icon={<Eye size={14} strokeWidth={1.5} />}>Watch the room</Chip>
-                      <Chip tone="red" href={`/advisor?add=${encodeURIComponent(room.code)}`} icon={<GraduationCap size={14} strokeWidth={1.5} />}>Faculty advisor board</Chip>
-                    </>
-                  )}
-                  {!dels.length && !room && <span style={{ fontSize: 12.5, color: CK.inkSoft }}>No delegates here yet.</span>}
+                  {!dels.length && <span style={{ fontSize: 12.5, color: CK.inkSoft }}>No delegates here yet.</span>}
                 </div>
               </div>
             );

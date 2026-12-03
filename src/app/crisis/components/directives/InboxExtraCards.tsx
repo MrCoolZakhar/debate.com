@@ -8,7 +8,8 @@
 //   - a delegate whose character died, was arrested or went missing: the character they had (greyed, with its state) and the spare
 //     picker (SpareOffer) to give them a new one. It disappears once they play a living character.
 
-import { useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import Portal from '@/components/Portal';
 import { CalendarClock, Check, ChevronDown, Clock, Hourglass, Timer, UserRoundPlus, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError } from '@/lib/crisis/api';
@@ -315,10 +316,42 @@ export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?
   const { core } = useCrisis();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = items.find((x) => x.id === openId) ?? null;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<{ top: number; left: number; width: number; maxH: number } | null>(null);
+
+  // The picker drops DOWN over the list (owner, 3 Dec 2026): portaled at fixed coordinates under the tiles, so nothing moves.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = gridRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const top = r.bottom + 6;
+      setRect({ top, left: r.left, width: Math.max(r.width, 300), maxH: Math.max(160, window.innerHeight - top - 12) });
+    };
+    place();
+    const away = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (panelRef.current?.contains(t) || gridRef.current?.contains(t)) return;
+      setOpenId(null);
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenId(null); };
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
   if (items.length === 0) return null;
   return (
     <div style={{ flex: 'none', margin: '0 0 6px' }}>
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+      <div ref={gridRef} className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
         {items.map((x) => {
           const cab = core.cabinets.find((c) => c.id === x.char.cabinet_id);
           const on = x.id === openId;
@@ -338,11 +371,15 @@ export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?
           );
         })}
       </div>
-      {open && (
-        <div style={{ marginTop: 6, padding: 10, borderRadius: 12, background: 'rgba(163,65,47,0.05)', boxShadow: 'inset 0 0 0 1px rgba(163,65,47,0.18)' }}>
-          <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>Give {open.member.display_name} a new character</p>
-          <SpareOffer key={open.id} delegate={open.member} char={open.char} framed={false} onDone={() => { setOpenId(null); onChanged?.(); }} />
-        </div>
+      {open && rect && (
+        <Portal>
+          <div ref={panelRef} role="dialog" aria-label={`Give ${open.member.display_name} a new character`}
+            style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxH, overflowY: 'auto', zIndex: 120,
+              padding: 12, borderRadius: 14, background: CK.card, boxShadow: '0 14px 36px rgba(58,14,15,0.28), inset 0 0 0 1px rgba(163,65,47,0.22)', fontFamily: CK.font }}>
+            <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>Give {open.member.display_name} a new character</p>
+            <SpareOffer key={open.id} delegate={open.member} char={open.char} framed={false} onDone={() => { setOpenId(null); onChanged?.(); }} />
+          </div>
+        </Portal>
       )}
     </div>
   );
