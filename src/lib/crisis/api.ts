@@ -599,6 +599,26 @@ export type AnswerResult =
 
 /** Sends a reply. Put a `request_id` in effects that stays the same across retries of the same reply (a repeat is a
  *  no-op), and `edit: true` to change an answered directive's words and outcome (its effects never run again). */
+/** A delegate's cabinet directives, every one in their cabinet, approved or not (crisis_cabinet_directives; owner, 4 Dec 2026). Empty for anyone else. */
+export async function listCabinetDirectives(ref: CrisisRef): Promise<Directive[]> {
+  const client = await c(ref);
+  const res = await client.rpc('crisis_cabinet_directives', { p_crisis: ref.id });
+  if (res.error) {
+    if (res.error.code === 'PGRST202') return []; // not applied yet
+    throw res.error;
+  }
+  return (Array.isArray(res.data) ? res.data : []) as Directive[];
+}
+
+/** The status of some directives, by id (the bell hides "new directive" notices once the directive is dealt with). */
+export async function directiveStatuses(ref: CrisisRef, ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const client = await c(ref);
+  const res = await client.from('crisis_directives').select('id, status').in('id', ids);
+  if (res.error) throw res.error;
+  return new Map(((res.data ?? []) as Array<{ id: string; status: string }>).map((r) => [r.id, r.status]));
+}
+
 export async function answerDirective(ref: CrisisRef, directiveId: string, outcome: DirectiveOutcome, reply: string, effects: AnswerEffects & { request_id?: string; edit?: boolean } = {}): Promise<AnswerResult> {
   forgetSharedReads(ref.id);
   const client = await c(ref);

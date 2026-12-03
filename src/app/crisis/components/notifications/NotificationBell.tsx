@@ -9,7 +9,7 @@ import {
   CalendarClock, Skull, UserX, User, X, MessagesSquare } from 'lucide-react';
 import Portal from '@/components/Portal';
 import type { CrisisNotification } from '@/lib/crisis/types';
-import { crisisError, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
+import { crisisError, directiveStatuses, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { CK } from '../../crisisKit';
@@ -59,6 +59,12 @@ function ago(iso: string, now: number): string {
   return `${d} d ago`;
 }
 
+/** The directive a notice points at ("?d=<id>" or "directives?d=<id>"). */
+const directiveIdOf = (n: CrisisNotification) => /(?:^|[?&])d=([0-9a-f-]{36})/i.exec(n.link ?? '')?.[1] ?? null;
+/** Still waiting for someone on the crisis team: a "new directive" notice for anything else is no longer relevant. */
+const STILL_OPEN = new Set(['queued', 'claimed', 'awaiting_chair']);
+const SEEN_KEY = (crisisId: string) => `gavelling-crisis-bell-seen:${crisisId}`;
+
 const firstLine = (s: string | null) => (s ?? '').split('\n').find((l) => l.trim())?.trim() ?? '';
 
 function IconDisc({ n }: { n: CrisisNotification }) {
@@ -85,22 +91,41 @@ export default function NotificationBell() {
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null);
+  // Opening the bell clears its number (owner, 3 Dec 2026); the rows stay highlighted as unread until each is opened.
+  const [seenAt, setSeenAt] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSeenAt(Number(window.localStorage.getItem(SEEN_KEY(v.ref.id)) ?? 0) || 0), 0);
+    return () => window.clearTimeout(t);
+  }, [v.ref.id]);
+  // Directives the "new directive" notices point at that are dealt with now: those notices leave the bell.
+  const [closedDirectives, setClosedDirectives] = useState<Set<string>>(new Set());
+  const readStatuses = useCallback(async (rows: CrisisNotification[] | null) => {
+    if (!v.staff || !rows) return;
+    const ids = [...new Set(rows.filter((r) => r.kind === 'directive_new').map(directiveIdOf).filter((x): x is string => !!x))];
+    if (!ids.length) return;
+    try {
+      const st = await directiveStatuses(v.ref, ids);
+      setClosedDirectives(new Set(ids.filter((id) => !STILL_OPEN.has(st.get(id) ?? 'gone'))));
+    } catch { /* keep what is shown; the next change tries again */ }
+  }, [v.ref, v.staff]);
 
   const load = useCallback(async () => {
     try {
       const rows = await listNotifications(v.ref);
       setError(null);
       setItems(rows);
+      void readStatuses(rows);
       if (seen.current === null) { seen.current = new Set(rows.map((r) => r.id)); return; }
       const fresh = rows.filter((r) => !seen.current!.has(r.id));
       fresh.forEach((r) => seen.current!.add(r.id));
       const unreadFresh = fresh.filter((r) => !r.read_at);
       if (unreadFresh.length) setPopups((p) => [...unreadFresh, ...p].slice(0, MAX_POPUPS));
     } catch (e) { setError(crisisError(e, 'Could not load notifications.')); }
-  }, [v.ref]);
+  }, [v.ref, readStatuses]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useCrisisLive(v.ref.id, ['crisis_notifications'], () => { void load(); });
+  useCrisisLive(v.staff ? v.ref.id : null, ['crisis_directives'], () => { void load(); });
 
   // Pop-ups leave on their own.
   useEffect(() => {
@@ -138,7 +163,17 @@ export default function NotificationBell() {
     };
   }, [open]);
 
-  const unread = (items ?? []).filter((n) => !n.read_at).length;
+  const shown = (items ?? []).filter((n) => !(n.kind === 'directive_new' && closedDirectives.has(directiveIdOf(n) ?? '')));
+  const unread = shown.filter((n) => !n.read_at && new Date(n.created_at).getTime() > seenAt).length;
+  const openBell = () => {
+    setNow(serverNow());
+    if (!open) {
+      const stamp = Date.now();
+      setSeenAt(stamp);
+      try { window.localStorage.setItem(SEEN_KEY(v.ref.id), String(stamp)); } catch { /* private mode */ }
+    }
+    setOpen((o) => !o);
+  };
 
   const markLocal = (ids: string[] | null) => {
     const stamp = new Date().toISOString();
@@ -171,7 +206,7 @@ export default function NotificationBell() {
       <button
         ref={btnRef}
         type="button"
-        onClick={() => { setNow(serverNow()); setOpen((o) => !o); }}
+        onClick={openBell}
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-expanded={open}
         className="relative grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]"
@@ -196,17 +231,17 @@ export default function NotificationBell() {
           >
             <div className="flex items-center justify-between" style={{ padding: '14px 16px 10px', gap: 10 }}>
               <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink }}>Notifications</h2>
-              <button type="button" onClick={markAll} disabled={unread === 0} className="focus:outline-none focus-visible:underline" style={{ border: 'none', background: 'none', padding: 0, fontSize: 13, fontWeight: 700, textDecoration: 'underline', color: unread ? CK.red : CK.muted, cursor: unread ? 'pointer' : 'default' }}>
+              <button type="button" onClick={markAll} disabled={!shown.some((n) => !n.read_at)} className="focus:outline-none focus-visible:underline" style={{ border: 'none', background: 'none', padding: 0, fontSize: 13, fontWeight: 700, textDecoration: 'underline', color: shown.some((n) => !n.read_at) ? CK.red : CK.muted, cursor: shown.some((n) => !n.read_at) ? 'pointer' : 'default' }}>
                 Mark all read
               </button>
             </div>
             <div style={{ overflowY: 'auto', borderTop: `1px solid ${CK.hair}` }}>
               {items === null ? (
                 <p style={{ margin: 0, padding: 16, fontSize: 14, color: CK.muted }}>{error ?? 'Loading'}</p>
-              ) : items.length === 0 ? (
+              ) : shown.length === 0 ? (
                 <p style={{ margin: 0, padding: 16, fontSize: 14, color: CK.inkSoft }}>Nothing yet. News about your crisis will appear here.</p>
               ) : (
-                items.map((n, i) => (
+                shown.map((n, i) => (
                   <button
                     key={n.id}
                     type="button"
@@ -234,7 +269,7 @@ export default function NotificationBell() {
       {popups.length > 0 && (
         <Portal>
           <div aria-live="polite" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 64px)', right: 12, zIndex: 250, width: 'min(340px, calc(100vw - 24px))', display: 'flex', flexDirection: 'column', gap: 8, fontFamily: CK.font }}>
-            {popups.map((n) => (
+            {popups.filter((n) => !(n.kind === 'directive_new' && closedDirectives.has(directiveIdOf(n) ?? ''))).map((n) => (
               <div key={n.id} className="crisis-bell-pop flex items-start" style={{ gap: 10, padding: '10px 10px 10px 12px', background: CK.card, borderRadius: 16, boxShadow: CK.shadow, animation: 'crisisBellIn 260ms cubic-bezier(0.22,1,0.36,1)' }}>
                 <button type="button" onClick={() => void go(n)} className="flex flex-1 min-w-0 text-left focus:outline-none" style={{ gap: 10, border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}>
                   <IconDisc n={n} />
