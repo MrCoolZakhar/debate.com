@@ -145,11 +145,12 @@ export function committeeLabels(name: string, abbreviation: string | null, langu
 /** What the room is doing, in as few words as the row allows. */
 const BUILTIN_MOTION_LABEL = /^(moderated caucus|unmoderated caucus|consultation of the whole|tour de table)$/i;
 
-export function modeLabel(t: ReturnType<typeof useT>, state: Pick<SeatState, 'mode' | 'caucusLabel'>): string {
+export function modeLabel(t: ReturnType<typeof useT>, state: Pick<SeatState, 'mode' | 'caucusLabel'> & { floorName?: string | null }): string {
   // A stored motion label that is still the built-in English name reads in the viewer's
   // language; a chair's own name for the motion is shown as typed.
   if (state.caucusLabel && !BUILTIN_MOTION_LABEL.test(state.caucusLabel.trim())) return state.caucusLabel;
-  if (state.mode === 'gsl') return t('adv_mode_gsl_short');
+  // The chair's own name for the main floor, when renamed (Settings -> Motions).
+  if (state.mode === 'gsl') return state.floorName || t('adv_mode_gsl_short');
   return t(MODE_KEY[state.mode]);
 }
 

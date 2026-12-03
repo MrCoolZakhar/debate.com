@@ -63,6 +63,7 @@ import { Committee } from '@/lib/types';
 import { getCountryDisplayName } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
 import { motionNames } from '@/lib/committeeFlags';
+import { floorTranslate } from '@/lib/floorName';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { buildSessionScoreboardRows, sessionPointSlices, manualAuthorIndex, isDocumentNote } from '@/lib/sessionScoreboard';
 import { buildSessionHistory, type HistorySpeech } from '@/lib/sessionHistory';
@@ -136,6 +137,8 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
   // The shared table deliberately does NOT call `useT()` — its other callers are
   // the English-only organiser dashboard, which would otherwise start rendering
   // Spanish column headers. The translated session hands it its strings instead.
+  // `t` that reads the chair's own name for the main floor wherever a string names it.
+  const tFloor = useMemo(() => floorTranslate(t, committee), [t, committee.dbSettings]); // eslint-disable-line react-hooks/exhaustive-deps
   const labels: ScoreboardLabels = useMemo(() => ({
     colRank: t('sb_col_rank'),
     colDelegation: t('sb_col_delegation'),
@@ -159,12 +162,12 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
     statQuality: t('sb_stat_quality'),
     titleQuality: t('sb_title_quality'),
     qualityUnrated: t('sb_quality_unrated'),
-    titleSpeechesSplit: t('sb_title_speeches_split'),
+    titleSpeechesSplit: tFloor('sb_title_speeches_split'),
     titleMotions: t('sb_title_motions'),
     titleWpDr: t('sb_title_wp_dr'),
     titleLedgerBlended: t('sb_title_ledger_blended'),
     titleLedger: t('sb_title_ledger'),
-    titleRowSpeeches: t('sb_title_row_speeches'),
+    titleRowSpeeches: tFloor('sb_title_row_speeches'),
     titleScoreBlended: t('sb_title_score_blended'),
     titleScore: t('sb_title_score'),
     titleFactorAvgOne: t('sb_title_factor_avg_one'),
@@ -182,14 +185,14 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
     commentLevelConference: t('sb_comment_level_conference'),
     // The same four words the comment dock tags a speech with, so a chair reads
     // the identical vocabulary while writing the note and while reading it back.
-    ctxGsl: t('fb_tag_gsl'),
+    ctxGsl: tFloor('fb_tag_gsl'),
     ctxModerated: t('fb_tag_caucus'),
     ctxUnmoderated: t('fb_tag_unmod'),
     ctxTour: t('fb_tag_tour'),
     commentWritten: t('sb_comment_written'),
     sortAscending: t('sb_sort_asc'),
     sortDescending: t('sb_sort_desc'),
-  }), [t]);
+  }), [t, tFloor]);
 
   // Attendance counts a delegation present at ANY point of the session (owner, 23 Oct
   // 2026): the roll-call history, re-read when a status moves. Until it lands (or when it
@@ -461,6 +464,7 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
                       speeches={speechesByCountry.get(row.country) ?? []}
                       manualAuthors={manualAuthors}
                       consultationName={motionNames(committee, language).consultation}
+                      floorSettings={committee}
                       extra={committee.endedAt ? undefined : (
                         <ManualAdjust key={row.key} onApply={(delta, reason) => applyManual(row.country, delta, reason)} />
                       )}
@@ -485,7 +489,7 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
                   <thead>
                     <tr>
                       <th style={{ ...TH, textAlign: 'start' }}>{t('sb_col_delegation')}</th>
-                      <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_gsl_title')}>{t('sb_matrix_gsl')}</th>
+                      <th style={{ ...TH, textAlign: 'end' }} title={tFloor('sb_matrix_gsl_title')}>{tFloor('sb_matrix_gsl')}</th>
                       <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_cauc_title')}>{t('sb_matrix_cauc')}</th>
                       <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_time_title')}>{t('sb_col_time')}</th>
                       <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_mot_title')}>{t('sb_matrix_mot')}</th>

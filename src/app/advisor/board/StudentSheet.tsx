@@ -16,6 +16,7 @@ import {
 } from '@/lib/advisorBoard/derive';
 import type { FollowedSeat, RoomData } from '@/lib/advisorBoard/types';
 import type { TranslationKey } from '@/lib/translations';
+import { floorNameFromMotionNames } from '@/lib/floorName';
 import BottomSheet from './BottomSheet';
 import { StateLine, seatSubtitle, seatTitle } from './SeatCard';
 import { C, FONT, avg, duration } from './tokens';
@@ -185,6 +186,8 @@ function TimelineRow({ item, motionNames }: { item: TimelineItem; motionNames: R
   if (item.kind === 'speech') {
     icon = <Mic size={15} aria-hidden />;
     title = item.context && CONTEXT_KEY[item.context] ? t(CONTEXT_KEY[item.context]) : t('sb_hist_seg_other');
+    // The main floor reads the chair's own name for it, from the room's motionNames.
+    if (item.context === 'speakers-list') title = floorNameFromMotionNames(motionNames, title);
     detail = duration(item.seconds);
   } else if (item.kind === 'reply') {
     icon = <MessageSquareReply size={15} aria-hidden />;

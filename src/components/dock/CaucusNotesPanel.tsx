@@ -12,7 +12,17 @@
 // the dock shows this panel: choose a delegation, write, save; as many as you like. Each note
 // is a `feedback` row with `level = 'caucus'` (src/lib/feedbackEdit.ts `insertCaucusNote`), so
 // nothing that reads speech notes or ratings ever sees it, and History files it inside the
-// unmoderated segment (`attachCaucusNotes`). No points, no ratings.
+// unmoderated segment (`attachCaucusNotes`). A note carries no points and no ratings.
+//
+// POINTS FROM HERE (3 Dec 2026, owner: "in unmods when writing a comment add the option of adding
+// or removing points directly from there"). Under the note row a small minus / plus and an Apply
+// points button write ONE `manual-award` / `manual-deduct` ledger row for the chosen delegation,
+// exactly what the scoreboard's ManualAdjust writes (`logEvent`, absolute `value`, the chair in
+// `by`, parkable with a client uuid through `insertLogRows`). Its note is the comment being
+// written, or the unmoderated caucus's name when the box is empty. Saving a note and applying
+// points are independent: either works alone, and neither clears the other. The result is
+// confirmed with the session's glass pill; the row itself shows on the scoreboard and in History.
+// The panel only mounts while the session has not ended or been suspended (FeedbackLogPanel).
 //
 // WRITES. A save is optimistic: the note appears at once, then the insert is sent with a
 // client-chosen id (23505 = it already landed), retried twice with backoff, and a note that
@@ -23,13 +33,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Users } from 'lucide-react';
+import { ChevronDown, Minus, Plus, Users } from 'lucide-react';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import SeatName from '@/components/SeatName';
 import DelegationPicker from '@/components/dock/DelegationPicker';
 import { getCountryDisplayName } from '@/lib/countries';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { insertCaucusNote, updateFeedbackContent } from '@/lib/feedbackEdit';
+import { logEvent } from '@/lib/committeeService';
+import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { newRowId } from '@/lib/offlineResilience';
 import { serverNowIso } from '@/lib/serverClock';
 import type { FeedbackEntry } from '@/lib/committeeService';
@@ -38,6 +50,9 @@ type Status = 'pending' | 'failed' | 'saved';
 interface LocalNote { id: string; country: string; content: string; spokenAt: string; status: Status }
 
 const RETRIES = 2;
+/** The same step limit and reason length as the scoreboard's Adjust points. */
+const POINTS_LIMIT = 99;
+const REASON_MAX = 120;
 const when = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 
 export default function CaucusNotesPanel({ committeeId, code, chairSuffix, chairName, topic, delegations, since, serverRows }: {
@@ -58,6 +73,7 @@ export default function CaucusNotesPanel({ committeeId, code, chairSuffix, chair
   const { language } = useLanguage();
   const [country, setCountry] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [delta, setDelta] = useState(0);
   const [picking, setPicking] = useState(false);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   // Notes written on this device and not yet confirmed by a read, plus edits made in place.
@@ -149,6 +165,30 @@ export default function CaucusNotesPanel({ committeeId, code, chairSuffix, chair
     setEditFailed(id);
   };
 
+  const bump = (by: number) => setDelta((d) => Math.max(-POINTS_LIMIT, Math.min(POINTS_LIMIT, d + by)));
+  const applyPoints = async () => {
+    if (!country || delta === 0) return;
+    const a = accessRef.current;
+    const change = delta;
+    const who = country;
+    const by = a.chairName.trim();
+    // The comment being written is the reason; with an empty box the caucus's name stands in.
+    const note = (text.trim() || t('sb_hist_seg_unmoderated')).slice(0, REASON_MAX);
+    const event = {
+      country: who,
+      type: (change < 0 ? 'manual-deduct' : 'manual-award') as 'manual-deduct' | 'manual-award',
+      value: Math.abs(change), note,
+      ...(by ? { by } : {}),
+    };
+    setDelta(0);
+    const ok = await logEvent(a.committeeId, event, a.code, a.chairSuffix).catch(() => false);
+    if (ok) {
+      notifyOk(t('fb_cn_points_done', { points: change > 0 ? `+${change}` : String(change), country: getCountryDisplayName(who, language) }), 'caucus-points');
+    } else {
+      notifyErr(t('fb_cn_points_failed'), 'caucus-points');
+    }
+  };
+
   const label = country ? getCountryDisplayName(country, language) : '';
 
   return (
@@ -201,11 +241,54 @@ export default function CaucusNotesPanel({ committeeId, code, chairSuffix, chair
           {t('fb_cn_save')}
         </button>
       </div>
+      {/* Points for the chosen delegation: independent of the note above. */}
+      <div className="mt-2 flex items-center gap-2" style={{ opacity: country ? 1 : 0.55 }}>
+        <span className="text-[12px] font-bold" style={{ color: '#1B3828' }}>{t('sb_adjust_label')}</span>
+        <button
+          type="button"
+          onClick={() => bump(-1)}
+          disabled={!country}
+          aria-label={t('sb_adjust_less')}
+          title={t('sb_adjust_less')}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.96]"
+          style={{ border: 'none', cursor: country ? 'pointer' : 'default', backgroundColor: 'rgba(139,32,32,0.09)', color: '#8B2020' }}
+        >
+          <Minus size={14} strokeWidth={2.6} aria-hidden />
+        </button>
+        <span
+          aria-live="polite"
+          className="min-w-[34px] text-center text-[14px] font-extrabold"
+          style={{ fontVariantNumeric: 'tabular-nums', color: delta > 0 ? '#1B3828' : delta < 0 ? '#8B2020' : '#6A5A4A' }}
+        >
+          {delta > 0 ? `+${delta}` : delta}
+        </span>
+        <button
+          type="button"
+          onClick={() => bump(1)}
+          disabled={!country}
+          aria-label={t('sb_adjust_more')}
+          title={t('sb_adjust_more')}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.96]"
+          style={{ border: 'none', cursor: country ? 'pointer' : 'default', backgroundColor: '#1B3828', color: '#EED98A' }}
+        >
+          <Plus size={14} strokeWidth={2.6} aria-hidden />
+        </button>
+        {delta !== 0 && country && (
+          <button
+            type="button"
+            onClick={() => { void applyPoints(); }}
+            className="shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.96]"
+            style={{ border: 'none', cursor: 'pointer', backgroundColor: '#EED98A', color: '#1B3828' }}
+          >
+            {t('fb_cn_points_apply')}
+          </button>
+        )}
+      </div>
       {picking && (
         <DelegationPicker
           anchor={anchor}
           options={delegations}
-          onPick={(c) => { setCountry(c); setPicking(false); }}
+          onPick={(c) => { if (c !== country) setDelta(0); setCountry(c); setPicking(false); }}
           onClose={() => setPicking(false)}
           placeholder={t('fb_cn_choose')}
         />

@@ -42,6 +42,7 @@ import DelegateProfile from '@/components/scoreboard/DelegateProfile';
 import HistoryTab from '@/components/scoreboard/HistoryTab';
 import { getCountryDisplayName } from '@/lib/countries';
 import { motionNames } from '@/lib/committeeFlags';
+import { floorTranslate } from '@/lib/floorName';
 import { useT } from '@/contexts/LanguageContext';
 import { buildSessionScoreboardRows, sessionPointSlices } from '@/lib/sessionScoreboard';
 import { buildSessionHistory, type HistorySpeech } from '@/lib/sessionHistory';
@@ -51,9 +52,12 @@ import { formatSpeakingTime, type ScoreboardDelegateRow, type ConferenceScoreboa
 import type { Committee } from '@/lib/types';
 import type { FeedbackEntry } from '@/lib/committeeService';
 
-/** The chair's table strings, from the chair's own translation keys. */
-export function useChairScoreboardLabels(): ScoreboardLabels {
-  const t = useT();
+/** The chair's table strings, from the chair's own translation keys. Pass the committee when
+ *  the table is ONE committee's, so the chair's own name for the main floor reads in it. */
+export function useChairScoreboardLabels(committee?: Pick<Committee, 'dbSettings'>): ScoreboardLabels {
+  const baseT = useT();
+  const settings = committee?.dbSettings;
+  const t = useMemo(() => floorTranslate(baseT, { dbSettings: settings }), [baseT, settings]);
   return useMemo(() => ({
     colRank: t('sb_col_rank'),
     colDelegation: t('sb_col_delegation'),
@@ -186,7 +190,9 @@ export function SessionScoreboardBoard({ committee, feedback, tabs = ['ranking',
   showChips?: boolean;
 }) {
   const t = useT();
-  const labels = useChairScoreboardLabels();
+  const floorSettings = committee.dbSettings;
+  const tf = useMemo(() => floorTranslate(t, { dbSettings: floorSettings }), [t, floorSettings]);
+  const labels = useChairScoreboardLabels(committee);
   const [tab, setTab] = useState<BoardTab>(tabs[0]);
   const [sortKey, setSortKey] = useState<SortKey>('score');
   const [sortDir, setSortDir] = useState<SortDir>(naturalSortDir('score'));
@@ -279,6 +285,7 @@ export function SessionScoreboardBoard({ committee, feedback, tabs = ['ranking',
                   slices={sessionPointSlices(committee, row.ledger, 'en', t('sb_breakdown_manual'))}
                   speeches={speechesByCountry.get(row.country) ?? []}
                   consultationName={motionNames(committee, 'en').consultation}
+                  floorSettings={committee}
                 />
               )}
               labels={labels}
@@ -299,7 +306,7 @@ export function SessionScoreboardBoard({ committee, feedback, tabs = ['ranking',
               <thead>
                 <tr>
                   <th style={{ ...TH, textAlign: 'start' }}>{t('sb_col_delegation')}</th>
-                  <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_gsl_title')}>{t('sb_matrix_gsl')}</th>
+                  <th style={{ ...TH, textAlign: 'end' }} title={tf('sb_matrix_gsl_title')}>{tf('sb_matrix_gsl')}</th>
                   <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_cauc_title')}>{t('sb_matrix_cauc')}</th>
                   <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_time_title')}>{t('sb_col_time')}</th>
                   <th style={{ ...TH, textAlign: 'end' }} title={t('sb_matrix_mot_title')}>{t('sb_matrix_mot')}</th>

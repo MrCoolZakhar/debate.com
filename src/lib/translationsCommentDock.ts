@@ -7,7 +7,7 @@ export const commentDockTranslations = {
     // this device (and in its storage) and sent again by itself.
     fb_note_unsaved: 'Not saved yet. Your note is kept here and will be sent when the connection is back.',
     // POIs in the comment dock (Dec 2026): a tiny control on a speech card that records who
-    // raised a point of information. Tracking only, no points.
+    // raised a point of information. It scores the `poi` source (3 Dec 2026).
     fb_poi: 'POI',
     fb_poi_add: 'Record a point of information',
     fb_poi_pick: 'Who raised it?',
@@ -23,6 +23,11 @@ export const commentDockTranslations = {
     fb_cn_failed: 'Not saved. Try again.',
     fb_cn_retry: 'Try again',
     fb_cn_tag: 'Unmoderated caucus note',
+    // Points given from the caucus notes panel (3 Dec 2026): the same manual award / deduction as
+    // the scoreboard's Adjust points, written without leaving the dock.
+    fb_cn_points_apply: 'Apply points',
+    fb_cn_points_done: 'Points saved: {points} for {country}',
+    fb_cn_points_failed: 'The points were not saved.',
     // History (HistoryTab): POIs, yields folded into the speech, caucus notes.
     sb_hist_poi: 'POI',
     sb_hist_poi_by: 'Point of information from {country}',
@@ -47,6 +52,9 @@ export const commentDockTranslations = {
     fb_cn_failed: 'No se guardó. Inténtalo de nuevo.',
     fb_cn_retry: 'Reintentar',
     fb_cn_tag: 'Nota del cáucus no moderado',
+    fb_cn_points_apply: 'Aplicar puntos',
+    fb_cn_points_done: 'Puntos guardados: {points} para {country}',
+    fb_cn_points_failed: 'No se guardaron los puntos.',
     sb_hist_poi: 'POI',
     sb_hist_poi_by: 'Punto de información de {country}',
     sb_hist_yielded_to: 'Cedió {time} a',
@@ -70,6 +78,9 @@ export const commentDockTranslations = {
     fb_cn_failed: 'Pas enregistrée. Réessayez.',
     fb_cn_retry: 'Réessayer',
     fb_cn_tag: 'Note du caucus non modéré',
+    fb_cn_points_apply: 'Appliquer les points',
+    fb_cn_points_done: 'Points enregistrés : {points} pour {country}',
+    fb_cn_points_failed: "Les points n'ont pas été enregistrés.",
     sb_hist_poi: 'POI',
     sb_hist_poi_by: "Point d'information de {country}",
     sb_hist_yielded_to: 'A cédé {time} à',
@@ -93,6 +104,9 @@ export const commentDockTranslations = {
     fb_cn_failed: 'لم تُحفظ. حاول مرة أخرى.',
     fb_cn_retry: 'إعادة المحاولة',
     fb_cn_tag: 'ملاحظة جلسة تشاور غير موجّهة',
+    fb_cn_points_apply: 'تطبيق النقاط',
+    fb_cn_points_done: 'حُفظت النقاط: {points} لـ {country}',
+    fb_cn_points_failed: 'لم تُحفظ النقاط.',
     sb_hist_poi: 'نقطة استعلام',
     sb_hist_poi_by: 'نقطة استعلام من {country}',
     sb_hist_yielded_to: 'تنازل عن {time} لصالح',
@@ -119,6 +133,9 @@ export const commentDockTranslations = {
     fb_cn_failed: 'Não foi salva. Tente de novo.',
     fb_cn_retry: 'Tentar de novo',
     fb_cn_tag: 'Anotação do debate não moderado',
+    fb_cn_points_apply: 'Aplicar pontos',
+    fb_cn_points_done: 'Pontos salvos: {points} para {country}',
+    fb_cn_points_failed: 'Os pontos não foram salvos.',
     sb_hist_poi: 'POI',
     sb_hist_poi_by: 'Ponto de informação de {country}',
     sb_hist_yielded_to: 'Cedeu {time} a',

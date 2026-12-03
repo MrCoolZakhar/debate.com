@@ -46,6 +46,7 @@ import { useWakeLock, useWakeLockSupported } from '@/lib/advisorBoard/wakeLock';
 import type { TranslationKey } from '@/lib/translations';
 import AddRoomSheet from './AddRoomSheet';
 import StudentSheet from './StudentSheet';
+import { floorNameFromMotionNames } from '@/lib/floorName';
 import { MODE_KEY, SeatRow, committeeLabels, modeLabel, seatTitle, useClockSeconds } from './SeatCard';
 import { C, FONT, SHADOW, clock } from './tokens';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -404,7 +405,7 @@ export default function AdvisorBoard() {
         {seats.length > 0 && prefs.view === 'committee' && committeeGroups.map((g) => (
           <section key={g.key} className="mb-5" aria-labelledby={`adv-room-${g.key}`}>
             <RoomGroupHeader id={`adv-room-${g.key}`} code={g.code} name={g.name} abbreviation={g.abbreviation} room={g.room}
-              mode={g.views[0].state.mode} caucusLabel={g.views[0].state.caucusLabel} />
+              mode={g.views[0].state.mode} caucusLabel={g.views[0].state.caucusLabel} floorName={g.views[0].state.floorName} />
             <ol className="adv-list overflow-hidden rounded-2xl" style={{ backgroundColor: C.cream, boxShadow: SHADOW.card }}>
               {g.views.map((v) => (
                 <li key={v.seat.key}>
@@ -577,7 +578,7 @@ function RoomRow({ code, name, room, gone, following, onEdit }: {
 }) {
   const t = useT();
   const mode = gone ? 'missing' : room ? roomMode(room) : null;
-  const status = mode ? t(MODE_KEY[mode]) : t('adv_loading');
+  const status = mode ? (mode === 'gsl' && room ? floorNameFromMotionNames(room.motionNames, t(MODE_KEY[mode])) : t(MODE_KEY[mode])) : t('adv_loading');
   const live = mode ? inSession(mode) : false;
   return (
     <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ backgroundColor: C.cream, boxShadow: SHADOW.card }}>
@@ -697,9 +698,9 @@ function ViewSwitch({ view, onChange }: { view: BoardView; onChange: (v: BoardVi
 
 /** A committee's header in "By committee": acronym large, full name beneath, what the
  *  room is doing and who holds the floor. The only clock here is the floor speaker's. */
-function RoomGroupHeader({ id, code, name, abbreviation, room, mode, caucusLabel }: {
+function RoomGroupHeader({ id, code, name, abbreviation, room, mode, caucusLabel, floorName }: {
   id: string; code: string | null; name: string; abbreviation: string | null; room: RoomData | null;
-  mode: Parameters<typeof modeLabel>[1]['mode']; caucusLabel: string | null;
+  mode: Parameters<typeof modeLabel>[1]['mode']; caucusLabel: string | null; floorName: string | null;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -716,7 +717,7 @@ function RoomGroupHeader({ id, code, name, abbreviation, room, mode, caucusLabel
         <p className="[overflow-wrap:anywhere]" style={{ fontSize: 12.5, fontWeight: 500, color: C.inkSoft, lineHeight: 1.3 }}>{full}</p>
       )}
       <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: 13, fontWeight: 700, color: live ? C.forestSoft : C.inkSoft }}>
-        <span>{live ? modeLabel(t, { mode, caucusLabel }) : t(MODE_KEY[mode])}</span>
+        <span>{live ? modeLabel(t, { mode, caucusLabel, floorName }) : t(MODE_KEY[mode])}</span>
         {floor && (
           <span className="flex min-w-0 items-center gap-1.5" style={{ color: C.ink, fontWeight: 600 }}>
             <span aria-hidden style={{ color: C.inkSoft }}>·</span>

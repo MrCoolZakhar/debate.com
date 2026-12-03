@@ -21,6 +21,7 @@ import { rollCallPickerTranslations } from '../translationsRollCallPicker';
 import { chairConsoleTranslations } from '../translationsChairConsole';
 import { tutorialTranslations } from '../translationsTutorial';
 import { broadcastsTranslations } from '../translationsBroadcasts';
+import { floorNameTranslations } from '../translationsFloorName';
 import type { LocaleStrings } from '../translations';
 
 const ar: LocaleStrings = {
@@ -41,6 +42,7 @@ const ar: LocaleStrings = {
     ...chairConsoleTranslations.ar,
     ...tutorialTranslations.ar,
     ...broadcastsTranslations.ar,
+    ...floorNameTranslations.ar,
     ...placeholderTranslations.ar,
     // --- session surfaces, added 17 Sep 2026 (tutorial + translations pass) ---
     session_loading: 'جارٍ التحميل…',

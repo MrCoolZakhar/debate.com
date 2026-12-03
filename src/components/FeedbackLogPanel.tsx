@@ -17,6 +17,7 @@ import PoiControl from '@/components/dock/PoiControl';
 import CaucusNotesPanel from '@/components/dock/CaucusNotesPanel';
 import { motionNames } from '@/lib/committeeFlags';
 import { fetchDockFeedback } from '@/lib/feedbackEdit';
+import { floorName } from '@/lib/floorName';
 import type { FeedbackEntry } from '@/lib/committeeService';
 import {
   NoteSync, noteSyncFor, draftNamespace, matchDockRows,
@@ -756,7 +757,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     });
   };
 
-  // ── Points of information (Dec 2026): who raised one on a speech. Tracking only. ──────────
+  // ── Points of information (Dec 2026): who raised one on a speech. Scores the `poi` source. ──────────
   //
   // The record is the ledger (`poi` / `poi-removed` rows, src/lib/floorSpeech.ts), read from
   // `committee.messages` (never mutated, never `updateLocal`). A POI just added or struck out
@@ -840,7 +841,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // The tag belongs to the ROW, not to the room: a past speech keeps the context it was given under.
   const tagFor = (item: FeedItem) => {
     if (item.context === RTR_CONTEXT) return t('sb_hist_right_of_reply');
-    if (item.context === 'speakers-list') return t('fb_tag_gsl');
+    if (item.context === 'speakers-list') return floorName(committee, t('fb_tag_gsl'));
     if (item.context === ctx && caucus?.motionLabel) return caucus.motionLabel;
     // Only a Consultation of the Whole floor holder logs this context.
     return item.context === 'unmoderated-caucus' ? motionNames(committee, language).consultation : t('fb_tag_caucus');
@@ -907,7 +908,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // ── A section header: which debate this is, and (for a caucus) what it is about ──────
   const kindLabel = (k: SegmentKind): string => {
     switch (k) {
-      case 'speakers-list': return t('sb_hist_seg_gsl');
+      case 'speakers-list': return floorName(committee, t('sb_hist_seg_gsl'));
       case 'moderated-caucus': return t('sb_hist_seg_moderated');
       case 'unmoderated-caucus': return t('sb_hist_seg_unmoderated');
       case 'tour-de-table': return t('sb_hist_seg_tour');

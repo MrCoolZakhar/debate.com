@@ -5,7 +5,7 @@
 //
 // "WHO RAISED A POI", VERY SMALL, IN THE COMMENT BAR (Dec 2026, owner: "record who raised a
 // poi, very small in the actual comment bar, can be adding multiple and their flag just
-// appears next to it"). Tracking only: no points, nothing here touches the committee.
+// appears next to it"). Each POI scores the `poi` source for its raiser (3 Dec 2026, scoring.ts); nothing here touches the committee.
 //
 // A tiny POI button that opens the delegation picker (the list stays open after a pick, so
 // several can be added in a row), and one round flag per delegation already recorded. Tapping

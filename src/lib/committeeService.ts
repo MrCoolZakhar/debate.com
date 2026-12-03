@@ -1961,6 +1961,37 @@ export async function updateCaucusIfUnchanged(
   return r !== 'failed';
 }
 
+/** A Commenter's write to the unmoderated caucus clock (Start, Pause, Extend; owner, 3 Dec
+ *  2026). Lands ONLY while the room is still in THIS unmoderated caucus: phase
+ *  `unmoderated-caucus`, the same `caucus.acceptedAt` (the caucus identity) and no break. A
+ *  press that arrives after the Moderator ended or replaced the caucus is a silent no-op
+ *  ('skipped'), so a caucus can never be written back into the GSL. Zero rows while the row
+ *  still matches is a refusal ('failed'). Parkable like the other caucus writes. */
+export async function updateUnmodCaucusIfLive(
+  committeeId: string, caucus: CaucusState, code: string, chairSuffix?: string,
+): Promise<boolean> {
+  const acceptedAt = caucus.acceptedAt ?? null;
+  const r = await runWrite(caucusKey(committeeId), async () => {
+    let q = sessionClient(code, chairSuffix).from('committees').update({ caucus })
+      .eq('id', committeeId)
+      .eq('phase', 'unmoderated-caucus')
+      .is('ended_at', null).is('suspended_at', null);
+    if (acceptedAt) q = q.eq('caucus->>acceptedAt', acceptedAt);
+    const { data, error } = await q.select('id');
+    if (error) { return failedFrom(error, 'Error updating caucus (commenter):'); }
+    if (rowsOf(data) > 0) return 'ok';
+    const { data: row, error: readErr } = await readDb().from('committees')
+      .select('phase, caucus, suspended_at, ended_at').eq('id', committeeId).maybeSingle();
+    if (readErr) return failedFrom(readErr);
+    if (!row) return 'failed';
+    const stored = (row.caucus as CaucusState | null) ?? null;
+    const stillMatches = !row.ended_at && !row.suspended_at && row.phase === 'unmoderated-caucus'
+      && !!stored && (!acceptedAt || stored.acceptedAt === acceptedAt);
+    return stillMatches ? 'failed' : 'skipped';
+  }, { retry: true });
+  return r !== 'failed';
+}
+
 // ============================================================
 // DOCUMENTS
 // ============================================================
@@ -2277,7 +2308,7 @@ export async function logEvent(committeeId: string, e: {
   tourOrder?: string; outcome?: string; prevMotionId?: string;
   /** Manual adjustments: the chair who made it (display only). */
   by?: string;
-}, code: string, chairSuffix?: string): Promise<void> {
+}, code: string, chairSuffix?: string): Promise<boolean> {
   const payload = JSON.stringify({ ...e, timestamp: serverNowIso() });   // database clock (T-1)
   const row = {
     committee_id: committeeId, sender: '__system__',
@@ -2286,9 +2317,10 @@ export async function logEvent(committeeId: string, e: {
   if (!OFFLINE_RESILIENCE) {
     const { error } = await sessionClient(code, chairSuffix).from('messages').insert(row);
     if (error) console.error('Error logging event:', error);
-    return;
+    return !error;
   }
-  await insertLogRows(committeeId, [row], code, chairSuffix, 'logging event');
+  // Resolves whether the row is stored (3 Dec 2026; callers that fire and forget ignore it).
+  return insertLogRows(committeeId, [row], code, chairSuffix, 'logging event');
 }
 
 /**

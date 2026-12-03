@@ -46,6 +46,7 @@ import type { TranslationKey } from './translations';
 import { computeSourceTotals, getScoringConfig, parseLedgerEvents } from './scoring';
 import { docName } from './docNames';
 import { motionNames } from './committeeFlags';
+import { floorTranslate } from './floorName';
 
 export interface DelegateTip {
   key: TranslationKey;
@@ -86,6 +87,8 @@ export function selectDelegateTips(
   t: Translate,
 ): DelegateTip[] {
   const phase = committee.phase;
+  // The chair's own name for the main floor reads inside the tips that name it (src/lib/floorName.ts).
+  t = floorTranslate(t, committee);
 
   // A closed committee and a live vote are both "nothing you can do right now".
   if (phase === 'adjourned' || phase === 'voting') return [];
@@ -162,6 +165,8 @@ export function selectDelegateTips(
       // motionRaised tip already says "raise one".
       case 'motionPassed': return false;
       case 'rightOfReply': return true;
+      // A point of information is the room's to allow; no tip suggests asking for one.
+      case 'poi': return false;
       case 'wpSponsor': return true;
       case 'drSponsor': return true;
       // "Get it passed" only means something once this delegation has one.

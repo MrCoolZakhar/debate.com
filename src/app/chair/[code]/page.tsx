@@ -44,6 +44,7 @@ import { NEU } from '@/components/neu';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import { getCommitteeDisplayName, committeeDisplayName, deriveCommitteeAcronym, matchPresetEmblem } from '@/lib/presetNames';
 import { SettingsPanel } from '@/components/SettingsPanel';
+import { floorName, floorTranslate } from '@/lib/floorName';
 import ScoreboardPanel from '@/components/ScoreboardPanel';
 import FeedbackLogPanel, { liveCaucus } from '@/components/FeedbackLogPanel';
 import CowDelegationBoard from '@/components/CowDelegationBoard';
@@ -93,6 +94,7 @@ import ChairDeviceKickModal from '@/components/ChairDeviceKickModal';
 import { useChairDeviceLock } from '@/lib/useChairDeviceLock';
 import { gslNudgeTopic, GSL_NUDGE_EVENT } from '@/lib/gslRequestNudge';
 import { caucusIdentityKey } from '@/lib/caucusIdentity';
+import ExtendTimePopover, { EXTEND_TIME_ANCHOR } from '@/components/ExtendTimePopover';
 import { withRoomOrderQueue, isRoomOrderCaucus, roomOrderSize } from '@/lib/roomOrderQueue';
 import { getGavelDeviceId, deriveGavelRole, markResumeClaim, clearResumeClaim, resumeClaimIsMine } from '@/lib/gavelDevice';
 import {
@@ -121,6 +123,7 @@ import {
   startSpeakerTimer as startSpeakerTimerInDB,
   stopSpeakerTimer as stopSpeakerTimerInDB,
   updateCaucus as updateCaucusInDB,
+  updateUnmodCaucusIfLive,
   updateCaucusIfUnchanged as updateCaucusIfUnchangedInDB,
   stopSpeakerAtZeroIfUnchanged as stopSpeakerAtZeroIfUnchangedInDB,
   clearCurrentSpeakerIfUnchanged,
@@ -541,8 +544,11 @@ const FLOOR_FLAG_FIT = { width: FLOOR_FLAG_CSS, height: FLOOR_FLAG_CSS, minWidth
 // shrink with the zone too. 191px = the rest of a Consultation's middle (bar 40, gaps 48, the
 // board's smallest 123) and 60px = the plain caucus's (bar 40, gap 24) with a little slack, so
 // a plain caucus keeps the full 5rem clock in every case. Pure CSS: nothing measured, no state.
-const UNMOD_CLOCK_FONT = 'clamp(2.5rem, calc(87cqh - 60px), 5rem)';
-const UNMOD_CLOCK_FONT_COW = 'clamp(2.5rem, calc(87cqh - 191px), 5rem)';
+// 3 Dec 2026 (owner: "make the timer in unmods bigger"): the caps grew from 5rem to 11rem (a
+// plain caucus) and 8rem (a Consultation); the formulas are unchanged, so the clock still
+// steps down with the zone and never reaches the button row, at 1280x800 and below.
+const UNMOD_CLOCK_FONT = 'clamp(2.5rem, calc(87cqh - 60px), 11rem)';
+const UNMOD_CLOCK_FONT_COW = 'clamp(2.5rem, calc(87cqh - 191px), 8rem)';
 const UNMOD_GAP_CLOCK = 'clamp(8px, 4cqh, 24px)';
 const UNMOD_GAP_BAR = 'clamp(8px, 5.4cqh, 32px)';
 const UNMOD_GAP_BOARD = 'clamp(4px, 4cqh, 24px)';
@@ -789,7 +795,15 @@ function CaucusAddSpeakerInput({ committee, spokenCountries, onAdd, onAddFirst, 
 // ── Unmoderated Caucus View ───────────────────────────────────────────────────
 // A Consultation of the Whole caucus also carries `floorRemaining` (CaucusState): the live
 // caucus total stamped when the floor holder was tapped (item 11).
-function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, gavelCue }: { committee: Committee; setCommittee: CommitteeSetter; isViewOnly?: boolean; gavelCue?: GavelCue }) {
+function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, gavelCue, commenterLock = null }: {
+  committee: Committee; setCommittee: CommitteeSetter; isViewOnly?: boolean; gavelCue?: GavelCue;
+  /** Set only for a REAL Commenter (a named chair who is not the Moderator; never the
+   *  secretariat's silent view, an ended room or a kicked device). A real Commenter starts,
+   *  pauses and extends the unmoderated clock through the same handlers as the Moderator
+   *  (3 Dec 2026, owner); End caucus and everything else stays Moderator only and is drawn
+   *  disabled with this lock's notice. */
+  commenterLock?: ControlLock | null;
+}) {
   const t = useT();
   const { language } = useLanguage();
   const unmoderatedName = language === 'ar' ? 'حوار حر' : language === 'fr' ? 'Caucus non modéré' : language === 'pt' ? 'Debate Não Moderado' : language === 'es' ? 'Cáucus No Moderado' : 'Unmoderated Caucus';
@@ -797,7 +811,10 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
   // clock was running when this chair refreshed or rejoined (H2). Lazy initial state, so it
   // reads the anchor before the chair-level resolver effect consumes it. No anchor (paused
   // clock, or a pre-anchor caucus) → false, exactly the old behaviour.
-  const [running, setRunning] = useState(() => !isViewOnly && !!committee.caucus?.totalStartedAt);
+  // The Moderator and a real Commenter drive the clock (`canControlClock`); any other view-only
+  // device (secretariat, the same name's older device) only reads it.
+  const canControlClock = !isViewOnly || !!commenterLock;
+  const [running, setRunning] = useState(() => !!committee.caucus?.totalStartedAt);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const caucus = committee.caucus!;
   // The LIVE remaining seconds, re-derived from the anchor on every tick — never a local
@@ -807,7 +824,6 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
   // pull the two back together.
   const [liveTotal, setLiveTotal] = useState(() => caucusRemainingNow(caucus));
   const [showExtendUnmod, setShowExtendUnmod] = useState(false);
-  const [extendMinsUnmod, setExtendMinsUnmod] = useState(5);
 
   // CoW standalone timer — behaves like Right of Reply: own state, own interval, no DB writes
   const { getSettings } = useSettingsStore();
@@ -913,7 +929,7 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
   // this chair reloading) is reflected here rather than leaving a PAUSE label over a stopped
   // clock.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- `running` is also flipped locally by the press itself (before the write echoes), so it cannot simply be derived from the anchor during render.
-  useEffect(() => { setRunning(!isViewOnly && !!unmodAnchor); }, [unmodAnchor, isViewOnly]);
+  useEffect(() => { setRunning(!!unmodAnchor); }, [unmodAnchor]);
 
   // ── H2 — ANCHOR the total clock ────────────────────────────────────────────
   // Nothing writes remainingTime per second (that is the H1 bug), so on its own the value
@@ -927,18 +943,27 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
   // here would blind the chair to speakers_list events for 3s. It does not need to be:
   // the write IS the clock now, so there is no local-only value for an echo to clobber.
   const handleToggleUnmodClock = () => {
+    if (!canControlClock) return;
     const nowRunning = !running;
     setRunning(nowRunning);
     if (!committee.caucus) return;
     const anchored = anchorCaucusClock(committee.caucus, caucusRemainingNow(committee.caucus), nowRunning);   // live, read at the press
     updateLocal(setCommittee, (c) => (c.caucus ? { ...c, caucus: anchored } : c), false);
-    updateCaucusInDB(committee.id, anchored, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    writeUnmodClock(anchored);
+  };
+
+  // The Moderator writes the caucus as before; a Commenter's press lands only while the room
+  // is still in THIS unmod (`updateUnmodCaucusIfLive`), so a late press can never write a
+  // caucus back after the Moderator ended or replaced it.
+  const writeUnmodClock = (next: CaucusState) => {
+    if (isViewOnly) void updateUnmodCaucusIfLive(committee.id, next, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    else updateCaucusInDB(committee.id, next, committee.code, committee.dbChairJoinSuffix ?? undefined);
   };
 
   // Extending RE-ANCHORS: the added seconds go onto the live remaining, and the anchor is
   // restamped to now so the elapsed time already burnt is not charged twice.
   const handleExtendUnmod = (addSecs: number) => {
-    if (addSecs <= 0 || !committee.caucus) return;
+    if (!canControlClock || addSecs <= 0 || !committee.caucus) return;
     // caucusRemainingNow is the LIVE derived value, so the elapsed time is already subtracted:
     // never use committee.caucus.remainingTime here, which is the value at the anchor and
     // would hand back every second the caucus had already burnt.
@@ -951,8 +976,7 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
     };
     const anchored = anchorCaucusClock(extended, caucusRemainingNow(committee.caucus) + addSecs, running);
     updateLocal(setCommittee, (c) => (c.caucus ? { ...c, caucus: anchored } : c), true);
-    updateCaucusInDB(committee.id, anchored, committee.code, committee.dbChairJoinSuffix ?? undefined);
-    setShowExtendUnmod(false);
+    writeUnmodClock(anchored);
   };
 
   const handleEndCaucus = () => {
@@ -1033,7 +1057,7 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
       >
         {formatTime(liveTotal)}
       </SpeakerClock>
-      <div className="w-full max-w-sm shrink-0 h-2 bg-[#DDD4C0] rounded-full overflow-hidden" style={{ marginBottom: UNMOD_GAP_BAR }}>
+      <div className="w-full max-w-md shrink-0 h-2 bg-[#DDD4C0] rounded-full overflow-hidden" style={{ marginBottom: UNMOD_GAP_BAR }}>
         <div className="h-full bg-[#B6871F] rounded-full transition-all" style={{ width: `${caucus.totalTime > 0 ? (liveTotal / caucus.totalTime) * 100 : 0}%` }} />
       </div>
       {/* Consultation of the Whole — live open-floor delegation board (tap to set speaker; Commenters too) */}
@@ -1046,7 +1070,7 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
       {/* The floor's button row, in SpeakerControls' pieces (25 Oct 2026): Start / Pause as the
           primary, Extend and the Consultation timer as icon tiles with their word beneath, End
           caucus in the palette red. Same handlers as before. */}
-      {!isViewOnly && <div className="relative z-[1] shrink-0 flex flex-nowrap items-center justify-center gap-2 w-full max-w-3xl px-4 pb-3 pt-1 mx-auto">
+      {canControlClock && <div className="relative z-[1] shrink-0 flex flex-nowrap items-center justify-center gap-2 w-full max-w-3xl px-4 pb-3 pt-1 mx-auto">
         <FloorControlButton
           tone={running ? SPEAKER_TONES.pause : SPEAKER_TONES.start}
           label={plainLabel(running ? t('gsl_pause') : t('gsl_start'))}
@@ -1062,10 +1086,11 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
           active={showExtendUnmod}
           variant="tile"
           stacked={t('caucus_extend')}
+          anchor={EXTEND_TIME_ANCHOR}
         >
           <ClockPlus size={18} strokeWidth={2.4} aria-hidden />
         </FloorControlButton>
-        {cowEnabled && (
+        {cowEnabled && !isViewOnly && (
           <FloorControlButton
             tone={SPEAKER_TONES.consult}
             label={t('cow_timer')}
@@ -1082,6 +1107,8 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
           tone={SPEAKER_TONES.end}
           label={plainLabel(t('caucus_end'))}
           onClick={handleEndCaucus}
+          blockedReason={isViewOnly ? (commenterLock?.reason ?? null) : null}
+          onBlockedClick={commenterLock?.onAttempt}
         >
           <Square size={15} strokeWidth={2.6} aria-hidden className="shrink-0" />
         </FloorControlButton>
@@ -1164,39 +1191,15 @@ function UnmoderatedCaucusView({ committee, setCommittee, isViewOnly = false, ga
           </div>
         </DraggablePopover>
       )}
-      {showExtendUnmod && (
-        <div className="mt-4 shrink-0 rounded-xl px-4 py-3" style={{ minWidth: '180px', backgroundColor: POPOVER_TONES.time.surface, boxShadow: `0 0 0 1px ${POPOVER_TONES.time.accent}, 0 2px 6px rgba(27,56,40,0.10), 0 14px 34px rgba(27,56,40,0.22)` }}>
-          <div className="flex gap-1.5 mb-2 justify-center">
-            {(() => {
-              const halfMins = caucus.totalTime / 120;
-              const rawSuggestions = [5, 10, halfMins];
-              const suggestions = [...new Set(
-                rawSuggestions
-                  .filter((m) => m > 0)
-                  .map((m) => Math.round(m * 2) / 2)
-              )].sort((a, b) => a - b);
-              return suggestions.map((m) => (
-                <button key={m} onClick={() => handleExtendUnmod(m * 60)}
-                  style={{ backgroundColor: POPOVER_TONES.time.chip, color: POPOVER_TONES.time.ink }}
-                  className="gv-lift flex-1 px-2.5 py-2 rounded-lg text-xs font-black tabular-nums transition-transform hover:brightness-95 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E3A57]">
-                  {m % 1 === 0 ? `${m}m` : `${m}m`}
-                </button>
-              ));
-            })()}
-          </div>
-          <div className="flex items-center gap-2 mb-2">
-            <input type="number" min={1} value={extendMinsUnmod === 0 ? '' : extendMinsUnmod} onChange={(e) => setExtendMinsUnmod(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
-              style={{ MozAppearance: 'textfield', color: POPOVER_TONES.time.ink } as React.CSSProperties}
-              className="flex-1 min-w-0 bg-white/70 border border-[#0E3A57]/25 rounded-lg px-2 py-2 text-xs font-semibold text-center focus:outline-none focus:border-[#0E3A57] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
-            <span className="text-xs font-bold shrink-0" style={{ color: POPOVER_TONES.time.ink }}>m</span>
-          </div>
-          <button onClick={() => handleExtendUnmod(extendMinsUnmod * 60)}
-            style={{ backgroundColor: POPOVER_TONES.time.btn, color: POPOVER_TONES.time.btnFg }}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-black transition-transform gv-lift hover:brightness-110 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E3A57] focus-visible:ring-offset-2">
-            <ClockPlus size={15} strokeWidth={2.6} aria-hidden className="shrink-0" />
-            {plainLabel(t('gsl_add_time_extended')).replace(/^\+\s*/, '')}
-          </button>
-        </div>
+      {/* Extend: the shared movable panel (ExtendTimePopover, like Add time), for the Moderator
+          and a real Commenter. It closes with the motion (the caucus identity, suspend, end). */}
+      {showExtendUnmod && canControlClock && (
+        <ExtendTimePopover
+          totalSecs={caucus.totalTime}
+          closeKey={`${caucusIdentityKey(committee.phase, caucus) ?? ''}|${committee.suspendedAt ?? ''}|${committee.endedAt ?? ''}`}
+          onExtend={handleExtendUnmod}
+          onClose={() => setShowExtendUnmod(false)}
+        />
       )}
     </div>
   );
@@ -1251,63 +1254,11 @@ function ModeratedCaucusMain({
   const caucusTitle = isTdT ? (language === 'ar' ? 'جولة المتحدثين' : 'TOUR DE TABLE') : (language === 'ar' ? 'حوار منهجي' : language === 'fr' ? 'CAUCUS MODÉRÉ' : language === 'pt' ? 'DEBATE MODERADO' : language === 'es' ? 'CÁUCUS MODERADO' : 'MODERATED CAUCUS');
   const spokenCountries = caucus.spokenCountries ?? [];
 
-  // Extend-time UI state
+  // Extend: the shared movable panel (ExtendTimePopover, 3 Dec 2026), like Add time. It is a
+  // DraggablePopover, so it needs no positioning or outside-click code here; it closes with the
+  // motion through `extendCloseKey`.
   const [showExtendMod, setShowExtendMod] = useState(false);
-  const [extendMinsMod, setExtendMinsMod] = useState<number>(1);
-  const extendRef = useRef<HTMLDivElement>(null);
-
-  // The Extend popover renders through Portal at fixed coordinates (UI RULE: never clipped).
-  // The old `absolute bottom-full right-0` box ran off the left edge in Arabic and FitToScreen
-  // cut it off. Above the button, its logical END on the button's end (right in LTR, left in
-  // RTL), flipped below when there is no room above, clamped inside #fit-root (`anchorBox`
-  // converts into its scaled space). Measured on open, resize and scroll only; state is set
-  // only when the answer changes.
-  const extendPopRef = useRef<HTMLDivElement>(null);
-  const [extendPos, setExtendPos] = useState<{ left: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!showExtendMod) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const anchor = extendRef.current;
-      if (!anchor) return;
-      const box = anchorBox(anchor);
-      const pop = extendPopRef.current;
-      // The Portal mounts a tick after the open: measure again once it is there.
-      if (!pop) { raf = requestAnimationFrame(measure); return; }
-      const w = pop.offsetWidth || 200;
-      const h = pop.offsetHeight || 140;
-      const M = 8;
-      const rtl = getComputedStyle(anchor).direction === 'rtl';
-      const rawLeft = rtl ? box.left : box.right - w;
-      const left = Math.min(Math.max(M, rawLeft), Math.max(M, box.viewW - w - M));
-      const above = box.top - 8 - h;
-      const top = above >= M ? above : Math.min(box.bottom + 8, Math.max(M, box.viewH - h - M));
-      setExtendPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
-    measure();
-    window.addEventListener('resize', schedule);
-    window.addEventListener('scroll', schedule, true);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('scroll', schedule, true);
-      // Closed: the next open is measured afresh (hidden until then).
-      setExtendPos(null);
-    };
-  }, [showExtendMod]);
-
-  useEffect(() => {
-    if (!showExtendMod) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (extendRef.current?.contains(target) || extendPopRef.current?.contains(target)) return;
-      setShowExtendMod(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [showExtendMod]);
+  const extendCloseKey = `${caucusIdentityKey(committee.phase, caucus) ?? ''}|${committee.suspendedAt ?? ''}|${committee.endedAt ?? ''}`;
 
   // The total clock is `caucusSeconds`, derived from the anchor by the page and passed in.
   // This component used to keep a THIRD copy of it (`liveRemaining`), decremented by the
@@ -1326,7 +1277,6 @@ function ModeratedCaucusMain({
     const anchored = anchorCaucusClock(extended, caucusSeconds + addSecs, timerRunning);
     updateLocal(setCommittee, (c) => (c.caucus ? { ...c, caucus: anchored } : c), true);
     updateCaucusInDB(committee.id, anchored, committee.code, committee.dbChairJoinSuffix ?? undefined);
-    setShowExtendMod(false);
   };
 
   // Capacity: one more delegate fits whenever ANY time is left beyond what the current
@@ -1612,47 +1562,20 @@ function ModeratedCaucusMain({
               <div className="flex-1 h-2 bg-[#DDD4C0] rounded-full overflow-hidden">
                 <div className="h-full bg-[#B6871F]/60 rounded-full transition-all" style={{ width: `${totalProgress}%` }} />
               </div>
-              {!isViewOnly && <div className="relative" ref={extendRef}>
+              {!isViewOnly && <div className="relative">
                 <button onClick={() => setShowExtendMod((v) => !v)}
-                  className="px-3 py-2 rounded-lg font-bold text-xs bg-[#1B3828] hover:bg-[#2A5A3C] text-[#EDE7D8] transition-colors focus:outline-none gv-lift">
+                  data-floor-anchor={EXTEND_TIME_ANCHOR}
+                  aria-pressed={showExtendMod}
+                  className={`px-3 py-2 rounded-lg font-bold text-xs text-[#EDE7D8] transition-colors focus:outline-none gv-lift ${showExtendMod ? 'bg-[#2A5A3C]' : 'bg-[#1B3828] hover:bg-[#2A5A3C]'}`}>
                   {t('caucus_extend')}
                 </button>
                 {showExtendMod && (
-                  <Portal>
-                  <div
-                    ref={extendPopRef}
-                    className="fixed bg-[#FAF8F3] border border-[#DDD4C0] rounded-xl px-4 py-3 shadow-xl"
-                    // z 48: over the floor panels (40 / 41), under every dialog (50+).
-                    style={{ minWidth: '180px', zIndex: 48, left: extendPos?.left ?? 0, top: extendPos?.top ?? 0, visibility: extendPos ? 'visible' : 'hidden' }}
-                  >
-                    <div className="flex gap-1.5 mb-2 justify-center">
-                      {(() => {
-                        const halfMins = caucus.totalTime / 120;
-                        const rawSuggestions = [5, 10, halfMins];
-                        const suggestions = [...new Set(
-                          rawSuggestions
-                            .filter((m) => m > 0)
-                            .map((m) => Math.round(m * 2) / 2)
-                        )].sort((a, b) => a - b);
-                        return suggestions.map((m) => (
-                          <button key={m} onClick={() => handleExtendMod(m * 60)}
-                            className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-transparent border border-[#DDD4C0] text-[#1B3828] hover:border-[#1B3828] transition-colors focus:outline-none">
-                            {m % 1 === 0 ? `${m}m` : `${m}m`}
-                          </button>
-                        ));
-                      })()}
-                    </div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <input type="number" min={1} value={extendMinsMod === 0 ? '' : extendMinsMod} onChange={(e) => setExtendMinsMod(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
-                        className="flex-1 bg-[#FAF8F3] border border-[#DDD4C0] rounded-lg px-2 py-1.5 text-[#1C1410] text-xs text-center focus:outline-none focus:border-[#1B3828]" />
-                      <span className="text-xs text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] shrink-0">m</span>
-                    </div>
-                    <button onClick={() => handleExtendMod(extendMinsMod * 60)}
-                      className="w-full py-1.5 rounded-lg text-xs font-black bg-[#1B3828] hover:bg-[#2A5A3C] text-[#EDE7D8] transition-colors focus:outline-none gv-lift">
-                      {t('gsl_add_time_extended')}
-                    </button>
-                  </div>
-                  </Portal>
+                  <ExtendTimePopover
+                    totalSecs={caucus.totalTime}
+                    closeKey={extendCloseKey}
+                    onExtend={handleExtendMod}
+                    onClose={() => setShowExtendMod(false)}
+                  />
                 )}
               </div>}
               {!isViewOnly && <button onClick={handleEndCaucus}
@@ -2535,7 +2458,14 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                   if (updated.endedAt) { setSessionEnded(true); setSessionSuspended(false); }
                   return STALE_RETRY_MS;
                 }
-                const rowHeld = heldFor('row');
+                // A Commenter normally writes nothing, so it is never held (`heldFor`). The one
+                // exception is the unmoderated caucus clock (3 Dec 2026, owner): its Start,
+                // Pause and Extend are caucus writes of THIS device, and a row fetched while
+                // one is still in flight would put the old anchor back over the press. So the
+                // ROW slice is held for everyone while a write of this device is pending; the
+                // guard refetches it the moment the write settles. For the Moderator this is
+                // exactly `heldFor('row')`.
+                const rowHeld = pendingGuard?.holds('row', false) ?? false;
                 if (inWindow || rowHeld) {
                   setCommittee((prev) => {
                     if (!prev) return prev;
@@ -4228,7 +4158,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         kind: 'gsl-request',
         flagCode: found?.code,
         title: getCountryDisplayName(country, language),
-        body: t('notif_gsl_requests_addition'),
+        body: floorTranslate(t, committee)('notif_gsl_requests_addition'),
         // STICKY, and it has to be. This card is now the ONLY chair-side affordance for a
         // GSL request: the full-width banner below the header is gone, and MotionsModal
         // filters `gsl-request` out of every list it draws. The chair clears it deliberately:
@@ -5623,7 +5553,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // A bare icon and "General Speaker's List" (owner, 16 Sep 2026): no count, no topic.
   const gslStripHeader: StripHeader = {
     icon: <ListOrdered size={18} strokeWidth={2.4} aria-hidden />,
-    label: t('gsl_full_name'),
+    label: floorName(committee, t('gsl_full_name')),
   };
   // Start with a delegation on deck: seat them AND start the clock in ONE current_speaker
   // update (`nextSpeakerInDB(..., seatedAt, startedAt)`). It used to be the seat, an await,
@@ -6426,7 +6356,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                     </div>
                   </div>
                 ) : (
-                  <UnmoderatedCaucusView committee={committee} setCommittee={setCommittee} isViewOnly={isViewOnly} gavelCue={gavelCue} />
+                  <UnmoderatedCaucusView committee={committee} setCommittee={setCommittee} isViewOnly={isViewOnly} gavelCue={gavelCue} commenterLock={commenterLock} />
                 )
               )}
 

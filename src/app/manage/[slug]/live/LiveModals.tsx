@@ -168,6 +168,9 @@ export interface LiveCommittee {
      *  store, which is never hydrated outside the chair page (AGENTS.md rule 14).
      *  Default 'none'; only 13 of 509 production committees set it at all. */
     quorumThreshold: string;
+    /** The chair's own name for the main floor (`settings.motionNames.gsl`), or null when it
+     *  was never renamed. Optional so older fixtures still typecheck. */
+    floorName?: string | null;
     /** Enabled ranking factors + scale from committees.settings.scoring, so
      *  feedback ratings can be labelled with the chair's own factor names. */
     scoringFactors: { id: string; name: string }[];
@@ -804,7 +807,9 @@ export function RecapModal({
       ? 'Adjourned'
       : session.phase === 'adjourned'
         ? 'Suspended'
-        : (PHASE_LABELS[session.phase] ?? session.phase);
+        : session.phase === 'speakers-list' && session.floorName
+          ? session.floorName
+          : (PHASE_LABELS[session.phase] ?? session.phase);
   const ident = committeeIdentity(data.conf);
 
   const [tab, setTab] = useState<RecapTab>(initialDocFilter === 'all' ? 'overview' : 'documents');

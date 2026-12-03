@@ -24,6 +24,7 @@ import { rollCallPickerTranslations } from '../translationsRollCallPicker';
 import { chairConsoleTranslations } from '../translationsChairConsole';
 import { tutorialTranslations } from '../translationsTutorial';
 import { broadcastsTranslations } from '../translationsBroadcasts';
+import { floorNameTranslations } from '../translationsFloorName';
 import { ptTranslationsA } from '../translationsPtA';
 import { ptTranslationsB } from '../translationsPtB';
 import { ptTranslationsC } from '../translationsPtC';
@@ -47,6 +48,7 @@ const pt: LocaleStrings = {
     ...chairConsoleTranslations.pt,
     ...tutorialTranslations.pt,
     ...broadcastsTranslations.pt,
+    ...floorNameTranslations.pt,
     ...placeholderTranslations.pt,
     ...ptTranslationsA,
     ...ptTranslationsB,

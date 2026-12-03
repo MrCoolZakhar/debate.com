@@ -24,7 +24,7 @@ import React from 'react';
 import {
   Mic, Clock, Gavel, CornerUpLeft, FileText, MessageSquareQuote, Coins, Star,
   Award, ScrollText, CheckCircle2, UserCheck, Sparkles, Users, type LucideIcon,
-  Forward,
+  Forward, CircleHelp,
 } from 'lucide-react';
 import { NEU, NeuInset, OUTFIT } from '@/components/neu';
 import { SOFT, CARD_BORDER_COLOR } from '@/components/scoreboardTokens';
@@ -134,6 +134,7 @@ export function eventIcon(type: string): LucideIcon {
     case 'motion': return Gavel;
     case 'right-of-reply': return CornerUpLeft;
     case 'yield': return Forward;
+    case 'poi': return CircleHelp;
     case 'manual-award': return Award;
     case 'manual-deduct': return Award;
     case 'wp': return FileText;

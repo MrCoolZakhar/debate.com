@@ -716,7 +716,7 @@ export function nowPlaying(lc: LiveCommittee, now: number): NowPlaying {
   // list and is never mixed into these counts.
   const queue = lc.gslQueue;
   const qn = queue.length;
-  const context = "General Speakers' List";
+  const context = lc.session?.floorName || "General Speakers' List";
   const speaker = lc.currentSpeaker;
 
   // THE SPEAKER'S OWN CLOCK, and nothing else in the captions.
