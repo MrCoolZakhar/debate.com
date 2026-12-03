@@ -11,6 +11,7 @@ import BrandLogo from '@/components/BrandLogo';
 import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';
+import { getCrisisClient } from '@/lib/crisis/client';
 import { codeLogin, crisisError, listMyCrises, listMyPendingInvites, respondStaffInvite, type MyCrisis, type MyPendingInvite } from '@/lib/crisis/api';
 import { ROLE_LABEL, type CrisisRole } from '@/lib/crisis/types';
 import { CK, Btn, Card, Eyebrow, fieldStyle, FieldLabel, Skeleton } from './crisisKit';
@@ -119,6 +120,7 @@ function CrisisHome() {
   const [error, setError] = useState<string | null>(null);
   const [invites, setInvites] = useState<MyPendingInvite[]>([]);
   const [invitesTick, setInvitesTick] = useState(0);
+  const [demoIds, setDemoIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (loading || !user) return;
@@ -130,7 +132,16 @@ function CrisisHome() {
   useEffect(() => {
     if (loading || !user) return;
     let cancelled = false;
-    listMyCrises().then((l) => { if (!cancelled) setList(l); }).catch((e) => { if (!cancelled) setError(crisisError(e, 'Could not load your crises. Try again.')); });
+    listMyCrises().then(async (l) => {
+      if (cancelled) return;
+      setList(l);
+      // Which of them is the shared demo: only its Try it as is shown here (owner, 3 Dec 2026).
+      try {
+        const client = await getCrisisClient('', '');
+        const r = await client.from('crises').select('id, is_demo').in('id', l.map((c) => c.crisis_id));
+        if (!cancelled && !r.error) setDemoIds(new Set(((r.data ?? []) as Array<{ id: string; is_demo: boolean | null }>).filter((x) => x.is_demo).map((x) => x.id)));
+      } catch { /* the visitor row still marks the demo */ }
+    }).catch((e) => { if (!cancelled) setError(crisisError(e, 'Could not load your crises. Try again.')); });
     return () => { cancelled = true; };
   }, [user?.id, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -201,7 +212,8 @@ function CrisisHome() {
           </Card>
           <CodeEntry next={next} initialCode={(search?.get('code') ?? '').toUpperCase()} />
         </div>
-        {user && list && list.filter((c) => ['director', 'assistant_director', 'organiser', 'visitor'].includes(c.role)).map((c) => (
+        {/* Try it as here only for the shared demo (the Cuban Missile Crisis); every other crisis has it on its own Command page. */}
+        {user && list && list.filter((c) => c.role === 'visitor' || demoIds.has(c.crisis_id)).map((c) => (
           <div key={c.crisis_id} style={{ marginTop: 16 }}>
             <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.crisis_name} · {c.role === 'visitor' ? 'Demo' : c.conference_acronym}</p>
             <TryAsPanel cref={{ conf: c.conference_slug, crisis: c.crisis_slug, id: c.crisis_id }} demo={c.role === 'visitor'} />
