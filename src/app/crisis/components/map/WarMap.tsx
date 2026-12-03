@@ -3317,9 +3317,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       m.marker.setDraggable(canMoveChars);
       const color = c.cabinet_id ? cabById.get(c.cabinet_id)?.color ?? NOBODY : NOBODY;
       const selected = c.id === selChar;
-      const sig = `${c.name}|${c.title}|${c.picture_url}|${color}|${selected}|${size}`;
+      const big = Math.round(size * Math.min(5, Math.max(0.5, c.map_scale ?? 1)));
+      const sig = `${c.name}|${c.title}|${c.picture_url}|${color}|${selected}|${big}`;
       if (m.sig !== sig) {
-        paintCharacter(m.el, { name: c.name, title: c.title, picture: c.picture_url, color, selected, size, showLabel: !compact });
+        paintCharacter(m.el, { name: c.name, title: c.title, picture: c.picture_url, color, selected, size: big, showLabel: !compact });
         m.sig = sig;
       }
     }

@@ -208,6 +208,8 @@ export interface Character {
   guide_name: string | null;
   location_lng?: number | null;   // where the character stands on the map (docs/crisis/sql/017); staff see it
   location_lat?: number | null;
+  /** How big the character's map pin is drawn (1 = normal, up to 5). */
+  map_scale?: number | null;
 }
 
 export interface CharacterSecret {
