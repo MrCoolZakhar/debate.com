@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 2, 2026';
+const EFFECTIVE_DATE = 'December 3, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -82,9 +82,8 @@ export default function AdventCalendarTermsPage() {
         <ul className={UL}>
           <li>There are 24 doors, one for each day from 1 to 24 December 2026.</li>
           <li>
-            Each account can open every door once. A door opens on its own date: a date counts once it has begun
-            somewhere in the world (UTC+14). A door you did not open on its date stays open for you until the calendar
-            ends on 24 December 2026.
+            Each door opens at 06:00 UTC on its own date, for everyone in the world at once. Each account can open every door once. A door you did not open on its date
+            stays open for you until the calendar ends on 24 December 2026.
           </li>
           <li>
             The result is decided by our server at the moment the door is opened. Scratching the card only shows it;

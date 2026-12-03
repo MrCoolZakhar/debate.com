@@ -14,6 +14,8 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 
 export const ADVENT_YEAR = 2026;
 export const ADVENT_DAYS = 24;
+/** The hour (UTC) a door unlocks, with that day's MUNillion game (owner, 3 Dec 2026). */
+export const ADVENT_SWITCH_HOUR_UTC = 6;
 
 export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'voucher_10' | 'voucher_50' | 'gavel' | 'free_mun_year';
 export type AdventSymbol = Exclude<AdventPrize, 'none'>;
@@ -94,9 +96,25 @@ export function winningCells(draw: AdventDraw): number[] {
 
 /** Today's door on this device's calendar, or null outside 1 to 24 December. */
 export function todayDoor(now = new Date()): number | null {
-  if (now.getFullYear() !== ADVENT_YEAR || now.getMonth() !== 11) return null;
-  const d = now.getDate();
+  // Doors unlock at 06:00 UTC with the day's MUNillion; the database twin is _munillion_game_day().
+  const game = new Date(now.getTime() - ADVENT_SWITCH_HOUR_UTC * 3_600_000);
+  if (game.getUTCFullYear() !== ADVENT_YEAR || game.getUTCMonth() !== 11) return null;
+  const d = game.getUTCDate();
   return d >= 1 && d <= ADVENT_DAYS ? d : null;
+}
+
+/** Milliseconds until the next door unlocks (the next 06:00 UTC); MunillionGame's msToNextGame, kept apart. */
+export function msToNextDoor(now: number): number {
+  const d = new Date(now);
+  let next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), ADVENT_SWITCH_HOUR_UTC);
+  if (next <= now) next += 24 * 3600 * 1000;
+  return Math.max(0, next - now);
+}
+
+/** HH:MM:SS. */
+export function formatCountdown(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 export function doorDateLabel(day: number): string {

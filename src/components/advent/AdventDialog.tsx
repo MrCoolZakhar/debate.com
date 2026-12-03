@@ -7,7 +7,7 @@
 // is a second step INSIDE this one dialog (a back button returns to the calendar),
 // never a second pop-up. Opened by src/components/advent/AdventGate.tsx.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Press_Start_2P } from 'next/font/google';
 import { ArrowLeft, X } from 'lucide-react';
 import Portal from '@/components/Portal';
@@ -15,7 +15,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, openAdventDoor, prizeInfo, previewDraw, saveGavelName,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, formatCountdown, msToNextDoor, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
   type AdventDraw, type AdventPrize,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
@@ -249,6 +249,29 @@ const CSS = `
 }
 `;
 
+/** "Next door in HH:MM:SS", ticking once a second, paused while the tab is hidden. onZero runs when a
+ *  door unlocks (06:00 UTC), so the dialog can read today's door again without closing. */
+function DoorCountdown({ prefix, onZero }: { prefix: string; onZero?: () => void }) {
+  const [ms, setMs] = useState(() => msToNextDoor(Date.now()));
+  const zeroRef = useRef(onZero);
+  useEffect(() => { zeroRef.current = onZero; });
+  useEffect(() => {
+    let last = msToNextDoor(Date.now());
+    const tick = () => {
+      if (document.hidden) return;
+      const next = msToNextDoor(Date.now());
+      // The count wrapped round: a door has just unlocked.
+      if (next > last + 1000) zeroRef.current?.();
+      last = next;
+      setMs(next);
+    };
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{prefix}{formatCountdown(ms)}</span>;
+}
+
 type Props = {
   uid: string | null;
   today: number;
@@ -261,7 +284,12 @@ type Props = {
   onSignUp?: () => void;
 };
 
-export default function AdventDialog({ uid, today, initialDraws, preview, displayName, onClose, onSignUp }: Props) {
+export default function AdventDialog({ uid, today: todayProp, initialDraws, preview, displayName, onClose, onSignUp }: Props) {
+  // Today's door, read again when the countdown reaches 06:00 UTC (prompt 26).
+  const [today, setToday] = useState(todayProp);
+  // A tomorrow's-door press shows a live countdown in the note instead of text.
+  const [countNote, setCountNote] = useState<number | null>(null);
+  const nextDoorUnlocked = useCallback(() => { setToday((t) => todayDoor() ?? t); setCountNote(null); }, []);
   const guest = !uid && !preview.on;
   const [draws, setDraws] = useState<Record<number, AdventDraw>>(() => {
     const m: Record<number, AdventDraw> = {};
@@ -421,11 +449,12 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
 
   const pressDoor = useCallback(async (day: number) => {
     if (opening !== null) return;
+    setCountNote(null);
     const existing = draws[day];
     if (existing) { showCard(existing); return; }
     if (day > today) {
       setShake(day); window.setTimeout(() => setShake(null), 450);
-      setNote(`Door ${day} opens on ${day} December`);
+      if (day === today + 1) { setNote(''); setCountNote(day); } else setNote(`Door ${day} opens on ${day} December`);
       return;
     }
     if (guest) { onSignUp?.(); return; }
@@ -466,13 +495,13 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const opened = Object.keys(draws).length;
   // Missed doors stay open until the calendar ends (owner, 2 Dec 2026): the lowest one not opened yet.
   const waitingDoor = Array.from({ length: Math.max(0, today - 1) }, (_, i) => i + 1).find((n) => !draws[n]) ?? null;
-  const defaultNote = guest ? 'Tap the glowing door to sign up and scratch'
+  const defaultNote: ReactNode = guest ? 'Tap the glowing door to sign up and scratch'
     : !draws[1] && today !== 1
     ? 'Start with door 1'
     : draws[today] && waitingDoor !== null
     ? `Door ${waitingDoor} is still waiting. Open it`
     : draws[today]
-    ? (today < ADVENT_DAYS ? `Door ${today + 1} opens tomorrow` : 'That was the last door. Merry Christmas')
+    ? (today < ADVENT_DAYS ? <DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /> : 'That was the last door. Merry Christmas')
     : `Door ${today} is ready. Open it`;
   // After the starter card (door 1) on a later day, today's door is offered from the result (prompt 13).
   const nextDoor = active && active.day === 1 && today !== 1 && !draws[today] ? today : null;
@@ -575,7 +604,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                 );
               })}
             </div>
-            <p className="av-note" aria-live="polite">{note || defaultNote}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
+            <p className="av-note" aria-live="polite">{countNote !== null ? <DoorCountdown prefix={`Door ${countNote} opens in `} onZero={nextDoorUnlocked} /> : (note || defaultNote)}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
             <div className="av-ground" aria-hidden />
           </div>
 
@@ -674,6 +703,9 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <button type="button" className="av-btn gold" onClick={close}>Done</button>
                   )}
                 </div>
+                {active.day === today && today < ADVENT_DAYS && (
+                  <p className="av-sub"><DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /></p>
+                )}
               </div>
             </div>
           )}
