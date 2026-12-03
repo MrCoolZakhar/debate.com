@@ -82,9 +82,13 @@ export async function GET(request: NextRequest) {
   const providerError = searchParams.get('error');
   const providerErrorCode = searchParams.get('error_code');
   if (providerError) {
-    const reason = providerErrorCode === 'otp_expired' || providerError === 'access_denied'
+    // Google itself turning the sign-in down (Cancel, or a school account that blocks new apps)
+    // comes back as access_denied with no error_code: its own message, not "link already used".
+    const reason = providerErrorCode === 'otp_expired'
       ? 'expired'
-      : 'invalid';
+      : providerError === 'access_denied' && !providerErrorCode
+        ? 'google_declined'
+        : 'invalid';
     await logFailure('provider', {
       errorText: providerErrorCode ? `${providerError}:${providerErrorCode}` : providerError,
       shownReason: reason,

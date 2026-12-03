@@ -15,7 +15,7 @@ import {
 /**
  * /auth/error — human-readable explanation when /auth/callback can't complete
  * (expired / already-used / malformed link). The callback redirects here with
- * ?reason=expired|invalid|missing and the original ?next= so we can point the
+ * ?reason=expired|invalid|missing|google_declined and the original ?next= so we can point the
  * user at the right recovery step (password reset vs. sign in).
  *
  * Before showing anything we check for a live session: a duplicated callback
@@ -50,6 +50,12 @@ const COPY: Record<string, { title: string; body: string }> = {
   missing: {
     title: 'Nothing to confirm here',
     body: 'This page is only reachable from an email link, and it looks like the link was incomplete.',
+  },
+  /* Google turned the sign-in down (Cancel, or a school Google account that does not allow
+     new apps): never a link problem, so it says so and offers email instead (2 Dec 2026). */
+  google_declined: {
+    title: 'Google did not sign you in',
+    body: 'Google stopped the sign-in. That happens when it is cancelled, or when the Google account does not allow new apps, which school accounts often do. Try again with a personal Google account, or use your email and a password instead.',
   },
   generic: {
     title: 'Something went wrong',
@@ -137,14 +143,23 @@ function AuthErrorInner() {
         action={
           isReset
             ? <PrimaryLinkButton href="/auth/forgot">REQUEST A NEW LINK</PrimaryLinkButton>
-            : <PrimaryLinkButton href={signInHref}>BACK TO SIGN IN</PrimaryLinkButton>
+            : reason === 'google_declined'
+              ? <PrimaryLinkButton href={signInHref}>TRY AGAIN</PrimaryLinkButton>
+              : <PrimaryLinkButton href={signInHref}>BACK TO SIGN IN</PrimaryLinkButton>
         }
       >
         {copy.body}
       </NoticeScreen>
 
       <p className="text-sm text-center mt-5" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>
-        {isReset ? (
+        {reason === 'google_declined' && !isReset ? (
+          <>
+            No Google account to use?{' '}
+            <Link href={signUpHref} className="font-semibold" style={{ color: '#1B3828' }}>
+              Sign up with email
+            </Link>
+          </>
+        ) : isReset ? (
           <>
             Remembered it?{' '}
             <Link href={signInHref} className="font-semibold" style={{ color: '#1B3828' }}>
