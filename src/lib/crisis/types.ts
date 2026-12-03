@@ -101,7 +101,7 @@ export const DEFAULT_SETTINGS: CrisisSettings = {
   backroomPowers: { map: true, resources: true, fog: true, units: true, seeAll: true, news: false, characters: false },
   newsNeedsApproval: true,
   meetingsNeedApproval: true,
-  chairReadsPersonal: false,
+  chairReadsPersonal: true,
   chairApprovesCabinetDirectives: true,
   cabinetDirectivesToDirector: true,
   queueOrder: 'fair',
@@ -131,6 +131,8 @@ export function readSettings(raw: unknown): CrisisSettings {
     zoneTypes: readZoneTypes(s),
     customUnitTypes: readCustomUnitTypes(s),
     chairsSeeAllCabinets: s.chairsSeeAllCabinets !== false,
+    // On unless the Crisis Director switched it off (owner, 3 Dec 2026); the read rule in the database has the same default.
+    chairReadsPersonal: s.chairReadsPersonal !== false,
     crossCabinetMeetings: s.crossCabinetMeetings !== false,
     thirdParties: readThirdParties(s),
     historicalMap: (s as { historicalMap?: unknown }).historicalMap === 'etatmajor' ? 'etatmajor' : 'none',
