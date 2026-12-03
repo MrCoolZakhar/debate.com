@@ -55,7 +55,8 @@ function navFor(role: CrisisRole, base: string, confSlug: string): NavItem[] {
   }
   if (role === 'backroomer') {
     return [
-      { href: base, label: 'Directives', icon: ic(ScrollText) },
+      { href: base, label: 'Dashboard', icon: ic(LayoutDashboard) },
+      { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) },
       messages(),
       map,
       news('RUN'), meetings('RUN'),

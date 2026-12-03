@@ -16,8 +16,10 @@ import AssignControl from './commandAssign';
 import { beingWritten, isStaffRow, staffLoads } from './commandData';
 import { EmptyLine, LinkBtn } from './commandParts';
 
-export function WaitingCard({ directives, base, now, onOpen, onChanged }: {
+export function WaitingCard({ directives, base, now, onOpen, onChanged, big = false }: {
   directives: Directive[] | null; base: string; now: number; onOpen: (d: Directive) => void;
+  /** The backroomer's dashboard: the full-size directive cards instead of the compact ones. */
+  big?: boolean;
   /** After a directive was moved to someone else: re-read the directives. */
   onChanged?: () => void;
 }) {
@@ -70,7 +72,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged }: {
               {spares.map((x) => <SpareTopRow key={x.id} item={x} onChanged={() => onChanged?.()} />)}
               {waiting.map((d) => (
                 <div key={d.id} style={{ position: 'relative' }}>
-                  <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact />
+                  <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} />
                   {/* Change the backroomer right here. Other directives: hangs on the top edge, opposite the number badge. A cabinet directive: the
                       assignee's avatar hangs over the card's top right border, half outside (the card starts 24px down, the room its seal needs
                       above it, so the 30px avatar's centre is at 24). */}
