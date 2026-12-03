@@ -1,0 +1,824 @@
+{
+ "prompt": "Name a sport at the Olympic Games",
+ "hint": "Summer or Winter, at Paris 2024, Milan Cortina 2026 or LA 2028",
+ "source_note": "The official sport programmes for Paris 2024, Milan Cortina 2026 and LA 2028 on the Olympics website.",
+ "source_url": "https://olympics.com/en/sports/",
+ "answers": [
+  {
+   "answer": "Football",
+   "tier": 10,
+   "aliases": [
+    "Soccer"
+   ],
+   "country": null,
+   "note": "Men's and women's tournaments"
+  },
+  {
+   "answer": "Swimming",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": "Pool events at Paris 2024 and LA 2028"
+  },
+  {
+   "answer": "Basketball",
+   "tier": 10,
+   "aliases": [],
+   "country": null,
+   "note": "Five a side, with 3x3 separate"
+  },
+  {
+   "answer": "Athletics",
+   "tier": 30,
+   "aliases": [
+    "Track and field",
+    "Track",
+    "Running",
+    "Sprinting",
+    "Marathon",
+    "Race walking",
+    "High jump",
+    "Long jump",
+    "Pole vault",
+    "Javelin",
+    "Shot put",
+    "Hurdles",
+    "Decathlon"
+   ],
+   "country": null,
+   "note": "Marathon and sprints are Athletics events"
+  },
+  {
+   "answer": "Tennis",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "At every Summer Games since 1988"
+  },
+  {
+   "answer": "Volleyball",
+   "tier": 30,
+   "aliases": [
+    "Indoor volleyball"
+   ],
+   "country": null,
+   "note": "Indoor six a side"
+  },
+  {
+   "answer": "Artistic gymnastics",
+   "tier": 30,
+   "aliases": [
+    "Gymnastics"
+   ],
+   "country": null,
+   "note": "Floor, vault, bars and beam"
+  },
+  {
+   "answer": "Ice hockey",
+   "tier": 30,
+   "aliases": [],
+   "country": null,
+   "note": "Winter Games, Milan Cortina 2026"
+  },
+  {
+   "answer": "Curling",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Winter Games, Milan Cortina 2026"
+  },
+  {
+   "answer": "Skeleton",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Head first sled on an ice track"
+  },
+  {
+   "answer": "Luge",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Feet first sled on an ice track"
+  },
+  {
+   "answer": "Breaking",
+   "tier": 60,
+   "aliases": [
+    "Breakdancing",
+    "Breakdance",
+    "Break dancing"
+   ],
+   "country": null,
+   "note": "Paris 2024 only, not at LA 2028"
+  },
+  {
+   "answer": "Biathlon",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Cross-country skiing plus rifle shooting"
+  },
+  {
+   "answer": "Cricket",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Returns at LA 2028 after 1900"
+  },
+  {
+   "answer": "Flag football",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "New at LA 2028"
+  },
+  {
+   "answer": "Surfing",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Debuted at Tokyo 2020"
+  },
+  {
+   "answer": "Skateboarding",
+   "tier": 60,
+   "aliases": [
+    "Skateboard"
+   ],
+   "country": null,
+   "note": "Debuted at Tokyo 2020"
+  },
+  {
+   "answer": "Fencing",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Foil, epee and sabre"
+  },
+  {
+   "answer": "Bobsleigh",
+   "tier": 60,
+   "aliases": [
+    "Bobsled",
+    "Bob"
+   ],
+   "country": null,
+   "note": "Winter sliding sport"
+  },
+  {
+   "answer": "Water polo",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Played in the pool at Paris 2024"
+  },
+  {
+   "answer": "Table tennis",
+   "tier": 60,
+   "aliases": [
+    "Ping pong"
+   ],
+   "country": null,
+   "note": "On the programme since 1988"
+  },
+  {
+   "answer": "Badminton",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Back at LA 2028 after Paris 2024"
+  },
+  {
+   "answer": "Lacrosse",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "Returns at LA 2028, last played 1908"
+  },
+  {
+   "answer": "Squash",
+   "tier": 60,
+   "aliases": [],
+   "country": null,
+   "note": "New at LA 2028"
+  },
+  {
+   "answer": "Diving",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Springboard and platform"
+  },
+  {
+   "answer": "Artistic swimming",
+   "tier": 85,
+   "aliases": [
+    "Synchronized swimming",
+    "Synchronised swimming",
+    "Synchro"
+   ],
+   "country": null,
+   "note": "Formerly called synchronised swimming"
+  },
+  {
+   "answer": "Marathon swimming",
+   "tier": 85,
+   "aliases": [
+    "Open water swimming",
+    "Open water"
+   ],
+   "country": null,
+   "note": "10 km open water race"
+  },
+  {
+   "answer": "Archery",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Includes mixed team events"
+  },
+  {
+   "answer": "Baseball",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Returns at LA 2028"
+  },
+  {
+   "answer": "Softball",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Returns at LA 2028"
+  },
+  {
+   "answer": "3x3 basketball",
+   "tier": 85,
+   "aliases": [
+    "3x3",
+    "Three on three basketball"
+   ],
+   "country": null,
+   "note": "Debuted at Tokyo 2020"
+  },
+  {
+   "answer": "Boxing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "On the LA 2028 programme"
+  },
+  {
+   "answer": "Canoe slalom",
+   "tier": 85,
+   "aliases": [
+    "Slalom canoe",
+    "Slalom canoeing",
+    "Whitewater slalom"
+   ],
+   "country": null,
+   "note": "Whitewater gates course"
+  },
+  {
+   "answer": "Canoe sprint",
+   "tier": 85,
+   "aliases": [
+    "Kayak",
+    "Kayaking",
+    "Canoe",
+    "Canoeing",
+    "Sprint canoe"
+   ],
+   "country": null,
+   "note": "Flatwater racing in canoes and kayaks"
+  },
+  {
+   "answer": "Track cycling",
+   "tier": 85,
+   "aliases": [
+    "Velodrome",
+    "Track cycle"
+   ],
+   "country": null,
+   "note": "Held in a velodrome"
+  },
+  {
+   "answer": "Road cycling",
+   "tier": 85,
+   "aliases": [
+    "Cycling",
+    "Road race",
+    "Road bike",
+    "Cycling road"
+   ],
+   "country": null,
+   "note": "Road race and time trial"
+  },
+  {
+   "answer": "BMX racing",
+   "tier": 85,
+   "aliases": [
+    "BMX"
+   ],
+   "country": null,
+   "note": "Eight rider race on a dirt track"
+  },
+  {
+   "answer": "BMX freestyle",
+   "tier": 85,
+   "aliases": [
+    "Freestyle BMX"
+   ],
+   "country": null,
+   "note": "Judged tricks and jumps"
+  },
+  {
+   "answer": "Mountain biking",
+   "tier": 85,
+   "aliases": [
+    "Mountain bike",
+    "MTB",
+    "Cross country mountain biking"
+   ],
+   "country": null,
+   "note": "Cross-country race"
+  },
+  {
+   "answer": "Equestrian",
+   "tier": 85,
+   "aliases": [
+    "Horse riding",
+    "Horseback riding",
+    "Show jumping",
+    "Dressage",
+    "Eventing",
+    "Jumping"
+   ],
+   "country": null,
+   "note": "Dressage, eventing and jumping"
+  },
+  {
+   "answer": "Hockey",
+   "tier": 85,
+   "aliases": [
+    "Field hockey"
+   ],
+   "country": null,
+   "note": "Called hockey by the Olympics"
+  },
+  {
+   "answer": "Golf",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Back at LA 2028"
+  },
+  {
+   "answer": "Rhythmic gymnastics",
+   "tier": 85,
+   "aliases": [
+    "Rhythmic"
+   ],
+   "country": null,
+   "note": "Ribbon, hoop, ball and clubs"
+  },
+  {
+   "answer": "Trampoline",
+   "tier": 85,
+   "aliases": [
+    "Trampolining",
+    "Trampoline gymnastics"
+   ],
+   "country": null,
+   "note": "Gymnastics on a trampoline"
+  },
+  {
+   "answer": "Handball",
+   "tier": 85,
+   "aliases": [
+    "Team handball"
+   ],
+   "country": null,
+   "note": "Indoor team sport"
+  },
+  {
+   "answer": "Judo",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Mixed team event too"
+  },
+  {
+   "answer": "Modern pentathlon",
+   "tier": 85,
+   "aliases": [
+    "Pentathlon"
+   ],
+   "country": null,
+   "note": "Obstacle course replaces riding in 2028"
+  },
+  {
+   "answer": "Rowing",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Boats on flat water"
+  },
+  {
+   "answer": "Coastal rowing",
+   "tier": 85,
+   "aliases": [
+    "Beach sprint rowing",
+    "Beach sprint"
+   ],
+   "country": null,
+   "note": "New at LA 2028"
+  },
+  {
+   "answer": "Rugby sevens",
+   "tier": 85,
+   "aliases": [
+    "Rugby",
+    "Rugby 7s",
+    "Rugby 7"
+   ],
+   "country": null,
+   "note": "Seven a side, since Rio 2016"
+  },
+  {
+   "answer": "Sailing",
+   "tier": 85,
+   "aliases": [
+    "Yachting"
+   ],
+   "country": null,
+   "note": "Windsurfing and kite events too"
+  },
+  {
+   "answer": "Shooting",
+   "tier": 85,
+   "aliases": [
+    "Shooting sport"
+   ],
+   "country": null,
+   "note": "Rifle, pistol and shotgun"
+  },
+  {
+   "answer": "Sport climbing",
+   "tier": 85,
+   "aliases": [
+    "Climbing",
+    "Rock climbing"
+   ],
+   "country": null,
+   "note": "Debuted at Tokyo 2020"
+  },
+  {
+   "answer": "Taekwondo",
+   "tier": 85,
+   "aliases": [
+    "Tae kwon do",
+    "Tae kwondo"
+   ],
+   "country": null,
+   "note": "Korean martial art"
+  },
+  {
+   "answer": "Triathlon",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Swim, bike and run"
+  },
+  {
+   "answer": "Beach volleyball",
+   "tier": 85,
+   "aliases": [
+    "Beach volley"
+   ],
+   "country": null,
+   "note": "Two a side on sand"
+  },
+  {
+   "answer": "Weightlifting",
+   "tier": 85,
+   "aliases": [
+    "Weight lifting"
+   ],
+   "country": null,
+   "note": "Snatch and clean and jerk"
+  },
+  {
+   "answer": "Wrestling",
+   "tier": 85,
+   "aliases": [
+    "Freestyle wrestling",
+    "Greco-Roman wrestling",
+    "Greco Roman"
+   ],
+   "country": null,
+   "note": "Freestyle and Greco-Roman"
+  },
+  {
+   "answer": "Alpine skiing",
+   "tier": 85,
+   "aliases": [
+    "Skiing",
+    "Downhill skiing",
+    "Downhill",
+    "Slalom skiing"
+   ],
+   "country": null,
+   "note": "Downhill, slalom and giant slalom"
+  },
+  {
+   "answer": "Cross-country skiing",
+   "tier": 85,
+   "aliases": [
+    "Cross country skiing",
+    "Cross country",
+    "Nordic skiing"
+   ],
+   "country": null,
+   "note": "Distance races on skis"
+  },
+  {
+   "answer": "Freestyle skiing",
+   "tier": 85,
+   "aliases": [
+    "Ski cross",
+    "Moguls",
+    "Aerials",
+    "Slopestyle skiing"
+   ],
+   "country": null,
+   "note": "Moguls, jumps and tricks"
+  },
+  {
+   "answer": "Ski jumping",
+   "tier": 85,
+   "aliases": [],
+   "country": null,
+   "note": "Flying off a large hill"
+  },
+  {
+   "answer": "Ski mountaineering",
+   "tier": 85,
+   "aliases": [
+    "Skimo"
+   ],
+   "country": null,
+   "note": "New at Milan Cortina 2026"
+  },
+  {
+   "answer": "Snowboarding",
+   "tier": 85,
+   "aliases": [
+    "Snowboard"
+   ],
+   "country": null,
+   "note": "Halfpipe, slopestyle and cross"
+  },
+  {
+   "answer": "Figure skating",
+   "tier": 85,
+   "aliases": [
+    "Ice skating"
+   ],
+   "country": null,
+   "note": "Singles, pairs and ice dance"
+  },
+  {
+   "answer": "Short track speed skating",
+   "tier": 85,
+   "aliases": [
+    "Short track",
+    "Short track skating"
+   ],
+   "country": null,
+   "note": "Racing on a small 111 m oval"
+  },
+  {
+   "answer": "Speed skating",
+   "tier": 85,
+   "aliases": [
+    "Long track speed skating",
+    "Long track"
+   ],
+   "country": null,
+   "note": "Racing on a 400 m oval"
+  },
+  {
+   "answer": "Nordic combined",
+   "tier": 100,
+   "aliases": [],
+   "country": null,
+   "note": "Ski jumping plus cross-country skiing"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "Karate"
+   ],
+   "message": "Karate was only at Tokyo 2020, and is not on these three programmes"
+  },
+  {
+   "typed": [
+    "Esports",
+    "E-sports",
+    "Gaming",
+    "Video games"
+   ],
+   "message": "Esports is not on the programme of these three Games"
+  },
+  {
+   "typed": [
+    "Chess"
+   ],
+   "message": "Chess is a mind sport, not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Darts"
+   ],
+   "message": "Darts is not an Olympic sport"
+  },
+  {
+   "typed": [
+    "Snooker",
+    "Pool",
+    "Billiards",
+    "Eight ball"
+   ],
+   "message": "Cue sports are not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Bowling",
+    "Ten pin bowling"
+   ],
+   "message": "Bowling has never been an Olympic medal sport"
+  },
+  {
+   "typed": [
+    "Cheerleading",
+    "Cheer"
+   ],
+   "message": "Cheerleading is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Polo"
+   ],
+   "message": "Polo was last at the Games in 1936"
+  },
+  {
+   "typed": [
+    "Tug of war"
+   ],
+   "message": "Tug of war was dropped after the 1920 Games"
+  },
+  {
+   "typed": [
+    "Motor racing",
+    "Formula 1",
+    "F1",
+    "Racing",
+    "Car racing",
+    "Nascar"
+   ],
+   "message": "Motor racing is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "American football",
+    "Gridiron",
+    "NFL"
+   ],
+   "message": "Tackle football is not Olympic, only flag football at LA 2028"
+  },
+  {
+   "typed": [
+    "Netball"
+   ],
+   "message": "Netball is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Kabaddi"
+   ],
+   "message": "Kabaddi is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Sumo",
+    "Sumo wrestling"
+   ],
+   "message": "Sumo is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Muay Thai",
+    "Thai boxing"
+   ],
+   "message": "Muay Thai is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Kickboxing"
+   ],
+   "message": "Kickboxing is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Padel"
+   ],
+   "message": "Padel is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Pickleball"
+   ],
+   "message": "Pickleball is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Ultimate frisbee",
+    "Ultimate",
+    "Frisbee"
+   ],
+   "message": "Ultimate frisbee is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Bodybuilding"
+   ],
+   "message": "Bodybuilding is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Quidditch"
+   ],
+   "message": "Quidditch is a fictional sport from Harry Potter"
+  },
+  {
+   "typed": [
+    "Dodgeball"
+   ],
+   "message": "Dodgeball is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Parkour"
+   ],
+   "message": "Parkour is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Jiu jitsu",
+    "Brazilian jiu jitsu",
+    "BJJ",
+    "MMA",
+    "Mixed martial arts"
+   ],
+   "message": "Martial arts like that are not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Karting",
+    "Go karting"
+   ],
+   "message": "Karting is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Roller skating",
+    "Roller derby",
+    "Inline skating"
+   ],
+   "message": "Roller sports are not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Water skiing",
+    "Wakeboarding"
+   ],
+   "message": "Water skiing is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Bandy"
+   ],
+   "message": "Bandy is not on the Olympic programme"
+  },
+  {
+   "typed": [
+    "Cycle polo",
+    "Bike polo"
+   ],
+   "message": "Bike polo is not on the Olympic programme"
+  }
+ ]
+}

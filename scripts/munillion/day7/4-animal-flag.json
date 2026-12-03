@@ -1,0 +1,451 @@
+{
+ "prompt": "Name a country with an animal on its flag",
+ "hint": "A UN member state. Animals inside a coat of arms count",
+ "source_note": "Current national flags of UN member states, checked against Wikipedia's list of national flags and the flag articles for Croatia, Paraguay, Moldova, Fiji, Andorra, Guatemala and Ecuador",
+ "source_url": "https://en.wikipedia.org/wiki/List_of_national_flags_of_sovereign_states",
+ "answers": [
+  {
+   "answer": "Mexico",
+   "tier": 10,
+   "aliases": [
+    "United Mexican States",
+    "Mejico"
+   ],
+   "country": "Mexico",
+   "note": "An eagle eating a snake"
+  },
+  {
+   "answer": "Albania",
+   "tier": 10,
+   "aliases": [
+    "Shqiperia",
+    "Shqipëria",
+    "Republic of Albania"
+   ],
+   "country": "Albania",
+   "note": "A black double-headed eagle"
+  },
+  {
+   "answer": "Sri Lanka",
+   "tier": 10,
+   "aliases": [
+    "Ceylon",
+    "Srilanka"
+   ],
+   "country": "Sri Lanka",
+   "note": "A golden lion holding a sword"
+  },
+  {
+   "answer": "Bhutan",
+   "tier": 30,
+   "aliases": [
+    "Kingdom of Bhutan",
+    "Druk Yul"
+   ],
+   "country": "Bhutan",
+   "note": "A white dragon, the Druk"
+  },
+  {
+   "answer": "Egypt",
+   "tier": 30,
+   "aliases": [
+    "Arab Republic of Egypt"
+   ],
+   "country": "Egypt",
+   "note": "The golden Eagle of Saladin"
+  },
+  {
+   "answer": "Spain",
+   "tier": 30,
+   "aliases": [
+    "Espana",
+    "España",
+    "Kingdom of Spain"
+   ],
+   "country": "Spain",
+   "note": "Lions and castles in the arms"
+  },
+  {
+   "answer": "Kazakhstan",
+   "tier": 30,
+   "aliases": [
+    "Kazakstan",
+    "Republic of Kazakhstan"
+   ],
+   "country": "Kazakhstan",
+   "note": "A golden steppe eagle"
+  },
+  {
+   "answer": "Montenegro",
+   "tier": 30,
+   "aliases": [
+    "Crna Gora"
+   ],
+   "country": "Montenegro",
+   "note": "A double-headed eagle and a lion"
+  },
+  {
+   "answer": "Kiribati",
+   "tier": 60,
+   "aliases": [],
+   "country": "Kiribati",
+   "note": "A yellow frigatebird over the sun"
+  },
+  {
+   "answer": "Dominica",
+   "tier": 60,
+   "aliases": [
+    "Commonwealth of Dominica"
+   ],
+   "country": "Dominica",
+   "note": "A sisserou parrot"
+  },
+  {
+   "answer": "Papua New Guinea",
+   "tier": 60,
+   "aliases": [
+    "PNG",
+    "Papua Niugini"
+   ],
+   "country": "Papua New Guinea",
+   "note": "A bird of paradise"
+  },
+  {
+   "answer": "Uganda",
+   "tier": 60,
+   "aliases": [
+    "Republic of Uganda"
+   ],
+   "country": "Uganda",
+   "note": "A grey crowned crane"
+  },
+  {
+   "answer": "Zambia",
+   "tier": 60,
+   "aliases": [
+    "Republic of Zambia"
+   ],
+   "country": "Zambia",
+   "note": "An African fish eagle"
+  },
+  {
+   "answer": "Serbia",
+   "tier": 85,
+   "aliases": [
+    "Srbija",
+    "Republic of Serbia"
+   ],
+   "country": "Serbia",
+   "note": "A white double-headed eagle"
+  },
+  {
+   "answer": "Moldova",
+   "tier": 85,
+   "aliases": [
+    "Republic of Moldova",
+    "Moldavia"
+   ],
+   "country": "Moldova",
+   "note": "An eagle and an aurochs head"
+  },
+  {
+   "answer": "Ecuador",
+   "tier": 85,
+   "aliases": [
+    "Republic of Ecuador"
+   ],
+   "country": "Ecuador",
+   "note": "An Andean condor in the arms"
+  },
+  {
+   "answer": "Guatemala",
+   "tier": 85,
+   "aliases": [
+    "Republic of Guatemala"
+   ],
+   "country": "Guatemala",
+   "note": "A quetzal bird in the arms"
+  },
+  {
+   "answer": "Fiji",
+   "tier": 85,
+   "aliases": [
+    "Fiji Islands",
+    "Republic of Fiji"
+   ],
+   "country": "Fiji",
+   "note": "A lion and a dove in the arms"
+  },
+  {
+   "answer": "Zimbabwe",
+   "tier": 85,
+   "aliases": [
+    "Republic of Zimbabwe"
+   ],
+   "country": "Zimbabwe",
+   "note": "The Zimbabwe Bird"
+  },
+  {
+   "answer": "Andorra",
+   "tier": 85,
+   "aliases": [
+    "Principality of Andorra"
+   ],
+   "country": "Andorra",
+   "note": "Two cows in the arms"
+  },
+  {
+   "answer": "Croatia",
+   "tier": 85,
+   "aliases": [
+    "Hrvatska",
+    "Republic of Croatia"
+   ],
+   "country": "Croatia",
+   "note": "A goat, a marten and leopard heads in the crown"
+  },
+  {
+   "answer": "Paraguay",
+   "tier": 100,
+   "aliases": [
+    "Republic of Paraguay"
+   ],
+   "country": "Paraguay",
+   "note": "A lion on the reverse side"
+  }
+ ],
+ "wrong": [
+  {
+   "typed": [
+    "United Kingdom",
+    "UK",
+    "Great Britain",
+    "Britain",
+    "England",
+    "United Kingdom of Great Britain and Northern Ireland"
+   ],
+   "message": "The UK's flag, the Union Jack, has no animal. The lions and unicorn are on the royal arms"
+  },
+  {
+   "typed": [
+    "Wales",
+    "Welsh"
+   ],
+   "message": "Wales is part of the UK, not a UN member. Its red dragon is not on the Union Jack"
+  },
+  {
+   "typed": [
+    "Scotland"
+   ],
+   "message": "Scotland is part of the UK, not a UN member, and its flag has no animal"
+  },
+  {
+   "typed": [
+    "Germany",
+    "Deutschland"
+   ],
+   "message": "Germany's eagle is on the state flag only. The national flag is plain black, red and gold"
+  },
+  {
+   "typed": [
+    "United States",
+    "USA",
+    "US",
+    "America",
+    "United States of America"
+   ],
+   "message": "The US flag has stars and stripes. The bald eagle is on the Great Seal, not the flag"
+  },
+  {
+   "typed": [
+    "Russia",
+    "Russian Federation"
+   ],
+   "message": "Russia's double-headed eagle is on its coat of arms. The flag is a plain white, blue and red tricolour"
+  },
+  {
+   "typed": [
+    "Poland"
+   ],
+   "message": "Poland's white eagle is on the state ensign only. The national flag is plain white and red"
+  },
+  {
+   "typed": [
+    "Austria"
+   ],
+   "message": "Austria's eagle is on the state flag only. The national flag is plain red, white and red"
+  },
+  {
+   "typed": [
+    "Canada"
+   ],
+   "message": "A maple leaf is a plant, not an animal"
+  },
+  {
+   "typed": [
+    "Lebanon"
+   ],
+   "message": "A cedar is a tree, not an animal"
+  },
+  {
+   "typed": [
+    "Grenada"
+   ],
+   "message": "The nutmeg on Grenada's flag is a spice, not an animal"
+  },
+  {
+   "typed": [
+    "Kosovo"
+   ],
+   "message": "Kosovo is not a UN member"
+  },
+  {
+   "typed": [
+    "Taiwan",
+    "Republic of China"
+   ],
+   "message": "Taiwan is not a UN member"
+  },
+  {
+   "typed": [
+    "Holy See",
+    "Vatican",
+    "Vatican City"
+   ],
+   "message": "The Holy See is a UN observer, not a member, and its flag shows keys and a tiara, not an animal"
+  },
+  {
+   "typed": [
+    "Palestine",
+    "State of Palestine"
+   ],
+   "message": "Palestine is a UN observer, not a member, and its flag has no animal"
+  },
+  {
+   "typed": [
+    "Bolivia"
+   ],
+   "message": "Bolivia's civil flag is a plain tricolour. The condor is only on its state flag"
+  },
+  {
+   "typed": [
+    "Peru"
+   ],
+   "message": "Peru's civil flag is a plain red and white. The vicuna is only on its state flag"
+  },
+  {
+   "typed": [
+    "Venezuela"
+   ],
+   "message": "Venezuela's flag has stars. The white horse is on the arms of the state flag only"
+  },
+  {
+   "typed": [
+    "Colombia"
+   ],
+   "message": "Colombia's flag is a plain tricolour. The condor is on its coat of arms only"
+  },
+  {
+   "typed": [
+    "Botswana"
+   ],
+   "message": "Botswana's zebras are on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "Namibia"
+   ],
+   "message": "Namibia's oryx is on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "South Africa"
+   ],
+   "message": "South Africa's flag has no animal. Its secretary bird is on the coat of arms"
+  },
+  {
+   "typed": [
+    "Australia"
+   ],
+   "message": "Australia's kangaroo and emu are on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "India"
+   ],
+   "message": "India's lions are on its national emblem, not on its flag"
+  },
+  {
+   "typed": [
+    "Denmark",
+    "Sweden",
+    "Norway",
+    "Netherlands",
+    "Belgium",
+    "Finland"
+   ],
+   "message": "The lions of this country are on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "Czech Republic",
+    "Czechia"
+   ],
+   "message": "Czechia's lion is on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "Bulgaria"
+   ],
+   "message": "Bulgaria's lion is on its coat of arms, not its flag"
+  },
+  {
+   "typed": [
+    "Lithuania"
+   ],
+   "message": "Lithuania's knight on a horse is on the state flag only. The national flag is a plain tricolour"
+  },
+  {
+   "typed": [
+    "Kenya"
+   ],
+   "message": "Kenya's flag shows a shield and spears. The lions are on its coat of arms"
+  },
+  {
+   "typed": [
+    "Guyana"
+   ],
+   "message": "Guyana's Golden Arrowhead is a shape, not an animal"
+  },
+  {
+   "typed": [
+    "Cambodia"
+   ],
+   "message": "Cambodia's flag shows Angkor Wat, a temple, not an animal"
+  },
+  {
+   "typed": [
+    "Saudi Arabia"
+   ],
+   "message": "Saudi Arabia's flag shows a sword and writing, not an animal"
+  },
+  {
+   "typed": [
+    "Haiti"
+   ],
+   "message": "Haiti's arms show a palm tree and cannons, with no animal"
+  },
+  {
+   "typed": [
+    "Ukraine"
+   ],
+   "message": "Ukraine's flag is plain blue and yellow. The trident is on its coat of arms"
+  },
+  {
+   "typed": [
+    "Romania"
+   ],
+   "message": "Romania's eagle is on its coat of arms, not its flag"
+  }
+ ]
+}
