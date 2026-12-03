@@ -1,0 +1,12 @@
+{
+  "edition": "December 2026",
+  "image_folder": "dec-2026",
+  "subject": "December: Advent Calendar, MUNillion and Merry Crisis",
+  "preheader": "Scratch a card a day for conference vouchers, Unlimited and an engraved gavel",
+  "note": "Hand-written personal note built by scripts/newsletter/dec-2026.py, same layout as November.",
+  "links": {
+    "home": "https://gavelling.com/",
+    "advent": "https://gavelling.com/",
+    "games": "https://gavelling.com/games"
+  }
+}

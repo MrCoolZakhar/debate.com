@@ -1,0 +1,16 @@
+{
+  "edition": "November 2026",
+  "image_folder": "nov-2026",
+  "subject": "November on Gavelling: sponsorships, Gavelling CV and listing your conference",
+  "preheader": "Your Gavelling CV, listing your conference, and chairing at Harvard WorldMUN",
+  "note": "Hand-written personal note (out/nov-2026.html and .txt are written by hand, not by build.py), so it reads like a letter, not a newsletter.",
+  "links": {
+    "home": "https://gavelling.com/",
+    "organise": "https://gavelling.com/conferences/new",
+    "cv": "https://gavelling.com/account/cv",
+    "jobs": "https://gavelling.com/jobs",
+    "worldmun-chair": "https://gavelling.com/conferences/worldmun/apply?role=chair",
+    "worldmun": "https://gavelling.com/conferences/worldmun",
+    "checkmark": "https://gavelling.com/account/conferences"
+  }
+}

@@ -1,0 +1,175 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="size" content="540x770">
+<link rel="stylesheet" href="_base.css">
+<style>
+/* The Chair application of Harvard WorldMUN 2027 on a phone: /conferences/worldmun/apply?role=chair,
+   Questions step, section page 2 of 5 ("About You"). Rebuilt from ConferenceApplyClient.tsx (main form wrapper,
+   renderStepQuestions), wizard.tsx (WizardShell, StepRail), ApplicationQuestionsStage.tsx (SectionStrip),
+   ApplicationQuestionCard.tsx, SiteNav.tsx (phone row), ProfileAvatar.tsx, BrandLogo.tsx, theme.ts (empty theme =
+   GAVELLING_THEME). The screen is laid out at the true 375px CSS width, shown 1:1. */
+html,body{width:540px;height:770px;overflow:hidden}
+.phone{position:absolute;left:68px;top:28px;width:403px;height:1000px;padding:14px;border-radius:62px;
+  background:#101113;box-shadow:inset 0 0 0 1.5px #2b2c30,0 30px 60px -20px rgba(27,56,40,.35),0 2px 6px rgba(27,56,40,.18)}
+.screen{position:relative;width:375px;height:972px;border-radius:48px 48px 0 0;overflow:hidden;isolation:isolate;
+  background:var(--gv-bg);line-height:1.5;
+  /* themeCssVars(GAVELLING_THEME), the empty-theme result */
+  --gv-bg:#EDE7D8;--gv-surface:#FAF8F3;--gv-border:#DDD4C0;--gv-main:#1B3828;--gv-main-dark:#16301F;--gv-main-mid:#2A5A3C;--gv-main-light:#3D7A52;
+  --gv-accent:#B6871F;--gv-accent-light:#EED98A;--gv-text-light:#EED98A;--gv-text-dark:#1C1410;--gv-muted:#9A8A78;
+  --gv-on-bg:#1C1410;--gv-on-surface:#1C1410;--gv-on-main:#EED98A;--gv-on-accent:#1C1410;
+  font-family:'Inter',sans-serif;color:#1C1410}
+/* the live page's grain layer: fixed inset-0, z 1, multiply, .18 */
+.grain{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:multiply;opacity:.18;background-repeat:repeat;background-size:300px 300px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")}
+.island{position:absolute;z-index:50;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000}
+.sb{position:absolute;z-index:40;left:0;right:0;top:0;height:54px;font-family:'Inter',sans-serif;color:#000}
+.sb .t{position:absolute;left:0;width:128px;top:17px;text-align:center;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:22px}
+.sb .r{position:absolute;right:28px;top:19px;display:flex;align-items:center;gap:7px}
+.page{position:relative;z-index:10;margin-top:54px}
+/* preflight-ish resets the live page gets from Tailwind */
+.screen input{font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;outline:0}
+.screen input::placeholder{opacity:1;color:color-mix(in oklab,currentcolor 50%,transparent)}
+.opt{position:relative;display:flex;align-items:center;gap:12px;text-align:left}
+/* Inter one weight lighter outside Sessions (LIGHTER_WEIGHTS_SCRIPT in src/app/layout.tsx), same rules */
+[style*="font-weight:900"],[style*="font-weight: 900"],.font-black{font-weight:800!important}
+[style*="font-weight:800"],[style*="font-weight: 800"],.font-extrabold{font-weight:700!important}
+[style*="font-weight:700"],[style*="font-weight: 700"],.font-bold{font-weight:600!important}
+[style*="font-weight:600"],[style*="font-weight: 600"],.font-semibold{font-weight:500!important}
+</style></head><body>
+<div class="phone"><div class="screen">
+  <div class="grain"></div>
+  <div class="island"></div>
+  <!-- iOS status bar -->
+  <div class="sb">
+    <div class="t">9:41</div>
+    <div class="r">
+      <svg width="19" height="12" viewBox="0 0 19 12" fill="#000"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10" y="3" width="3.2" height="9" rx="1"/><rect x="15" y="0" width="3.2" height="12" rx="1"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M1.6 4.4a10 10 0 0 1 13.8 0"/><path d="M4.2 7.2a6.2 6.2 0 0 1 8.6 0"/><circle cx="8.5" cy="10.2" r="1.1" fill="#000" stroke="none"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="22.5" height="12" rx="3.6" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="19.5" height="9" rx="2.4" fill="#000"/><path d="M24.5 4.4v4.2c.9-.35 1.6-1.2 1.6-2.1s-.7-1.75-1.6-2.1z" fill="#000" fill-opacity=".45"/></svg>
+    </div>
+  </div>
+
+  <div class="page">
+    <!-- SiteNav, phone row: 72px, px-6 -->
+    <nav style="position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:72px;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:4px">
+        <span style="display:inline-flex;align-items:center">
+          <span style="display:inline-flex;align-items:center;text-decoration:none"><span style="display:inline-block;position:relative;overflow:hidden;width:142px;height:35px;flex-shrink:0"><img src="/Users/peterzakhar/debate.com/public/gavelling-logo-ecosystem.png" alt="Gavelling" style="position:absolute;left:-8px;top:-27px;width:164px;height:92px;max-width:none;display:block"></span></span>
+        </span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="position:relative;display:flex;flex-shrink:0;align-items:center;justify-content:center;width:56px;height:56px">
+          <span style="display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;border-radius:9999px;width:56px;height:56px;padding:2.24px;background:linear-gradient(145deg, rgba(61,122,82,0.42) 0%, rgba(27,56,40,0.14) 100%);box-shadow:0 1px 2px rgba(27,56,40,0.12), 0 5px 15px rgba(27,56,40,0.22)">
+            <span style="display:flex;align-items:center;justify-content:center;border-radius:9999px;width:51.52px;height:51.52px;background:linear-gradient(150deg, #DDE5D6 0%, #C8D6C4 100%);color:#1B3828;font-family:var(--font-brand),'Inter',sans-serif;font-weight:700;font-size:20px;letter-spacing:0.02em;line-height:1">AM</span>
+          </span>
+        </span>
+        <span style="display:flex;flex-direction:column;justify-content:center;align-items:center;width:44px;height:44px;gap:6px">
+          <span style="display:block;width:24px;height:2px;border-radius:9999px;background:#1B3828"></span>
+          <span style="display:block;width:24px;height:2px;border-radius:9999px;background:#1B3828"></span>
+          <span style="display:block;width:24px;height:2px;border-radius:9999px;background:#1B3828"></span>
+        </span>
+      </div>
+    </nav>
+
+    <div style="position:relative;z-index:10;padding:40px 24px;max-width:760px;margin:0 auto;width:100%">
+      <!-- breadcrumb row -->
+      <div style="margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;line-height:1.3333;display:inline-flex;align-items:center;min-height:44px;color:var(--gv-muted);font-family:'Inter',sans-serif;font-weight:600;letter-spacing:0.06em">← WORLDMUN 2027</span>
+      </div>
+
+      <!-- WizardShell -->
+      <div style="width:100%;display:flex;flex-direction:column;align-items:center;max-width:720px;margin:0 auto;padding:8px 4px 32px">
+        <!-- StepRail -->
+        <div style="width:100%;margin-bottom:26px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="display:flex;align-items:center;gap:3px;flex:1.6;min-width:0">
+              <span style="flex:1;height:6px;border-radius:999px;background:var(--gv-main);box-shadow:inset 2px 2px 5px color-mix(in srgb, var(--gv-main) 13%, transparent), inset -2px -2px 5px rgba(255,255,255,0.7)"></span>
+              <span style="flex:1;height:6px;border-radius:999px;background:linear-gradient(90deg, var(--gv-accent-light), var(--gv-accent));box-shadow:0 2px 6px color-mix(in srgb, var(--gv-accent) 33%, transparent)"></span>
+              <span style="flex:1;height:6px;border-radius:999px;background:color-mix(in srgb, var(--gv-main) 14%, transparent);box-shadow:inset 2px 2px 5px color-mix(in srgb, var(--gv-main) 13%, transparent), inset -2px -2px 5px rgba(255,255,255,0.7)"></span>
+              <span style="flex:1;height:6px;border-radius:999px;background:color-mix(in srgb, var(--gv-main) 14%, transparent);box-shadow:inset 2px 2px 5px color-mix(in srgb, var(--gv-main) 13%, transparent), inset -2px -2px 5px rgba(255,255,255,0.7)"></span>
+              <span style="flex:1;height:6px;border-radius:999px;background:color-mix(in srgb, var(--gv-main) 14%, transparent);box-shadow:inset 2px 2px 5px color-mix(in srgb, var(--gv-main) 13%, transparent), inset -2px -2px 5px rgba(255,255,255,0.7)"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:3px;flex:1;min-width:0">
+              <span style="flex:1;height:6px;border-radius:999px;background:color-mix(in srgb, var(--gv-main) 14%, transparent);box-shadow:inset 2px 2px 5px color-mix(in srgb, var(--gv-main) 13%, transparent), inset -2px -2px 5px rgba(255,255,255,0.7)"></span>
+            </div>
+          </div>
+          <p style="margin-top:8px;font-family:'Inter',sans-serif;font-weight:800;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gv-main);text-align:center;font-variant-numeric:tabular-nums">Questions · 1 of 2 · part 2/5</p>
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;min-height:612px">
+          <!-- back arrow + title block -->
+          <div style="width:100%;position:relative;margin-bottom:26px">
+            <span style="position:absolute;display:flex;align-items:center;justify-content:center;left:0;top:2px;width:44px;height:44px;border-radius:999px;background-color:var(--gv-surface);color:var(--gv-muted);box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), 0 1px 2px color-mix(in srgb, var(--gv-main) 12%, transparent), 0 3px 7px -2px color-mix(in srgb, var(--gv-main) 17%, transparent)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+            </span>
+            <div style="padding:0 48px;text-align:center">
+              <h1 style="font-family:'Inter',sans-serif;font-weight:900;font-size:24px;line-height:1.12;color:var(--gv-on-surface);letter-spacing:-0.01em">About You</h1>
+              <p style="font-family:'Inter',sans-serif;font-size:14px;font-weight:500;color:var(--gv-muted);margin-top:8px;line-height:1.55;white-space:pre-wrap">Your answers go straight to the selection committee.</p>
+            </div>
+          </div>
+
+          <div style="width:100%;display:flex;flex-direction:column;flex:1 1 0%">
+            <!-- SectionStrip -->
+            <div style="position:relative;width:100%;overflow:hidden;height:52px;border-radius:16px;margin-bottom:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), 0 1px 2px color-mix(in srgb, var(--gv-main) 12%, transparent), 0 3px 7px -2px color-mix(in srgb, var(--gv-main) 17%, transparent);background:var(--gv-main)">
+              <span style="position:absolute;inset:0;background-image:url(https://luruhkwrgisytejswlas.supabase.co/storage/v1/object/public/conference-assets/banners/d9cda4bb-5a39-4882-8812-e83ba8fe0be2-1784993657399.webp);background-size:cover;background-position:center"></span>
+              <span style="position:absolute;inset:0;background:linear-gradient(100deg, color-mix(in srgb, var(--gv-main-dark, var(--gv-main)) 88%, transparent) 0%, color-mix(in srgb, var(--gv-main-dark, var(--gv-main)) 60%, transparent) 55%, color-mix(in srgb, var(--gv-main-dark, var(--gv-main)) 26%, transparent) 100%)"></span>
+              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px">
+                <p style="min-width:0;overflow-wrap:anywhere;font-family:'Inter',sans-serif;font-weight:800;font-size:14.5px;color:#FFFCF4;letter-spacing:0.01em">WORLDMUN 2027</p>
+                <span style="flex-shrink:0;font-family:'Inter',sans-serif;font-weight:800;font-size:10.5px;letter-spacing:0.13em;color:#FFFCF4;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px;background-color:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.4)">SECTION 2 OF 5</span>
+              </div>
+            </div>
+
+            <!-- ApplicationQuestionsStage -->
+            <div style="margin-bottom:8px">
+              <div style="display:flex;flex-direction:column;gap:16px">
+
+                <!-- 1 multiple_choice, required -->
+                <div style="background-color:var(--gv-surface);border-radius:20px;padding:20px 20px 17px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), 0 0 0 1px rgba(27,56,40,0.07), 6px 7px 18px color-mix(in srgb, var(--gv-main) 17%, transparent), 0 1px 2px color-mix(in srgb, var(--gv-main) 6%, transparent)">
+                  <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:13px">
+                    <span style="margin-top:2px"><span style="position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:26px;height:26px;border-radius:999px;background:var(--gv-main);box-shadow:0 2px 7px color-mix(in srgb, var(--gv-main) 27%, transparent)"><span style="position:absolute;font-family:'Inter',sans-serif;font-weight:900;font-size:12px;color:var(--gv-on-main);font-variant-numeric:tabular-nums">1</span></span></span>
+                    <span style="flex:1;white-space:pre-wrap;font-family:'Inter',sans-serif;font-weight:700;font-size:17px;line-height:1.35;color:var(--gv-on-surface)">Are you pursuing an associate's or bachelor's degree?</span>
+                    <span style="margin-top:3px"><span style="font-family:'Inter',sans-serif;font-weight:800;font-size:9.5px;letter-spacing:0.11em;padding:3px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0;color:#8B2020;background-color:rgba(139,32,32,0.09)">REQUIRED</span></span>
+                  </div>
+                  <div style="display:grid;gap:10px;grid-template-columns:1fr">
+                    <div class="opt" style="min-height:52px;padding:10px 44px 10px 14px;border-radius:14px;background-color:var(--gv-bg);border:1.5px solid #8C7E68;font-family:'Inter',sans-serif">
+                      <span style="display:flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:999px;border:2px solid #8C7E68;background-color:transparent"></span>
+                      <span style="font-size:15px;font-weight:500;color:var(--gv-on-surface);line-height:1.35">Yes</span>
+                    </div>
+                    <div class="opt" style="min-height:52px;padding:10px 44px 10px 14px;border-radius:14px;background-color:var(--gv-bg);border:1.5px solid #8C7E68;font-family:'Inter',sans-serif">
+                      <span style="display:flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:999px;border:2px solid #8C7E68;background-color:transparent"></span>
+                      <span style="font-size:15px;font-weight:500;color:var(--gv-on-surface);line-height:1.35">No</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2 short_text University, required -->
+                <div style="background-color:var(--gv-surface);border-radius:20px;padding:20px 20px 17px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), 0 0 0 1px rgba(27,56,40,0.07), 6px 7px 18px color-mix(in srgb, var(--gv-main) 17%, transparent), 0 1px 2px color-mix(in srgb, var(--gv-main) 6%, transparent)">
+                  <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:13px">
+                    <span style="margin-top:2px"><span style="position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:26px;height:26px;border-radius:999px;background:var(--gv-main);box-shadow:0 2px 7px color-mix(in srgb, var(--gv-main) 27%, transparent)"><span style="position:absolute;font-family:'Inter',sans-serif;font-weight:900;font-size:12px;color:var(--gv-on-main);font-variant-numeric:tabular-nums">2</span></span></span>
+                    <label style="flex:1;white-space:pre-wrap;font-family:'Inter',sans-serif;font-weight:700;font-size:17px;line-height:1.35;color:var(--gv-on-surface)">University</label>
+                    <span style="margin-top:3px"><span style="font-family:'Inter',sans-serif;font-weight:800;font-size:9.5px;letter-spacing:0.11em;padding:3px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0;color:#8B2020;background-color:rgba(139,32,32,0.09)">REQUIRED</span></span>
+                  </div>
+                  <div style="width:100%;background-color:var(--gv-bg);border-radius:14px;border:1.5px solid #8C7E68;box-shadow:inset 3px 3px 8px color-mix(in srgb, var(--gv-main) 14%, transparent), inset -3px -3px 8px rgba(255,255,255,0.7)">
+                    <input type="text" placeholder="Type your answer" style="width:100%;font-family:'Inter',sans-serif;font-size:16px;color:var(--gv-on-surface);height:50px;padding:0 18px">
+                  </div>
+                </div>
+
+                <!-- 3 short_text Degree and year, required -->
+                <div style="background-color:var(--gv-surface);border-radius:20px;padding:20px 20px 17px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), 0 0 0 1px rgba(27,56,40,0.07), 6px 7px 18px color-mix(in srgb, var(--gv-main) 17%, transparent), 0 1px 2px color-mix(in srgb, var(--gv-main) 6%, transparent)">
+                  <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:13px">
+                    <span style="margin-top:2px"><span style="position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:26px;height:26px;border-radius:999px;background:var(--gv-main);box-shadow:0 2px 7px color-mix(in srgb, var(--gv-main) 27%, transparent)"><span style="position:absolute;font-family:'Inter',sans-serif;font-weight:900;font-size:12px;color:var(--gv-on-main);font-variant-numeric:tabular-nums">3</span></span></span>
+                    <label style="flex:1;white-space:pre-wrap;font-family:'Inter',sans-serif;font-weight:700;font-size:17px;line-height:1.35;color:var(--gv-on-surface)">Degree and year of study (for example: BA Economics, 2nd year)</label>
+                    <span style="margin-top:3px"><span style="font-family:'Inter',sans-serif;font-weight:800;font-size:9.5px;letter-spacing:0.11em;padding:3px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0;color:#8B2020;background-color:rgba(139,32,32,0.09)">REQUIRED</span></span>
+                  </div>
+                  <div style="width:100%;background-color:var(--gv-bg);border-radius:14px;border:1.5px solid #8C7E68;box-shadow:inset 3px 3px 8px color-mix(in srgb, var(--gv-main) 14%, transparent), inset -3px -3px 8px rgba(255,255,255,0.7)">
+                    <input type="text" placeholder="Type your answer" style="width:100%;font-family:'Inter',sans-serif;font-size:16px;color:var(--gv-on-surface);height:50px;padding:0 18px">
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</body></html>

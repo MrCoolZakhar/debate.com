@@ -1709,7 +1709,7 @@ _104 findings_
 
 ## Contact — error state
 
-- **`src/app/contact/ContactClient.tsx:298`** — The submit error renders as `Error 500: Unknown error` or `Network error: Failed to fetch` in `text-xs font-mono text-red-500 bg-red-50 border-red-200` — raw HTTP status text in developer-console styling, using stock Tailwind reds (#ef4444 / #fef2f2 / #fecaca) that appear nowhere else in the palette (the app's red is #8B2020). It also never says what the user should do. → _Map failures to human copy — 'We couldn't send that. Try again, or email wearegavelling@gmail.com directly.' — with a retry button, styled with #8B2020 on `rgba(139,32,32,0.08)` (the treatment SiteNav.tsx:525 already uses for SIGN OUT). Log the status to console, don't render it._  `[copy]`
+- **`src/app/contact/ContactClient.tsx:298`** — The submit error renders as `Error 500: Unknown error` or `Network error: Failed to fetch` in `text-xs font-mono text-red-500 bg-red-50 border-red-200` — raw HTTP status text in developer-console styling, using stock Tailwind reds (#ef4444 / #fef2f2 / #fecaca) that appear nowhere else in the palette (the app's red is #8B2020). It also never says what the user should do. → _Map failures to human copy — 'We couldn't send that. Try again, or email info@gavelling.com directly.' — with a retry button, styled with #8B2020 on `rgba(139,32,32,0.08)` (the treatment SiteNav.tsx:525 already uses for SIGN OUT). Log the status to console, don't render it._  `[copy]`
 
 ## Contact — subject pills
 

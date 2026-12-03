@@ -4,7 +4,7 @@
 // Every announcement an organiser paid for waits here until a platform admin
 // approves it (it then sends, paced, through queue_paid_announcements_tick) or
 // rejects it with a reason the organiser reads (their credits go back).
-// Each submit also emails the team inbox (wearegavelling@gmail.com) with a
+// Each submit also emails the team inbox (info@gavelling.com) with a
 // link here. Organisers never see reach numbers; admins do (quoted at submit,
 // and reached once sending).
 // Contract: scratch-paid-announcements.sql (not applied yet). Platform admins

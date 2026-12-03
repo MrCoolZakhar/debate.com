@@ -25,7 +25,7 @@
 //   VAPID_PUBLIC_KEY   base64url, the raw 65-byte P-256 public key (the same value as the
 //                      site's NEXT_PUBLIC_VAPID_PUBLIC_KEY)
 //   VAPID_PRIVATE_KEY  base64url, the raw 32-byte private scalar
-//   VAPID_SUBJECT      optional, default mailto:wearegavelling@gmail.com
+//   VAPID_SUBJECT      optional, default mailto:info@gavelling.com
 //   SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 // ============================================================================
 
@@ -231,7 +231,7 @@ export async function handle(req: Request): Promise<Response> {
   if (!pub || !priv) return json({ error: 'vapid_not_configured' }, 500);
   let vapid: VapidSigner;
   try {
-    vapid = await vapidSigner(pub, priv, env('VAPID_SUBJECT') || 'mailto:wearegavelling@gmail.com');
+    vapid = await vapidSigner(pub, priv, env('VAPID_SUBJECT') || 'mailto:info@gavelling.com');
   } catch {
     return json({ error: 'vapid_invalid' }, 500);
   }

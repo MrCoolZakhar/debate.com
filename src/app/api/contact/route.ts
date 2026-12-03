@@ -1,6 +1,6 @@
 // Server route for the /contact form.
 //
-// This route ONLY saves the enquiry. The team alert to wearegavelling@gmail.com
+// This route ONLY saves the enquiry. The team alert to info@gavelling.com
 // is sent by the database: an AFTER INSERT trigger on contact_submissions
 // (notify_gavelling_on_contact_submission) calls
 // queue_gavelling_enquiry_notification, which inserts an email_outbox row with

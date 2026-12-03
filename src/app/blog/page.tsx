@@ -231,8 +231,8 @@ export default function BlogIndexPage() {
               <p className="m-0 mt-2 max-w-[62ch] text-[13.5px] leading-[1.6]" style={{ color: '#55483C' }}>
                 Every photograph on these guides is used under an open licence or is in the public domain, and is
                 credited beside it. If a photo is yours and you would like it credited differently or removed, email{' '}
-                <a href="mailto:wearegavelling@gmail.com" className="font-bold underline" style={{ color: '#1B3828' }}>
-                  wearegavelling@gmail.com
+                <a href="mailto:info@gavelling.com" className="font-bold underline" style={{ color: '#1B3828' }}>
+                  info@gavelling.com
                 </a>
                 .
               </p>

@@ -58,7 +58,7 @@ const organizationSchema = {
   ],
   contactPoint: {
     '@type': 'ContactPoint',
-    email: 'wearegavelling@gmail.com',
+    email: 'info@gavelling.com',
     contactType: 'customer support',
   },
   description:
