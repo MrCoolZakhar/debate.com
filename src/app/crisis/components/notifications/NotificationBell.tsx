@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation';
 import {
   Bell, Swords, Ship, Eye, Flag, CheckCircle2, XCircle, HelpCircle, ScrollText, MessageCircle, Newspaper,
-  CalendarClock, Skull, UserX, User, X, MessagesSquare } from 'lucide-react';
+  CalendarClock, Skull, UserX, User, X, MessagesSquare, TrendingDown, TrendingUp } from 'lucide-react';
 import Portal from '@/components/Portal';
 import type { CrisisNotification } from '@/lib/crisis/types';
 import { crisisError, directiveStatuses, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
@@ -40,6 +40,10 @@ function kindLook(n: CrisisNotification): Look {
     case 'news': return { icon: <Newspaper {...p} />, color: '#3E6A9A', label: 'News' };
     case 'meeting': return { icon: <CalendarClock {...p} />, color: '#2F6B5A', label: 'Meeting' };
     case 'message': return { icon: <MessagesSquare {...p} />, color: '#2F6690', label: 'Message' };
+    // A cabinet's or a character's resources changed (database trigger crisis_resource_log_notice, 4 Dec 2026).
+    case 'resource': return / lost /.test(t)
+      ? { icon: <TrendingDown {...p} />, color: CK.red, label: 'Resources' }
+      : { icon: <TrendingUp {...p} />, color: CK.ok, label: 'Resources' };
     case 'status':
       if (/dead|died|killed|assassinat/.test(t)) return { icon: <Skull {...p} />, color: CK.redDeep, label: 'Character status' };
       if (/arrest|captur|detain|imprison/.test(t)) return { icon: <UserX {...p} />, color: '#C26A1B', label: 'Character status' };

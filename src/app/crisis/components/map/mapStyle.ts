@@ -5,9 +5,13 @@
 
 import type { AddLayerObject } from 'maplibre-gl';
 
-export const SEA = '#DCE4DA';
-export const LAND = '#F5F0E4';
-export const LAND_LINE = '#CBBE9F';
+// Calm on purpose (owner, 4 Dec 2026): grey sea and land, so the cabinets' colours are what the eye goes to.
+export const SEA = '#E1E6E7';
+export const LAND = '#F6F4EF';
+export const LAND_LINE = '#CDC7BA';
+/** How strongly a held country or territory takes its cabinet's colour: the fill and the outline. */
+export const TERR_TINT = 0.2;
+export const TERR_EDGE = 0.8;
 export const FOREST = '#1B3828';
 export const DRAFT = '#8E2424';
 export const NOBODY = '#6B6256';
@@ -43,9 +47,9 @@ export const L_ZONE_FILL = 'zone-fill';
 export const WATER_LAYERS = ['water-lakes', 'water-lakes-line', 'river-coarse', 'river-fine'];
 export const REGION_LAYERS = ['region-line'];
 
-export const WATER = '#DCE4DA';
-export const WATER_LINE = '#B9CBC8';
-export const RIVER = '#A9C4C7';
+export const WATER = '#E1E6E7';
+export const WATER_LINE = '#C3CDCF';
+export const RIVER = '#B5C7CC';
 
 const CLEAR = 'rgba(0,0,0,0)';
 
@@ -72,7 +76,7 @@ export function mapLayers(): AddLayerObject[] {
     { id: 'water-lakes-line', type: 'line', source: SRC_LAKES, layout: { 'line-join': 'round' }, paint: { 'line-color': WATER_LINE, 'line-width': 0.7 } },
     // The original country of every changed border: its full outline gets a light fill over the land (and over the
     // sea where its land was taken), under the cabinet tints and the drawn territory, so it never disappears.
-    { id: L_BASE_FILL, type: 'fill', source: SRC_BASE, paint: { 'fill-color': '#CFC19F', 'fill-opacity': 0.5 } },
+    { id: L_BASE_FILL, type: 'fill', source: SRC_BASE, paint: { 'fill-color': '#D9D3C6', 'fill-opacity': 0.5 } },
     { id: 'c-own', type: 'fill', source: SRC_COUNTRIES, paint: { 'fill-color': ['coalesce', ['feature-state', 'tint'], CLEAR] } },
     {
       id: 'c-line', type: 'line', source: SRC_COUNTRIES, layout: { 'line-join': 'round' },
@@ -81,7 +85,7 @@ export function mapLayers(): AddLayerObject[] {
     // First-level borders (states and provinces), fainter than a country's.
     {
       id: 'region-line', type: 'line', source: SRC_REGIONS, minzoom: 3, layout: { 'line-join': 'round' },
-      paint: { 'line-color': '#B7AA88', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 7, 1], 'line-dasharray': [3, 2], 'line-opacity': 0.85 },
+      paint: { 'line-color': '#C4BDB0', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 7, 1], 'line-dasharray': [3, 2], 'line-opacity': 0.85 },
     },
     {
       id: 'c-own-line', type: 'line', source: SRC_COUNTRIES, layout: { 'line-join': 'round' },
