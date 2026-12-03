@@ -9,7 +9,7 @@
 // `AssignSpareDelegate` is the other direction: one character, pick which spare delegate plays it (Staff and Access uses it too).
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, UserRoundPlus } from 'lucide-react';
+import { ArrowLeft, Plus, UserRoundPlus } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError } from '@/lib/crisis/api';
 import { placeDelegate } from '@/lib/crisis/placeDelegate';
@@ -40,7 +40,7 @@ export function freeCharacters(characters: Character[], members: Member[], prefe
 /** A delegate with no character yet: they can sign in and wait. */
 export const isSpareDelegate = (m: Member) => m.role === 'delegate' && !m.character_id;
 
-export default function SpareOffer({ delegate, char, onDone, onNotNow, framed = true }: {
+export default function SpareOffer({ delegate, char, onDone, onNotNow, framed = true, bare = false }: {
   delegate: Member;
   /** The character the delegate plays now. Leave out for a spare delegate who has none yet. */
   char?: Character;
@@ -49,6 +49,9 @@ export default function SpareOffer({ delegate, char, onDone, onNotNow, framed = 
   /** Called by "Not now". Leave out to hide the button. */
   onNotNow?: () => void;
   framed?: boolean;
+  /** The dashboards' drop-down (owner, 3 Dec 2026): no heading or explanation, just the free characters' names (a press gives it at
+   *  once) and "Add a new character", which opens the add pop-up on the Characters page. */
+  bare?: boolean;
 }) {
   const { ref, core, reloadCore } = useCrisis();
   const prefer = char?.cabinet_id ?? delegate.cabinet_id ?? null;
@@ -72,7 +75,8 @@ export default function SpareOffer({ delegate, char, onDone, onNotNow, framed = 
     );
   }
 
-  const give = async () => {
+  const give = async (direct?: Character) => {
+    const chosen = direct ?? list.find((s) => s.id === pick) ?? null;
     if (!chosen || busy) return;
     setBusy(true);
     try {
@@ -90,6 +94,30 @@ export default function SpareOffer({ delegate, char, onDone, onNotNow, framed = 
       notifyErr(crisisError(e, 'Could not give the character.'), KEY);
     } finally { setBusy(false); }
   };
+
+  if (bare) {
+    const addHref = `/crisis/${ref.conf}/${ref.crisis}/characters?new=${encodeURIComponent(prefer ?? '')}`;
+    const row = 'flex items-center w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.99] transition-transform';
+    return (
+      <div className="flex flex-col" role="list" aria-label={`Characters for ${delegate.display_name}`} style={{ gap: 2, fontFamily: CK.font }}>
+        {list.map((s) => {
+          const cab = cabinetOf(s.cabinet_id);
+          return (
+            <button key={s.id} type="button" role="listitem" onClick={() => { void give(s); }} disabled={busy} className={row}
+              style={{ gap: 8, border: 0, cursor: busy ? 'wait' : 'pointer', borderRadius: 10, padding: '6px 8px', background: 'transparent', fontFamily: CK.font, fontSize: 13.5, fontWeight: 700, color: CK.ink }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = CK.well; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+              <Avatar name={s.name} src={s.picture_url} size={22} color={cab?.color ?? CK.red} />
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{s.name}</span>
+            </button>
+          );
+        })}
+        <a href={addHref} className={row}
+          style={{ gap: 8, borderRadius: 10, padding: '6px 8px', fontSize: 13.5, fontWeight: 800, color: CK.forest, textDecoration: 'none', marginTop: list.length ? 2 : 0, boxShadow: list.length ? `0 -1px 0 ${CK.hair}` : 'none' }}>
+          <Plus size={18} strokeWidth={1.6} aria-hidden style={{ flex: 'none', margin: '0 2px' }} />Add a new character
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col" style={{ gap: 10, fontFamily: CK.font, ...(framed ? { background: 'rgba(163,65,47,0.07)', borderRadius: 16, padding: 14, boxShadow: 'inset 0 0 0 1px rgba(163,65,47,0.2)' } : {}) }}>

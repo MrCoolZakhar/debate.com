@@ -4,7 +4,7 @@
 // the character pop-up (profile, directives, performance). Editing follows the pop-up's rule: directors,
 // and backroomers when "Edit characters" is on in Settings.
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Camera, Check, Plus, RefreshCw, Settings, UserRound, UserRoundPlus, UsersRound } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
@@ -100,6 +100,17 @@ export default function CharactersPage() {
   const [syncing, setSyncing] = useState(false);
   // The id of the cabinet a new character is being added to ('' = no cabinet); null = the pop-up is closed.
   const [adding, setAdding] = useState<string | null>(null);
+  // ?new=<cabinet id> (or ?new=) opens the add pop-up on arrival: "Add a new character" in the Give a character drop-down sends staff here.
+  useEffect(() => {
+    if (!canEdit) return;
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has('new')) return;
+    const cab = q.get('new') ?? '';
+    const t = window.setTimeout(() => setAdding(core.cabinets.some((c) => c.id === cab) ? cab : ''), 0);
+    q.delete('new');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${q.toString() ? `?${q}` : ''}`);
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byCabinet = useMemo(() => {
     const m = new Map<string | null, Character[]>();
