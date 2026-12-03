@@ -12,7 +12,14 @@
  * not at all when today's door was already opened on another device
  * (advent_my_days). A failed read (or the SQL not applied yet) shows nothing and
  * holds nothing. Never on the session runtimes, auth, apply, pay and the other
- * isLiveRoomsExcludedPath paths, the crisis, /games or /admin.
+ * isLiveRoomsExcludedPath paths, the crisis or /admin.
+ *
+ * Owner, 3 Dec 2026: signed-out visitors get it too (once a day per browser). They see
+ * the calendar, and pressing a door opens the sign-up pop-up; after signing up the
+ * calendar opens again for the new account and they scratch for real (the draw is tied
+ * to the account, so nothing is drawn or promised before it). MUNillion (/games) has its
+ * own once-a-day stamp, so a player who closed it elsewhere still sees it there while
+ * today's door is unopened, and it never opens while a question is in play (mn-playing).
  * `?advent_preview=1` (or `=<prize>` / `=none`) opens it with a made-up draw that
  * grants nothing, signed in or not. The gift button beside the credits in the top
  * bar (AdventNavButton) opens it any time through openAdventCalendar().
@@ -26,6 +33,7 @@ import { setAdventGateStatus, useBasicsGateBlocking } from '@/lib/basicsGateStat
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
 import { isPurchasePopupOpen } from '@/lib/purchasePopup';
 import { notifyErr } from '@/lib/appNotify';
+import { openAuth } from '@/lib/authModal';
 import {
   fetchMyAdventDays, markShownToday, onAdventOpenRequest, readAdventPreview, todayDoor, wasShownToday,
   type AdventDraw, type AdventPrize,
@@ -38,11 +46,17 @@ const POLL_MS = 600;
 
 function excludedPath(pathname: string | null): boolean {
   if (!pathname || isLiveRoomsExcludedPath(pathname)) return true;
-  return ['/crisis', '/games', '/admin'].some((p) => pathname === p || pathname.startsWith(p + '/'));
+  return ['/crisis', '/admin'].some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
+
+function onGamesPath(pathname: string | null): boolean {
+  return !!pathname && (pathname === '/games' || pathname.startsWith('/games/'));
 }
 
 function otherModalOnScreen(): boolean {
   if (isPurchasePopupOpen()) return true;
+  // MUNillion marks the page while a question is in play: never open over a running game.
+  if (document.documentElement.classList.contains('mn-playing')) return true;
   const dialogs = document.querySelectorAll('[aria-modal="true"], [role="dialog"], [role="alertdialog"]');
   for (const el of Array.from(dialogs)) {
     if (!el.closest('[data-advent]') && (el as HTMLElement).getClientRects().length > 0) return true;
@@ -50,7 +64,8 @@ function otherModalOnScreen(): boolean {
   return false;
 }
 
-type Ready = { uid: string | null; today: number; draws: AdventDraw[]; preview: { on: boolean; force?: AdventPrize } };
+/** stamp: the once-a-day key's owner (the account id or 'anon', with ':games' on MUNillion). */
+type Ready = { uid: string | null; stamp: string; today: number; draws: AdventDraw[]; preview: { on: boolean; force?: AdventPrize } };
 
 export default function AdventGate() {
   const pathname = usePathname();
@@ -58,6 +73,7 @@ export default function AdventGate() {
   const signupBlocking = useBasicsGateBlocking();
   const uid = authLoading ? null : user?.id ?? null;
   const excluded = excludedPath(pathname);
+  const stamp = `${uid ?? 'anon'}${onGamesPath(pathname) ? ':games' : ''}`;
 
   // Read once on the client; the gate renders nothing until it opens, so server and client agree.
   const [preview] = useState<{ on: boolean; force?: AdventPrize }>(() => readAdventPreview());
@@ -65,20 +81,27 @@ export default function AdventGate() {
   // ready: the calendar should open (once nothing else is on screen); done: closed or not today.
   const [decided, setDecided] = useState<Ready | null>(null);
   const [open, setOpen] = useState(false);
-  const [closed, setClosed] = useState(false);
+  // Closed for this stamp: MUNillion (its own stamp) or a new account after sign-up decides again.
+  const [closedFor, setClosedFor] = useState<string | null>(null);
   // Opened from the gift button in the top bar: shows on any page, even one the pop-up skips.
   const [manual, setManual] = useState(false);
   const decidedFor = useRef<string | null>(null);
 
-  // Decide once per account per page load.
+  // Decide once per stamp per page load (an account, or a signed-out browser; MUNillion separately).
   useEffect(() => {
     if (authLoading || excluded) return undefined;
     if (preview.on) return undefined;
     const today = todayDoor();
-    if (!uid || !today) { setAdventGateStatus('idle'); return undefined; }
-    if (decidedFor.current === uid) return undefined;
-    decidedFor.current = uid;
-    if (wasShownToday(uid, today)) { setAdventGateStatus('idle'); return undefined; }
+    if (!today) { setAdventGateStatus('idle'); return undefined; }
+    if (decidedFor.current === stamp) return undefined;
+    decidedFor.current = stamp;
+    if (wasShownToday(stamp, today)) { setAdventGateStatus('idle'); return undefined; }
+    // Signed out: nothing to read, the calendar shows with no doors opened.
+    if (!uid) {
+      // Settled in a microtask, like the signed-in read below, so the effect body itself sets no state.
+      void Promise.resolve().then(() => setDecided({ uid: null, stamp, today, draws: [], preview: { on: false } }));
+      return undefined;
+    }
 
     setAdventGateStatus('checking');
     let cancelled = false;
@@ -88,17 +111,16 @@ export default function AdventGate() {
       cancelled = true;
       window.clearTimeout(giveUp);
       if (!draws || draws.some((d) => d.day === today)) { setAdventGateStatus('idle'); return; }
-      setDecided({ uid, today, draws, preview: { on: false } });
+      setDecided({ uid, stamp, today, draws, preview: { on: false } });
     });
     // No cleanup: the read and its give-up timer always settle the status, even if this effect re-runs.
     return undefined;
-  }, [authLoading, excluded, uid, preview.on]);
+  }, [authLoading, excluded, uid, stamp, preview.on]);
 
   // The preview opens with no read; a decision for another account (a sign-out or a switch) never shows.
-  const ready: Ready | null = closed ? null
-    : preview.on ? { uid, today: todayDoor() ?? 1, draws: [], preview }
-    : decided && decided.uid === uid ? decided : null;
-  const readyKey = ready ? `${ready.uid ?? 'anon'}:${ready.today}:${ready.preview.on}` : null;
+  const ready: Ready | null = preview.on ? (closedFor === 'preview' ? null : { uid, stamp: 'preview', today: todayDoor() ?? 1, draws: [], preview })
+    : decided && decided.uid === uid && decided.stamp === stamp && closedFor !== stamp ? decided : null;
+  const readyKey = ready ? `${ready.stamp}:${ready.today}:${ready.preview.on}` : null;
   const readyRef = useRef(ready);
   useEffect(() => { readyRef.current = ready; });
 
@@ -113,7 +135,7 @@ export default function AdventGate() {
         window.clearInterval(id);
         const r = readyRef.current;
         if (!r) return;
-        if (r.uid && !r.preview.on) markShownToday(r.uid, r.today);
+        if (!r.preview.on) markShownToday(r.stamp, r.today);
         setAdventGateStatus('took');
         setOpen(true);
       }
@@ -123,21 +145,28 @@ export default function AdventGate() {
 
   // The gift button beside the credits opens it any time (a fresh read, so other devices' doors show).
   useEffect(() => onAdventOpenRequest(() => {
-    if (preview.on) { setManual(true); setClosed(false); setAdventGateStatus('took'); setOpen(true); return; }
+    if (preview.on) { setManual(true); setClosedFor(null); setAdventGateStatus('took'); setOpen(true); return; }
     const today = todayDoor();
     if (!uid || !today) return;
     void fetchMyAdventDays().then((draws) => {
       if (!draws) { notifyErr('Could not open the calendar. Try again.'); return; }
-      markShownToday(uid, today);
-      setDecided({ uid, today, draws, preview: { on: false } });
+      markShownToday(stamp, today);
+      setDecided({ uid, stamp, today, draws, preview: { on: false } });
       setManual(true);
-      setClosed(false);
+      setClosedFor(null);
       setAdventGateStatus('took');
       setOpen(true);
     });
-  }), [uid, preview.on]);
+  }), [uid, stamp, preview.on]);
 
-  const close = useCallback(() => { setOpen(false); setClosed(true); setManual(false); }, []);
+  const close = useCallback(() => {
+    setOpen(false); setClosedFor(readyRef.current?.stamp ?? stamp); setManual(false);
+  }, [stamp]);
+  // Signed out and pressed a door: the calendar steps aside for the sign-up pop-up, and opens again for the new account.
+  const signUp = useCallback(() => {
+    close();
+    openAuth({ step: 'signup', title: 'Sign Up to Scratch Your Card' });
+  }, [close]);
 
   if (!open || !ready || (excluded && !manual)) return null;
   return (
@@ -148,6 +177,7 @@ export default function AdventGate() {
       preview={ready.preview}
       displayName={profile?.display_name ?? ''}
       onClose={close}
+      onSignUp={signUp}
     />
   );
 }

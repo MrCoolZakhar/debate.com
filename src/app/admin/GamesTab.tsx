@@ -17,6 +17,7 @@ import { NEU, OUTFIT } from '@/components/neu';
 import GameDetail from './games/GameDetail';
 import PastDays from './games/PastDays';
 import Weeks from './games/Weeks';
+import AdventPanel from './games/AdventPanel';
 import { DetailSkeleton, RED, Skeleton } from './games/kit';
 import { gameDay, HOUR_MS, isLive, localTime, type GameStats, type LoadedGame } from './games/stats';
 
@@ -99,6 +100,8 @@ export default function GamesTab() {
       {error && <p style={{ fontFamily: OUTFIT, color: RED, fontSize: 13, margin: 0 }}>{error}</p>}
 
       <GameDetail data={data} now={loaded.at} />
+
+      <AdventPanel tick={tick} />
 
       <PastDays key={`${data.game.number}-${loaded.at}`} games={data.games} seed={loaded} />
       <Weeks games={data.games} />

@@ -230,7 +230,9 @@ const CSS = `
   .av-wrap .av-tag{font-size:6px}
   .av-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:8px}
   .av-ground{margin:10px -14px -18px}
-  .av-layer{padding:14px 12px 22px}
+  .av-layer{padding:14px 12px 22px;overflow-y:auto;overscroll-behavior:contain}
+  .av-line{white-space:normal}
+  .av-door.today .av-bow{display:none}
   .av-panels{grid-template-columns:1fr;gap:26px}
   .av-cell{height:96px}
   .av-card{padding:16px 18px 12px}
@@ -257,9 +259,13 @@ type Props = {
   preview: { on: boolean; force?: AdventPrize };
   displayName: string;
   onClose: () => void;
+  /** Signed out (owner, 3 Dec 2026): the calendar shows, and pressing an open door asks for an account first.
+   *  The draw is tied to the account, so nothing is drawn before sign-up; the gate reopens the calendar after it. */
+  onSignUp?: () => void;
 };
 
-export default function AdventDialog({ uid, today, initialDraws, preview, displayName, onClose }: Props) {
+export default function AdventDialog({ uid, today, initialDraws, preview, displayName, onClose, onSignUp }: Props) {
+  const guest = !uid && !preview.on;
   const [draws, setDraws] = useState<Record<number, AdventDraw>>(() => {
     const m: Record<number, AdventDraw> = {};
     for (const d of initialDraws) m[d.day] = d;
@@ -370,6 +376,8 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
     return () => document.removeEventListener('keydown', onKey, true);
   }, [active, back, close, showPop]);
   useEffect(() => { if (active) window.setTimeout(() => backRef.current?.focus(), 80); }, [active]);
+  // On phones the card stage scrolls (the prize list sits under the card); the result pop-up covers its top, so show it from the top.
+  useEffect(() => { if (showPop) dialogRef.current?.querySelector('.av-layer')?.scrollTo({ top: 0 }); }, [showPop]);
 
   const confetti = useCallback(() => {
     const fx = fxRef.current;
@@ -429,6 +437,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
       setNote(`Door ${day} has closed. Today's door is ${today}`);
       return;
     }
+    if (guest) { onSignUp?.(); return; }
     setNote('');
     setOpening(day);
     const draw = preview.on
@@ -440,7 +449,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
     showCard(res.draw);
-  }, [opening, draws, today, preview, uid, showCard]);
+  }, [opening, draws, today, preview, uid, showCard, guest, onSignUp]);
 
   const onReveal = useCallback(() => {
     if (!active) return;
@@ -464,7 +473,8 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
   const revealed = !!active && !!scratched[active.day];
   const won = active && active.prize !== 'none' ? prizeInfo(active.prize) : null;
   const opened = Object.keys(draws).length;
-  const defaultNote = !draws[1] && today !== 1
+  const defaultNote = guest ? 'Tap the glowing door to sign up and scratch'
+    : !draws[1] && today !== 1
     ? 'Start with door 1'
     : draws[today]
     ? (today < ADVENT_DAYS ? `Door ${today + 1} opens tomorrow` : 'That was the last door. Merry Christmas')
@@ -501,7 +511,9 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
               <div>
                 <p className="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
                 <h2 id="av-title" className="av-title">Advent Calendar</h2>
-                <p className="av-line">One door a day until Christmas Eve. Today&apos;s glowing door holds a scratch card.</p>
+                <p className="av-line">{guest
+                  ? 'One door a day until Christmas Eve. Make a free account to open today\'s door and scratch your card.'
+                  : <>One door a day until Christmas Eve. Today&apos;s glowing door holds a scratch card.</>}</p>
               </div>
               <button ref={closeRef} type="button" className="av-x" aria-label="Close" onClick={close}>
                 <X size={20} strokeWidth={1.75} aria-hidden />
@@ -625,7 +637,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <p className="av-px">YOU WON</p>
                     <h3 id="av-pop-title">{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
                     <p className="av-sub">{won.won}</p>
-                    {nextDoor !== null && <p className="av-sub">And door {nextDoor} is open too.</p>}
+                    {nextDoor !== null && <p className="av-sub">And door {nextDoor} is waiting for you too.</p>}
                     {active.prize === 'gavel' && (
                       <div className="av-gavel">
                         <input
@@ -652,7 +664,7 @@ export default function AdventDialog({ uid, today, initialDraws, preview, displa
                     <p className="av-px">NO MATCH TODAY</p>
                     <h3 id="av-pop-title">{nextDoor !== null ? `Better Luck on Door ${nextDoor}` : 'Better Luck Tomorrow'}</h3>
                     <p className="av-sub">
-                      {nextDoor !== null ? `No luck this time. Door ${nextDoor} is already open, try again.`
+                      {nextDoor !== null ? `No luck this time. Door ${nextDoor} is waiting for you, so try again.`
                         : active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
                     </p>
                   </>
