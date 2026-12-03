@@ -21,3 +21,7 @@ Seeded with execute_sql, in this order: `seed-0.sql` (the game row), `seed-1.sql
 7. Sport at the Olympic Games (Paris 2024, Milan Cortina 2026, LA 2028; disciplines count). Gavel: Nordic combined. Moved from 2 to 7 and the spy agency from 7 to 2 (owner, 3 Dec 2026).
 
 Publish with a direct update of munillion_games (execute_sql is not admin, so munillion_admin_publish answers not_admin).
+
+Changed live on 3 Dec 2026 at about 11:36 UTC (owner): question 5 read "Name a country in Asia" with "A UN member state" only as the small hint,
+and 42 players typed Taiwan (also Hong Kong, Macau, Tibet, Palestine). The prompt is now "Name a UN member state in Asia" and the hint
+is gone. Nothing was re-scored: those answers were already refused with a wrong note, and only 64 of 1,652 first plays scored 0 on it.
