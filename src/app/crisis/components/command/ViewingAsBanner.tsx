@@ -5,13 +5,13 @@
 
 import { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
-import { clearCrisisToken, isViewingAs } from '@/lib/crisis/client';
+import { isViewingAs } from '@/lib/crisis/client';
 import { ROLE_LABEL } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { CK } from '../../crisisKit';
 
 export default function ViewingAsBanner() {
-  const { ref, role, displayName, core } = useCrisis();
+  const { ref, role, displayName } = useCrisis();
   // sessionStorage is read after mount so the server and the first client render agree.
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -19,23 +19,15 @@ export default function ViewingAsBanner() {
     return () => window.clearTimeout(t);
   }, [ref.conf, ref.crisis]);
   if (!on) return null;
-  const back = () => {
-    clearCrisisToken(ref.conf, ref.crisis);
-    // The shared demo: someone trying it is not in it on their own account, so they go back to /crisis (part 48).
-    window.location.assign(core.crisis.is_demo ? '/crisis' : `/crisis/${ref.conf}/${ref.crisis}`);
-  };
+  // A small rounded pill floating at the very top of the window (owner, 3 Dec 2026): it never pushes the page down, the sidebar
+  // (z 25) passes over it, and "Back to my account" stays in the top bar.
   return (
-    <div role="status" className="sticky flex flex-wrap items-center justify-center"
-      style={{ top: 'calc(var(--crisis-bar-h, 56px) + env(safe-area-inset-top, 0px))', zIndex: 29, gap: 10, padding: '7px 14px', background: CK.redGrad, color: '#FFE8D6', fontFamily: CK.font, fontSize: 13.5, fontWeight: 700, boxShadow: '0 2px 10px rgba(58,14,15,0.3)' }}>
-      <Eye size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none' }} />
-      <span style={{ overflowWrap: 'anywhere' }}>
-        Trying it as {displayName || ROLE_LABEL[role]}{displayName ? `, ${ROLE_LABEL[role]}` : ''}. This is a test view for 2 hours and signs nobody out
-      </span>
-      <button type="button" onClick={back}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] active:scale-[0.97] transition-transform"
-        style={{ border: 0, cursor: 'pointer', borderRadius: 10, padding: '5px 12px', fontFamily: CK.font, fontSize: 13, fontWeight: 800, background: CK.gold, color: CK.redDeep }}>
-        Back to my account
-      </button>
+    <div role="status" className="inline-flex items-center"
+      style={{ position: 'fixed', top: 'calc(3px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 24, pointerEvents: 'none',
+        gap: 6, padding: '3px 11px 3px 9px', borderRadius: 999, background: CK.redGrad, color: '#FFE8D6', fontFamily: CK.font, fontSize: 11.5, fontWeight: 700,
+        lineHeight: 1.3, whiteSpace: 'nowrap', maxWidth: 'calc(100vw - 24px)', boxShadow: '0 3px 10px rgba(58,14,15,0.25)' }}>
+      <Eye size={13} strokeWidth={1.6} aria-hidden style={{ flex: 'none' }} />
+      <span>Test view · {displayName || ROLE_LABEL[role]}{displayName ? `, ${ROLE_LABEL[role]}` : ''}</span>
     </div>
   );
 }

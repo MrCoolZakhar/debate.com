@@ -157,7 +157,15 @@ export default function DelegateHome() {
   const inactive = me && (me.status === 'dead' || me.status === 'arrested' || me.status === 'missing') ? inactiveBanner(me.status, me.status_note) : null;
 
   return (
-    <div style={{ paddingTop: 4 }}>
+    <div className="dh-page" style={{ paddingTop: 4 }}>
+      {/* One screen from 1280 x 620 (owner, 3 Dec 2026: every crisis dashboard is one page, never scrolled): the columns share
+          the height under the top bar and each scrolls inside itself when its content is taller. A phone still scrolls. */}
+      <style>{`@media (min-width: 1280px) and (min-height: 620px) {
+  .dh-page { height: calc(100dvh - 80px); display: flex; flex-direction: column; }
+  .dh-grid { flex: 1 1 0; min-height: 0; align-items: stretch !important; grid-template-rows: minmax(0, 1fr); }
+  .dh-col { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 3px 3px; margin: -12px -3px 0; }
+  .dh-col::-webkit-scrollbar { display: none; }
+}`}</style>
       {loadError && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: CK.danger }}>{loadError}</p>}
 
       {inactive && (
@@ -165,7 +173,7 @@ export default function DelegateHome() {
           role="status"
           aria-label="Your character"
           className="flex items-start"
-          style={{ gap: 12, background: CK.redGrad, color: '#FFF4E6', borderRadius: 20, boxShadow: CK.shadow, padding: '14px 18px', margin: '0 0 16px' }}
+          style={{ gap: 12, background: CK.redGrad, color: '#FFF4E6', borderRadius: 20, boxShadow: CK.shadow, padding: '14px 18px', margin: '0 0 16px', flex: 'none' }}
         >
           <span aria-hidden style={{ lineHeight: 0, paddingTop: 2 }}><UserX size={22} strokeWidth={1.5} /></span>
           <div style={{ minWidth: 0 }}>
@@ -176,9 +184,9 @@ export default function DelegateHome() {
         </section>
       )}
 
-      <div className="flex flex-col gap-6 xl:grid xl:items-start xl:gap-5 xl:grid-cols-[320px_minmax(0,6fr)_minmax(0,5fr)]">
+      <div className="dh-grid flex flex-col gap-6 xl:grid xl:items-start xl:gap-5 xl:grid-cols-[320px_minmax(0,6fr)_minmax(0,5fr)]">
         {/* Left: the character, the buttons, the speakers list; the facts and resources come last on a phone. */}
-        <div className="contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
+        <div className="dh-col contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
           <div className="contents xl:flex xl:flex-col xl:gap-3 xl:min-w-0">
             <div className="order-1 xl:order-none min-w-0 flex flex-col gap-3">
               <section aria-label="My profile">
@@ -205,7 +213,7 @@ export default function DelegateHome() {
         </div>
 
         {/* Middle: the most important thing on the page. */}
-        <div id="crisis-send-directive" className="order-3 xl:order-none min-w-0">
+        <div id="crisis-send-directive" className="dh-col order-3 xl:order-none min-w-0">
           <DirectiveForm
             cref={ref}
             memberId={memberId}
@@ -228,7 +236,7 @@ export default function DelegateHome() {
         </div>
 
         {/* Right: the news, then my directives. */}
-        <div className="contents xl:flex xl:flex-col xl:gap-6 xl:min-w-0">
+        <div className="dh-col contents xl:flex xl:flex-col xl:gap-6 xl:min-w-0">
           <div className="order-5 xl:order-none min-w-0">
             <NewsPanel
               items={news.items}
