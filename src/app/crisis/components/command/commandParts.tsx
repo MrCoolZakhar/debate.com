@@ -107,8 +107,10 @@ function Popover({ anchor, onClose, width = 320, label, children }: { anchor: DO
   );
 }
 
-export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinets = [], now, onChanged, extra }: {
+export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinets = [], now, onChanged, extra, backroom = false }: {
   crisis: Crisis; cref: CrisisRef; acronym: string; logoUrl: string | null; members: Member[]; cabinets?: Cabinet[]; now: number; onChanged: () => void;
+  /** The backroomer's dashboard: the same strip, read only (no date edit, no pause or open, no Try as). */
+  backroom?: boolean;
   /** Buttons after the status strip (Statistics). */
   extra?: ReactNode;
 }) {
@@ -132,7 +134,7 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
   const words = crisis.name.trim().split(/\s+/);
   const last = words.length > 1 ? words[words.length - 1] : '';
   const lead = words.length > 1 ? words.slice(0, -1).join(' ') : crisis.name;
-  const eyebrow = `${acronym.toUpperCase()} · ${crisis.kind === 'joint' ? 'JOINT CRISIS' : 'SINGLE CABINET'} · COMMAND`;
+  const eyebrow = `${acronym.toUpperCase()} · ${crisis.kind === 'joint' ? 'JOINT CRISIS' : 'SINGLE CABINET'} · ${backroom ? 'BACKROOM' : 'COMMAND'}`;
 
   const openDate = (el: HTMLElement) => { setDraftAt((crisis.scenario_at ?? '').slice(0, 16)); setPop({ kind: 'date', rect: el.getBoundingClientRect() }); };
   const openPause = (el: HTMLElement) => { setNote(''); setScope('all'); setCabId(openCabs[0]?.id ?? ''); setPop({ kind: 'pause', rect: el.getBoundingClientRect() }); };
@@ -205,9 +207,9 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
         <StripCell icon={<CalendarClock size={13} strokeWidth={1.5} />} label="In-world date">
           <span style={{ fontSize: 14.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
             <span>{scenarioLabel(crisis.scenario_at)}</span>
-            <button type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'date'} onClick={(e) => (pop?.kind === 'date' ? setPop(null) : openDate(e.currentTarget))}>
+            {!backroom && <button type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'date'} onClick={(e) => (pop?.kind === 'date' ? setPop(null) : openDate(e.currentTarget))}>
               <Pencil size={11} strokeWidth={1.6} aria-hidden />Edit
-            </button>
+            </button>}
           </span>
         </StripCell>
 
@@ -217,7 +219,7 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
         >
           <span style={{ fontSize: 14.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
             <span>{crisis.directives_open ? (pausedCabs.length ? `Open, ${pausedCabs.length} paused` : 'Open') : 'Paused'}</span>
-            {crisis.directives_open ? (
+            {backroom ? null : crisis.directives_open ? (
               <button type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'pause'} onClick={(e) => (pop?.kind === 'pause' ? setPop(null) : openPause(e.currentTarget))}><Pause size={11} strokeWidth={1.6} aria-hidden />Pause</button>
             ) : (
               <button type="button" style={STRIP_BTN} onClick={() => setOpen(true)} disabled={busy === 'open'}><Play size={11} strokeWidth={1.6} aria-hidden />Open</button>
@@ -230,7 +232,7 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
         </StripCell>
       </div>
       {extra}
-      <TryAsButton cref={cref} />
+      {!backroom && <TryAsButton cref={cref} />}
       <style>{'.cmd-strip .cmd-cell + .cmd-cell { border-left: 1px solid rgba(255,255,255,0.14); }'}</style>
 
       {pop?.kind === 'date' && (
