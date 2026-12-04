@@ -15,13 +15,15 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, formatCountdown, msToNextDoor, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, competitivePreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
   type AdventDraw, type AdventPrize,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
 import PixelBow, { PixelArt } from './PixelBow';
 import { BOW_ROWS, DOOR_WRAPS, HOLLY, PRICE_TAG, REGULAR, SPARKLE, WAX_SEAL, bowScale, type DoorWrap, type Ribbon } from './doorWraps';
 import ScratchCard from './ScratchCard';
+import CompetitiveDoorCard from './CompetitiveDoorCard';
+import DoorCountdown from './DoorCountdown';
 
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap' });
 
@@ -156,6 +158,9 @@ const CSS = `
 
 .av-layer{position:absolute;inset:0;z-index:5;background:rgba(5,8,12,.8);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:hidden;padding:14px 18px 16px}
 .av-stage{max-width:940px;margin:0 auto;animation:avFly .75s cubic-bezier(.2,.9,.25,1.04) both}
+.av-stage.av-special{height:100%;display:flex;flex-direction:column;align-items:stretch}
+.av-stage.av-special>.av-back-btn{align-self:flex-start}
+.av-in-mun{font-size:12px;color:#EED98A}
 @keyframes avFly{from{transform:translate(var(--fx,0px),var(--fy,40px)) scale(var(--fs,.9));opacity:.2}30%{opacity:1}to{transform:none;opacity:1}}
 .av-back-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;border-radius:12px;padding:9px 14px;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
 .av-back-btn:hover{background:rgba(251,247,236,.18)}
@@ -233,6 +238,7 @@ const CSS = `
   .av-panels{grid-template-columns:1fr;gap:26px}
   .av-cell{height:96px}
   .av-card{padding:16px 18px 12px}
+  .av-stage.av-special{height:auto}
 }
 /* Only a very short window may scroll (prompt 19: no scrolling pop-ups otherwise). */
 @media (max-height:599px){
@@ -249,34 +255,11 @@ const CSS = `
 }
 `;
 
-/** "Next door in HH:MM:SS", ticking once a second, paused while the tab is hidden. onZero runs when a
- *  door unlocks (06:00 UTC), so the dialog can read today's door again without closing. */
-function DoorCountdown({ prefix, onZero }: { prefix: string; onZero?: () => void }) {
-  const [ms, setMs] = useState(() => msToNextDoor(Date.now()));
-  const zeroRef = useRef(onZero);
-  useEffect(() => { zeroRef.current = onZero; });
-  useEffect(() => {
-    let last = msToNextDoor(Date.now());
-    const tick = () => {
-      if (document.hidden) return;
-      const next = msToNextDoor(Date.now());
-      // The count wrapped round: a door has just unlocked.
-      if (next > last + 1000) zeroRef.current?.();
-      last = next;
-      setMs(next);
-    };
-    const id = window.setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', tick);
-    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', tick); };
-  }, []);
-  return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{prefix}{formatCountdown(ms)}</span>;
-}
-
 type Props = {
   uid: string | null;
   today: number;
   initialDraws: AdventDraw[];
-  preview: { on: boolean; force?: AdventPrize };
+  preview: { on: boolean; force?: AdventPrize; competitive?: boolean };
   displayName: string;
   onClose: () => void;
   /** Signed out (owner, 3 Dec 2026): the calendar shows, and pressing an open door asks for an account first.
@@ -360,7 +343,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     }, 0);
   }, [active]);
 
-  const showPop = !!active && !!scratched[active.day] && popHidden !== active.day;
+  const showPop = !!active && active.kind === 'scratch' && !!scratched[active.day] && popHidden !== active.day;
   const popRef = useRef<HTMLDivElement | null>(null);
 
   // The page behind never scrolls while the calendar is open.
@@ -461,7 +444,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     setNote('');
     setOpening(day);
     const draw = preview.on
-      ? Promise.resolve({ ok: true as const, draw: previewDraw(day, preview.force), already: false })
+      ? Promise.resolve({ ok: true as const, draw: preview.competitive ? competitivePreviewDraw() : previewDraw(day, preview.force), already: false })
       : openAdventDoor(day);
     const [res] = await Promise.all([draw, wait(900)]);
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
@@ -472,7 +455,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   }, [opening, draws, today, preview, uid, showCard, guest, onSignUp]);
 
   const onReveal = useCallback(() => {
-    if (!active) return;
+    if (!active || active.kind !== 'scratch') return;
     const day = active.day;
     setScratched((m) => ({ ...m, [day]: true }));
     if (uid && !active.preview) writeScratched(uid, day);
@@ -560,7 +543,9 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 // what is left, today's tag at the bottom, never touching at any row height.
                 const bowPx = wrap?.bow ? BOW_ROWS[wrap.bow.shape] * bowScale(day, compact) + 4 + 4 : 4;
                 const tagPx = isToday ? 22 : 0;
-                const state = d ? (d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                const tag = SPECIAL_DOOR_TAGS[day] ?? (starter ? 'START HERE' : 'SCRATCH CARD');
+                const special = !!SPECIAL_DOOR_TAGS[day];
+                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
@@ -578,8 +563,9 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                     onClick={() => void pressDoor(day)}
                   >
                     <span className="av-in" aria-hidden>
-                      {d ? (d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
-                        : opening === day ? <span className="av-mini"><span className="av-px">SCRATCH</span><span className="av-px">CARD</span><i /></span> : null}
+                      {d ? (d.kind === 'munillion_competitive' ? <span className="av-px av-in-mun">MUN</span>
+                        : d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
+                        : opening === day ? <span className="av-mini"><span className="av-px">{special ? 'MUN' : 'SCRATCH'}</span><span className="av-px">{special ? 'GAME' : 'CARD'}</span><i /></span> : null}
                     </span>
                     <span className="av-leaf" aria-hidden>
                       <span className="av-face">
@@ -588,12 +574,12 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                             <WrapFace day={day} wrap={wrap} compact={compact} />
                             <span className={`av-numbox${wrap.light ? ' light' : ''}`}><span className="av-px av-num">{day}</span></span>
                             {day === 10 && <PixelArt grid={WAX_SEAL} palette={{ R: '#9E2A2B', C: '#C8343A' }} scale={compact ? 2 : 3} className="av-seal" />}
-                            {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
+                            {isToday && <span className="av-px av-tag">{tag}</span>}
                           </>
                         ) : (
                           <>
                             <PixelBow a="#EED98A" b="#B8952E" scale={2} className="av-bow" />
-                            {isToday && <span className="av-px av-tag">{starter ? 'START HERE' : 'SCRATCH CARD'}</span>}
+                            {isToday && <span className="av-px av-tag">{tag}</span>}
                             <span className="av-px av-num">{day}</span>
                           </>
                         )}
@@ -612,13 +598,16 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
             <div className="av-layer">
               <div
                 key={active.day}
-                className="av-stage"
+                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : ''}`}
                 style={fly ? ({ '--fx': `${fly.x}px`, '--fy': `${fly.y}px`, '--fs': fly.s } as CSSProperties) : undefined}
               >
                 <button ref={backRef} type="button" className="av-back-btn" onClick={back}>
                   <ArrowLeft size={18} strokeWidth={1.75} aria-hidden />
                   Back to the calendar
                 </button>
+                {active.kind === 'munillion_competitive' ? (
+                  <CompetitiveDoorCard draw={active} closed={!active.preview && today > active.day} onClose={close} />
+                ) : (<>
                 <div className="av-banner"><p className="av-px">DOOR {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">
                   <div>
@@ -646,6 +635,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                     </p>
                   </aside>
                 </div>
+                </>)}
               </div>
             </div>
           )}

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Trophy } from 'lucide-react';
 import { openAuth } from '@/lib/authModal';
 import { friendlyError } from '@/lib/friendlyError';
-import { munLeaderboard, rememberSaveAfterAuth, type MunBoard, type MunBoardRow } from '@/lib/munillion';
+import { munFinalBoard, munLeaderboard, rememberSaveAfterAuth, type MunBoard, type MunBoardRow } from '@/lib/munillion';
 import ProfileLink from '@/components/ProfileLink';
 import CountryFlag from './Flag';
 
@@ -55,18 +55,18 @@ function Row({ r, rowRef }: { r: MunBoardRow; rowRef?: (el: HTMLLIElement | null
   );
 }
 
-/** Reads the board once per `refreshKey` while `enabled`. */
-function useBoard(enabled: boolean, preview: boolean, refreshKey: string) {
+/** Reads the board once per `refreshKey` while `enabled`. finalGame: a closed game's final board (the winner pop-up). */
+function useBoard(enabled: boolean, preview: boolean, refreshKey: string, finalGame?: number) {
   const [board, setBoard] = useState<MunBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    munLeaderboard(preview)
+    (finalGame ? munFinalBoard(finalGame) : munLeaderboard(preview))
       .then((b) => { if (!cancelled) { setBoard(b); setError(null); } })
       .catch((e) => { if (!cancelled) setError(friendlyError(e, "Couldn't load the leaderboard")); });
     return () => { cancelled = true; };
-  }, [enabled, preview, refreshKey]);
+  }, [enabled, preview, refreshKey, finalGame]);
   return { board, error };
 }
 
@@ -87,7 +87,7 @@ function LockedRows() {
   );
 }
 
-export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false }: {
+export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false, finalGame }: {
   signedIn: boolean;
   preview: boolean;
   /** true mid-game: nothing is read and the board says when it opens */
@@ -95,8 +95,10 @@ export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false
   refreshKey: string;
   /** the pop-up shows more rows at once */
   tall?: boolean;
+  /** Draws munillion_final_board for this closed game instead of today's board. */
+  finalGame?: number;
 }) {
-  const { board, error } = useBoard(signedIn && !playing, preview, refreshKey);
+  const { board, error } = useBoard(signedIn && !playing, preview, refreshKey, finalGame);
   const listRef = useRef<HTMLOListElement>(null);
   const meRef = useRef<HTMLLIElement | null>(null);
 

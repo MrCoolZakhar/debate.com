@@ -63,7 +63,8 @@ export interface MunPlayAnswer {
 export interface MunToday {
   ok: boolean;
   server_now: string;
-  game: { number: number; date: string; preview: boolean } | null;
+  /** competitive: one play, signed in only, answers hidden for good (game 8, owners 3 Dec 2026). */
+  game: { number: number; date: string; preview: boolean; competitive?: boolean } | null;
   questions?: MunQuestion[];
   play?: { total: number; finished: boolean; answers: MunPlayAnswer[] } | null;
   streak: number;
@@ -103,7 +104,7 @@ export interface MunAnswerResult {
 
 export interface MunOpenResult {
   ok: boolean;
-  reason?: string;
+  reason?: 'signin_competitive' | 'competitive_one_play' | string;
   answered?: boolean;
   tier?: number | null;
   seconds_left?: number;
@@ -129,6 +130,8 @@ export interface MunRevealQuestion {
 export interface MunReveal {
   ok: boolean;
   reason?: string;
+  /** A competitive game: every gavel is null and answers is empty (the player still gets mine, missed and source). */
+  hidden?: boolean;
   game?: { number: number; date: string };
   total?: number;
   questions?: MunRevealQuestion[];
@@ -243,7 +246,7 @@ export interface MunBoardRow {
 }
 export interface MunBoard {
   ok: boolean;
-  reason?: 'signin' | 'no_game' | 'in_play';
+  reason?: 'signin' | 'no_game' | 'in_play' | 'still_running';
   game?: { number: number; date: string };
   players?: number;
   rows?: MunBoardRow[];
@@ -265,6 +268,57 @@ export function munLeaderboard(preview = false) {
   return rpc<MunBoard>('munillion_leaderboard', { p_token: munillionToken(), p_preview: preview, p_limit: 100 });
 }
 
+/** The final leaderboard of a closed game (signed in), the same shape as munLeaderboard. */
+export function munFinalBoard(number: number) {
+  return rpc<MunBoard>('munillion_final_board', { p_token: munillionToken(), p_number: number, p_limit: 100 });
+}
+
+/** A Competitive MUNillion prize not yet seen (my_munillion_prize), for the winner pop-up. */
+export interface MunPrize {
+  game: number;
+  date: string;
+  place: number;
+  prize: 'voucher_30' | 'unlimited_180' | 'unlimited_30';
+  total: number;
+  players: number;
+}
+
+const MUN_PRIZES: MunPrize['prize'][] = ['voucher_30', 'unlimited_180', 'unlimited_30'];
+
+/** The newest prize not yet seen; null when there is none, when signed out or on any error. */
+export async function fetchMyMunillionPrize(): Promise<MunPrize | null> {
+  try {
+    const client = await getFreshAuthedClient();
+    if (!client) return null;
+    const { data, error } = await client.rpc('my_munillion_prize');
+    const r = (data ?? null) as Record<string, unknown> | null;
+    if (error || !r || typeof r.game !== 'number' || typeof r.place !== 'number') return null;
+    if (!(MUN_PRIZES as unknown[]).includes(r.prize)) return null;
+    return {
+      game: r.game,
+      date: typeof r.date === 'string' ? r.date : '',
+      place: r.place,
+      prize: r.prize as MunPrize['prize'],
+      total: typeof r.total === 'number' ? r.total : 0,
+      players: typeof r.players === 'number' ? r.players : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Marks the prize of `game` seen; true only when the database said ok. */
+export async function markMunillionPrizeSeen(game: number): Promise<boolean> {
+  try {
+    const client = await getFreshAuthedClient();
+    if (!client) return false;
+    const { data, error } = await client.rpc('mark_munillion_prize_seen', { p_game: game });
+    return !error && (data as { ok?: boolean } | null)?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 /** The caller's own place in today's game among every player (guests included, cheaters left out). place is null when the play doesn't count. */
 export function munMyPlace(preview = false) {
   return rpc<{ ok: boolean; place?: number | null; players?: number; total?: number; reason?: string }>('munillion_my_place', { p_token: munillionToken(), p_preview: preview });
@@ -272,7 +326,7 @@ export function munMyPlace(preview = false) {
 
 /** Play today's game again (signed in, first play finished). Only the first play places on the board. */
 export function munReplayStart() {
-  return rpc<{ ok: boolean; run?: number; reason?: 'signin' | 'no_game' | 'not_finished' | 'limit' }>('munillion_replay_start', { p_token: munillionToken() });
+  return rpc<{ ok: boolean; run?: number; reason?: 'signin' | 'no_game' | 'not_finished' | 'limit' | 'competitive_one_play' }>('munillion_replay_start', { p_token: munillionToken() });
 }
 
 /** Records that a player wants a conference listed ('now' / 'later' from the pop-up, 'reveal' from the end screen, 'dismiss'). */

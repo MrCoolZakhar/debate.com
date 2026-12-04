@@ -6,6 +6,7 @@
 // page on Gavelling, and the conference round carries the plus.
 
 import { useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { TierIcon } from '@/components/munillion/PixelArt';
 import { ADD_CONFERENCE_HREF, TIER_ORDER, conferenceHref, munConfAdd, tierMeta, type MunReveal, type MunRevealQuestion } from '@/lib/munillion';
 import AddConferenceButton from './AddConferenceButton';
@@ -13,11 +14,36 @@ import CountryFlag from './Flag';
 
 const PAGE = 120;
 
+/** A competitive game's answers stay hidden for good (owners, 3 Dec 2026): six blurred bars, drawn by CSS only, no answer text. */
+const HIDDEN_BAR_WIDTHS = [72, 48, 80, 56, 40, 64];
+
+function HiddenAnswers() {
+  return (
+    <>
+      <p className="mn-tx" style={{ margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: 8, color: '#E6DFCC', fontSize: 20 }}>
+        <Lock size={16} strokeWidth={1.75} aria-hidden />
+        Answers for today are hidden
+      </p>
+      <ul className="mn-list" aria-hidden>
+        {HIDDEN_BAR_WIDTHS.map((w, i) => (
+          <li key={i}>
+            <span style={{ display: 'block', width: 22, height: 22, opacity: 0.25, background: 'currentColor', borderRadius: 4, filter: 'blur(4px)' }} />
+            <span>
+              <span style={{ display: 'block', height: 14, marginTop: 4, width: `${w}%`, borderRadius: 4, background: 'currentColor', opacity: 0.25, filter: 'blur(4px)' }} />
+            </span>
+            <span className="mn-px" />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function fold(s: string): string {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-function Round({ q, open, onToggle }: { q: MunRevealQuestion; open: boolean; onToggle: () => void }) {
+function Round({ q, open, onToggle, hidden = false }: { q: MunRevealQuestion; open: boolean; onToggle: () => void; hidden?: boolean }) {
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -80,6 +106,7 @@ function Round({ q, open, onToggle }: { q: MunRevealQuestion; open: boolean; onT
 
       {open ? (
         <div id={bodyId} className="mn-round-body">
+          {hidden ? <HiddenAnswers /> : (<>
           <div className="mn-filters" role="group" aria-label="Show answers by score">
             <button type="button" className={`mn-filter mn-px focus:outline-none${filter === 'all' ? ' is-on' : ''}`} onClick={() => { setFilter('all'); setShown(PAGE); }}>
               All {q.answers.length}
@@ -135,6 +162,7 @@ function Round({ q, open, onToggle }: { q: MunRevealQuestion; open: boolean; onT
               <button type="button" className="mn-filter mn-px focus:outline-none" onClick={() => setShown((n) => n + PAGE)}>Show more</button>
             ) : null}
           </div>
+          </>)}
           {q.source ? (
             <p className="mn-source mn-tx" style={{ margin: '12px 0 0', justifyContent: 'flex-start' }}>
               <span className="mn-info mn-px" aria-hidden>i</span>
@@ -144,7 +172,7 @@ function Round({ q, open, onToggle }: { q: MunRevealQuestion; open: boolean; onT
               </span>
             </p>
           ) : null}
-          {q.kind === 'number' && q.default_tier ? (
+          {!hidden && q.kind === 'number' && q.default_tier ? (
             <p className="mn-note mn-tx" style={{ marginTop: 10 }}>
               Any other resolution from 1 to {q.number_max ?? 0} scores {tierMeta(q.default_tier).name} ({q.default_tier})
             </p>
@@ -168,9 +196,9 @@ export default function RevealList({ reveal }: { reveal: MunReveal | null }) {
   if (!reveal.ok || !reveal.questions) return null;
   return (
     <div className="mn-answers">
-      <div className="mn-answers-head mn-px"><b>The Answers</b><span>Tap a round for every answer</span></div>
+      <div className="mn-answers-head mn-px"><b>The Answers</b><span>{reveal.hidden ? 'Competitive MUNillion answers for today are hidden' : 'Tap a round for every answer'}</span></div>
       {reveal.questions.map((q) => (
-        <Round key={q.position} q={q} open={open === q.position} onToggle={() => setOpen((o) => (o === q.position ? null : q.position))} />
+        <Round key={q.position} q={q} hidden={!!reveal.hidden} open={open === q.position} onToggle={() => setOpen((o) => (o === q.position ? null : q.position))} />
       ))}
     </div>
   );

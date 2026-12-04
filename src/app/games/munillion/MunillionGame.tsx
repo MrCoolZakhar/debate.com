@@ -53,6 +53,7 @@ import RevealList from './RevealList';
 import Leaderboard, { SideBoard } from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
+import CompetitiveBanner from './CompetitiveBanner';
 import {
   playBuzz, playClimbTick, playDing, playReveal, playStart, playSuggest, playThud, playTick, setSoundMuted, soundMuted, startDrumroll, unlockSound,
 } from './sound';
@@ -167,6 +168,11 @@ function subscribeWide(cb: () => void) {
   return () => mq.removeEventListener('change', cb);
 }
 
+/** The intro's seconds word, from the questions themselves (game 8 has 20). */
+function secondsWord(n: number): string {
+  return n === 30 ? 'Thirty' : n === 20 ? 'Twenty' : n === 15 ? 'Fifteen' : String(n);
+}
+
 export default function MunillionGame({ header }: { header?: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
@@ -224,6 +230,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const count = questions.length || 7;
   const q = questions.find((x) => x.position === pos) ?? null;
   const game = today?.game ?? null;
+  // Competitive MUNillion (game 8, owners 3 Dec 2026): signed in only, one play, no replays, answers hidden.
+  const competitive = !!game?.competitive;
+  const questionSeconds = questions[0]?.seconds ?? 30;
 
   // ?preview=1 plays the newest game, published or not (read here, not through useSearchParams, so the page renders on the server).
   useEffect(() => {
@@ -424,6 +433,8 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     setBusy(true);
     try {
       const r = await munOpen(position, preview);
+      if (!r.ok && r.reason === 'signin_competitive') { rememberSaveAfterAuth(); openAuth({ next: '/games' }); return; }
+      if (!r.ok && r.reason === 'competitive_one_play') { notifyErr("Today's game is one play only"); await load(); return; }
       if (!r.ok || r.answered) { await load(); return; }
       const fallback = questions.find((x) => x.position === position)?.seconds ?? 30;
       startQuestion(position, r.seconds_left ?? fallback);
@@ -606,6 +617,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   // first play places on the board. A signed-out player is asked to sign in first and lands on this same
   // Play again screen once back signed in (the flag lives 30 minutes in this tab).
   const enterReplay = useCallback(() => {
+    if (today?.game?.competitive) return;
     const boardTotal = today?.replay ? (today.board_total ?? null) : (today?.play?.total ?? total);
     setPendingReplay({ run: (today?.replay ?? 0) + 1, boardTotal });
     setAnswers({});
@@ -657,7 +669,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     if (!pending) return;
     try { sessionStorage.removeItem(REPLAY_AFTER_AUTH); } catch { /* ignore */ }
     const [num, at] = pending.split(':').map(Number);
-    if (phase === 'summary' && num === game.number && Date.now() - at < 30 * 60 * 1000) enterReplay();
+    if (phase === 'summary' && !game.competitive && num === game.number && Date.now() - at < 30 * 60 * 1000) enterReplay();
   }, [signedInNow, game, phase, enterReplay]);
 
   // Signed in from the game: their score is on the account now, so say so and show their place (owner, 30 Nov 2026).
@@ -880,15 +892,15 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           <p className="mn-p mn-tx">Just for fun this time. Your first score{typeof boardTotal === 'number' ? ` of ${boardTotal}` : ''} keeps your place on the leaderboard</p>
         ) : (
           <p className="mn-p mn-tx">
-            <span className="mn-wide-only">Thirty seconds each, one answer per question. Rare answers make your placard grow, and one answer on every list wins The Gavel</span>
-            <span className="mn-phone-only">Thirty seconds each. One answer on every list wins The Gavel</span>
+            <span className="mn-wide-only">{secondsWord(questionSeconds)} seconds each, one answer per question. Rare answers make your placard grow, and one answer on every list wins The Gavel</span>
+            <span className="mn-phone-only">{secondsWord(questionSeconds)} seconds each. One answer on every list wins The Gavel</span>
           </p>
         )}
         {!signedIn ? (
           <p className="mn-p mn-tx">
             <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>
               Sign in
-            </button>{' '}to keep your streak on every device
+            </button>{' '}{competitive ? "to play today's competitive game" : 'to keep your streak on every device'}
           </p>
         ) : null}
         {!started ? (
@@ -899,7 +911,10 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       </div>
     );
     bar = (
-      <button type="button" className="mn-btn mn-px is-wide focus:outline-none" disabled={busy} onClick={() => void (pendingReplay ? beginReplay() : openQuestion(pos))}>
+      <button type="button" className="mn-btn mn-px is-wide focus:outline-none" disabled={busy} onClick={() => {
+        if (competitive && !signedIn) { rememberSaveAfterAuth(); openAuth({ next: '/games' }); return; }
+        void (pendingReplay ? beginReplay() : openQuestion(pos));
+      }}>
         {started ? `Continue with question ${pos}` : replay ? 'Start again' : "Start today's game"}
       </button>
     );
@@ -1016,7 +1031,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         </div>
         <div className="mn-row is-center">
           {!today?.replay ? <button type="button" className="mn-btn mn-px focus:outline-none" onClick={() => void share()}>Share your score</button> : null}
-          {!game.preview ? (
+          {!game.preview && !competitive ? (
             <button type="button" className={`mn-btn mn-px focus:outline-none${today?.replay ? '' : ' is-ghost'}`} disabled={busy} onClick={() => (signedIn ? enterReplay() : setReplayAsk(true))}><RotateCcw size={15} strokeWidth={1.5} aria-hidden />Play again</button>
           ) : null}
           <button type="button" className="mn-btn mn-px is-gold mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}><Trophy size={16} strokeWidth={1.5} aria-hidden />Leaderboard</button>
@@ -1072,7 +1087,10 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       {burst?.flash ? <div className="mn-flash" key={`f-${burst.key}`} aria-hidden /> : null}
       <div className="mn-scan" aria-hidden />
 
-      <div>{phase === 'intro' || phase === 'nogame' || phase === 'loading' || phase === 'error' ? header : null}</div>
+      <div>
+        {phase === 'intro' || phase === 'nogame' || phase === 'loading' || phase === 'error' ? header : null}
+        {competitive && (phase === 'intro' || phase === 'summary') ? <CompetitiveBanner seconds={questionSeconds} /> : null}
+      </div>
       {phase !== 'loading' ? hud : <div />}
       <div className="mn-main">
         <section className="mn-centre" aria-label="MUNillion">{centre}</section>
@@ -1080,7 +1098,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       </div>
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}
-      {replayPopup}
+      {competitive ? null : replayPopup}
       {placeModal}
       {gatesBlocking ? null : savedModal}
       {boardOpen && (phase === 'intro' || phase === 'summary') ? (
