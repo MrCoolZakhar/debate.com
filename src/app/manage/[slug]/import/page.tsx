@@ -499,6 +499,37 @@ export default function ImportPage() {
       }
     }
 
+    // 3c. "paid" in the file means the person paid before the import (owner,
+    // 4 Dec 2026: CASMUN's 41 paid delegates showed unpaid). payment_status is
+    // only an access flag; money is the ledger, so each new paid row's own
+    // fee (the invoice the database created on insert) is recorded through
+    // mark_invoices_paid, the one way manual money is written. Only new rows:
+    // a re-import never touches money (3b). A failure is said on the row.
+    const paidAppIds = toCreate
+      .filter(r => r.resolved.paymentStatus === 'paid' && r.resolved.role)
+      .map(r => appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`))
+      .filter((id): id is string => !!id);
+    const paymentNotes = new Map<string, string>();
+    if (paidAppIds.length > 0) {
+      const { data: feeRows, error: feeErr } = await supabase
+        .from('invoices')
+        .select('id, application_id')
+        .in('application_id', paidAppIds)
+        .in('kind', ['role_fee', 'app_fee'])
+        .eq('status', 'open');
+      const feeIds = ((feeRows ?? []) as { id: string; application_id: string }[]).map(f => f.id);
+      let failed: string | null = feeErr ? friendlyError(feeErr, 'Could not record the payment.') : null;
+      for (let i = 0; !failed && i < feeIds.length; i += 500) {
+        const { data: res, error } = await supabase.rpc('mark_invoices_paid', {
+          p_invoice_ids: feeIds.slice(i, i + 500), p_method: 'other', p_note: 'Paid before the import',
+        });
+        const out = res as { ok?: boolean; error?: string } | null;
+        if (error) failed = friendlyError(error, 'Could not record the payment.');
+        else if (!out?.ok) failed = out?.error ?? 'Could not record the payment.';
+      }
+      if (failed) for (const id of paidAppIds) paymentNotes.set(id, `Imported, but not marked paid: ${failed} Mark it paid in Financials.`);
+    }
+
     // 4. Allocations for rows with a resolved committee + country.
     for (const r of importable) {
       if (!r.resolved.role) continue;
@@ -578,6 +609,10 @@ export default function ImportPage() {
       }
     }
 
+    for (const res of results) {
+      const note = paymentNotes.get(appIdByKey.get(`${res.row.resolved.email}|${res.row.resolved.role}`) ?? '');
+      if (note && res.row.mode === 'create') res.note = res.note ? `${res.note} ${note}` : note;
+    }
     setResultRows(results.sort((a, b) => a.row.rowNumber - b.row.rowNumber));
     await loadUnclaimedCount();
   }
