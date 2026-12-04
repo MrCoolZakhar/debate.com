@@ -1,10 +1,11 @@
 // The pieces the public conference page shows only on a Gavelling LISTING (a conference we list from
 // its own public website; `conferences.listed_by = 'gavelling'`, src/lib/listings.ts). Owner,
-// 19 Oct 2026: no Apply, the main button is "Visit their website"; claims are manual, by email to
+// 19 Oct 2026: no Apply, the main button is "Visit their website"; claims are manual (ClaimListingButton: signed in, organiser only, proof required) to
 // the team inbox; every listing says where it came from and how to correct or remove it.
 // Pure presentation, no hooks: safe in the client view and in server components.
 
-import { ExternalLink, Mail } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import ClaimListingButton from './ClaimListingButton';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
 import type { BannerCredit, ListingMeta } from '@/lib/listings';
 
@@ -111,18 +112,7 @@ export function ListingCta({ fullName, shortName, slug, website_url, instagram_u
           {out.label}
         </a>
       )}
-      <a
-        href={claimMailto(fullName, slug)}
-        className="flex items-center justify-center gap-2 w-full rounded-xl py-2.5 mt-2.5 font-semibold text-[13px] text-center focus:outline-none"
-        style={{
-          color: 'var(--gv-on-main)', fontFamily: FONT, textDecoration: 'none',
-          border: '1px solid color-mix(in srgb, var(--gv-on-main) 35%, transparent)',
-          backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 6%, transparent)',
-        }}
-      >
-        <Mail size={14} strokeWidth={2.2} aria-hidden className="shrink-0" />
-        Is this your conference? Claim it free
-      </a>
+      <ClaimListingButton fullName={fullName} shortName={shortName} slug={slug} outbound={out} />
     </div>
   );
 }
