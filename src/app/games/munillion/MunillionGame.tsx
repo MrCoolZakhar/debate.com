@@ -205,6 +205,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const [growKey, setGrowKey] = useState(0);
   const [burst, setBurst] = useState<{ key: number; bits: Bit[]; flash: boolean; quake: boolean } | null>(null);
   const [confMisses, setConfMisses] = useState<string[]>([]);
+  // The conference the player just named that isn't on Gavelling: offered for adding right
+  // under the answer box, at once (owner, 4 Dec 2026), not only after the question ends.
+  const [missedConf, setMissedConf] = useState<string | null>(null);
   const [addPrompt, setAddPrompt] = useState<string | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
   const [replayAsk, setReplayAsk] = useState(false);
@@ -388,6 +391,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     setSuggestion(null);
     setResult(null);
     setConfMisses([]);
+    setMissedConf(null);
     setAddPrompt(null);
     setDeadline(Date.now() + Math.max(0, secondsLeft) * 1000);
     setNow(Date.now());
@@ -515,12 +519,14 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         setShake((s) => s + 1);
         setSuggestion(null);
         playBuzz();
-        if (r.not_listed && !isBlockedText(text)) setConfMisses((m) => (m.some((x) => x.toLowerCase() === text.toLowerCase()) ? m : [...m, text]));
+        const notListed = !!r.not_listed && !isBlockedText(text);
+        if (notListed) setConfMisses((m) => (m.some((x) => x.toLowerCase() === text.toLowerCase()) ? m : [...m, text]));
+        setMissedConf(notListed && q.kind === 'conference' && r.reason !== 'blocked' ? text : null);
         if (r.reason === 'blocked') setMsg("Let's keep it clean. Try another answer");
         else if (r.reason === 'explained' && r.message) setMsg(r.message);
         else if (r.reason === 'wrong_country' && r.conference) setMsg(`${r.conference.label} is ${r.conference.country ? `in ${r.conference.country}` : 'online'}, which doesn't count here`);
         else if ((r.attempts_left ?? 1) <= 0) setMsg("That's every try for this one");
-        else if (q.kind === 'conference') setMsg('Not on Gavelling yet. Try another, or add yours with the plus');
+        else if (q.kind === 'conference') setMsg(notListed ? null : 'Not on Gavelling yet. Try another, or add yours with the plus');
         else if (q.kind === 'number') setMsg('Type a resolution number, like 242');
         else setMsg('Not on the list. Try another before the clock runs out');
         window.setTimeout(() => inputRef.current?.select(), 0);
@@ -970,6 +976,26 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           </div>
         ) : msg ? (
           <p className="mn-msg mn-tx" role="status" aria-live="polite">{msg}</p>
+        ) : missedConf && q.kind === 'conference' ? (
+          <div className="mn-panel mn-bubble" role="status" aria-live="polite">
+            <div className="mn-tx"><b className="mn-gold">{missedConf}</b> isn&apos;t on Gavelling yet, so it couldn&apos;t count. Add it and it counts for every player, and if you run it, list it yourself</div>
+            <div className="mn-row is-center" style={{ marginTop: 8 }}>
+              <button
+                type="button"
+                className="mn-btn mn-px is-gold is-small focus:outline-none"
+                onClick={() => {
+                  // the tab opens inside the click, before anything is awaited (pop-up blockers)
+                  window.open(ADD_CONFERENCE_HREF, '_blank', 'noopener');
+                  void munConfAdd(missedConf, 'now').catch(() => {});
+                  setConfMisses((m) => m.filter((x) => x.toLowerCase() !== missedConf.toLowerCase()));
+                  setMissedConf(null);
+                  inputRef.current?.focus();
+                }}
+              >
+                Add it to Gavelling
+              </button>
+            </div>
+          </div>
         ) : null}
         <form key={shake} className={`mn-answer-row${shake ? ' mn-shake' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <div className={`mn-timer mn-px${remaining <= 5 ? ' is-low' : ''}`} aria-label={`${remaining} seconds left`}>

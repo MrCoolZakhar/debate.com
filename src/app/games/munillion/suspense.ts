@@ -1,7 +1,8 @@
 // The climb (owner, 27 Nov 2026: "not enough suspense"). After an answer a marker climbs a ladder
 // of the five awards. It speeds through the low rungs, rings each one it passes, and near the end
 // it creeps up under the next award, trembles to a drumroll and either pushes over or falls back.
-// Sometimes it stalls and still makes it, so a stall never gives the result away. Then a beat of
+// Sometimes it stalls and still makes it, so a stall never gives the result away (randomised further
+// 4 Dec 2026, see buildClimb). Then a beat of
 // silence, then the score. Positions are in rung units: 0 is the floor, 1 Participation
 // Certificate, 2 Honourable Mention, 3 Outstanding Delegate, 4 Best Delegate, 5 The Gavel.
 
@@ -30,24 +31,35 @@ export function buildClimb(tier: number, rand: () => number = Math.random): Seg[
     segs.push({ kind: 'hush', ms: 420 });
     return segs;
   }
-  // a stall-and-make-it before the final rung half the time (always before The Gavel)
-  const teaseLast = t === 5 || (t >= 2 && rand() < 0.5);
+  // Owner, 4 Dec 2026: "more random, so people can't anticipate the score". Every rung gets
+  // its own speed, a struggle can happen under ANY rung and still push through (it may struggle
+  // under Best Delegate and still go on to The Gavel), it sometimes pauses on a rung it then
+  // leaves, and the near miss after the last rung happens only some of the time: often it just
+  // lands on the award and stops, which also saves a few seconds.
+  const between = (a: number, b: number) => a + rand() * (b - a);
+  let struggles = 0;
   for (let r = 1; r <= t; r++) {
-    // fast at the bottom, slower as it climbs, like falling in reverse
-    const ms = 360 + r * 150;
-    if (r === t && teaseLast) {
-      segs.push({ kind: 'move', to: r - 0.16, ms: ms + 120, ease: 'out' });
-      segs.push({ kind: 'stall', ms: 950 + Math.round(rand() * 450) });
-      segs.push({ kind: 'move', to: r, ms: 260, ease: 'in' });
+    const ms = Math.round((300 + r * 140) * between(0.6, 1.5));
+    const last = r === t;
+    const struggle = last
+      ? (t === 5 ? rand() < 0.75 : t >= 2 && rand() < 0.4)
+      : r >= 2 && struggles < 1 && rand() < 0.3;
+    if (struggle) {
+      struggles++;
+      segs.push({ kind: 'move', to: r - between(0.1, 0.3), ms: ms + 120, ease: 'out' });
+      segs.push({ kind: 'stall', ms: Math.round(between(last ? 800 : 500, last ? 1500 : 1100)) });
+      segs.push({ kind: 'move', to: r, ms: Math.round(between(200, 340)), ease: 'in' });
     } else {
-      segs.push({ kind: 'move', to: r, ms, ease: r === 1 ? 'in' : 'inOut' });
+      segs.push({ kind: 'move', to: r, ms, ease: r === 1 ? 'in' : rand() < 0.5 ? 'inOut' : 'out' });
     }
+    // a short rest on a rung it then leaves, so stopping on a rung never gives the result away
+    if (!last && r >= 2 && rand() < 0.22) segs.push({ kind: 'stall', ms: Math.round(between(350, 700)) });
   }
-  if (t < TOP_RUNG) {
-    // the near miss: it creeps toward the next award, trembles, and falls back
-    const reach = 0.62 + rand() * 0.24;
-    segs.push({ kind: 'move', to: t + reach, ms: 780 + Math.round(rand() * 260), ease: 'out' });
-    segs.push({ kind: 'stall', ms: 900 + Math.round(rand() * 500) });
+  if (t < TOP_RUNG && rand() < 0.4) {
+    // the near miss, some of the time: it creeps toward the next award, trembles, and falls back
+    const reach = between(0.55, 0.88);
+    segs.push({ kind: 'move', to: t + reach, ms: Math.round(between(650, 1050)), ease: 'out' });
+    segs.push({ kind: 'stall', ms: Math.round(between(800, 1350)) });
     segs.push({ kind: 'drop', to: t, ms: 480 });
   }
   segs.push({ kind: 'hush', ms: 450 });
