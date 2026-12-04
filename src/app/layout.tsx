@@ -18,6 +18,7 @@ import AuthModalHost from '@/components/auth/AuthModal';
 import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
 import GiftHost from '@/components/gifts/GiftHost';
 import GiftArrivalGate from '@/components/gifts/GiftArrivalGate';
+import CompetitivePrizeGate from '@/components/munillion/CompetitivePrizeGate';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
 import Script from 'next/script';
 import { DOM_TRANSLATION_GUARD } from '@/lib/domTranslationGuard';
@@ -216,6 +217,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <CrisisGiftGate />
             {/* "You Got a Gift": a gift sent to this account, once per visit, never over another dialog. */}
             <GiftArrivalGate />
+            <CompetitivePrizeGate />
             {/* "You Are Spain": a delegate's sent allocation, once, last in line and never
                 over another gate or a live room (src/components/allocationReveal). */}
             <AllocationRevealGate />

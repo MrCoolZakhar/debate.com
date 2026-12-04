@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 3, 2026';
+const EFFECTIVE_DATE = 'December 4, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -223,7 +223,32 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={10} title="Fair Play">
+      <LegalSection n={10} id="competitive-munillion" title="Competitive MUNillion (Door 4)">
+        <ul className={UL}>
+          <li>Door 4 is Competitive MUNillion, game 8, open from 06:00 UTC on 4 December 2026 to 06:00 UTC on 5 December 2026.</li>
+          <li>
+            You must be signed in to play. Each account gets one play, with 20 seconds a question and no replays. One
+            person, one account: playing on more than one account disqualifies every one of them.
+          </li>
+          <li>
+            Players are ranked by score. On the same score, the player with the lower total answering time places
+            higher; if that is equal too, the player who finished first. Only finished games count, and only players
+            with a name shown on the leaderboard.
+          </li>
+          <li>
+            Prizes for the top 10 when the game closes: 1st, a $30 conference voucher; 2nd and 3rd, 6 months of
+            Gavelling Unlimited; 4th to 10th, 1 month of Gavelling Unlimited.
+          </li>
+          <li>
+            Unlimited is added to the winner&apos;s account automatically, after any time they already have, and ends
+            by itself. The $30 voucher works like the vouchers in section 6, for USD 30. The winner contacts us at{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a> to claim it, as in section 9.
+          </li>
+          <li>Answers to a competitive game are never published. Winners are told by a pop-up on Gavelling and by email.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={11} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more doors or change a result is
@@ -236,7 +261,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={11} title="Changes, Taxes and Your Data">
+      <LegalSection n={12} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.

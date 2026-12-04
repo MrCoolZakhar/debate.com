@@ -20,12 +20,53 @@ export const ADVENT_SWITCH_HOUR_UTC = 6;
 export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'voucher_10' | 'voucher_50' | 'gavel' | 'free_mun_year';
 export type AdventSymbol = Exclude<AdventPrize, 'none'>;
 
+/** What a special door holds (advent_special_doors): door 4 is Competitive MUNillion (owner, 3 Dec 2026). */
+export interface CompetitiveDoor {
+  game: number;
+  seconds: number;
+  playUrl: string;
+  prizes: { places: string; prize: string }[];
+}
+
+export type AdventDoorKind = 'scratch' | 'munillion_competitive';
+
 export interface AdventDraw {
   day: number;
   prize: AdventPrize;
   cells: AdventSymbol[];
   gavelName: string | null;
+  kind: AdventDoorKind;
+  special: CompetitiveDoor | null;
   preview?: boolean;
+}
+
+/** The tag a special door shows while it is today's and not opened. */
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE' };
+
+const COMPETITIVE_FALLBACK: CompetitiveDoor = { game: 8, seconds: 20, playUrl: '/games', prizes: [] };
+
+/** The prizes of the owners' decision (3 Dec 2026), for the preview only; the real ones come from the database. */
+const COMPETITIVE_PREVIEW_PRIZES: CompetitiveDoor['prizes'] = [
+  { places: '1st', prize: 'A $30 conference voucher' },
+  { places: '2nd and 3rd', prize: '6 months of Gavelling Unlimited' },
+  { places: '4th to 10th', prize: '1 month of Gavelling Unlimited' },
+];
+
+function parseCompetitive(raw: unknown): CompetitiveDoor {
+  const s = (raw ?? null) as Record<string, unknown> | null;
+  if (!s || typeof s !== 'object') return { ...COMPETITIVE_FALLBACK };
+  const prizes = Array.isArray(s.prizes)
+    ? (s.prizes as unknown[]).flatMap((x) => {
+      const r = (x ?? null) as Record<string, unknown> | null;
+      return r && typeof r.places === 'string' && typeof r.prize === 'string' ? [{ places: r.places, prize: r.prize }] : [];
+    })
+    : [];
+  return {
+    game: typeof s.game === 'number' ? s.game : COMPETITIVE_FALLBACK.game,
+    seconds: typeof s.seconds === 'number' && s.seconds > 0 ? s.seconds : COMPETITIVE_FALLBACK.seconds,
+    playUrl: typeof s.play_url === 'string' && s.play_url.startsWith('/') ? s.play_url : COMPETITIVE_FALLBACK.playUrl,
+    prizes,
+  };
 }
 
 export interface PrizeInfo {
@@ -79,11 +120,18 @@ function isSymbol(v: unknown): v is AdventSymbol {
 
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
-  if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string' || !Array.isArray(a.cells)) return null;
+  if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
+  const kind: AdventDoorKind = a.kind === 'munillion_competitive' ? 'munillion_competitive' : 'scratch';
+  const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
+  const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
+  // A special door's row is never rejected for its cells; only a scratch card needs six.
+  if (kind === 'munillion_competitive') {
+    return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: parseCompetitive(a.special) };
+  }
+  if (!Array.isArray(a.cells)) return null;
   const cells = a.cells.filter(isSymbol);
   if (cells.length !== 6) return null;
-  const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
-  return { day: a.day, prize, cells, gavelName: typeof a.gavel_name === 'string' ? a.gavel_name : null };
+  return { day: a.day, prize, cells, gavelName, kind, special: null };
 }
 
 /** The squares that make the win: the three of the prize's symbol (none on a losing card). */
@@ -230,14 +278,24 @@ export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
     const p = shuffle(SYMBOLS.filter((s) => s !== prize));
     cells = [prize, prize, prize, p[0], p[1], p[2]];
   }
-  return { day, prize, cells: shuffle(cells), gavelName: null, preview: true };
+  return { day, prize, cells: shuffle(cells), gavelName: null, kind: 'scratch', special: null, preview: true };
 }
 
-/** `?advent_preview=1` (a made-up draw at the real odds), or `?advent_preview=<prize>` / `none`. */
-export function readAdventPreview(): { on: boolean; force?: AdventPrize } {
+/** `?advent_preview=competitive`: the door 4 card with the fallback data, nothing written. */
+export function competitivePreviewDraw(): AdventDraw {
+  return {
+    day: 4, prize: 'none', cells: [], gavelName: null, kind: 'munillion_competitive',
+    special: { ...COMPETITIVE_FALLBACK, prizes: COMPETITIVE_PREVIEW_PRIZES }, preview: true,
+  };
+}
+
+/** `?advent_preview=1` (a made-up draw at the real odds), `?advent_preview=<prize>` / `none`, or
+ *  `?advent_preview=competitive` (every pressed door opens the door 4 card). */
+export function readAdventPreview(): { on: boolean; force?: AdventPrize; competitive?: boolean } {
   if (typeof window === 'undefined') return { on: false };
   const v = new URLSearchParams(window.location.search).get('advent_preview');
   if (!v) return { on: false };
+  if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'none' || isSymbol(v)) return { on: true, force: v as AdventPrize };
   return { on: true };
 }
