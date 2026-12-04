@@ -1,0 +1,27 @@
+[
+  {
+    "subject": "You'll represent Spain in UNODC",
+    "preheader": "You'll represent Spain in UNODC at LIMUN 2027",
+    "file": "1-allocation.html"
+  },
+  {
+    "subject": "You're in: LIMUN 2027 accepted you",
+    "preheader": "You're in: LIMUN 2027 accepted your delegate application",
+    "file": "2-accepted.html"
+  },
+  {
+    "subject": "LIMUN 2027: 6 applications waiting",
+    "preheader": "6 applications, 2 questions and 3 payments need you",
+    "file": "3-organiser-digest.html"
+  },
+  {
+    "subject": "Your LIMUN 2027 fee is ready to pay",
+    "preheader": "Your LIMUN 2027 fee of EUR 105 is ready to pay, due 12 Jan",
+    "file": "4-payment.html"
+  },
+  {
+    "subject": "Your LIMUN 2027 setup: 5 of 7 done",
+    "preheader": "Two steps left before your blue checkmark",
+    "file": "5-weekly-setup.html"
+  }
+]
