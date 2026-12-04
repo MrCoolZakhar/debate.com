@@ -68,10 +68,10 @@ function set(next: StoreSale | null) {
 const SALE_CACHE_KEY = 'gavelling-store-sale';
 const SALE_CACHE_MS = 5 * 60_000;
 
-/** The last /api/store-sale answer this tab read, while under 5 minutes old; undefined otherwise. */
+/** The last /api/store-sale answer this browser read (localStorage, shared by every tab: Vercel cost round 5, 4 Dec 2026; a new tab no longer asks again), while under 5 minutes old; undefined otherwise. */
 function readCachedSale(): unknown {
   try {
-    const raw = sessionStorage.getItem(SALE_CACHE_KEY);
+    const raw = localStorage.getItem(SALE_CACHE_KEY);
     if (!raw) return undefined;
     const saved = JSON.parse(raw) as { at?: unknown; body?: unknown };
     if (typeof saved.at !== 'number' || Date.now() - saved.at > SALE_CACHE_MS || Date.now() < saved.at) return undefined;
@@ -82,7 +82,7 @@ function readCachedSale(): unknown {
 }
 
 function writeCachedSale(body: unknown) {
-  try { sessionStorage.setItem(SALE_CACHE_KEY, JSON.stringify({ at: Date.now(), body: body ?? null })); } catch { /* no storage: read again next load */ }
+  try { localStorage.setItem(SALE_CACHE_KEY, JSON.stringify({ at: Date.now(), body: body ?? null })); } catch { /* no storage: read again next load */ }
 }
 
 async function readSale(): Promise<StoreSale | null> {

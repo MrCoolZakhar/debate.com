@@ -17,7 +17,7 @@
 // is that tall and the transparent margins are cropped away with a clipping
 // box, never by editing the image (the owner's asset stays as delivered).
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 // 25 Sep 2026 (owner, later the same day): the logo is the full lockup, gavel +
 // wreath, GAVELLING, "The #1 MUN Ecosystem" (public/gavelling-logo-ecosystem.png,
