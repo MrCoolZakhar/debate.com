@@ -123,7 +123,8 @@ export default function SaleBar() {
           {first ? `Double your credits and a year of Unlimited for ${first}` : 'Double your credits'}
         </span>
         {/* phones: no "Ends in", no seconds and a shorter link, so nothing slides under the X */}
-        <span className="gv-salebar-cd" role="timer"><span className="gv-salebar-long">Ends in </span>{Number(cd.d)}d {cd.h}h {cd.m}m<span className="gv-salebar-secs"> {cd.s}s</span></span>
+        {/* the ticking numbers may differ between the server and the browser on first paint (React #418, 4 Dec 2026) */}
+        <span className="gv-salebar-cd" role="timer" suppressHydrationWarning><span className="gv-salebar-long">Ends in </span>{Number(cd.d)}d {cd.h}h {cd.m}m<span className="gv-salebar-secs" suppressHydrationWarning> {cd.s}s</span></span>
         <Link href="/store" className="gv-salebar-a"><span className="gv-salebar-long">Go to the </span><span className="gv-salebar-short">To the </span>Store</Link>
       </div>
       <button type="button" className="gv-salebar-x" aria-label="Hide" onClick={() => hide(sale.key)}>
