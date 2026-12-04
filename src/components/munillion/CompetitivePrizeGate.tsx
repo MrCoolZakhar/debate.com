@@ -107,6 +107,7 @@ const CSS = `
 .mp-px{font-family:var(--font-pixel),monospace;font-weight:400!important;letter-spacing:.02em;line-height:1.5}
 .mp-eyebrow{margin:0;padding:0 36px;font-size:10px;color:#EED98A}
 .mp-medal{width:120px;height:120px;flex:none;border-radius:50%;background:#EED98A;box-shadow:0 6px 0 #B9A24B;display:flex;align-items:center;justify-content:center;font-size:34px;color:#2A2205;margin:6px 0 4px}
+.mp-text{display:flex;flex-direction:column;align-items:center;gap:10px;background:#0E1626;border-radius:14px;padding:14px 20px;box-shadow:0 0 0 6px #0E1626}
 .mp-title{margin:0;font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:#F4EEDC}
 .mp-body{margin:0;font-size:15px;line-height:1.55;color:#E9DFC4;max-width:460px}
 .mp-body b{color:#EED98A;font-weight:800}
@@ -231,14 +232,16 @@ function PrizePopup({ prize, uid, onDone }: { prize: MunPrize; uid: string; onDo
           <>
             <p className="mp-px mp-eyebrow">COMPETITIVE MUNILLION · GAME {prize.game}</p>
             <div className="mp-px mp-medal" aria-hidden>{place}</div>
-            <h2 id="mp-title" className="mp-title">You Placed {place}</h2>
-            <p className="mp-body">
-              Out of {prize.players.toLocaleString('en-US')} players, with {prize.total} points.<br />
-              You won <b>{words.won}</b>{words.rest}
-            </p>
-            {voucher ? (
-              <p className="mp-terms"><a href={TERMS_HREF} target="_blank" rel="noopener">Read the terms</a></p>
-            ) : null}
+            <div className="mp-text">
+              <h2 id="mp-title" className="mp-title">You Placed {place}</h2>
+              <p className="mp-body">
+                Out of {prize.players.toLocaleString('en-US')} players, with {prize.total} points.<br />
+                You won <b>{words.won}</b>{words.rest}
+              </p>
+              {voucher ? (
+                <p className="mp-terms"><a href={TERMS_HREF} target="_blank" rel="noopener">Read the terms</a></p>
+              ) : null}
+            </div>
             <div className="mp-actions">
               <button type="button" className="mp-btn dark" onClick={() => setStep('board')}>See the leaderboard</button>
               {voucher ? (
