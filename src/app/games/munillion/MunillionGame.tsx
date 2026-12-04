@@ -54,6 +54,7 @@ import Leaderboard, { SideBoard } from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
 import CompetitiveBanner from './CompetitiveBanner';
+import CompetitiveSignupPopup from './CompetitiveSignupPopup';
 import {
   playBuzz, playClimbTick, playDing, playReveal, playStart, playSuggest, playThud, playTick, setSoundMuted, soundMuted, startDrumroll, unlockSound,
 } from './sound';
@@ -207,6 +208,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const [addPrompt, setAddPrompt] = useState<string | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
   const [replayAsk, setReplayAsk] = useState(false);
+  // Competitive day, signed out: the Stakes First pop-up (owner, 4 Dec 2026), shown once per visit and on Start.
+  const [compAsk, setCompAsk] = useState(false);
+  const compAutoShown = useRef(false);
   // Play again waits on this page until Start is pressed, so leaving or refreshing before that shows the first play again.
   const [pendingReplay, setPendingReplay] = useState<{ run: number; boardTotal: number | null } | null>(null);
   const [placePopup, setPlacePopup] = useState<{ place: number | null; players: number; total: number } | null>(null);
@@ -433,7 +437,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     setBusy(true);
     try {
       const r = await munOpen(position, preview);
-      if (!r.ok && r.reason === 'signin_competitive') { rememberSaveAfterAuth(); openAuth({ next: '/games' }); return; }
+      if (!r.ok && r.reason === 'signin_competitive') { setCompAsk(true); return; }
       if (!r.ok && r.reason === 'competitive_one_play') { notifyErr("Today's game is one play only"); await load(); return; }
       if (!r.ok || r.answered) { await load(); return; }
       const fallback = questions.find((x) => x.position === position)?.seconds ?? 30;
@@ -661,6 +665,18 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     openAuth({ title: 'Sign In to Play Again' });
   }, [game]);
 
+  const compEmail = useCallback(() => {
+    setCompAsk(false);
+    rememberSaveAfterAuth();
+    openAuth({ step: 'signup', title: 'Join Competitive MUNillion', next: '/games' });
+  }, []);
+  const compLogIn = useCallback(() => {
+    setCompAsk(false);
+    rememberSaveAfterAuth();
+    openAuth({ title: 'Log In to Play Competitive MUNillion', next: '/games' });
+  }, []);
+  const compClose = useCallback(() => setCompAsk(false), []);
+
   const signedInNow = !!today?.signed_in;
   useEffect(() => {
     if (!signedInNow || !game || phase === 'loading') return;
@@ -676,6 +692,12 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   // Waits for the end screen of a first play; a sign-in for Play again starts the replay instead.
   // It waits for the sign-up pop-up, its questions and the name and basics gates to close, so it never stacks on them.
   const gatesBlocking = useBasicsGateBlocking();
+  // The Stakes First pop-up opens by itself once per visit, on the intro, when nothing else is open.
+  useEffect(() => {
+    if (compAutoShown.current || !competitive || signedInNow || phase !== 'intro' || gatesBlocking || preview !== false) return;
+    compAutoShown.current = true;
+    setCompAsk(true);
+  }, [competitive, signedInNow, phase, gatesBlocking, preview]);
   useEffect(() => {
     if (gatesBlocking || !signedInNow || !game || game.preview || phase !== 'summary' || today?.replay || preview === null) return;
     if (!takeSaveAfterAuth()) return;
@@ -898,7 +920,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         )}
         {!signedIn ? (
           <p className="mn-p mn-tx">
-            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>
+            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { if (competitive) { setCompAsk(true); return; } rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>
               Sign in
             </button>{' '}{competitive ? "to play today's competitive game" : 'to keep your streak on every device'}
           </p>
@@ -912,7 +934,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     );
     bar = (
       <button type="button" className="mn-btn mn-px is-wide focus:outline-none" disabled={busy} onClick={() => {
-        if (competitive && !signedIn) { rememberSaveAfterAuth(); openAuth({ next: '/games' }); return; }
+        if (competitive && !signedIn) { setCompAsk(true); return; }
         void (pendingReplay ? beginReplay() : openQuestion(pos));
       }}>
         {started ? `Continue with question ${pos}` : replay ? 'Start again' : "Start today's game"}
@@ -1099,6 +1121,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}
       {competitive ? null : replayPopup}
+      {compAsk && competitive && !signedIn && !gatesBlocking ? (
+        <CompetitiveSignupPopup seconds={questionSeconds} onEmail={compEmail} onLogIn={compLogIn} onClose={compClose} />
+      ) : null}
       {placeModal}
       {gatesBlocking ? null : savedModal}
       {boardOpen && (phase === 'intro' || phase === 'summary') ? (
