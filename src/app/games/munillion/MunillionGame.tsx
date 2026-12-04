@@ -54,7 +54,7 @@ import Leaderboard, { SideBoard } from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
 import CompetitiveBanner from './CompetitiveBanner';
-import CompetitiveSignupPopup from './CompetitiveSignupPopup';
+import CompetitiveSignupPopup, { rememberCompStartAfterAuth, takeCompStartAfterAuth, hasCompStartAfterAuth } from './CompetitiveSignupPopup';
 import {
   playBuzz, playClimbTick, playDing, playReveal, playStart, playSuggest, playThud, playTick, setSoundMuted, soundMuted, startDrumroll, unlockSound,
 } from './sound';
@@ -668,11 +668,13 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const compEmail = useCallback(() => {
     setCompAsk(false);
     rememberSaveAfterAuth();
+    rememberCompStartAfterAuth();
     openAuth({ step: 'signup', title: 'Join Competitive MUNillion', next: '/games' });
   }, []);
   const compLogIn = useCallback(() => {
     setCompAsk(false);
     rememberSaveAfterAuth();
+    rememberCompStartAfterAuth();
     openAuth({ title: 'Log In to Play Competitive MUNillion', next: '/games' });
   }, []);
   const compClose = useCallback(() => setCompAsk(false), []);
@@ -698,6 +700,16 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     compAutoShown.current = true;
     setCompAsk(true);
   }, [competitive, signedInNow, phase, gatesBlocking, preview]);
+  // Back from a sign-up or log-in begun in that pop-up: question 1 opens by itself once every gate has closed,
+  // so nobody has to find Start a second time (owner, 4 Dec 2026). Only on a fresh competitive play.
+  const compStartedRef = useRef(false);
+  useEffect(() => {
+    if (compStartedRef.current || !competitive || !signedInNow || phase !== 'intro' || gatesBlocking || preview !== false || busy) return;
+    if (Object.values(answers).some((a) => a && a.tier !== null) || pendingReplay || today?.replay) return;
+    if (!hasCompStartAfterAuth()) return;
+    compStartedRef.current = true;
+    if (takeCompStartAfterAuth()) void openQuestion(pos);
+  }, [competitive, signedInNow, phase, gatesBlocking, preview, busy, answers, pendingReplay, today?.replay, openQuestion, pos]);
   useEffect(() => {
     if (gatesBlocking || !signedInNow || !game || game.preview || phase !== 'summary' || today?.replay || preview === null) return;
     if (!takeSaveAfterAuth()) return;

@@ -13,6 +13,25 @@ import { clearPendingBasics } from '@/lib/pendingBasics';
 
 const SWITCH_HOUR_UTC = 6; // the game day, as in MunillionGame (database twin _munillion_game_day())
 
+// A sign-up started from this pop-up comes back straight into question 1 (owner, 4 Dec 2026): the mark lives in
+// localStorage so it survives the Google redirect, and is good for one hour.
+const START_AFTER_AUTH = 'gv-munillion-comp-start-after-auth';
+export function rememberCompStartAfterAuth() {
+  try { localStorage.setItem(START_AFTER_AUTH, String(Date.now())); } catch { /* storage blocked: they press Start themselves */ }
+}
+/** True once when a sign-up or log-in began from the competitive pop-up in the last hour; clears the mark. */
+export function takeCompStartAfterAuth(): boolean {
+  try {
+    const at = Number(localStorage.getItem(START_AFTER_AUTH));
+    if (!at) return false;
+    localStorage.removeItem(START_AFTER_AUTH);
+    return Date.now() - at < 3600 * 1000;
+  } catch { return false; }
+}
+export function hasCompStartAfterAuth(): boolean {
+  try { return !!localStorage.getItem(START_AFTER_AUTH); } catch { return false; }
+}
+
 function closesIn(now: number): string {
   const d = new Date(now);
   let next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), SWITCH_HOUR_UTC);
@@ -69,6 +88,7 @@ export default function CompetitiveSignupPopup({
     setGoogleBusy(true);
     // Answers another visitor left in a pending sign-up belong to them (as the auth pop-up does).
     clearPendingBasics();
+    rememberCompStartAfterAuth();
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/games')}&via=modal`;
     const { error } = await supabaseAuthClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     // On success the browser is already on its way to Google; on a failure the auth pop-up takes over.
