@@ -13,7 +13,7 @@ import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { activateMyGift, giftLength, parseGift, type OpenGift } from '@/lib/gifts';
-import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
+import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 
 const GiftCard = dynamic(() => import('@/app/crisis/components/delegate/GiftPrompt').then((m) => m.GiftCard), { ssr: false });
 

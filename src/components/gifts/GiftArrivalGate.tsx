@@ -19,7 +19,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
-import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
+import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 import { isPurchasePopupOpen } from '@/lib/purchasePopup';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
