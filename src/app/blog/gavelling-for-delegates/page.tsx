@@ -195,7 +195,7 @@ export default function GavellingForDelegates() {
           minute, free, from <Link href="/sessions">gavelling.com/sessions</Link>.
         </p>
         <p>
-          Between conferences, keep your facts sharp with <Link href="/games">MUNillion</Link>, Gavelling&apos;s free
+          Between conferences, keep your facts sharp with <Link href="/munillion">MUNillion</Link>, Gavelling&apos;s free
           daily MUN game: seven Model UN questions a day, and the rarer your correct answer, the more it scores.
         </p>
       </ArticleLayout>

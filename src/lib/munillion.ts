@@ -1,6 +1,6 @@
 'use client';
 
-// ── MUNillion: the daily MUN trivia game at /games ──────────────────────────
+// ── MUNillion: the daily MUN trivia game at /munillion ──────────────────────────
 //
 // Every read and write goes through the munillion_* SECURITY DEFINER functions
 // (scratch-munillion.sql, applied 26 Nov 2026). The browser keeps one random
@@ -351,6 +351,6 @@ export function shareText(number: number, total: number, tiers: (number | null)[
     `MUNillion #${number}`,
     `${total} points`,
     tiers.map((t) => String(t ?? 0)).join(' '),
-    'gavelling.com/games',
+    'gavelling.com/munillion',
   ].join('\n');
 }

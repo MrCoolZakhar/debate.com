@@ -48,7 +48,7 @@ const FAQ: FaqItem[] = [
   {
     question: 'What are the best MUN games for a school club?',
     answer:
-      'Short games that need no preparation work best: a country trivia round, a clause relay, a flag quiz and a speed lobbying drill. For a daily online game that needs no setup, MUNillion is free at gavelling.com/games.',
+      'Short games that need no preparation work best: a country trivia round, a clause relay, a flag quiz and a speed lobbying drill. For a daily online game that needs no setup, MUNillion is free at gavelling.com/munillion.',
   },
   {
     question: 'Are there online MUN games?',
@@ -85,7 +85,7 @@ export default function Article() {
           Model UN meetings go better when people laugh in the first ten minutes. A good game warms up a room, teaches
           vocabulary without a lecture and gives quiet members a low pressure way to speak. This guide collects the MUN
           games that clubs and delegates actually play, from icebreakers to crisis improv, and one you can play alone
-          every day: <Link href="/games">MUNillion, the free daily MUN game</Link>.
+          every day: <Link href="/munillion">MUNillion, the free daily MUN game</Link>.
         </p>
 
         <H2>MUNillion: The Daily Online MUN Game</H2>
@@ -188,7 +188,7 @@ export default function Article() {
         <p>
           If you are starting a club from scratch, see our guide to{' '}
           <Link href="/blog/start-mun-club">starting a MUN club</Link>, and when you want to play today&apos;s round,{' '}
-          <Link href="/games">open the MUN game</Link> and see how you score.
+          <Link href="/munillion">open the MUN game</Link> and see how you score.
         </p>
 
         <H2>Frequently Asked Questions</H2>

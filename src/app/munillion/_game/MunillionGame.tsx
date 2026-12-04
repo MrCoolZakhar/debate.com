@@ -682,13 +682,13 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     setCompAsk(false);
     rememberSaveAfterAuth();
     rememberCompStartAfterAuth();
-    openAuth({ step: 'signup', title: 'Join Competitive MUNillion', next: '/games' });
+    openAuth({ step: 'signup', title: 'Join Competitive MUNillion', next: '/munillion' });
   }, []);
   const compLogIn = useCallback(() => {
     setCompAsk(false);
     rememberSaveAfterAuth();
     rememberCompStartAfterAuth();
-    openAuth({ title: 'Log In to Play Competitive MUNillion', next: '/games' });
+    openAuth({ title: 'Log In to Play Competitive MUNillion', next: '/munillion' });
   }, []);
   const compClose = useCallback(() => setCompAsk(false), []);
 
@@ -945,7 +945,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         )}
         {!signedIn ? (
           <p className="mn-p mn-tx">
-            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { if (competitive) { setCompAsk(true); return; } rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>
+            <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { if (competitive) { setCompAsk(true); return; } rememberSaveAfterAuth(); openAuth({ next: '/munillion' }); }}>
               Sign in
             </button>{' '}{competitive ? "to play today's competitive game" : 'to keep your streak on every device'}
           </p>
@@ -1103,7 +1103,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           ) : null}
           <button type="button" className="mn-btn mn-px is-gold mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}><Trophy size={16} strokeWidth={1.5} aria-hidden />Leaderboard</button>
           {!signedIn ? (
-            <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/games' }); }}>Sign in to save your streak</button>
+            <button type="button" className="mn-btn mn-px is-ghost focus:outline-none" onClick={() => { rememberSaveAfterAuth(); openAuth({ next: '/munillion' }); }}>Sign in to save your streak</button>
           ) : (
             <Link className="mn-btn mn-px is-ghost focus:outline-none" href="/account/games">Your past games</Link>
           )}

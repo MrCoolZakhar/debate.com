@@ -17,7 +17,7 @@
  * Owner, 3 Dec 2026: signed-out visitors get it too (once a day per browser). They see
  * the calendar, and pressing a door opens the sign-up pop-up; after signing up the
  * calendar opens again for the new account and they scratch for real (the draw is tied
- * to the account, so nothing is drawn or promised before it). MUNillion (/games) has its
+ * to the account, so nothing is drawn or promised before it). MUNillion (/munillion) has its
  * own once-a-day stamp, so a player who closed it elsewhere still sees it there while
  * today's door is unopened, and it never opens while a question is in play (mn-playing).
  * `?advent_preview=1` (or `=<prize>` / `=none`) opens it with a made-up draw that
@@ -50,7 +50,7 @@ function excludedPath(pathname: string | null): boolean {
 }
 
 function onGamesPath(pathname: string | null): boolean {
-  return !!pathname && (pathname === '/games' || pathname.startsWith('/games/'));
+  return !!pathname && (pathname === '/munillion' || pathname.startsWith('/munillion/'));
 }
 
 function otherModalOnScreen(): boolean {

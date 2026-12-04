@@ -344,7 +344,7 @@ function GameBar({ view, game, act, busy, onPick }: {
 
         <div className="flex flex-wrap items-center gap-3 md:ml-auto">
           <a
-            href="/games?preview=1"
+            href="/munillion?preview=1"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded"

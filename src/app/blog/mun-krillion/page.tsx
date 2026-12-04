@@ -50,7 +50,7 @@ const FAQ: FaqItem[] = [
   {
     question: 'Is there a Krillion for MUN?',
     answer:
-      'MUNillion is a daily game for Model UN built on the same kind of idea: you give one answer to each question, and the rarer your correct answer is, the more it scores. It is free at gavelling.com/games.',
+      'MUNillion is a daily game for Model UN built on the same kind of idea: you give one answer to each question, and the rarer your correct answer is, the more it scores. It is free at gavelling.com/munillion.',
   },
   {
     question: 'Is MUNillion affiliated with Krillion?',
@@ -98,7 +98,7 @@ export default function Article() {
           If you have played Krillion and wondered whether there is a version for Model UN, there is. MUNillion is a
           free daily game from Gavelling that borrows the same style of idea and points it at the things delegates know:
           countries, committees, resolutions and conferences. You can{' '}
-          <Link href="/games">try the MUN version of the idea at gavelling.com/games</Link> without signing up.
+          <Link href="/munillion">try the MUN version of the idea at gavelling.com/munillion</Link> without signing up.
         </p>
         <Callout>
           MUNillion is made by Gavelling. It is not affiliated with Krillion.
@@ -196,7 +196,7 @@ export default function Article() {
           week. It also makes a quick warm up before a meeting. For other ideas, read our roundup of{' '}
           <Link href="/blog/mun-games">MUN games for delegates and clubs</Link>, and if your club is ready to debate,{' '}
           <Link href="/sessions">start a free session on Gavelling</Link>. When you are ready, the{' '}
-          <Link href="/games">daily MUN game</Link> is waiting.
+          <Link href="/munillion">daily MUN game</Link> is waiting.
         </p>
 
         <H2>Frequently Asked Questions</H2>

@@ -167,8 +167,8 @@ export default function GameDetail({ data, now }: { data: GameStats; now: number
         <Block
           icon={Compass}
           title="Traffic"
-          kicker="Visits to /games on this game's calendar day"
-          hint="Visits are anonymous page views of /games on the game's calendar day (midnight to midnight UTC), not the 06:00 game day, so they are approximate. Plays per visit is plays over visits."
+          kicker="Visits to /munillion on this game's calendar day"
+          hint="Visits are anonymous page views of /munillion on the game's calendar day (midnight to midnight UTC), not the 06:00 game day, so they are approximate. Plays per visit is plays over visits."
           hintLabel="How visits are counted"
         >
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,150px),1fr))', marginBottom: 14 }}>

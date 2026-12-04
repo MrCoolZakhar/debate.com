@@ -1,6 +1,6 @@
 'use client';
 
-// The Competitive MUNillion banner on /games (owners, 3 Dec 2026; design canvas "Advent Door 4:
+// The Competitive MUNillion banner on /munillion (owners, 3 Dec 2026; design canvas "Advent Door 4:
 // Competitive MUNillion", Banner board). Shown only while today's game is competitive (game 8, 4 Dec
 // 06:00 UTC to 5 Dec 06:00 UTC). The info button opens the rules and prizes in a popover through
 // Portal at fixed coordinates: hover on desktop, tap anywhere; Escape, an outside click or a second

@@ -2,7 +2,7 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gavelling staff → Store (prompt 94, 28 Nov 2026). The Store at a glance:
-// the sale, visits to /store, /store/credits, /games and /jobs, credits sold,
+// the sale, visits to /store, /store/credits, /munillion and /jobs, credits sold,
 // new Unlimited plans, what credits were spent on and the waitlist. MUNillion
 // has its own Games tab.
 // One RPC, admin_store_stats(p_days), gated in the database on

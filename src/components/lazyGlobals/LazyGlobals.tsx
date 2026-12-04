@@ -2,7 +2,7 @@
 
 // Site-wide pop-ups, loaded only when they can open (Vercel cost, owner 4 Dec
 // 2026: every page downloaded all 16 of them up front, about a quarter of the
-// JavaScript on /games). Nothing about WHEN or IN WHAT ORDER they open changes:
+// JavaScript on /munillion). Nothing about WHEN or IN WHAT ORDER they open changes:
 //
 //   - SignedInGatesLazy: the account-only gates (SignedInGates.tsx), one chunk,
 //     fetched once someone is signed in. Every one of them returns nothing for

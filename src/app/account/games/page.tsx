@@ -132,7 +132,7 @@ export default function GamesPage() {
             <p style={{ margin: 0, fontFamily: FONT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
               You have not played MUNillion yet
             </p>
-            <Link href="/games" className="gv-acct-link focus:outline-none" style={{ fontFamily: FONT, fontSize: T.body + 1 }}>
+            <Link href="/munillion" className="gv-acct-link focus:outline-none" style={{ fontFamily: FONT, fontSize: T.body + 1 }}>
               Play today&apos;s MUNillion
             </Link>
           </RaisedCard>

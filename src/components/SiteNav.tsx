@@ -51,7 +51,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
   // The cross-conference job board (prompt 1, 19 Oct 2026). Plain like Explore.
   { en: 'Job Board', es: 'Bolsa de Trabajo', fr: 'Offres', ar: 'الوظائف', pt: 'Vagas', href: '/jobs' },
   // MUNillion, the daily MUN game (prompt 91, 27 Nov 2026).
-  { en: 'Games',    es: 'Juegos',   fr: 'Jeux',     ar: 'ألعاب', pt: 'Jogos',  href: '/games',
+  { en: 'Games',    es: 'Juegos',   fr: 'Jeux',     ar: 'ألعاب', pt: 'Jogos',  href: '/munillion',
     bubble: { tone: 'daily', en: 'Daily', es: 'Diario', fr: 'Du jour', ar: 'يومي', pt: 'Diário' } },
   // Pricing became the Store (prompt 85, 27 Nov 2026).
   { en: 'Store',    es: 'Tienda',   fr: 'Boutique', ar: 'المتجر', pt: 'Loja',   href: '/store',
@@ -65,7 +65,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
  *  chooser and the creator under it, EXPLORE on /conferences/explore only
  *  (owner, 12 Oct 2026: it stayed lit on a conference's own page; a
  *  conference page, /conferences/all and /conferences/in/* light nothing),
- *  JOB BOARD on /jobs and everything under it, GAMES on /games and under it, STORE on /store and /store/credits,
+ *  JOB BOARD on /jobs and everything under it, GAMES on /munillion and under it, STORE on /store and /store/credits,
  *  CONTACT on /contact only. */
 function isExplorePath(pathname: string): boolean {
   return pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/');
@@ -77,7 +77,7 @@ function isNavLinkActive(pathname: string | null, href: string | null): boolean 
   if (href === '/conferences/new') return pathname.startsWith('/conferences/new');
   if (href === '/conferences/explore') return isExplorePath(pathname);
   if (href === '/jobs') return pathname === '/jobs' || pathname.startsWith('/jobs/');
-  if (href === '/games') return pathname === '/games' || pathname.startsWith('/games/');
+  if (href === '/munillion') return pathname === '/munillion' || pathname.startsWith('/munillion/');
   if (href === '/store') return pathname === '/store' || pathname.startsWith('/store/');
   if (href === '/contact') return pathname === '/contact';
   return pathname === href;

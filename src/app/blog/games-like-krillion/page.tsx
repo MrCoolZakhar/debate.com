@@ -53,7 +53,7 @@ const FAQ: FaqItem[] = [
   {
     question: 'Is there a Krillion Unlimited?',
     answer:
-      'Yes. Alongside the daily game, krillion.io lists an Unlimited mode, an Archive of past days and themed packs. If you want a different set of rare-answer questions, MUNillion at gavelling.com/games has a new game every day and signed-in players can replay it up to 50 times.',
+      'Yes. Alongside the daily game, krillion.io lists an Unlimited mode, an Archive of past days and themed packs. If you want a different set of rare-answer questions, MUNillion at gavelling.com/munillion has a new game every day and signed-in players can replay it up to 50 times.',
   },
   {
     question: 'Is Krillion free?',
@@ -119,7 +119,7 @@ export default function Article() {
           landlocked country, plus a question about Model UN. Answers score from 10 points up to 100, and exactly one
           answer per question earns the top prize, called The Gavel. A new game starts at 06:00 UTC, there is a global
           leaderboard, and signed-in players can replay the day&apos;s questions. It is free and needs no account.{' '}
-          <Link href="/games">Play today&apos;s MUNillion</Link>, or read{' '}
+          <Link href="/munillion">Play today&apos;s MUNillion</Link>, or read{' '}
           <Link href="/blog/munillion-daily-mun-game">how MUNillion scores</Link>.
         </p>
         <H3>Pointless</H3>

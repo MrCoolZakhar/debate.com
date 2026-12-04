@@ -29,7 +29,7 @@ import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import { fetchMyMunillionPrize, markMunillionPrizeSeen, type MunPrize } from '@/lib/munillion';
 
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap', preload: false });
-// The game's own body font, so the final board reads exactly as it does on /games.
+// The game's own body font, so the final board reads exactly as it does on /munillion.
 const pixelBody = VT323({ subsets: ['latin'], weight: '400', variable: '--font-pixel-body', display: 'swap', preload: false });
 
 const PrizeBoardStep = dynamic(() => import('./PrizeBoardStep'), { ssr: false });

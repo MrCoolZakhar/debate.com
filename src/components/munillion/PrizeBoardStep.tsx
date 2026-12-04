@@ -4,8 +4,8 @@
 // (munillion_final_board). Loaded only when "See the leaderboard" is pressed, so the game's styles
 // never ride in the root layout's bundle.
 
-import { BoardBody } from '@/app/games/munillion/Leaderboard';
-import { MUNILLION_CSS } from '@/app/games/munillion/styles';
+import { BoardBody } from '@/app/munillion/_game/Leaderboard';
+import { MUNILLION_CSS } from '@/app/munillion/_game/styles';
 
 export default function PrizeBoardStep({ game }: { game: number }) {
   return (

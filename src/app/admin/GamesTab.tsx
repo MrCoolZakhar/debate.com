@@ -1,7 +1,7 @@
 'use client';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Gavelling staff → Games. How MUNillion (/games) is doing: today's game in
+// Gavelling staff → Games. How MUNillion (/munillion) is doing: today's game in
 // detail (numbers, plays through the day, every question, scores, traffic),
 // the change against the previous game, every past day as an accordion and the
 // weeks. One RPC, admin_munillion_stats(p_number), gated in the database on
