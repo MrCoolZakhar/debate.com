@@ -278,12 +278,12 @@ export interface MunPrize {
   game: number;
   date: string;
   place: number;
-  prize: 'voucher_30' | 'unlimited_180' | 'unlimited_30';
+  prize: 'voucher_30' | 'unlimited_365' | 'unlimited_180' | 'unlimited_90' | 'unlimited_30';
   total: number;
   players: number;
 }
 
-const MUN_PRIZES: MunPrize['prize'][] = ['voucher_30', 'unlimited_180', 'unlimited_30'];
+const MUN_PRIZES: MunPrize['prize'][] = ['voucher_30', 'unlimited_365', 'unlimited_180', 'unlimited_90', 'unlimited_30'];
 
 /** The newest prize not yet seen; null when there is none, when signed out or on any error. */
 export async function fetchMyMunillionPrize(): Promise<MunPrize | null> {
