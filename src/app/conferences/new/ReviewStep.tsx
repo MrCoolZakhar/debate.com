@@ -362,6 +362,7 @@ export default function ReviewStep(p: ReviewStepProps) {
               <>
                 <div style={{ maxWidth: 200 }}><label htmlFor="rv-del">How many delegates</label><input id="rv-del" type="number" min={1} value={v.expectedDelegates} onChange={(e) => p.set({ expectedDelegates: e.target.value })} /></div>
                 {!(Number(v.expectedDelegates) > 0) && <span className="gv-ed-err">Give a number above zero.</span>}
+                {Number(v.expectedDelegates) > 20000 && <span className="gv-ed-err">Give a number up to 20,000.</span>}
               </>,
             )}
 
