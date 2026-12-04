@@ -13,7 +13,7 @@
 // No table, no price. If the RPC cannot be read the UI says so and waits; it
 // never falls back to a number written in the client.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export interface CreditTier { min_qty: number; pct: number }
@@ -26,6 +26,8 @@ export interface CreditPriceTable {
 
 let cached: CreditPriceTable | null = null;
 let pending: Promise<CreditPriceTable | null> | null = null;
+const tableListeners = new Set<() => void>();
+function subscribeTable(l: () => void) { tableListeners.add(l); return () => { tableListeners.delete(l); }; }
 
 function parseTable(raw: unknown): CreditPriceTable | null {
   const r = raw as { unit_cents?: unknown; max_qty?: unknown; tiers?: unknown } | null;
@@ -46,7 +48,7 @@ export async function loadCreditPriceTable(): Promise<CreditPriceTable | null> {
       const { data, error } = await supabase.rpc('credit_price_tiers');
       if (error) return null;
       const table = parseTable(data);
-      if (table) cached = table;
+      if (table) { cached = table; tableListeners.forEach((l) => l()); }
       return table;
     } catch {
       return null;
@@ -59,14 +61,17 @@ export async function loadCreditPriceTable(): Promise<CreditPriceTable | null> {
 
 /** null while loading; `error` true when the table could not be read. */
 export function useCreditPriceTable(): { table: CreditPriceTable | null; error: boolean; retry: () => void } {
-  const [table, setTable] = useState<CreditPriceTable | null>(cached);
+  // While hydrating, React uses the server's value (null: the server never has the table, it drew
+  // "…"), so a part of the page that hydrates after another already cached the table no longer
+  // draws prices the server didn't (React #418 on /store, 4 Dec 2026). Afterwards, every reader
+  // follows the one cache, and a later mount starts from it.
+  const table = useSyncExternalStore(subscribeTable, () => cached, () => null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     loadCreditPriceTable().then((t) => {
       if (cancelled) return;
-      setTable(t);
       setError(!t);
     });
     return () => { cancelled = true; };

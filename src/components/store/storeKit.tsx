@@ -195,12 +195,13 @@ export function HeroScrollCue({ heroId }: { heroId: string }) {
 export function Countdown({ endsAt }: { endsAt: string }) {
   const cd = useSaleCountdown(endsAt);
   if (!cd) return null;
+  // The server and the browser draw different seconds: the ticking numbers may differ on first paint (React #418 on /store, 4 Dec 2026).
   const boxes: [string, string][] = [[cd.d, 'Days'], [cd.h, 'Hours'], [cd.m, 'Minutes'], [cd.s, 'Seconds']];
   return (
-    <div className="gv-s-cd" role="timer" aria-label={`Ends in ${Number(cd.d)} days, ${Number(cd.h)} hours and ${Number(cd.m)} minutes`}>
+    <div className="gv-s-cd" role="timer" suppressHydrationWarning aria-label={`Ends in ${Number(cd.d)} days, ${Number(cd.h)} hours and ${Number(cd.m)} minutes`}>
       {boxes.map(([n, w]) => (
         <span key={w} className="gv-s-cd-box" aria-hidden>
-          <span className="gv-s-cd-n">{n}</span>
+          <span className="gv-s-cd-n" suppressHydrationWarning>{n}</span>
           <span className="gv-s-cd-w">{w}</span>
         </span>
       ))}
