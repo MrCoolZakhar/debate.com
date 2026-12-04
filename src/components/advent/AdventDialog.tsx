@@ -433,6 +433,16 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const pressDoor = useCallback(async (day: number) => {
     if (opening !== null) return;
     setCountNote(null);
+    // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
+    if (preview.competitive && day === 4) {
+      setNote('');
+      setOpening(day);
+      const [d] = await Promise.all([Promise.resolve(competitivePreviewDraw()), wait(900)]);
+      setDraws((m) => ({ ...m, [day]: d }));
+      setOpening(null);
+      showCard(d);
+      return;
+    }
     const existing = draws[day];
     if (existing) { showCard(existing); return; }
     if (day > today) {
