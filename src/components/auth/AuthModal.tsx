@@ -30,7 +30,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, LockKeyhole, LogOut, Mail, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';

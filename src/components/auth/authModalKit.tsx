@@ -6,7 +6,7 @@
 // questionnaire is built from these, so the whole flow reads as one dialog.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { EyeIcon, EyeOffIcon } from '@/app/auth/authUi';
 
 export const OUTFIT = "var(--font-brand), sans-serif";
