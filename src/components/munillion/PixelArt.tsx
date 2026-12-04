@@ -217,7 +217,9 @@ export function PixelSprite({ grid, size = 48, label, style }: { grid: Grid; siz
 }
 
 export function TierIcon({ tier, size = 48, label }: { tier: number | null | undefined; size?: number; label?: string }) {
-  const t = ((tier ?? 0) in TIER_SPRITES ? tier ?? 0 : 0) as TierValue;
+  const v = tier ?? 0;
+  // a score between two awards (a trick answer's 15) draws the award below it
+  const t = (v in TIER_SPRITES ? v : [100, 85, 60, 30, 10].find((x) => x <= v) ?? 0) as TierValue;
   return <PixelSprite grid={TIER_SPRITES[t]} size={size} label={label} />;
 }
 

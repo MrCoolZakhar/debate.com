@@ -70,6 +70,8 @@ interface ResultView {
   typed: string | null;
   reason: 'correct' | 'late' | 'skipped';
   country: string | null;
+  /** A trick answer: shoots past The Gavel, falls back, says Too smart. */
+  trick?: boolean;
 }
 
 interface Bit { bx: string; by: string; br: string; c: string; delay: string }
@@ -229,7 +231,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   const growRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef(1);
-  const growTargetRef = useRef<{ total: number; tier: number }>({ total: 0, tier: 0 });
+  const growTargetRef = useRef<{ total: number; tier: number; trick?: boolean }>({ total: 0, tier: 0 });
   const expiringRef = useRef(false);
   const tickRef = useRef(0);
 
@@ -261,11 +263,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   useEffect(() => {
     const el = growRef.current;
     if (!growKey || !el) return;
-    const { total: target, tier } = growTargetRef.current;
+    const { total: target, tier, trick } = growTargetRef.current;
     const a = scaleRef.current;
     const b = scaleFor(target);
     scaleRef.current = b;
-    const segs = buildClimb(tier);
+    const segs = buildClimb(tier, Math.random, !!trick);
     const top = rungFor(tier);
     const ladder = climbRef.current;
     const marker = markerRef.current;
@@ -314,6 +316,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
         window.setTimeout(() => rung?.classList.remove('is-pop'), 380);
         playDing(lit);
         if (lit === 5) fig?.classList.add('mn-spin-once');
+      }
+      // falling back below an award it passed (a trick answer) turns that award off again
+      while (lit > Math.max(0, reached) && f.kind === 'drop') {
+        ladder?.querySelector(`[data-rung="${lit}"]`)?.classList.remove('is-lit');
+        lit--;
       }
       // ticks come faster the faster it climbs; a drumroll under a stall; a thud when it falls back
       if (f.kind === 'move' && Math.abs(f.pos - lastTick) >= 0.2) { playClimbTick(f.pos); lastTick = f.pos; }
@@ -463,9 +470,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     }));
     setSuggestion(null);
     setMsg(null);
-    setResult({ position, tier, label: r.label ?? null, sub: r.sub ?? null, slug: r.slug ?? null, typed, reason, country: r.country ?? null });
+    setResult({ position, tier, label: r.label ?? null, sub: r.sub ?? null, slug: r.slug ?? null, typed, reason, country: r.country ?? null, trick: !!r.trick });
     pendingRef.current = { total: newTotal, tier };
-    growTargetRef.current = { total: newTotal, tier };
+    growTargetRef.current = { total: newTotal, tier, trick: !!r.trick };
     setGrowKey((k) => k + 1);
     setPhase('growing');
   }, [total]);
@@ -1044,7 +1051,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       <div key={`r-${result.position}`} className="mn-panel mn-card mn-result">
         <div className="mn-kicker mn-px">Question {result.position} of {count}</div>
         <div className="mn-result-icon" style={{ marginTop: '1vh' }}><TierIcon tier={result.tier} size={72} label={meta.name} /></div>
-        <div className="mn-tier-name mn-px">{meta.name}</div>
+        <div className="mn-tier-name mn-px">{result.trick ? 'Too Smart' : meta.name}</div>
         <div className={`mn-points mn-px${result.tier === 0 ? ' is-zero' : ''}`}>+<CountUp to={result.tier} /></div>
         <p className="mn-line mn-tx">
           {result.reason === 'late' ? 'Out of time' : result.reason === 'skipped' ? 'You passed on this one' : (
@@ -1053,7 +1060,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
               {result.slug ? <><a href={conferenceHref(result.slug)} target="_blank" rel="noopener noreferrer">{result.label}</a>{result.sub ? ` · ${result.sub}` : ''}</> : null}
               {!result.slug ? `${result.label ?? ''}${result.sub ? ` · ${result.sub}` : ''}` : null}
               {result.slug && result.country ? ` · ${result.country}` : null}
-              <br />{meta.line}
+              <br />{result.trick ? 'Nice try. That is the game, not a word' : meta.line}
             </>
           )}
         </p>
