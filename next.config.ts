@@ -127,6 +127,15 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // MUNillion may not be shown inside another site's iframe (owner, 4 Dec 2026: slithergame.io framed the game in its own ad page
+      // and ranked above it). Only gavelling.com itself may frame it; the blog preview is a static picture, not a frame.
+      ...['/munillion', '/munillion/:path*'].map((source) => ({
+        source,
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      })),
       ...NOINDEX_ROUTES.map((source) => ({ source, headers: NOINDEX })),
       // The parameterised join links carry live session codes. The bare
       // pages stay indexable (they canonicalise every variant to themselves).
