@@ -108,7 +108,7 @@ export default function CompetitiveSignupPopup({
           <h2 id="mn-cs-title" className="mn-h2 mn-px">Play for Real Prizes Today</h2>
           <div className="mn-cs-podium">
             <div className="mn-cs-step">
-              <p className="mn-tx">6 months Unlimited</p>
+              <p className="mn-tx">1 year of Unlimited</p>
               <div className="mn-cs-block mn-px" style={{ height: 56, background: '#C9CED6' }}>2</div>
             </div>
             <div className="mn-cs-step">
@@ -116,11 +116,11 @@ export default function CompetitiveSignupPopup({
               <div className="mn-cs-block mn-px" style={{ height: 80, background: '#EED98A', fontSize: 14 }}>1</div>
             </div>
             <div className="mn-cs-step">
-              <p className="mn-tx">6 months Unlimited</p>
+              <p className="mn-tx">6 months of Unlimited</p>
               <div className="mn-cs-block mn-px" style={{ height: 40, background: '#D8996A' }}>3</div>
             </div>
           </div>
-          <p className="mn-cs-rest mn-tx">4th to 10th: 1 month of Unlimited</p>
+          <p className="mn-cs-rest mn-tx">4th to 10th: 3 months of Unlimited</p>
         </div>
         <div className="mn-cs-body">
           <p className="mn-p mn-tx">Just for today, MUNillion is a contest. We need an account so we know who to send the prize to</p>

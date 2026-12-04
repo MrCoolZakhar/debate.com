@@ -145,7 +145,9 @@ const CSS = `
 
 const PRIZE_WORDS: Record<MunPrize['prize'], { won: string; rest: string }> = {
   voucher_30: { won: 'a $30 conference voucher', rest: '. Contact us to claim it: email info@gavelling.com or use the button below.' },
+  unlimited_365: { won: '1 year of Gavelling Unlimited', rest: '. It is already on your account.' },
   unlimited_180: { won: '6 months of Gavelling Unlimited', rest: '. It is already on your account.' },
+  unlimited_90: { won: '3 months of Gavelling Unlimited', rest: '. It is already on your account.' },
   unlimited_30: { won: '1 month of Gavelling Unlimited', rest: '. It is already on your account.' },
 };
 

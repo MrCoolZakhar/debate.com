@@ -45,11 +45,12 @@ export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE' };
 
 const COMPETITIVE_FALLBACK: CompetitiveDoor = { game: 8, seconds: 20, playUrl: '/games', prizes: [] };
 
-/** The prizes of the owners' decision (3 Dec 2026), for the preview only; the real ones come from the database. */
+/** The prizes (owner, 4 Dec 2026), for the preview only; the real ones come from advent_special_doors. */
 const COMPETITIVE_PREVIEW_PRIZES: CompetitiveDoor['prizes'] = [
   { places: '1st', prize: 'A $30 conference voucher' },
-  { places: '2nd and 3rd', prize: '6 months of Gavelling Unlimited' },
-  { places: '4th to 10th', prize: '1 month of Gavelling Unlimited' },
+  { places: '2nd', prize: '1 year of Gavelling Unlimited' },
+  { places: '3rd', prize: '6 months of Gavelling Unlimited' },
+  { places: '4th to 10th', prize: '3 months of Gavelling Unlimited' },
 ];
 
 function parseCompetitive(raw: unknown): CompetitiveDoor {

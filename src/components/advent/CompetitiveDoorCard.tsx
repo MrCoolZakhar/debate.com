@@ -55,7 +55,7 @@ const CSS = `
 
 const RULE_ICON = { size: 26, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
-/** The place badge: "1st" is one line, "2nd and 3rd" / "4th to 10th" two. */
+/** The place badge: "1st" is one line, "4th to 10th" two. */
 function placeLines(places: string): string[] {
   return places.split(/\s+(?:and|to)\s+/i).map((p) => p.trim().toUpperCase()).filter(Boolean).slice(0, 2);
 }
@@ -64,6 +64,7 @@ const PLACE_LOOK = [
   { bg: '#EED98A', ink: '#3A2E05' },
   { bg: '#DCE3EE', ink: '#1E2B45' },
   { bg: '#E7D3BE', ink: '#4A2E14' },
+  { bg: '#E4EEE6', ink: '#1B3828' },
 ];
 
 export default function CompetitiveDoorCard({ draw, closed, onClose }: {

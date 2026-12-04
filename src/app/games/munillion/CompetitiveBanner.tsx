@@ -141,8 +141,9 @@ export default function CompetitiveBanner({ seconds }: { seconds: number }) {
             </p>
             <dl>
               <dt>1st</dt><dd>A $30 conference voucher</dd>
-              <dt>2nd and 3rd</dt><dd>6 months of Unlimited</dd>
-              <dt>4th to 10th</dt><dd>1 month of Unlimited</dd>
+              <dt>2nd</dt><dd>1 year of Unlimited</dd>
+              <dt>3rd</dt><dd>6 months of Unlimited</dd>
+              <dt>4th to 10th</dt><dd>3 months of Unlimited</dd>
             </dl>
             <p className="foot">Prizes are given when the game closes at 06:00 UTC.</p>
             <p className="foot"><a href={TERMS_HREF} target="_blank" rel="noopener">Terms</a></p>

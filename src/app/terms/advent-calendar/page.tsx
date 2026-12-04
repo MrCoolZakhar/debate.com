@@ -236,8 +236,8 @@ export default function AdventCalendarTermsPage() {
             with a name shown on the leaderboard.
           </li>
           <li>
-            Prizes for the top 10 when the game closes: 1st, a $30 conference voucher; 2nd and 3rd, 6 months of
-            Gavelling Unlimited; 4th to 10th, 1 month of Gavelling Unlimited.
+            Prizes for the top 10 when the game closes: 1st, a $30 conference voucher; 2nd, 1 year of Gavelling
+            Unlimited; 3rd, 6 months of Gavelling Unlimited; 4th to 10th, 3 months of Gavelling Unlimited.
           </li>
           <li>
             Unlimited is added to the winner&apos;s account automatically, after any time they already have, and ends
