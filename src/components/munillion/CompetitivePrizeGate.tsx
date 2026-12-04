@@ -19,7 +19,7 @@ import { Press_Start_2P, VT323 } from 'next/font/google';
 import { ArrowLeft, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
-import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
+import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 import { isPurchasePopupOpen } from '@/lib/purchasePopup';
 import { isGiftPopupOpen } from '@/lib/giftVouchers';
 import { useModalEscape } from '@/components/ModalOverlay';

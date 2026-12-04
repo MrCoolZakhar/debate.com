@@ -20,7 +20,7 @@ import Portal from '@/components/Portal';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 import { isPurchasePopupOpen, usePurchasePopup } from '@/lib/purchasePopup';
 import { CHRISTMAS_SALE_KEY, saleEndLabel, useRunningSale, useSaleCountdown, type StoreSale } from '@/lib/storeSale';
-import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
+import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
 import { MotionPlacards } from './MotionPlacards';

@@ -4,22 +4,10 @@ import './globals.css';
 import { AuthProvider } from '@/components/AuthProvider';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import DemoGate from '@/components/DemoGate';
-import CreditsWelcomeGate from '@/components/CreditsWelcomeGate';
-import SetupReminderGate from '@/components/SetupReminderGate';
-import CompleteBasicsGate from '@/components/CompleteBasicsGate';
-import NameGate from '@/components/NameGate';
-import LiveRoomsGate from '@/components/liveRooms/LiveRoomsGate';
-import CrisisGiftGate from '@/components/CrisisGiftGate';
 import SaleBar from '@/components/store/SaleBar';
-import AllocationRevealGate from '@/components/allocationReveal/AllocationRevealGate';
-import AdventGate from '@/components/advent/AdventGate';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
-import AuthModalHost from '@/components/auth/AuthModal';
-import PurchasePopupHost from '@/components/purchase/PurchasePopupHost';
-import GiftHost from '@/components/gifts/GiftHost';
-import GiftArrivalGate from '@/components/gifts/GiftArrivalGate';
-import CompetitivePrizeGate from '@/components/munillion/CompetitivePrizeGate';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
+import LazyGlobals from '@/components/lazyGlobals/LazyGlobals';
 import Script from 'next/script';
 import { DOM_TRANSLATION_GUARD } from '@/lib/domTranslationGuard';
 import { Inter } from 'next/font/google';
@@ -190,37 +178,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* Freeze alarm: reports database requests over 8 s; 6+ people in 10 minutes emails the team (src/components/SlowRequestWatch.tsx). */}
             <SlowRequestWatch />
             <DemoGate />
-            {/* Buying credits or Unlimited is a pop-up on every page
-                (src/lib/purchasePopup.ts). Mounted BEFORE the auth host so a
-                sign-in prompt raised from inside it renders on top. */}
-            <PurchasePopupHost />
-            {/* Send a Gift: a pop-up on every page (openGiftPopup, src/lib/giftVouchers.ts),
-                and the return from a card payment (?gift=sent). */}
-            <GiftHost />
-            {/* "Log in or sign up" is a pop-up on every page (src/lib/authModal.ts).
-                While it is open the three gates below stand down. */}
-            <AuthModalHost />
-            {/* CompleteBasicsGate takes precedence: the two gates after it stay
-                closed while it is checking or open (src/lib/basicsGateState.ts). */}
-            <CompleteBasicsGate />
-            {/* "What's Your Name?": accounts named after a society or a role.
-                Second in line, after the basics (src/components/NameGate.tsx). */}
-            <NameGate />
-            {/* The advent calendar (Dec 2026): the day's first visit, and nothing else pops up
-                that visit; every gate below waits on it (src/components/advent/AdventGate.tsx). */}
-            <AdventGate />
-            <CreditsWelcomeGate />
-            <SetupReminderGate />
-            {/* Your conference room is live: organiser, chair, delegate, faculty advisor
-                (src/components/liveRooms). Waits for every gate above. */}
-            <LiveRoomsGate />
-            <CrisisGiftGate />
-            {/* "You Got a Gift": a gift sent to this account, once per visit, never over another dialog. */}
-            <GiftArrivalGate />
-            <CompetitivePrizeGate />
-            {/* "You Are Spain": a delegate's sent allocation, once, last in line and never
-                over another gate or a live room (src/components/allocationReveal). */}
-            <AllocationRevealGate />
+            {/* Every site-wide pop-up (log in, buy credits, send a gift, and the gates:
+                basics, name, advent, live rooms, gifts, the allocation reveal...), loaded
+                only when it can open, in the same order as before (Vercel cost, 4 Dec 2026;
+                src/components/lazyGlobals/LazyGlobals.tsx). */}
+            <LazyGlobals />
           </LanguageProvider>
         </AuthProvider>
       </body>

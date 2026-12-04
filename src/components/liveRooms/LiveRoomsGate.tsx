@@ -46,18 +46,8 @@ import { REOPEN_WINDOW_HOURS } from '@/lib/roomRetention';
 import { serverNow } from '@/lib/serverClock';
 import LiveRoomsDialog, { PROMPT_ATTR, itemHref, type PromptItem, type StandaloneItem } from './LiveRoomsDialog';
 
-const EXCLUDED_PREFIXES = [
-  '/chair', '/delegate', '/voting', '/advisor', '/join', '/crisis',
-  '/auth', '/unsubscribe', '/drafts', '/invites', '/api', '/files', '/i/',
-];
-const LIVE_SESSION_PREFIXES = ['/chair', '/delegate', '/voting', '/advisor'];
-const EXCLUDED_SEGMENTS = ['/apply', '/pay'];
-
-export function isLiveRoomsExcludedPath(pathname: string | null): boolean {
-  if (!pathname) return true;
-  if (EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
-  return EXCLUDED_SEGMENTS.some((s) => pathname.includes(s + '/') || pathname.endsWith(s));
-}
+import { isLiveRoomsExcludedPath, LIVE_SESSION_PREFIXES } from './liveRoomsExcluded';
+export { isLiveRoomsExcludedPath };
 
 // ── The standalone rejoin (unchanged source and rules) ────────────────────────
 

@@ -30,7 +30,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { setAdventGateStatus, useBasicsGateBlocking } from '@/lib/basicsGateState';
-import { isLiveRoomsExcludedPath } from '@/components/liveRooms/LiveRoomsGate';
+import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 import { isPurchasePopupOpen } from '@/lib/purchasePopup';
 import { notifyErr } from '@/lib/appNotify';
 import { openAuth } from '@/lib/authModal';
