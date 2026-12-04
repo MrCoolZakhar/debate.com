@@ -74,6 +74,9 @@ import { useConferenceDraft } from './useConferenceDraft';
 import { DraftStatusCard, DraftSavedNote, DraftNotice } from './DraftChrome';
 import { ExistingConferencePrompt } from './ExistingConferencePrompt';
 
+/** conferences.expected_delegates is a 32-bit integer; a typed phone number overflowed it (4 Dec 2026). */
+const MAX_EXPECTED_DELEGATES = 20000;
+
 
 // Mirrors settings' ensureRoleConfigs default set (source of truth there) —
 // seeded here too so a freshly created conference already has per-role fee
@@ -871,7 +874,7 @@ export default function NewConferencePage() {
             // checklist row on `v_expected = 0`, the dashboard guards on
             // `expectedDelegates > 0` and offers SET AN EXPECTED HEAD COUNT,
             // and admin's isShortOnSeats() skips it.
-            expected_delegates: expectedDelegates ? parseInt(expectedDelegates) : 0,
+            expected_delegates: expectedDelegates ? Math.min(MAX_EXPECTED_DELEGATES, Math.max(0, parseInt(expectedDelegates) || 0)) : 0,
             // How delegates pay, step 7. An EMPTY spread for "I'll set this up
             // later", so that answer writes no payment column at all.
             ...paymentColumns,
@@ -1179,6 +1182,7 @@ export default function NewConferencePage() {
   function continueDelegates() {
     const n = parseInt(expectedDelegates);
     if (!expectedDelegates || isNaN(n) || n < 1) { setStepError('Give us a rough number of delegates.'); return; }
+    if (n > MAX_EXPECTED_DELEGATES) { setStepError(`That's more than ${MAX_EXPECTED_DELEGATES.toLocaleString('en-US')} delegates. Give a rough number up to that.`); return; }
     advance(5);
   }
 
@@ -1222,7 +1226,7 @@ export default function NewConferencePage() {
   const answersComplete =
     fullName.trim() && acronym.trim() && !acronymProblem(acronym) &&
     studentLevel && country && city.trim() && format &&
-    parseInt(expectedDelegates) > 0 &&
+    parseInt(expectedDelegates) > 0 && parseInt(expectedDelegates) <= MAX_EXPECTED_DELEGATES &&
     paymentAnswered &&
     intentKeys.length > 0;
   const readyToCreate = answersComplete && contactEmail.trim();
