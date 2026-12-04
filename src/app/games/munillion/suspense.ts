@@ -20,9 +20,18 @@ export function rungFor(tier: number): number {
 }
 
 /** The climb for a score. `rand` is injectable so the same result never plays twice the same way. */
-export function buildClimb(tier: number, rand: () => number = Math.random): Seg[] {
+export function buildClimb(tier: number, rand: () => number = Math.random, trick = false): Seg[] {
   const t = rungFor(tier);
   const segs: Seg[] = [];
+  if (trick) {
+    // A trick answer (owner, 4 Dec 2026: MUN on "a word containing un"): it shoots straight past The Gavel,
+    // hangs above the ladder for a beat, then crashes back down to its small score. The result says Too smart.
+    segs.push({ kind: 'move', to: 5.45, ms: 1100, ease: 'in' });
+    segs.push({ kind: 'stall', ms: 700 });
+    segs.push({ kind: 'drop', to: Math.max(1, t), ms: 900 });
+    segs.push({ kind: 'hush', ms: 450 });
+    return segs;
+  }
   if (t === 0) {
     // Absent: it tries, stalls just short of the first award, and slides back to the floor
     segs.push({ kind: 'move', to: 0.72, ms: 700, ease: 'out' });

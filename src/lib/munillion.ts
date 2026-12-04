@@ -32,8 +32,10 @@ export const TIERS: Record<TierValue, TierMeta> = {
 
 export const TIER_ORDER: TierValue[] = [100, 85, 60, 30, 10, 0];
 
+/** The award for a score. A score between two awards (a trick answer's 15) shows the award below it. */
 export function tierMeta(t: number | null | undefined): TierMeta {
-  return TIERS[(t ?? 0) as TierValue] ?? TIERS[0];
+  const v = t ?? 0;
+  return TIERS[v as TierValue] ?? TIERS[TIER_ORDER.find((x) => x <= v) ?? 0];
 }
 
 export const MAX_POINTS = 700;
@@ -96,6 +98,8 @@ export interface MunAnswerResult {
   source?: MunSource | null;
   /** The country of the answer (a president's country, a conference's host), for its flag. */
   country?: string | null;
+  /** A trick answer (MUN on "a word containing un"): the climb shoots past The Gavel, then falls back and says Too smart. */
+  trick?: boolean;
   /** reason 'explained': a known wrong answer, with why ("Waterloo was a battle, not a war"). */
   message?: string;
   /** reason 'wrong_country': a real conference, in a country that doesn't count on this question. */
