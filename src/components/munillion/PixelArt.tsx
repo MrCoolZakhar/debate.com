@@ -1,6 +1,6 @@
 'use client';
 
-// Pixel art for MUNillion (/games): the award icons for each score and the
+// Pixel art for MUNillion (/munillion): the award icons for each score and the
 // desk scene where a delegate's hand raises their placard higher the more
 // points they have. Drawn as SVG squares from small text grids, so it stays
 // crisp at any size and needs no image files.

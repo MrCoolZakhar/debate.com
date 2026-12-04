@@ -43,7 +43,7 @@ export interface AdventDraw {
 /** The tag a special door shows while it is today's and not opened. */
 export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE' };
 
-const COMPETITIVE_FALLBACK: CompetitiveDoor = { game: 8, seconds: 20, playUrl: '/games', prizes: [] };
+const COMPETITIVE_FALLBACK: CompetitiveDoor = { game: 8, seconds: 20, playUrl: '/munillion', prizes: [] };
 
 /** The prizes (owner, 4 Dec 2026), for the preview only; the real ones come from advent_special_doors. */
 const COMPETITIVE_PREVIEW_PRIZES: CompetitiveDoor['prizes'] = [

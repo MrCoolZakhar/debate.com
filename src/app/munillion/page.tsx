@@ -3,16 +3,16 @@ import Link from '@/app/conferences/IntentLink';
 import { pageMetadata } from '@/lib/seo';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import MunillionGame from './munillion/MunillionGame';
-import { MUNILLION_CSS } from './munillion/styles';
+import MunillionGame from './_game/MunillionGame';
+import { MUNILLION_CSS } from './_game/styles';
 
 const DESCRIPTION =
   'The official MUNillion, made by Gavelling. A free daily MUN game: seven Model UN trivia questions, 30 seconds each. Name a UN member, a committee, a clause, a resolution or a MUN conference, and the rarer your answer, the more points you score.';
 
 export const metadata = pageMetadata({
-  title: { absolute: 'MUNillion: The Official Daily MUN Game and Model UN Trivia | Gavelling' },
+  title: { absolute: 'MUNillion | The Official Daily MUN Game by Gavelling' },
   description: DESCRIPTION,
-  path: '/games',
+  path: '/munillion',
   keywords: ['MUNillion', 'MUN games', 'MUN game', 'Model UN game', 'MUN trivia', 'Model UN trivia', 'daily MUN quiz', 'MUN Krillion', 'Krillion for MUN', 'Gavelling games'],
   // Its own share card (owner, 27 Nov 2026: WhatsApp showed no preview). Drawn from the pixel hall;
   // 1200x630 JPG under 300 KB so WhatsApp, iMessage and LinkedIn all show it.
@@ -41,7 +41,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Is this the official MUNillion?',
-    a: 'Yes. Gavelling made MUNillion and launched it on 27 November 2026, and gavelling.com/games is the only official place to play. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
+    a: 'Yes. Gavelling made MUNillion and launched it on 27 November 2026, and gavelling.com/munillion is the only official place to play. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
   },
   {
     q: 'Is MUNillion related to Krillion?',
@@ -55,7 +55,7 @@ const gameSchema = {
   name: 'MUNillion',
   alternateName: 'The official MUNillion',
   datePublished: '2026-11-27',
-  url: 'https://gavelling.com/games',
+  url: 'https://gavelling.com/munillion',
   description: DESCRIPTION,
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
   genre: ['Trivia', 'Educational'],

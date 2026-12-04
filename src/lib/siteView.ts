@@ -37,6 +37,8 @@ export function sitePageKey(pathname: string): string {
   if (first === 'about' || first === 'contact' || first === 'organisers' || first === 'cv') return first;
   // Their own keys since prompt 94 (28 Nov 2026); older days stay under 'other'.
   if (first === 'store') return seg[1] === 'credits' ? 'store/credits' : 'store';
+  // MUNillion moved from /games to /munillion (4 Dec 2026); it keeps the 'games' key so the visit history continues.
+  if (first === 'munillion') return 'games';
   if (first === 'games') return seg[1] ? `games/${slug(seg[1])}` : 'games';
   if (first === 'jobs') return 'jobs';
   return 'other';

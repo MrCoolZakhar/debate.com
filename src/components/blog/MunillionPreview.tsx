@@ -1,8 +1,8 @@
 // A still preview of a MUNillion question, for the top of the game's blog posts
 // (owner, 1 Dec 2026: "a preview with an image of how it looks", then a button).
 // Drawn with the game's own hall picture, pixel typefaces and colours from
-// src/app/games/munillion/styles.ts, so it looks like the real screen; the whole
-// picture links to /games. Static: nothing is fetched and nothing moves.
+// src/app/munillion/_game/styles.ts, so it looks like the real screen; the whole
+// picture links to /munillion. Static: nothing is fetched and nothing moves.
 
 import { Press_Start_2P, VT323 } from 'next/font/google';
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
@@ -80,7 +80,7 @@ export default function MunillionPreview({
   return (
     <figure className="mnp">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <Link href="/games" className="mnp-screen focus:outline-none" aria-label="Play today's MUNillion game">
+      <Link href="/munillion" className="mnp-screen focus:outline-none" aria-label="Play today's MUNillion game">
         <span className="mnp-bg" aria-hidden />
         <span className="mnp-shade" aria-hidden />
         <span className="mnp-scan" aria-hidden />
@@ -130,7 +130,7 @@ export default function MunillionPreview({
         </span>
       </Link>
       <figcaption className="mnp-foot">
-        <Link href="/games" className="mnp-play focus:outline-none">Play today&apos;s game</Link>
+        <Link href="/munillion" className="mnp-play focus:outline-none">Play today&apos;s game</Link>
         <span className="mnp-note">Free, no sign-up. Seven questions, and a new game every day at 06:00 UTC</span>
       </figcaption>
     </figure>

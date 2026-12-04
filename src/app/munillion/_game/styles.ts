@@ -1,4 +1,4 @@
-// The /games look (owner, 26 Nov 2026): a pixel-art UN General Assembly hall
+// The /munillion look (owner, 26 Nov 2026): a pixel-art UN General Assembly hall
 // behind everything, the site's top bar floating over it, and the whole game
 // on ONE screen on any device (100dvh, nothing to scroll). A delegate's hand
 // sits behind the panels, dimmed, and grows (fast, then slowing, swaying and

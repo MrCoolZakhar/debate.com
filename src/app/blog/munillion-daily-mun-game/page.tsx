@@ -29,7 +29,7 @@ const articleSchema = {
   url: 'https://gavelling.com/blog/munillion-daily-mun-game',
   datePublished: '2026-11-27',
   dateModified: '2026-12-03',
-  about: { '@type': 'VideoGame', name: 'MUNillion', url: 'https://gavelling.com/games', creator: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' } },
+  about: { '@type': 'VideoGame', name: 'MUNillion', url: 'https://gavelling.com/munillion', creator: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' } },
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
@@ -50,12 +50,12 @@ const FAQ: FaqItem[] = [
   {
     question: 'Where is the official MUNillion?',
     answer:
-      'MUNillion is made by Gavelling and the only official game is at gavelling.com/games. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
+      'MUNillion is made by Gavelling and the only official game is at gavelling.com/munillion. Other sites using the name are not run by Gavelling and do not have your streak, your scores or the leaderboard.',
   },
   {
     question: 'Is MUNillion free?',
     answer:
-      'Yes. MUNillion is free to play in your browser at gavelling.com/games. You do not need an account to play. Signing in is optional and keeps your streak on every device.',
+      'Yes. MUNillion is free to play in your browser at gavelling.com/munillion. You do not need an account to play. Signing in is optional and keeps your streak on every device.',
   },
   {
     question: 'How many questions are there each day?',
@@ -107,7 +107,7 @@ export default function Article() {
           MUNillion is a daily game for Model UN people. Every day there are seven questions about the world you already
           live in as a delegate: countries, committees, clause openers, conferences and the history of the Security
           Council. You type one answer per question, and the rarer your correct answer is, the more it scores. You can{' '}
-          <Link href="/games">play MUNillion for free in your browser</Link> in about four minutes.
+          <Link href="/munillion">play MUNillion for free in your browser</Link> in about four minutes.
         </p>
 
         <MunillionPreview prompt="Name a UN member state in Asia" answer="Bhutan" />
@@ -115,7 +115,7 @@ export default function Article() {
         <H2>The Official MUNillion</H2>
         <p>
           Gavelling made MUNillion and launched it on 27 November 2026. The official game is only at{' '}
-          <Link href="/games">gavelling.com/games</Link>. Since then other sites have started using the name. They are
+          <Link href="/munillion">gavelling.com/munillion</Link>. Since then other sites have started using the name. They are
           not run by Gavelling, they use different questions, and they cannot see your streak, your past games or the
           MUNillion leaderboard. If you want the questions everyone at your club is playing today, use the link above.
         </p>
@@ -123,7 +123,7 @@ export default function Article() {
         <H2>What MUNillion Is</H2>
         <p>
           MUNillion is made by Gavelling, the free platform for running MUN committees and conferences. It lives at{' '}
-          <Link href="/games">gavelling.com/games</Link>. There is nothing to download and you do not need an account to
+          <Link href="/munillion">gavelling.com/munillion</Link>. There is nothing to download and you do not need an account to
           play. Everyone gets the same seven questions on the same day, and a new game opens at 06:00 UTC, so you can
           compare notes with your club or your whole committee afterwards.
         </p>
@@ -259,7 +259,7 @@ export default function Article() {
         <p>
           When you want to put what you have learned into practice, you can{' '}
           <Link href="/sessions">run a free MUN session on Gavelling</Link> with your own committee, and then come back
-          to <Link href="/games">today&apos;s MUNillion game</Link> tomorrow for a fresh set of questions.
+          to <Link href="/munillion">today&apos;s MUNillion game</Link> tomorrow for a fresh set of questions.
         </p>
 
         <H2>Frequently Asked Questions</H2>

@@ -41,7 +41,7 @@ function excludedPath(pathname: string | null): boolean {
   if (saleBarExcluded(pathname) || isLiveRoomsExcludedPath(pathname)) return true;
   if (pathname === '/manage' || pathname.startsWith('/manage/')) return true;
   // No pop-up over Games (MUNillion included); the sale bar still shows there (prompt 93).
-  return pathname === '/games' || pathname.startsWith('/games/');
+  return pathname === '/munillion' || pathname.startsWith('/munillion/');
 }
 
 /** Another modal layer on screen (ours excluded). */
