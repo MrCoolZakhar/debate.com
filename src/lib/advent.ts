@@ -29,7 +29,15 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel';
+
+/** Door 6 (owners, 5 Dec 2026): the server draws the discount; the wheel only shows it. */
+export interface DiscountWheelDoor {
+  /** 10, 20, 30, 40, 50 or 80; null when the server sent none. */
+  pct: number | null;
+  endsAt: string | null;
+}
+export const WHEEL_PCTS = [10, 20, 30, 40, 50, 80] as const;
 
 export interface AdventDraw {
   day: number;
@@ -38,14 +46,30 @@ export interface AdventDraw {
   gavelName: string | null;
   kind: AdventDoorKind;
   special: CompetitiveDoor | null;
+  /** Door 6 only. */
+  wheel?: DiscountWheelDoor | null;
   preview?: boolean;
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
+
+/** The door that holds the Christmas discount wheel. */
+export const DISCOUNT_WHEEL_DOOR = 6;
+
+/** Tells the credit prices (prompt 34) to re-read this person's discount. Keep the event name. */
+export function announceCreditDiscountChanged(): void {
+  try { window.dispatchEvent(new Event('gv-credit-discount-changed')); } catch { /* no window */ }
+}
+
+function parseWheel(raw: unknown): DiscountWheelDoor {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const pct = typeof o.pct === 'number' && (WHEEL_PCTS as readonly number[]).includes(o.pct) ? o.pct : null;
+  return { pct, endsAt: typeof o.ends_at === 'string' ? o.ends_at : null };
+}
 
 const COMPETITIVE_FALLBACK: CompetitiveDoor = { game: 8, seconds: 20, playUrl: '/munillion', prizes: [] };
 
@@ -126,12 +150,15 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const kind: AdventDoorKind = a.kind === 'munillion_competitive' || a.kind === 'wallpapers' ? a.kind : 'scratch';
+  const kind: AdventDoorKind = a.kind === 'munillion_competitive' || a.kind === 'wallpapers' || a.kind === 'discount_wheel' ? a.kind : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
   // A special door's row is never rejected for its cells; only a scratch card needs six.
   if (kind === 'munillion_competitive') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: parseCompetitive(a.special) };
+  }
+  if (kind === 'discount_wheel') {
+    return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null, wheel: parseWheel(a.special) };
   }
   if (kind === 'wallpapers') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null };
@@ -297,7 +324,15 @@ export function competitivePreviewDraw(): AdventDraw {
   };
 }
 
-export type AdventPreview = { on: boolean; force?: AdventPrize; competitive?: boolean; wallpapers?: boolean };
+export type AdventPreview = { on: boolean; force?: AdventPrize; competitive?: boolean; wallpapers?: boolean; wheel?: number };
+
+/** `?advent_preview=wheel` (30%) / `wheel80`: the door 6 card, nothing written. */
+export function discountWheelPreviewDraw(pct: number): AdventDraw {
+  return {
+    day: 6, prize: 'none', cells: [], gavelName: null, kind: 'discount_wheel', special: null,
+    wheel: { pct, endsAt: '2026-12-24T23:59:59Z' }, preview: true,
+  };
+}
 
 /** `?advent_preview=wallpapers`: the door 5 wallpapers card, nothing written. */
 export function wallpapersPreviewDraw(): AdventDraw {
@@ -306,13 +341,16 @@ export function wallpapersPreviewDraw(): AdventDraw {
 
 /** `?advent_preview=1` (a made-up draw at the real odds), `?advent_preview=<prize>` / `none`,
  *  `?advent_preview=competitive` (every pressed door opens the door 4 card) or
- *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not). */
+ *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
+ *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
   const v = new URLSearchParams(window.location.search).get('advent_preview');
   if (!v) return { on: false };
   if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'wallpapers') return { on: true, wallpapers: true };
+  if (v === 'wheel') return { on: true, wheel: 30 };
+  if (v === 'wheel80') return { on: true, wheel: 80 };
   if (v === 'none' || isSymbol(v)) return { on: true, force: v as AdventPrize };
   return { on: true };
 }
