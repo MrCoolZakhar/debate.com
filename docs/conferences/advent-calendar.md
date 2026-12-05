@@ -35,6 +35,10 @@ About 20% of doors win something. On doors 1 and 2 the vouchers, the gavel and t
 
 "Today" is checked against the database clock: a day is accepted when it is the date somewhere on Earth (UTC-12 to UTC+14), so a changed device clock cannot open a later door. Missed doors stay closed, except door 1, the starter card (2 Dec 2026).
 
+## Door 6: Big Discount Day (5 Dec 2026)
+
+Door 6 (opens 6 Dec, 06:00 UTC) is kind `discount_wheel` in `advent_special_doors` (data `{"ends_at": "2026-12-24T23:59:59Z"}`; migration `advent_door6_discount_wheel`). When a signed-in person opens it, `advent_open_day` draws their discount on the server (10, 20, 30, 40, 50 or 80), stores it in `advent_discounts` and returns it as `special.pct`; opening again (and `advent_my_days`) returns the same pct. The wheel (`src/components/advent/DiscountWheelDoorCard.tsx`) never decides anything: it only lands on that pct. The discount comes off every credit purchase for the person's own account until 24 December 23:59 UTC through `credit_price_cents_for` (discounted = max(50, round(normal x (100 - pct) / 100)) cents); not Unlimited, not gift credits. When the result shows the card fires `gv-credit-discount-changed` (`announceCreditDiscountChanged`, `src/lib/advent.ts`) so the credit prices re-read the discount. "Spun" is remembered per browser and user (`localStorage gv-advent-wheel-spun:<user id>`). Previews: `?advent_preview=wheel` (30%) and `?advent_preview=wheel80`, nothing written. Never show odds, limits, caps or how many jackpots exist anywhere (owner rule, 5 Dec 2026): 80% is "JACKPOT" alone. Terms: section 11 of /terms/advent-calendar.
+
 ## Phone layout
 
 On phones the card stage scrolls (the prize list sits under the card) and the result pop-up scrolls it back to the top when it opens; the header line wraps; today's plain door hides its bow so SCRATCH CARD fits (3 Dec 2026).

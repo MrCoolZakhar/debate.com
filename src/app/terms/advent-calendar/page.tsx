@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 4, 2026';
+const EFFECTIVE_DATE = 'December 5, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -248,7 +248,32 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={11} title="Fair Play">
+      <LegalSection n={11} id="christmas-discount" title="Christmas Discount (Door 6)">
+        <ul className={UL}>
+          <li>
+            Door 6 opens on 6 December 2026. Opening it gives you a Christmas discount on Gavelling credits, shown by
+            the wheel. Every signed-in person who opens door 6 gets one discount, and opening it again shows the same one.
+          </li>
+          <li>
+            The discount applies to every purchase of Gavelling credits for your own account, of any amount, until
+            23:59 UTC on 24 December 2026. It comes off the normal price of the bundle you buy, after the bundle saving,
+            and the lowest card payment is USD 0.50.
+          </li>
+          <li>
+            It does not apply to Gavelling Unlimited, to credits bought as a gift, or to anything else in the Store, and
+            it cannot be exchanged for cash or moved to another account.
+          </li>
+          <li>
+            Credits bought with the discount are ordinary Gavelling credits: they never expire and follow the same rules
+            as section 5.
+          </li>
+          <li>
+            Your checkout and receipt show the discount, for example &quot;10 Gavelling Credits - Christmas Discount (30%)&quot;.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={12} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more doors or change a result is
@@ -261,7 +286,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={12} title="Changes, Taxes and Your Data">
+      <LegalSection n={13} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.
