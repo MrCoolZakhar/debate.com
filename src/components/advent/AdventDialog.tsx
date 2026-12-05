@@ -15,14 +15,16 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, competitivePreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
-  type AdventDraw, type AdventPrize,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, WALLPAPERS_DOOR, competitivePreviewDraw, wallpapersPreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
+  type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
 import PixelBow, { PixelArt } from './PixelBow';
 import { BOW_ROWS, DOOR_WRAPS, HOLLY, PRICE_TAG, REGULAR, SPARKLE, WAX_SEAL, bowScale, type DoorWrap, type Ribbon } from './doorWraps';
 import ScratchCard from './ScratchCard';
 import CompetitiveDoorCard from './CompetitiveDoorCard';
+import WallpapersDoorCard from './WallpapersDoorCard';
+import { DOOR_WALLPAPER, wallpaperUrls } from '@/lib/adventWallpapers';
 import DoorCountdown from './DoorCountdown';
 
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap' });
@@ -78,6 +80,9 @@ function writeScratched(uid: string, day: number) {
 }
 
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+/** Door 5's picture grows to fill the box (.9s) and its word swaps before the card flies out. */
+const WP_GROW_MS = 1150;
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const CSS = `
 .av-back{position:fixed;inset:0;z-index:95;background:rgba(5,8,12,.74);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font-brand),Inter,system-ui,sans-serif}
@@ -161,6 +166,23 @@ const CSS = `
 .av-stage.av-special{height:100%;display:flex;flex-direction:column;align-items:stretch}
 .av-stage.av-special>.av-back-btn{align-self:flex-start}
 .av-in-mun{font-size:12px;color:#EED98A}
+/* Door 5 (wallpapers): a gift box. Opening, the laptop 02 thumb sits small in the box with WALLPAPERS on its
+   bottom edge, grows until it fills the inside (never past it: .av-door clips), the word turns into
+   PICK YOUR WALLPAPER, then the card flies out. Opened, the thumb fills the inside. */
+.av-in-wp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.av-wpbox{position:absolute;inset:0;pointer-events:none}
+.av-wpbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:16px;transform:scale(.42);box-shadow:0 0 0 2px #EED98A,0 0 18px rgba(238,217,138,.55);animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
+.av-wpword{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;transform:translateY(-29%)}
+.av-wpword span{position:absolute;bottom:4px;left:4%;right:4%;text-align:center;font-size:clamp(5px,.6vw,7px);line-height:1.4;color:#EED98A;text-shadow:1px 1px 0 #05080C,0 0 6px rgba(5,8,12,.9)}
+.av-wpword .b{opacity:0}
+.av-wpbox.grow img{animation:avWpGrow .9s cubic-bezier(.22,1,.36,1) both}
+.av-wpbox.grow .av-wpword{animation:avWpWord .9s cubic-bezier(.22,1,.36,1) both}
+.av-wpbox.grow .av-wpword .a{animation:avWpOut .2s ease .9s both}
+.av-wpbox.grow .av-wpword .b{animation:avWpIn .2s ease .9s both}
+@keyframes avWpGrow{from{transform:scale(.42);border-radius:16px}to{transform:none;border-radius:8px;box-shadow:0 0 0 0 #EED98A,0 0 0 rgba(238,217,138,0)}}
+@keyframes avWpWord{from{transform:translateY(-29%)}to{transform:none}}
+@keyframes avWpOut{to{opacity:0}}
+@keyframes avWpIn{from{opacity:0}to{opacity:1}}
 @keyframes avFly{from{transform:translate(var(--fx,0px),var(--fy,40px)) scale(var(--fs,.9));opacity:.2}30%{opacity:1}to{transform:none;opacity:1}}
 .av-back-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(251,247,236,.1);color:#FBF7EC;border-radius:12px;padding:9px 14px;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
 .av-back-btn:hover{background:rgba(251,247,236,.18)}
@@ -239,6 +261,7 @@ const CSS = `
   .av-cell{height:96px}
   .av-card{padding:16px 18px 12px}
   .av-stage.av-special{height:auto}
+  .av-stage.av-special.av-wp{height:100%}
 }
 /* Only a very short window may scroll (prompt 19: no scrolling pop-ups otherwise). */
 @media (max-height:599px){
@@ -250,7 +273,7 @@ const CSS = `
 }
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
-  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after{animation:none}
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span{animation:none}
   .av-leaf{transition:none}
 }
 `;
@@ -259,7 +282,7 @@ type Props = {
   uid: string | null;
   today: number;
   initialDraws: AdventDraw[];
-  preview: { on: boolean; force?: AdventPrize; competitive?: boolean };
+  preview: AdventPreview;
   displayName: string;
   onClose: () => void;
   /** Signed out (owner, 3 Dec 2026): the calendar shows, and pressing an open door asks for an account first.
@@ -287,6 +310,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const [active, setActive] = useState<AdventDraw | null>(null);
   const [fly, setFly] = useState<{ x: number; y: number; s: number } | null>(null);
   const [opening, setOpening] = useState<number | null>(null);
+  const [growing, setGrowing] = useState<number | null>(null);
   const [shake, setShake] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [gavelName, setGavelName] = useState(displayName);
@@ -434,10 +458,12 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     if (opening !== null) return;
     setCountNote(null);
     // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
-    if (preview.competitive && day === 4) {
+    // ?advent_preview=wallpapers does the same for door 5.
+    if ((preview.competitive && day === 4) || (preview.wallpapers && day === WALLPAPERS_DOOR)) {
       setNote('');
       setOpening(day);
-      const [d] = await Promise.all([Promise.resolve(competitivePreviewDraw()), wait(900)]);
+      const [d] = await Promise.all([Promise.resolve(day === 4 ? competitivePreviewDraw() : wallpapersPreviewDraw()), wait(900)]);
+      if (d.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
       setDraws((m) => ({ ...m, [day]: d }));
       setOpening(null);
       showCard(d);
@@ -458,6 +484,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       : openAdventDoor(day);
     const [res] = await Promise.all([draw, wait(900)]);
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
+    if (res.draw.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
     setDraws((m) => ({ ...m, [day]: res.draw }));
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
@@ -555,7 +582,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 const tagPx = isToday ? 22 : 0;
                 const tag = SPECIAL_DOOR_TAGS[day] ?? (starter ? 'START HERE' : 'SCRATCH CARD');
                 const special = !!SPECIAL_DOOR_TAGS[day];
-                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
@@ -574,7 +601,16 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                   >
                     <span className="av-in" aria-hidden>
                       {d ? (d.kind === 'munillion_competitive' ? <span className="av-px av-in-mun">MUN</span>
+                        // eslint-disable-next-line @next/next/no-img-element -- the small thumb straight from the CDN
+                        : d.kind === 'wallpapers' ? <img className="av-in-wp" src={wallpaperUrls(DOOR_WALLPAPER).thumb} alt="" loading="lazy" decoding="async" />
                         : d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
+                        : opening === day && day === WALLPAPERS_DOOR ? (
+                          <span className={`av-wpbox${growing === day ? ' grow' : ''}`}>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- the small thumb straight from the CDN */}
+                            <img src={wallpaperUrls(DOOR_WALLPAPER).thumb} alt="" decoding="async" />
+                            <span className="av-wpword"><span className="av-px a">WALLPAPERS</span><span className="av-px b">PICK YOUR WALLPAPER</span></span>
+                          </span>
+                        )
                         : opening === day ? <span className="av-mini"><span className="av-px">{special ? 'MUN' : 'SCRATCH'}</span><span className="av-px">{special ? 'GAME' : 'CARD'}</span><i /></span> : null}
                     </span>
                     <span className="av-leaf" aria-hidden>
@@ -608,7 +644,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
             <div className="av-layer">
               <div
                 key={active.day}
-                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : ''}`}
+                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : active.kind === 'wallpapers' ? ' av-special av-wp' : ''}`}
                 style={fly ? ({ '--fx': `${fly.x}px`, '--fy': `${fly.y}px`, '--fs': fly.s } as CSSProperties) : undefined}
               >
                 <button ref={backRef} type="button" className="av-back-btn" onClick={back}>
@@ -617,6 +653,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 </button>
                 {active.kind === 'munillion_competitive' ? (
                   <CompetitiveDoorCard draw={active} closed={!active.preview && today > active.day} onClose={close} />
+                ) : active.kind === 'wallpapers' ? (
+                  <WallpapersDoorCard />
                 ) : (<>
                 <div className="av-banner"><p className="av-px">DOOR {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">

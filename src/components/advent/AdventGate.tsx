@@ -36,7 +36,7 @@ import { notifyErr } from '@/lib/appNotify';
 import { openAuth } from '@/lib/authModal';
 import {
   fetchMyAdventDays, markShownToday, onAdventOpenRequest, readAdventPreview, todayDoor, wasShownToday,
-  type AdventDraw, type AdventPrize,
+  type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 
 const AdventDialog = dynamic(() => import('./AdventDialog'), { ssr: false });
@@ -65,7 +65,7 @@ function otherModalOnScreen(): boolean {
 }
 
 /** stamp: the once-a-day key's owner (the account id or 'anon', with ':games' on MUNillion). */
-type Ready = { uid: string | null; stamp: string; today: number; draws: AdventDraw[]; preview: { on: boolean; force?: AdventPrize; competitive?: boolean } };
+type Ready = { uid: string | null; stamp: string; today: number; draws: AdventDraw[]; preview: AdventPreview };
 
 export default function AdventGate() {
   const pathname = usePathname();
@@ -76,7 +76,7 @@ export default function AdventGate() {
   const stamp = `${uid ?? 'anon'}${onGamesPath(pathname) ? ':games' : ''}`;
 
   // Read once on the client; the gate renders nothing until it opens, so server and client agree.
-  const [preview] = useState<{ on: boolean; force?: AdventPrize; competitive?: boolean }>(() => readAdventPreview());
+  const [preview] = useState<AdventPreview>(() => readAdventPreview());
 
   // ready: the calendar should open (once nothing else is on screen); done: closed or not today.
   const [decided, setDecided] = useState<Ready | null>(null);
