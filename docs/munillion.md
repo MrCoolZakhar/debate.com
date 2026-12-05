@@ -106,6 +106,30 @@ Owner, 5 Dec 2026. The 5-player crowd rule must never add a clearly wrong answer
 
 Every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. Game 8's award failed at 06:10 UTC on 5 Dec 2026 because unlimited_365 and unlimited_90 were missing.
 
+### Specific answers are answers of their own
+
+Christian, 5 Dec 2026. When a broad answer counts, every specific thing inside it also counts, each as its own answer and never as a spelling of the broad one. For "something you can raise": "a motion" is about 30, well-known motions (moderated caucus, unmoderated caucus, consultation of the whole) about 60, and lesser-known ones (round robin, tour de table) 85.
+
+### Aliases are only other ways of writing the same answer
+
+Abbreviations, misspellings and other-language names auto-correct to the answer: "Unmod" becomes "Unmoderated caucus", "POPI" becomes "Point of parliamentary inquiry". A different thing is never an alias; it is either its own answer or not an answer.
+
+### The Gavel (100) has a story
+
+On a question with many answers, the 100-point answer is one with a fun fact behind it ("avuncular" for words containing "un"), and its note tells the story in one line. On a question with few answers, it can simply be the one players are least likely to think of.
+
+### Other languages auto-correct
+
+Another language's name or spelling of an accepted answer is an alias of that answer, so it auto-corrects to the English answer: Irak and Tchad for Iraq and Chad, Ostsee for the Baltic Sea. The game is in English, so other-language words are not separate answers, except food, official names and things with no English equivalent.
+
+### Questions that change over time carry a date
+
+A question whose answers change over time says "as of <the game's date>" or "passed by <date>" in its prompt ("Name a UN Security Council resolution by its number (passed by 30 Nov 2026)", "Name a current president as of 28 Nov 2026"), so a replay never counts an answer that only became true later.
+
+### Competitive games are locked
+
+A competitive game (game 8) is never changed or rescored after it is awarded. In "play past games" it will be shown as a red competitive day that cannot be played again.
+
 ### The checklist for each question
 
 - (a) The prompt cannot be misread, or it has its bracket hint.
