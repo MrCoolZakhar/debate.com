@@ -28,6 +28,7 @@ This file holds rules, limits and pointers. The history behind every rule (owner
 | Custom and press committees | `docs/conferences/custom-committees.md` |
 | Job board (/jobs, listings, screening) | `docs/conferences/job-board.md` |
 | The advent calendar (Dec 2026 daily pop-up, scratch cards) | `docs/conferences/advent-calendar.md` |
+| MUNillion (the daily game, questions, answers, competitive games) | `docs/munillion.md` ("Building a Game") |
 
 ---
 
@@ -339,3 +340,16 @@ Largest files, as of Oct 2026 (lines): `chair/[code]/page.tsx` 6.4k, `Conference
 - **Agents.** Investigation, implementation and verification are delegated to subagents; independent agents run in parallel; agents touching the same file are serialised; at most 3 agents at once.
 - **Fix what was asked, then name what the same evidence implies.**
 - **Docs to keep truthful:** `AGENTS.md`, `EXPERIENCE.md`, `CONFERENCES_PRD.md` + `CONFERENCES_EXPERIENCE.md`, `.claude/TRANSLATIONS.md`, `docs/competitive-mymun.md`, and the area files under `docs/`. When code makes one wrong, fix it in the same commit. New rules go in this file; the reasoning goes in the area file.
+
+---
+
+## 13. MUNillion
+
+- **Games are permanent.** A "play past games" feature is coming, so every game must stay correct for good. A fix to an old game means re-checking its answers and re-scoring its plays (the chat's Supabase work). Read `docs/munillion.md` ("Building a Game") before building or changing a game.
+- **Hints in brackets** (owner, 5 Dec 2026): a prompt a player could misread gets a short example in brackets, and the example is always one of that question's 10-point answers ("Name a desert (like the Sahara)": players typed tres leches for "dessert").
+- **Exhaustive lists**: closed sets (countries, SDGs, presidents, rivers) are complete, with other spellings, local names and abbreviations as aliases. Broad questions (things you wear, things you can raise) are ideated through the whole space, region by region, including local and cultural items from every continent (barong tagalog, kente, hanbok, ao dai). A correct answer a player is refused is a bug.
+- **Abbreviations are aliases, never separate answers** ("Unmod" is an alias of the motion answer, "POPI" of the point of parliamentary inquiry). An alias keeps its answer's tier.
+- **Tier spread scales with the answers** (owner, 5 Dec 2026): a small closed set has about 3 answers at 10 and about 5 at 30. A question with thousands of possible answers has about 6 to 8 common ones at 10 and 12 to 15 at 30. The rest are 60 or 85, with exactly one 100.
+- **Crude answers only when truly correct**: a crude or sexual answer is accepted only when it is a genuinely correct answer to the question, which very few questions allow. Joke answers that are not really correct are never added. Slurs are always banned. Crowd auto-add skips `munillion_blocked_terms`, `munillion_rejected_answers` and `text_has_slur()`. Removing an auto-added answer records it as rejected so the crowd cannot add it again.
+- **Auto-add only on taste questions** (owner, 5 Dec 2026): the 5-player crowd rule must never add a clearly wrong answer (5 people misreading "Name a desert" must never make Tres Leches an answer). `auto_add_after` is set only on open questions where any sensible item counts (things you wear, things you can raise). It is never set on a fact question, where an answer is simply right or wrong.
+- **Competitive games**: every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. Game 8's award failed at 06:10 UTC on 5 Dec because unlimited_365 and unlimited_90 were missing.

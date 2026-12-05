@@ -70,6 +70,61 @@ The daily MUN trivia game (owner, 26 Nov 2026). It's modelled on Krillion's mech
 - **Answer lists for game 1:** `scripts/munillion/day1/*.json`. The seed is `seed.json`.
 - **Game 3 (29 Nov 2026):** `scripts/munillion/day3/*.json`, built into `seed.sql` by `build_sql.py`. Old conferences (first held in 2005 or earlier), NATO, years with fewer than 20 UNSC resolutions (each other year has a note with its count), SDGs by name, historical dictators (leaders still in power get a note), countries bordering Russia (land or sea) and MUN staff positions (auto-add after 5 players).
 
+## Building a Game
+
+These rules hold for every game, whoever builds it (Christian, 5 Dec 2026). Peter runs MUNillion and builds most games.
+
+### Games are permanent
+
+A "play past games" feature is coming, so every game must stay correct for good. A fix to an old game means re-checking its answers and re-scoring its plays, which is the chat's Supabase work.
+
+### Hints in brackets
+
+A prompt a player could misread gets a short example in brackets, and the example is always one of that question's 10-point answers (owner, 5 Dec 2026). "Name a desert (like the Sahara)": without the hint, players typed tres leches for "dessert".
+
+### Exhaustive lists
+
+Closed sets (countries, SDGs, presidents, rivers) are complete, with every other spelling, local name and abbreviation as an alias. Broad questions (things you wear, things you can raise) are ideated through the whole space, region by region, including local and cultural items from every continent (barong tagalog, kente, hanbok, ao dai). A correct answer a player is refused is a bug.
+
+### Abbreviations are aliases
+
+An abbreviation is an alias of its answer, never a separate answer: "Unmod" is an alias of the motion answer, "POPI" of the point of parliamentary inquiry. An alias keeps its answer's tier.
+
+### Tier spread scales with the answers
+
+Owner, 5 Dec 2026. A small closed set has about 3 answers at 10 and about 5 at 30. A question with thousands of possible answers has about 6 to 8 common ones at 10 and 12 to 15 at 30. The rest are 60 or 85, with exactly one 100.
+
+### Crude answers only when truly correct
+
+A crude or sexual answer is accepted only when it is a genuinely correct answer to the question, which very few questions allow. Joke answers that are not really correct are never added. Slurs are always banned. Crowd auto-add skips `munillion_blocked_terms`, `munillion_rejected_answers` and `text_has_slur()`. Removing an auto-added answer records it as rejected, so the crowd cannot add it again.
+
+### Auto-add only on taste questions
+
+Owner, 5 Dec 2026. The 5-player crowd rule must never add a clearly wrong answer: 5 people misreading "Name a desert" must never make Tres Leches an answer. `auto_add_after` is set only on open questions where any sensible item counts (things you wear, things you can raise). It is never set on a fact question, where an answer is simply right or wrong.
+
+### Competitive games
+
+Every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. Game 8's award failed at 06:10 UTC on 5 Dec 2026 because unlimited_365 and unlimited_90 were missing.
+
+### The checklist for each question
+
+- (a) The prompt cannot be misread, or it has its bracket hint.
+- (b) Every answer is factually right for the prompt.
+- (c) Every alternative spelling, local name and abbreviation is an alias.
+- (d) The list is complete for a closed set and exhaustive for a broad one.
+- (e) The tier spread fits the size of the answer space.
+- (f) There is exactly one 100.
+- (g) There are wrong-answer notes for the obvious traps.
+- (h) Auto-add is on only for an open taste question, never for a fact question.
+
+### After a game has been played
+
+Read its `munillion_misses` grouped by `norm_key`, with the number of distinct players, and accept every correct miss as an answer or an alias.
+
+### The site-wide name ban
+
+`site_banned_terms` and `text_has_slur()` refuse slurs in conference names, acronyms and slugs, committee names, profile display names and advent gavel names (trigger `aa_block_slur_names`, error `name_not_allowed`, which `friendlyError` turns into a plain sentence). MUNillion crowd answers use the same check.
+
 ## Adding a game
 
 Insert a `munillion_games` row with the next `number` and an unused `game_date`, plus its 7 questions and their answers. Do this through the chat's Supabase work, following the seed pattern in `munillion_seed_game_1`. Then review it in `/admin/munillion`, play it with `/games?preview=1`, and publish.
