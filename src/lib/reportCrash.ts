@@ -62,6 +62,7 @@ const STALE_DEPLOY_RE =
   /Failed to load chunk|ChunkLoadError|Loading chunk \d+ failed|Loading CSS chunk|error loading dynamically imported module|Importing a module script failed|Failed to fetch dynamically imported module/i;
 
 const RECOVERY_FLAG = 'gv-stale-deploy-reloaded';
+const RECOVERY_WINDOW_MS = 2 * 60 * 1000;
 
 export function isStaleDeployError(error: unknown): boolean {
   const msg = (error as Error | null)?.message ?? String(error ?? '');
@@ -76,17 +77,19 @@ export function isStaleDeployError(error: unknown): boolean {
  * which re-requests the same missing file. So the error card's "Try again"
  * button was unwinnable for this class of error.
  *
- * Reloads at most ONCE per tab (sessionStorage): if the fresh build still can't
- * load its chunks, that's a genuine fault and belongs in the error card and the
- * alert email, not in a reload loop.
+ * Reloads at most once every 2 minutes per tab (sessionStorage holds the time
+ * of the last reload): if the fresh build still can't load its chunks within
+ * that window, that's a genuine fault and belongs in the error card and the
+ * alert email, not in a reload loop. A later deploy can recover the tab again.
  *
  * Returns true when it has taken over — the caller should not report or render.
  */
 export function recoverFromStaleDeploy(error: unknown): boolean {
   if (typeof window === 'undefined' || !isStaleDeployError(error)) return false;
   try {
-    if (sessionStorage.getItem(RECOVERY_FLAG)) return false; // already tried; let it surface
-    sessionStorage.setItem(RECOVERY_FLAG, '1');
+    const last = Number(sessionStorage.getItem(RECOVERY_FLAG));
+    if (last && Date.now() - last < RECOVERY_WINDOW_MS) return false; // just tried; let it surface
+    sessionStorage.setItem(RECOVERY_FLAG, String(Date.now()));
   } catch {
     return false; // no sessionStorage (private mode) — don't risk a loop
   }
