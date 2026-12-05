@@ -13,6 +13,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { fetchSentGifts, openGiftPopup, reloadReceivedGifts, useReceivedGifts, useReloadOnGiftClose, type SentGift } from '@/lib/giftVouchers';
 import { AccountHero, HeroOverlap } from '../../accountShell';
 import CodeCard from './CodeCard';
+import PrizeVouchers from './PrizeVouchers';
 import GiftsForYou from './GiftsForYou';
 import GiftsYouSent from './GiftsYouSent';
 
@@ -51,6 +52,7 @@ export default function GiftsAndCodesPage() {
       />
       <HeroOverlap>
         <div className="flex flex-col gap-6">
+          <PrizeVouchers uid={uid} />
           <CodeCard received={received} onRedeemed={reloadAll} />
           <GiftsForYou received={received} uid={uid} />
           <GiftsYouSent sent={sent && sent.uid === uid ? sent.rows : null} error={sentError} />
