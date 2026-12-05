@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr';
+import { realtimeFallback } from './realtimeTransport';
 
 // The SDK's default lock is navigator.locks, shared across every tab. A tab that
 // holds it through a hung token refresh (or a lock the browser never releases)
@@ -19,14 +20,13 @@ export function createAuthClient() {
   return createBrowserClient(
     'https://luruhkwrgisytejswlas.supabase.co',
     'sb_publishable_k7NdduzaXK358z8ew18ZKA_vBSieDlV',
-    { auth: { lock: inTabLock } },
+    { ...realtimeFallback(), auth: { lock: inTabLock } },
   );
 }
 
 export const supabaseAuthClient = createAuthClient();
 
 import { createClient as _createSupabaseClient } from '@supabase/supabase-js';
-import { realtimeFallback } from './realtimeTransport';
 
 // ── A page left open never tells a signed-in person their session expired ──
 //
