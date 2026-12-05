@@ -32,6 +32,8 @@ import { openCreditsPopup } from '@/lib/purchasePopup';
 import { Skel } from './storeKit';
 import { XmasDecor } from './christmasStore';
 import { openGiftPopup } from '@/lib/giftVouchers';
+import { discountedCents, useCreditDiscount } from '@/lib/creditDiscount';
+import { DiscountTag } from './DiscountTag';
 
 const BUNDLES = CREDIT_BUNDLES.pricing;
 const DEFAULT_CUSTOM = 15;
@@ -67,17 +69,27 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
   const customInputRef = useRef<HTMLInputElement>(null);
 
   const qty = choice === 'custom' ? customQty : choice;
+  // The Christmas discount (advent gift 6): the person's own %, never on a gift.
+  const { pct: myPct } = useCreditDiscount();
+  const xp = asGift ? null : myPct;
+  /** The total and a credit's price after the person's %, from the normal price table. */
+  const xmasTotal = (n: number) => (table ? discountedCents(priceCentsFor(n, table), xp) : 0);
+  const xmasEach = (n: number) => Math.round(xmasTotal(n) / n);
   const maxQty = table?.maxQty ?? null;
 
   const priced = useMemo(() => {
     if (!table) return null;
+    const normal = priceCentsFor(qty, table);
+    const total = discountedCents(normal, xp);
     return {
-      total: priceCentsFor(qty, table),
+      total,
+      normal,
       list: listCentsFor(qty, table),
       pct: discountPctFor(qty, table),
-      each: perCreditCents(qty, table),
+      each: xp ? Math.round(total / qty) : perCreditCents(qty, table),
+      normalEach: perCreditCents(qty, table),
     };
-  }, [qty, table]);
+  }, [qty, table, xp]);
 
   const nudge = useMemo(() => (choice === 'custom' && table ? nextTierNudge(qty, table) : null), [choice, qty, table]);
 
@@ -134,7 +146,8 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
     <div className="gv-sbp">
       <style>{CSS}</style>
       <div className="gv-sbp-grid">
-        <div className="gv-sbp-left">
+        <div className="gv-sbp-left" style={{ position: 'relative' }}>
+          {xp ? <DiscountTag pct={xp} size="lg" tilt={-6} style={{ position: 'absolute', left: -12, top: -14, zIndex: 3 }}>{xp}% OFF</DiscountTag> : null}
           <div className={`gv-s-card gv-sbp-panel${christmas ? ' gv-xmas-decked' : ''}`}>
             {christmas && <XmasDecor />}
             <div aria-live="polite">
@@ -146,7 +159,9 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
               {!known ? <Skel w={170} h={30} style={{ marginTop: 14, borderRadius: 8 }} /> : bogo && <span className="gv-sbp-free">+{qty} free · {qty * 2} in total</span>}
               <div className="gv-sbp-facts">
                 <span className="gv-sbp-each"><b>{priced ? formatUsd(priced.each) : '…'}</b> a credit</span>
-                {priced && priced.pct > 0 && (
+                {priced && xp ? (
+                  <s className="gv-sbp-was"><span className="sr-only">normal price </span>{formatUsd(priced.normalEach)}</s>
+                ) : priced && priced.pct > 0 && (
                   <s className="gv-sbp-was"><span className="sr-only">full price </span>{formatUsd(priced.list)}</s>
                 )}
               </div>
@@ -218,6 +233,11 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
               {known ? buyLabel : <Skel w={200} h={18} inline style={{ background: 'rgba(14,15,13,0.12)' }} />}
             </button>
             {known && bogo && !asGift && <p className="gv-sbp-fine">Free credits never expire</p>}
+            {xp && priced ? (
+              <p className="gv-sbp-fine" style={{ color: '#F3DCD3', fontWeight: 500 }}>
+                Was <s>{formatUsd(priced.normal)}</s>. Your {xp}% is on every credit purchase until Christmas.
+              </p>
+            ) : null}
 
             {error && (
               <p className="gv-sbp-err" role="alert">
@@ -234,12 +254,13 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
               const photo = PHOTOS[n];
               const checked = choice === n;
               const pct = table ? discountPctFor(n, table) : null;
-              const each = table ? formatUsd(perCreditCents(n, table)) : '…';
-              const sum = table ? formatUsd(priceCentsFor(n, table)) : '…';
+              const each = table ? formatUsd(xp ? xmasEach(n) : perCreditCents(n, table)) : '…';
+              const sum = table ? formatUsd(xmasTotal(n)) : '…';
               const tabbable = checked || (choice === 'custom' && i === 0);
               return (
+                <div key={n} className="gv-sbp-cell">
+                {xp ? <DiscountTag pct={xp} tilt={-6} style={{ position: 'absolute', left: -10, top: -12, zIndex: 3 }} /> : null}
                 <div
-                  key={n}
                   ref={(el) => { cardRefs.current[i] = el; }}
                   role="radio"
                   aria-checked={checked}
@@ -265,18 +286,21 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
                   </div>
                   <div className="gv-sbp-bottom" aria-hidden>
                     <div>
-                      <span className="gv-sbp-card-each">{each}<small>a credit</small></span>
-                      {known ? <span className="gv-sbp-card-total">{bogo ? `${sum} · get ${n * 2}` : `${sum} in total`}</span> : <Skel w={90} h={13} style={{ marginTop: 6 }} />}
+                      <span className="gv-sbp-card-each">{each}{xp && table ? <s className="gv-sbp-card-was">{formatUsd(perCreditCents(n, table))}</s> : null}<small>a credit</small></span>
+                      {known ? <span className="gv-sbp-card-total">{bogo ? `${sum} · get ${n * 2}` : `${sum} in total`}{xp && table ? <s className="gv-sbp-card-was sm">{formatUsd(priceCentsFor(n, table))}</s> : null}</span> : <Skel w={90} h={13} style={{ marginTop: 6 }} />}
                     </div>
                     <span className="gv-sbp-disc">
                       {checked ? <Check size={20} strokeWidth={2.6} /> : <Plus size={20} strokeWidth={2.2} />}
                     </span>
                   </div>
                 </div>
+                </div>
               );
             })}
           </div>
 
+          <div className="gv-sbp-cell gv-sbp-custom-cell">
+          {xp ? <DiscountTag pct={xp} tilt={-6} style={{ position: 'absolute', left: -10, top: -12, zIndex: 3 }} /> : null}
           <div className="gv-sbp-card gv-sbp-custom" data-checked={choice === 'custom' ? 'true' : 'false'}>
             <div className="gv-sbp-custom-body">
               <div>
@@ -316,9 +340,10 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
               </div>
               <div className="gv-sbp-bottom gv-sbp-bottom-static" aria-hidden>
                 <div>
-                  <span className="gv-sbp-card-each">{table ? formatUsd(perCreditCents(customQty, table)) : '…'}<small>a credit</small></span>
+                  <span className="gv-sbp-card-each">{table ? formatUsd(xp ? xmasEach(customQty) : perCreditCents(customQty, table)) : '…'}{xp && table ? <s className="gv-sbp-card-was">{formatUsd(perCreditCents(customQty, table))}</s> : null}<small>a credit</small></span>
                   <span className="gv-sbp-card-total">
-                    {table && known ? (bogo ? `${formatUsd(priceCentsFor(customQty, table))} · get ${customQty * 2}` : `${formatUsd(priceCentsFor(customQty, table))} in total`) : '…'}
+                    {table && known ? (bogo ? `${formatUsd(xmasTotal(customQty))} · get ${customQty * 2}` : `${formatUsd(xmasTotal(customQty))} in total`) : '…'}
+                    {xp && table && known ? <s className="gv-sbp-card-was sm">{formatUsd(priceCentsFor(customQty, table))}</s> : null}
                   </span>
                 </div>
                 <span className="gv-sbp-disc" data-on={choice === 'custom' ? 'true' : undefined}>
@@ -326,6 +351,7 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
                 </span>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -387,7 +413,13 @@ const CSS = `
 .gv-sbp-card-total{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#F6F2E8;font-variant-numeric:tabular-nums}
 .gv-sbp-disc{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(246,242,232,.14);color:#F6F2E8;box-shadow:inset 0 0 0 1.5px rgba(246,242,232,.55);transition:background-color 160ms ease-out,color 160ms ease-out}
 .gv-sbp-card[aria-checked="true"] .gv-sbp-disc,.gv-sbp-disc[data-on="true"]{background:#F6F2E8;color:#0E0F0D;box-shadow:none}
-.gv-sbp-custom{cursor:default;grid-column:1/-1;min-height:220px}
+.gv-sbp-custom{cursor:default;min-height:220px}
+/* Each card sits in a cell so the Christmas discount tag can hang over its corner without unclipping the card. */
+.gv-sbp-cell{position:relative;min-width:0;display:flex}
+.gv-sbp-cell>.gv-sbp-card{flex:1 1 auto;min-width:0}
+.gv-sbp-custom-cell{grid-column:1/-1}
+.gv-sbp-card-was{margin-left:6px;font-size:15px;font-weight:600;letter-spacing:0;color:rgba(255,248,238,.6)}
+.gv-sbp-card-was.sm{font-size:13px}
 .gv-sbp-custom:hover{transform:none}
 .gv-sbp-custom-body{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px 14px 14px}
 .gv-sbp-custom-field{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -402,7 +434,7 @@ const CSS = `
 .gv-sbp-custom-max{margin:6px 0 0;font-size:13.5px;font-weight:700;color:#BDB7A8}
 @media (min-width:640px){
   .gv-sbp-cards{gap:14px}
-  .gv-sbp-custom{grid-column:auto}
+  .gv-sbp-custom-cell{grid-column:auto}
 }
 @media (min-width:1100px){
   /* The panel is wider and not sticky; the two rows of three match its height (prompt 90). */

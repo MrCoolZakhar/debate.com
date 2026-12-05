@@ -6,12 +6,14 @@ import type { CSSProperties } from 'react';
 // show the desktop pill pay nothing for the font until it draws.
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });
 
-export type NavBubbleTone = 'daily' | 'sale' | 'xmas';
+export type NavBubbleTone = 'daily' | 'sale' | 'xmas' | 'discount';
 
 const TONES: Record<NavBubbleTone, CSSProperties> = {
   daily: { background: '#EED98A', color: '#1C1410', borderColor: '#1C1410' },
   sale: { background: '#0E0F0D', color: '#EED98A', borderColor: '#EED98A' },
   xmas: {},
+  // The person's Christmas discount (advent gift 6): a small red tag with a cream ring.
+  discount: { background: '#B3242B', color: '#FFF8EE', borderColor: '#FFF8EE' },
 };
 
 // The Store's Santa hat while Motion to Gift runs (prompt 19, owner Christian, 2 Dec 2026), in place of a text bubble.
@@ -81,6 +83,7 @@ export default function NavBubble({ text, tone, floating = false }: { text: stri
     borderStyle: 'solid',
     boxShadow: '2px 2px 0 #1C1410',
     pointerEvents: 'none',
+    ...(tone === 'discount' ? { borderWidth: 1.5, borderRadius: 5, boxShadow: 'none' } : null),
   };
   if (floating) {
     return (

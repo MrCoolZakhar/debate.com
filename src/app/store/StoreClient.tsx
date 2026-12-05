@@ -14,6 +14,7 @@
 // promotion from job_prices. The counts in the copy (1 credit an application,
 // 100 emails for 1 credit) are the product's rules as the prompt wrote them.
 
+import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -209,6 +210,7 @@ export default function StoreClient() {
   return (
     <>
       <style>{CSS}</style>
+      <ChristmasDiscountStrip />
 
       {!known ? (
         // The sale hero's own height rules, with grey bars where the words go.
