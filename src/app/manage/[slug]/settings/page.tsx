@@ -23,6 +23,7 @@ import { useScrollLock } from '@/hooks/useScrollLock';
 import { LogoDisc } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { uploadSmallLogoCopy } from '@/lib/conferenceAssets';
 import { safeStorageKey } from '@/lib/storageKey';
 import { notify } from '@/lib/sessionNotifications';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
@@ -2804,6 +2805,7 @@ export default function SettingsPage() {
       notifyErr(friendlyError(error, "Couldn't upload the logo. Please try a different image."), 'settings-logo');
       return;
     }
+    await uploadSmallLogoCopy(supabase, file, path, shrunk.contentType);
     const { data: urlData } = supabase.storage.from('conference-assets').getPublicUrl(path);
     // The logo preview only updates once the row write is verified.
     const { data, error: writeError } = await supabase

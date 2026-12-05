@@ -29,10 +29,16 @@
 // `fallbackTone="plain"` drops that disc so the initials float on their own —
 // for DARK surfaces (the chair sidebar) where a forest disc on forest reads as
 // nothing at all. Everything else keeps the default 'disc'.
+//
+// Discs of SMALL_LOGO_MAX_DISC px or less (72) draw the logo's 128 px copy
+// (src/lib/logoSize.ts, Supabase egress, 5 Dec 2026); when that copy fails to
+// load the disc falls back to the full logo, then to the monogram. Every call
+// site passes the same src and size as before: the swap happens here.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import { logoSrcForDisc } from '@/lib/logoSize';
 
 /**
  * Inner padding (px) that keeps a contained picture's corners inside the disc.
@@ -84,18 +90,25 @@ export function LogoDisc({
    */
   fallbackTone?: 'disc' | 'plain';
 }) {
-  // Track failures per-URL so a src change retries the image.
+  // A small disc tries the 128 px copy first (src/lib/logoSize.ts).
+  const smallSrc = logoSrcForDisc(src, size);
+  // Track failures per-URL (the small copy and the full logo apart) so a src change retries both.
+  const [failedSmall, setFailedSmall] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = !!src && failedSrc !== src;
+  const smallOk = !!smallSrc && smallSrc !== src && failedSmall !== smallSrc;
+  const fullOk = !!src && failedSrc !== src;
+  // The URL actually drawn: the small copy until it fails, then the full logo.
+  const drawSrc = smallOk ? smallSrc : fullOk ? src : null;
+  const showImage = !!drawSrc;
   // Aspect ratio (w / h) of the loaded picture, per URL. Unknown until it
   // loads; square is assumed meanwhile because every cropped upload is square.
   const [loaded, setLoaded] = useState<{ src: string; aspect: number } | null>(null);
-  const aspect = loaded && loaded.src === src ? loaded.aspect : 1;
+  const aspect = loaded && loaded.src === drawSrc ? loaded.aspect : 1;
   function noteAspect(el: HTMLImageElement) {
-    if (!src) return;
+    if (!drawSrc) return;
     const a = el.naturalWidth > 0 && el.naturalHeight > 0 ? el.naturalWidth / el.naturalHeight : 1;
-    if (loaded && loaded.src === src && Math.abs(loaded.aspect - a) < 0.001) return;
-    setLoaded({ src, aspect: a });
+    if (loaded && loaded.src === drawSrc && Math.abs(loaded.aspect - a) < 0.001) return;
+    setLoaded({ src: drawSrc, aspect: a });
   }
 
   const base: CSSProperties = {
@@ -110,7 +123,7 @@ export function LogoDisc({
     boxShadow: bare ? 'none' : '0 4px 12px rgba(27,56,40,0.15)',
   };
 
-  if (showImage) {
+  if (showImage && drawSrc) {
     return (
       <div
         className={className}
@@ -126,9 +139,9 @@ export function LogoDisc({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={drawSrc}
           alt={alt ?? ''}
-          onError={() => setFailedSrc(src)}
+          onError={() => { if (smallOk) setFailedSmall(drawSrc); else setFailedSrc(drawSrc); }}
           // A server-rendered <img> can finish loading before hydration, when
           // onLoad has nobody to tell, so the ref reads a complete image too.
           ref={(el) => { if (el && el.complete && el.naturalWidth > 0) noteAspect(el); }}

@@ -19,7 +19,7 @@
 
 export type ListingImageKind = 'logo' | 'banner';
 
-const OWN_STORAGE_HOST = 'luruhkwrgisytejswlas.supabase.co';
+export const OWN_STORAGE_HOST = 'luruhkwrgisytejswlas.supabase.co';
 
 /** True when `url` is an absolute https address that is not our own storage. */
 export function isThirdPartyImage(url: string | null | undefined): boolean {
