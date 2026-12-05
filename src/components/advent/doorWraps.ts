@@ -28,7 +28,7 @@ export interface DoorWrap {
   light?: boolean;
 }
 
-/** Regular doors (2, 3, 5, 7, 9, 11, 13, 15, 17, 19, 20, 21), by day % 3: face, inside, number. */
+/** Regular doors (2, 3, 7, 9, 11, 13, 15, 17, 19, 20, 21), by day % 3: face, inside, number. */
 export const REGULAR: Record<number, [string, string, string]> = {
   0: ['#9E2A2B', '#6E1C1D', '#FBF7EC'],
   1: ['#1B3828', '#10241A', '#EED98A'],
@@ -43,6 +43,11 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
   4: {
     bg: 'radial-gradient(circle, #EED98A 0 1.5px, transparent 2px) 0 0 / 22px 22px, radial-gradient(circle, #FFF6CF 0 1px, transparent 1.5px) 11px 11px / 22px 22px, #24364F',
     inside: PATTERN_INSIDE, ribbons: ['v'], ribbon: '#EED98A', bow: GOLD_BOW, num: '#EED98A',
+  },
+  // Door 5, the wallpapers (Christian, 5 Dec 2026): the Pick Your Wallpaper card's green with its gold glow.
+  5: {
+    bg: 'radial-gradient(90% 70% at 50% -12%, rgba(238,217,138,.32), transparent 62%), #0F2418',
+    inside: '#0A160F', ribbons: ['v', 'h'], ribbon: '#EED98A', bow: GOLD_BOW, num: '#EED98A',
   },
   6: {
     bg: 'repeating-linear-gradient(135deg, #B3242B 0 10px, #8E1C22 10px 20px)',
