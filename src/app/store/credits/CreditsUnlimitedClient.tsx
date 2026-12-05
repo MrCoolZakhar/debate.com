@@ -14,6 +14,7 @@
 // unlimited_year_first_cents. The doubling is display only (a database
 // trigger adds the free credits after a purchase).
 
+import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
@@ -88,6 +89,7 @@ export default function CreditsUnlimitedClient() {
   return (
     <>
       <style>{CSS}</style>
+      <ChristmasDiscountStrip />
       <Suspense fallback={null}>
         <RenewOnceOpener />
       </Suspense>

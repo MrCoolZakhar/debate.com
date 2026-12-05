@@ -34,6 +34,9 @@ import { EMBEDDED_CHECKOUT_AVAILABLE, checkoutErrorText, startCreditsCheckout } 
 import { notifyOk } from '@/lib/appNotify';
 import { useRunningSale } from '@/lib/storeSale';
 import { StripeEmbeddedForm } from './StripeEmbedded';
+import { discountedCents, doorSixTeaserLive, useCreditDiscount } from '@/lib/creditDiscount';
+import { openAdventCalendar } from '@/lib/advent';
+import { DiscountTag } from '@/components/store/DiscountTag';
 import { BenefitList, BrandTitle, ErrorLine, Eyebrow, FOREST, GoldButton, INK, PurchaseShell, SwapLine, type Benefit } from './purchaseKit';
 
 // What they're for (26 Sep 2026): the same three rows in every context, all live.
@@ -78,7 +81,12 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
   const [err, setErr] = useState('');
   const [checkout, setCheckout] = useState<{ clientSecret: string; quantity: number; amountCents: number } | null>(null);
 
-  const price = table ? priceCentsFor(qty, table) : null;
+  // The Christmas discount (advent gift 6): the person's own %, read once per session; the checkout
+  // charges it on the server, the client only shows it.
+  const { pct: xmasPct, known: xmasKnown } = useCreditDiscount();
+  const normal = table ? priceCentsFor(qty, table) : null;
+  const price = normal !== null ? discountedCents(normal, xmasPct) : null;
+  const xmasOff = normal !== null && price !== null ? normal - price : 0;
   const list = table ? listCentsFor(qty, table) : null;
   const pct = table ? discountPctFor(qty, table) : 0;
   const saving = price !== null && list !== null ? list - price : 0;
@@ -238,7 +246,21 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
           </>
         ) : (
           <>
-            <h3 className="gv-buy-rtitle">{context === 'organizer' && purpose === 'store' ? 'Credits for your conference' : RIGHT_TITLE[context]}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <h3 className="gv-buy-rtitle">{context === 'organizer' && purpose === 'store' ? 'Credits for your conference' : RIGHT_TITLE[context]}</h3>
+              {xmasPct ? (
+                <DiscountTag pct={xmasPct} size="sm" tilt={-3}>{xmasPct}% off until Christmas</DiscountTag>
+              ) : xmasKnown && doorSixTeaserLive() ? (
+                <button
+                  type="button"
+                  onClick={() => { closePurchasePopup(); openAdventCalendar(); }}
+                  style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }}
+                  className="focus:outline-none"
+                >
+                  <DiscountTag pct={null} size="sm" tilt={-3}>Win up to 80% off: open gift 6</DiscountTag>
+                </button>
+              ) : null}
+            </div>
 
             {destination && (
               <div className="gv-buy-plans" role="radiogroup" aria-label="Where the credits go" style={{ gridTemplateColumns: '1fr 1fr' }}>
@@ -262,14 +284,18 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
                     {p > 0 && <span className="gv-buy-save">Save {p}%</span>}
                     <span className="gv-buy-chip-qty">{n}</span>
                     <span className="gv-buy-chip-unit">{bogo ? `+ ${n} free` : plural(n)}</span>
-                    <span className="gv-buy-chip-price">{table ? formatUsd(priceCentsFor(n, table)) : '…'}</span>
+                    <span className="gv-buy-chip-price">
+                      {table ? formatUsd(discountedCents(priceCentsFor(n, table), xmasPct)) : '…'}
+                      {table && xmasPct ? <span style={{ marginLeft: 4, textDecoration: 'line-through', opacity: 0.6, fontWeight: 600 }}>{formatUsd(priceCentsFor(n, table))}</span> : null}
+                    </span>
                   </button>
                 );
               })}
               <button type="button" role="radio" aria-checked={custom} className="gv-buy-chip" onClick={pickCustom}>
                 <span className="gv-buy-chip-qty" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}>Another amount</span>
                 <span className="gv-buy-chip-unit">up to {table?.maxQty ?? 500}</span>
-                <span className="gv-buy-chip-price">{custom && table ? formatUsd(priceCentsFor(qty, table)) : ' '}</span>
+                {xmasPct ? <span className="gv-buy-chip-unit">{xmasPct}% off too</span> : null}
+                <span className="gv-buy-chip-price">{custom && table ? formatUsd(discountedCents(priceCentsFor(qty, table), xmasPct)) : ' '}</span>
               </button>
             </div>
 
@@ -295,8 +321,12 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
               <div>
                 <div className="gv-buy-total-label">{qty} {plural(qty)}{bogo ? ` + ${qty} free` : ''}</div>
                 {saving > 0 && <div className="gv-buy-total-saving">Save {formatUsd(saving)} ({pct}% off)</div>}
+                {xmasPct && xmasOff > 0 ? <div style={{ color: '#FF9C95', fontWeight: 800 }}>Your {xmasPct}% off: −{formatUsd(xmasOff)}</div> : null}
               </div>
-              <div className="gv-buy-total-amount">{price === null ? '…' : formatUsd(price)}</div>
+              <div style={{ textAlign: 'right' }}>
+                {xmasPct && normal !== null && xmasOff > 0 ? <div style={{ fontSize: 15, textDecoration: 'line-through', opacity: 0.6, fontWeight: 600 }}>{formatUsd(normal)}</div> : null}
+                <div className="gv-buy-total-amount">{price === null ? '…' : formatUsd(price)}</div>
+              </div>
             </div>
 
             {nudge ? (
@@ -319,7 +349,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? (
               <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p>
             ) : null}
-            <SwapLine lead="Need more Gavelling?" action="Go Unlimited" onClick={swapToUnlimited} />
+            <SwapLine lead={xmasPct ? `Your ${xmasPct}% is on every credit purchase until Christmas. Need more Gavelling?` : 'Need more Gavelling?'} action="Go Unlimited" onClick={swapToUnlimited} />
           </>
         )}
       </div>

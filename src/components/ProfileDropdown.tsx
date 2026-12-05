@@ -63,6 +63,8 @@ import { compareStartDate, hasConcluded } from '@/lib/conferenceDates';
 import { User, Settings2, Tag, ArrowUp, LogOut, ArrowRight, Plus, Info } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useCredits } from '@/hooks/useCredits';
+import { useCreditDiscount } from '@/lib/creditDiscount';
+import NavBubble from '@/components/NavBubble';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import LiveNowMenuSection from '@/components/liveRooms/LiveNowMenuSection';
 import ActivityNotices from '@/components/profile/ActivityNotices';
@@ -182,6 +184,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
   const unlimitedStatus = useUnlimitedStatus();
   // The credit count shown on the MANAGE ACCOUNT row (refreshes itself after a purchase).
   const { balance: creditBalance, loading: creditsLoading } = useCredits();
+  // The person's Christmas discount (advent gift 6): a tiny red tag beside the credits while it is live.
+  const { pct: discountPct } = useCreditDiscount();
   const creditText = creditsLoading || creditBalance === null
     ? '…'
     : `${creditBalance} ${creditBalance === 1 ? 'credit' : 'credits'}`;
@@ -672,6 +676,12 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                   <Plus size={12} strokeWidth={3} />
                 </span>
               </button>
+              {discountPct ? (
+                <span className="shrink-0" style={{ marginRight: 10, marginLeft: -12, display: 'inline-flex' }}>
+                  <span className="sr-only">{discountPct}% off credits</span>
+                  <NavBubble tone="discount" text={`${discountPct}%`} />
+                </span>
+              ) : null}
             </div>
 
             {/* PRICING, with the plan badge; on Free, an arrow to go Unlimited */}

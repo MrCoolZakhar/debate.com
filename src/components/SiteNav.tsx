@@ -14,6 +14,7 @@ import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import BrandLogo from '@/components/BrandLogo';
 import MobileTabBar from '@/components/MobileTabBar';
 import NavBubble, { type NavBubbleTone } from '@/components/NavBubble';
+import { useCreditDiscount } from '@/lib/creditDiscount';
 import { CHRISTMAS_SALE_KEY, useRunningSale } from '@/lib/storeSale';
 import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
@@ -159,10 +160,14 @@ export default function SiteNav(props: SiteNavProps = {}) {
   const runningSale = useRunningSale();
   // Christmas draws a pixel Santa hat instead of words (prompt 19).
   const xmasHat = runningSale?.key === CHRISTMAS_SALE_KEY;
+  // The person's Christmas discount (advent gift 6) takes the Store's bubble while it is live.
+  const { pct: discountPct } = useCreditDiscount();
   const navLinks = NAV_LINKS_CONFIG.map(l => ({
     label: l[language],
     kicker: l.kicker ? l.kicker[language] : null,
-    bubble: l.bubble && (l.bubble.tone !== 'sale' || runningSale)
+    bubble: discountPct && l.href === '/store'
+      ? { tone: 'discount' as const, text: `${discountPct}% OFF` }
+      : l.bubble && (l.bubble.tone !== 'sale' || runningSale)
       ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: l.bubble[language] }
       : null,
     href: l.href,
