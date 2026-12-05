@@ -169,7 +169,7 @@ const CSS = `
 /* Door 5 (wallpapers): a gift box. Opening, the laptop 02 thumb sits small in the box with WALLPAPERS on its
    bottom edge, grows until it fills the inside (never past it: .av-door clips), the word turns into
    PICK YOUR WALLPAPER, then the card flies out. Opened, the thumb fills the inside. */
-.av-in-wp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.av-in-wp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:16px;transform:scale(.42);box-shadow:0 0 0 2px #EED98A,0 0 18px rgba(238,217,138,.55)}
 .av-wpbox{position:absolute;inset:0;pointer-events:none}
 .av-wpbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:16px;transform:scale(.42);box-shadow:0 0 0 2px #EED98A,0 0 18px rgba(238,217,138,.55);animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
 .av-wpword{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;transform:translateY(-29%)}
@@ -460,6 +460,9 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
     // ?advent_preview=wallpapers does the same for door 5.
     if ((preview.competitive && day === 4) || (preview.wallpapers && day === WALLPAPERS_DOOR)) {
+      // Already opened in this preview: the card at once, like a real opened door.
+      const seen = draws[day];
+      if (seen) { showCard(seen); return; }
       setNote('');
       setOpening(day);
       const [d] = await Promise.all([Promise.resolve(day === 4 ? competitivePreviewDraw() : wallpapersPreviewDraw()), wait(900)]);
@@ -484,7 +487,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       : openAdventDoor(day);
     const [res] = await Promise.all([draw, wait(900)]);
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
-    if (res.draw.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
+    // A door opened elsewhere (another tab or device) skips the grow.
+    if (res.draw.kind === 'wallpapers' && !res.already && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
     setDraws((m) => ({ ...m, [day]: res.draw }));
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
