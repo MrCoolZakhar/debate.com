@@ -50,8 +50,8 @@ const CSS = `
 .dw-head{flex:none;text-align:center}
 .dw-head .av-px{margin:0;font-size:11px;letter-spacing:1px;color:#EED98A}
 .dw-head h2{margin:6px 0 0;font-size:42px;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#FFF8EE}
-.dw-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:470px minmax(0,1fr);gap:40px;align-items:center}
-.dw-wheel{position:relative;width:var(--ws,440px);height:var(--ws,440px);margin-left:16px}
+.dw-body{--ws:clamp(260px,calc(100dvh - 260px),440px);flex:1 1 auto;min-height:0;display:grid;grid-template-columns:calc(var(--ws) + 30px) minmax(0,1fr);gap:40px;align-items:center}
+.dw-wheel{position:relative;width:var(--ws);height:var(--ws);margin-left:16px}
 .dw-wheel svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
 .dw-turn{transform-origin:200px 200px}
 .dw-turn.spin{transition:transform 4.2s cubic-bezier(.12,.8,.12,1)}
@@ -139,7 +139,7 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
     <div className="dw">
       <style>{CSS}</style>
       <div className="dw-head">
-        <p className="av-px">DOOR 6 · BIG DISCOUNT DAY</p>
+        <p className="av-px">GIFT 6 · BIG DISCOUNT DAY</p>
         <h2>Spin for Your <GoldWord tone="dark">Discount</GoldWord></h2>
       </div>
 
@@ -201,8 +201,8 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                   Use it in the store
                   <ArrowRight size={18} strokeWidth={2.2} aria-hidden />
                 </Link>
-                <div className="dw-small">Your discount shows on every credit price for you, on every credit purchase until 24 December.</div>
-                <div className="dw-small m">Ends 24 December.</div>
+                <div className="dw-small">Ends 24 December at 23:59 UTC</div>
+                <div className="dw-small m">Ends 24 December</div>
               </div>
             </>
           )}

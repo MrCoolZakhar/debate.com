@@ -30,7 +30,7 @@ export default function AdventNavButton({ variant = 'chip', onOpen }: { variant?
   }
 
   return (
-    <HoverHint text="Advent calendar: open today's door" side="bottom">
+    <HoverHint text="Advent calendar: open today's gift" side="bottom">
       <button
         type="button"
         aria-label="Open the advent calendar"

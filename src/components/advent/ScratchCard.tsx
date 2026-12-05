@@ -216,7 +216,7 @@ export default function ScratchCard({ draw, revealed, onReveal }: {
           </div>
         </div>
         <div className="av-card-foot">
-          <span>Door {draw.day} · {draw.day} December 2026</span>
+          <span>Gift {draw.day} · {draw.day} December 2026</span>
           {!revealed && (
             <button type="button" className="av-link" onClick={finish}>Reveal all</button>
           )}

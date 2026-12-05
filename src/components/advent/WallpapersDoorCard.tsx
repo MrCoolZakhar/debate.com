@@ -95,7 +95,7 @@ export default function WallpapersDoorCard() {
       <style>{CSS}</style>
       <div className="wp-head">
         <div className="wp-title">
-          <p className="av-px">DOOR 5 · WALLPAPERS</p>
+          <p className="av-px">GIFT 5 · WALLPAPERS</p>
           <h2>Pick Your <GoldWord tone="dark">Wallpaper</GoldWord></h2>
         </div>
         <div className="wp-switch" role="group" aria-label="Wallpaper size">

@@ -34,7 +34,7 @@ const PRIZES_TABLE: [string, string][] = [
   ['Free MUNs for a year', 'Your own delegate fees at conferences hosted on Gavelling for a year.'],
 ];
 
-const LIMITS_LINE = 'Which prizes can be won changes from door to door, each prize has a limit set by Gavelling, and a door\'s prizes are released in parts through its day. When a limit is reached, the remaining cards do not win that prize.';
+const LIMITS_LINE = 'Which prizes can be won changes from gift to gift, each prize has a limit set by Gavelling, and a gift\'s prizes are released in parts through its day. When a limit is reached, the remaining cards do not win that prize.';
 
 export default function AdventCalendarTermsPage() {
   return (
@@ -68,7 +68,7 @@ export default function AdventCalendarTermsPage() {
         <ul className={UL}>
           <li>Anyone with a Gavelling account, signed in. One account per person.</li>
           <li>
-            Members of the Gavelling team and the people they live with can open doors but cannot win the prizes the team
+            Members of the Gavelling team and the people they live with can open gifts but cannot win the prizes the team
             sends by hand (sections 6 to 8).
           </li>
           <li>
@@ -80,21 +80,21 @@ export default function AdventCalendarTermsPage() {
 
       <LegalSection n={3} title="How It Works">
         <ul className={UL}>
-          <li>There are 24 doors, one for each day from 1 to 24 December 2026.</li>
+          <li>There are 24 gifts, one for each day from 1 to 24 December 2026.</li>
           <li>
-            Each door opens at 06:00 UTC on its own date, for everyone in the world at once. Each account can open every door once. A door you did not open on its date
+            Each gift opens at 06:00 UTC on its own date, for everyone in the world at once. Each account can open every gift once. A gift you did not open on its date
             stays open for you until the calendar ends on 24 December 2026.
           </li>
           <li>
-            The result is decided by our server at the moment the door is opened. Scratching the card only shows it;
-            how or how much you scratch changes nothing. Opening the same door again shows the same card.
+            The result is decided by our server at the moment the gift is opened. Scratching the card only shows it;
+            how or how much you scratch changes nothing. Opening the same gift again shows the same card.
           </li>
           <li>Three of the same picture on your card wins that prize. Our record of the draw is final.</li>
         </ul>
       </LegalSection>
 
       <LegalSection n={4} title="Prizes">
-        <p>These are the prizes a door can hold. {LIMITS_LINE}</p>
+        <p>These are the prizes a gift can hold. {LIMITS_LINE}</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
             <thead>
@@ -115,11 +115,11 @@ export default function AdventCalendarTermsPage() {
         </div>
         <ul className={UL}>
           <li>
-            The conference vouchers and the custom gavel can only be won on some doors, and Free MUNs for a year may be
+            The conference vouchers and the custom gavel can only be won on some gifts, and Free MUNs for a year may be
             added on a later date. A draw that would give a prize that is not available is a card with no prize.
           </li>
           <li>When a prize has reached its limit, a draw that would have given it is a card with no prize.</li>
-          <li>One prize per door. Prizes are for the account that won them and cannot be transferred, sold or swapped.</li>
+          <li>One prize per gift. Prizes are for the account that won them and cannot be transferred, sold or swapped.</li>
           <li>
             Each person can win at most 2 prizes across the whole calendar, and at most one of them can be a conference
             voucher or the custom gavel. After that, cards show no prize.
@@ -223,9 +223,9 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={10} id="competitive-munillion" title="Competitive MUNillion (Door 4)">
+      <LegalSection n={10} id="competitive-munillion" title="Competitive MUNillion (Gift 4)">
         <ul className={UL}>
-          <li>Door 4 is Competitive MUNillion, game 8, open from 06:00 UTC on 4 December 2026 to 06:00 UTC on 5 December 2026.</li>
+          <li>Gift 4 is Competitive MUNillion, game 8, open from 06:00 UTC on 4 December 2026 to 06:00 UTC on 5 December 2026.</li>
           <li>
             You must be signed in to play. Each account gets one play, with 20 seconds a question and no replays. One
             person, one account: playing on more than one account disqualifies every one of them.
@@ -248,11 +248,11 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={11} id="christmas-discount" title="Christmas Discount (Door 6)">
+      <LegalSection n={11} id="christmas-discount" title="Christmas Discount (Gift 6)">
         <ul className={UL}>
           <li>
-            Door 6 opens on 6 December 2026. Opening it gives you a Christmas discount on Gavelling credits, shown by
-            the wheel. Every signed-in person who opens door 6 gets one discount, and opening it again shows the same one.
+            Gift 6 opens on 6 December 2026. Opening it gives you a Christmas discount on Gavelling credits, shown by
+            the wheel. Every signed-in person who opens gift 6 gets one discount, and opening it again shows the same one.
           </li>
           <li>
             The discount applies to every purchase of Gavelling credits for your own account, of any amount, until
@@ -276,7 +276,7 @@ export default function AdventCalendarTermsPage() {
       <LegalSection n={12} title="Fair Play">
         <ul className={UL}>
           <li>
-            Using more than one account, scripts or bots, or exploiting a fault to open more doors or change a result is
+            Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
             not allowed. We can cancel prizes won that way and take back credits and Unlimited.
           </li>
           <li>

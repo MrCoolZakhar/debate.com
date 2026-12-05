@@ -498,7 +498,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     if (existing) { showCard(existing); return; }
     if (day > today) {
       setShake(day); window.setTimeout(() => setShake(null), 450);
-      if (day === today + 1) { setNote(''); setCountNote(day); } else setNote(`Door ${day} opens on ${day} December`);
+      if (day === today + 1) { setNote(''); setCountNote(day); } else setNote(`Gift ${day} opens on ${day} December`);
       return;
     }
     if (guest) { onSignUp?.(); return; }
@@ -542,14 +542,14 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const opened = Object.keys(draws).length;
   // Missed doors stay open until the calendar ends (owner, 2 Dec 2026): the lowest one not opened yet.
   const waitingDoor = Array.from({ length: Math.max(0, today - 1) }, (_, i) => i + 1).find((n) => !draws[n]) ?? null;
-  const defaultNote: ReactNode = guest ? 'Tap the glowing door to sign up and scratch'
+  const defaultNote: ReactNode = guest ? 'Tap the glowing gift to sign up and scratch'
     : !draws[1] && today !== 1
-    ? 'Start with door 1'
+    ? 'Start with gift 1'
     : draws[today] && waitingDoor !== null
-    ? `Door ${waitingDoor} is still waiting. Open it`
+    ? `Gift ${waitingDoor} is still waiting. Open it`
     : draws[today]
-    ? (today < ADVENT_DAYS ? <DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /> : 'That was the last door. Merry Christmas')
-    : `Door ${today} is ready. Open it`;
+    ? (today < ADVENT_DAYS ? <DoorCountdown prefix="Next gift in " onZero={nextDoorUnlocked} /> : 'That was the last gift. Merry Christmas')
+    : `Gift ${today} is ready. Open it`;
   // After the starter card (door 1) on a later day, today's door is offered from the result (prompt 13).
   const nextDoor = active && active.day === 1 && today !== 1 && !draws[today] ? today : null;
   const openNext = () => {
@@ -583,8 +583,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 <p className="av-px av-eyebrow">GAVELLING · DECEMBER 2026</p>
                 <h2 id="av-title" className="av-title">Advent Calendar</h2>
                 <p className="av-line">{guest
-                  ? 'One door a day until Christmas Eve. Make a free account to open today\'s door and every door you missed.'
-                  : 'One door a day until Christmas Eve. Missed one? It is still waiting for you.'}</p>
+                  ? 'One gift a day until Christmas Eve. Make a free account to open today\'s gift and every gift you missed.'
+                  : 'One gift a day until Christmas Eve. Missed one? It is still waiting for you.'}</p>
               </div>
               <button ref={closeRef} type="button" className="av-x" aria-label="Close" onClick={close}>
                 <X size={20} strokeWidth={1.75} aria-hidden />
@@ -622,7 +622,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                       shake === day ? 'shake' : '', opening === day && day === DISCOUNT_WHEEL_DOOR ? 'av-wshake' : '', wrap ? 'av-wrap' : 'av-reg',
                     ].filter(Boolean).join(' ')}
                     style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent', '--bow-pt': `${bowPx}px`, '--tag-pb': `${tagPx}px` } as CSSProperties}
-                    aria-label={`Door ${day}, ${state}`}
+                    aria-label={`Gift ${day}, ${state}`}
                     aria-disabled={future ? true : undefined}
                     onClick={() => void pressDoor(day)}
                   >
@@ -675,7 +675,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 );
               })}
             </div>
-            <p className="av-note" aria-live="polite">{countNote !== null ? <DoorCountdown prefix={`Door ${countNote} opens in `} onZero={nextDoorUnlocked} /> : (note || defaultNote)}{opened > 1 ? ` · ${opened} doors opened` : ''}</p>
+            <p className="av-note" aria-live="polite">{countNote !== null ? <DoorCountdown prefix={`Gift ${countNote} opens in `} onZero={nextDoorUnlocked} /> : (note || defaultNote)}{opened > 1 ? ` · ${opened} gifts opened` : ''}</p>
             <div className="av-ground" aria-hidden />
           </div>
 
@@ -697,7 +697,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 ) : active.kind === 'discount_wheel' ? (
                   <DiscountWheelDoorCard draw={active} uid={uid} onClose={close} />
                 ) : (<>
-                <div className="av-banner"><p className="av-px">DOOR {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
+                <div className="av-banner"><p className="av-px">GIFT {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">
                   <div>
                     <ScratchCard draw={active} revealed={revealed} onReveal={onReveal} />
@@ -741,7 +741,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                     <p className="av-px">YOU WON</p>
                     <h3 id="av-pop-title">{won.name[0].toUpperCase() + won.name.slice(1)}</h3>
                     <p className="av-sub">{won.won}</p>
-                    {nextDoor !== null && <p className="av-sub">And door {nextDoor} is waiting for you too.</p>}
+                    {nextDoor !== null && <p className="av-sub">And gift {nextDoor} is waiting for you too.</p>}
                     {active.prize === 'gavel' && (
                       <div className="av-gavel">
                         <input
@@ -766,10 +766,10 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 ) : (
                   <>
                     <p className="av-px">NO MATCH TODAY</p>
-                    <h3 id="av-pop-title">{nextDoor !== null ? `Better Luck on Door ${nextDoor}` : 'Better Luck Tomorrow'}</h3>
+                    <h3 id="av-pop-title">{nextDoor !== null ? `Better Luck on Gift ${nextDoor}` : 'Better Luck Tomorrow'}</h3>
                     <p className="av-sub">
-                      {nextDoor !== null ? `No luck this time. Door ${nextDoor} is waiting for you, so try again.`
-                        : active.day < ADVENT_DAYS ? `Door ${active.day + 1} opens tomorrow with a new card.` : 'That was the last door. Merry Christmas from Gavelling.'}
+                      {nextDoor !== null ? `No luck this time. Gift ${nextDoor} is waiting for you, so try again.`
+                        : active.day < ADVENT_DAYS ? `Gift ${active.day + 1} opens tomorrow with a new card.` : 'That was the last gift. Merry Christmas from Gavelling.'}
                     </p>
                   </>
                 )}
@@ -777,13 +777,13 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 <div className="av-actions">
                   <button type="button" className="av-btn ghost" onClick={() => setPopHidden(active.day)}>See your card</button>
                   {nextDoor !== null ? (
-                    <button type="button" className="av-btn gold" onClick={openNext}>Open door {nextDoor}</button>
+                    <button type="button" className="av-btn gold" onClick={openNext}>Open gift {nextDoor}</button>
                   ) : (
                     <button type="button" className="av-btn gold" onClick={close}>Done</button>
                   )}
                 </div>
                 {active.day === today && today < ADVENT_DAYS && (
-                  <p className="av-sub"><DoorCountdown prefix="Next door in " onZero={nextDoorUnlocked} /></p>
+                  <p className="av-sub"><DoorCountdown prefix="Next gift in " onZero={nextDoorUnlocked} /></p>
                 )}
               </div>
             </div>
