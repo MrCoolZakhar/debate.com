@@ -14,6 +14,75 @@ import { WHEEL_PCTS, announceCreditDiscountChanged, type AdventDraw } from '@/li
 import { formatUsd, priceCentsFor, useCreditPriceTable } from '@/lib/creditPricing';
 
 const SPIN_MS = 4300;
+const CONFETTI_COLOURS = ['#EED98A', '#FFF1B8', '#E2BE5E', '#D9B852', '#B8952E', '#FFF6CF'];
+
+/** Gold confetti over the whole window for the jackpot: a burst from the 80% tag, then a rain from the top.
+ *  Its own fixed canvas, sized by devicePixelRatio like AdventDialog's confetti(); gone by about 4.5 s.
+ *  Returns a stop function (cancels the frame and removes the canvas). */
+function goldRain(origin: { x: number; y: number }): () => void {
+  const cv = document.createElement('canvas');
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:97';
+  document.body.appendChild(cv);
+  const c = cv.getContext('2d');
+  const W = innerWidth, H = innerHeight;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  if (c) c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  type Bit = { x: number; y: number; vx: number; vy: number; len: number; rot: number; spin: number; sway: number; phase: number; star: boolean; col: string; born: number };
+  const pick = () => CONFETTI_COLOURS[Math.floor(Math.random() * CONFETTI_COLOURS.length)];
+  const bits: Bit[] = [];
+  for (let i = 0; i < 90; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
+    const sp = 7 + Math.random() * 9;
+    bits.push({ x: origin.x, y: origin.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, len: 6 + Math.random() * 6, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.4, sway: 0.4 + Math.random() * 0.8, phase: Math.random() * 6.28, star: Math.random() < 0.18, col: pick(), born: Math.random() * 600 });
+  }
+  for (let i = 0; i < 130; i++) {
+    bits.push({ x: Math.random() * W, y: -20 - Math.random() * 60, vx: 0, vy: 1.5 + Math.random() * 2.5, len: 6 + Math.random() * 6, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.3, sway: 0.6 + Math.random() * 1.2, phase: Math.random() * 6.28, star: Math.random() < 0.18, col: pick(), born: Math.random() * 3000 });
+  }
+  const start = performance.now();
+  let raf = 0;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    cv.remove();
+  };
+  const step = (now: number) => {
+    const t = now - start;
+    if (!c || t > 4500) { stop(); return; }
+    c.clearRect(0, 0, W, H);
+    const fade = t > 3600 ? Math.max(0, (4500 - t) / 900) : 1;
+    for (const b of bits) {
+      if (t < b.born) continue;
+      b.vy = Math.min(b.vy + 0.18, 4.2);
+      b.vx *= 0.97;
+      b.x += b.vx + Math.sin(t / 300 + b.phase) * b.sway;
+      b.y += b.vy;
+      b.rot += b.spin;
+      if (b.y > H + 20) continue;
+      c.globalAlpha = fade;
+      c.fillStyle = b.col;
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.rot);
+      if (b.star) {
+        const r = b.len * 0.6;
+        c.beginPath();
+        c.moveTo(0, -r); c.lineTo(r * 0.25, -r * 0.25); c.lineTo(r, 0); c.lineTo(r * 0.25, r * 0.25);
+        c.lineTo(0, r); c.lineTo(-r * 0.25, r * 0.25); c.lineTo(-r, 0); c.lineTo(-r * 0.25, -r * 0.25);
+        c.closePath(); c.fill();
+      } else {
+        c.fillRect(-b.len / 2, -2, b.len, 4);
+      }
+      c.restore();
+    }
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return stop;
+}
 const spunKey = (uid: string) => `gv-advent-wheel-spun:${uid}`;
 
 function readSpun(uid: string | null): boolean {
@@ -99,9 +168,31 @@ const CSS = `
   .dw-small{display:none}
   .dw-small.m{display:block;font-size:12px}
 }
+/* The jackpot moment (Christian, 5 Dec 2026): only when the spin lands on 80, never on a reopen. */
+.dw-head,.dw-body{position:relative;z-index:1}
+.dw-flash{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 60% 50%,rgba(238,217,138,.55) 0%,transparent 70%);opacity:0;animation:dwFlash 700ms ease-in-out both}
+@keyframes dwFlash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+.dw.party .dw-tag.jp{overflow:hidden;animation:dwJpIn 520ms cubic-bezier(0.2,0.9,0.3,1.35) both,dwJpGlow 1.6s ease-in-out 520ms infinite alternate}
+@keyframes dwJpIn{from{transform:rotate(-4deg) scale(.4)}to{transform:rotate(-4deg) scale(1)}}
+@keyframes dwJpGlow{from{box-shadow:0 6px 0 #8A6A1E,0 0 40px rgba(238,217,138,.75)}to{box-shadow:0 6px 0 #8A6A1E,0 0 70px rgba(238,217,138,.75)}}
+.dw-shine{position:relative;display:inline-block;overflow:hidden}
+.dw.party .dw-tag.jp::after,.dw.party .dw-shine::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);animation:dwShine 2.2s ease-in-out 600ms infinite;pointer-events:none}
+@keyframes dwShine{0%{left:-60%}55%,100%{left:130%}}
+.dw-letter{display:inline-block}
+.dw.party .dw-letter{animation:dwLetter 320ms cubic-bezier(0.2,0.9,0.3,1.35) both}
+@keyframes dwLetter{from{opacity:0;transform:translateY(8px) scale(.4)}to{opacity:1;transform:none}}
+.dw-jpslice{animation:dwSlice 1s ease-in-out infinite alternate}
+@keyframes dwSlice{from{stroke-width:2;opacity:.5}to{stroke-width:6;opacity:1}}
+.dw.chase .dw-bulb{animation-duration:.5s}
+.dw.chase .dw-bulb.b{animation-delay:.25s}
 @media (prefers-reduced-motion:reduce){
   .dw-turn.spin{transition:none}
   .dw-bulb,.dw-pop{animation:none}
+  .dw-flash{animation:none;opacity:.45}
+  .dw.party .dw-tag.jp{animation:none;box-shadow:0 6px 0 #8A6A1E,0 0 70px rgba(238,217,138,.75)}
+  .dw.party .dw-tag.jp::after,.dw.party .dw-shine::after{display:none}
+  .dw.party .dw-letter,.dw-jpslice{animation:none}
+  .dw-jpslice{stroke-width:4;opacity:1}
 }
 `;
 
@@ -114,8 +205,37 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
   const timer = useRef<number | null>(null);
   const announced = useRef(false);
   const { table } = useCreditPriceTable();
+  // The jackpot moment plays only when this spin lands, never when the result shows on a reopen.
+  const chaseTimer = useRef<number | null>(null);
+  const tagRef = useRef<HTMLDivElement | null>(null);
+  const [party, setParty] = useState(false);
+  const [chase, setChase] = useState(false);
+  const jackpot = pct === 80;
 
-  useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    if (chaseTimer.current) window.clearTimeout(chaseTimer.current);
+  }, []);
+  // The gold rain: started once the jackpot result is on screen, stopped on unmount or close.
+  useEffect(() => {
+    if (!party || reducedMotion()) return undefined;
+    let stop: (() => void) | null = null;
+    const raf = requestAnimationFrame(() => {
+      const r = tagRef.current?.getBoundingClientRect();
+      stop = goldRain(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 });
+    });
+    return () => { cancelAnimationFrame(raf); stop?.(); };
+  }, [party]);
+
+  /** The spin has landed: the result shows, and on 80 the jackpot moment starts. */
+  const land = () => {
+    setPhase('done');
+    if (!jackpot) return;
+    setParty(true);
+    if (reducedMotion()) return;
+    setChase(true);
+    chaseTimer.current = window.setTimeout(() => setChase(false), 3000);
+  };
   useEffect(() => {
     if (phase !== 'done' || announced.current) return;
     announced.current = true;
@@ -125,19 +245,19 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
   const spin = () => {
     if (phase !== 'ready' || k < 0) return;
     if (!preview) writeSpun(uid);
-    if (reducedMotion()) { setTurn(restAngle(k)); setPhase('done'); return; }
+    if (reducedMotion()) { setTurn(restAngle(k)); land(); return; }
     setPhase('spinning');
     setTurn(1800 + restAngle(k));
-    timer.current = window.setTimeout(() => setPhase('done'), SPIN_MS);
+    timer.current = window.setTimeout(land, SPIN_MS);
   };
 
-  const jackpot = pct === 80;
   const normal = table ? priceCentsFor(100, table) : null;
   const discounted = normal !== null && pct !== null ? Math.max(50, Math.round((normal * (100 - pct)) / 100)) : null;
 
   return (
-    <div className="dw">
+    <div className={`dw${party ? ' party' : ''}${chase ? ' chase' : ''}`}>
       <style>{CSS}</style>
+      {party ? <span className="dw-flash" aria-hidden /> : null}
       <div className="dw-head">
         <p className="av-px">GIFT 6 · BIG DISCOUNT DAY</p>
         <h2>Spin for Your <GoldWord tone="dark">Discount</GoldWord></h2>
@@ -157,6 +277,7 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                   </g>
                 ))}
               </g>
+              {party ? <path className="dw-jpslice" d={SLICES[5].d} fill="none" stroke="#EED98A" strokeLinejoin="round" /> : null}
             </g>
             <g fill="#FFF6CF">
               {BULBS.map((b) => <circle key={`${b.cx}-${b.cy}`} className={`dw-bulb${b.b ? ' b' : ''}`} cx={b.cx} cy={b.cy} r="4.5" />)}
@@ -188,9 +309,14 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                 </>
               ) : null}
               <div className="dw-col dw-pop" style={{ gap: 14 }}>
-                <p className="av-px">{jackpot ? 'JACKPOT' : 'YOU WON'}</p>
+                {jackpot ? (
+                  <p className="av-px">
+                    <span className="sr-only">Jackpot</span>
+                    <span className="dw-shine" aria-hidden>{'JACKPOT'.split('').map((ch, i) => <span key={i} className="dw-letter" style={{ animationDelay: `${i * 40}ms` }}>{ch}</span>)}</span>
+                  </p>
+                ) : <p className="av-px">YOU WON</p>}
                 <div className="dw-won">
-                  <div className={`dw-tag${jackpot ? ' jp' : ''}`}><i aria-hidden />{pct}%</div>
+                  <div ref={tagRef} className={`dw-tag${jackpot ? ' jp' : ''}`}><i aria-hidden />{pct}%</div>
                   <div className="dw-off">off credits</div>
                 </div>
                 <p className="dw-p">

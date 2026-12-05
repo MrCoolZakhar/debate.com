@@ -159,10 +159,12 @@ const CSS = `
 .av-sheen{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .av-sheen::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:avSheen 3.2s ease-in-out infinite}
 @keyframes avSheen{0%{left:-40%}60%,100%{left:120%}}
-.av-door.today{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C;animation:avGlow 1.8s steps(5) infinite}
-@keyframes avGlow{0%,100%{box-shadow:0 0 0 3px #EED98A,0 6px 0 #05080C,0 0 0 rgba(238,217,138,0)}50%{box-shadow:0 0 0 3px #FFF6CF,0 6px 0 #05080C,0 0 26px 6px rgba(238,217,138,.55)}}
-.av-door.future{cursor:default}
-.av-door.future .av-face{filter:saturate(.7) brightness(.82)}
+.av-door.today{z-index:2;box-shadow:0 0 0 4px #EED98A,0 6px 0 #05080C;animation:avGlow 1.8s steps(5) infinite}
+.av-door.today .av-face{filter:brightness(1.08) saturate(1.1)}
+@keyframes avGlow{0%,100%{box-shadow:0 0 0 4px #EED98A,0 6px 0 #05080C,0 0 0 rgba(238,217,138,0)}50%{box-shadow:0 0 0 4px #FFF6CF,0 6px 0 #05080C,0 0 34px 10px rgba(238,217,138,.7)}}
+/* Gifts still to come recede (Christian, 5 Dec 2026): what can be opened glows, the rest is clearly darker. */
+.av-door.future{cursor:default;opacity:.62}
+.av-door.future .av-face{filter:saturate(.3) brightness(.5)}
 .av-door.shake{animation:avShake .42s steps(6)}
 /* Door 6 (discount wheel): the box shakes, the lid swings, a small wheel spins inside and a DISCOUNT tag pops up,
    then the card flies out. Opened, the wheel rests with the person's slice at the top and their % on the tag. */
@@ -293,6 +295,7 @@ const CSS = `
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
   .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop{animation:none}
+  .av-door.today{box-shadow:0 0 0 4px #EED98A,0 6px 0 #05080C,0 0 34px 10px rgba(238,217,138,.7)}
   .av-leaf{transition:none}
 }
 `;
