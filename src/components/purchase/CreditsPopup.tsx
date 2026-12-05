@@ -89,7 +89,8 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
   const xmasOff = normal !== null && price !== null ? normal - price : 0;
   const list = table ? listCentsFor(qty, table) : null;
   const pct = table ? discountPctFor(qty, table) : 0;
-  const saving = price !== null && list !== null ? list - price : 0;
+  // The bundle saving only (list minus the normal price); the Christmas discount has its own line.
+  const saving = normal !== null && list !== null ? list - normal : 0;
   // Only on the "Another amount" path, and only from the table.
   const nudge = custom && table ? nextTierNudge(qty, table) : null;
 
@@ -246,7 +247,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
           </>
         ) : (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', paddingRight: 48 }}>
               <h3 className="gv-buy-rtitle">{context === 'organizer' && purpose === 'store' ? 'Credits for your conference' : RIGHT_TITLE[context]}</h3>
               {xmasPct ? (
                 <DiscountTag pct={xmasPct} size="sm" tilt={-3}>{xmasPct}% off until Christmas</DiscountTag>

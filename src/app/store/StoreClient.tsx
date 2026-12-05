@@ -204,7 +204,7 @@ export default function StoreClient() {
   const spotSorted = PLACEMENTS.map((k) => spot.find((s) => s.key === k)!).filter(Boolean);
 
   const tickerPhrase = xmas
-    ? 'Give MUN · Buy a year, give a year · Gift credits to your delegation · A new door every day · Merry Crisis on the 24th · '
+    ? 'Give MUN · Buy a year, give a year · Gift credits to your delegation · A new gift every day · Merry Crisis on the 24th · '
     : `Double your MUN · A year of Unlimited for ${yearPrice} · No expiry on free credits · Ends ${ends} · `;
 
   return (
@@ -243,8 +243,8 @@ export default function StoreClient() {
               {door !== null && (
                 <div className="gv-xmas-advent">
                   <Gift size={22} strokeWidth={1.6} color="#F2D27A" aria-hidden style={{ flexShrink: 0 }} />
-                  <p><b>Advent calendar.</b> A new door every day until the 24th.</p>
-                  <button type="button" className="gv-xmas-advent-btn" onClick={() => openAdventCalendar()}>Open door {door}</button>
+                  <p><b>Advent calendar.</b> A new gift every day until the 24th.</p>
+                  <button type="button" className="gv-xmas-advent-btn" onClick={() => openAdventCalendar()}>Open gift {door}</button>
                 </div>
               )}
             </div>

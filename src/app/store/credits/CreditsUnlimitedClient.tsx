@@ -83,7 +83,7 @@ export default function CreditsUnlimitedClient() {
   }, []);
 
   const tickerPhrase = xmas
-    ? 'For you or to give · Gift credits to your delegation · Buy a year, give a year · A new door every day · '
+    ? 'For you or to give · Gift credits to your delegation · Buy a year, give a year · A new gift every day · '
     : `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
 
   return (
