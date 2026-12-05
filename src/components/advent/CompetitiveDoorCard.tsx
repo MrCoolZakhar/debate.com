@@ -91,7 +91,7 @@ export default function CompetitiveDoorCard({ draw, closed, onClose }: {
     <div className="av-cd">
       <style>{CSS}</style>
       <div className="av-banner">
-        <p className="av-px">DOOR {draw.day} · TODAY ONLY</p>
+        <p className="av-px">GIFT {draw.day} · TODAY ONLY</p>
         <h2>Competitive MUNillion</h2>
       </div>
       <div className="av-cd-panels">
@@ -111,7 +111,7 @@ export default function CompetitiveDoorCard({ draw, closed, onClose }: {
           </ul>
           <div className="av-cd-tie">
             <p>Highest score wins. Same score: the faster player.</p>
-            <span className="av-px">DOOR {draw.day}</span>
+            <span className="av-px">GIFT {draw.day}</span>
           </div>
         </section>
         <aside className="av-cd-prizes" aria-label="Today's prizes">
