@@ -6,8 +6,8 @@
  *
  * One title, three tabs (Questions, Emails you sent, Automatic emails), the
  * main button "Write an email" and beside it the secondary "Marketing" (11 Oct
- * 2026, owner: it replaced the "Find new delegates" card), which opens the paid
- * announcements (AnnounceView). Under it, ONE slim line, and only when
+ * 2026, owner: it replaced the "Find new delegates" card), which links to the
+ * Store's Email Packs (prompt 44, 6 Dec 2026: /store?tab=marketing&open=email). Under it, ONE slim line, and only when
  * something needs the organiser: emails that could not be delivered, or
  * session codes that have not gone out.
  *
@@ -15,6 +15,7 @@
  */
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Plus, AlertTriangle, KeyRound, X, Megaphone } from 'lucide-react';
 import { GoldWord } from '@/components/BrandHeading';
 import { CARD, FONT, INK, SOFT_INK, FOREST, DANGER, PRIMARY, SECONDARY, EASE_OUT, EmojiIcon } from './commsKit';
@@ -24,7 +25,7 @@ export type MessagesTab = 'questions' | 'sent' | 'automatic';
 const TAB_GOLD = '#8A6512';
 
 export default function MessagesHeader({
-  tab, onTab, waitingCount, onWrite, onMarketing,
+  tab, onTab, waitingCount, onWrite, marketingHref,
   failedCount, onSeeFailed, sessionCodesHint, onSessionCodes, onDismissSessionCodes,
 }: {
   tab: MessagesTab;
@@ -32,7 +33,8 @@ export default function MessagesHeader({
   waitingCount: number;
   onWrite: () => void;
   /** Opens the paid announcements ("Find new delegates"). */
-  onMarketing: () => void;
+  /** The Store's Email Packs: /manage/<slug>/store?tab=marketing&open=email. */
+  marketingHref: string;
   failedCount: number;
   onSeeFailed: () => void;
   sessionCodesHint: string | null;
@@ -99,15 +101,14 @@ export default function MessagesHeader({
         </div>
 
         <div className="gv-msg-actions">
-          <button
-            type="button"
-            onClick={onMarketing}
+          <Link
+            href={marketingHref}
             className="gv-msg-market inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B3828]"
-            style={{ ...SECONDARY, fontSize: 15, minHeight: 46, padding: '0 18px' }}
+            style={{ ...SECONDARY, fontSize: 15, minHeight: 46, padding: '0 18px', textDecoration: 'none' }}
           >
             <EmojiIcon emoji="Megaphone" icon={Megaphone} size={30} />
             Marketing
-          </button>
+          </Link>
           <button
             type="button"
             onClick={onWrite}

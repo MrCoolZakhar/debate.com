@@ -24,7 +24,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { OUTFIT } from '@/components/neu';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { JOB_ROLE_LABEL } from '@/lib/jobBoard';
-import { authedClient, BUNDLES, fmtDay, messageOf, type JobPromotion, type SpotlightPurchase, type SpotlightStat } from './storeApi';
+import { authedClient, BUNDLE_NAMES, fmtDay, messageOf, type JobPromotion, type SpotlightPurchase, type SpotlightStat } from './storeApi';
 import { StoreCard, DEEP_GOLD, FOREST, INK, INK_SOFT, DANGER } from './storeKit';
 import SpotlightPopupEditor from './SpotlightPopupEditor';
 
@@ -40,8 +40,8 @@ type StatWithDays = SpotlightStat & { by_day?: DayStat[] };
 
 function kindName(p: SpotlightPurchase): string {
   if (p.is_house) return 'Gavelling Spotlight (on the house)';
-  const b = BUNDLES.find(x => x.kind === p.kind);
-  if (b) return `${b.name} bundle`;
+  const b = BUNDLE_NAMES[p.kind];
+  if (b) return `${b} bundle`;
   const first = p.bookings?.[0];
   return first?.label ?? 'Spotlight';
 }
