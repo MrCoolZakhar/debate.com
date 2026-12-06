@@ -53,6 +53,7 @@ import TalentPrompt, { TALENT_CHANGED_EVENT } from '@/components/TalentPrompt';
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
 import Link from '@/app/conferences/IntentLink';
 import JobCard, { JobCardSkeleton } from './JobCard';
+import AmbassadorJobCard, { useAmbassadorProgramOpen } from './AmbassadorJobCard';
 import JobFilters from './JobFilters';
 import JobListing from './JobListing';
 import {
@@ -134,6 +135,8 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
   footer?: React.ReactNode;
 }) {
   const { user, loading: authLoading } = useAuth();
+  // Gift 15: the Ambassador applications card, pinned first on All roles while applications are open.
+  const ambassadorOpen = useAmbassadorProgramOpen();
   const userId = user?.id ?? null;
   const wide = useIsWide();
   const [query, setQuery] = useState<JobQuery>(initialQuery);
@@ -632,6 +635,7 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
             {tabExtras}
             <div className="gv-jobs-count" aria-live="polite">{countLine}</div>
             {appFilters && <div style={{ marginBottom: 12 }}>{appFilters}</div>}
+            {tab === 'all' && ambassadorOpen ? <AmbassadorJobCard /> : null}
             {cards}
             {showMore}
           </section>
@@ -671,6 +675,7 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
                 {tab !== 'listings' && <JobsViewToggle view={view} onChange={changeView} />}
               </div>
             </div>
+            {tab === 'all' && ambassadorOpen ? <AmbassadorJobCard /> : null}
             {cards}
             {showMore}
           </section>
