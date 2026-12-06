@@ -438,6 +438,11 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
 
       case 'stripe_refund_to_match': {
         const target = t.amount_cents ?? 0;
+        // A partial refund (match_stripe_refund): ONE ticked item paid more than the refund is recorded as a
+        // partial refund of it, and the item stays paid at the lower price.
+        const exact = ticked.size > 0 && tickedTotal === target;
+        const partial = ticked.size === 1 && target > 0 && tickedTotal > target;
+        const canMatch = exact || partial;
         return (
           <>
             <p className="gv-fd-sect">Refund to match</p>
@@ -469,11 +474,15 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
               ))}
             </div>
             <p className="gv-fd-note" style={{ marginTop: 10, fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
-              Ticked {cents(tickedTotal, cur)} of {cents(target, cur)}
+              {partial
+                ? `Ticked ${cents(tickedTotal, cur)} · ${cents(target, cur)} will be recorded as a partial refund, the rest stays paid`
+                : ticked.size > 1 && !exact
+                ? `Tick the items that add up to ${cents(target, cur)}, or one item it was part of`
+                : `Ticked ${cents(tickedTotal, cur)} of ${cents(target, cur)}`}
             </p>
             {err && <p className="gv-st-err" role="alert">{err}</p>}
             <Actions readOnly={readOnly} onSkip={onSkip}>
-              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void match(); }} disabled={busy || ticked.size === 0 || tickedTotal !== target}>{busy ? 'Matching' : 'Match'}</button>
+              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void match(); }} disabled={busy || !canMatch}>{busy ? 'Matching' : 'Match'}</button>
             </Actions>
           </>
         );
