@@ -38,15 +38,26 @@ function Ribbons() {
       {/* Two vertical ribbons behind the voucher column, a horizontal one near the bottom, the bow where they cross. */}
       <span style={{ position: 'absolute', top: 0, bottom: 0, left: 'calc(30px + 235px - 21px)', width: 16, background: RIBBON }} className="gf8-rv" />
       <span style={{ position: 'absolute', top: 0, bottom: 0, left: 'calc(30px + 235px + 5px)', width: 16, background: RIBBON }} className="gf8-rv" />
-      <span style={{ position: 'absolute', left: 0, right: 0, bottom: 34, height: 18, background: 'linear-gradient(180deg, #A81F2B, #D52B39 40%, #E4505C 60%, #D52B39)' }} />
-      <span style={{ position: 'absolute', left: 'calc(30px + 235px - 60px)', bottom: 0 }} className="gf8-bow"><Bow /></span>
+      <span style={{ position: 'absolute', left: 0, right: 0, bottom: 14, height: 18, background: 'linear-gradient(180deg, #A81F2B, #D52B39 40%, #E4505C 60%, #D52B39)' }} />
+      <span style={{ position: 'absolute', left: 'calc(30px + 235px - 60px)', bottom: -22 }} className="gf8-bow"><Bow /></span>
     </>
   );
 }
 
 const CSS = `
 @media (max-width:759px){.gf8-rv{left:calc(50% - 21px)!important}.gf8-rv+.gf8-rv{left:calc(50% + 5px)!important}.gf8-bow{left:calc(50% - 60px)!important}}
+.gf8 .gf-body{padding-bottom:44px}
 .gf8-v{position:relative}
+/* The opening moment: a small forest box, the lid tips off, the voucher rises out and comes to you. */
+.gf8-box{position:absolute;left:50%;bottom:12%;width:150px;height:110px;margin-left:-75px}
+.gf8-box-base{position:absolute;left:0;right:0;bottom:0;height:86px;border-radius:8px;background:linear-gradient(160deg,#245039,#163020);box-shadow:0 14px 26px rgba(0,0,0,.45)}
+.gf8-box-lid{position:absolute;left:-8px;right:-8px;bottom:80px;height:30px;border-radius:6px;background:linear-gradient(160deg,#2B5A41,#1B3828);transform-origin:10% 100%;animation:gf8Lid 400ms ease-in both}
+.gf8-box-rib{position:absolute;top:0;bottom:0;width:10px;background:${RIBBON}}
+.gf8-box-bow{position:absolute;left:50%;bottom:100px;margin-left:-30px;width:60px;transform:scale(.5);transform-origin:50% 100%;animation:gf8Bow 400ms ease-in both}
+@keyframes gf8Bow{to{transform:translate(70px,-60px) rotate(38deg) scale(.5);opacity:0}}
+@keyframes gf8Lid{to{transform:translate(70px,-60px) rotate(38deg);opacity:0}}
+.gf8-rise{position:absolute;left:50%;top:56%;z-index:1;transform:translate(-50%,-10%) scale(.35) rotate(-10deg);opacity:0;animation:gf8Rise 900ms cubic-bezier(.2,.9,.3,1.1) 400ms both}
+@keyframes gf8Rise{0%{opacity:0;transform:translate(-50%,40%) scale(.35) rotate(-10deg)}15%{opacity:1}100%{opacity:1;transform:translate(-50%,-20%) scale(1) rotate(-3deg)}}
 .gf8-v.gone{opacity:.55;filter:saturate(.3)}
 .gf8-sent{position:absolute;left:26px;right:26px;top:64px;bottom:62px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;color:#FFF8EE;background:linear-gradient(135deg,${RED},#A81F2B);border-radius:10px}
 .gf8-sent b{font-size:40px;font-weight:900;line-height:1}
@@ -54,7 +65,28 @@ const CSS = `
 @media (max-width:759px){.gf8-sent{left:20px;right:20px;top:48px;bottom:46px}.gf8-sent b{font-size:30px}}
 `;
 
-export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
+function Opening({ narrow }: { narrow: boolean }) {
+  return (
+    <>
+      <div className="gf8-box">
+        <span className="gf8-box-base">
+          <span className="gf8-box-rib" style={{ left: 'calc(50% - 15px)' }} />
+          <span className="gf8-box-rib" style={{ left: 'calc(50% + 5px)' }} />
+        </span>
+        <span className="gf8-box-lid">
+          <span className="gf8-box-rib" style={{ left: 'calc(50% - 7px)' }} />
+          <span className="gf8-box-rib" style={{ left: 'calc(50% + 13px)' }} />
+        </span>
+        <span className="gf8-box-bow"><Bow /></span>
+      </div>
+      <div className="gf8-rise">
+        <GiftVoucher kind="credits" amount={1} color={RED} title={null} message="Merry Christmas" sender="Gavelling" size={narrow ? 'sm' : 'lg'} notchBg="#1E3F2C" />
+      </div>
+    </>
+  );
+}
+
+export default function GiftCreditDoorCard({ draw, onClose, intro = false }: { draw: AdventDraw; onClose: () => void; intro?: boolean }) {
   const [gc, setGc] = useState<GiftCreditDoor>(() => draw.giftCredit ?? { giftId: null, state: 'ready', to: null, expiresAt: '2026-12-25T00:00:00Z' });
   const [narrow, setNarrow] = useState(false);
 
@@ -122,6 +154,9 @@ export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw
         accent="Give"
         accentColor="#EED98A"
         deco={<Ribbons />}
+        className="gf8"
+        intro={intro ? <Opening narrow={narrow} /> : null}
+        introName={{ eyebrow: 'GIFT 8', name: 'A Credit to Give' }}
         visual={voucher}
         panelStyle={{ background: '#1B3828' }}
       >

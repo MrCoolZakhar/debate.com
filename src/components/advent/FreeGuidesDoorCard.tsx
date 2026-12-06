@@ -6,6 +6,7 @@
 // guides (src/lib/premiumGuides, which is server-only, so their short names are written here). Design canvas
 // "Advent Gifts 8 to 20", gift 18 boards. Never odds, limits or counts.
 
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, LockOpen } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
@@ -28,14 +29,27 @@ const CSS = `
 .gf18-in{flex:1;display:flex;flex-direction:column;gap:5px;padding:10px 12px 12px}
 .gf18-chip{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:#141E2E;color:${SKY};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800}
 @media (max-width:759px){.gf18-fan{height:220px;transform:scale(.7);transform-origin:50% 30%;margin-bottom:-60px}}
+/* The opening moment: the four guides fly in from the right one after another, each spinning once around
+   its vertical axis like flipping through a shelf, slowing as they fan into place. */
+.gf18-in-wrap{position:absolute;left:50%;bottom:6%;width:470px;height:300px;margin-left:-235px;perspective:900px}
+.gf18-in-wrap .gf18-card{animation:gf18Fly 800ms cubic-bezier(.15,.8,.25,1) both}
+@keyframes gf18Fly{from{opacity:0;transform:translateX(calc(var(--x) + 640px)) rotateY(0deg) rotate(var(--r))}20%{opacity:1}to{opacity:1;transform:translateX(var(--x)) rotateY(360deg) rotate(var(--r))}}
+@media (max-width:759px){.gf18-in-wrap{transform:scale(.7);transform-origin:50% 100%}}
 `;
 
-function Fan() {
+function Fan({ opening = false }: { opening?: boolean }) {
   return (
-    <div className="gf18-fan gf-float" aria-hidden>
+    <div className={opening ? 'gf18-in-wrap' : 'gf18-fan gf-float'} aria-hidden>
       <style>{CSS}</style>
       {GUIDES.map((g, i) => (
-        <div key={g.name} className="gf18-card" style={{ transform: `translateX(${FAN[i].x}px) rotate(${FAN[i].r}deg)`, background: i % 2 ? '#E9F4FC' : '#FFFDF6', zIndex: i }}>
+        <div
+          key={g.name}
+          className="gf18-card"
+          style={{
+            transform: `translateX(${FAN[i].x}px) rotate(${FAN[i].r}deg)`, background: i % 2 ? '#E9F4FC' : '#FFFDF6', zIndex: i,
+            ...(opening ? { ['--x' as string]: `${FAN[i].x}px`, ['--r' as string]: `${FAN[i].r}deg`, animationDelay: `${i * 150}ms` } : null),
+          } as CSSProperties}
+        >
           <div className="gf18-cover"><BookOpen size={38} strokeWidth={1.5} color={SKY} /></div>
           <div className="gf18-in">
             <span className="av-px" style={{ fontSize: 9, color: '#2F6FA0' }}>PREMIUM GUIDE</span>
@@ -49,7 +63,7 @@ function Fan() {
   );
 }
 
-export default function FreeGuidesDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
+export default function FreeGuidesDoorCard({ draw, onClose, intro = false }: { draw: AdventDraw; onClose: () => void; intro?: boolean }) {
   const w = draw.window ?? { startsAt: '2026-12-18T06:00:00Z', endsAt: '2026-12-19T06:00:00Z' };
   return (
     <GiftFrame
@@ -60,6 +74,8 @@ export default function FreeGuidesDoorCard({ draw, onClose }: { draw: AdventDraw
       title="Guides for"
       accent="Free"
       accentColor={SKY}
+      intro={intro ? <Fan opening /> : null}
+      introName={{ eyebrow: 'GIFT 18', name: 'Free Guides' }}
       visual={<Fan />}
       panelStyle={{ background: '#24364F' }}
     >
