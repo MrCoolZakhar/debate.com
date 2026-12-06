@@ -88,8 +88,12 @@ const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const WP_GROW_MS = 1150;
 /** Door 6's small wheel spins and DISCOUNT pops up before the card flies out (about door 5's total). */
 const WHEEL_OPEN_MS = 1100;
-/** Gifts 8, 10 and 18 wait for the same short opening as gift 6 (wheel kind listed apart). */
+/** The special gifts' kinds that take the full card stage. */
 const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides'];
+/** Gifts 8, 10 and 18 play their opening moment inside the stage instead of waiting on the grid. */
+const INTRO_KINDS: AdventDraw['kind'][] = ['gift_credit', 'sponsored_day', 'free_guides'];
+/** In a preview, these days always open their own preview card. */
+const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR];
 
 /** The opened box face of gifts 8, 10 and 18 (and, popping in, their opening). */
 function NewGiftFace({ day, sent = false, pop = false }: { day: number; sent?: boolean; pop?: boolean }) {
@@ -357,6 +361,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const [fly, setFly] = useState<{ x: number; y: number; s: number } | null>(null);
   const [opening, setOpening] = useState<number | null>(null);
   const [growing, setGrowing] = useState<number | null>(null);
+  // Gifts 8, 10 and 18 play their opening moment inside the stage on a first open only (prompt 42).
+  const [introDay, setIntroDay] = useState<number | null>(null);
   const [shake, setShake] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [gavelName, setGavelName] = useState(displayName);
@@ -485,7 +491,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     requestAnimationFrame(step);
   }, []);
 
-  const showCard = useCallback((d: AdventDraw) => {
+  const showCard = useCallback((d: AdventDraw, intro = false) => {
+    setIntroDay(intro ? d.day : null);
     const door = doorRefs.current[d.day];
     const box = dialogRef.current?.getBoundingClientRect();
     if (door && box) {
@@ -506,8 +513,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
     // ?advent_preview=wallpapers does the same for door 5.
     // ?advent_preview=wheel / wheel80 for door 6.
-    if ((preview.competitive && day === 4) || (preview.wallpapers && day === WALLPAPERS_DOOR) || (preview.wheel && day === DISCOUNT_WHEEL_DOOR)
-      || (preview.gift8 && day === GIFT_CREDIT_DOOR) || (preview.sponsored && day === SPONSORED_DOOR) || (preview.guides && day === FREE_GUIDES_DOOR)) {
+    // In ANY preview a special gift opens its own preview card, never a made-up scratch card (prompt 42).
+    if (preview.on && PREVIEW_SPECIAL_DAYS.includes(day)) {
       // Already opened in this preview: the card at once, like a real opened door.
       const seen = draws[day];
       if (seen) { showCard(seen); return; }
@@ -519,10 +526,10 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
         : discountWheelPreviewDraw(preview.wheel ?? 30);
       const [d] = await Promise.all([Promise.resolve(made), wait(900)]);
       if (d.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
-      if (NEW_GIFT_KINDS.includes(d.kind) && !reducedMotion()) await wait(WHEEL_OPEN_MS);
+      if (d.kind === 'discount_wheel' && !reducedMotion()) await wait(WHEEL_OPEN_MS);
       setDraws((m) => ({ ...m, [day]: d }));
       setOpening(null);
-      showCard(d);
+      showCard(d, INTRO_KINDS.includes(d.kind));
       return;
     }
     const existing = draws[day];
@@ -536,17 +543,17 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     setNote('');
     setOpening(day);
     const draw = preview.on
-      ? Promise.resolve({ ok: true as const, draw: preview.competitive ? competitivePreviewDraw() : previewDraw(day, preview.force), already: false })
+      ? Promise.resolve({ ok: true as const, draw: previewDraw(day, preview.force), already: false })
       : openAdventDoor(day);
     const [res] = await Promise.all([draw, wait(900)]);
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
     // A door opened elsewhere (another tab or device) skips the grow.
     if (res.draw.kind === 'wallpapers' && !res.already && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
-    if (NEW_GIFT_KINDS.includes(res.draw.kind) && !res.already && !reducedMotion()) await wait(WHEEL_OPEN_MS);
+    if (res.draw.kind === 'discount_wheel' && !res.already && !reducedMotion()) await wait(WHEEL_OPEN_MS);
     setDraws((m) => ({ ...m, [day]: res.draw }));
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
-    showCard(res.draw);
+    showCard(res.draw, !res.already && INTRO_KINDS.includes(res.draw.kind));
   }, [opening, draws, today, preview, uid, showCard, guest, onSignUp]);
 
   const onReveal = useCallback(() => {
@@ -730,11 +737,11 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 ) : active.kind === 'discount_wheel' ? (
                   <DiscountWheelDoorCard draw={active} uid={uid} onClose={close} />
                 ) : active.kind === 'gift_credit' ? (
-                  <GiftCreditDoorCard draw={active} onClose={close} />
+                  <GiftCreditDoorCard draw={active} onClose={close} intro={introDay === active.day} />
                 ) : active.kind === 'sponsored_day' ? (
-                  <SponsoredDayDoorCard draw={active} onClose={close} />
+                  <SponsoredDayDoorCard draw={active} onClose={close} intro={introDay === active.day} />
                 ) : active.kind === 'free_guides' ? (
-                  <FreeGuidesDoorCard draw={active} onClose={close} />
+                  <FreeGuidesDoorCard draw={active} onClose={close} intro={introDay === active.day} />
                 ) : (<>
                 <div className="av-banner"><p className="av-px">GIFT {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">
