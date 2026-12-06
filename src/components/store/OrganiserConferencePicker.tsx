@@ -24,6 +24,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CalendarDays, ChevronRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { PurchaseBackContext, PurchaseShell, PURCHASE_CSS, INK, INK_SOFT, FOREST, IVORY } from '@/components/purchase/purchaseKit';
@@ -33,8 +34,11 @@ import { notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { readOrganizedConferences, type OrganizedConference } from '@/app/jobs/StandalonePostingPopup';
 import { readConferencePromoteGroup, type ConfPromoteGroup } from '@/app/jobs/PostListingButton';
-import { readStoreState, useStoreData, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
-import { STORE_CSS as MANAGE_STORE_CSS } from '@/app/manage/[slug]/store/storeKit';
+import { bundleFromCatalog, PLACEMENTS, priceLine, readStoreState, useStoreData, type BundleDef, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
+import { SalePrice, STORE_CSS as MANAGE_STORE_CSS } from '@/app/manage/[slug]/store/storeKit';
+import { fetchMarketingCatalog, salePrice, type MarketingCatalog } from '@/lib/marketing';
+import InstagramPopup from '@/app/manage/[slug]/store/InstagramPopup';
+import MarketingEmailPopup from '@/app/manage/[slug]/store/MarketingEmailPopup';
 import SpotlightPopup from '@/app/manage/[slug]/store/SpotlightPopup';
 import { PopupOfferDialog } from '@/app/manage/[slug]/store/SpotlightPopupEditor';
 import SponsorshipPopup from '@/app/manage/[slug]/store/SponsorshipPopup';
@@ -47,7 +51,18 @@ export type OrganiserAction =
   | { kind: 'spotlight'; placement: Placement }
   | { kind: 'jobs' }
   | { kind: 'sponsorship' }
-  | { kind: 'emails' };
+  | { kind: 'emails' }
+  // The marketing Store (gift 14, prompt 45): the Email and Instagram packs, a catalogue bundle, the
+  // spotlight choice, and the conference Store's Marketing tab (the gift 14 card's "See marketing packs").
+  | { kind: 'marketing_email' }
+  | { kind: 'instagram' }
+  | { kind: 'bundle'; bundle: string }
+  | { kind: 'spotlight_pick' }
+  | { kind: 'marketing_tab' };
+
+const MARKETING_KINDS: OrganiserAction['kind'][] = ['marketing_email', 'instagram', 'bundle', 'spotlight_pick', 'marketing_tab'];
+
+const SPOT_NAMES: Record<Placement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 /** A conference row: the /jobs read, plus what the list and the pop-ups draw. */
 interface PickRow extends OrganizedConference {
@@ -113,6 +128,27 @@ export default function OrganiserConferencePicker({ action, eyebrow, onClose, jo
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<PickRow | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Each conference's gift 14 state, read when the list shows for a marketing action.
+  const [saleById, setSaleById] = useState<Record<string, 'open' | 'used' | null>>({});
+  const router = useRouter();
+  const marketing = MARKETING_KINDS.includes(action.kind);
+
+  useEffect(() => {
+    if (!marketing || !rows || rows.length < 2) return undefined;
+    let cancelled = false;
+    void Promise.all(rows.map((c) => fetchMarketingCatalog(c.id).then((cat) => [c.id, cat.sale.open ? 'open' : cat.sale.used && cat.sale.live ? 'used' : null] as const, () => [c.id, null] as const)))
+      .then((pairs) => { if (!cancelled) setSaleById(Object.fromEntries(pairs)); });
+    return () => { cancelled = true; };
+  }, [marketing, rows]);
+
+  // The Marketing tab is a page, not a pop-up: picking a conference goes there.
+  const wentRef = useRef(false);
+  useEffect(() => {
+    if (action.kind !== 'marketing_tab' || !picked || wentRef.current) return;
+    wentRef.current = true;
+    onClose();
+    router.push(`/manage/${picked.slug}/store?tab=marketing`);
+  }, [action.kind, picked, onClose, router]);
 
   useEffect(() => {
     if (!userId) return;
@@ -130,6 +166,7 @@ export default function OrganiserConferencePicker({ action, eyebrow, onClose, jo
   const several = !!rows && rows.length > 1;
   const back = useCallback(() => setPicked(null), []);
 
+  if (picked && action.kind === 'marketing_tab') return null;
   if (picked) {
     return (
       <PurchaseBackContext.Provider value={several ? back : null}>
@@ -185,6 +222,11 @@ export default function OrganiserConferencePicker({ action, eyebrow, onClose, jo
                         <span className="gv-ocp-name">{name}</span>
                         <span className="gv-ocp-meta">{datesLine(c)}</span>
                       </span>
+                      {marketing && saleById[c.id] ? (
+                        <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 800, color: saleById[c.id] === 'open' ? '#9E2A2B' : INK_SOFT, whiteSpace: 'nowrap' }}>
+                          {saleById[c.id] === 'open' ? '75% off' : '75% off used'}
+                        </span>
+                      ) : null}
                       {c.credits !== null && (
                         <span className="gv-ocp-bal" aria-label={`${c.credits} conference ${c.credits === 1 ? 'credit' : 'credits'}`}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -214,6 +256,7 @@ function ActionStep({ conf, action, eyebrow, onClose, jobTopUp }: {
   conf: PickRow; action: OrganiserAction; eyebrow: string; onClose: () => void; jobTopUp: (req: TopUpRequest) => void;
 }) {
   if (action.kind === 'jobs') return <JobsStep conf={conf} eyebrow={eyebrow} onClose={onClose} jobTopUp={jobTopUp} />;
+  if (action.kind === 'marketing_tab') return null;
   return <StoreStep conf={conf} action={action} eyebrow={eyebrow} onClose={onClose} />;
 }
 
@@ -232,18 +275,33 @@ function WaitShell({ eyebrow, title, onClose, children }: { eyebrow: string; tit
 }
 
 function StoreStep({ conf, action, eyebrow, onClose }: {
-  conf: PickRow; action: Exclude<OrganiserAction, { kind: 'jobs' }>; eyebrow: string; onClose: () => void;
+  conf: PickRow; action: Exclude<OrganiserAction, { kind: 'jobs' } | { kind: 'marketing_tab' }>; eyebrow: string; onClose: () => void;
 }) {
   const { data, loading, error, reload } = useStoreData(conf.id, conf.country);
   const [popupOffer, setPopupOffer] = useState<{ purchaseId: string; placements: Placement[] } | null>(null);
   const offerRef = useRef<typeof popupOffer>(null);
   const name = conf.acronym || conf.full_name || 'Your conference';
+  const router = useRouter();
+  // The marketing actions read the conference's catalogue (prices, bundles, the gift 14 sale).
+  const needsCatalog = action.kind === 'marketing_email' || action.kind === 'instagram' || action.kind === 'bundle' || action.kind === 'spotlight_pick';
+  const [catalog, setCatalog] = useState<MarketingCatalog | null>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  // spotlight_pick: the placement chosen in the list; an email bundle picked inside the email pop-up.
+  const [pickedPlacement, setPickedPlacement] = useState<Placement | null>(null);
+  const [emailBundle, setEmailBundle] = useState<BundleDef | null>(null);
+
+  const loadCatalog = useCallback(() => {
+    if (!needsCatalog) return;
+    void fetchMarketingCatalog(conf.id).then((c) => { setCatalog(c); setCatalogFailed(false); }, () => setCatalogFailed(true));
+  }, [conf.id, needsCatalog]);
+  useEffect(() => { loadCatalog(); }, [loadCatalog]);
 
   // The conference Store's afterBuy: balances everywhere, then the Store's own read.
   const afterBuy = useCallback(() => {
     refreshCreditsEverywhere();
     void reload();
-  }, [reload]);
+    loadCatalog();
+  }, [reload, loadCatalog]);
 
   const shown = data.state;
   if (popupOffer) {
@@ -273,6 +331,119 @@ function StoreStep({ conf, action, eyebrow, onClose }: {
       <WaitShell eyebrow={eyebrow} title={name} onClose={onClose}>
         <p className="gv-buy-sub">Your organizer role for this conference doesn&apos;t include the Store. Ask the conference owner to grant it.</p>
       </WaitShell>
+    );
+  }
+  if (needsCatalog && !catalog) {
+    return (
+      <WaitShell eyebrow={eyebrow} title={name} onClose={onClose}>
+        {catalogFailed
+          ? <p className="gv-buy-sub" role="alert">The Store could not be read. <button type="button" className="gv-ocp-a" onClick={loadCatalog}>Try again</button></p>
+          : <p className="gv-buy-sub" aria-busy="true"><Loader2 size={16} className="animate-spin" aria-hidden style={{ display: 'inline', verticalAlign: '-3px' }} /> Reading the conference Store</p>}
+      </WaitShell>
+    );
+  }
+
+  const spotConf = {
+    id: conf.id, full_name: conf.full_name ?? '', acronym: conf.acronym ?? '', banner_url: conf.banner_url,
+    country: conf.country ?? '', start_date: conf.start_date, end_date: conf.end_date,
+    dates_tbd: conf.dates_tbd ?? false, is_public: conf.is_public ?? false,
+  };
+  const sale = catalog?.sale ?? null;
+  const bookedOffer = (b: { purchaseId: string | null; placements: Placement[] }) => {
+    afterBuy();
+    if (b.purchaseId && b.placements.some((p) => p === 'country' || p === 'region')) {
+      const offer = { purchaseId: b.purchaseId, placements: b.placements };
+      offerRef.current = offer;
+      setPopupOffer(offer);
+    }
+  };
+
+  // A bundle (from /store's cards, or an email bundle picked in the email pop-up): the spotlight pop-up in bundle mode.
+  const catalogBundle = action.kind === 'bundle' && catalog ? catalog.bundles.find((b) => b.kind === action.bundle) : null;
+  const bundle = emailBundle ?? (catalogBundle ? bundleFromCatalog(catalogBundle) : null);
+  if (needsCatalog && catalog && (bundle || (action.kind === 'spotlight_pick' && pickedPlacement))) {
+    return (
+      <>
+        <style>{MANAGE_STORE_CSS}</style>
+        <style>{PURCHASE_CSS}</style>
+        <SpotlightPopup
+          conference={spotConf}
+          continent={data.continent}
+          prices={data.prices}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          placement={bundle ? undefined : pickedPlacement ?? undefined}
+          bundle={bundle ?? undefined}
+          sale={sale}
+          onClose={() => { if (!offerRef.current) onClose(); }}
+          onBooked={bookedOffer}
+        />
+      </>
+    );
+  }
+  if (action.kind === 'spotlight_pick' && catalog) {
+    return (
+      <WaitShell eyebrow={eyebrow} title="Pick a Spotlight" onClose={onClose}>
+        <style>{MANAGE_STORE_CSS}</style>
+        <p className="gv-buy-sub">Where should {name} show first?</p>
+        <ul className="gv-ocp-list">
+          {PLACEMENTS.map((pl) => {
+            const pr = data.prices[pl];
+            const week = pr ? pr.day_price * 7 > pr.week_price : true;
+            const full = pr ? (week ? pr.week_price : pr.day_price) : null;
+            return (
+              <li key={pl}>
+                <button type="button" className="gv-ocp-row" onClick={() => setPickedPlacement(pl)}>
+                  <span className="gv-ocp-id">
+                    <span className="gv-ocp-name">{SPOT_NAMES[pl]} Spotlight</span>
+                    <span className="gv-ocp-meta">
+                      {full === null ? priceLine(pr) : sale?.open
+                        ? <SalePrice price={salePrice(full, sale)} credits={full} unit={week ? 'credits a week' : 'credits a day'} size={14} />
+                        : `${priceLine(pr)} credits`}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} strokeWidth={1.75} aria-hidden style={{ flexShrink: 0, color: FOREST }} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </WaitShell>
+    );
+  }
+  if (action.kind === 'instagram' && catalog) {
+    return (
+      <>
+        <style>{MANAGE_STORE_CSS}</style>
+        <style>{PURCHASE_CSS}</style>
+        <InstagramPopup
+          conferenceId={conf.id}
+          conferenceName={name}
+          catalog={catalog}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          onClose={onClose}
+          onOrdered={afterBuy}
+          onSeeOrder={() => { onClose(); router.push(`/manage/${conf.slug}/store?tab=purchases`); }}
+        />
+      </>
+    );
+  }
+  if (action.kind === 'marketing_email' && catalog) {
+    return (
+      <>
+        <style>{MANAGE_STORE_CSS}</style>
+        <style>{PURCHASE_CSS}</style>
+        <MarketingEmailPopup
+          conference={{ id: conf.id, slug: conf.slug, full_name: conf.full_name ?? name, acronym: conf.acronym }}
+          catalog={catalog}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          onClose={onClose}
+          onSent={afterBuy}
+          onPickBundle={(b) => setEmailBundle(bundleFromCatalog(b))}
+        />
+      </>
     );
   }
 

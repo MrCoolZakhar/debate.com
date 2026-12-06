@@ -23,7 +23,10 @@ import { useAuth } from '@/components/AuthProvider';
 import { MotionPlacards } from '@/components/store/MotionPlacards';
 import { ChristmasPresents } from '@/components/store/ChristmasPresents';
 import { CHRISTMAS_SALE_KEY, XMAS_GREEN, XmasDecor, XmasLights } from '@/components/store/christmasStore';
-import { Gift } from 'lucide-react';
+import { ArrowRight, Camera, Gift, Mail, Megaphone } from 'lucide-react';
+import { InfoHint } from '@/components/HoverHint';
+import { fetchMarketingCatalog, type MarketingBundle, type MarketingSale } from '@/lib/marketing';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { openGiftPopup } from '@/lib/giftVouchers';
 import { openAdventCalendar, todayDoor } from '@/lib/advent';
 import { ComingSoon, Countdown, HeroScrollCue, Skel, StoreBar, StoreSectionHead, WaitlistButton, type WaitlistItem } from '@/components/store/storeKit';
@@ -35,7 +38,7 @@ import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useStoreSaleKnown } from '@/lib/storeSale';
 import { supabase } from '@/lib/supabase';
 import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
-import { PLACEMENTS, type Placement, type PlacementPrice } from '@/app/manage/[slug]/store/storeApi';
+import { bundleFromCatalog, bundleParts, type PlacementPrice } from '@/app/manage/[slug]/store/storeApi';
 import { useJobTopUp } from '@/app/manage/[slug]/jobs/useJobTopUp';
 
 /** An organiser action pressed while signed out, carried on after sign-in (this tab only). */
@@ -79,13 +82,6 @@ function useStorePrices() {
     return () => { cancelled = true; };
   }, []);
   return { prices, promoFrom };
-}
-
-/** "25" "credits a week" when a week is the natural unit, else "1" "credit a day" (the conference Store's priceLine rule). */
-function spotlightUnit(p: PlacementPrice | undefined): { n: string; unit: string } | null {
-  if (!p) return null;
-  if (p.day_price * 7 > p.week_price) return { n: p.week_price.toLocaleString('en-US'), unit: p.week_price === 1 ? 'credit a week' : 'credits a week' };
-  return { n: p.day_price.toLocaleString('en-US'), unit: p.day_price === 1 ? 'credit a day' : 'credits a day' };
 }
 
 // ── Pieces ──────────────────────────────────────────────────────────────────
@@ -151,13 +147,53 @@ function Waitlist({ item }: { item: WaitlistItem }) {
   return <WaitlistButton item={item} />;
 }
 
+// ── Marketing (gift 14, prompt 45) ─────────────────────────────────────────
+
+/** The same photos as the conference Store's bundle cards (prompt 44). */
+const MKT_BUNDLE_PHOTOS: Record<string, { src: string; position: string }> = {
+  quick_boost: { src: '/onboarding/lecture-01.jpg', position: '50% 50%' },
+  campaign: { src: '/landing/organiser-desk.jpg', position: '50% 50%' },
+  launch: { src: '/onboarding/handshake-01.jpg', position: '50% 50%' },
+  serious_campaign: { src: '/onboarding/justice-01.jpg', position: '50% 35%' },
+  everything: { src: '/onboarding/hall-02.jpg', position: '50% 50%' },
+};
+
+/** The public catalogue (marketing_catalog(null)): the bundles and whether gift 14 is live. Read once. */
+function useMarketingCatalog(): { bundles: MarketingBundle[] | null; sale: MarketingSale | null } {
+  const [state, setState] = useState<{ bundles: MarketingBundle[] | null; sale: MarketingSale | null }>({ bundles: null, sale: null });
+  useEffect(() => {
+    let cancelled = false;
+    fetchMarketingCatalog(null).then(
+      (c) => { if (!cancelled) setState({ bundles: c.bundles, sale: c.sale }); },
+      () => { if (!cancelled) setState({ bundles: [], sale: null }); },
+    );
+    return () => { cancelled = true; };
+  }, []);
+  return state;
+}
+
+function MarketingButton({ icon: Icon, name, line, hint, pill, onClick }: {
+  icon: typeof Mail; name: string; line: string; hint: string; pill: string; onClick: () => void;
+}) {
+  return (
+    <div className="gv-mk-btn" role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
+      <span className="gv-mk-ico" aria-hidden><Icon size={26} strokeWidth={1.5} /></span>
+      <span className="gv-mk-txt">
+        <span className="gv-mk-name">{name}<span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><InfoHint label={`About ${name.toLowerCase()}`} text={hint} /></span></span>
+        <span className="gv-mk-line">{line}</span>
+      </span>
+      <span className="gv-mk-pill">{pill}<ArrowRight size={16} strokeWidth={2} aria-hidden /></span>
+    </div>
+  );
+}
+
 // ── The page ────────────────────────────────────────────────────────────────
 
 export default function StoreClient() {
   const sale = useRunningSale();
   // Until store_sale_now() answers, neither look is drawn (prompt 94: no flash of the plain Store).
   const known = useStoreSaleKnown();
-  const { prices, promoFrom } = useStorePrices();
+  const { promoFrom } = useStorePrices();
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -165,11 +201,23 @@ export default function StoreClient() {
   // Kept here, not in the pop-up: a Job Board top-up retries after the pop-up has closed.
   const jobTopUp = useJobTopUp();
   const [pick, setPick] = useState<Pick | null>(null);
+  const mkt = useMarketingCatalog();
 
   const organiser = useCallback((p: Pick) => {
     if (!userId) { writePendingPick(p); openAuth({}); return; }
     setPick(p);
   }, [userId]);
+
+  // The gift 14 card's "See marketing packs" lands here with ?pick=marketing: the Pick a Conference flow
+  // for the conference Store's Marketing tab. The param then leaves the URL.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('pick') !== 'marketing') return;
+    url.searchParams.delete('pick');
+    replaceUrlInPlace(url.pathname + url.search + url.hash);
+    const id = window.setTimeout(() => organiser({ action: { kind: 'marketing_tab' }, eyebrow: 'Marketing' }), 0);
+    return () => window.clearTimeout(id);
+  }, [organiser]);
 
   // Signed in from the auth pop-up after pressing an organiser action: carry on with it.
   useEffect(() => {
@@ -195,13 +243,6 @@ export default function StoreClient() {
   const xmas = sale?.key === CHRISTMAS_SALE_KEY;
   const door = xmas ? todayDoor() : null;
 
-  const spot: { key: Placement; name: string; img: string; line: string }[] = [
-    { key: 'homepage', name: 'Homepage', img: '/onboarding/hall-01.jpg', line: 'The first conference everyone sees on Gavelling.' },
-    { key: 'explore', name: 'Explore', img: '/onboarding/globe-01.jpg', line: 'First in the search delegates use to choose.' },
-    { key: 'region', name: 'Region', img: '/onboarding/city-01.jpg', line: 'Top of the page for one region.' },
-    { key: 'country', name: 'Country', img: '/onboarding/podium-01.jpg', line: 'Top of the page for one country.' },
-  ];
-  const spotSorted = PLACEMENTS.map((k) => spot.find((s) => s.key === k)!).filter(Boolean);
 
   const tickerPhrase = xmas
     ? 'Give MUN · Buy a year, give a year · Gift credits to your delegation · A new gift every day · Merry Crisis on the 24th · '
@@ -389,25 +430,53 @@ export default function StoreClient() {
           </div>
         </section>
 
-        {/* ── Marketing and visibility ── */}
+        {/* ── Marketing (gift 14, prompt 45) ── */}
         <section aria-labelledby="gv-st-mkt" className="gv-st-mkt">
-          <StoreSectionHead id="gv-st-mkt" title="Marketing and visibility" line="Put your conference in front of people who are choosing one" />
-          <div className="gv-st-grid4">
-            {spotSorted.map((s) => {
-              const u = spotlightUnit(prices[s.key]);
-              const eyebrow = u ? `${s.name} Spotlight · ${u.n} ${u.unit}` : `${s.name} Spotlight`;
-              return (
-                <PhotoCard
-                  key={s.key}
-                  name={s.name}
-                  img={s.img}
-                  line={s.line}
-                  price={u ? <Price n={u.n} unit={u.unit} /> : <span className="gv-st-price-skel" aria-hidden />}
-                  action={<OrganiserButton label="Book" variant="link" onClick={() => organiser({ action: { kind: 'spotlight', placement: s.key }, eyebrow })} />}
-                />
-              );
-            })}
+          <StoreSectionHead id="gv-st-mkt" title="Marketing" line="For organisers: email thousands of MUNers, highlight your conference on our Instagram and get highlighted on Gavelling." />
+          <div className="gv-mk-btns">
+            <MarketingButton icon={Mail} name="Email packs" line="A newsletter about your conference to MUNers near you or worldwide" pill="Choose"
+              hint="We send one email about your conference to MUNers in your city, your country or the whole world who chose to hear about conferences. Our team checks it first."
+              onClick={() => organiser({ action: { kind: 'marketing_email' }, eyebrow: 'Email packs' })} />
+            <MarketingButton icon={Camera} name="Instagram packs" line="A story, post or reel about your conference on our Instagram" pill="Choose"
+              hint="Peter and Christian design a story, post or reel with you and post it on Gavelling's Instagram."
+              onClick={() => organiser({ action: { kind: 'instagram' }, eyebrow: 'Instagram packs' })} />
+            <MarketingButton icon={Megaphone} name="Spotlights" line="Your conference first on the homepage, in Explore or near you" pill="Book"
+              hint="Your conference at the top of the homepage, Explore, your region or your country, by the day or the week."
+              onClick={() => organiser({ action: { kind: 'spotlight_pick' }, eyebrow: 'Spotlights' })} />
           </div>
+
+          <p className="gv-mk-label">Bundles</p>
+          <div className="gv-mk-bundles">
+            {mkt.bundles === null
+              ? [0, 1, 2, 3, 4].map((k) => <div key={k} className="gv-mk-bundle gv-mk-skel" aria-hidden />)
+              : mkt.bundles.filter((b) => b.group === 'full').map((cb) => {
+                const b = bundleFromCatalog(cb);
+                const photo = MKT_BUNDLE_PHOTOS[b.kind] ?? MKT_BUNDLE_PHOTOS.everything;
+                const onSale = !!mkt.sale?.live;
+                const now = onSale ? Math.ceil(b.credits * 0.25) : b.credits;
+                return (
+                  <button key={b.kind} type="button" className="gv-mk-bundle" onClick={() => organiser({ action: { kind: 'bundle', bundle: b.kind }, eyebrow: `${b.name} bundle` })} aria-label={`${b.name} bundle, ${now} credits`}>
+                    <span className="gv-mk-bimg">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo.src} alt="" style={{ objectPosition: photo.position }} loading="lazy" />
+                      <span className="gv-mk-scrim" aria-hidden />
+                      {onSale ? <span className="gv-mk-tag">75% off</span> : null}
+                      <span className="gv-mk-bname">{b.name}</span>
+                    </span>
+                    <span className="gv-mk-bbody">
+                      <span className="gv-mk-list">{bundleParts(b).map((pt) => <span key={pt}>{pt}</span>)}</span>
+                      <span className="gv-mk-price">
+                        <b style={{ color: onSale ? '#F2C7C0' : '#F6F2E8' }}>{now}</b> credits
+                        {onSale ? <s>{b.credits}</s> : null}
+                      </span>
+                      {b.alone ? <span className="gv-mk-alone">{b.alone} if bought one by one</span> : null}
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+          {mkt.sale?.live ? <p className="gv-mk-note">75% off one marketing purchase per conference until 24 December</p> : null}
+
           <div className="gv-st-grid3" style={{ marginTop: 20 }}>
             <DarkCard
               name="Job Board Promotion"
@@ -415,8 +484,6 @@ export default function StoreClient() {
               price={promoFrom !== null ? <Price n={`From ${promoFrom.toLocaleString('en-US')}`} unit={promoFrom === 1 ? 'credit' : 'credits'} /> : <span className="gv-st-price-skel" aria-hidden />}
               action={<OrganiserButton label="Pick a listing" variant="button" onClick={() => organiser({ action: { kind: 'jobs' }, eyebrow: promoFrom !== null ? `Job Board Promotion · From ${promoFrom} ${promoFrom === 1 ? 'credit' : 'credits'}` : 'Job Board Promotion' })} />}
             />
-            <DarkCard name="Social Media Feature" line="A post or story about your conference on our Instagram and LinkedIn." price={<ComingSoon />} action={<Waitlist item="social_feature" />} />
-            <DarkCard name="Email Feature" line="Your conference in front of our whole mailing list." price={<ComingSoon />} action={<Waitlist item="email_feature" />} />
           </div>
         </section>
 
@@ -439,6 +506,40 @@ export default function StoreClient() {
 }
 
 const CSS = `
+/* Marketing (prompt 45): three raised forest buttons, then the five bundles as dark photo cards. */
+.gv-mk-btns{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:1000px){.gv-mk-btns{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gv-mk-btn{position:relative;display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;cursor:pointer;color:#F6F2E8;text-align:left;
+  background:linear-gradient(180deg,#2A5A3C,#1B3828);box-shadow:0 5px 0 #0B1A11,0 14px 28px -14px rgba(0,0,0,.6);transition:transform 120ms ease,box-shadow 120ms ease}
+.gv-mk-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0B1A11,0 8px 18px -12px rgba(0,0,0,.6)}
+.gv-mk-btn:focus{outline:none}
+.gv-mk-btn:focus-visible{outline:2px solid #EED98A;outline-offset:3px}
+.gv-mk-ico{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(246,242,232,.1);color:#EED98A}
+.gv-mk-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.gv-mk-name{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2}
+.gv-mk-line{font-size:14px;line-height:1.4;color:#BDB7A8}
+.gv-mk-pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;background:#EED98A;color:#1C1410;font-size:14px;font-weight:800}
+.gv-mk-label{margin:30px 0 12px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8A8E87}
+.gv-mk-bundles{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:640px){.gv-mk-bundles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1200px){.gv-mk-bundles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gv-mk-bundle{display:flex;flex-direction:column;border:1px solid #2A2D27;border-radius:18px;overflow:hidden;background:#161815;color:#F6F2E8;text-align:left;padding:0;cursor:pointer;font:inherit;transition:transform 200ms cubic-bezier(.22,1,.36,1)}
+.gv-mk-bundle:hover{transform:translateY(-3px)}
+.gv-mk-bundle:focus{outline:none}
+.gv-mk-bundle:focus-visible{box-shadow:0 0 0 2px #0E0F0D,0 0 0 4px #F6F2E8}
+.gv-mk-skel{min-height:280px;background:#1C1E1A;cursor:default}
+.gv-mk-bimg{position:relative;display:block;aspect-ratio:16/10;overflow:hidden}
+.gv-mk-bimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gv-mk-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,15,13,.92) 0%,rgba(14,15,13,.3) 50%,rgba(14,15,13,0) 75%)}
+.gv-mk-bname{position:absolute;left:14px;right:14px;bottom:12px;font-size:17px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#FFFFFF}
+.gv-mk-tag{position:absolute;top:12px;left:12px;padding:3px 9px;border-radius:7px;background:#9E2A2B;color:#FFF3EE;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gv-mk-bbody{display:flex;flex-direction:column;gap:10px;padding:14px;flex:1 1 auto}
+.gv-mk-list{display:flex;flex-direction:column;gap:4px;font-size:13.5px;line-height:1.35;color:#D6D1C4}
+.gv-mk-price{margin-top:auto;font-size:13px;font-weight:600;color:#BDB7A8;font-variant-numeric:tabular-nums}
+.gv-mk-price b{font-size:26px;font-weight:900;margin-right:4px}
+.gv-mk-price s{margin-left:8px;color:#8A8E87}
+.gv-mk-alone{font-size:12.5px;color:#8A8E87}
+.gv-mk-note{margin:12px 0 0;font-size:13px;color:#BDB7A8}
 .gv-st-head{display:flex;flex-direction:column;gap:16px;padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(32px,4vw,56px)}
 .gv-st-h1{font-size:clamp(64px,7.4vw,124px)}
 /* Prompt 21: the title as before prompt 19 on normal screens; the compact sizes only on short windows. */

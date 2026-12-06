@@ -9,6 +9,7 @@
 // Store's useStoreBuy top-up flow works unchanged.
 
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
+import { supabase as anon } from '@/lib/supabase';
 import { UserFacingError, friendlyError } from '@/lib/friendlyError';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -148,8 +149,19 @@ const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const rec = (v: unknown): Record<string, number> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, number> : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-export async function fetchMarketingCatalog(conferenceId: string): Promise<MarketingCatalog> {
-  const d = (await rpc('marketing_catalog', { p_conf: conferenceId }, 'Could not read the Store. Refresh the page to try again.') ?? {}) as Record<string, unknown>;
+/** The catalogue for one conference, or with null the public prices and whether gift 14 is live (anyone,
+ *  signed out too: /store reads it so). */
+export async function fetchMarketingCatalog(conferenceId: string | null): Promise<MarketingCatalog> {
+  const fail = 'Could not read the Store. Refresh the page to try again.';
+  let raw: unknown;
+  if (conferenceId) {
+    raw = await rpc('marketing_catalog', { p_conf: conferenceId }, fail);
+  } else {
+    const { data, error } = await anon.rpc('marketing_catalog', { p_conf: null });
+    if (error) throw new UserFacingError(friendlyError(error, fail));
+    raw = data;
+  }
+  const d = (raw ?? {}) as Record<string, unknown>;
   const s = (d.sale ?? {}) as Record<string, unknown>;
   return {
     sale: {
