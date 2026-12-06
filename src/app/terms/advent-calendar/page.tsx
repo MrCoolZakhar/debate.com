@@ -297,7 +297,17 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={15} title="Fair Play">
+      <LegalSection n={15} id="marketing-days" title="Marketing Days (Gift 14)">
+        <ul className={UL}>
+          <li>From 06:00 UTC on 14 December 2026 to 06:00 UTC on 25 December 2026, the Store&apos;s marketing items and bundles are 75% off: email packs, Instagram packs, spotlights and bundles.</li>
+          <li>Each conference gets one discounted purchase in that time.</li>
+          <li>Discounted prices are rounded up to the whole credit.</li>
+          <li>If a discounted purchase is cancelled or rejected, the conference gets the discount back and can use it again before the end of the offer.</li>
+          <li>Credits spent in the Store follow the Store&apos;s own terms.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={16} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
@@ -310,7 +320,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={16} title="Changes, Taxes and Your Data">
+      <LegalSection n={17} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.
