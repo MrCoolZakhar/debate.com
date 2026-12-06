@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Clock, Coins, Loader2, Lock } from 'lucide-react';
+import { Clock, Coins, Loader2, Lock, LockOpen } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { openUnlimitedPopup } from '@/lib/purchasePopup';
 import { fetchGuideAccess } from '@/lib/guideAccess';
@@ -93,7 +93,13 @@ export default function GuideCard({ guide, headingLevel = 3, access }: {
         <span className="gvg-post-kind">
           {readable ? null : <Lock size={14} strokeWidth={2.4} aria-hidden="true" />}
           <span>Premium · For {guide.audience.toLowerCase()}</span>
-          {readable ? <GuideOwnedMark slug={guide.slug} access={a} /> : null}
+          {readable && a?.free_today && !a.unlocked && !a.unlimited ? (
+            // Free Guides Day (advent gift 18): open to everyone today.
+            <span className="inline-flex items-center gap-1" style={{ fontFamily: 'var(--font-brand), sans-serif', fontSize: 12.5, fontWeight: 800, color: '#1B3828', marginLeft: 10 }}>
+              <LockOpen size={14} strokeWidth={2.4} aria-hidden="true" />
+              Free today
+            </span>
+          ) : readable ? <GuideOwnedMark slug={guide.slug} access={a} /> : null}
         </span>
         <H className="gvg-post-title">{guide.title}</H>
         <span className="gvg-post-promise">{guide.promise}</span>

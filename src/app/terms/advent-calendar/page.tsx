@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 5, 2026';
+const EFFECTIVE_DATE = 'December 6, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -273,7 +273,31 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={12} title="Fair Play">
+      <LegalSection n={12} id="gift-day" title="A Credit to Give (Gift 8)">
+        <ul className={UL}>
+          <li>Everyone who opens gift 8 gets 1 Gavelling credit to give to someone else, by email or to a Gavelling account.</li>
+          <li>It cannot be kept or sent to yourself.</li>
+          <li>It waits in Gifts and Codes until 23:59 UTC on 24 December 2026, and it is gone if it is not sent by then.</li>
+          <li>Once the person you send it to opens it, it is added to their account and follows the normal credit rules in section 5.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={13} id="sponsored-day" title="Sponsored Day (Gift 10)">
+        <ul className={UL}>
+          <li>From 06:00 UTC on 10 December 2026 to 06:00 UTC on 11 December 2026, an application sent on Gavelling in that time takes no Gavelling credit.</li>
+          <li>It does not change a conference&apos;s own fees.</li>
+          <li>An application sent in that time that is withdrawn or turned down returns nothing, because nothing was taken.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={14} id="free-guides-day" title="Free Guides Day (Gift 18)">
+        <ul className={UL}>
+          <li>From 06:00 UTC on 18 December 2026 to 06:00 UTC on 19 December 2026, every premium guide is open to every signed-in person.</li>
+          <li>Afterwards, guides follow the normal rules again.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={15} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
@@ -286,7 +310,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={13} title="Changes, Taxes and Your Data">
+      <LegalSection n={16} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.

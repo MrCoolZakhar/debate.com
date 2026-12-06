@@ -29,7 +29,12 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides';
+
+/** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
+export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
+/** Gifts 10 and 18: the day the gift runs. */
+export interface GiftWindow { startsAt: string; endsAt: string }
 
 /** Door 6 (owners, 5 Dec 2026): the server draws the discount; the wheel only shows it. */
 export interface DiscountWheelDoor {
@@ -48,17 +53,44 @@ export interface AdventDraw {
   special: CompetitiveDoor | null;
   /** Door 6 only. */
   wheel?: DiscountWheelDoor | null;
+  /** Gift 8 only. */
+  giftCredit?: GiftCreditDoor | null;
+  /** Gifts 10 and 18 only. */
+  window?: GiftWindow | null;
   preview?: boolean;
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 18: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
 
 /** The door that holds the Christmas discount wheel. */
 export const DISCOUNT_WHEEL_DOOR = 6;
+/** Gift 8 (a credit to give), gift 10 (sponsored applications day), gift 18 (free guides day). */
+export const GIFT_CREDIT_DOOR = 8;
+export const SPONSORED_DOOR = 10;
+export const FREE_GUIDES_DOOR = 18;
+
+function parseGiftCredit(raw: unknown): GiftCreditDoor {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const st = o.gift_state === 'sent' || o.gift_state === 'expired' ? o.gift_state : 'ready';
+  return {
+    giftId: typeof o.gift_id === 'string' ? o.gift_id : null,
+    state: st,
+    to: typeof o.gift_to === 'string' && o.gift_to.trim() ? o.gift_to : null,
+    expiresAt: typeof o.expires_at === 'string' ? o.expires_at : '2026-12-25T00:00:00Z',
+  };
+}
+
+function parseWindow(raw: unknown, fallback: GiftWindow): GiftWindow {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    startsAt: typeof o.starts_at === 'string' ? o.starts_at : fallback.startsAt,
+    endsAt: typeof o.ends_at === 'string' ? o.ends_at : fallback.endsAt,
+  };
+}
 
 /** Tells the credit prices (prompt 34) to re-read this person's discount. Keep the event name. */
 export function announceCreditDiscountChanged(): void {
@@ -150,7 +182,8 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const kind: AdventDoorKind = a.kind === 'munillion_competitive' || a.kind === 'wallpapers' || a.kind === 'discount_wheel' ? a.kind : 'scratch';
+  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides'];
+  const kind: AdventDoorKind = KINDS.includes(a.kind as AdventDoorKind) ? (a.kind as AdventDoorKind) : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
   // A special door's row is never rejected for its cells; only a scratch card needs six.
@@ -159,6 +192,15 @@ function parseDraw(raw: unknown): AdventDraw | null {
   }
   if (kind === 'discount_wheel') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null, wheel: parseWheel(a.special) };
+  }
+  if (kind === 'gift_credit') {
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, giftCredit: parseGiftCredit(a.special) };
+  }
+  if (kind === 'sponsored_day') {
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-10T06:00:00Z', endsAt: '2026-12-11T06:00:00Z' }) };
+  }
+  if (kind === 'free_guides') {
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-18T06:00:00Z', endsAt: '2026-12-19T06:00:00Z' }) };
   }
   if (kind === 'wallpapers') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null };
@@ -324,7 +366,31 @@ export function competitivePreviewDraw(): AdventDraw {
   };
 }
 
-export type AdventPreview = { on: boolean; force?: AdventPrize; competitive?: boolean; wallpapers?: boolean; wheel?: number };
+export type AdventPreview = {
+  on: boolean; force?: AdventPrize; competitive?: boolean; wallpapers?: boolean; wheel?: number;
+  /** Gift 8: ready, sent to "Maya", or sent to an email with no account. */
+  gift8?: 'ready' | 'sent' | 'email';
+  sponsored?: boolean;
+  guides?: boolean;
+};
+
+/** `?advent_preview=gift8` / `gift8sent` / `gift8email`: the gift 8 card, nothing written. */
+export function giftCreditPreviewDraw(mode: 'ready' | 'sent' | 'email'): AdventDraw {
+  return {
+    day: 8, prize: 'none', cells: [], gavelName: null, kind: 'gift_credit', special: null, preview: true,
+    giftCredit: { giftId: null, state: mode === 'ready' ? 'ready' : 'sent', to: mode === 'sent' ? 'Maya' : null, expiresAt: '2026-12-25T00:00:00Z' },
+  };
+}
+
+/** `?advent_preview=sponsored` / `guides`: gift 10 or 18 with its day counting down from now, nothing written. */
+export function windowPreviewDraw(day: 10 | 18): AdventDraw {
+  const now = Date.now();
+  const left = day === 10 ? (17 * 60 + 42) * 60_000 : (21 * 60 + 3) * 60_000;
+  return {
+    day, prize: 'none', cells: [], gavelName: null, kind: day === 10 ? 'sponsored_day' : 'free_guides', special: null, preview: true,
+    window: { startsAt: new Date(now + left - 86_400_000).toISOString(), endsAt: new Date(now + left).toISOString() },
+  };
+}
 
 /** `?advent_preview=wheel` (30%) / `wheel80`: the door 6 card, nothing written. */
 export function discountWheelPreviewDraw(pct: number): AdventDraw {
@@ -342,11 +408,18 @@ export function wallpapersPreviewDraw(): AdventDraw {
 /** `?advent_preview=1` (a made-up draw at the real odds), `?advent_preview=<prize>` / `none`,
  *  `?advent_preview=competitive` (every pressed door opens the door 4 card) or
  *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
- *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%). */
+ *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
+ *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 18). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
-  const v = new URLSearchParams(window.location.search).get('advent_preview');
+  // Trimmed first: Chrome autocompletes a trailing space, which made every preview silently fail.
+  const v = new URLSearchParams(window.location.search).get('advent_preview')?.trim();
   if (!v) return { on: false };
+  if (v === 'gift8') return { on: true, gift8: 'ready' };
+  if (v === 'gift8sent') return { on: true, gift8: 'sent' };
+  if (v === 'gift8email') return { on: true, gift8: 'email' };
+  if (v === 'sponsored') return { on: true, sponsored: true };
+  if (v === 'guides') return { on: true, guides: true };
   if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'wallpapers') return { on: true, wallpapers: true };
   if (v === 'wheel') return { on: true, wheel: 30 };

@@ -9,6 +9,7 @@
 // (a gold edge, never a forest block).
 
 import { Heart, Sparkles } from 'lucide-react';
+import { useGavellingSponsoredNow } from '@/lib/creditSponsored';
 
 const FONT = "var(--font-brand), sans-serif";
 
@@ -42,16 +43,19 @@ export function SpotlightTag({ size = 'md', style, label = 'Spotlight' }: {
 }
 
 /** "Credit sponsored" with a heart. `tone` names the ground it sits on. */
-export function CreditSponsoredMark({ tone = 'light', size = 'md', style }: {
+export function CreditSponsoredMark({ tone = 'light', size = 'md', style, gavellingHint = 'Free to apply today' }: {
   /** xs: the quiet 10.5px line used on conference cards and list rows. */
   tone?: 'light' | 'dark'; size?: 'xs' | 'sm' | 'md'; style?: React.CSSProperties;
+  /** The hint on Gavelling's sponsored day (advent gift 10), when it is Gavelling that pays. */
+  gavellingHint?: string;
 }) {
+  const byGavelling = useGavellingSponsoredNow();
   const xs = size === 'xs';
   const sm = size === 'sm' || xs;
   const color = tone === 'dark' ? '#FFD1D8' : '#8B2020';
   return (
     <span
-      title="The conference pays your Gavelling credit."
+      title={byGavelling ? gavellingHint : 'The conference pays your Gavelling credit.'}
       className="inline-flex items-center gap-1"
       style={{ fontFamily: FONT, fontWeight: xs ? 600 : 700, fontSize: xs ? 10.5 : sm ? 11 : 12, color, whiteSpace: 'nowrap', lineHeight: 1.2, ...style }}
     >
