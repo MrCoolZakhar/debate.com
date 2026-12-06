@@ -29,7 +29,7 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors';
 
 /** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
 export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
@@ -57,11 +57,13 @@ export interface AdventDraw {
   giftCredit?: GiftCreditDoor | null;
   /** Gifts 10 and 18 only. */
   window?: GiftWindow | null;
+  /** Gift 15 only: when ambassador applications close. */
+  closesAt?: string | null;
   preview?: boolean;
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 14: 'MARKETING', 18: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 14: 'MARKETING', 15: 'AMBASSADORS', 18: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -74,6 +76,9 @@ export const SPONSORED_DOOR = 10;
 export const FREE_GUIDES_DOOR = 18;
 /** Gift 14: 75% off one marketing purchase per conference (marketing days). */
 export const MARKETING_SALE_DOOR = 14;
+/** Gift 15: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC). */
+export const AMBASSADORS_DOOR = 15;
+export const AMBASSADORS_CLOSES_FALLBACK = '2027-01-16T00:00:00Z';
 
 function parseGiftCredit(raw: unknown): GiftCreditDoor {
   const o = (raw ?? {}) as Record<string, unknown>;
@@ -184,7 +189,7 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale'];
+  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors'];
   const kind: AdventDoorKind = KINDS.includes(a.kind as AdventDoorKind) ? (a.kind as AdventDoorKind) : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
@@ -200,6 +205,10 @@ function parseDraw(raw: unknown): AdventDraw | null {
   }
   if (kind === 'sponsored_day') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-10T06:00:00Z', endsAt: '2026-12-11T06:00:00Z' }) };
+  }
+  if (kind === 'ambassadors') {
+    const o = (a.special ?? {}) as Record<string, unknown>;
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, closesAt: typeof o.closes_at === 'string' ? o.closes_at : AMBASSADORS_CLOSES_FALLBACK };
   }
   if (kind === 'marketing_sale') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' }) };
@@ -378,6 +387,7 @@ export type AdventPreview = {
   sponsored?: boolean;
   guides?: boolean;
   marketing?: boolean;
+  ambassadors?: boolean;
 };
 
 /** `?advent_preview=gift8` / `gift8sent` / `gift8email`: the gift 8 card, nothing written. */
@@ -396,6 +406,11 @@ export function windowPreviewDraw(day: 10 | 18): AdventDraw {
     day, prize: 'none', cells: [], gavelName: null, kind: day === 10 ? 'sponsored_day' : 'free_guides', special: null, preview: true,
     window: { startsAt: new Date(now + left - 86_400_000).toISOString(), endsAt: new Date(now + left).toISOString() },
   };
+}
+
+/** `?advent_preview=ambassadors`: the gift 15 card, nothing written. */
+export function ambassadorsPreviewDraw(): AdventDraw {
+  return { day: 15, prize: 'none', cells: [], gavelName: null, kind: 'ambassadors', special: null, preview: true, closesAt: AMBASSADORS_CLOSES_FALLBACK };
 }
 
 /** `?advent_preview=marketing`: gift 14 with its real window (ends 06:00 UTC 25 Dec), nothing written. */
@@ -435,6 +450,7 @@ export function readAdventPreview(): AdventPreview {
   if (v === 'sponsored') return { on: true, sponsored: true };
   if (v === 'guides') return { on: true, guides: true };
   if (v === 'marketing') return { on: true, marketing: true };
+  if (v === 'ambassadors') return { on: true, ambassadors: true };
   if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'wallpapers') return { on: true, wallpapers: true };
   if (v === 'wheel') return { on: true, wheel: 30 };

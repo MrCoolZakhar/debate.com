@@ -307,7 +307,15 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={16} title="Fair Play">
+      <LegalSection n={16} id="ambassadors" title="Ambassadors (Gift 15)">
+        <ul className={UL}>
+          <li>Applications to be a Gavelling Ambassador are open to everyone until 23:59 UTC on 15 January 2027.</li>
+          <li>Applying does not guarantee a place. Gavelling picks ambassadors at its own discretion.</li>
+          <li>The perks last while the person is an ambassador.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={17} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
@@ -320,7 +328,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={17} title="Changes, Taxes and Your Data">
+      <LegalSection n={18} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.
