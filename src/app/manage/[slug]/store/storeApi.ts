@@ -20,6 +20,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback, UserFacingError } from '@/lib/friendlyError';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
+import type { MarketingBundle } from '@/lib/marketing';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -226,39 +227,51 @@ export function sortRanges(ranges: Range[]): Range[] {
 
 // ── Bundles ────────────────────────────────────────────────────────────────
 
-export type BundleKind = 'boost' | 'local_boost' | 'launch' | 'everything';
-
+// Bundles come from marketing_catalog (gift 14, 6 Dec 2026): the client types no bundle and no price.
+// A BundleDef is the catalogue's bundle with its spotlight days as steps, in the order homepage, explore,
+// region, country.
 export interface BundleDef {
-  kind: BundleKind;
+  kind: string;
   name: string;
-  /** Credits charged. The list price is summed from spotlight_placements. */
+  /** What the buyer pays now (the gift 14 price while it is open). */
   price: number;
+  /** The full price. */
+  credits: number;
+  /** What its pieces cost one by one. */
+  alone: number | null;
   items: { placement: Placement; days: number }[];
-  unlimitedEmails: boolean;
-  extraCredits: number;
+  emailScope: 'country' | 'world' | null;
+  socialText: string | null;
+  unlimitedEmail: boolean;
   cancellable: boolean;
+  group: string;
   best?: boolean;
 }
 
-export const BUNDLES: BundleDef[] = [
-  { kind: 'boost', name: 'Boost', price: 40, items: [{ placement: 'homepage', days: 7 }, { placement: 'explore', days: 14 }], unlimitedEmails: false, extraCredits: 0, cancellable: true },
-  { kind: 'local_boost', name: 'Local Boost', price: 20, items: [{ placement: 'region', days: 14 }, { placement: 'country', days: 14 }], unlimitedEmails: false, extraCredits: 0, cancellable: true },
-  { kind: 'launch', name: 'Launch', price: 120, items: [{ placement: 'homepage', days: 14 }, { placement: 'explore', days: 28 }, { placement: 'region', days: 28 }], unlimitedEmails: true, extraCredits: 0, cancellable: false },
-  { kind: 'everything', name: 'Everything', price: 220, items: [{ placement: 'homepage', days: 28 }, { placement: 'explore', days: 28 }, { placement: 'region', days: 28 }, { placement: 'country', days: 28 }], unlimitedEmails: true, extraCredits: 50, cancellable: false, best: true },
-];
-
-/** The unlimited email pack's price, the one buy_email_pack charges. */
-export const EMAIL_UNLIMITED_CREDITS = 20;
-
-export function bundleListPrice(b: BundleDef, prices: Record<string, PlacementPrice>): number | null {
-  let sum = 0;
-  for (const it of b.items) {
-    const p = spotlightPrice(prices[it.placement], it.days);
-    if (p === null) return null;
-    sum += p;
-  }
-  return sum + (b.unlimitedEmails ? EMAIL_UNLIMITED_CREDITS : 0) + b.extraCredits;
+export function bundleFromCatalog(b: MarketingBundle): BundleDef {
+  return {
+    kind: b.kind, name: b.label, price: b.price, credits: b.credits, alone: b.alone,
+    items: PLACEMENTS.filter((p) => (b.spec[p] ?? 0) > 0).map((p) => ({ placement: p, days: b.spec[p] })),
+    emailScope: b.email_scope, socialText: b.social_text, unlimitedEmail: b.unlimited_email, cancellable: b.cancellable,
+    group: b.group, best: b.kind === 'everything',
+  };
 }
+
+/** What a bundle includes, one line each: the spotlight weeks, the email, the Instagram pieces, unlimited email. */
+export function bundleParts(b: BundleDef): string[] {
+  return [
+    ...b.items.map((it) => `${weeksLabel(it.days)} ${it.placement.charAt(0).toUpperCase() + it.placement.slice(1)}`),
+    ...(b.emailScope === 'world' ? ['Email to the whole world'] : b.emailScope === 'country' ? ['Email to your country'] : []),
+    ...(b.socialText ? [b.socialText.charAt(0).toUpperCase() + b.socialText.slice(1)] : []),
+    ...(b.unlimitedEmail ? ['Unlimited bulk email'] : []),
+  ];
+}
+
+/** A bundle's name for the lists of past purchases (names only; prices come from the catalogue). */
+export const BUNDLE_NAMES: Record<string, string> = {
+  boost: 'Boost', local_boost: 'Local Boost', local_reach: 'Local Reach', country_push: 'Country Push', world_reach: 'World Reach',
+  quick_boost: 'Quick Boost', campaign: 'Campaign', launch: 'Launch', serious_campaign: 'Serious Campaign', everything: 'Everything',
+};
 
 export function weeksLabel(days: number): string {
   if (days % 7 === 0) {

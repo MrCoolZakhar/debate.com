@@ -66,13 +66,12 @@ import AutomaticEmailsList, { type AutoGroup, type AutoRow } from './AutomaticEm
 import { JOURNEY, EVENT_JOURNEY, EVENT_COPY, REMINDER_OF, automaticEventListed } from './automaticEmails';
 import { eventEmailSource, eventEmailHtml } from '@/lib/eventEmailPreview';
 import { OnOffSwitch } from './commsKit';
-import AnnounceView from './AnnounceView';
 
 /** The screens of the page. Since 10 Oct 2026 ("Your messages", the owner's
  *  "Inbox first" mockup) 'home' and 'inbox' are the same screen, the
- *  Questions tab; 'sent' and 'automatic' are the other two tabs; 'announce'
- *  (paid announcements) is a screen of its own with a way back. */
-type CommsView = 'home' | 'inbox' | 'sent' | 'automatic' | 'announce';
+ *  Questions tab; 'sent' and 'automatic' are the other two tabs. Paid
+ *  announcements ("Marketing") moved to the Store's Email Packs (prompt 44). */
+type CommsView = 'home' | 'inbox' | 'sent' | 'automatic';
 
 /** The Communications tour is switched off (owner, 9 Oct 2026: "the tutorial
  *  is random so remove it for now"). Its steps and GuidedWalkthrough stay on
@@ -2657,16 +2656,18 @@ function CommunicationsPageInner() {
     if (!ev && tab === 'questions') { setView('inbox'); return; }
     // ?view=automatic: the "Check templates" button of an email-issue notice (older links).
     if (!ev && searchParams.get('view') === 'automatic') { setView('automatic'); return; }
-    // ?view=inbox | sent | announce: the three other screens of the redesign.
+    // ?view=inbox | sent: the other screens of the redesign. ?view=announce (the old
+    // Marketing screen) goes to the Store's Email Packs, in place (prompt 44).
     const v = searchParams.get('view');
-    if (!ev && (v === 'inbox' || v === 'sent' || v === 'announce')) { setView(v); return; }
+    if (!ev && v === 'announce' && conference?.slug) { router.replace(`/manage/${conference.slug}/store?tab=marketing&open=email`); return; }
+    if (!ev && (v === 'inbox' || v === 'sent')) { setView(v); return; }
     if (!ev) return;
     const def = EVENT_REGISTRY.find(e => e.key === ev);
     if (def) {
       setView('automatic');
       openBuilderForEvent(def);
     }
-  }, [loading, deepLinkHandled, searchParams, openBuilderForEvent]);
+  }, [loading, deepLinkHandled, searchParams, openBuilderForEvent, router, conference?.slug]);
 
   /** A tab press: the view, and ?tab= in the URL in place (no request, no
    *  scroll, no new history entry; prompt 140). */
@@ -4100,13 +4101,13 @@ function CommunicationsPageInner() {
 
       {/* ═══ "YOUR MESSAGES": the title, the three tabs, Write an email and the
           one slim line of things that need the organiser ═══ */}
-      {!builderOpen && !loading && view !== 'announce' && (
+      {!builderOpen && !loading && (
         <MessagesHeader
           tab={messagesTab}
           onTab={selectTab}
           waitingCount={waitingCount}
           onWrite={openPicker}
-          onMarketing={() => setView('announce')}
+          marketingHref={`/manage/${conference.slug}/store?tab=marketing&open=email`}
           failedCount={failedTotal}
           onSeeFailed={() => selectTab('sent')}
           sessionCodesHint={sessionCodesNudge && railCardVisible('session-codes') ? `The conference starts ${daysToStart === 0 ? 'today' : `in ${daysToStart} day${daysToStart === 1 ? '' : 's'}`} and delegates do not have their session codes yet.` : null}
@@ -4391,20 +4392,6 @@ function CommunicationsPageInner() {
             )}
           </section>
         </div>
-      )}
-
-      {/* ═══ ANNOUNCE ("Marketing"): paid announcements to Gavelling delegates ═══ */}
-      {!builderOpen && !loading && view === 'announce' && (
-        <AnnounceView
-          conferenceId={conference.id}
-          conferenceName={conference.full_name}
-          acronym={conference.acronym}
-          logoUrl={conference.logo_url ?? null}
-          slug={conference.slug}
-          city={conference.city ?? null}
-          country={conference.country ?? null}
-          onBack={() => setView('home')}
-        />
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════════

@@ -1,6 +1,11 @@
 /**
  * Paid announcements to Gavelling users (draft feature, 9 Oct 2026; reworked
- * 11 Oct 2026 as the "Marketing" button in Communications).
+ * 11 Oct 2026 as the "Marketing" button in Communications). Since 6 Dec 2026
+ * (prompt 44, the marketing Store) they are the Store's Email Packs: bought in
+ * `manage/[slug]/store/MarketingEmailPopup.tsx` through request_paid_announcement
+ * (src/lib/marketing.ts), listed and cancelled in the Store's Your purchases
+ * (`manage/[slug]/store/YourAnnouncements.tsx`); Communications' Marketing
+ * button links there.
  *
  * An organiser pays conference credits to email one announcement to the
  * Gavelling delegates in their conference's CITY, their conference's COUNTRY,
@@ -19,32 +24,6 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 
 export type AnnouncementScope = 'city' | 'country' | 'world';
 export type AnnouncementStatus = 'in_review' | 'rejected' | 'cancelled' | 'sending' | 'paused' | 'sent';
-
-export const ANNOUNCEMENT_SCOPES: AnnouncementScope[] = ['city', 'country', 'world'];
-
-export interface AnnouncementOption {
-  scope: AnnouncementScope;
-  /** Flat price in credits, from the price table. */
-  credits: number;
-  /**
-   * Whether anyone can get one there today (true / false), or null when the
-   * place is not set. The database never hands the organiser a NUMBER (owner,
-   * 11 Oct 2026: no reach counts in the organiser UI).
-   */
-  hasPeople: boolean | null;
-  available: boolean;
-  /** Why it is not available (a sentence from the database). */
-  reason: string | null;
-}
-
-export interface AnnouncementTargets {
-  city: string | null;
-  country: string | null;
-  cap_days: number;
-  options: AnnouncementOption[];
-  conference_credits: number;
-  your_credits: number;
-}
 
 export interface AnnouncementItem {
   id: string;
@@ -88,28 +67,6 @@ export function placeName(scope: AnnouncementScope | string, target: string | nu
   if (scope === 'city') return `delegates in ${[target, targetCountry].filter(Boolean).join(', ')}`;
   if (scope === 'country') return `delegates in ${target ?? ''}`;
   return target ?? '';
-}
-
-/** The big title of each choice. */
-export function scopeTitle(scope: AnnouncementScope, city: string | null, country: string | null): string {
-  if (scope === 'city') return city ? `Delegates in ${city}` : 'Delegates in your city';
-  if (scope === 'country') return country ? `Delegates in ${country}` : 'Delegates in your country';
-  return 'The whole world';
-}
-
-/**
- * One clear line under each choice: who counts. The database rule
- * (`_paid_announcement_people`): the cities and countries of conferences the
- * person was accepted to or seated at on Gavelling, plus the conferences on
- * their public MUN CV; for a country also their nationality.
- */
-export function whoCounts(scope: AnnouncementScope, city: string | null, country: string | null): string {
-  if (scope === 'city') return `Delegates who have been to a conference in ${city || 'your city'}, on Gavelling or on their MUN CV`;
-  if (scope === 'country') {
-    const c = country || 'your country';
-    return `Delegates who have been to a conference in ${c}, or are from ${c}`;
-  }
-  return 'Every Gavelling delegate who gets announcements';
 }
 
 export function statusWords(s: AnnouncementStatus): string {
@@ -166,25 +123,6 @@ async function call<T>(fn: string, args: Record<string, unknown>, pick: (d: Reco
   } catch {
     return { kind: 'error' };
   }
-}
-
-export function loadAnnouncementTargets(conferenceId: string) {
-  return call<AnnouncementTargets>('paid_announcement_targets', { p_conf: conferenceId }, d => ({
-    city: (d.city as string | null) ?? null,
-    country: (d.country as string | null) ?? null,
-    cap_days: Number(d.cap_days ?? 14),
-    options: ((d.options as Record<string, unknown>[] | null) ?? [])
-      .filter(o => ANNOUNCEMENT_SCOPES.includes(o.scope as AnnouncementScope))
-      .map(o => ({
-        scope: o.scope as AnnouncementScope,
-        credits: Number(o.credits ?? 0),
-        hasPeople: typeof o.has_people === 'boolean' ? o.has_people : null,
-        available: o.available !== false,
-        reason: typeof o.reason === 'string' ? o.reason : null,
-      })),
-    conference_credits: Number(d.conference_credits ?? 0),
-    your_credits: Number(d.your_credits ?? 0),
-  }));
 }
 
 export function loadMyAnnouncements(conferenceId: string) {

@@ -1,16 +1,19 @@
 'use client';
 
 // /manage/[slug]/store — the Conference Store. Conference credits buy
-// Gavelling Spotlights, delegate sponsorship, email packs and bundles. The
+// Gavelling Spotlights, delegate sponsorship, email packs and bundles.
+// Four tabs (gift 14, 6 Dec 2026): Marketing and visibility (the default), Delegate Sponsorship, Emails and
+// Your purchases, in ?tab=; ?open=email|instagram|bundle:<kind>|spotlight:<placement> opens that pop-up on
+// arrival, then leaves the URL. Every marketing price and bundle comes from marketing_catalog. The
 // page is thin: data in storeApi.ts, the look in storeKit.tsx, the pop-ups in
 // SpotlightPopup / SponsorshipPopup / EmailsPopup, the list in YourSpotlights.
 // A person without Store access is stopped by the manage layout (SECTION_PERMS
 // store) before this renders; my_store answering can_use:false shows the
 // same sentence as a backstop.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Store } from 'lucide-react';
+import { Check, Gift, Mail, Megaphone, Store } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { NEU, NEU_GRADIENTS, OUTFIT, NeuIconDisc } from '@/components/neu';
 import { GoldWord } from '@/components/BrandHeading';
@@ -20,10 +23,16 @@ import { notifyOk } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import {
-  authedClient, bundleListPrice, BUNDLES, credits as creditsWord, messageOf, PLACEMENTS, priceLine, readStoreState,
-  useStoreData, weeksLabel, type BundleDef, type Placement, type StoreAnswer, type StoreState,
+  authedClient, bundleFromCatalog, bundleParts, credits as creditsWord, messageOf, PLACEMENTS, priceLine, readStoreState,
+  useStoreData, type BundleDef, type Placement, type StoreAnswer, type StoreState,
 } from './storeApi';
-import { Balances, Big, StoreCard, STORE_CSS, TransferDialog, INK_SOFT } from './storeKit';
+import { Balances, Big, SalePrice, StoreCard, STORE_CSS, TransferDialog, INK_SOFT } from './storeKit';
+import { fetchMarketingCatalog, salePrice, type Entitlement, type MarketingCatalog } from '@/lib/marketing';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import InstagramPopup from './InstagramPopup';
+import MarketingEmailPopup from './MarketingEmailPopup';
+import YourAnnouncements from './YourAnnouncements';
+import YourSocialOrders from './YourSocialOrders';
 import SpotlightPopup from './SpotlightPopup';
 import { PopupOfferDialog } from './SpotlightPopupEditor';
 import SponsorshipPopup from './SponsorshipPopup';
@@ -46,9 +55,66 @@ const PHOTOS: Record<Placement, { src: string; position: string }> = {
 const BUNDLE_PHOTOS: Record<string, { src: string; position: string }> = {
   boost: { src: '/onboarding/podium-01.jpg', position: '46% 42%' },
   local_boost: { src: '/onboarding/campus-01.jpg', position: '50% 50%' },
+  quick_boost: { src: '/onboarding/lecture-01.jpg', position: '50% 50%' },
+  campaign: { src: '/landing/organiser-desk.jpg', position: '50% 50%' },
   launch: { src: '/onboarding/handshake-01.jpg', position: '50% 50%' },
+  serious_campaign: { src: '/onboarding/justice-01.jpg', position: '50% 35%' },
   everything: { src: '/onboarding/hall-02.jpg', position: '50% 50%' },
 };
+const BUNDLE_PHOTO_FALLBACK = { src: '/onboarding/hall-01.jpg', position: '50% 50%' };
+
+type Tab = 'marketing' | 'sponsorship' | 'emails' | 'purchases';
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'marketing', label: 'Marketing and visibility' },
+  { key: 'sponsorship', label: 'Delegate Sponsorship' },
+  { key: 'emails', label: 'Emails' },
+  { key: 'purchases', label: 'Your purchases' },
+];
+
+const PAGE_CSS = `
+.gv-st-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 26px;padding:4px;border-radius:14px;background:rgba(27,56,40,0.06);width:max-content;max-width:100%}
+.gv-st-tabs::-webkit-scrollbar{display:none}
+.gv-st-tab{flex:none;min-height:42px;padding:0 16px;border-radius:10px;border:none;background:transparent;color:#5A5046;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.gv-st-tab[aria-selected="true"]{background:#FFFFFF;color:#1C1410;box-shadow:0 1px 0 rgba(27,56,40,0.08),0 6px 16px -10px rgba(27,56,40,0.5)}
+.gv-st-tab:focus{outline:none}
+.gv-st-tab:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
+.gv-st-tartan{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-radius:16px;color:#FFF8EE;font-size:14px;font-weight:700;
+  background:repeating-linear-gradient(0deg,rgba(238,217,138,.16) 0 3px,transparent 3px 22px),repeating-linear-gradient(90deg,rgba(158,42,43,.42) 0 5px,transparent 5px 22px),#1E5A3A}
+.gv-st-tartan.quiet{opacity:.78;font-weight:600}
+.gv-st-tartan b{font-variant-numeric:tabular-nums;color:#EED98A;margin-left:auto}
+.gv-st-wide{display:grid;grid-template-columns:1fr;gap:14px}
+.gv-st-wide .gv-st-product-img{aspect-ratio:16/6}
+.gv-st-wide .gv-st-product-line{padding:0 16px 14px;background:#FFFFFF;font-size:13.5px;line-height:1.5;color:#5A5046}
+.gv-st-bundles{display:grid;grid-template-columns:1fr;gap:14px}
+.gv-st-ready{display:flex;flex-direction:column;gap:10px}
+.gv-st-ready ul{margin:0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:6px}
+.gv-st-ready li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+@media (min-width:700px){.gv-st-wide{grid-template-columns:1fr 1fr}.gv-st-bundles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.gv-st-bundles{grid-template-columns:repeat(4,minmax(0,1fr))}.gv-st-bundles .span2{grid-column:span 2}}
+`;
+
+/** "3 days 4 hours" until the gift 14 discount closes; re-read every minute. */
+function useCountdown(endsAt: string | null): string {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!endsAt) return undefined;
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, [endsAt]);
+  const end = endsAt ? Date.parse(endsAt) : NaN;
+  if (!Number.isFinite(end)) return '';
+  const left = Math.max(0, end - now);
+  const d = Math.floor(left / 86_400_000);
+  const h = Math.floor((left % 86_400_000) / 3_600_000);
+  const m = Math.floor((left % 3_600_000) / 60_000);
+  return d > 0 ? `${d} ${d === 1 ? 'day' : 'days'} ${h} ${h === 1 ? 'hour' : 'hours'}` : `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+function readTab(): Tab {
+  if (typeof window === 'undefined') return 'marketing';
+  const t = new URLSearchParams(window.location.search).get('tab');
+  return t === 'sponsorship' || t === 'emails' || t === 'purchases' ? t : 'marketing';
+}
 const PLACEMENT_HINT: Record<Placement, string> = {
   homepage: 'Your conference in the featured row on the gavelling.com homepage, the first page every visitor sees. For reaching people who have not started looking yet.',
   explore: 'Your conference at the top of Explore and in the Conference Spotlight visitors see when they land there. For reaching people at the moment they choose a conference.',
@@ -62,6 +128,8 @@ type Popup =
   | { kind: 'bundle'; bundle: BundleDef }
   | { kind: 'sponsorship' }
   | { kind: 'emails'; initial?: '100' | '500' | 'unlimited' }
+  | { kind: 'instagram'; entitlement?: Entitlement | null }
+  | { kind: 'marketingEmail'; entitlement?: Entitlement | null }
   | null;
 
 export default function StorePage() {
@@ -81,14 +149,64 @@ export default function StorePage() {
   const [backOpen, setBackOpen] = useState(false);
   // Bumped after any purchase, so the email packs list re-reads.
   const [packsKey, setPacksKey] = useState(0);
+  const [tab, setTabState] = useState<Tab>('marketing');
+  const [catalog, setCatalog] = useState<MarketingCatalog | null>(null);
+  const confId = conference?.id ?? null;
+
+  const loadCatalog = useCallback(async () => {
+    if (!confId) return null;
+    try {
+      const c = await fetchMarketingCatalog(confId);
+      setCatalog(c);
+      return c;
+    } catch {
+      return null;
+    }
+  }, [confId]);
 
   const afterBuy = useCallback((a?: StoreAnswer) => {
     const s = a ? readStoreState(a) : null;
     if (s) setState(s);
     refreshCreditsEverywhere();
     setPacksKey(k => k + 1);
+    void loadCatalog();
     void reload().then(() => setState(null));
-  }, [reload]);
+  }, [reload, loadCatalog]);
+
+  const setTab = useCallback((t: Tab) => {
+    setTabState(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    replaceUrlInPlace(url.pathname + url.search + url.hash);
+  }, []);
+
+  // The tab from ?tab=, and ?open= once the catalogue is read (then it leaves the URL).
+  useEffect(() => { setTabState(readTab()); }, []);
+  useEffect(() => {
+    if (!confId) return undefined;
+    let cancelled = false;
+    void loadCatalog().then((c) => {
+      if (cancelled || !c) return;
+      const url = new URL(window.location.href);
+      const open = url.searchParams.get('open');
+      if (!open) return;
+      if (open === 'email') setPopup({ kind: 'marketingEmail' });
+      else if (open === 'instagram') setPopup({ kind: 'instagram' });
+      else if (open.startsWith('bundle:')) {
+        const b = c.bundles.find((x) => x.kind === open.slice(7));
+        if (b) setPopup({ kind: 'bundle', bundle: bundleFromCatalog(b) });
+      } else if (open.startsWith('spotlight:')) {
+        const pl = open.slice(10) as Placement;
+        if (PLACEMENTS.includes(pl)) setPopup({ kind: 'spotlight', placement: pl });
+      }
+      url.searchParams.delete('open');
+      replaceUrlInPlace(url.pathname + url.search + url.hash);
+    });
+    return () => { cancelled = true; };
+  }, [confId, loadCatalog]);
+
+  const sale = catalog?.sale ?? null;
+  const countdown = useCountdown(sale?.open ? sale.ends_at : null);
 
   const sendBack = async () => {
     if (!conference || !shown || backBusy) return;
@@ -121,7 +239,7 @@ export default function StorePage() {
 
   return (
     <div className="gv-st px-6 md:px-10 py-8">
-      <style>{STORE_CSS}</style>
+      <style>{STORE_CSS + PAGE_CSS}</style>
       {popup ? <style>{PURCHASE_CSS}</style> : null}
 
       <div className="flex items-start justify-between gap-4 flex-wrap mb-7">
@@ -156,7 +274,56 @@ export default function StorePage() {
       ) : shown && !shown.can_use ? (
         <p className="gv-st-quiet">Your organizer role for this conference doesn&apos;t include the Store. Ask the conference owner to grant it.</p>
       ) : shown ? (
+        <>
+          <div className="gv-st-tabs" role="tablist" aria-label="Store sections">
+            {TABS.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="gv-st-tab" onClick={() => setTab(t.key)}>{t.label}</button>
+            ))}
+          </div>
+
+          {tab === 'marketing' ? (
         <div className="flex flex-col gap-8">
+          {/* Gift 14: 75% off one marketing purchase for this conference. */}
+          {sale?.open ? (
+            <div className="gv-st-tartan" role="note">
+              <Gift size={18} strokeWidth={1.8} aria-hidden />
+              <span>Gift 14: 75% off one marketing purchase for this conference, until 24 December</span>
+              {countdown ? <b>{countdown} left</b> : null}
+            </div>
+          ) : sale?.used && sale.live ? (
+            <div className="gv-st-tartan quiet" role="note">
+              <Gift size={18} strokeWidth={1.8} aria-hidden />
+              <span>Your 75% off was used on {sale.used_kind ? (catalog?.bundles.find((b) => b.kind === sale.used_kind)?.label ?? catalog?.social.find((x) => x.package === sale.used_kind)?.label ?? sale.used_kind.replace(/_/g, ' ')) : 'a marketing purchase'}</span>
+            </div>
+          ) : null}
+
+          {/* What a bundle left to use: the email and the Instagram pieces. */}
+          {catalog && catalog.entitlements.length > 0 ? (() => {
+            const ent = catalog.entitlements;
+            const firstEmail = ent.find((e) => e.kind === 'email') ?? null;
+            const firstSocial = ent.find((e) => e.kind === 'social') ?? null;
+            return (
+              <StoreCard title={`Ready to use from your ${ent[0].source_label ?? 'bundle'} bundle`} hint="Your bundle included these. Use them whenever you are ready: each is free and used once.">
+                <div className="gv-st-ready">
+                  <ul>
+                    {ent.map((e) => (
+                      <li key={e.id}>
+                        <Check size={14} strokeWidth={3} aria-hidden />
+                        {e.kind === 'email'
+                          ? (e.scope === 'world' ? 'An email to the whole world' : e.scope === 'country' ? 'An email to your country' : 'An email to your city')
+                          : `${e.items_text ? e.items_text.charAt(0).toUpperCase() + e.items_text.slice(1) : 'Instagram pieces'} on Instagram`}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2">
+                    {firstEmail ? <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setPopup({ kind: 'marketingEmail', entitlement: firstEmail })}>Write the email</button> : null}
+                    {firstSocial ? <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setPopup({ kind: 'instagram', entitlement: firstSocial })}>Order the Instagram pieces</button> : null}
+                  </div>
+                </div>
+              </StoreCard>
+            );
+          })() : null}
+
           {/* Spotlight */}
           <section aria-labelledby="gv-st-spot">
             <div className="flex items-center gap-2">
@@ -175,7 +342,15 @@ export default function StorePage() {
                     <span className="gv-st-product-hint" onClick={(e) => e.stopPropagation()}><InfoHint label={`About the ${p} spotlight`} text={PLACEMENT_HINT[p]} size={20} /></span>
                   </div>
                   <div className="gv-st-product-foot">
-                    <span className="gv-st-product-price">{priceLine(data.prices[p])}<small>credits</small></span>
+                    <span className="gv-st-product-price">
+                      {sale?.open && data.prices[p] ? (() => {
+                        const pr = data.prices[p];
+                        const week = pr.day_price * 7 > pr.week_price;
+                        const full = week ? pr.week_price : pr.day_price;
+                        return <SalePrice price={salePrice(full, sale)} credits={full} unit={week ? 'a week' : 'a day'} size={15} />;
+                      })() : priceLine(data.prices[p])}
+                      <small>credits</small>
+                    </span>
                     <span className="gv-st-link" aria-hidden>Book</span>
                   </div>
                 </button>
@@ -183,7 +358,85 @@ export default function StorePage() {
             </div>
           </section>
 
-          {/* Sponsorship, Emails, Import */}
+          {/* Email and Instagram packs */}
+          {catalog ? (
+            <section aria-labelledby="gv-st-mkt">
+              <h2 id="gv-st-mkt" className="gv-st-sec">Email and Instagram</h2>
+              <p className="gv-st-sec-line">Tell thousands of MUNers about your conference</p>
+              <div className="gv-st-wide">
+                {([
+                  { key: 'email', name: 'Email packs', icon: Mail, src: '/store/email-packs.jpg', line: 'A newsletter about your conference to thousands of MUNers, in your city, your country or the whole world.', hint: 'Gavelling sends a newsletter about your conference to MUNers who chose to hear about conferences. Our team checks every email before it goes out.', offers: catalog.email },
+                  { key: 'instagram', name: 'Instagram packs', icon: Megaphone, src: '/store/instagram-packs.jpg', line: 'A story, post or reel about your conference on our Instagram, designed with you.', hint: 'A story, a post or a reel about your conference on Gavelling\u2019s Instagram. We design every piece with you and agree the date it goes up.', offers: catalog.social },
+                ] as const).map((t) => {
+                  const lowest = [...t.offers].sort((a, b) => a.price - b.price)[0];
+                  return (
+                    <button key={t.key} type="button" className="gv-st-product" onClick={() => setPopup(t.key === 'email' ? { kind: 'marketingEmail' } : { kind: 'instagram' })} aria-label={t.name}>
+                      <div className="gv-st-product-img">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={t.src} alt="" loading="lazy" />
+                        <span className="gv-st-product-scrim" aria-hidden />
+                        <span className="gv-st-product-name">{t.name}</span>
+                        <span className="gv-st-product-hint" onClick={(e) => e.stopPropagation()}><InfoHint label={`About ${t.name.toLowerCase()}`} text={t.hint} size={20} /></span>
+                      </div>
+                      <p className="gv-st-product-line" style={{ margin: 0, paddingTop: 12 }}>{t.line}</p>
+                      <div className="gv-st-product-foot">
+                        <span className="gv-st-product-price">
+                          {lowest ? <SalePrice price={lowest.price} credits={lowest.credits} unit="credits" size={15} /> : '…'}
+                          <small>and up</small>
+                        </span>
+                        <span className="gv-st-link" aria-hidden>Choose</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Bundles, from the catalogue: full first, then visibility. */}
+          {catalog ? (
+            <section aria-labelledby="gv-st-bundles">
+              <div className="flex items-center gap-2">
+                <h2 id="gv-st-bundles" className="gv-st-sec">Bundles</h2>
+                <InfoHint label="About bundles" text="Spotlights, emails and Instagram pieces together, for less than their separate prices. Boost and Local Boost can be cancelled up to 2 days before they start; the others cannot be cancelled." size={16} />
+              </div>
+              <p className="gv-st-sec-line">Everything together, for less</p>
+              <div className="gv-st-bundles">
+                {[...catalog.bundles.filter((b) => b.group === 'full'), ...catalog.bundles.filter((b) => b.group === 'visibility')].map((cb) => {
+                  const b = bundleFromCatalog(cb);
+                  const photo = BUNDLE_PHOTOS[b.kind] ?? BUNDLE_PHOTO_FALLBACK;
+                  return (
+                    <button key={b.kind} type="button" className={`gv-st-bundle${b.best ? ' span2' : ''}`} data-best={b.best || undefined} onClick={() => setPopup({ kind: 'bundle', bundle: b })} aria-label={`${b.name} bundle, ${b.price} credits`}>
+                      <div className="gv-st-bundle-img">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.src} alt="" style={{ objectPosition: photo.position }} loading="lazy" />
+                        <span className="gv-st-product-scrim" aria-hidden />
+                        {b.best && <span className="gv-st-flag">Best value</span>}
+                        <span className="gv-st-product-name">{b.name}</span>
+                      </div>
+                      <div className="gv-st-bundle-body">
+                        <p className="gv-st-bundle-price" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <SalePrice price={b.price} credits={b.credits} unit="credits" size={26} wasSize={14} />
+                          {b.alone ? <span style={{ fontSize: 12.5 }}>{b.alone} credits if bought one by one</span> : null}
+                        </p>
+                        <ul className="gv-st-bundle-list">
+                          {bundleParts(b).map((pt) => (
+                            <li key={pt}><Check size={14} strokeWidth={3} aria-hidden />{pt}</li>
+                          ))}
+                        </ul>
+                        {!b.cancellable && <span className="gv-st-bundle-nr">Non-refundable</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Promote on the Job Board: its own full-width section (24 Nov 2026). */}
+          <JobBoardStoreCard conferenceId={conference.id} slug={conference.slug} onChanged={() => afterBuy()} />
+        </div>
+          ) : tab === 'sponsorship' ? (
           <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
             <StoreCard
               title="Delegate Sponsorship"
@@ -213,6 +466,9 @@ export default function StorePage() {
               )}
             </StoreCard>
 
+          </div>
+          ) : tab === 'emails' ? (
+          <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
             <StoreCard
               title="Emails"
               line="Designed emails to your applicants from the email builder"
@@ -240,65 +496,24 @@ export default function StorePage() {
             </StoreCard>
 
           </div>
-
-          {/* Bundles */}
-          <section aria-labelledby="gv-st-bundles">
-            <div className="flex items-center gap-2">
-              <h2 id="gv-st-bundles" className="gv-st-sec">Bundles</h2>
-              <InfoHint label="About bundles" text="Several spotlights booked together for less than their separate prices. Boost and Local Boost can be cancelled up to 2 days before they start; Launch and Everything cannot be cancelled." size={16} />
+          ) : (
+          <div className="flex flex-col gap-5">
+            <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
+              <YourSpotlights spotlights={data.spotlights} stats={data.stats} jobPromotions={data.jobPromotions} onChanged={() => afterBuy()} />
+              <YourPurchases conferenceId={conference.id} refreshKey={packsKey} />
             </div>
-            <p className="gv-st-sec-line">Spotlights together, for less</p>
-            <div className="gv-st-products">
-              {BUNDLES.map(b => {
-                const list = bundleListPrice(b, data.prices);
-                const parts = [
-                  ...b.items.map(it => `${weeksLabel(it.days)} ${it.placement.charAt(0).toUpperCase() + it.placement.slice(1)}`),
-                  ...(b.unlimitedEmails ? ['Unlimited emails'] : []),
-                  ...(b.extraCredits ? [`${b.extraCredits} extra credits`] : []),
-                ];
-                // The credit bundle cards' design (25 Sep 2026): a shorter photo,
-                // a bigger white body, the price with the struck full price, then
-                // what is included, one item per line with a check.
-                return (
-                  <button key={b.kind} type="button" className="gv-st-bundle" data-best={b.best || undefined} onClick={() => setPopup({ kind: 'bundle', bundle: b })} aria-label={`${b.name} bundle, ${b.price} credits`}>
-                    <div className="gv-st-bundle-img">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={BUNDLE_PHOTOS[b.kind].src} alt="" style={{ objectPosition: BUNDLE_PHOTOS[b.kind].position }} loading="lazy" />
-                      <span className="gv-st-product-scrim" aria-hidden />
-                      {b.best && <span className="gv-st-flag">Best value</span>}
-                      <span className="gv-st-product-name">{b.name}</span>
-                    </div>
-                    <div className="gv-st-bundle-body">
-                      <p className="gv-st-bundle-price">
-                        <b>{b.price}</b> credits
-                        {list !== null && list > b.price ? <span className="gv-st-product-was">{list}</span> : null}
-                      </p>
-                      <ul className="gv-st-bundle-list">
-                        {parts.map(pt => (
-                          <li key={pt}><Check size={14} strokeWidth={3} aria-hidden />{pt}</li>
-                        ))}
-                      </ul>
-                      {!b.cancellable && <span className="gv-st-bundle-nr">Non-refundable</span>}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Promote on the Job Board: its own full-width section (24 Nov 2026). */}
-          <JobBoardStoreCard conferenceId={conference.id} slug={conference.slug} onChanged={() => afterBuy()} />
-
-          {/* Your Spotlights and Your Purchases, side by side (stacked on phones). */}
-          <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
-            <YourSpotlights spotlights={data.spotlights} stats={data.stats} jobPromotions={data.jobPromotions} onChanged={() => afterBuy()} />
-            <YourPurchases conferenceId={conference.id} refreshKey={packsKey} />
+            <StoreCard title="Marketing" line="Your emails to MUNers and your Instagram orders" hint="Every newsletter you asked Gavelling to send about your conference, and every Instagram piece you ordered, with where each one is.">
+              <div className="flex flex-col gap-5">
+                <YourAnnouncements conferenceId={conference.id} refreshKey={packsKey} />
+                <YourSocialOrders conferenceId={conference.id} refreshKey={packsKey} />
+              </div>
+            </StoreCard>
+            <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 12.5, color: INK_SOFT }}>
+              Spotlight prices come from the Store&rsquo;s price list; credits are bought at the site&rsquo;s bundle prices.
+            </p>
           </div>
-
-          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 12.5, color: INK_SOFT }}>
-            Spotlight prices come from the Store&rsquo;s price list; credits are bought at the site&rsquo;s bundle prices.
-          </p>
-        </div>
+          )}
+        </>
       ) : null}
 
       {popup?.kind === 'transfer' && shown && (
@@ -317,6 +532,7 @@ export default function StorePage() {
           yourCredits={shown.your_credits}
           placement={popup.kind === 'spotlight' ? popup.placement : undefined}
           bundle={popup.kind === 'bundle' ? popup.bundle : undefined}
+          sale={sale}
           onClose={() => setPopup(null)}
           onBooked={(b) => {
             afterBuy();
@@ -343,6 +559,31 @@ export default function StorePage() {
           yourCredits={shown.your_credits}
           onClose={() => setPopup(null)}
           onDone={afterBuy}
+        />
+      )}
+      {popup?.kind === 'instagram' && shown && catalog && (
+        <InstagramPopup
+          conferenceId={conference.id}
+          conferenceName={conference.acronym || conference.full_name}
+          catalog={catalog}
+          entitlement={popup.entitlement ?? null}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          onClose={() => setPopup(null)}
+          onOrdered={() => afterBuy()}
+          onSeeOrder={() => { setPopup(null); setTab('purchases'); }}
+        />
+      )}
+      {popup?.kind === 'marketingEmail' && shown && catalog && (
+        <MarketingEmailPopup
+          conference={{ id: conference.id, slug: conference.slug, full_name: conference.full_name, acronym: conference.acronym }}
+          catalog={catalog}
+          entitlement={popup.entitlement ?? null}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          onClose={() => setPopup(null)}
+          onSent={() => afterBuy()}
+          onPickBundle={(b) => setPopup({ kind: 'bundle', bundle: bundleFromCatalog(b) })}
         />
       )}
       {popup?.kind === 'emails' && shown && (

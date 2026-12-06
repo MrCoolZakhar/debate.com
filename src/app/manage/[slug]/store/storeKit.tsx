@@ -24,6 +24,8 @@ export const DEEP_GOLD = '#B6871F';
 export const IVORY = '#FAF8F3';
 export const LINE = 'rgba(27,56,40,0.12)';
 export const DANGER = '#8B2020';
+/** Gift 14's sale price colour (wine). */
+export const WINE = '#9E2A2B';
 
 export const STORE_CSS = `
 .gv-st{font-family:${OUTFIT};color:${INK}}
@@ -140,12 +142,35 @@ export const STORE_CSS = `
 .gv-st-ba-nums{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:${INK}}
 .gv-st-ba-nums .after{color:${FOREST}}
 
+/* Gift 14 (75% off one marketing purchase): the sale price in wine, the full price struck, a small tag */
+.gv-st-sale{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;font-variant-numeric:tabular-nums}
+.gv-st-sale-now{font-weight:900;color:${INK}}
+.gv-st-sale-now.on{color:${WINE}}
+.gv-st-sale-was{font-weight:600;color:${INK_SOFT};text-decoration:line-through}
+.gv-st-sale-tag{align-self:center;display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:rgba(158,42,43,.09);color:${WINE};font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+
 @media (min-width:860px){
   .gv-st-products{grid-template-columns:repeat(4,minmax(0,1fr))}
   .gv-st-products.gv-st-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){.gv-st-product,.gv-st-product-img img{transition:none}.gv-st-product:hover{transform:none}.gv-st-product:hover .gv-st-product-img img{transform:none}}
 `;
+
+/** A price that the gift 14 discount may touch: the sale price in wine, the full price struck and "75% off"
+ *  while it is on sale; otherwise just the price. `unit` follows the number ("credits"). */
+export function SalePrice({ price, credits, unit = 'credits', pct = 75, size = 15, wasSize }: {
+  price: number; credits: number; unit?: string; pct?: number; size?: number; wasSize?: number;
+}) {
+  const on = price < credits;
+  return (
+    <span className="gv-st-sale">
+      <span className={`gv-st-sale-now${on ? ' on' : ''}`} style={{ fontSize: size }}>{price}</span>
+      {unit ? <span style={{ fontSize: Math.max(12, Math.round(size * 0.8)), fontWeight: 600, color: INK_SOFT }}>{unit}</span> : null}
+      {on ? <span className="gv-st-sale-was" style={{ fontSize: wasSize ?? Math.max(12, Math.round(size * 0.8)) }}>{credits}</span> : null}
+      {on ? <span className="gv-st-sale-tag">{pct}% off</span> : null}
+    </span>
+  );
+}
 
 export function StoreCard({ title, line, hint, children, style }: {
   title: string; line?: string; hint: string; children: React.ReactNode; style?: React.CSSProperties;

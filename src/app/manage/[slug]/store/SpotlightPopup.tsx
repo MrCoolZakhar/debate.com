@@ -32,6 +32,8 @@ import {
   type BundleDef, type CalendarDay, type Placement, type PlacementPrice, type Range, type Reach, type StoreAnswer,
 } from './storeApi';
 import { OUTFIT } from '@/components/neu';
+import { salePrice, type MarketingSale } from '@/lib/marketing';
+import { SalePrice } from './storeKit';
 
 const MAX_DAYS = 28;
 const DESC_MAX = 120;
@@ -168,6 +170,8 @@ export interface SpotlightPopupProps {
   /** Single mode opens on this placement; bundle mode on the bundle. */
   placement?: Placement;
   bundle?: BundleDef;
+  /** Gift 14: while sale.open the single spotlight shows its expected sale price (the database's rule). */
+  sale?: MarketingSale | null;
   onClose: () => void;
   /** The new purchase and the placements it booked (the Store offers the
    *  Explore pop-up when one of them is Country or Region). */
@@ -175,7 +179,7 @@ export interface SpotlightPopupProps {
 }
 
 export default function SpotlightPopup(props: SpotlightPopupProps) {
-  const { conference, continent, prices, conferenceCredits, yourCredits, bundle, onClose, onBooked } = props;
+  const { conference, continent, prices, conferenceCredits, yourCredits, bundle, sale, onClose, onBooked } = props;
   const today = isoDay(new Date());
   const lastDay = conference.end_date || conference.start_date || today;
 
@@ -347,9 +351,12 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
   const removeRange = (r: Range) => setRanges(rs => ({ ...rs, [placement]: chosen.filter(x => x !== r) }));
 
   // Price and totals
+  // Gift 14: a bundle's price is the catalogue's; a single spotlight's expected sale price is ceil(full x 0.25)
+  // while sale.open, the same rule as the database (which charges it).
+  const fullTotal = bundle ? bundle.credits : spotlightPrice(price, chosenDays);
   const total = bundle
     ? bundle.price
-    : spotlightPrice(price, chosenDays);
+    : fullTotal === null ? null : salePrice(fullTotal, sale);
   // The week deal and the free days left in a part week (prompt 19), from the prices.
   const weekDeal = bundle ? null : spotlightWeekDeal(price);
   const freeDays = bundle ? 0 : spotlightFreeDays(price, chosenDays);
@@ -399,7 +406,13 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
         bookedRef.current = true;
         // The booking removed its holds itself; nothing to release.
         holdRef.current = {};
-        notifyOk(bundle ? `${bundle.name} booked. Your spotlights are on the way.` : `${NAMES[placement]} Spotlight booked for ${weeksLabel(chosenDays)}.`, 'store');
+        const extras = (a as { includes_email?: unknown; includes_social?: unknown });
+        notifyOk(
+          bundle && (extras.includes_email === true || extras.includes_social === true) && typeof a.message === 'string' && a.message
+            ? a.message
+            : bundle ? `${bundle.name} booked. Your spotlights are on the way.` : `${NAMES[placement]} Spotlight booked for ${weeksLabel(chosenDays)}.`,
+          'store',
+        );
         const pid = (a as { purchase_id?: unknown }).purchase_id;
         onBooked({
           purchaseId: typeof pid === 'string' ? pid : null,
@@ -533,7 +546,12 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
           <h2 className="gv-buy-title" style={{ fontSize: 32 }}>
             {bundle ? <>{bundle.name} Bundle</> : <>{NAMES[placement]} Spotlight</>}
           </h2>
-          <p className="gv-buy-sub">{bundle ? bundle.items.map(it => `${weeksLabel(it.days)} ${NAMES[it.placement]}`).join(', ') + (bundle.unlimitedEmails ? ', unlimited emails' : '') + (bundle.extraCredits ? `, ${bundle.extraCredits} extra credits` : '') : s.tag}</p>
+          <p className="gv-buy-sub">{bundle ? [
+            ...bundle.items.map(it => `${weeksLabel(it.days)} ${NAMES[it.placement]}`),
+            ...(bundle.emailScope === 'world' ? ['an email to the whole world'] : bundle.emailScope === 'country' ? ['an email to your country'] : []),
+            ...(bundle.socialText ? [bundle.socialText] : []),
+            ...(bundle.unlimitedEmail ? ['unlimited bulk email'] : []),
+          ].join(', ') : s.tag}</p>
         </div>
         <div>
           <Eyebrow>Where it shows</Eyebrow>
@@ -572,12 +590,20 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
         <div className="gv-sp-price">
           {bundle ? (
             <>
-              <span className="gv-sp-price-big">{bundle.price}</span>
-              <span className="gv-sp-price-unit">credits{bundle.cancellable ? '' : ', cannot be cancelled'}</span>
+              {bundle.price < bundle.credits ? (
+                <SalePrice price={bundle.price} credits={bundle.credits} size={34} wasSize={18} />
+              ) : (
+                <span className="gv-sp-price-big">{bundle.price}</span>
+              )}
+              <span className="gv-sp-price-unit">{bundle.price < bundle.credits ? '' : 'credits'}{bundle.cancellable ? '' : `${bundle.price < bundle.credits ? '' : ', '}cannot be cancelled`}</span>
             </>
           ) : (
             <>
-              <span className="gv-sp-price-big">{price ? price.week_price : '…'}</span>
+              {price && sale?.open ? (
+                <SalePrice price={salePrice(price.week_price, sale)} credits={price.week_price} unit="" size={34} wasSize={18} />
+              ) : (
+                <span className="gv-sp-price-big">{price ? price.week_price : '…'}</span>
+              )}
               <span className="gv-sp-price-unit">credits a week{price && price.day_price * 7 > price.week_price ? `, or ${price.day_price} a day` : ''}</span>
               {weekDeal && (
                 <span className="gv-sp-deal-wrap">
@@ -698,6 +724,12 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
           <div className="gv-sp-total-price" aria-live="polite">
             <span className="gv-sp-total-big">{total ?? '…'}</span>
             <span className="gv-sp-total-unit">credits</span>
+            {total !== null && fullTotal !== null && total < fullTotal ? (
+              <span className="gv-st-sale" style={{ marginLeft: 6 }}>
+                <span className="gv-st-sale-was" style={{ fontSize: 14 }}>{fullTotal}</span>
+                <span className="gv-st-sale-tag">{sale?.pct ?? 75}% off</span>
+              </span>
+            ) : null}
           </div>
           {onDescription ? (
             <GoldButton onClick={book} busy={busy} busyText="Booking…" disabled={!bookable || !allChosen || descProblem(description) !== '' || !!descErr}>
