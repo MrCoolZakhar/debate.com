@@ -29,13 +29,8 @@ export const GIFT_FRAME_CSS = `
 .gf-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:12px;font:800 16px var(--font-brand),Inter,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .gf-btn.ghost{background:transparent}
 .gf-float{animation:gfFloat 3.2s ease-in-out infinite}
-/* The opening moment (prompt 42): plays over the card's own background on a first open, then the card fades in. */
-.gf-intro{position:absolute;inset:0;z-index:5;background:inherit;overflow:hidden;pointer-events:none}
-.gf-intro-name{position:absolute;left:0;right:0;top:16%;text-align:center;z-index:2}
-.gf-intro-name .av-px{margin:0;font-size:10px;letter-spacing:2px}
-.gf-intro-name b{display:block;margin-top:8px;font-size:48px;font-weight:800;line-height:1.05;letter-spacing:-1px}
-.gf-introing>.gf-head,.gf-introing>.gf-body,.gf-introing.no-deco>.gf-deco{visibility:hidden}
-.gf-entered>.gf-head,.gf-entered>.gf-body{animation:gfEnter 200ms ease-out both}
+/* The card fades in over 200 ms as it opens. */
+.gf>.gf-head,.gf>.gf-body{animation:gfEnter 200ms ease-out both}
 @keyframes gfEnter{from{opacity:0}to{opacity:1}}
 @keyframes gfFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .gf-count{display:flex;flex-direction:column;gap:4px;align-self:flex-start;border-radius:12px;padding:10px 16px}
@@ -51,16 +46,12 @@ export const GIFT_FRAME_CSS = `
   .gf-p{font-size:15px}
   .gf-btn{flex:1 1 auto}
 }
-@media (max-width:759px){.gf-intro-name b{font-size:32px}}
-@media (prefers-reduced-motion:reduce){.gf-float{animation:none}.gf-entered>.gf-head,.gf-entered>.gf-body{animation:none}}
+@media (prefers-reduced-motion:reduce){.gf-float{animation:none}.gf>.gf-head,.gf>.gf-body{animation:none}}
 `;
-
-const INTRO_MS = 1600;
-const INTRO_STILL_MS = 400;
 
 export function GiftFrame({
   background, ink, eyebrow, eyebrowColor, title, accent, accentColor, deco, visual, children, panelStyle,
-  cols = { visual: 470, text: 450 }, className, intro, introName, keepDecoInIntro = false,
+  cols = { visual: 470, text: 450 }, className,
 }: {
   background: string;
   ink: string;
@@ -78,36 +69,10 @@ export function GiftFrame({
   /** The two columns' widths: the visual, and the text's maximum. */
   cols?: { visual: number; text: number };
   className?: string;
-  /** The opening moment, played once over the card's background before the card shows (null: no moment). */
-  intro?: ReactNode | null;
-  /** The gift's name shown in the middle while the moment plays. */
-  introName?: { eyebrow: string; name: string };
-  /** Keep the card's painted decoration (ribbons, paper) visible during the moment. */
-  keepDecoInIntro?: boolean;
 }) {
-  const [phase, setPhase] = useState<'intro' | 'entered' | 'plain'>(() => (intro ? 'intro' : 'plain'));
-  useEffect(() => {
-    if (phase !== 'intro') return undefined;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = window.setTimeout(() => setPhase('entered'), still ? INTRO_STILL_MS : INTRO_MS);
-    return () => window.clearTimeout(t);
-  }, [phase]);
-  const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const rootClass = ['gf', className, phase === 'intro' ? 'gf-introing' : '', phase === 'intro' && !keepDecoInIntro ? 'no-deco' : '', phase === 'entered' ? 'gf-entered' : ''].filter(Boolean).join(' ');
   return (
-    <div className={rootClass} style={{ background, color: ink }}>
+    <div className={className ? `gf ${className}` : 'gf'} style={{ background, color: ink }}>
       <style>{GIFT_FRAME_CSS}</style>
-      {phase === 'intro' ? (
-        <div className="gf-intro" aria-hidden>
-          {introName ? (
-            <div className="gf-intro-name">
-              <p className="av-px" style={{ color: eyebrowColor }}>{introName.eyebrow}</p>
-              <b style={{ color: ink }}>{introName.name}</b>
-            </div>
-          ) : null}
-          {still ? null : intro}
-        </div>
-      ) : null}
       {deco ? <div className="gf-deco" aria-hidden>{deco}</div> : null}
       <div className="gf-head">
         <p className="av-px gf-eyebrow" style={{ color: eyebrowColor }}>{eyebrow}</p>
