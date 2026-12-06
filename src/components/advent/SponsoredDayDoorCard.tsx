@@ -5,7 +5,6 @@
 // conference reads as credit sponsored (gavelling_sponsored_now). This card only tells the person and sends
 // them to Explore. Design canvas "Advent Gifts 8 to 20", gift 10 boards. Never odds, limits or counts.
 
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
@@ -30,33 +29,7 @@ function Paper() {
 const CSS = `
 .gf10 .gf-visual{justify-content:flex-start;padding-left:24px}
 @media (max-width:759px){.gf10 .gf-visual{justify-content:center;padding-left:0}}
-/* The opening moment: a wine box shakes twice, the FREE tag springs out of it with a few sparkles. */
-.gf10-box{position:absolute;left:50%;bottom:14%;width:150px;height:100px;margin-left:-75px;border-radius:8px;background:linear-gradient(160deg,#B8413F,#7E1F20);box-shadow:0 14px 26px rgba(80,30,20,.3);animation:gf10Shake 350ms ease-in-out both}
-.gf10-box::before{content:'';position:absolute;left:0;right:0;top:0;height:54px;background:linear-gradient(160deg,#9E2A2B,#6E1C1D);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:8px 8px 0 0}
-@keyframes gf10Shake{0%,100%{transform:none}20%,60%{transform:rotate(-5deg)}40%,80%{transform:rotate(5deg)}}
-.gf10-pop{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-30%) scale(0);animation:gf10Pop 550ms cubic-bezier(.2,.9,.3,1.3) 350ms both}
-@keyframes gf10Pop{0%{transform:translate(-50%,0) scale(0) rotate(0)}70%{transform:translate(-50%,-30%) scale(1.15) rotate(-8deg)}100%{transform:translate(-50%,-30%) scale(1) rotate(-8deg)}}
-.gf10-spark{position:absolute;left:50%;top:50%;width:8px;height:8px;opacity:0;animation:gf10Spark 600ms ease-out 650ms both}
-@keyframes gf10Spark{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(45deg)}}
 `;
-
-const SPARKS = [
-  { dx: -170, dy: -90, c: '#9E2A2B' }, { dx: 160, dy: -110, c: '#EED98A' }, { dx: -120, dy: 60, c: '#EED98A' },
-  { dx: 190, dy: 30, c: '#9E2A2B' }, { dx: 20, dy: -150, c: '#B08A2E' }, { dx: -40, dy: 110, c: '#B8413F' },
-];
-
-function Opening() {
-  return (
-    <>
-      <style>{CSS}</style>
-      <span className="gf10-box" />
-      <span className="gf10-pop"><TagShape still /></span>
-      {SPARKS.map((p, i) => (
-        <span key={i} className="gf10-spark" style={{ background: p.c, ['--dx' as string]: `${p.dx}px`, ['--dy' as string]: `${p.dy}px` } as CSSProperties} />
-      ))}
-    </>
-  );
-}
 
 function Tag() {
   return (
@@ -67,11 +40,11 @@ function Tag() {
   );
 }
 
-/** The wine gift tag: 290 x 168, tilted -8 deg, floating (still inside the opening moment, which tilts it). */
-function TagShape({ still = false }: { still?: boolean }) {
+/** The wine gift tag: 290 x 168, tilted -8 deg, floating. */
+function TagShape() {
   return (
-    <div className={still ? undefined : 'gf-float'} style={{ filter: 'drop-shadow(0 18px 26px rgba(80,30,20,.28))' }}>
-      <div style={{ position: 'relative', width: 290, maxWidth: '72vw', aspectRatio: '330 / 190', transform: still ? undefined : 'rotate(-8deg)' }}>
+    <div className="gf-float" style={{ filter: 'drop-shadow(0 18px 26px rgba(80,30,20,.28))' }}>
+      <div style={{ position: 'relative', width: 290, maxWidth: '72vw', aspectRatio: '330 / 190', transform: 'rotate(-8deg)' }}>
         <svg viewBox="0 0 330 190" width="100%" height="100%" aria-hidden style={{ position: 'absolute', inset: 0 }}>
           <defs>
             <linearGradient id="gf10tag" x1="0" y1="0" x2="1" y2="1">
@@ -92,7 +65,7 @@ function TagShape({ still = false }: { still?: boolean }) {
   );
 }
 
-export default function SponsoredDayDoorCard({ draw, onClose, intro = false }: { draw: AdventDraw; onClose: () => void; intro?: boolean }) {
+export default function SponsoredDayDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
   const w = draw.window ?? { startsAt: '2026-12-10T06:00:00Z', endsAt: '2026-12-11T06:00:00Z' };
   return (
     <GiftFrame
@@ -106,9 +79,6 @@ export default function SponsoredDayDoorCard({ draw, onClose, intro = false }: {
       deco={<Paper />}
       className="gf10"
       cols={{ visual: 340, text: 560 }}
-      intro={intro ? <Opening /> : null}
-      introName={{ eyebrow: 'GIFT 10', name: 'Free Applications' }}
-      keepDecoInIntro
       visual={<Tag />}
       panelStyle={{ background: '#FFFDF6' }}
     >

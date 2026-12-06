@@ -90,8 +90,43 @@ const WP_GROW_MS = 1150;
 const WHEEL_OPEN_MS = 1100;
 /** The special gifts' kinds that take the full card stage. */
 const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides'];
-/** Gifts 8, 10 and 18 play their opening moment inside the stage instead of waiting on the grid. */
-const INTRO_KINDS: AdventDraw['kind'][] = ['gift_credit', 'sponsored_day', 'free_guides'];
+/** Gifts 8, 10 and 18 play their moment inside the box while opening, then the card flies out (prompt 43). */
+const GIFT_BOX_MS = 1400;
+const BOX_MOMENT_DAYS = [GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR];
+
+/** The moment inside the box of gifts 8, 10 and 18 while it opens. Sizes are relative to the box. */
+function GiftBoxMoment({ day }: { day: number }) {
+  if (day === GIFT_CREDIT_DOOR) {
+    return (
+      <span className="av-om">
+        <span className="av-o8v">1</span>
+        <span className="av-ospark" style={{ left: '28%', top: '22%' }} />
+        <span className="av-ospark" style={{ left: '72%', top: '18%', animationDelay: '1.08s' }} />
+        <span className="av-ospark" style={{ left: '66%', top: '62%', animationDelay: '1.14s' }} />
+        <span className="av-px av-oword">A CREDIT TO GIVE</span>
+      </span>
+    );
+  }
+  if (day === SPONSORED_DOOR) {
+    return (
+      <span className="av-om">
+        <span className="av-o10t"><i />FREE</span>
+        {[[-40, -30, '#9E2A2B'], [38, -34, '#E2BE5E'], [-34, 26, '#E2BE5E'], [44, 22, '#9E2A2B'], [4, -44, '#E2BE5E']].map(([x, y, c], i) => (
+          <span key={i} className="av-oburst" style={{ background: c as string, ['--dx' as string]: `${x}px`, ['--dy' as string]: `${y}px` } as CSSProperties} />
+        ))}
+        <span className="av-px av-oword">FREE APPLICATIONS</span>
+      </span>
+    );
+  }
+  return (
+    <span className="av-om av-o18">
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className={`av-o18c${i === 3 ? ' last' : ''}`} style={{ animationDelay: `${200 + i * 120}ms`, background: i % 2 ? 'linear-gradient(#24364F 0 30%, #E9F4FC 30%)' : 'linear-gradient(#24364F 0 30%, #FFFDF6 30%)' }} />
+      ))}
+      <span className="av-px av-oword">FREE GUIDES</span>
+    </span>
+  );
+}
 /** In a preview, these days always open their own preview card. */
 const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR];
 
@@ -203,6 +238,29 @@ const CSS = `
 .av-g10{background:#9E2A2B;color:#FFF3EE;border-radius:5px;padding:6px 10px;font-size:clamp(8px,.9vw,11px);transform:rotate(-8deg);box-shadow:0 3px 0 #6E1C1D}
 .av-g18{width:34%;max-width:62px;aspect-ratio:.8;border-radius:5px;display:grid;place-items:center;background:#FFFDF6;color:#7FC8F8;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .av-gpop{animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
+/* Gifts 8, 10 and 18 open inside their box (prompt 43), like gifts 5 and 6: a voucher rises out, a FREE tag
+   springs out of the shaking box, guide cards flip through; then the gift's words, then the card flies out. */
+.av-om{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
+.av-oword{position:absolute;bottom:6%;left:4%;right:4%;text-align:center;font-size:clamp(5px,.6vw,7px);line-height:1.4;color:#EED98A;text-shadow:1px 1px 0 #05080C,0 0 6px rgba(5,8,12,.9);opacity:0;animation:avOWord .2s ease 1.05s both}
+@keyframes avOWord{to{opacity:1}}
+.av-o8v{position:relative;width:46%;max-width:110px;aspect-ratio:1.6/1;margin-bottom:12%;border-radius:6px;display:grid;place-items:center;background:#C21E2C;box-shadow:inset 0 0 0 1px #E2BE5E,0 4px 10px rgba(0,0,0,.4);color:#FFFFFF;font-weight:900;font-size:clamp(12px,1.6vw,22px);
+  -webkit-mask:radial-gradient(circle at 0 50%,transparent 9%,#000 10%) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9%,#000 10%) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 50%,transparent 9%,#000 10%) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9%,#000 10%) right/51% 100% no-repeat;
+  animation:avO8Rise .75s cubic-bezier(.2,.9,.3,1.1) .3s both}
+@keyframes avO8Rise{from{opacity:0;transform:translateY(160%) scale(.4) rotate(-12deg)}25%{opacity:1}to{opacity:1;transform:translateY(0) scale(1) rotate(-4deg)}}
+.av-ospark{position:absolute;width:6px;height:6px;background:#EED98A;transform:rotate(45deg);opacity:0;animation:avOSpark .5s ease-out 1.02s both}
+@keyframes avOSpark{0%{opacity:0;transform:rotate(45deg) scale(.3)}40%{opacity:1;transform:rotate(45deg) scale(1.2)}100%{opacity:0;transform:rotate(45deg) scale(.6)}}
+.av-o10t{position:relative;margin-bottom:12%;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 16px;background:#9E2A2B;color:#FFFFFF;font-family:var(--font-pixel),monospace;font-size:clamp(7px,.9vw,11px);
+  clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);transform:scale(0);animation:avO10Pop .55s cubic-bezier(.2,1.4,.4,1) .4s both}
+.av-o10t i{width:5px;height:5px;border-radius:50%;background:#FFF3EE;flex:none}
+@keyframes avO10Pop{0%{transform:scale(0) rotate(0)}70%{transform:scale(1.15) rotate(-8deg)}100%{transform:scale(1) rotate(-8deg)}}
+.av-oburst{position:absolute;left:50%;top:44%;width:5px;height:5px;opacity:0;animation:avOBurst .55s ease-out .75s both}
+@keyframes avOBurst{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(45deg)}}
+.av-o18{perspective:300px}
+.av-o18c{position:absolute;left:50%;top:44%;width:22%;max-width:46px;aspect-ratio:.75;margin:-14% 0 0 -11%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.45);opacity:0;animation:avO18Pass .6s cubic-bezier(.2,.7,.3,1) both}
+.av-o18c.last{animation-name:avO18Stop}
+@keyframes avO18Pass{0%{opacity:0;transform:translateX(260%) rotateY(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(-260%) rotateY(360deg)}}
+@keyframes avO18Stop{0%{opacity:0;transform:translateX(260%) rotateY(0)}15%{opacity:1}100%{opacity:1;transform:translateX(0) rotateY(360deg)}}
 .av-wtag.pop{left:50%;top:50%;font-size:clamp(7px,.8vw,10px);padding:5px 8px;transform:translate(-50%,-50%) rotate(-6deg);animation:avWTag .3s cubic-bezier(.2,1.4,.4,1) 1.6s both}
 @keyframes avWTag{from{opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(.4)}}
 @keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
@@ -322,7 +380,10 @@ const CSS = `
 }
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
-  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop,.av-gpop{animation:none}
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop,.av-gpop,.av-oword,.av-o8v,.av-ospark,.av-o10t,.av-oburst,.av-o18c{animation:none}
+  .av-ospark,.av-oburst,.av-o18c:not(.last){display:none}
+  .av-o10t{transform:rotate(-8deg)}
+  .av-o18c.last,.av-oword{opacity:1}
   .av-door.today{box-shadow:0 0 0 4px #EED98A,0 6px 0 #05080C,0 0 34px 10px rgba(238,217,138,.7)}
   .av-leaf{transition:none}
 }
@@ -361,8 +422,6 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const [fly, setFly] = useState<{ x: number; y: number; s: number } | null>(null);
   const [opening, setOpening] = useState<number | null>(null);
   const [growing, setGrowing] = useState<number | null>(null);
-  // Gifts 8, 10 and 18 play their opening moment inside the stage on a first open only (prompt 42).
-  const [introDay, setIntroDay] = useState<number | null>(null);
   const [shake, setShake] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [gavelName, setGavelName] = useState(displayName);
@@ -491,8 +550,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     requestAnimationFrame(step);
   }, []);
 
-  const showCard = useCallback((d: AdventDraw, intro = false) => {
-    setIntroDay(intro ? d.day : null);
+  const showCard = useCallback((d: AdventDraw) => {
     const door = doorRefs.current[d.day];
     const box = dialogRef.current?.getBoundingClientRect();
     if (door && box) {
@@ -524,12 +582,12 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
         : day === GIFT_CREDIT_DOOR ? giftCreditPreviewDraw(preview.gift8 ?? 'ready')
         : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(18)
         : discountWheelPreviewDraw(preview.wheel ?? 30);
-      const [d] = await Promise.all([Promise.resolve(made), wait(900)]);
+      const [d] = await Promise.all([Promise.resolve(made), wait(BOX_MOMENT_DAYS.includes(day) && !reducedMotion() ? GIFT_BOX_MS : 900)]);
       if (d.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
       if (d.kind === 'discount_wheel' && !reducedMotion()) await wait(WHEEL_OPEN_MS);
       setDraws((m) => ({ ...m, [day]: d }));
       setOpening(null);
-      showCard(d, INTRO_KINDS.includes(d.kind));
+      showCard(d);
       return;
     }
     const existing = draws[day];
@@ -545,7 +603,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     const draw = preview.on
       ? Promise.resolve({ ok: true as const, draw: previewDraw(day, preview.force), already: false })
       : openAdventDoor(day);
-    const [res] = await Promise.all([draw, wait(900)]);
+    const [res] = await Promise.all([draw, wait(BOX_MOMENT_DAYS.includes(day) && !reducedMotion() ? GIFT_BOX_MS : 900)]);
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
     // A door opened elsewhere (another tab or device) skips the grow.
     if (res.draw.kind === 'wallpapers' && !res.already && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
@@ -553,7 +611,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     setDraws((m) => ({ ...m, [day]: res.draw }));
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
-    showCard(res.draw, !res.already && INTRO_KINDS.includes(res.draw.kind));
+    showCard(res.draw);
   }, [opening, draws, today, preview, uid, showCard, guest, onSignUp]);
 
   const onReveal = useCallback(() => {
@@ -657,7 +715,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                     className={[
                       'av-door', `av-s${day}`,
                       isOpen ? 'open' : '', isToday ? 'today' : '', future ? 'future' : '',
-                      shake === day ? 'shake' : '', opening === day && day === DISCOUNT_WHEEL_DOOR ? 'av-wshake' : '', wrap ? 'av-wrap' : 'av-reg',
+                      shake === day ? 'shake' : '', opening === day && (day === DISCOUNT_WHEEL_DOOR || day === SPONSORED_DOOR) ? 'av-wshake' : '', wrap ? 'av-wrap' : 'av-reg',
                     ].filter(Boolean).join(' ')}
                     style={{ '--c': c, '--cd': cd, '--ink': ink, '--rb': wrap?.ribbon ?? 'transparent', '--bow-pt': `${bowPx}px`, '--tag-pb': `${tagPx}px` } as CSSProperties}
                     aria-label={`Gift ${day}, ${state}`}
@@ -676,7 +734,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                         )
                         : d.kind === 'gift_credit' || d.kind === 'sponsored_day' || d.kind === 'free_guides' ? <NewGiftFace day={day} sent={d.giftCredit?.state === 'sent'} />
                         : d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
-                        : opening === day && (day === GIFT_CREDIT_DOOR || day === SPONSORED_DOOR || day === FREE_GUIDES_DOOR) ? <NewGiftFace day={day} pop />
+                        : opening === day && BOX_MOMENT_DAYS.includes(day) ? <GiftBoxMoment day={day} />
                         : opening === day && day === DISCOUNT_WHEEL_DOOR ? (
                           <>
                             <span className="av-wh spin" />
@@ -737,11 +795,11 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 ) : active.kind === 'discount_wheel' ? (
                   <DiscountWheelDoorCard draw={active} uid={uid} onClose={close} />
                 ) : active.kind === 'gift_credit' ? (
-                  <GiftCreditDoorCard draw={active} onClose={close} intro={introDay === active.day} />
+                  <GiftCreditDoorCard draw={active} onClose={close} />
                 ) : active.kind === 'sponsored_day' ? (
-                  <SponsoredDayDoorCard draw={active} onClose={close} intro={introDay === active.day} />
+                  <SponsoredDayDoorCard draw={active} onClose={close} />
                 ) : active.kind === 'free_guides' ? (
-                  <FreeGuidesDoorCard draw={active} onClose={close} intro={introDay === active.day} />
+                  <FreeGuidesDoorCard draw={active} onClose={close} />
                 ) : (<>
                 <div className="av-banner"><p className="av-px">GIFT {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">
