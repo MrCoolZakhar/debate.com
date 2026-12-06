@@ -9,13 +9,13 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Press_Start_2P } from 'next/font/google';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, Check, LockOpen, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, WHEEL_PCTS, competitivePreviewDraw, discountWheelPreviewDraw, wallpapersPreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR, WHEEL_PCTS, competitivePreviewDraw, discountWheelPreviewDraw, giftCreditPreviewDraw, wallpapersPreviewDraw, windowPreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
   type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
@@ -25,6 +25,9 @@ import ScratchCard from './ScratchCard';
 import CompetitiveDoorCard from './CompetitiveDoorCard';
 import WallpapersDoorCard from './WallpapersDoorCard';
 import DiscountWheelDoorCard from './DiscountWheelDoorCard';
+import GiftCreditDoorCard from './GiftCreditDoorCard';
+import SponsoredDayDoorCard from './SponsoredDayDoorCard';
+import FreeGuidesDoorCard from './FreeGuidesDoorCard';
 import { DOOR_WALLPAPER, wallpaperUrls } from '@/lib/adventWallpapers';
 import DoorCountdown from './DoorCountdown';
 
@@ -85,6 +88,20 @@ const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const WP_GROW_MS = 1150;
 /** Door 6's small wheel spins and DISCOUNT pops up before the card flies out (about door 5's total). */
 const WHEEL_OPEN_MS = 1100;
+/** Gifts 8, 10 and 18 wait for the same short opening as gift 6 (wheel kind listed apart). */
+const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides'];
+
+/** The opened box face of gifts 8, 10 and 18 (and, popping in, their opening). */
+function NewGiftFace({ day, sent = false, pop = false }: { day: number; sent?: boolean; pop?: boolean }) {
+  const p = pop ? ' av-gpop' : '';
+  if (day === GIFT_CREDIT_DOOR) {
+    return sent
+      ? <span className={`av-g8 sent${p}`}><Check size={18} strokeWidth={3} /></span>
+      : <span className={`av-g8${p}`}>1</span>;
+  }
+  if (day === SPONSORED_DOOR) return <span className={`av-px av-g10${p}`}>FREE</span>;
+  return <span className={`av-g18${p}`}><LockOpen size={18} strokeWidth={1.8} /></span>;
+}
 /** The small wheel's rest angle in the opened box: the person's slice at the top. */
 const wheelRest = (pct: number | null | undefined) => {
   const k = pct == null ? -1 : (WHEEL_PCTS as readonly number[]).indexOf(pct);
@@ -175,6 +192,13 @@ const CSS = `
 @keyframes avWhSpin{from{transform:rotate(0)}to{transform:rotate(1320deg)}}
 .av-wtag{position:absolute;background:#FFF8EE;color:#B3242B;border-radius:5px;padding:3px 8px;font-weight:900;font-size:18px;line-height:1.2;transform:rotate(-6deg);box-shadow:0 2px 0 #C9BFA9}
 .av-wtag.rest{right:12%;top:12%}
+/* Gifts 8, 10 and 18 inside the opened box: a small red voucher with 1 (a check once sent), a wine FREE tag,
+   a cream guide with a sky open lock. While opening, the same face pops up before the card flies out. */
+.av-g8{width:56%;max-width:120px;aspect-ratio:1.6/1;border-radius:6px;display:grid;place-items:center;background:#C21E2C;box-shadow:inset 0 0 0 2px #EED98A;color:#FFF8EE;font-weight:900;font-size:clamp(16px,2vw,26px)}
+.av-g8.sent{width:auto;aspect-ratio:1;padding:6px;border-radius:50%;background:#EED98A;color:#1C1410;box-shadow:none}
+.av-g10{background:#9E2A2B;color:#FFF3EE;border-radius:5px;padding:6px 10px;font-size:clamp(8px,.9vw,11px);transform:rotate(-8deg);box-shadow:0 3px 0 #6E1C1D}
+.av-g18{width:34%;max-width:62px;aspect-ratio:.8;border-radius:5px;display:grid;place-items:center;background:#FFFDF6;color:#7FC8F8;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.av-gpop{animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
 .av-wtag.pop{left:50%;top:50%;font-size:clamp(7px,.8vw,10px);padding:5px 8px;transform:translate(-50%,-50%) rotate(-6deg);animation:avWTag .3s cubic-bezier(.2,1.4,.4,1) 1.6s both}
 @keyframes avWTag{from{opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(.4)}}
 @keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
@@ -294,7 +318,7 @@ const CSS = `
 }
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
-  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop{animation:none}
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop,.av-gpop{animation:none}
   .av-door.today{box-shadow:0 0 0 4px #EED98A,0 6px 0 #05080C,0 0 34px 10px rgba(238,217,138,.7)}
   .av-leaf{transition:none}
 }
@@ -482,16 +506,20 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
     // ?advent_preview=wallpapers does the same for door 5.
     // ?advent_preview=wheel / wheel80 for door 6.
-    if ((preview.competitive && day === 4) || (preview.wallpapers && day === WALLPAPERS_DOOR) || (preview.wheel && day === DISCOUNT_WHEEL_DOOR)) {
+    if ((preview.competitive && day === 4) || (preview.wallpapers && day === WALLPAPERS_DOOR) || (preview.wheel && day === DISCOUNT_WHEEL_DOOR)
+      || (preview.gift8 && day === GIFT_CREDIT_DOOR) || (preview.sponsored && day === SPONSORED_DOOR) || (preview.guides && day === FREE_GUIDES_DOOR)) {
       // Already opened in this preview: the card at once, like a real opened door.
       const seen = draws[day];
       if (seen) { showCard(seen); return; }
       setNote('');
       setOpening(day);
-      const made = day === 4 ? competitivePreviewDraw() : day === WALLPAPERS_DOOR ? wallpapersPreviewDraw() : discountWheelPreviewDraw(preview.wheel ?? 30);
+      const made = day === 4 ? competitivePreviewDraw() : day === WALLPAPERS_DOOR ? wallpapersPreviewDraw()
+        : day === GIFT_CREDIT_DOOR ? giftCreditPreviewDraw(preview.gift8 ?? 'ready')
+        : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(18)
+        : discountWheelPreviewDraw(preview.wheel ?? 30);
       const [d] = await Promise.all([Promise.resolve(made), wait(900)]);
       if (d.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
-      if (d.kind === 'discount_wheel' && !reducedMotion()) await wait(WHEEL_OPEN_MS);
+      if (NEW_GIFT_KINDS.includes(d.kind) && !reducedMotion()) await wait(WHEEL_OPEN_MS);
       setDraws((m) => ({ ...m, [day]: d }));
       setOpening(null);
       showCard(d);
@@ -514,7 +542,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     if (!res.ok) { setOpening(null); notifyErr(res.message); return; }
     // A door opened elsewhere (another tab or device) skips the grow.
     if (res.draw.kind === 'wallpapers' && !res.already && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
-    if (res.draw.kind === 'discount_wheel' && !res.already && !reducedMotion()) await wait(WHEEL_OPEN_MS);
+    if (NEW_GIFT_KINDS.includes(res.draw.kind) && !res.already && !reducedMotion()) await wait(WHEEL_OPEN_MS);
     setDraws((m) => ({ ...m, [day]: res.draw }));
     if (res.already && uid) setScratched((m) => ({ ...m, [day]: readScratched(uid, day) }));
     setOpening(null);
@@ -612,7 +640,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 const tagPx = isToday ? 22 : 0;
                 const tag = SPECIAL_DOOR_TAGS[day] ?? (starter ? 'START HERE' : 'SCRATCH CARD');
                 const special = !!SPECIAL_DOOR_TAGS[day];
-                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.kind === 'gift_credit' ? 'opened, a credit to give' : d.kind === 'sponsored_day' ? 'opened, free applications day' : d.kind === 'free_guides' ? 'opened, free guides day' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
@@ -639,7 +667,9 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                             {d.wheel?.pct ? <span className="av-wtag rest">{d.wheel.pct}%</span> : null}
                           </>
                         )
+                        : d.kind === 'gift_credit' || d.kind === 'sponsored_day' || d.kind === 'free_guides' ? <NewGiftFace day={day} sent={d.giftCredit?.state === 'sent'} />
                         : d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
+                        : opening === day && (day === GIFT_CREDIT_DOOR || day === SPONSORED_DOOR || day === FREE_GUIDES_DOOR) ? <NewGiftFace day={day} pop />
                         : opening === day && day === DISCOUNT_WHEEL_DOOR ? (
                           <>
                             <span className="av-wh spin" />
@@ -686,7 +716,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
             <div className="av-layer">
               <div
                 key={active.day}
-                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : active.kind === 'wallpapers' ? ' av-special av-wp' : active.kind === 'discount_wheel' ? ' av-special av-wp' : ''}`}
+                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : active.kind === 'wallpapers' ? ' av-special av-wp' : active.kind === 'discount_wheel' || NEW_GIFT_KINDS.includes(active.kind) ? ' av-special av-wp' : ''}`}
                 style={fly ? ({ '--fx': `${fly.x}px`, '--fy': `${fly.y}px`, '--fs': fly.s } as CSSProperties) : undefined}
               >
                 <button ref={backRef} type="button" className="av-back-btn" onClick={back}>
@@ -699,6 +729,12 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                   <WallpapersDoorCard />
                 ) : active.kind === 'discount_wheel' ? (
                   <DiscountWheelDoorCard draw={active} uid={uid} onClose={close} />
+                ) : active.kind === 'gift_credit' ? (
+                  <GiftCreditDoorCard draw={active} onClose={close} />
+                ) : active.kind === 'sponsored_day' ? (
+                  <SponsoredDayDoorCard draw={active} onClose={close} />
+                ) : active.kind === 'free_guides' ? (
+                  <FreeGuidesDoorCard draw={active} onClose={close} />
                 ) : (<>
                 <div className="av-banner"><p className="av-px">GIFT {active.day} · YOU GOT A</p><h2>Scratch Card</h2></div>
                 <div className="av-panels">

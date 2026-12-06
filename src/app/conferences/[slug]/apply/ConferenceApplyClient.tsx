@@ -10,7 +10,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { notifyDraftsChanged } from '@/hooks/useDraftCount';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
-import { fetchConferenceCreditSponsored, creditSponsoredLine } from '@/lib/creditSponsored';
+import { fetchConferenceCreditSponsored, creditSponsoredLine, useGavellingSponsoredNow } from '@/lib/creditSponsored';
 import { CreditSponsoredMark } from '@/components/conferences/SpotlightTag';
 import { useCredits } from '@/hooks/useCredits';
 import { getFlagUrl, getCountryByName } from '@/lib/countries';
@@ -1140,6 +1140,8 @@ function ConferenceApplyInner() {
   // never opens the credits pop-up on a guess.
   const [creditSponsoredLoaded, setCreditSponsoredLoaded] = useState(false);
   const sponsoredConfId = conference?.id ?? null;
+  // Advent gift 10: on Gavelling's sponsored day the words say Gavelling pays.
+  const gavellingSponsors = useGavellingSponsoredNow();
   useEffect(() => {
     if (!sponsoredConfId) return;
     let cancelled = false;
@@ -5654,7 +5656,7 @@ function ConferenceApplyInner() {
       : hasUnlimited
       ? 'Included with Gavelling Unlimited ∞'
       : creditSponsored
-      ? creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference')
+      ? creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference', gavellingSponsors)
       : creditTakenElsewhere
       ? 'No credit needed: your other application here already used one.'
       : poolCovered
@@ -5801,7 +5803,7 @@ function ConferenceApplyInner() {
               </p>
             ) : isExemptRole ? null : creditsSponsored ? (
               <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
-                {creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference')}
+                {creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference', gavellingSponsors)}
               </p>
             ) : (
               <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
@@ -5839,7 +5841,7 @@ function ConferenceApplyInner() {
                   <Coins size={17} strokeWidth={2.2} style={{ color: 'var(--gv-on-main)' }} />
                 </span>
                 <div className="min-w-0">
-                  {creditSponsored && !isExemptRole && !hasUnlimited && <CreditSponsoredMark size="sm" style={{ marginBottom: 2 }} />}
+                  {creditSponsored && !isExemptRole && !hasUnlimited && <CreditSponsoredMark size="sm" style={{ marginBottom: 2 }} gavellingHint="Free to apply today, sponsored by Gavelling" />}
                   <p className="font-bold text-sm" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT, margin: 0 }}>
                     {costLabel}
                   </p>

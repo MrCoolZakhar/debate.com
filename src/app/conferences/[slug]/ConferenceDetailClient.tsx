@@ -19,7 +19,7 @@ import { CardTopic, CommitteeDais, CommitteeInfoDialog, PersonAvatar, committeeH
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
-import { fetchConferenceCreditSponsored, creditSponsoredLine } from '@/lib/creditSponsored';
+import { fetchConferenceCreditSponsored, creditSponsoredLine, useGavellingSponsoredNow } from '@/lib/creditSponsored';
 import { CreditSponsoredMark } from '@/components/conferences/SpotlightTag';
 import { getFlagUrl, getCountryByName } from '@/lib/countries';
 import { effectiveSlotArt, parseGroups, type SlotGroup } from '@/lib/slotGroups';
@@ -1686,6 +1686,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // previous render" on every conference page (25 Sep 2026).
   const sponsoredConfId = conference?.id ?? null;
   const [creditSponsored, setCreditSponsored] = useState(false);
+  // Advent gift 10: on Gavelling's sponsored day the words say Gavelling pays.
+  const gavellingSponsors = useGavellingSponsoredNow();
   useEffect(() => {
     if (!sponsoredConfId) return;
     let cancelled = false;
@@ -2161,7 +2163,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       <span
                         style={{ display: 'inline-flex', alignItems: 'center', backgroundColor: 'rgba(250,248,243,0.94)', borderRadius: 9999, padding: '2px 9px' }}
                       >
-                        <CreditSponsoredMark size="sm" />
+                        <CreditSponsoredMark size="sm" gavellingHint="Free to apply today, sponsored by Gavelling" />
                       </span>
                     </>
                   )}
@@ -3075,9 +3077,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     )}
                     {creditSponsored && (
                       <div className={`${regFee && heroPrice !== null ? 'mt-4' : 'mt-3'} flex flex-col items-center gap-1 text-center`}>
-                        <CreditSponsoredMark />
+                        <CreditSponsoredMark gavellingHint="Free to apply today, sponsored by Gavelling" />
                         <p style={{ margin: 0, fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', lineHeight: 1.45, color: 'var(--gv-on-surface)' }}>
-                          {creditSponsoredLine(conference.acronym || conference.full_name)}
+                          {creditSponsoredLine(conference.acronym || conference.full_name, gavellingSponsors)}
                         </p>
                       </div>
                     )}

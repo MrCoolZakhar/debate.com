@@ -5,6 +5,7 @@
 // from `credit_sponsored_conference_ids()` (anon) for lists, and
 // `conference_credit_sponsored(p_conf)` answers for one conference.
 
+import { useEffect, useState } from 'react';
 import { supabase as anon } from '@/lib/supabase';
 
 export async function fetchCreditSponsoredIds(): Promise<Set<string>> {
@@ -28,7 +29,37 @@ export async function fetchConferenceCreditSponsored(conferenceId: string): Prom
   }
 }
 
-/** The one sentence shown on the conference page and the apply overview. */
-export function creditSponsoredLine(acronym: string): string {
-  return `${acronym} pays your Gavelling credit.`;
+/** The one sentence shown on the conference page and the apply overview. On Gavelling's sponsored day
+ *  (advent gift 10) it is Gavelling that pays. */
+export function creditSponsoredLine(acronym: string, byGavelling = false): string {
+  return byGavelling ? 'Gavelling pays your credit today.' : `${acronym} pays your Gavelling credit.`;
+}
+
+// Advent gift 10 (6 Dec 2026): from 06:00 UTC 10 Dec to 06:00 UTC 11 Dec Gavelling sponsors every
+// application. gavelling_sponsored_now() (anon) says whether it is that day. Read once per page load.
+let sponsoredNow: Promise<boolean> | null = null;
+
+export function fetchGavellingSponsoredNow(): Promise<boolean> {
+  if (!sponsoredNow) {
+    sponsoredNow = (async () => {
+      try {
+        const { data, error } = await anon.rpc('gavelling_sponsored_now');
+        return !error && data === true;
+      } catch {
+        return false;
+      }
+    })();
+  }
+  return sponsoredNow;
+}
+
+/** True while Gavelling's sponsored day runs (one shared read per page). */
+export function useGavellingSponsoredNow(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchGavellingSponsoredNow().then((v) => { if (!cancelled) setOn(v); });
+    return () => { cancelled = true; };
+  }, []);
+  return on;
 }

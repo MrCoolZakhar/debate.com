@@ -14,6 +14,8 @@ export interface GuideAccess {
   unlimited: boolean;
   unlocked: boolean;
   can_read: boolean;
+  /** Advent gift 18 (Free Guides Day): every guide is open to everyone signed in. */
+  free_today?: boolean;
 }
 
 export async function fetchGuideAccess(slug: string): Promise<GuideAccess | null> {
@@ -28,6 +30,7 @@ export async function fetchGuideAccess(slug: string): Promise<GuideAccess | null
       unlimited: a.unlimited === true,
       unlocked: a.unlocked === true,
       can_read: a.can_read === true,
+      free_today: a.free_today === true,
     };
   } catch {
     return null;
