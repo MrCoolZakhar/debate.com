@@ -4,6 +4,7 @@ import { pageMetadata } from '@/lib/seo';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import MunillionGame from './_game/MunillionGame';
+import NearbyConferences from './_game/NearbyConferences';
 import { MUNILLION_CSS } from './_game/styles';
 
 const DESCRIPTION =
@@ -141,6 +142,7 @@ export default function GamesPage() {
           </ul>
         </div>
       </section>
+      <NearbyConferences />
       <SiteFooter />
     </div>
   );
