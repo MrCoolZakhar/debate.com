@@ -27,6 +27,7 @@ import { UN_COUNTRIES, getCountryByName, getFlagUrl, countryMatchRank } from '@/
 import { CONFERENCE_COMMITTEE_PRESETS } from '@/components/ConferenceRosterPicker';
 import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
+import Portal from '@/components/Portal';
 import GSelect from '@/components/GSelect';
 import { friendlyError } from '@/lib/friendlyError';
 import { viewBox, useReposition } from '@/lib/visualViewport';
@@ -962,8 +963,10 @@ export function CVEntryModal({
   }
 
   return (
+    // Through Portal and above the floating site menu (z-50), so the pop-up and its backdrop cover it (prompt 47).
+    <Portal>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-6 overflow-y-auto"
       style={{ backgroundColor: 'rgba(28,20,16,0.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', animation: closing ? 'gvWelcomeFade 160ms ease reverse forwards' : 'gvWelcomeFade 180ms ease' }}
       onClick={requestClose}
     >
@@ -1524,5 +1527,6 @@ export function CVEntryModal({
         </form>
       </div>
     </div>
+    </Portal>
   );
 }

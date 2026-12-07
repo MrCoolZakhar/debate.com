@@ -36,7 +36,6 @@ const CSS = `
 .gv-ig-title{margin:0;font-family:${OUTFIT};font-size:26px;font-weight:900;letter-spacing:-0.02em;color:${INK};padding-right:40px}
 .gv-ig-line{margin:4px 0 0;font-size:14.5px;line-height:1.5;color:${INK_SOFT}}
 .gv-ig-gift{margin:0;padding:9px 12px;border-radius:10px;background:rgba(158,42,43,.08);color:${WINE};font-size:13.5px;font-weight:700;line-height:1.4}
-.gv-ig-cap{margin:6px 0 0;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:${INK_SOFT}}
 .gv-ig-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .gv-ig-piece{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:14px;border:1.5px solid rgba(27,56,40,0.22);background:#FFFFFF;cursor:pointer;text-align:left;font-family:${OUTFIT};color:${INK}}
 .gv-ig-piece:hover{border-color:${FOREST}}
@@ -189,7 +188,7 @@ export default function InstagramPopup({
             {catalog.sale.open ? <p className="gv-ig-gift">Gift 14: everything here is 75% off, once for this conference</p> : null}
             {pieces.length > 0 ? (
               <>
-                <p className="gv-ig-cap">One piece</p>
+                <h3 className="gv-buy-rtitle">One piece</h3>
                 <div className="gv-ig-pieces" role="radiogroup" aria-label="One piece">
                   {pieces.map((p) => {
                     const Icon = PIECE_ICON[p.package as keyof typeof PIECE_ICON] ?? Square;
@@ -207,7 +206,7 @@ export default function InstagramPopup({
             ) : null}
             {bundles.length > 0 ? (
               <>
-                <p className="gv-ig-cap">Bundles</p>
+                <h3 className="gv-buy-rtitle" style={{ marginTop: 6 }}>Bundles</h3>
                 <div className="gv-ig-rows" role="radiogroup" aria-label="Bundles">
                   {bundles.map((b) => (
                     <button key={b.package} type="button" role="radio" aria-checked={pkg === b.package} className="gv-ig-row" onClick={() => { setPkg(b.package); setErr(''); }}>
@@ -218,7 +217,7 @@ export default function InstagramPopup({
                       </span>
                       <span className="gv-ig-row-price">
                         <SalePrice price={b.price} credits={b.credits} size={16} pct={catalog.sale.pct} />
-                        {b.alone ? <small>{b.alone} alone</small> : null}
+                        {b.alone ? <small>{b.alone} credits bought one by one</small> : null}
                       </span>
                     </button>
                   ))}

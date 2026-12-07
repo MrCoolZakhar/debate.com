@@ -158,14 +158,20 @@ export const STORE_CSS = `
 
 /** A price that the gift 14 discount may touch: the sale price in wine, the full price struck and "75% off"
  *  while it is on sale; otherwise just the price. `unit` follows the number ("credits"). */
-export function SalePrice({ price, credits, unit = 'credits', pct = 75, size = 15, wasSize }: {
+export function SalePrice({ price, credits, unit = 'credits', pct = 75, size = 15, wasSize, prefix }: {
   price: number; credits: number; unit?: string; pct?: number; size?: number; wasSize?: number;
+  /** A word before the number ("From"). */
+  prefix?: string;
 }) {
   const on = price < credits;
   return (
     <span className="gv-st-sale">
-      <span className={`gv-st-sale-now${on ? ' on' : ''}`} style={{ fontSize: size }}>{price}</span>
-      {unit ? <span style={{ fontSize: Math.max(12, Math.round(size * 0.8)), fontWeight: 600, color: INK_SOFT }}>{unit}</span> : null}
+      {/* The number and its unit never wrap apart. */}
+      <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'baseline', gap: 5 }}>
+        {prefix ? <span style={{ fontSize: Math.max(12, Math.round(size * 0.8)), fontWeight: 600, color: INK_SOFT }}>{prefix}</span> : null}
+        <span className={`gv-st-sale-now${on ? ' on' : ''}`} style={{ fontSize: size }}>{price}</span>
+        {unit ? <span style={{ fontSize: Math.max(12, Math.round(size * 0.8)), fontWeight: 600, color: INK_SOFT }}>{unit}</span> : null}
+      </span>
       {on ? <span className="gv-st-sale-was" style={{ fontSize: wasSize ?? Math.max(12, Math.round(size * 0.8)) }}>{credits}</span> : null}
       {on ? <span className="gv-st-sale-tag">{pct}% off</span> : null}
     </span>

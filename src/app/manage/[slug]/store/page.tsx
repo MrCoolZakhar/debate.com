@@ -110,6 +110,28 @@ function useCountdown(endsAt: string | null): string {
   return d > 0 ? `${d} ${d === 1 ? 'day' : 'days'} ${h} ${h === 1 ? 'hour' : 'hours'}` : `${h}h ${String(m).padStart(2, '0')}m`;
 }
 
+/** What the gift 14 discount was used on, in words (F9): by the used kind's prefix. */
+function usedOnWords(kind: string | null, catalog: MarketingCatalog | null): string {
+  if (!kind) return 'a marketing purchase';
+  if (kind.startsWith('social_')) {
+    const label = catalog?.social.find((x) => x.package === kind.slice(7))?.label;
+    return label ? `an Instagram ${label.toLowerCase()}` : 'a marketing purchase';
+  }
+  if (kind.startsWith('bundle_')) {
+    const label = catalog?.bundles.find((x) => x.kind === kind.slice(7))?.label;
+    return label ? `the ${label} bundle` : 'a marketing purchase';
+  }
+  if (kind.startsWith('email_')) {
+    const scope = kind.slice(6);
+    return scope === 'city' ? 'an email to your city' : scope === 'country' ? 'an email to your country' : scope === 'world' ? 'an email to the whole world' : 'a marketing purchase';
+  }
+  if (kind.startsWith('spotlight_')) {
+    const pl = kind.slice(10);
+    return pl === 'homepage' ? 'a Homepage spotlight' : pl === 'explore' ? 'an Explore spotlight' : pl === 'region' ? 'a Region spotlight' : pl === 'country' ? 'a Country spotlight' : 'a marketing purchase';
+  }
+  return 'a marketing purchase';
+}
+
 function readTab(): Tab {
   if (typeof window === 'undefined') return 'marketing';
   const t = new URLSearchParams(window.location.search).get('tab');
@@ -293,7 +315,7 @@ export default function StorePage() {
           ) : sale?.used && sale.live ? (
             <div className="gv-st-tartan quiet" role="note">
               <Gift size={18} strokeWidth={1.8} aria-hidden />
-              <span>Your 75% off was used on {sale.used_kind ? (catalog?.bundles.find((b) => b.kind === sale.used_kind)?.label ?? catalog?.social.find((x) => x.package === sale.used_kind)?.label ?? sale.used_kind.replace(/_/g, ' ')) : 'a marketing purchase'}</span>
+              <span>Your 75% off was used on {usedOnWords(sale.used_kind, catalog)}</span>
             </div>
           ) : null}
 
@@ -316,7 +338,9 @@ export default function StorePage() {
                     ))}
                   </ul>
                   <div className="flex flex-wrap gap-2">
-                    {firstEmail ? <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setPopup({ kind: 'marketingEmail', entitlement: firstEmail })}>Write the email</button> : null}
+                    {firstEmail && catalog.demo ? (
+                      <span className="gv-st-quiet" style={{ alignSelf: 'center' }}>Demo conferences cannot send emails</span>
+                    ) : firstEmail ? <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setPopup({ kind: 'marketingEmail', entitlement: firstEmail })}>Write the email</button> : null}
                     {firstSocial ? <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setPopup({ kind: 'instagram', entitlement: firstSocial })}>Order the Instagram pieces</button> : null}
                   </div>
                 </div>
@@ -343,13 +367,13 @@ export default function StorePage() {
                   </div>
                   <div className="gv-st-product-foot">
                     <span className="gv-st-product-price">
-                      {sale?.open && data.prices[p] ? (() => {
+                      {data.prices[p] ? (() => {
                         const pr = data.prices[p];
                         const week = pr.day_price * 7 > pr.week_price;
                         const full = week ? pr.week_price : pr.day_price;
-                        return <SalePrice price={salePrice(full, sale)} credits={full} unit={week ? 'a week' : 'a day'} size={15} />;
+                        const now = sale?.open ? salePrice(full, sale) : full;
+                        return <SalePrice price={now} credits={full} unit={`${now === 1 ? 'credit' : 'credits'} ${week ? 'a week' : 'a day'}`} size={15} />;
                       })() : priceLine(data.prices[p])}
-                      <small>credits</small>
                     </span>
                     <span className="gv-st-link" aria-hidden>Book</span>
                   </div>
@@ -381,8 +405,7 @@ export default function StorePage() {
                       <p className="gv-st-product-line" style={{ margin: 0, paddingTop: 12 }}>{t.line}</p>
                       <div className="gv-st-product-foot">
                         <span className="gv-st-product-price">
-                          {lowest ? <SalePrice price={lowest.price} credits={lowest.credits} unit="credits" size={15} /> : '…'}
-                          <small>and up</small>
+                          {lowest ? <SalePrice price={lowest.price} credits={lowest.credits} unit={lowest.price === 1 ? 'credit' : 'credits'} prefix="From" size={15} /> : '…'}
                         </span>
                         <span className="gv-st-link" aria-hidden>Choose</span>
                       </div>
@@ -424,7 +447,10 @@ export default function StorePage() {
                             <li key={pt}><Check size={14} strokeWidth={3} aria-hidden />{pt}</li>
                           ))}
                         </ul>
-                        {!b.cancellable && <span className="gv-st-bundle-nr">Non-refundable</span>}
+                        <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <span style={{ fontSize: 11, fontStyle: 'italic', color: INK_SOFT }}>{b.cancellable ? '' : 'Non-refundable'}</span>
+                          <span className="gv-st-link" aria-hidden>Choose</span>
+                        </span>
                       </div>
                     </button>
                   );

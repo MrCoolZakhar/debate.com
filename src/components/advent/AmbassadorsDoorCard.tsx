@@ -33,7 +33,7 @@ const CSS = `
 .gf15-spark{position:absolute;transform:translate(-50%,-50%);animation:gf15Tw 2.4s ease-in-out infinite}
 @keyframes gf15Tw{0%,100%{opacity:.25;transform:translate(-50%,-50%) scale(.6)}50%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .gf15-map{position:relative;width:100%;max-width:540px;aspect-ratio:${MAP_ASPECT};margin:0 auto}
-.gf15-dots{position:absolute;inset:0;background:${GOLD};opacity:.55;-webkit-mask:url(/about/world-dots.svg) center/100% 100% no-repeat;mask:url(/about/world-dots.svg) center/100% 100% no-repeat}
+.gf15-dots{position:absolute;inset:0;background:#F7DF94;opacity:.9;-webkit-mask:url(/about/world-dots.svg) center/100% 100% no-repeat;mask:url(/about/world-dots.svg) center/100% 100% no-repeat}
 .gf15-pin{position:absolute;transform:translate(-50%,-100%);display:block;line-height:0}
 .gf15-join{margin:0;font-size:44px;font-weight:800;line-height:1.1}
 .gf15-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;align-self:flex-start;height:52px;padding:0 26px;border-radius:12px;background:${GOLD};color:#2A2205;font:800 16px var(--font-brand),Inter,sans-serif;text-decoration:none;box-shadow:0 4px 0 #B9A24B}

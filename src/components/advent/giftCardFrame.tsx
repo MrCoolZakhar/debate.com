@@ -12,12 +12,15 @@ import { GoldWord } from '@/components/BrandHeading';
 import { ADVENT_TERMS_PATH, type GiftWindow } from '@/lib/advent';
 
 export const GIFT_FRAME_CSS = `
-.gf{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-top:12px;border-radius:20px;overflow:hidden;padding:30px 30px 24px;box-shadow:0 20px 44px rgba(0,0,0,.5)}
+.gf{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-top:12px;border-radius:20px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding:30px 30px 24px;box-shadow:0 20px 44px rgba(0,0,0,.5)}
+/* A card taller than the window scrolls inside the dialog (prompt 47): the body keeps its content height. */
+.gf::-webkit-scrollbar{width:6px}
+.gf::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:3px}
 .gf-deco{position:absolute;inset:0;pointer-events:none;z-index:0}
 .gf-head{position:relative;z-index:1;flex:none;text-align:center}
 .gf-eyebrow{margin:0;font-size:10px;letter-spacing:2px}
 .gf-title{margin:6px 0 0;font-size:58px;font-weight:800;line-height:1.02;letter-spacing:-1px}
-.gf-body{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:470px minmax(0,450px);gap:40px;align-items:center;justify-content:center;padding-top:16px}
+.gf-body{position:relative;z-index:1;flex:1 0 auto;display:grid;grid-template-columns:470px minmax(0,450px);gap:40px;align-items:center;justify-content:center;padding-top:16px}
 .gf-visual{display:flex;align-items:center;justify-content:center;min-width:0}
 .gf-text{display:flex;flex-direction:column;gap:16px;max-width:450px;min-width:0}
 .gf-text .av-px{margin:0;font-size:9px;letter-spacing:1px}
@@ -100,6 +103,13 @@ export function TermsLine({ id }: { id: string }) {
 
 function two(n: number) { return String(n).padStart(2, '0'); }
 
+/** More than a day left: "7 days 7 hours", "1 day 3 hours". */
+function daysHours(seconds: number): string {
+  const d = Math.floor(seconds / 86_400);
+  const h = Math.floor((seconds % 86_400) / 3600);
+  return `${d} ${d === 1 ? 'day' : 'days'} ${h} ${h === 1 ? 'hour' : 'hours'}`;
+}
+
 /** A box counting down to the gift's day: STARTS IN before it, ENDS IN during it, "This day has ended" after. */
 export function GiftCountdown({ window: w, accent, box, ring, ink }: { window: GiftWindow; accent: string; box: string; ring: string; ink: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -118,7 +128,7 @@ export function GiftCountdown({ window: w, accent, box, ring, ink }: { window: G
   return (
     <div className="gf-count" style={style} role="timer">
       <span className="av-px" style={{ color: accent }}>{before ? 'STARTS IN' : 'ENDS IN'}</span>
-      <b>{two(Math.floor(left / 3600))}:{two(Math.floor((left % 3600) / 60))}:{two(left % 60)}</b>
+      <b>{left >= 86_400 ? daysHours(left) : `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`}</b>
     </div>
   );
 }
