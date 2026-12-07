@@ -327,6 +327,20 @@ export const MUNILLION_CSS = `
 .mn-about-faq dd { margin: 0; color: #B9B09A; }
 .mn-about-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 24px; }
 .mn-about-links a { color: #EED98A; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* "MUN Conferences Near You" at the bottom of the page (owner, 7 Dec 2026) */
+.mn-near-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.mn-near-card { display: flex; gap: 12px; align-items: flex-start; min-height: 92px; padding: 12px; background: #161E28; color: #E6DFCC;
+  border: 3px solid #0B0E13; box-shadow: 4px 4px 0 #0B0E13; text-decoration: none; outline: none; }
+.mn-near-card:hover { background: #1C2633; }
+.mn-near-card:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #0B0E13; }
+.mn-near-card:focus-visible { box-shadow: 0 0 0 3px #EED98A, 4px 4px 0 #0B0E13; }
+.mn-near-card.is-skeleton { background: #161E28; opacity: .55; }
+.mn-near-logo { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #F3EEDF; color: #0B0E13; border-radius: 50%; overflow: hidden; font-size: 12px; }
+.mn-near-logo img { width: 100%; height: 100%; object-fit: contain; }
+.mn-near-text { display: grid; gap: 2px; min-width: 0; }
+.mn-near-name { color: #F3EEDF; font-size: 23px; line-height: 1.1; overflow-wrap: anywhere; }
+.mn-near-full { color: #B9B09A; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
+.mn-near-meta { display: flex; align-items: center; gap: 6px; color: #B9B09A; font-size: 17px; line-height: 1.2; }
 
 /* phones: while a game is in play the site's bars step aside and the game takes the whole screen */
 @media (max-width: 1023px) {
