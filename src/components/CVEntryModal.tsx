@@ -1099,7 +1099,7 @@ export function CVEntryModal({
                   setConferenceName(e.target.value);
                   setConferenceId(null);
                 }}
-                placeholder="e.g. Harvard WorldMUN 2026"
+                placeholder="e.g. Example MUN 2026"
                 className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
                 style={{ ...inputStyle, opacity: isLocked ? 0.55 : 1, cursor: isLocked ? 'not-allowed' : 'text' }}
                 onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
