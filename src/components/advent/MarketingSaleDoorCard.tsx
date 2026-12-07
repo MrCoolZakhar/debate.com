@@ -37,13 +37,14 @@ const CSS = `
 .gf14-backpill{position:absolute;left:30px;top:22px;z-index:3;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#FFF8EE;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
 .gf14-backpill:hover{background:rgba(255,255,255,.18)}
 .gf14-head{position:relative;z-index:1;flex:none;text-align:center;padding-top:30px}
-.gf14-eyebrow{margin:0;font-size:13px;letter-spacing:2px}
+.gf14-eyebrow{margin:0;font-size:8px;letter-spacing:1.5px}
 .gf14-title{margin:6px 0 0;font-size:58px;font-weight:800;line-height:1.02;letter-spacing:-1px}
 .gf14-grid{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:450px minmax(0,1fr);gap:40px;align-items:center}
 .gf14-left{display:flex;align-items:center;justify-content:center}
 .gf14-text{display:flex;flex-direction:column;gap:16px;max-width:450px;min-width:0}
-.gf14-text .gf14-for{margin:0;font-size:12px;letter-spacing:1.5px}
-.gf14-text h3{margin:0;font-size:34px;font-weight:800;line-height:1.1}
+.gf14-text .gf14-for{margin:0;font-size:8px;letter-spacing:1px}
+.gf14-text h3{margin:0;font-size:34px;font-weight:800;line-height:1.1;text-wrap:wrap}
+.gf14-box .gf-count-inline .av-px{font-size:8px;letter-spacing:1px}
 .gf14-text .gf14-p{margin:0;font-size:17px;line-height:1.55}
 .gf14-btns{display:flex;flex-wrap:nowrap;gap:12px}
 .gf14-btns .gf-btn{height:52px;font-size:16px;white-space:nowrap}
@@ -127,7 +128,7 @@ function Composition() {
         </svg>
         <div style={{ position: 'relative', width: 210, height: 112, paddingLeft: 58, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', color: WINE }}>
           <div style={{ font: '900 52px/0.9 var(--font-brand),Inter,sans-serif', letterSpacing: -1 }}>75%</div>
-          <div className="av-px" style={{ fontSize: 10, letterSpacing: 1.5, marginTop: 6 }}>OFF MARKETING</div>
+          <div className="av-px" style={{ fontSize: 8, letterSpacing: 1, marginTop: 6 }}>OFF MARKETING</div>
         </div>
       </div>
     </div>
@@ -139,7 +140,12 @@ const BOARD_H = 640;
 const TARTAN = 'repeating-linear-gradient(0deg,rgba(238,217,138,.13) 0 4px,transparent 4px 34px),repeating-linear-gradient(90deg,rgba(158,42,43,.32) 0 9px,transparent 9px 34px),radial-gradient(85% 75% at 28% 45%,#25704A 0%,#1E5A3A 50%,#123B26 100%)';
 const BODY = 'Email thousands of MUNers, highlight your conference on our Instagram and get highlighted on Gavelling. Every pack and bundle is 75% off.';
 
-/** The board's scale: the space the dialog gives the card (its host, never the window) over 1100 x 640. */
+/**
+ * The board's scale: the space the dialog gives the card (its host, never the window) over 1100 x 640.
+ * It reads clientWidth / clientHeight, the layout size: the dialog zooms in when it opens, and
+ * getBoundingClientRect would catch that transform mid-animation (about a third of the size), which a
+ * ResizeObserver never corrects because a transform is not a resize.
+ */
 function useBoardScale() {
   const [s, setS] = useState(1);
   const ro = useRef<ResizeObserver | null>(null);
@@ -148,7 +154,8 @@ function useBoardScale() {
     ro.current = null;
     if (!host) return;
     const measure = () => {
-      const { width, height } = host.getBoundingClientRect();
+      const width = host.clientWidth;
+      const height = host.clientHeight;
       if (width <= 0 || height <= 0) return;
       const next = Math.min(1, width / BOARD_W, height / BOARD_H);
       setS((prev) => (Math.abs(prev - next) < 0.001 ? prev : next));
