@@ -40,18 +40,26 @@ const CSS = `
 .gv-me-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:none;border:none;padding:4px 0;font-family:${OUTFIT};font-size:14px;font-weight:700;color:${INK};cursor:pointer}
 .gv-me-back:focus{outline:none}
 .gv-me-back:focus-visible{outline:2px solid #1B3828;outline-offset:2px;border-radius:4px}
-.gv-me-sale{margin:0;font-size:13.5px;font-weight:700;color:${WINE}}
+.gv-me-sale{margin:0;padding:9px 12px;border-radius:10px;background:rgba(158,42,43,.08);color:${WINE};font-size:13.5px;font-weight:700;line-height:1.4}
+.gv-me-photo{display:none}
+@media (min-width:900px){.gv-me-photo{display:block;width:100%;height:220px;object-fit:cover;border-radius:16px}}
 `;
 
 type Choice = { kind: 'email'; offer: EmailOffer } | { kind: 'bundle'; bundle: MarketingBundle } | null;
 
 function bundleParts(b: MarketingBundle): string[] {
   const parts = PLACE_ORDER.filter(p => b.spec[p]).map(p => `${weeksLabel(b.spec[p])} ${PLACE_NAME[p]} Spotlight`);
-  if (b.email_scope === 'world') parts.push('An email to the whole world');
-  if (b.email_scope === 'country') parts.push('An email to your country');
+  if (b.email_scope === 'world') parts.push('an email to the whole world');
+  if (b.email_scope === 'country') parts.push('an email to your country');
   if (b.social_text) parts.push(b.social_text);
-  if (b.unlimited_email) parts.push('Unlimited bulk email');
+  if (b.unlimited_email) parts.push('unlimited bulk email');
   return parts;
+}
+
+/** The parts joined, only the line's first letter capitalised. */
+function partsLine(b: MarketingBundle): string {
+  const line = bundleParts(b).join(', ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 function offerLine(o: EmailOffer): string {
@@ -139,6 +147,10 @@ export default function MarketingEmailPopup({ conference, catalog, entitlement =
         </p>
       </div>
       {step === 'pick' ? saleLine : null}
+      {step === 'pick' ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="gv-me-photo" src="/store/email-packs.jpg" alt="" loading="lazy" />
+      ) : null}
       {step === 'write' && offer ? (
         <div className="gv-buy-balance">
           <Eyebrow>Who gets it</Eyebrow>
@@ -200,11 +212,11 @@ export default function MarketingEmailPopup({ conference, catalog, entitlement =
                         <span className="gv-me-dot" aria-hidden>{on ? <Check size={12} strokeWidth={3.2} /> : null}</span>
                         <span className="gv-me-main">
                           <span className="gv-me-name">{b.label}</span>
-                          <span className="gv-me-line">{bundleParts(b).join(', ')}</span>
+                          <span className="gv-me-line">{partsLine(b)}</span>
                         </span>
                         <span className="gv-me-price">
                           <SalePrice price={b.price} credits={b.credits} pct={sale.pct} size={16} />
-                          {b.alone ? <span className="gv-me-line">{b.alone} alone</span> : null}
+                          {b.alone ? <span className="gv-me-line">{b.alone} credits bought one by one</span> : null}
                         </span>
                       </button>
                     );

@@ -268,7 +268,7 @@ export default function AmbassadorApplicationsCard() {
                               <div key={e.id ?? ix} className="rounded-lg p-3" style={{ background: '#FAF8F3', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.1)' }}>
                                 <p style={text({ fontWeight: 800, fontSize: 13.5 })}>{e.conference_name || 'A conference'}</p>
                                 <p style={text({ fontSize: 12.5, color: NEU.inkSoft })}>
-                                  {[e.entry_type ? e.entry_type.replace(/[_-]/g, ' ') : null, e.committee, e.allocation, fmtDate(e.event_date)].filter(Boolean).join(' · ')}
+                                  {[e.entry_type ? (() => { const t = e.entry_type.replace(/[_-]/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); })() : null, e.committee, e.allocation, fmtDate(e.event_date)].filter(Boolean).join(' · ')}
                                 </p>
                                 {awards ? <p style={text({ fontSize: 12.5, fontWeight: 700, marginTop: 2 })}>{awards}</p> : null}
                               </div>

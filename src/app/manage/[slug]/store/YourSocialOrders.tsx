@@ -35,7 +35,14 @@ export default function YourSocialOrders({ conferenceId, refreshKey }: { confere
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, width: '100%', flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}>
               <p className="gv-st-row-title">{o.label}</p>
-              <p className="gv-st-row-sub">{[o.items_text, o.created_at ? fmtDay(o.created_at.slice(0, 10), true) : null].filter(Boolean).join(' · ')}</p>
+              <p className="gv-st-row-sub">
+                {[
+                  o.items_text,
+                  o.created_at ? fmtDay(o.created_at.slice(0, 10), true) : null,
+                  o.credits > 0 ? `${o.credits} ${o.credits === 1 ? 'credit' : 'credits'}` : 'Included in your bundle',
+                ].filter(Boolean).join(' · ')}
+                {o.status === 'cancelled' ? ' · credits back' : ''}
+              </p>
             </div>
             <span className="gv-st-status" style={{ color: o.status === 'cancelled' ? INK_SOFT : FOREST }}>{SOCIAL_STATUS_WORDS[o.status]}</span>
           </div>

@@ -23,11 +23,13 @@ const CSS = `
 .gf14-comp{position:relative;width:440px;height:390px;flex:none}
 .gf14-comp>div{position:absolute}
 .gf14-shadow{box-shadow:0 14px 26px -8px rgba(0,0,0,.45)}
-.gf14-ribbon{position:absolute;top:0;bottom:0;left:222px;width:20px;background:linear-gradient(90deg,#D9D0BE,#FFF8EE 45%,#FFFFFF 60%,#FFF8EE)}
+.gf14-ribbon{position:absolute;top:120px;bottom:0;left:222px;width:20px;background:linear-gradient(90deg,#D9D0BE,#FFF8EE 45%,#FFFFFF 60%,#FFF8EE)}
 .gf14-bow{position:absolute;left:178px;bottom:20px}
+/* Short windows: the composition a little smaller, so the card usually fits without scrolling. */
+@media (min-width:760px) and (max-height:759px){.gf14-comp{transform:scale(.85);transform-origin:50% 50%;margin:-29px 0}}
 @media (max-width:759px){
   .gf14-comp{transform:scale(.72);transform-origin:50% 0;margin-bottom:-110px}
-  .gf14-ribbon{left:calc(50% - 10px)}
+  .gf14-ribbon{left:calc(50% - 10px);top:0}
   .gf14-bow{left:calc(50% - 54px);bottom:8px}
 }
 `;

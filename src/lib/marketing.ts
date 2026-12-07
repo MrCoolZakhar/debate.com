@@ -79,6 +79,8 @@ export interface Entitlement {
 }
 
 export interface MarketingCatalog {
+  /** A demo conference: it cannot send emails to MUNers. */
+  demo: boolean;
   sale: MarketingSale;
   email: EmailOffer[];
   social: SocialOffer[];
@@ -164,6 +166,7 @@ export async function fetchMarketingCatalog(conferenceId: string | null): Promis
   const d = (raw ?? {}) as Record<string, unknown>;
   const s = (d.sale ?? {}) as Record<string, unknown>;
   return {
+    demo: d.demo === true,
     sale: {
       live: s.live === true, open: s.open === true, pct: num(s.pct, 75), ends_at: str(s.ends_at),
       used: s.used === true, used_kind: str(s.used_kind), used_at: str(s.used_at),

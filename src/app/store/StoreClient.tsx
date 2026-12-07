@@ -470,6 +470,7 @@ export default function StoreClient() {
                         {onSale ? <s>{b.credits}</s> : null}
                       </span>
                       {b.alone ? <span className="gv-mk-alone">{b.alone} if bought one by one</span> : null}
+                      <span className="gv-mk-choose" aria-hidden>Choose<ArrowRight size={14} strokeWidth={2.4} /></span>
                     </span>
                   </button>
                 );
@@ -477,20 +478,18 @@ export default function StoreClient() {
           </div>
           {mkt.sale?.live ? <p className="gv-mk-note">75% off one marketing purchase per conference until 24 December</p> : null}
 
-          <div className="gv-st-grid3" style={{ marginTop: 20 }}>
+        </section>
+
+        {/* ── For organisers ── */}
+        <section aria-labelledby="gv-st-org">
+          <StoreSectionHead id="gv-st-org" title="For organisers" line="Paid from your conference's credits" />
+          <div className="gv-st-grid4">
             <DarkCard
               name="Job Board Promotion"
               line="Your chair and staff roles first on the Job Board and in job alerts."
               price={promoFrom !== null ? <Price n={`From ${promoFrom.toLocaleString('en-US')}`} unit={promoFrom === 1 ? 'credit' : 'credits'} /> : <span className="gv-st-price-skel" aria-hidden />}
               action={<OrganiserButton label="Pick a listing" variant="button" onClick={() => organiser({ action: { kind: 'jobs' }, eyebrow: promoFrom !== null ? `Job Board Promotion · From ${promoFrom} ${promoFrom === 1 ? 'credit' : 'credits'}` : 'Job Board Promotion' })} />}
             />
-          </div>
-        </section>
-
-        {/* ── For organisers ── */}
-        <section aria-labelledby="gv-st-org">
-          <StoreSectionHead id="gv-st-org" title="For organisers" line="Paid from your conference's credits" />
-          <div className="gv-st-grid3">
             <DarkCard name="Delegate Sponsorship" line="Your conference pays applicants' credit, so applying is free for them." price={<Price n="1" unit="credit each" />} action={<OrganiserButton label="Add credits" variant="button" onClick={() => organiser({ action: { kind: 'sponsorship' }, eyebrow: 'Delegate Sponsorship · 1 credit each' })} />} />
             <DarkCard name="Emails" line="1,000 free per conference. After that, buy a pack." price={<Price n="100" unit="for 1 credit" />} action={<OrganiserButton label="Buy emails" variant="button" onClick={() => organiser({ action: { kind: 'emails' }, eyebrow: 'Emails · 100 for 1 credit' })} />} />
             <DarkCard name="External Applications" line="Keep your conference page on Gavelling and send applicants to your own form or website to apply." price={<ComingSoon />} action={<Waitlist item="external_applications" />} />
@@ -516,7 +515,9 @@ const CSS = `
 .gv-mk-btn:focus-visible{outline:2px solid #EED98A;outline-offset:3px}
 .gv-mk-ico{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(246,242,232,.1);color:#EED98A}
 .gv-mk-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
-.gv-mk-name{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2}
+.gv-mk-name{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2;white-space:nowrap}
+@media (min-width:1024px) and (max-width:1279px){.gv-mk-name{font-size:18px}}
+.gv-mk-choose{align-self:flex-end;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:800;color:#EED98A}
 .gv-mk-line{font-size:14px;line-height:1.4;color:#BDB7A8}
 .gv-mk-pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;background:#EED98A;color:#1C1410;font-size:14px;font-weight:800}
 .gv-mk-label{margin:30px 0 12px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8A8E87}

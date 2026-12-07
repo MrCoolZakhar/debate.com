@@ -555,7 +555,9 @@ function JobsStep({ conf, eyebrow, onClose, jobTopUp }: {
 
 const CSS = `
 .gv-buy-panel.gv-ocp{max-width:560px}
-.gv-ocp-col{display:flex;flex-direction:column;gap:14px;padding:30px 28px 26px}
+.gv-ocp-col{display:flex;flex-direction:column;gap:14px;padding:30px 28px 26px;flex:1 1 auto;min-width:0;width:100%}
+/* The shell's body turns into a row at desktop width: the column fills the panel, so every row does too (G6). */
+.gv-ocp-list > li{width:100%}
 .gv-ocp-col .gv-buy-eyebrow{margin:0;padding-right:48px}
 .gv-ocp-col .gv-buy-title{font-size:32px;padding-right:48px}
 .gv-ocp-col .gv-buy-sub{margin:0}

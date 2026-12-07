@@ -82,7 +82,7 @@ const CSS = `
 .gv-amb-grid2{display:grid;grid-template-columns:1fr;gap:14px}
 @media (min-width:640px){.gv-amb-grid2{grid-template-columns:1fr 1fr}}
 .gv-amb-strip{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(90% 85% at 25% 60%,#C2413F 0%,#9E2A2B 45%,#4E1314 100%);padding:24px 28px;color:#FFF8EE;display:flex;align-items:center;gap:22px;flex-wrap:wrap;text-align:left}
-.gv-amb-foot{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,${IVORY} 70%,rgba(237,231,216,0))}
+.gv-amb-foot{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:10px 12px;border-radius:16px;background:rgba(237,231,216,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px -10px rgba(27,56,40,.35)}
 .gv-amb-back{display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px;border:none;border-radius:12px;background:transparent;color:${INK};font:700 15px ${FONT};cursor:pointer}
 .gv-amb-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;padding:0 26px;border:none;border-radius:12px;background:linear-gradient(90deg,#1B3828,#2A5A3C);color:${GOLD};font:700 15.5px ${FONT};cursor:pointer;box-shadow:0 8px 18px -10px rgba(27,56,40,.7);text-decoration:none}
 .gv-amb-primary:disabled{opacity:.6;cursor:default}
