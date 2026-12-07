@@ -27,7 +27,6 @@ import { UN_COUNTRIES, getCountryByName, getFlagUrl, countryMatchRank } from '@/
 import { CONFERENCE_COMMITTEE_PRESETS } from '@/components/ConferenceRosterPicker';
 import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
-import Portal from '@/components/Portal';
 import GSelect from '@/components/GSelect';
 import { friendlyError } from '@/lib/friendlyError';
 import { viewBox, useReposition } from '@/lib/visualViewport';
