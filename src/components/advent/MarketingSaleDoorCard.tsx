@@ -7,12 +7,17 @@
 // (/store?pick=marketing). Design canvas "Advent Gifts 8 to 20", board Gift14. The composition on the left is
 // plain HTML and CSS with box-shadows only: no filter, no drop-shadow and no float, so nothing is blurry.
 // Never odds, limits or counts.
+// Prompt 48: from 760 px wide the card IS the board: a fixed 1100 x 640 box at the board's exact sizes with
+// its own "Back to the calendar", scaled as one piece to the space the dialog gives it (never scrolls).
+// Phones keep the shared frame's stacked layout.
 
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { GoldWord } from '@/components/BrandHeading';
 import type { AdventDraw } from '@/lib/advent';
-import { GiftCountdown, GiftFrame, TermsLine } from './giftCardFrame';
+import { GIFT_FRAME_CSS, GiftCountdown, GiftFrame, TermsLine } from './giftCardFrame';
 
 const GOLD = '#EED98A';
 const WINE = '#9E2A2B';
@@ -23,10 +28,26 @@ const CSS = `
 .gf14-comp{position:relative;width:440px;height:390px;flex:none}
 .gf14-comp>div{position:absolute}
 .gf14-shadow{box-shadow:0 14px 26px -8px rgba(0,0,0,.45)}
-.gf14-ribbon{position:absolute;top:120px;bottom:0;left:222px;width:20px;background:linear-gradient(90deg,#D9D0BE,#FFF8EE 45%,#FFFFFF 60%,#FFF8EE)}
-.gf14-bow{position:absolute;left:178px;bottom:20px}
-/* Short windows: the composition a little smaller, so the card usually fits without scrolling. */
-@media (min-width:760px) and (max-height:759px){.gf14-comp{transform:scale(.85);transform-origin:50% 50%;margin:-29px 0}}
+.gf14-ribbon{position:absolute;top:0;bottom:0;left:222px;width:20px;z-index:0;background:linear-gradient(90deg,#D9D0BE,#FFF8EE 45%,#FFFFFF 60%,#FFF8EE)}
+.gf14-bow{position:absolute;left:178px;bottom:20px;z-index:0}
+/* The board (760 px and wider): the host fills the stage, the 1100 x 640 box is scaled into it. */
+.gf14-host{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gf14-fit{position:relative;flex:none}
+.gf14-box{position:absolute;left:0;top:0;width:1100px;height:640px;box-sizing:border-box;border-radius:20px;overflow:hidden;padding:22px 30px 24px;display:flex;flex-direction:column;transform-origin:0 0;animation:gfEnter 200ms ease-out both}
+.gf14-backpill{position:absolute;left:30px;top:22px;z-index:3;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#FFF8EE;font:700 14px var(--font-brand),Inter,sans-serif;cursor:pointer}
+.gf14-backpill:hover{background:rgba(255,255,255,.18)}
+.gf14-head{position:relative;z-index:1;flex:none;text-align:center;padding-top:30px}
+.gf14-eyebrow{margin:0;font-size:13px;letter-spacing:2px}
+.gf14-title{margin:6px 0 0;font-size:58px;font-weight:800;line-height:1.02;letter-spacing:-1px}
+.gf14-grid{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:450px minmax(0,1fr);gap:40px;align-items:center}
+.gf14-left{display:flex;align-items:center;justify-content:center}
+.gf14-text{display:flex;flex-direction:column;gap:16px;max-width:450px;min-width:0}
+.gf14-text .gf14-for{margin:0;font-size:12px;letter-spacing:1.5px}
+.gf14-text h3{margin:0;font-size:34px;font-weight:800;line-height:1.1}
+.gf14-text .gf14-p{margin:0;font-size:17px;line-height:1.55}
+.gf14-btns{display:flex;flex-wrap:nowrap;gap:12px}
+.gf14-btns .gf-btn{height:52px;font-size:16px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.gf14-box{animation:none}}
 @media (max-width:759px){
   .gf14-comp{transform:scale(.72);transform-origin:50% 0;margin-bottom:-110px}
   .gf14-ribbon{left:calc(50% - 10px);top:0}
@@ -113,19 +134,104 @@ function Composition() {
   );
 }
 
-export default function MarketingSaleDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
+const BOARD_W = 1100;
+const BOARD_H = 640;
+const TARTAN = 'repeating-linear-gradient(0deg,rgba(238,217,138,.13) 0 4px,transparent 4px 34px),repeating-linear-gradient(90deg,rgba(158,42,43,.32) 0 9px,transparent 9px 34px),radial-gradient(85% 75% at 28% 45%,#25704A 0%,#1E5A3A 50%,#123B26 100%)';
+const BODY = 'Email thousands of MUNers, highlight your conference on our Instagram and get highlighted on Gavelling. Every pack and bundle is 75% off.';
+
+/** The board's scale: the space the dialog gives the card (its host, never the window) over 1100 x 640. */
+function useBoardScale() {
+  const [s, setS] = useState(1);
+  const ro = useRef<ResizeObserver | null>(null);
+  const hostRef = useCallback((host: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
+    if (!host) return;
+    const measure = () => {
+      const { width, height } = host.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+      const next = Math.min(1, width / BOARD_W, height / BOARD_H);
+      setS((prev) => (Math.abs(prev - next) < 0.001 ? prev : next));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    ro.current = new ResizeObserver(measure);
+    ro.current.observe(host);
+  }, []);
+  useEffect(() => () => { ro.current?.disconnect(); }, []);
+  return { s, hostRef };
+}
+
+export default function MarketingSaleDoorCard({ draw, onClose, onBack }: { draw: AdventDraw; onClose: () => void; onBack: () => void }) {
   const router = useRouter();
   const w = draw.window ?? { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' };
+  const [narrow, setNarrow] = useState(false);
+  const { s, hostRef } = useBoardScale();
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 759px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   /** Close the calendar first, then the Pick a Conference flow on /store opens on the Marketing tab. */
   const seePacks = () => {
     onClose();
     router.push('/store?pick=marketing');
   };
+  const gold = { background: GOLD, color: '#2A2205', boxShadow: '0 4px 0 #B9A24B' };
+  const ring = { color: CREAM, boxShadow: 'inset 0 0 0 2px rgba(255,248,238,.55)' };
+  const buttons = (
+    <>
+      <button type="button" className="gf-btn" onClick={seePacks} style={gold}>
+        <ArrowRight size={18} strokeWidth={1.8} aria-hidden />
+        See marketing packs
+      </button>
+      <Link className="gf-btn ghost" href="/store" onClick={onClose} style={ring}>Visit the Store</Link>
+    </>
+  );
+
+  if (!narrow) {
+    return (
+      <>
+        <style>{GIFT_FRAME_CSS}</style>
+        <style>{CSS}</style>
+        <div className="gf14-host" ref={hostRef}>
+          <div className="gf14-fit" style={{ width: BOARD_W * s, height: BOARD_H * s }}>
+            <div className="gf14-box" style={{ background: TARTAN, color: CREAM, transform: `scale(${s})` }}>
+              <Tartan />
+              <button type="button" className="gf14-backpill" onClick={onBack}>
+                <ArrowLeft size={18} strokeWidth={1.75} aria-hidden />
+                Back to the calendar
+              </button>
+              <div className="gf14-head">
+                <p className="av-px gf14-eyebrow" style={{ color: GOLD }}>GIFT 14 · MARKETING DAYS</p>
+                <h2 className="gf14-title" style={{ color: CREAM }}>Marketing at <GoldWord tone="dark" style={{ color: GOLD }}>75% Off</GoldWord></h2>
+              </div>
+              <div className="gf14-grid">
+                <div className="gf14-left"><Composition /></div>
+                <div className="gf14-text">
+                  <p className="av-px gf14-for" style={{ color: GOLD }}>FOR ORGANISERS</p>
+                  <h3>Every marketing pack, 75% off</h3>
+                  <p className="gf14-p" style={{ color: '#D3E6D9' }}>{BODY}</p>
+                  <GiftCountdown layout="inline" window={w} accent={GOLD} box="rgba(0,0,0,.22)" ring="rgba(238,217,138,.35)" ink={CREAM} />
+                  <div className="gf14-btns">{buttons}</div>
+                  <p className="gf-small" style={{ color: '#B7CFBF' }}>One purchase per conference, until 24 December.</p>
+                  <TermsLine id="marketing-days" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <style>{CSS}</style>
       <GiftFrame
-        background="repeating-linear-gradient(0deg,rgba(238,217,138,.13) 0 4px,transparent 4px 34px),repeating-linear-gradient(90deg,rgba(158,42,43,.32) 0 9px,transparent 9px 34px),radial-gradient(85% 75% at 28% 45%,#25704A 0%,#1E5A3A 50%,#123B26 100%)"
+        background={TARTAN}
         ink={CREAM}
         eyebrow="GIFT 14 · MARKETING DAYS"
         eyebrowColor={GOLD}
@@ -140,17 +246,9 @@ export default function MarketingSaleDoorCard({ draw, onClose }: { draw: AdventD
       >
         <p className="av-px" style={{ color: GOLD }}>FOR ORGANISERS</p>
         <h3 className="gf-h">Every marketing pack, 75% off</h3>
-        <p className="gf-p" style={{ color: '#D3E6D9' }}>
-          Email thousands of MUNers, highlight your conference on our Instagram and get highlighted on Gavelling. Every pack and bundle is 75% off.
-        </p>
+        <p className="gf-p" style={{ color: '#D3E6D9' }}>{BODY}</p>
         <GiftCountdown window={w} accent={GOLD} box="rgba(0,0,0,.22)" ring="rgba(238,217,138,.35)" ink={CREAM} />
-        <div className="gf-btns">
-          <button type="button" className="gf-btn" onClick={seePacks} style={{ background: GOLD, color: '#2A2205', boxShadow: '0 4px 0 #B9A24B' }}>
-            <ArrowRight size={18} strokeWidth={1.8} aria-hidden />
-            See marketing packs
-          </button>
-          <Link className="gf-btn ghost" href="/store" onClick={onClose} style={{ color: CREAM, boxShadow: 'inset 0 0 0 2px rgba(255,248,238,.55)' }}>Visit the Store</Link>
-        </div>
+        <div className="gf-btns">{buttons}</div>
         <p className="gf-small" style={{ color: '#B7CFBF' }}>One purchase per conference, until 24 December.</p>
         <TermsLine id="marketing-days" />
       </GiftFrame>

@@ -317,6 +317,14 @@ const CSS = `
 .av-stage{max-width:940px;margin:0 auto;animation:avFly .75s cubic-bezier(.2,.9,.25,1.04) both}
 .av-stage.av-special{height:100%;display:flex;flex-direction:column;align-items:stretch}
 .av-stage.av-special>.av-back-btn{align-self:flex-start}
+/* Gift 14 (prompt 48): from 760 px the card is its board, 1100 x 640, edge to edge in a wider dialog, with its
+   own "Back to the calendar" inside it; the dialog's button above the card shows on phones only. */
+@media (min-width:760px){
+  .av.av-w14{max-width:1100px;height:min(calc(100dvh - 48px),640px)}
+  .av-layer.av-l14{padding:0}
+  .av-stage.av-s14{max-width:1100px}
+  .av-stage.av-s14>.av-back-btn{display:none}
+}
 .av-in-mun{font-size:12px;color:#EED98A}
 /* Door 5 (wallpapers): a gift box. Opening, the laptop 02 thumb sits small in the box with WALLPAPERS on its
    bottom edge, grows until it fills the inside (never past it: .av-door clips), the word turns into
@@ -553,7 +561,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       if (e.key !== 'Tab' || !dialogRef.current) return;
       const scope = dialogRef.current.querySelector(active ? (showPop ? '.av-pop' : '.av-layer') : '.av-cal');
       if (!scope) return;
-      const items = Array.from(scope.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]'));
+      const items = Array.from(scope.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]')).filter((el) => el.getClientRects().length > 0);
       if (items.length === 0) return;
       const first = items[0], last = items[items.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -563,7 +571,14 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [active, back, close, showPop]);
-  useEffect(() => { if (active) window.setTimeout(() => backRef.current?.focus(), 80); }, [active]);
+  useEffect(() => {
+    if (!active) return;
+    window.setTimeout(() => {
+      const b = backRef.current;
+      if (b && b.getClientRects().length > 0) b.focus();
+      else dialogRef.current?.querySelector<HTMLElement>('.gf14-backpill')?.focus();
+    }, 80);
+  }, [active]);
   // On phones the card stage scrolls (the prize list sits under the card); the result pop-up covers its top, so show it from the top.
   useEffect(() => { if (showPop) dialogRef.current?.querySelector('.av-layer')?.scrollTo({ top: 0 }); }, [showPop]);
 
@@ -709,7 +724,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       <div className="av-back" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
         <div
           ref={dialogRef}
-          className={`av ${pixel.variable}`}
+          className={`av ${pixel.variable}${active?.kind === 'marketing_sale' ? ' av-w14' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="av-title"
@@ -825,10 +840,10 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
           </div>
 
           {active && (
-            <div className="av-layer">
+            <div className={`av-layer${active.kind === 'marketing_sale' ? ' av-l14' : ''}`}>
               <div
                 key={active.day}
-                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : active.kind === 'wallpapers' ? ' av-special av-wp' : active.kind === 'discount_wheel' || NEW_GIFT_KINDS.includes(active.kind) ? ' av-special av-wp' : ''}`}
+                className={`av-stage${active.kind === 'munillion_competitive' ? ' av-special' : active.kind === 'wallpapers' ? ' av-special av-wp' : active.kind === 'discount_wheel' || NEW_GIFT_KINDS.includes(active.kind) ? ' av-special av-wp' : ''}${active.kind === 'marketing_sale' ? ' av-s14' : ''}`}
                 style={fly ? ({ '--fx': `${fly.x}px`, '--fy': `${fly.y}px`, '--fs': fly.s } as CSSProperties) : undefined}
               >
                 <button ref={backRef} type="button" className="av-back-btn" onClick={back}>
@@ -848,7 +863,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 ) : active.kind === 'free_guides' ? (
                   <FreeGuidesDoorCard draw={active} onClose={close} />
                 ) : active.kind === 'marketing_sale' ? (
-                  <MarketingSaleDoorCard draw={active} onClose={close} />
+                  <MarketingSaleDoorCard draw={active} onClose={close} onBack={back} />
                 ) : active.kind === 'ambassadors' ? (
                   <AmbassadorsDoorCard draw={active} onClose={close} />
                 ) : (<>

@@ -39,6 +39,9 @@ export const GIFT_FRAME_CSS = `
 .gf-count{display:flex;flex-direction:column;gap:4px;align-self:flex-start;border-radius:12px;padding:10px 16px}
 .gf-count .av-px{font-size:9px}
 .gf-count b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.gf-count-inline{display:inline-flex;align-items:center;gap:14px;align-self:flex-start;border-radius:12px;padding:12px 16px;white-space:nowrap}
+.gf-count-inline .av-px{font-size:11px;letter-spacing:1px}
+.gf-count-inline b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 @media (max-width:759px){
   .gf{padding:16px 14px 18px;overflow-y:auto;overscroll-behavior:contain}
   .gf-eyebrow{font-size:10px;letter-spacing:1px}
@@ -110,8 +113,19 @@ function daysHours(seconds: number): string {
   return `${d} ${d === 1 ? 'day' : 'days'} ${h} ${h === 1 ? 'hour' : 'hours'}`;
 }
 
-/** A box counting down to the gift's day: STARTS IN before it, ENDS IN during it, "This day has ended" after. */
-export function GiftCountdown({ window: w, accent, box, ring, ink }: { window: GiftWindow; accent: string; box: string; ring: string; ink: string }) {
+/** The inline countdown's value: "10d 17:42:09", or just "17:42:09" under a day. */
+function daysClock(left: number): string {
+  const d = Math.floor(left / 86_400);
+  const rest = left % 86_400;
+  const hms = `${two(Math.floor(rest / 3600))}:${two(Math.floor((rest % 3600) / 60))}:${two(rest % 60)}`;
+  return d > 0 ? `${d}d ${hms}` : hms;
+}
+
+/**
+ * A box counting down to the gift's day: STARTS IN before it, ENDS IN during it, "This day has ended" after.
+ * layout "inline" (gift 14 only, prompt 48): the label and the value side by side on one line, "10d 17:42:09".
+ */
+export function GiftCountdown({ window: w, accent, box, ring, ink, layout = 'box' }: { window: GiftWindow; accent: string; box: string; ring: string; ink: string; layout?: 'box' | 'inline' }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -125,6 +139,14 @@ export function GiftCountdown({ window: w, accent, box, ring, ink }: { window: G
   }
   const before = Number.isFinite(start) && now < start;
   const left = Math.max(0, Math.floor(((before ? start : end) - now) / 1000));
+  if (layout === 'inline') {
+    return (
+      <div className="gf-count-inline" style={style} role="timer">
+        <span className="av-px" style={{ color: accent }}>{before ? 'STARTS IN' : 'ENDS IN'}</span>
+        <b>{daysClock(left)}</b>
+      </div>
+    );
+  }
   return (
     <div className="gf-count" style={style} role="timer">
       <span className="av-px" style={{ color: accent }}>{before ? 'STARTS IN' : 'ENDS IN'}</span>

@@ -52,13 +52,19 @@ export const CV_ROLE_LABEL: Record<EntryType, string> = {
 const HEADERS = ['Conference', 'Role', 'Month', 'Committee', 'Country or position', 'Awards', 'Description'] as const;
 
 const EXAMPLES: string[][] = [
+  ['Example MUN 2025', 'Delegate', '2025-03', 'UNSC', 'France', 'Honourable Mention', ''],
+  ['Example MUN 2024', 'Chair', '2024-02', 'DISEC', 'Head Chair', '', ''],
+];
+
+/** The example rows of templates downloaded before prompt 48: still skipped, so an old template imports cleanly. */
+const OLD_EXAMPLES: string[][] = [
   ['Harvard WorldMUN', 'Delegate', '2025-03', 'UNSC', 'France', 'Honourable Mention', ''],
   ['LIMUN', 'Chair', '2024-02', 'DISEC', 'Head Chair', '', ''],
 ];
 
 const HOW_TO: string[][] = [
   ['Column', 'What goes in it'],
-  ['Conference', 'The conference name, for example Harvard WorldMUN. Required'],
+  ['Conference', 'The conference name, for example Example MUN 2025. Required'],
   ['Role', 'One of: Delegate, Chair, Faculty Advisor, Secretariat, Other. Required'],
   ['Month', 'The month it took place, written as YYYY-MM, for example 2025-03. Optional'],
   ['Committee', 'The committee, for example UNSC. Required for Delegate and Chair'],
@@ -198,7 +204,7 @@ export function makeDraft(f: {
 }
 
 function isExample(row: string[]): boolean {
-  return EXAMPLES.some(ex => ex.every((v, i) => (row[i] ?? '').trim() === v));
+  return [...EXAMPLES, ...OLD_EXAMPLES].some(ex => ex.every((v, i) => (row[i] ?? '').trim() === v));
 }
 
 /** Reads the first sheet of an .xlsx or .csv file into drafts. Never throws. */

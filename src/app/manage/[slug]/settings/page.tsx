@@ -3434,7 +3434,7 @@ export default function SettingsPage() {
                           setAcronymError(acronymProblem(e.target.value));
                           onIdentityBlur();
                         }}
-                        placeholder="e.g. LIMUN"
+                        placeholder="e.g. EXMUN"
                       />
                     </div>
                     <p className="gvg-note gvg-acro-note" suppressHydrationWarning>

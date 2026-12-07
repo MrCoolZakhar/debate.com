@@ -23,8 +23,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { MotionPlacards } from '@/components/store/MotionPlacards';
 import { ChristmasPresents } from '@/components/store/ChristmasPresents';
 import { CHRISTMAS_SALE_KEY, XMAS_GREEN, XmasDecor, XmasLights } from '@/components/store/christmasStore';
-import { ArrowRight, Camera, Gift, Mail, Megaphone } from 'lucide-react';
-import { InfoHint } from '@/components/HoverHint';
+import { ArrowRight, Gift, Mail, Megaphone } from 'lucide-react';
 import { fetchMarketingCatalog, type MarketingBundle, type MarketingSale } from '@/lib/marketing';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { openGiftPopup } from '@/lib/giftVouchers';
@@ -172,14 +171,25 @@ function useMarketingCatalog(): { bundles: MarketingBundle[] | null; sale: Marke
   return state;
 }
 
-function MarketingButton({ icon: Icon, name, line, hint, pill, onClick }: {
-  icon: typeof Mail; name: string; line: string; hint: string; pill: string; onClick: () => void;
+/** Instagram's glyph in the fine-line style (lucide-react has none): a rounded square, a lens and a dot. */
+function InstagramGlyph({ size = 24, strokeWidth = 1.5 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function MarketingButton({ icon: Icon, name, line, pill, onClick }: {
+  icon: typeof Mail | typeof InstagramGlyph; name: string; line: string; pill: string; onClick: () => void;
 }) {
   return (
     <div className="gv-mk-btn" role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
       <span className="gv-mk-ico" aria-hidden><Icon size={26} strokeWidth={1.5} /></span>
       <span className="gv-mk-txt">
-        <span className="gv-mk-name">{name}<span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><InfoHint label={`About ${name.toLowerCase()}`} text={hint} /></span></span>
+        <span className="gv-mk-name">{name}</span>
         <span className="gv-mk-line">{line}</span>
       </span>
       <span className="gv-mk-pill">{pill}<ArrowRight size={16} strokeWidth={2} aria-hidden /></span>
@@ -434,14 +444,11 @@ export default function StoreClient() {
         <section aria-labelledby="gv-st-mkt" className="gv-st-mkt">
           <StoreSectionHead id="gv-st-mkt" title="Marketing" line="For organisers: email thousands of MUNers, highlight your conference on our Instagram and get highlighted on Gavelling." />
           <div className="gv-mk-btns">
-            <MarketingButton icon={Mail} name="Email packs" line="A newsletter about your conference to MUNers near you or worldwide" pill="Choose"
-              hint="We send one email about your conference to MUNers in your city, your country or the whole world who chose to hear about conferences. Our team checks it first."
+            <MarketingButton icon={Mail} name="Email packs" line="A newsletter about your conference to MUNers near you or worldwide, checked by our team" pill="Choose"
               onClick={() => organiser({ action: { kind: 'marketing_email' }, eyebrow: 'Email packs' })} />
-            <MarketingButton icon={Camera} name="Instagram packs" line="A story, post or reel about your conference on our Instagram" pill="Choose"
-              hint="Peter and Christian design a story, post or reel with you and post it on Gavelling's Instagram."
+            <MarketingButton icon={InstagramGlyph} name="Instagram packs" line="A story, post or reel about your conference on our Instagram" pill="Choose"
               onClick={() => organiser({ action: { kind: 'instagram' }, eyebrow: 'Instagram packs' })} />
             <MarketingButton icon={Megaphone} name="Spotlights" line="Your conference first on the homepage, in Explore or near you" pill="Book"
-              hint="Your conference at the top of the homepage, Explore, your region or your country, by the day or the week."
               onClick={() => organiser({ action: { kind: 'spotlight_pick' }, eyebrow: 'Spotlights' })} />
           </div>
 
