@@ -54,7 +54,10 @@ const IMAGE_CACHE_WIDTH: Record<ListingImageKind, number> = { logo: 256, banner:
  */
 export function listingImagePath(slug: string, kind: ListingImageKind, sourceUrl: string): string {
   const origin = `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}`;
-  return `/_next/image?url=${encodeURIComponent(origin)}&w=${IMAGE_CACHE_WIDTH[kind]}&q=75`;
+  // Vercel cost (8 Dec 2026): straight to the proxy, no /_next/image. The proxy's answer is
+  // CDN-cached 30 days (s-maxage), so it costs one CDN request and no transformation.
+  void IMAGE_CACHE_WIDTH;
+  return origin;
 }
 
 /**

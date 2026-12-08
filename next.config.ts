@@ -184,6 +184,10 @@ const nextConfig: NextConfig = {
      It comes from next/og's own dynamic requires for its wasm renderer, so it
      is fixed upstream or not at all. */
   images: {
+    // Vercel cost (owner, 8 Dec 2026): still about 26K transformations and 300K cache writes a
+    // day after the TTL fix. Uploads are already shrunk to WebP (shrinkImage) and public/ files
+    // are sized by hand, so serve every image as is: no Image Optimization billing at all.
+    unoptimized: true,
     // Vercel cost (owner, 4 Dec 2026): image optimisation was 60% of the bill,
     // 748K cache writes against 38K reads, because an optimised copy was kept
     // only 60 s (the default) and re-made on the next busy view. Every source
