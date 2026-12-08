@@ -3,8 +3,9 @@
 // /manage/[slug]/store — the Conference Store. Conference credits buy
 // Gavelling Spotlights, delegate sponsorship, email packs and bundles.
 // Four tabs (gift 14, 6 Dec 2026): Marketing and visibility (the default), Delegate Sponsorship, Emails and
-// Your purchases, in ?tab=; ?open=email|instagram|bundle:<kind>|spotlight:<placement> opens that pop-up on
-// arrival, then leaves the URL. Every marketing price and bundle comes from marketing_catalog. The
+// Your purchases, in ?tab=; ?open=email|instagram|bundle:<kind>|spotlight:<placement> opens the marketing order
+// on that pack on arrival, then leaves the URL. Every marketing card opens the order pop-up (prompt 52,
+// order/OrderPopup.tsx): pick, set up now or later, add more, pay once. Every marketing price and bundle comes from marketing_catalog. The
 // page is thin: data in storeApi.ts, the look in storeKit.tsx, the pop-ups in
 // SpotlightPopup / SponsorshipPopup / EmailsPopup, the list in YourSpotlights.
 // A person without Store access is stopped by the manage layout (SECTION_PERMS
@@ -39,6 +40,9 @@ import SponsorshipPopup from './SponsorshipPopup';
 import EmailsPopup from './EmailsPopup';
 import YourSpotlights from './YourSpotlights';
 import YourPurchases from './YourPurchases';
+import OrderPopup, { type OrderStart, type SpotlightRequest } from './order/OrderPopup';
+import OrderButton from './order/OrderButton';
+import { releaseOrderHolds, useMarketingOrder, withoutHolds } from '@/lib/marketingOrder';
 import EmailPacks from './EmailPacks';
 import JobBoardStoreCard from './JobBoardStoreCard';
 import { openCreditsPopup } from '@/lib/purchasePopup';
@@ -132,6 +136,12 @@ function usedOnWords(kind: string | null, catalog: MarketingCatalog | null): str
   return 'a marketing purchase';
 }
 
+/** The first email this conference can send, selected when the order opens on Emails. */
+function firstEmail(c: MarketingCatalog | null): string | undefined {
+  const o = c?.email.find((x) => x.available);
+  return o ? `email:${o.scope}` : undefined;
+}
+
 function readTab(): Tab {
   if (typeof window === 'undefined') return 'marketing';
   const t = new URLSearchParams(window.location.search).get('tab');
@@ -152,6 +162,8 @@ type Popup =
   | { kind: 'emails'; initial?: '100' | '500' | 'unlimited' }
   | { kind: 'instagram'; entitlement?: Entitlement | null }
   | { kind: 'marketingEmail'; entitlement?: Entitlement | null }
+  | { kind: 'order'; start: OrderStart }
+  | { kind: 'orderSpotlight'; req: SpotlightRequest }
   | null;
 
 export default function StorePage() {
@@ -174,6 +186,7 @@ export default function StorePage() {
   const [tab, setTabState] = useState<Tab>('marketing');
   const [catalog, setCatalog] = useState<MarketingCatalog | null>(null);
   const confId = conference?.id ?? null;
+  const order = useMarketingOrder(confId);
 
   const loadCatalog = useCallback(async () => {
     if (!confId) return null;
@@ -212,14 +225,15 @@ export default function StorePage() {
       const url = new URL(window.location.href);
       const open = url.searchParams.get('open');
       if (!open) return;
-      if (open === 'email') setPopup({ kind: 'marketingEmail' });
-      else if (open === 'instagram') setPopup({ kind: 'instagram' });
-      else if (open.startsWith('bundle:')) {
+      // Every deep link opens the marketing order on that pack (prompt 52).
+      if (open === 'email') setPopup({ kind: 'order', start: { chip: 'email', select: firstEmail(c) } });
+      else if (open === 'instagram') setPopup({ kind: 'order', start: { chip: 'social', select: 'social:post' } });
+      else if (open === 'bundle' || open.startsWith('bundle:')) {
         const b = c.bundles.find((x) => x.kind === open.slice(7));
-        if (b) setPopup({ kind: 'bundle', bundle: bundleFromCatalog(b) });
-      } else if (open.startsWith('spotlight:')) {
+        setPopup({ kind: 'order', start: { chip: 'bundle', select: b ? `bundle:${b.kind}` : undefined } });
+      } else if (open === 'spotlight' || open.startsWith('spotlight:')) {
         const pl = open.slice(10) as Placement;
-        if (PLACEMENTS.includes(pl)) setPopup({ kind: 'spotlight', placement: pl });
+        setPopup({ kind: 'order', start: { chip: 'spotlight', select: PLACEMENTS.includes(pl) ? `spotlight:${pl}` : undefined } });
       }
       url.searchParams.delete('open');
       replaceUrlInPlace(url.pathname + url.search + url.hash);
@@ -277,6 +291,8 @@ export default function StorePage() {
           </div>
         </div>
         {shown && shown.can_use && (
+          <div className="flex items-center gap-3 flex-wrap">
+          <OrderButton count={order.items.length} onOpen={() => setPopup({ kind: 'order', start: { step: 'more' } })} />
           <Balances
             state={shown}
             onTransfer={() => setPopup({ kind: 'transfer' })}
@@ -286,6 +302,7 @@ export default function StorePage() {
               onComplete: () => afterBuy(),
             })}
           />
+          </div>
         )}
       </div>
 
@@ -357,7 +374,7 @@ export default function StorePage() {
             <p className="gv-st-sec-line">Put your conference in front of people who are choosing one</p>
             <div className="gv-st-products">
               {PLACEMENTS.map(p => (
-                <button key={p} type="button" className="gv-st-product" onClick={() => setPopup({ kind: 'spotlight', placement: p })} aria-label={`${p} spotlight, ${priceLine(data.prices[p])}`}>
+                <button key={p} type="button" className="gv-st-product" onClick={() => setPopup({ kind: 'order', start: { chip: 'spotlight', select: `spotlight:${p}` } })} aria-label={`${p} spotlight, ${priceLine(data.prices[p])}`}>
                   <div className="gv-st-product-img">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={PHOTOS[p].src} alt="" style={{ objectPosition: PHOTOS[p].position }} loading="lazy" />
@@ -394,7 +411,7 @@ export default function StorePage() {
                 ] as const).map((t) => {
                   const lowest = [...t.offers].sort((a, b) => a.price - b.price)[0];
                   return (
-                    <button key={t.key} type="button" className="gv-st-product" onClick={() => setPopup(t.key === 'email' ? { kind: 'marketingEmail' } : { kind: 'instagram' })} aria-label={t.name}>
+                    <button key={t.key} type="button" className="gv-st-product" onClick={() => setPopup({ kind: 'order', start: t.key === 'email' ? { chip: 'email', select: firstEmail(catalog) } : { chip: 'social', select: 'social:post' } })} aria-label={t.name}>
                       <div className="gv-st-product-img">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={t.src} alt="" loading="lazy" />
@@ -429,7 +446,7 @@ export default function StorePage() {
                   const b = bundleFromCatalog(cb);
                   const photo = BUNDLE_PHOTOS[b.kind] ?? BUNDLE_PHOTO_FALLBACK;
                   return (
-                    <button key={b.kind} type="button" className={`gv-st-bundle${b.best ? ' span2' : ''}`} data-best={b.best || undefined} onClick={() => setPopup({ kind: 'bundle', bundle: b })} aria-label={`${b.name} bundle, ${b.price} credits`}>
+                    <button key={b.kind} type="button" className={`gv-st-bundle${b.best ? ' span2' : ''}`} data-best={b.best || undefined} onClick={() => setPopup({ kind: 'order', start: { chip: 'bundle', select: `bundle:${b.kind}` } })} aria-label={`${b.name} bundle, ${b.price} credits`}>
                       <div className="gv-st-bundle-img">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={photo.src} alt="" style={{ objectPosition: photo.position }} loading="lazy" />
@@ -610,6 +627,50 @@ export default function StorePage() {
           onClose={() => setPopup(null)}
           onSent={() => afterBuy()}
           onPickBundle={(b) => setPopup({ kind: 'bundle', bundle: bundleFromCatalog(b) })}
+        />
+      )}
+      {popup?.kind === 'order' && shown && catalog && (
+        <OrderPopup
+          conference={{ id: conference.id, slug: conference.slug, full_name: conference.full_name, acronym: conference.acronym }}
+          catalog={catalog}
+          prices={data.prices}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          order={order}
+          start={popup.start}
+          onClose={() => setPopup(null)}
+          onSpotlight={(req) => {
+            // An item opened again lets its old holds go first, so its own days are free to pick again.
+            if (req.initial) { void releaseOrderHolds(req.initial); order.update(withoutHolds(req.initial)); }
+            setPopup({ kind: 'orderSpotlight', req });
+          }}
+          afterBuy={afterBuy}
+          onSetUpLater={() => { setPopup(null); setTab('purchases'); }}
+        />
+      )}
+      {popup?.kind === 'orderSpotlight' && shown && (
+        <SpotlightPopup
+          conference={{
+            id: conference.id, full_name: conference.full_name, acronym: conference.acronym, banner_url: conference.banner_url,
+            country: conference.country, start_date: conference.start_date, end_date: conference.end_date,
+            dates_tbd: conference.dates_tbd, is_public: conference.is_public,
+          }}
+          continent={data.continent}
+          prices={data.prices}
+          conferenceCredits={shown.conference_credits}
+          yourCredits={shown.your_credits}
+          placement={popup.req.placement}
+          bundle={popup.req.bundle}
+          sale={sale}
+          onClose={() => setPopup(null)}
+          onBooked={() => { /* order mode books nothing */ }}
+          orderMode={{
+            initial: popup.req.initial,
+            takenDays: popup.req.takenDays,
+            message: popup.req.message,
+            onAdd: (item) => { order.update(item); setPopup({ kind: 'order', start: { step: 'more' } }); },
+            onBack: () => setPopup({ kind: 'order', start: popup.req.initial ? { step: 'more' } : { chip: popup.req.bundle ? 'bundle' : 'spotlight', select: popup.req.bundle ? `bundle:${popup.req.bundle.kind}` : popup.req.placement ? `spotlight:${popup.req.placement}` : undefined } }),
+          }}
         />
       )}
       {popup?.kind === 'emails' && shown && (

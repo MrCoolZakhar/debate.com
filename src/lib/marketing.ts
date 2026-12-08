@@ -76,6 +76,11 @@ export interface Entitlement {
   source_kind: string | null;
   source_label: string | null;
   created_at: string | null;
+  /** A social entitlement's package ("post"), with its label ("Post"). */
+  package: string | null;
+  package_label: string | null;
+  /** What was paid for it in an order (0 when it came free in a bundle). */
+  paid_credits: number;
 }
 
 export interface MarketingCatalog {
@@ -202,6 +207,7 @@ export async function fetchMarketingCatalog(conferenceId: string | null): Promis
       return {
         id: str(o.id) ?? '', kind: o.kind === 'social' ? 'social' : 'email', scope: (str(o.scope) as EmailScope | null), items: rec(o.items),
         items_text: str(o.items_text), source_kind: str(o.source_kind), source_label: str(o.source_label), created_at: str(o.created_at),
+        package: str(o.package), package_label: str(o.package_label), paid_credits: num(o.paid_credits),
       };
     }),
   };

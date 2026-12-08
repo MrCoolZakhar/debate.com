@@ -53,7 +53,7 @@ export interface AnnouncementValues { heading: string; body: string; buttonLabel
 
 export default function AnnouncementForm({
   conferenceName, acronym, logoUrl = null, slug, scope, city, country,
-  busy, submitLabel, busyLabel, onSubmit, fieldError, onEdit, extra, blocked = false,
+  busy, submitLabel, busyLabel, onSubmit, fieldError, onEdit, extra, blocked = false, initial = null,
 }: {
   conferenceName: string;
   acronym: string | null;
@@ -74,11 +74,13 @@ export default function AnnouncementForm({
   extra?: ReactNode;
   /** True when nothing can be sent right now (the button is disabled). */
   blocked?: boolean;
+  /** Text saved earlier (the marketing order's set-up, prompt 52), shown when the form opens. */
+  initial?: AnnouncementValues | null;
 }) {
-  const [heading, setHeading] = useState('');
-  const [body, setBody] = useState('');
-  const [button, setButton] = useState(DEFAULT_BUTTON);
-  const [link, setLink] = useState(() => shortUrl(conferencePageUrl(slug)));
+  const [heading, setHeading] = useState(initial?.heading ?? '');
+  const [body, setBody] = useState(initial?.body ?? '');
+  const [button, setButton] = useState(initial?.buttonLabel || DEFAULT_BUTTON);
+  const [link, setLink] = useState(() => shortUrl(initial?.buttonUrl || conferencePageUrl(slug)));
 
   const buttonUrl = normaliseButtonUrl(link, slug);
   const localProblem = useMemo(() => {

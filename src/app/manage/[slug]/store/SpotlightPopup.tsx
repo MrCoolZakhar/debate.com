@@ -19,13 +19,20 @@
 //
 // Short on credits: useStoreBuy opens the credits pop-up for the difference
 // and finishes the SAME booking once after payment.
+//
+// Order mode (prompt 52, the marketing order): the same steps, but the last
+// button adds the spotlight (or the bundle) to the order instead of booking
+// it; the holds are kept and travel with the item to marketing_checkout. A
+// back arrow returns to the order's Pick step. Opened again on an item, it
+// starts on that item's days and description; days the checkout found taken
+// are struck and the line says so.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Eye, Flag, Globe, Home, X } from 'lucide-react';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyOk } from '@/lib/appNotify';
 import { spotlightPreviewHref, storePreviewDescription } from '@/lib/spotlightPreview';
-import { PurchaseShell, ErrorLine, GoldButton, Eyebrow, INK, INK_SOFT, FOREST, GOLD, IVORY } from '@/components/purchase/purchaseKit';
+import { PurchaseBackContext, PurchaseShell, ErrorLine, GoldButton, Eyebrow, INK, INK_SOFT, FOREST, GOLD, IVORY } from '@/components/purchase/purchaseKit';
 import {
   addDays, authedClient, credits as creditsWord, CONTINENT_LABELS, daysBetween, fmtDay, isoDay, PLACEMENTS,
   rangeDays, rpcCall, sortRanges, spotlightFreeDays, spotlightPrice, spotlightWeekDeal, totalDays, useStoreBuy, weeksLabel,
@@ -34,6 +41,8 @@ import {
 import { OUTFIT } from '@/components/neu';
 import { salePrice, type MarketingSale } from '@/lib/marketing';
 import { SalePrice } from './storeKit';
+import { newKey, type OrderItem, type OrderRange } from '@/lib/marketingOrder';
+import { bundleLine, spotlightLine } from './order/orderKit';
 
 const MAX_DAYS = 28;
 const DESC_MAX = 120;
@@ -176,10 +185,33 @@ export interface SpotlightPopupProps {
   /** The new purchase and the placements it booked (the Store offers the
    *  Explore pop-up when one of them is Country or Region). */
   onBooked: (booked: { purchaseId: string | null; placements: Placement[] }) => void;
+  /** The marketing order (prompt 52): add to the order instead of booking. */
+  orderMode?: {
+    onAdd: (item: OrderItem) => void;
+    onBack: () => void;
+    /** An item already in the order, opened again to change it. */
+    initial?: OrderItem;
+    /** Days the checkout found taken: struck, with a line. */
+    takenDays?: string[];
+    /** The checkout's own sentence about this item (a refused description). */
+    message?: string;
+  };
+}
+
+/** The item's days per placement, without the days the checkout found taken. */
+function initialRanges(item: OrderItem | undefined, taken: string[]): Record<string, Range[]> {
+  if (!item) return {};
+  const p = item.payload;
+  const list: { placement: string; ranges: OrderRange[] }[] = p.kind === 'spotlight' ? [{ placement: p.placement, ranges: p.ranges }] : p.kind === 'bundle' ? p.items : [];
+  const out: Record<string, Range[]> = {};
+  for (const x of list) out[x.placement] = x.ranges.filter((r) => !taken.some((d) => d >= r.from && d <= r.to));
+  return out;
 }
 
 export default function SpotlightPopup(props: SpotlightPopupProps) {
-  const { conference, continent, prices, conferenceCredits, yourCredits, bundle, sale, onClose, onBooked } = props;
+  const { conference, continent, prices, conferenceCredits, yourCredits, bundle, sale, onClose, onBooked, orderMode } = props;
+  const initialItem = orderMode?.initial;
+  const takenAtStart = useMemo(() => (orderMode?.takenDays ?? []).map((d) => d.slice(0, 10)), [orderMode?.takenDays]);
   const today = isoDay(new Date());
   const lastDay = conference.end_date || conference.start_date || today;
 
@@ -201,13 +233,28 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
   const placement: Placement = bundle ? current.placement : PLACEMENTS[placementIx];
   const price = prices[placement];
 
-  const [ranges, setRanges] = useState<Record<string, Range[]>>({});
+  const [ranges, setRanges] = useState<Record<string, Range[]>>(() => initialRanges(initialItem, takenAtStart));
   const [pending, setPending] = useState<string | null>(null);
-  const [month, setMonth] = useState(today.slice(0, 7) + '-01');
-  const [description, setDescription] = useState('');
-  const [err, setErr] = useState('');
+  const [month, setMonth] = useState(() => {
+    // An item opened again starts on the month of its first day.
+    const first = Object.values(initialRanges(initialItem, [])).flat().map((r) => r.from).sort()[0];
+    return (first && first > today ? first : today).slice(0, 7) + '-01';
+  });
+  const [description, setDescription] = useState(() => {
+    const p = initialItem?.payload;
+    return p && (p.kind === 'spotlight' || p.kind === 'bundle') ? p.description : '';
+  });
+  const [err, setErr] = useState(takenAtStart.length > 0 ? 'Some of your days were taken. Pick others.' : (orderMode?.message ?? ''));
   const [descErr, setDescErr] = useState('');
-  const [extraFull, setExtraFull] = useState<Set<string>>(() => new Set());
+  const [extraFull, setExtraFull] = useState<Set<string>>(() => {
+    // Taken days are struck on the placement(s) the item had them on.
+    const s0 = new Set<string>();
+    const all = initialRanges(initialItem, []);
+    for (const [pl, rs] of Object.entries(all)) {
+      for (const d of takenAtStart) if (rs.some((r) => d >= r.from && d <= r.to)) s0.add(`${pl}|${d}`);
+    }
+    return s0;
+  });
 
   // ── 10-minute date holds (25 Sep 2026) ───────────────────────────────────
   // Moving on to Customise holds the chosen days with hold_spotlight_days,
@@ -436,6 +483,35 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
     });
   };
 
+  /** Order mode: the spotlight (or bundle) goes into the order with its holds; nothing is booked yet. */
+  const addToOrder = () => {
+    if (!orderMode || bookedRef.current) return;
+    const p = descProblem(description);
+    if (p) { setDescErr(p); return; }
+    if (total === null || fullTotal === null) return;
+    const key = initialItem?.key ?? newKey();
+    const item: OrderItem = bundle
+      ? {
+          key, kind: 'bundle', title: `${bundle.name} bundle`, line: bundleLine(bundle), full: bundle.credits, price: bundle.price,
+          payload: {
+            kind: 'bundle', bundle: bundle.kind,
+            items: bundle.items.map(it => ({ placement: it.placement, ranges: ranges[it.placement] ?? [] })),
+            description: description.trim(), holds: Object.values(holdRef.current), price: bundle.price,
+          },
+          setup: initialItem?.setup ?? null,
+        }
+      : {
+          key, kind: 'spotlight', title: `${NAMES[placement]} Spotlight`, line: spotlightLine(placement, chosenDays, conference.country, continent),
+          full: fullTotal, price: total,
+          payload: { kind: 'spotlight', placement, ranges: chosen, description: description.trim(), hold: holdRef.current[placement] ?? null, price: total },
+          setup: null,
+        };
+    // The holds now belong to the order: closing must not let them go.
+    bookedRef.current = true;
+    holdRef.current = {};
+    orderMode.onAdd(item);
+  };
+
   /** Hold every placement's chosen days for 10 minutes (one hold per
    *  placement), then Customise. A refusal releases whatever was already
    *  held, marks the taken days on that placement's step and goes there. */
@@ -537,7 +613,8 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
   );
 
   return (
-    <PurchaseShell tone="light" label={bundle ? `Book the ${bundle.name} bundle` : `Book a ${NAMES[placement]} Spotlight`} onClose={onClose} panelClass="gv-sp" aside={bookmarks} testId="store-spotlight">
+    <PurchaseBackContext.Provider value={orderMode ? orderMode.onBack : null}>
+    <PurchaseShell tone="light" label={orderMode ? 'Add to Your Order' : bundle ? `Book the ${bundle.name} bundle` : `Book a ${NAMES[placement]} Spotlight`} onClose={onClose} panelClass="gv-sp" aside={bookmarks} testId="store-spotlight">
       <style>{SPOT_CSS}</style>
       {/* LEFT: the sell */}
       <div className="gv-buy-left gv-sp-left">
@@ -731,7 +808,11 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
               </span>
             ) : null}
           </div>
-          {onDescription ? (
+          {onDescription && orderMode ? (
+            <GoldButton onClick={addToOrder} disabled={!bookable || !allChosen || descProblem(description) !== '' || !!descErr || total === null}>
+              Add to your order
+            </GoldButton>
+          ) : onDescription ? (
             <GoldButton onClick={book} busy={busy} busyText="Booking…" disabled={!bookable || !allChosen || descProblem(description) !== '' || !!descErr}>
               {`Book for ${total ?? '…'} credits`}
             </GoldButton>
@@ -751,6 +832,7 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
         </div>
       </div>
     </PurchaseShell>
+    </PurchaseBackContext.Provider>
   );
 }
 
