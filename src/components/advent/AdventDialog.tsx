@@ -317,12 +317,13 @@ const CSS = `
 .av-stage{max-width:940px;margin:0 auto;animation:avFly .75s cubic-bezier(.2,.9,.25,1.04) both}
 .av-stage.av-special{height:100%;display:flex;flex-direction:column;align-items:stretch}
 .av-stage.av-special>.av-back-btn{align-self:flex-start}
-/* Gift 14 (prompt 48): from 760 px the card is its board, 1100 x 640, edge to edge in a wider dialog, with its
-   own "Back to the calendar" inside it; the dialog's button above the card shows on phones only. */
+/* Gift 14 (prompt 48): from 760 px the card is its board, 1100 x 640, with its own "Back to the calendar" inside
+   it; the dialog's button above the card shows on phones only. Prompt 50: the normal 940 px dialog, 547 px tall
+   (940 x 640 / 1100), so the board is scaled to about 0.85 and fills it edge to edge. */
 @media (min-width:760px){
-  .av.av-w14{max-width:1100px;height:min(calc(100dvh - 48px),640px)}
+  .av.av-w14{height:min(calc(100dvh - 48px),547px)}
   .av-layer.av-l14{padding:0}
-  .av-stage.av-s14{max-width:1100px}
+  .av-stage.av-s14{max-width:none}
   .av-stage.av-s14>.av-back-btn{display:none}
 }
 .av-in-mun{font-size:12px;color:#EED98A}

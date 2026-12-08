@@ -71,12 +71,12 @@ export const STORE_CSS = `
 .gv-st-product:hover{transform:translateY(-3px)}
 .gv-st-product:focus{outline:none}
 .gv-st-product:focus-visible{box-shadow:0 0 0 3px #FFFFFF,0 0 0 7px ${FOREST}}
-.gv-st-product-img{position:relative;aspect-ratio:4/3;overflow:hidden}
+.gv-st-product-img{position:relative;aspect-ratio:16/10;overflow:hidden}
 .gv-st-product-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform 400ms cubic-bezier(0.22,1,0.36,1)}
 .gv-st-product:hover .gv-st-product-img img{transform:scale(1.04)}
 .gv-st-product-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,20,13,0.9) 0%,rgba(8,20,13,0.35) 45%,rgba(8,20,13,0) 70%)}
 .gv-st-product-name{position:absolute;left:16px;right:16px;bottom:14px;font-size:20px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#FFFFFF;text-shadow:0 2px 12px rgba(0,0,0,0.45)}
-.gv-st-product-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 14px;background:#FFFFFF}
+.gv-st-product-foot{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 14px;background:#FFFFFF}
 .gv-st-product-price{font-size:15px;font-weight:800;color:${INK};font-variant-numeric:tabular-nums}
 .gv-st-product-price small{display:block;font-size:12px;font-weight:600;color:${INK_SOFT}}
 .gv-st-product-was{font-size:13px;color:${INK_SOFT};text-decoration:line-through;font-variant-numeric:tabular-nums;margin-left:6px}

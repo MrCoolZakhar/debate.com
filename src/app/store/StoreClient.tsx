@@ -620,5 +620,6 @@ const CSS = `
 .gv-st-price-skel{display:inline-block;width:96px;height:22px;border-radius:6px;background:#22251F}
 .gv-st-linkbtn{display:inline-flex;align-items:center;min-height:44px;font-size:15.5px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit}
 .gv-st-dc{display:flex;flex-direction:column;justify-content:space-between;gap:22px;padding:24px;min-width:0}
-.gv-st-dc-name{margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;line-height:1.1;color:#F6F2E8}
+.gv-st-dc-name{margin:0;min-height:2.2em;font-size:24px;font-weight:900;letter-spacing:-0.02em;line-height:1.1;color:#F6F2E8}
+.gv-st-dc .gv-st-pc-foot{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
 `;

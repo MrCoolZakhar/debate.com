@@ -416,7 +416,7 @@ export default function StorePage() {
             </section>
           ) : null}
 
-          {/* Bundles, from the catalogue: full first, then visibility. */}
+          {/* Bundles, from the catalogue, cheapest first. */}
           {catalog ? (
             <section aria-labelledby="gv-st-bundles">
               <div className="flex items-center gap-2">
@@ -425,7 +425,7 @@ export default function StorePage() {
               </div>
               <p className="gv-st-sec-line">Everything together, for less</p>
               <div className="gv-st-bundles">
-                {[...catalog.bundles.filter((b) => b.group === 'full'), ...catalog.bundles.filter((b) => b.group === 'visibility')].map((cb) => {
+                {catalog.bundles.filter((b) => b.group === 'full' || b.group === 'visibility').map((cb) => {
                   const b = bundleFromCatalog(cb);
                   const photo = BUNDLE_PHOTOS[b.kind] ?? BUNDLE_PHOTO_FALLBACK;
                   return (
