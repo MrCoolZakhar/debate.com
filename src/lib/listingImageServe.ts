@@ -16,10 +16,12 @@ import { isThirdPartyImage } from '@/lib/listingImage';
  */
 
 const HIT_CACHE = 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400';
-const MISS_CACHE = 'public, max-age=300, s-maxage=300';
+// A miss is cached a day (8 Dec 2026, Vercel cost: 5 minutes left half the requests uncached);
+// a new image has a new hash, so a fixed listing is never held back by it.
+const MISS_CACHE = 'public, max-age=86400, s-maxage=86400';
 
 function miss(status = 404): Response {
-  return new Response(null, { status, headers: { 'Cache-Control': MISS_CACHE } });
+  return new Response(null, { status, headers: { 'Cache-Control': status === 503 ? 'no-store' : MISS_CACHE } });
 }
 
 export async function serveListingImage(rawSlug: string | null, kind: string | null): Promise<Response> {
@@ -48,6 +50,7 @@ export async function serveListingImage(rawSlug: string | null, kind: string | n
       'Content-Type': image.contentType,
       'Content-Length': String(image.bytes.byteLength),
       'Cache-Control': HIT_CACHE,
+      'CDN-Cache-Control': 'public, max-age=2592000',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'Cross-Origin-Resource-Policy': 'same-site',
