@@ -396,7 +396,17 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
           {step === 3 && (
             <>
               <h2 ref={titleRef} tabIndex={-1} className="gv-gift-title">Make It Yours</h2>
-              {draft && <p className="gv-gift-hint" style={{ fontSize: 16 }}>Your year of Unlimited to give. It is free to send.</p>}
+              {draft && (
+                <p className="gv-gift-hint" style={{ fontSize: 16 }}>
+                  {request.kind === 'credits'
+                    ? `Your ${amount} ${amount === 1 ? 'credit' : 'credits'} to give. It is free to send.`
+                    : request.kind === 'unlimited_days'
+                      ? amount === 365 ? 'Your year of Unlimited to give. It is free to send.'
+                        : amount === 30 ? 'Your month of Unlimited to give. It is free to send.'
+                          : `Your ${amount} days of Unlimited to give. It is free to send.`
+                      : 'Your year of Unlimited to give. It is free to send.'}
+                </p>
+              )}
               <div>
                 <span className="gv-gift-label" id="gv-gift-colour">Voucher colour</span>
                 <div role="radiogroup" aria-labelledby="gv-gift-colour" className="gv-gift-row">
