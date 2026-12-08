@@ -21,6 +21,9 @@ import { NEU, OUTFIT, EASE } from '@/components/neu';
 import ConferencesTab, { type AdminConferenceRow } from './ConferencesTab';
 import { isPastConference } from './conferenceDates';
 import { outstandingPledgedSpotsByConference, type PledgeRow } from '@/lib/pledgedSpots';
+import { fetchAdminSocialOrders } from '@/lib/marketing';
+import { fetchAdminAmbassadorApplications } from '@/lib/ambassadorProgram';
+import { CountDot } from './reviewKit';
 
 // ── Sibling tabs. Each is self-contained: no required props, fetches its own
 // data, owns its own loading/empty/denied states. Built concurrently by other
@@ -60,7 +63,8 @@ const TABS: { key: TabKey; label: string; icon: typeof Building2 }[] = [
 ];
 
 export default function AdminClient() {
-  const { session, loading: authLoading } = useAuth();
+  const { session, user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   const [rows, setRows] = useState<AdminConferenceRow[] | null>(null);
   const [logos, setLogos] = useState<Record<string, string | null>>({});
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
@@ -73,6 +77,17 @@ export default function AdminClient() {
   const [organizerIds, setOrganizerIds] = useState<Record<string, string | null>>({});
   const [denied, setDenied] = useState(false);
   const [tab, setTab] = useState<TabKey>('data');
+  /** Instagram orders waiting and ambassador applications not yet read: the red dots on Store and Job Board. */
+  const [queues, setQueues] = useState<{ orders: number; ambassadors: number }>({ orders: 0, ambassadors: 0 });
+  const readQueues = useCallback(async () => {
+    const [orders, ambassadors] = await Promise.all([
+      fetchAdminSocialOrders('ordered').then((l) => l.length).catch(() => null),
+      fetchAdminAmbassadorApplications('submitted').then((l) => l.length).catch(() => null),
+    ]);
+    setQueues((q) => ({ orders: orders ?? q.orders, ambassadors: ambassadors ?? q.ambassadors }));
+  }, []);
+  // Keyed on the user id, never the token; again whenever a tab reports a change.
+  useEffect(() => { if (userId) void Promise.resolve().then(() => readQueues()); }, [userId, readQueues]);
 
   const load = useCallback(async () => {
     if (!session) { setDenied(true); return; }
@@ -239,6 +254,8 @@ export default function AdminClient() {
                     {counts.conferences}
                   </span>
                 )}
+                {t.key === 'store' && <CountDot n={queues.orders} />}
+                {t.key === 'jobs' && <CountDot n={queues.ambassadors} />}
               </button>
             );
           })}
@@ -250,11 +267,11 @@ export default function AdminClient() {
           {tab === 'data' && <DataTab />}
           {tab === 'traffic' && <TrafficTab />}
           {tab === 'games' && <GamesTab />}
-          {tab === 'store' && <StoreTab />}
+          {tab === 'store' && <StoreTab waiting={queues.orders} onCountsChanged={() => void readQueues()} />}
           {tab === 'conferences' && <ConferencesTab rows={rows} logos={logos} avatars={avatars} pledged={pledged} organizerIds={organizerIds} onChanged={() => void load()} />}
           {tab === 'users' && <UsersTab />}
           {tab === 'live' && <LiveCommitteesTab />}
-          {tab === 'jobs' && <JobBoardTab />}
+          {tab === 'jobs' && <JobBoardTab fresh={queues.ambassadors} onCountsChanged={() => void readQueues()} />}
         </div>
       </main>
     </div>

@@ -35,6 +35,9 @@ import {
 import ListingCard from './jobs/ListingCard';
 import PremiumEditor from './jobs/PremiumEditor';
 import type { JobRole } from '@/lib/jobBoard';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import { SubTabs } from './reviewKit';
+import AmbassadorApplicationsPanel from './jobs/AmbassadorApplicationsPanel';
 
 const LIMIT = 200;
 
@@ -86,7 +89,7 @@ function Segment({ on, onClick, children, count }: { on: boolean; onClick: () =>
   );
 }
 
-export default function JobBoardTab() {
+function JobListings() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [q, setQ] = useState('');
@@ -237,5 +240,33 @@ export default function JobBoardTab() {
         </div>
       )}
     </section>
+  );
+}
+
+type JobsSub = 'listings' | 'applications';
+
+/** Job Board, in two sub-tabs (prompt 51): Listings (the view above, unchanged) and Applications
+ *  (Gavelling Ambassador applications). ?jobs=applications opens Applications; written back with replaceUrlInPlace. */
+export default function JobBoardTab({ fresh = 0, onCountsChanged }: { fresh?: number; onCountsChanged?: () => void }) {
+  const [sub, setSub] = useState<JobsSub>('listings');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('jobs') === 'applications') void Promise.resolve().then(() => setSub('applications'));
+  }, []);
+  const pick = (k: JobsSub) => {
+    setSub(k);
+    const u = new URL(window.location.href);
+    if (k === 'applications') u.searchParams.set('jobs', 'applications'); else u.searchParams.delete('jobs');
+    replaceUrlInPlace(u.pathname + u.search + u.hash);
+  };
+  return (
+    <>
+      <SubTabs<JobsSub>
+        label="Job Board sections"
+        tabs={[{ key: 'listings', label: 'Listings' }, { key: 'applications', label: 'Applications', count: fresh }]}
+        value={sub}
+        onChange={pick}
+      />
+      {sub === 'listings' ? <JobListings /> : <AmbassadorApplicationsPanel onCountsChanged={onCountsChanged ?? (() => {})} />}
+    </>
   );
 }

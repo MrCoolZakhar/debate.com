@@ -19,6 +19,9 @@ import { getAuthedClient } from '@/lib/supabase-auth';
 import { NEU, NEU_GRADIENTS, OUTFIT } from '@/components/neu';
 import { int, NUM } from './staffBits';
 import { DayChart, Section, StatStrip } from './TrafficTab';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import { SubTabs } from './reviewKit';
+import OrdersPanel from './store/OrdersPanel';
 
 interface StoreStats {
   ok: boolean;
@@ -56,7 +59,7 @@ function utcDay(iso: string): string {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-export default function StoreTab() {
+function StoreStats() {
   const { user, session, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [days, setDays] = useState<Days>(1);
@@ -204,5 +207,33 @@ export default function StoreTab() {
         )}
       </div>
     </div>
+  );
+}
+
+type StoreSub = 'stats' | 'orders';
+
+/** Store, in two sub-tabs (prompt 51): Stats (the view above, unchanged) and Orders (Instagram orders).
+ *  ?store=orders opens Orders; the choice is written back with replaceUrlInPlace. */
+export default function StoreTab({ waiting = 0, onCountsChanged }: { waiting?: number; onCountsChanged?: () => void }) {
+  const [sub, setSub] = useState<StoreSub>('stats');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('store') === 'orders') void Promise.resolve().then(() => setSub('orders'));
+  }, []);
+  const pick = (k: StoreSub) => {
+    setSub(k);
+    const u = new URL(window.location.href);
+    if (k === 'orders') u.searchParams.set('store', 'orders'); else u.searchParams.delete('store');
+    replaceUrlInPlace(u.pathname + u.search + u.hash);
+  };
+  return (
+    <>
+      <SubTabs<StoreSub>
+        label="Store sections"
+        tabs={[{ key: 'stats', label: 'Stats' }, { key: 'orders', label: 'Orders', count: waiting }]}
+        value={sub}
+        onChange={pick}
+      />
+      {sub === 'stats' ? <StoreStats /> : <OrdersPanel onCountsChanged={onCountsChanged ?? (() => {})} />}
+    </>
   );
 }
