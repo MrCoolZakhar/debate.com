@@ -82,7 +82,7 @@ const CSS = `
 @media (min-width:760px){.gv-gift-left{padding:32px 24px;border-radius:20px 0 0 20px}}
 .gv-gift-left h3{margin:0;font-size:22px;font-weight:800;line-height:1.2}
 .gv-gift-left p{margin:0;font-size:15px;line-height:1.5;color:var(--g-soft);max-width:var(--gv-vw,420px)}
-.gv-gift-right{padding:22px 24px 26px;display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0}
+.gv-gift-right{padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
 .gv-gift-scroll{overflow-y:auto}
 .gv-gift-kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .gv-gift-kind{min-height:120px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px}
@@ -92,12 +92,12 @@ const CSS = `
 .gv-gift-steplabel{font-size:13px;font-weight:700;color:var(--g-soft);letter-spacing:0.02em}
 .gv-gift-title{margin:0;font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-0.02em}
 .gv-gift-title:focus{outline:none}
-.gv-gift-label{display:block;font-size:15px;font-weight:700;margin:0 0 8px}
+.gv-gift-label{display:block;font-size:15px;font-weight:700;margin:0 0 6px}
 .gv-gift-hint{font-size:14px;color:var(--g-soft);line-height:1.45;margin:0}
 .gv-gift-field{width:100%;min-height:48px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--g-border);background:var(--g-field);color:var(--g-text);font-family:${GIFT_FONT};font-size:16px;line-height:1.4}
 .gv-gift-field::placeholder{color:var(--g-soft);opacity:0.75}
 .gv-gift-field:focus{outline:none;border-color:var(--g-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-accent) 25%,transparent)}
-textarea.gv-gift-field{resize:vertical;min-height:96px}
+textarea.gv-gift-field{resize:vertical;min-height:72px}
 .gv-gift-seg{display:inline-flex;padding:4px;border-radius:12px;border:1.5px solid var(--g-border);background:var(--g-field);gap:4px}
 .gv-gift-seg button{min-height:42px;padding:0 20px;border-radius:9px;border:none;cursor:pointer;background:transparent;color:var(--g-text);font-family:${GIFT_FONT};font-size:15px;font-weight:700;transition:background-color 150ms ease-out,color 150ms ease-out}
 .gv-gift-seg button[aria-checked="true"]{background:var(--g-accent);color:var(--g-card)}
@@ -483,7 +483,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                   />
                 )}
                 {shownMatches.length > 0 && (
-                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2, maxHeight: 168, overflowY: 'auto' }}>
+                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2, maxHeight: 112, overflowY: 'auto' }}>
                     {shownMatches.map((m) => (
                       <button
                         key={m.id}
