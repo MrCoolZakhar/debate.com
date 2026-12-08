@@ -476,7 +476,7 @@ export default function VariantStagefront({
               // only the published ones these cards are drawn from. The
               // delegates figure keeps its display-only launch offset.
               { n: stats?.total_conferences ?? (conferences.length || null), label: 'conferences' },
-              { n: conferences.reduce((s, c) => s + (isGavellingListing(c) ? 0 : c.expected_delegates || 0), 0) + 20000, label: 'delegates' },
+              { n: conferences.reduce((s, c) => s + (isGavellingListing(c) ? 0 : Math.min(20000, c.expected_delegates || 0)), 0) + 20000, label: 'delegates' },
               { n: stats?.countries ?? (new Set(conferences.map(c => c.country)).size || null), label: 'countries' },
             ].map((stat, i) => (
               <div
