@@ -27,7 +27,7 @@ const CSS = `
 .gf18-cover{height:96px;display:grid;place-items:center;background:linear-gradient(160deg,#2E4566,#141E2E)}
 .gf18-in{flex:1;display:flex;flex-direction:column;gap:5px;padding:10px 12px 12px}
 .gf18-chip{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:#141E2E;color:${SKY};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800}
-@media (max-width:759px){.gf18-fan{height:220px;transform:scale(.7);transform-origin:50% 30%;margin-bottom:-60px}}
+@media (max-width:759px){.gf18-fan{height:300px;scale:.7;transform-origin:50% 0;margin-bottom:-90px}}
 `;
 
 function Fan() {

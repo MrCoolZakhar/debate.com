@@ -187,9 +187,8 @@ export default function GiftVoucher({
             <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>GIFT VOUCHER</span>
           </div>
           <div style={{ marginTop: Math.round(10 * s), minHeight: 0 }}>
-            {title?.trim() ? (
-              <TwoLines text={title.trim()} style={{ fontSize: Math.max(13, Math.round(17 * s)), fontWeight: 700, lineHeight: 1.2 }} />
-            ) : null}
+            {/* An empty title reads "A gift for you", as the gift email does (prompt 52). */}
+            <TwoLines text={title?.trim() || 'A gift for you'} style={{ fontSize: Math.max(13, Math.round(17 * s)), fontWeight: 700, lineHeight: 1.2 }} />
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0 }}>
             <span
