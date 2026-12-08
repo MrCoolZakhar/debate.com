@@ -66,15 +66,18 @@ function set(next: StoreSale | null) {
 }
 
 const SALE_CACHE_KEY = 'gavelling-store-sale';
-const SALE_CACHE_MS = 5 * 60_000;
+const SALE_CACHE_MS = 30 * 60_000; // Vercel cost, 8 Dec 2026: was 5 minutes
 
-/** The last /api/store-sale answer this browser read (localStorage, shared by every tab: Vercel cost round 5, 4 Dec 2026; a new tab no longer asks again), while under 5 minutes old; undefined otherwise. */
+/** The last /api/store-sale answer this browser read (localStorage, shared by every tab: Vercel cost round 5, 4 Dec 2026; a new tab no longer asks again), while under 30 minutes old and not past its ends_at; undefined otherwise. */
 function readCachedSale(): unknown {
   try {
     const raw = localStorage.getItem(SALE_CACHE_KEY);
     if (!raw) return undefined;
     const saved = JSON.parse(raw) as { at?: unknown; body?: unknown };
     if (typeof saved.at !== 'number' || Date.now() - saved.at > SALE_CACHE_MS || Date.now() < saved.at) return undefined;
+    const body = saved.body as { ends_at?: unknown } | null | undefined;
+    // A remembered sale that has ended since is asked again, so it never outlives its end.
+    if (body && typeof body.ends_at === 'string' && Date.parse(body.ends_at) <= Date.now()) return undefined;
     return saved.body ?? null;
   } catch {
     return undefined;

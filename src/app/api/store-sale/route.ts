@@ -19,7 +19,7 @@ export async function GET() {
     const { data, error } = await supabase.rpc('store_sale_now');
     if (error) return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     return NextResponse.json(data ?? null, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
+      headers: { 'Cache-Control': 'public, max-age=600, s-maxage=300, stale-while-revalidate=600' },
     });
   } catch {
     return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
