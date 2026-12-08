@@ -483,7 +483,7 @@ export default function StoreClient() {
                 );
               })}
           </div>
-          {mkt.sale?.live ? <p className="gv-mk-note">75% off one marketing purchase per conference until 24 December</p> : null}
+          {mkt.sale?.live ? <p className="gv-mk-note">75% off one whole marketing order per conference until 24 December</p> : null}
 
         </section>
 

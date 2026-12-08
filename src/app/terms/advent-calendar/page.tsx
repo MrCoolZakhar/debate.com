@@ -300,9 +300,9 @@ export default function AdventCalendarTermsPage() {
       <LegalSection n={15} id="marketing-days" title="Marketing Days (Gift 14)">
         <ul className={UL}>
           <li>From 06:00 UTC on 14 December 2026 to 06:00 UTC on 25 December 2026, the Store&apos;s marketing items and bundles are 75% off: email packs, Instagram packs, spotlights and bundles.</li>
-          <li>Each conference gets one discounted purchase in that time.</li>
+          <li>Each conference gets one discounted order in that time, and everything in that order is 75% off.</li>
           <li>Discounted prices are rounded up to the whole credit.</li>
-          <li>If a discounted purchase is cancelled or rejected, the conference gets the discount back and can use it again before the end of the offer.</li>
+          <li>If an item of a discounted order is cancelled or rejected, that item comes back to be used or its credits are returned; the discount itself is used once the order is placed.</li>
           <li>Credits spent in the Store follow the Store&apos;s own terms.</li>
         </ul>
       </LegalSection>

@@ -218,9 +218,11 @@ export interface NavBadges {
   settings: number;
   /** Chair, secretariat and staff applications waiting in Team (14 Nov 2026). */
   team: number;
+  /** Paid marketing pieces waiting to be set up (store_pending_setup, prompt 53). */
+  store: number;
 }
 
-const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0 };
+const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0 };
 
 interface NavItem {
   icon: LucideIcon;
@@ -291,7 +293,7 @@ const NAV_SECTIONS = (slug: string, badges: NavBadges = NO_BADGES): NavSection[]
       // 2026, so its pending requests count on the Financials badge. The Store
       // sits directly under Financials (owner, same day).
       { icon: CreditCard, label: 'Financials', href: `/manage/${slug}/financials`, external: false, badge: badges.financials + badges.financialAid },
-      { icon: Store,      label: 'Store',      href: `/manage/${slug}/store`,      external: false, badge: 0 },
+      { icon: Store,      label: 'Store',      href: `/manage/${slug}/store`,      external: false, badge: badges.store },
     ],
   },
   // Team (owner, 23 Nov 2026): its own section under Financial, one link per tab.
@@ -805,7 +807,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
    *  delegates with no committee yet, pending financial aid requests. Their own
    *  state, refreshed on navigation, so a stale count never outlives the page
    *  the organiser just cleared. */
-  const [workBadges, setWorkBadges] = useState({ applications: 0, assignment: 0, financialAid: 0, financials: 0, settings: 0, team: 0 });
+  const [workBadges, setWorkBadges] = useState({ applications: 0, assignment: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0 });
 
   // Nav badge: threads WAITING ON A REPLY (waitingOnReply.ts, the same
   // definition the Communications inbox rows use). Open, not a swap notice,
@@ -855,7 +857,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   const loadWorkBadges = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const [pendingApps, unallocated, pendingAid, moneyTodo, roleRows, awardsWaiting, teamWaiting] = await Promise.all([
+    const [pendingApps, unallocated, pendingAid, moneyTodo, roleRows, awardsWaiting, teamWaiting, storePending] = await Promise.all([
       // Applications: participants only; team roles are decided in Team (14 Nov 2026).
       supabase.from('applications').select('id', { count: 'exact', head: true })
         .eq('conference_id', conferenceId).eq('status', 'submitted').not('role', 'in', '(chair,secretariat,staff)'),
@@ -874,6 +876,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
       loadAwardsWaiting(supabase, conferenceId).catch(() => 0),
       // Team: chair, secretariat and staff applications waiting for a decision.
       countTeamWaiting(conferenceId).catch(() => 0),
+      // Store: paid marketing pieces waiting to be set up (prompt 53).
+      supabase.rpc('store_pending_setup', { p_conf: conferenceId }),
     ]);
     // Roles taken off with "Remove this role" on this browser are not listed.
     let removedRoles: string[] = [];
@@ -890,6 +894,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
       financials: !moneyTodo.error && typeof moneyTodo.data === 'number' ? moneyTodo.data : 0,
       settings: (!roleRows.error && roleRows.data ? listedProblemCount(roleRows.data, removedRoles) : 0) + awardsWaiting,
       team: teamWaiting,
+      store: !storePending.error && typeof storePending.data === 'number' ? storePending.data : 0,
     });
   }, [conferenceId, accessToken]);
 
@@ -902,7 +907,12 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
     function onTeamWaitingChanged() { void loadWorkBadges(); }
     window.addEventListener('gv-team-waiting-changed', onTeamWaitingChanged);
-    return () => window.removeEventListener('gv-team-waiting-changed', onTeamWaitingChanged);
+    // The Store's set-up count (prompt 53): every purchase, order, set-up or send nudges it.
+    window.addEventListener('gv-store-pending-changed', onTeamWaitingChanged);
+    return () => {
+      window.removeEventListener('gv-team-waiting-changed', onTeamWaitingChanged);
+      window.removeEventListener('gv-store-pending-changed', onTeamWaitingChanged);
+    };
   }, [loadWorkBadges]);
 
   const navBadges = useMemo(

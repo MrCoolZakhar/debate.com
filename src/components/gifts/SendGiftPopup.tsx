@@ -483,7 +483,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                   />
                 )}
                 {shownMatches.length > 0 && (
-                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2, maxHeight: 112, overflowY: 'auto' }}>
+                  <div role="listbox" aria-label="People on Gavelling" style={{ marginTop: 8, display: 'grid', gap: 2, maxHeight: 84, overflowY: 'auto' }}>
                     {shownMatches.map((m) => (
                       <button
                         key={m.id}

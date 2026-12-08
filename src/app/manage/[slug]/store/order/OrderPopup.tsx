@@ -91,8 +91,8 @@ export default function OrderPopup({
   /** Hands over to SpotlightPopup in order mode (the page closes this pop-up and opens that one). */
   onSpotlight: (req: SpotlightRequest) => void;
   afterBuy: (a?: StoreAnswer) => void;
-  /** Done: close and open Your purchases, where the items wait to be set up. */
-  onSetUpLater: () => void;
+  /** Done: close and open Your purchases on the piece that waits (its entitlement), where it is set up. */
+  onSetUpLater: (entitlementId?: string) => void;
 }) {
   const sale = catalog.sale;
   const name = conference.acronym || conference.full_name;
@@ -308,7 +308,7 @@ export default function OrderPopup({
           <div className="gv-ord-btns" style={{ justifyContent: 'center' }}>
             <button type="button" className="gv-ord-btn2" onClick={onClose}>Back to the Store</button>
             {later.length > 0 ? (
-              <button type="button" className="gv-ord-btn" onClick={onSetUpLater}>Set up the {later[0].title.charAt(0).toLowerCase() + later[0].title.slice(1)}</button>
+              <button type="button" className="gv-ord-btn" onClick={() => onSetUpLater(results.find((r) => r.key === later[0].key)?.entitlementId)}>Set up the {later[0].title.charAt(0).toLowerCase() + later[0].title.slice(1)}</button>
             ) : null}
           </div>
         </div>

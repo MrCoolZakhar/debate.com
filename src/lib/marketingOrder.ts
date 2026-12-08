@@ -58,7 +58,33 @@ export interface CheckoutAnswer extends StoreAnswer {
   entitlements?: OrderEntitlement[];
 }
 
-export type SetupResult = { key: string; state: 'booked' | 'sent' | 'later'; message?: string };
+export type SetupResult = { key: string; state: 'booked' | 'sent' | 'later'; message?: string; /** The entitlement that waits to be set up. */ entitlementId?: string };
+
+// ── Set-up drafts (prompt 53): what was typed for a paid piece, kept per entitlement until it is sent ───────
+
+export interface SetupDraft {
+  email?: AnnouncementValues;
+  social?: { message: string; images: string[] };
+}
+
+const draftKey = (entitlementId: string) => `gv-setup-draft:${entitlementId}`;
+
+export function loadSetupDraft(entitlementId: string): SetupDraft | null {
+  try {
+    const raw = window.localStorage.getItem(draftKey(entitlementId));
+    if (!raw) return null;
+    const v = JSON.parse(raw) as unknown;
+    return v && typeof v === 'object' ? (v as SetupDraft) : null;
+  } catch { return null; }
+}
+
+export function saveSetupDraft(entitlementId: string, draft: SetupDraft): void {
+  try { window.localStorage.setItem(draftKey(entitlementId), JSON.stringify(draft)); } catch { /* storage blocked: nothing kept */ }
+}
+
+export function clearSetupDraft(entitlementId: string): void {
+  try { window.localStorage.removeItem(draftKey(entitlementId)); } catch { /* storage blocked */ }
+}
 
 export function newKey(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -141,18 +167,20 @@ export async function finishSetups(conferenceId: string, items: OrderItem[], ans
       if (p.kind === 'email') {
         const ent = take((e) => e.kind === 'email' && e.scope === p.scope);
         const v = it.setup?.email;
-        if (!ent || !v) { out.push({ key: it.key, state: 'later' }); continue; }
+        if (!ent || !v) { out.push({ key: it.key, state: 'later', entitlementId: ent?.id }); continue; }
         const a = await requestMarketingEmail({
           conferenceId, scope: p.scope, heading: v.heading, body: v.body, buttonLabel: v.buttonLabel, buttonUrl: v.buttonUrl,
           topUp: false, entitlementId: ent.id,
         });
-        out.push(a.ok === true ? { key: it.key, state: 'sent' } : { key: it.key, state: 'later', message: typeof a.message === 'string' ? a.message : undefined });
+        if (a.ok !== true) saveSetupDraft(ent.id, { email: v }); // what was typed waits in Your purchases
+        out.push(a.ok === true ? { key: it.key, state: 'sent' } : { key: it.key, state: 'later', entitlementId: ent.id, message: typeof a.message === 'string' ? a.message : undefined });
       } else {
         const ent = take((e) => e.kind === 'social' && e.package === p.package);
         const v = it.setup?.social;
-        if (!ent || !v) { out.push({ key: it.key, state: 'later' }); continue; }
+        if (!ent || !v) { out.push({ key: it.key, state: 'later', entitlementId: ent?.id }); continue; }
         const a = await orderSocial({ conferenceId, pkg: p.package, message: v.message, images: v.images, topUp: false, entitlementId: ent.id });
-        out.push(a.ok === true ? { key: it.key, state: 'sent' } : { key: it.key, state: 'later', message: typeof a.message === 'string' ? a.message : undefined });
+        if (a.ok !== true) saveSetupDraft(ent.id, { social: v }); // what was typed waits in Your purchases
+        out.push(a.ok === true ? { key: it.key, state: 'sent' } : { key: it.key, state: 'later', entitlementId: ent.id, message: typeof a.message === 'string' ? a.message : undefined });
       }
     } catch (e) {
       out.push({ key: it.key, state: 'later', message: friendlyError(e, 'It could not be sent yet. Set it up in Your purchases.') });

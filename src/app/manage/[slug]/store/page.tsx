@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Gift, Mail, Megaphone, Store } from 'lucide-react';
+import { Check, Mail, Megaphone, Store } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { NEU, NEU_GRADIENTS, OUTFIT, NeuIconDisc } from '@/components/neu';
 import { GoldWord } from '@/components/BrandHeading';
@@ -43,6 +43,8 @@ import YourPurchases from './YourPurchases';
 import OrderPopup, { type OrderStart, type SpotlightRequest } from './order/OrderPopup';
 import OrderButton from './order/OrderButton';
 import { releaseOrderHolds, useMarketingOrder, withoutHolds } from '@/lib/marketingOrder';
+import SetupLine from './SetupLine';
+import PurchasesHub from './PurchasesHub';
 import EmailPacks from './EmailPacks';
 import JobBoardStoreCard from './JobBoardStoreCard';
 import { openCreditsPopup } from '@/lib/purchasePopup';
@@ -80,6 +82,8 @@ const PAGE_CSS = `
 .gv-st-tabs::-webkit-scrollbar{display:none}
 .gv-st-tab{flex:none;min-height:42px;padding:0 16px;border-radius:10px;border:none;background:transparent;color:#5A5046;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .gv-st-tab[aria-selected="true"]{background:#FFFFFF;color:#1C1410;box-shadow:0 1px 0 rgba(27,56,40,0.08),0 6px 16px -10px rgba(27,56,40,0.5)}
+.gv-st-tab{display:inline-flex;align-items:center;gap:8px}
+.gv-st-tab-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#C8372D;color:#FFFFFF;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
 .gv-st-tab:focus{outline:none}
 .gv-st-tab:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
 .gv-st-tartan{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-radius:16px;color:#FFF8EE;font-size:14px;font-weight:700;
@@ -187,6 +191,17 @@ export default function StorePage() {
   const [catalog, setCatalog] = useState<MarketingCatalog | null>(null);
   const confId = conference?.id ?? null;
   const order = useMarketingOrder(confId);
+  /** Paid marketing pieces waiting to be set up (store_pending_setup, prompt 53): the thin line and the tab. */
+  const [pending, setPending] = useState(0);
+  const loadPending = useCallback(async () => {
+    if (!confId) return;
+    try {
+      const client = await authedClient();
+      const { data: n, error: e } = await client.rpc('store_pending_setup', { p_conf: confId });
+      if (!e && typeof n === 'number') setPending(n);
+    } catch { /* the count stays as it was */ }
+  }, [confId]);
+  useEffect(() => { void Promise.resolve().then(() => loadPending()); }, [loadPending]);
 
   const loadCatalog = useCallback(async () => {
     if (!confId) return null;
@@ -205,8 +220,11 @@ export default function StorePage() {
     refreshCreditsEverywhere();
     setPacksKey(k => k + 1);
     void loadCatalog();
+    void loadPending();
+    // The rail's Store badge reads the same count.
+    window.dispatchEvent(new Event('gv-store-pending-changed'));
     void reload().then(() => setState(null));
-  }, [reload, loadCatalog]);
+  }, [reload, loadCatalog, loadPending]);
 
   const setTab = useCallback((t: Tab) => {
     setTabState(t);
@@ -316,54 +334,23 @@ export default function StorePage() {
         <>
           <div className="gv-st-tabs" role="tablist" aria-label="Store sections">
             {TABS.map((t) => (
-              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="gv-st-tab" onClick={() => setTab(t.key)}>{t.label}</button>
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="gv-st-tab" onClick={() => setTab(t.key)}>
+                {t.label}
+                {t.key === 'purchases' && pending > 0 ? <span className="gv-st-tab-n" aria-label={`${pending} to set up`}>{pending}</span> : null}
+              </button>
             ))}
           </div>
 
           {tab === 'marketing' ? (
         <div className="flex flex-col gap-8">
-          {/* Gift 14: 75% off one marketing purchase for this conference. */}
-          {sale?.open ? (
-            <div className="gv-st-tartan" role="note">
-              <Gift size={18} strokeWidth={1.8} aria-hidden />
-              <span>Gift 14: 75% off one marketing purchase for this conference, until 24 December</span>
-              {countdown ? <b>{countdown} left</b> : null}
-            </div>
-          ) : sale?.used && sale.live ? (
-            <div className="gv-st-tartan quiet" role="note">
-              <Gift size={18} strokeWidth={1.8} aria-hidden />
-              <span>Your 75% off was used on {usedOnWords(sale.used_kind, catalog)}</span>
-            </div>
-          ) : null}
-
-          {/* What a bundle left to use: the email and the Instagram pieces. */}
-          {catalog && catalog.entitlements.length > 0 ? (() => {
-            const ent = catalog.entitlements;
-            const firstEmail = ent.find((e) => e.kind === 'email') ?? null;
-            const firstSocial = ent.find((e) => e.kind === 'social') ?? null;
-            return (
-              <StoreCard title={`Ready to use from your ${ent[0].source_label ?? 'bundle'} bundle`} hint="Your bundle included these. Use them whenever you are ready: each is free and used once.">
-                <div className="gv-st-ready">
-                  <ul>
-                    {ent.map((e) => (
-                      <li key={e.id}>
-                        <Check size={14} strokeWidth={3} aria-hidden />
-                        {e.kind === 'email'
-                          ? (e.scope === 'world' ? 'An email to the whole world' : e.scope === 'country' ? 'An email to your country' : 'An email to your city')
-                          : `${e.items_text ? e.items_text.charAt(0).toUpperCase() + e.items_text.slice(1) : 'Instagram pieces'} on Instagram`}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap gap-2">
-                    {firstEmail && catalog.demo ? (
-                      <span className="gv-st-quiet" style={{ alignSelf: 'center' }}>Demo conferences cannot send emails</span>
-                    ) : firstEmail ? <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setPopup({ kind: 'marketingEmail', entitlement: firstEmail })}>Write the email</button> : null}
-                    {firstSocial ? <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setPopup({ kind: 'instagram', entitlement: firstSocial })}>Order the Instagram pieces</button> : null}
-                  </div>
-                </div>
-              </StoreCard>
-            );
-          })() : null}
+          {/* The thin line (prompt 53): pieces waiting to be set up, and gift 14's 75% off one whole order. */}
+          <SetupLine
+            pending={pending}
+            saleOpen={!!sale?.open}
+            countdown={countdown}
+            usedOn={sale?.used && sale.live ? usedOnWords(sale.used_kind, catalog) : null}
+            onSetUp={() => setTab('purchases')}
+          />
 
           {/* Spotlight */}
           <section aria-labelledby="gv-st-spot">
@@ -541,6 +528,12 @@ export default function StorePage() {
           </div>
           ) : (
           <div className="flex flex-col gap-5">
+            <PurchasesHub
+              conference={{ id: conference.id, slug: conference.slug, full_name: conference.full_name, acronym: conference.acronym }}
+              catalog={catalog}
+              refreshKey={packsKey}
+              afterBuy={afterBuy}
+            />
             <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
               <YourSpotlights spotlights={data.spotlights} stats={data.stats} jobPromotions={data.jobPromotions} onChanged={() => afterBuy()} />
               <YourPurchases conferenceId={conference.id} refreshKey={packsKey} />
@@ -645,7 +638,16 @@ export default function StorePage() {
             setPopup({ kind: 'orderSpotlight', req });
           }}
           afterBuy={afterBuy}
-          onSetUpLater={() => { setPopup(null); setTab('purchases'); }}
+          onSetUpLater={(entitlementId) => {
+            // Your purchases opens on that piece (?setup=<entitlement id>, read once by the hub).
+            if (entitlementId) {
+              const url = new URL(window.location.href);
+              url.searchParams.set('setup', entitlementId);
+              replaceUrlInPlace(url.pathname + url.search + url.hash);
+            }
+            setPopup(null);
+            setTab('purchases');
+          }}
         />
       )}
       {popup?.kind === 'orderSpotlight' && shown && (
