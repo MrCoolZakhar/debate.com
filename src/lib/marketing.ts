@@ -190,7 +190,9 @@ export async function fetchMarketingCatalog(conferenceId: string | null): Promis
         social: rec(o.social), social_text: str(o.social_text), unlimited_email: o.unlimited_email === true, cancellable: o.cancellable === true,
         group: str(o.group) ?? 'visibility',
       };
-    }),
+    })
+      // Cheapest first everywhere the catalogue is read (prompt 50); a stable sort keeps the catalogue order on ties.
+      .sort((a, b) => a.credits - b.credits),
     entitlements: arr(d.entitlements).map((x) => {
       const o = x as Record<string, unknown>;
       return {

@@ -398,7 +398,7 @@ function StoreStep({ conf, action, eyebrow, onClose }: {
                     <span className="gv-ocp-name">{SPOT_NAMES[pl]} Spotlight</span>
                     <span className="gv-ocp-meta">
                       {full === null ? priceLine(pr) : sale?.open
-                        ? <SalePrice price={salePrice(full, sale)} credits={full} unit={week ? 'credits a week' : 'credits a day'} size={14} />
+                        ? <SalePrice price={salePrice(full, sale)} credits={full} unit={`${salePrice(full, sale) === 1 ? 'credit' : 'credits'} ${week ? 'a week' : 'a day'}`} size={14} />
                         : `${priceLine(pr)} credits`}
                     </span>
                   </span>
@@ -554,7 +554,7 @@ function JobsStep({ conf, eyebrow, onClose, jobTopUp }: {
 }
 
 const CSS = `
-.gv-buy-panel.gv-ocp{max-width:560px}
+.gv-buy-panel.gv-ocp{max-width:560px;min-height:0}
 .gv-ocp-col{display:flex;flex-direction:column;gap:14px;padding:30px 28px 26px;flex:1 1 auto;min-width:0;width:100%}
 /* The shell's body turns into a row at desktop width: the column fills the panel, so every row does too (G6). */
 .gv-ocp-list > li{width:100%}
