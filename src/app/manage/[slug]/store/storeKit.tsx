@@ -72,6 +72,8 @@ export const STORE_CSS = `
 .gv-st-product:focus{outline:none}
 .gv-st-product:focus-visible{box-shadow:0 0 0 3px #FFFFFF,0 0 0 7px ${FOREST}}
 .gv-st-product-img{position:relative;aspect-ratio:16/10;overflow:hidden}
+/* The spotlight row a little shorter, so the thin set-up line and the whole row fit (prompt 53). */
+.gv-st-products .gv-st-product-img{aspect-ratio:16/9}
 .gv-st-product-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform 400ms cubic-bezier(0.22,1,0.36,1)}
 .gv-st-product:hover .gv-st-product-img img{transform:scale(1.04)}
 .gv-st-product-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,20,13,0.9) 0%,rgba(8,20,13,0.35) 45%,rgba(8,20,13,0) 70%)}
@@ -142,7 +144,7 @@ export const STORE_CSS = `
 .gv-st-ba-nums{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:${INK}}
 .gv-st-ba-nums .after{color:${FOREST}}
 
-/* Gift 14 (75% off one marketing purchase): the sale price in wine, the full price struck, a small tag */
+/* Gift 14 (75% off one marketing order): the sale price in wine, the full price struck, a small tag */
 .gv-st-sale{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;font-variant-numeric:tabular-nums}
 .gv-st-sale-now{font-weight:900;color:${INK}}
 .gv-st-sale-now.on{color:${WINE}}

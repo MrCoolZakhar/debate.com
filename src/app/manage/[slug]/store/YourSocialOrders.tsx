@@ -46,6 +46,9 @@ export default function YourSocialOrders({ conferenceId, refreshKey }: { confere
             </div>
             <span className="gv-st-status" style={{ color: o.status === 'cancelled' ? INK_SOFT : FOREST }}>{SOCIAL_STATUS_WORDS[o.status]}</span>
           </div>
+          {o.status === 'cancelled' && o.cancel_reason ? (
+            <p className="gv-st-row-sub" style={{ width: '100%', overflowWrap: 'anywhere' }}>Cancelled: {o.cancel_reason}</p>
+          ) : null}
           {o.message ? (
             <details style={{ width: '100%' }}>
               <summary className="gv-st-link" style={{ cursor: 'pointer' }}>What you asked for</summary>

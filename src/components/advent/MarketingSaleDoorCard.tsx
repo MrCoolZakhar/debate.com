@@ -223,7 +223,7 @@ export default function MarketingSaleDoorCard({ draw, onClose, onBack }: { draw:
                   <p className="gf14-p" style={{ color: '#D3E6D9' }}>{BODY}</p>
                   <GiftCountdown layout="inline" window={w} accent={GOLD} box="rgba(0,0,0,.22)" ring="rgba(238,217,138,.35)" ink={CREAM} />
                   <div className="gf14-btns">{buttons}</div>
-                  <p className="gf-small" style={{ color: '#B7CFBF' }}>One purchase per conference, until 24 December.</p>
+                  <p className="gf-small" style={{ color: '#B7CFBF' }}>One order per conference, everything in it 75% off, until 24 December.</p>
                   <TermsLine id="marketing-days" />
                 </div>
               </div>
@@ -256,7 +256,7 @@ export default function MarketingSaleDoorCard({ draw, onClose, onBack }: { draw:
         <p className="gf-p" style={{ color: '#D3E6D9' }}>{BODY}</p>
         <GiftCountdown window={w} accent={GOLD} box="rgba(0,0,0,.22)" ring="rgba(238,217,138,.35)" ink={CREAM} />
         <div className="gf-btns">{buttons}</div>
-        <p className="gf-small" style={{ color: '#B7CFBF' }}>One purchase per conference, until 24 December.</p>
+        <p className="gf-small" style={{ color: '#B7CFBF' }}>One order per conference, everything in it 75% off, until 24 December.</p>
         <TermsLine id="marketing-days" />
       </GiftFrame>
     </>

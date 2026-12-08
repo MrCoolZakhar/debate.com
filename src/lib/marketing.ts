@@ -81,6 +81,8 @@ export interface Entitlement {
   package_label: string | null;
   /** What was paid for it in an order (0 when it came free in a bundle). */
   paid_credits: number;
+  /** The purchase it came from, when the catalogue sends it. */
+  purchase_id: string | null;
 }
 
 export interface MarketingCatalog {
@@ -106,6 +108,8 @@ export interface SocialOrder {
   status: SocialStatus;
   created_at: string;
   updated_at: string | null;
+  /** The sentence Gavelling wrote when it cancelled the order. */
+  cancel_reason: string | null;
 }
 
 export interface AdminSocialOrder extends SocialOrder {
@@ -207,7 +211,7 @@ export async function fetchMarketingCatalog(conferenceId: string | null): Promis
       return {
         id: str(o.id) ?? '', kind: o.kind === 'social' ? 'social' : 'email', scope: (str(o.scope) as EmailScope | null), items: rec(o.items),
         items_text: str(o.items_text), source_kind: str(o.source_kind), source_label: str(o.source_label), created_at: str(o.created_at),
-        package: str(o.package), package_label: str(o.package_label), paid_credits: num(o.paid_credits),
+        package: str(o.package), package_label: str(o.package_label), paid_credits: num(o.paid_credits), purchase_id: str(o.purchase_id),
       };
     }),
   };
@@ -243,7 +247,7 @@ function readOrder(x: unknown): SocialOrder {
     id: str(o.id) ?? '', package: str(o.package) ?? '', label: str(o.label) ?? '', items: rec(o.items), items_text: str(o.items_text),
     message: str(o.message) ?? '', images: arr(o.images).filter((p): p is string => typeof p === 'string'),
     credits: num(o.credits), full_credits: num(o.full_credits, num(o.credits)), status,
-    created_at: str(o.created_at) ?? '', updated_at: str(o.updated_at),
+    created_at: str(o.created_at) ?? '', updated_at: str(o.updated_at), cancel_reason: str(o.cancel_reason),
   };
 }
 

@@ -9,7 +9,7 @@
  * row's extras (the "use your own credits" offer, an error) through `extra`.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link2, Pencil } from 'lucide-react';
 import { normaliseButtonUrl, conferencePageUrl, type AnnouncementScope } from '@/lib/paidAnnouncements';
 import { DASH_CSS } from '../financials/dashboardKit';
@@ -53,7 +53,7 @@ export interface AnnouncementValues { heading: string; body: string; buttonLabel
 
 export default function AnnouncementForm({
   conferenceName, acronym, logoUrl = null, slug, scope, city, country,
-  busy, submitLabel, busyLabel, onSubmit, fieldError, onEdit, extra, blocked = false, initial = null,
+  busy, submitLabel, busyLabel, onSubmit, fieldError, onEdit, extra, blocked = false, initial = null, onChange,
 }: {
   conferenceName: string;
   acronym: string | null;
@@ -76,6 +76,8 @@ export default function AnnouncementForm({
   blocked?: boolean;
   /** Text saved earlier (the marketing order's set-up, prompt 52), shown when the form opens. */
   initial?: AnnouncementValues | null;
+  /** Every edit, for a draft kept while typing (Your purchases, prompt 53). */
+  onChange?: (v: AnnouncementValues) => void;
 }) {
   const [heading, setHeading] = useState(initial?.heading ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
@@ -92,6 +94,11 @@ export default function AnnouncementForm({
   const ctaError = err('button') || err('button_url') || linkError;
   const cannotSend = blocked || busy || !heading.trim() || !body.trim() || !button.trim() || !!localProblem || !buttonUrl;
   const edited = () => onEdit?.();
+  const onChangeRef = useRef(onChange);
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  useEffect(() => {
+    onChangeRef.current?.({ heading, body, buttonLabel: button, buttonUrl: buttonUrl ?? link });
+  }, [heading, body, button, link, buttonUrl]);
 
   return (
     <div className="flex flex-col gap-4">

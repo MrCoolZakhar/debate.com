@@ -74,7 +74,7 @@ export const DISCOUNT_WHEEL_DOOR = 6;
 export const GIFT_CREDIT_DOOR = 8;
 export const SPONSORED_DOOR = 10;
 export const FREE_GUIDES_DOOR = 18;
-/** Gift 14: 75% off one marketing purchase per conference (marketing days). */
+/** Gift 14: 75% off one marketing order per conference (marketing days). */
 export const MARKETING_SALE_DOOR = 14;
 /** Gift 15: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC). */
 export const AMBASSADORS_DOOR = 15;
