@@ -113,6 +113,10 @@ export interface AdminSocialOrder extends SocialOrder {
   requested_by_name: string | null;
   from_bundle: boolean;
   admin_note: string | null;
+  /** Cancelling gives credits back to the conference (false: the pieces go back to Your purchases). */
+  refundable: boolean;
+  /** The reason the team gave when it cancelled, shown to the organiser. */
+  cancel_reason: string | null;
 }
 
 /** The answer of every marketing write (the Store's shape: ok, message, need_credits). */
@@ -251,6 +255,7 @@ export async function fetchAdminSocialOrders(status: SocialStatus | null): Promi
       ...readOrder(x), conference_id: str(o.conference_id) ?? '', conference: str(o.conference) ?? '', acronym: str(o.acronym), slug: str(o.slug),
       is_demo: o.is_demo === true, contact_email: str(o.contact_email), requested_by_name: str(o.requested_by_name),
       from_bundle: o.from_bundle === true, admin_note: str(o.admin_note),
+      refundable: o.refundable === true, cancel_reason: str(o.cancel_reason),
     };
   });
 }
@@ -258,6 +263,12 @@ export async function fetchAdminSocialOrders(status: SocialStatus | null): Promi
 export async function adminSetSocialOrder(id: string, status: SocialStatus, note: string | null): Promise<MarketingAnswer> {
   const d = await rpc('admin_set_social_order', { p_id: id, p_status: status, p_note: note }, 'Could not update the order.');
   return (d ?? {}) as MarketingAnswer;
+}
+
+/** /admin: cancel an order with the reason the organiser reads (1 to 500 characters). Credits or pieces go back. */
+export async function adminCancelSocialOrder(id: string, reason: string): Promise<{ ok: boolean; message?: string; field?: string }> {
+  const d = (await rpc('admin_cancel_social_order', { p_id: id, p_reason: reason }, 'Could not cancel the order.') ?? {}) as Record<string, unknown>;
+  return { ok: d.ok === true, message: str(d.message) ?? undefined, field: str(d.field) ?? undefined };
 }
 
 // ── Pictures for an Instagram order ────────────────────────────────────────

@@ -51,8 +51,6 @@ import { getCountryByName, countryToContinent, type Continent } from '@/lib/coun
 import CancellationsCard from './CancellationsCard';
 import EmailCampaignsCard from './EmailCampaignsCard';
 import PaidAnnouncementsCard from './PaidAnnouncementsCard';
-import SocialOrdersCard from './SocialOrdersCard';
-import AmbassadorApplicationsCard from './AmbassadorApplicationsCard';
 import PeopleByCountryDialog from './PeopleByCountryDialog';
 import ConferencesByCountryDialog from './ConferencesByCountryDialog';
 import { INTENT_OPTIONS } from '@/lib/conferenceIntent';
@@ -990,10 +988,6 @@ export default function DataTab() {
 
       {/* ── Paid announcements: the review queue ────────────────────────── */}
       <PaidAnnouncementsCard />
-
-      {/* ── Instagram orders from the marketing Store ────────────────── */}
-      <SocialOrdersCard />
-      <AmbassadorApplicationsCard />
 
       {/* ── Health: compact, details on request ─────────────────────────── */}
       <section id="data-health" style={{ scrollMarginTop: 80 }}>
