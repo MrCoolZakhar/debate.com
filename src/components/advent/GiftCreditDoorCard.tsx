@@ -83,6 +83,19 @@ export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw
     window.setTimeout(() => openGiftPopup(req), 60);
   };
 
+  /** The free credit: Send a Gift opens on Make It Yours with this 1-credit gift, already paid. Never the buy flow.
+   *  The preview has no real gift, so it shows the same screen with a placeholder id (nothing is sent). */
+  const sendFree = async () => {
+    let id = gc.giftId;
+    if (!id && !draw.preview) {
+      const days = await fetchMyAdventDays().catch(() => null);
+      const d = days?.find((x) => x.day === GIFT_CREDIT_DOOR && x.kind === 'gift_credit');
+      if (d?.giftCredit) { setGc(d.giftCredit); id = d.giftCredit.giftId; }
+    }
+    if (!id && !draw.preview) { onClose(); window.location.assign('/account/manage/gifts'); return; }
+    thenGift({ draftGiftId: id ?? 'preview', kind: 'credits', amount: 1 });
+  };
+
   const sent = gc.state === 'sent';
   const gone = gc.state === 'expired';
   const toLine = sent ? (gc.to ? `To ${gc.to}` : null) : 'Merry Christmas';
@@ -157,7 +170,7 @@ export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw
               Send it to any friend by email, or to any account on Gavelling. When they open it, the credit is added to their account automatically.
             </p>
             <div className="gf-btns">
-              <button type="button" className="gf-btn" style={gold} onClick={() => thenGift(gc.giftId ? { draftGiftId: gc.giftId } : { kind: 'credits' })}>
+              <button type="button" className="gf-btn" style={gold} onClick={() => void sendFree()}>
                 <Gift size={18} strokeWidth={1.8} aria-hidden />
                 Send it to a friend
               </button>
