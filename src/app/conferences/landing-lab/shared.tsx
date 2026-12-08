@@ -137,7 +137,7 @@ export function pickHeadliner(conferences: LabConference[]): LabConference | nul
 }
 
 export function circuitStats(conferences: LabConference[]) {
-  const seats = conferences.reduce((s, c) => s + (c.expected_delegates || 0), 0);
+  const seats = conferences.reduce((s, c) => s + Math.min(20000, c.expected_delegates || 0), 0);
   const countries = new Set(conferences.map(c => c.country)).size;
   return { listed: conferences.length, seats, countries };
 }
