@@ -182,7 +182,7 @@ export async function fetchMarketingCatalog(conferenceId: string | null): Promis
         credits: num(o.credits), price: num(o.price, num(o.credits)), is_bundle: o.is_bundle === true, alone: typeof o.alone === 'number' ? o.alone : null,
       };
     }),
-    bundles: arr(d.bundles).map((x) => {
+    bundles: arr(d.bundles).map((x): MarketingBundle => {
       const o = x as Record<string, unknown>;
       return {
         kind: str(o.kind) ?? '', label: str(o.label) ?? '', credits: num(o.credits), alone: typeof o.alone === 'number' ? o.alone : null,
