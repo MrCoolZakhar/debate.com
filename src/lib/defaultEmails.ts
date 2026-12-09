@@ -308,15 +308,12 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     ],
   },
   spot_lost: {
-    subject: 'A change to your paid spot: {{conference_name}}',
+    subject: 'You have a fee to pay: {{conference_name}}',
     blocks: [
-      { type: 'paragraph', variant: 'heading', content: 'Your paid spot has moved' },
-      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nThe paid delegation spot that was covering your registration at {{conference_name}} has been transferred to another delegate.\n\nYour place is not cancelled. Speak to your head delegate, faculty advisor, or the organizing team about how payment will be settled.' },
-      // No {{fee}} row here on purpose: the amount now owed depends on how
-      // the delegation settles it, and printing a headline price beside
-      // "unpaid" would answer a question this email cannot actually answer.
+      { type: 'paragraph', variant: 'heading', content: 'You have a fee to pay' },
+      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYour delegation is no longer covering your ticket for {{conference_name}}, so you now have a pending fee. Your place is not affected.\n\nYou can pay it from your conference view.' },
       { type: 'facts', items: [
-        { label: 'Registration now', value: 'Unpaid' },
+        { label: 'Amount due', value: '{{fee}}' },
         { label: 'Delegation', value: '{{delegation_name}}' },
         { label: 'Registered as', value: '{{role}}' },
       ] },

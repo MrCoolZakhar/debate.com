@@ -72,6 +72,8 @@ export default function FinancialsDashboardPage() {
   // start 6 resumes the welcome flow after Stripe (the registration fee step); start 2 is the currency step (Settings, Payments).
   const [flow, setFlow] = useState<{ mode: 'welcome' | 'payment'; start?: 2 | 6 } | null>(null);
   const [setting, setSetting] = useState<'fee' | 'addons' | 'vouchers' | 'special' | null>(null);
+  // Things to do's "Move to a new question" (prompt 63): Special Fees opens on this fee's edit.
+  const [specialEditId, setSpecialEditId] = useState<string | null>(null);
   // Special fees (9 Nov 2026): the card's count, read on load and after its pop-up closes.
   const [specialCount, setSpecialCount] = useState<number | null>(null);
   const [specialVersion, setSpecialVersion] = useState(0);
@@ -351,12 +353,13 @@ export default function FinancialsDashboardPage() {
       {setting === 'fee' && <FeePopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
       {setting === 'addons' && <AddonsPopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
       {setting === 'vouchers' && <VouchersPopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
-      {setting === 'special' && <SpecialFeesPopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); setSpecialVersion(v => v + 1); afterChange(); }} />}
+      {setting === 'special' && <SpecialFeesPopup conference={conference} readOnly={financialsReadOnly} startEditFeeId={specialEditId ?? undefined} onClose={() => { setSetting(null); setSpecialEditId(null); setSpecialVersion(v => v + 1); afterChange(); }} />}
       {popup === 'todo' && (
         <ThingsToDoPopup
           conferenceId={conference.id}
           readOnly={financialsReadOnly}
           onClose={() => { setPopup(null); reload(); }}
+          onFixSpecialFee={(id) => { setPopup(null); setSpecialEditId(id); setSetting('special'); }}
           onOpenPaymentMethod={() => { setPopup(null); setFlow(needsSetup ? { mode: 'welcome' } : { mode: 'payment' }); }}
         />
       )}

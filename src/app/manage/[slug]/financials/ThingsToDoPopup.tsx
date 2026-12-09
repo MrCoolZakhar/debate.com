@@ -10,28 +10,35 @@
 // ("Finish Your Payment Setup", the server's sentence, "Choose how people
 // pay"), and a proof step for an in-person payment finished without a file
 // shows a calm gold "No Proof Uploaded" panel where the file would be.
+// Since prompt 63: a special fee whose rule broke (one step per fee, after the
+// setup item: Delete fee, or Move to a new question in Special Fees) and a
+// two-payment plan whose second payment failed (after the todos, Skip only).
 
 import { paymentWayLabel } from '@/lib/paymentWayKind';
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, CircleAlert, CreditCard, ExternalLink, Landmark, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, CreditCard, ExternalLink, Landmark, Wallet } from 'lucide-react';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
 import PdfViewer, { type PdfZoom } from '@/components/documents/PdfViewer';
-import { friendlyError } from '@/lib/friendlyError';
+import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyOk } from '@/lib/appNotify';
 import {
   cents, closeMoneyTodo, recordRefundDifference, refundDifferenceByCard, uploadRefundProof, proofFileProblem, type ManualMethod, matchStripeRefund, notifyMoneyTodoChanged, readThingsToDo, reviewProof, signedProofUrl,
-  type ProofThing, type RefundItem, type SetupThing, type TodoThing,
+  type PlanFailure, type ProofThing, type RefundItem, type SetupThing, type SpecialFeeFix, type TodoThing,
 } from './financialsApi';
 import { READ_ONLY_LINE, Row, formatDate } from './dashboardKit';
 import RefundDialog from './RefundDialog';
 import { compareMoneyItems } from '@/lib/moneyItemOrder';
 
-type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; key: string; p: ProofThing } | { type: 'todo'; key: string; t: TodoThing };
+type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; key: string; p: ProofThing } | { type: 'todo'; key: string; t: TodoThing }
+  | { type: 'fee'; key: string; f: SpecialFeeFix } | { type: 'plan'; key: string; pf: PlanFailure };
 
 const REASON_MAX = 500;
 
-export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed }: {
+export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed, onFixSpecialFee }: {
   conferenceId: string; readOnly: boolean; onClose: () => void;
+  /** A broken special fee's "Move to a new question": Financials opens Special Fees on that fee. Hidden when left out. */
+  onFixSpecialFee?: (feeId: string) => void;
   /** A proof was accepted (true) or not accepted (false): Applications' Accept payment (prompt 12). */
   onProofReviewed?: (batchId: string, accepted: boolean) => void;
   /** Applications' Not paid view (prompt 8): open on this one proof only. Every other caller leaves it out. */
@@ -55,8 +62,13 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
         ? r.proofs.filter(p => p.batch_id === startAtBatchId).map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p }))
         : [
           ...(r.setup ? [{ type: 'setup' as const, key: `s:${r.setup.kind}`, s: r.setup }] : []),
+          // One step per broken fee: its first broken rule's question and answer.
+          ...[...new Map(r.special_fee_fixes.map(f => [f.fee_id, f] as const)).keys()]
+            .map(id => r.special_fee_fixes.find(f => f.fee_id === id)!)
+            .map(f => ({ type: 'fee' as const, key: `f:${f.fee_id}`, f })),
           ...byDate(r.proofs, p => p.uploaded_at ?? '').map(p => ({ type: 'proof' as const, key: `p:${p.batch_id}`, p })),
           ...byDate(r.todos, t => t.created_at ?? '').map(t => ({ type: 'todo' as const, key: `t:${t.id}`, t })),
+          ...byDate(r.plan_failures, pf => pf.failed_at ?? '').map(pf => ({ type: 'plan' as const, key: `pl:${pf.plan_id}`, pf })),
         ]);
       setLoadErr('');
     }).catch(e => {
@@ -99,6 +111,10 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
             <div key={current.key}>
               {current.type === 'setup'
                 ? <SetupStep s={current.s} readOnly={readOnly} onOpen={onOpenPaymentMethod} onSkip={skip} />
+                : current.type === 'fee'
+                ? <FeeFixStep f={current.f} readOnly={readOnly} onDone={done} onSkip={skip} onFix={onFixSpecialFee} />
+                : current.type === 'plan'
+                ? <PlanFailStep pf={current.pf} readOnly={readOnly} onSkip={skip} />
                 : current.type === 'proof'
                 ? <ProofStep p={current.p} readOnly={readOnly} onDone={done} onSkip={skip} onReviewed={onProofReviewed} />
                 : <TodoStep t={current.t} conferenceId={conferenceId} readOnly={readOnly} onDone={done} onSkip={skip}
@@ -191,6 +207,79 @@ function SetupStep({ s, readOnly, onOpen, onSkip }: { s: SetupThing; readOnly: b
       <Actions readOnly={readOnly} onSkip={onSkip}>
         <button type="button" className="gv-st-btn gv-st-forest" onClick={onOpen}>Choose how people pay</button>
       </Actions>
+    </div>
+  );
+}
+
+// ── A special fee whose rule broke (prompt 63) ─────────────────────────────
+
+function feeFixLine(f: SpecialFeeFix): string {
+  const q = f.question || 'a question';
+  const a = f.answer ?? '';
+  if (f.reason === 'answer_deleted') return `"${f.fee_name}" was set for the answer "${a}", which was removed from "${q}", so nobody gets this fee now.`;
+  if (f.reason === 'answer_changed') return `"${f.fee_name}" was set for the answer "${a}" to "${q}", and that answer was changed, so nobody gets this fee now.`;
+  return `"${f.fee_name}" was set for people who answered "${a}" to "${q}". That question was deleted, so nobody gets this fee now.`;
+}
+
+function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
+  f: SpecialFeeFix; readOnly: boolean; onDone: () => void; onSkip: () => void; onFix?: (feeId: string) => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [err, setErr] = useState('');
+  const { busy, run } = useBusy();
+  const fallback = 'The special fee could not be deleted.';
+  const remove = () => run(async () => {
+    setErr('');
+    try {
+      const c = await getFreshAuthedClient();
+      if (!c) { setErr('Your session has expired. Please sign in again.'); return; }
+      const { data, error } = await c.rpc('special_fee_remove', { p_fee_id: f.fee_id });
+      const d = (data ?? {}) as { ok?: boolean; error?: string };
+      if (error || d.ok !== true) { setErr(error ? friendlyError(error, fallback) : plainOrFallback(d.error, fallback)); return; }
+      notifyOk('Special fee deleted');
+      onDone();
+    } catch (e) {
+      setErr(friendlyError(e, fallback));
+    }
+  });
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span className="gv-fd-clear-disc" aria-hidden style={{ alignSelf: 'flex-start' }}><AlertTriangle size={22} strokeWidth={1.5} /></span>
+      <h2 className="gv-fd-pop-title" style={{ paddingRight: 36 }}>Special Fee No Longer Applies</h2>
+      <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}>{feeFixLine(f)}</p>
+      <p className="gv-fd-note">Unpaid items are back at the normal price. Paid items stay as they are.</p>
+      {asking && !readOnly ? (
+        <div role="alertdialog" aria-label={`Delete ${f.fee_name}?`} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
+          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>Delete {f.fee_name}? This cannot be undone</p>
+          {err && <p className="gv-st-err" role="alert">{err}</p>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <button type="button" className="gv-st-btn gv-st-forest" disabled={busy} onClick={() => { void remove(); }}>{busy ? 'Deleting' : 'Delete'}</button>
+            <button type="button" className="gv-st-link" disabled={busy} onClick={() => { setAsking(false); setErr(''); }}>Keep</button>
+          </div>
+        </div>
+      ) : (
+        <Actions readOnly={readOnly} onSkip={onSkip}>
+          <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setAsking(true)}>Delete fee</button>
+          {onFix && <button type="button" className="gv-st-btn gv-st-outline" onClick={() => onFix(f.fee_id)}>Move to a new question</button>}
+        </Actions>
+      )}
+    </div>
+  );
+}
+
+// ── A failed second payment of a two-payment plan (prompt 63) ──────────────
+
+function PlanFailStep({ pf, readOnly, onSkip }: { pf: PlanFailure; readOnly: boolean; onSkip: () => void }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span className="gv-fd-clear-disc" aria-hidden style={{ alignSelf: 'flex-start' }}><CreditCard size={22} strokeWidth={1.5} /></span>
+      <h2 className="gv-fd-pop-title" style={{ paddingRight: 36 }}>Second Payment Did Not Go Through</h2>
+      <Who name={pf.person_name} email={pf.person_email} />
+      <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+        Their second payment of {cents(pf.second_cents, pf.currency)} was declined{pf.failed_at ? ` on ${formatDate(pf.failed_at)}` : ''}. We emailed them to pay the rest on their pay page.
+      </p>
+      <p className="gv-fd-note">This leaves your list once they pay or you mark it paid in Invoices.</p>
+      <Actions readOnly={readOnly} onSkip={onSkip} />
     </div>
   );
 }

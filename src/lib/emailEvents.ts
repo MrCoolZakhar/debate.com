@@ -75,7 +75,7 @@ export const EVENT_REGISTRY = [
   // paid by their delegation; a pledge sends nothing. Spot Lost is retired (never
   // listed; kept for old rows).
   { key: 'spot_received', label: 'Fee Covered', description: 'Sent to a delegate when their delegation pays the ticket that covers them.', defaultDelivery: 'immediate' },
-  { key: 'spot_lost', label: 'Spot Lost', description: 'Retired 6 Nov 2026. A pledge or its removal sends nothing.', defaultDelivery: 'immediate' },
+  { key: 'spot_lost', label: 'Fee No Longer Covered', description: 'Sent to a delegate two hours after their delegation stops paying for their ticket, unless they are covered again by then.', defaultDelivery: 'immediate' },
   { key: 'not_attending', label: 'Marked Not Attending', description: 'Sent when a delegate is marked not attending.', defaultDelivery: 'manual' },
   { key: 'attendance_restored', label: 'Attendance Restored', description: "Sent when a delegate's attendance is restored.", defaultDelivery: 'immediate' },
   { key: 'documents_published', label: 'Study guide released', description: "Sent automatically to a committee's delegates when its study guide release time passes.", defaultDelivery: 'immediate' },
@@ -169,7 +169,7 @@ export const NOTIFICATION_CATEGORY: Record<EventKey, NotificationCategory> = {
   added_to_delegation: 'applications',
   removed_from_delegation: 'applications',
   spot_received: 'applications',
-  spot_lost: 'applications',
+  spot_lost: 'payments',
   not_attending: 'applications',
   attendance_restored: 'applications',
   documents_published: 'documents',
