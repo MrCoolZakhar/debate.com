@@ -303,3 +303,50 @@ export function applyDiscount(invoiceIds: string[], code: string) {
 export async function cancelDiscount(holdId: string): Promise<void> {
   await discountCall('checkout_discount_cancel', { p_hold_id: holdId }, 'The discount could not be released.');
 }
+
+// ── Who a delegation's tickets cover (prompt 60) ────────────────────────────
+
+export interface DelegationCoverMember { application_id: string; name: string | null; role: string; status: string; covered: boolean; picked: boolean; pays_own: boolean }
+export interface DelegationCover { mode: 'all' | 'some' | 'none'; tickets: number; covered: number; unassigned: number; members: DelegationCoverMember[] }
+
+function coverFrom(a: Record<string, unknown>): DelegationCover {
+  const n = (v: unknown) => { const x = Number(v ?? 0); return Number.isFinite(x) ? x : 0; };
+  const mode = a.mode === 'all' || a.mode === 'some' || a.mode === 'none' ? a.mode : 'all';
+  return {
+    mode,
+    tickets: n(a.tickets),
+    covered: n(a.covered),
+    unassigned: n(a.unassigned),
+    members: Array.isArray(a.members) ? (a.members as DelegationCoverMember[]) : [],
+  };
+}
+
+/** delegation_cover: who the delegation's tickets cover. Null when it could not be read. */
+export async function readDelegationCover(societyId: string): Promise<DelegationCover | null> {
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return null;
+    const { data, error } = await c.rpc('delegation_cover', { p_society_id: societyId });
+    const a = (data ?? null) as Record<string, unknown> | null;
+    if (error || !a || a.ok !== true) return null;
+    return coverFrom(a);
+  } catch {
+    return null;
+  }
+}
+
+/** set_delegation_cover: re-covers the delegation (sends nothing). A refusal carries its sentence. */
+export async function setDelegationCover(societyId: string, mode: 'all' | 'some' | 'none', picks: string[] | null): Promise<{ ok: true; data: DelegationCover } | { ok: false; error: string }> {
+  const fallback = 'Who the tickets cover could not be saved. Try again in a moment.';
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+    const { data, error } = await c.rpc('set_delegation_cover', { p_society_id: societyId, p_mode: mode, p_picks: picks });
+    if (error) return { ok: false, error: friendlyError(error, fallback) };
+    const a = (data ?? null) as Record<string, unknown> | null;
+    if (!a || a.ok !== true) return { ok: false, error: plainOrFallback(a?.error, fallback) };
+    return { ok: true, data: coverFrom(a) };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e, fallback) };
+  }
+}

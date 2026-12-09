@@ -2,6 +2,7 @@
 
 // BalanceHeader — what this person owes, paid and has waiting (prompt 95).
 // "To pay" is never a bare total: its lines are summed by type underneath.
+// A leader also sees "Delegates covered", N of M (delegation_cover, prompt 60).
 
 import { FOREST, INK } from './payKit';
 import { KIND_GROUP, KIND_ORDER, money, type PayOverview } from './payApi';
@@ -21,7 +22,11 @@ export function itemsCurrency(o: PayOverview): string | null {
   return best;
 }
 
-export default function BalanceHeader({ o }: { o: PayOverview }) {
+export default function BalanceHeader({ o, cover }: {
+  o: PayOverview;
+  /** Leaders only: members covered by the delegation's tickets, of all members. Omitted when unread. */
+  cover?: { covered: number; members: number } | null;
+}) {
   // The items' own currency wins over the conference's (OAKMUN, 14 Oct 2026:
   // fees in INR on a conference still saved as GBP drew "£1,800" over "₹1,800"
   // lines). Invoices carry the currency the person is really charged in.
@@ -57,6 +62,12 @@ export default function BalanceHeader({ o }: { o: PayOverview }) {
           <div>
             <span className="gv-pay-big" style={{ color: 'var(--gv-accent)' }}>{money(t.in_review_cents, cur)}</span>
             <span className="gv-pay-big-cap">Waiting for review</span>
+          </div>
+        )}
+        {cover && (
+          <div>
+            <span className="gv-pay-big" style={{ color: INK }}>{cover.covered} of {cover.members}</span>
+            <span className="gv-pay-big-cap">Delegates covered</span>
           </div>
         )}
       </div>

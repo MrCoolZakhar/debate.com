@@ -204,7 +204,7 @@ export interface MakePreset { kind: MoneyDocKind; keys: string[] }
 
 type Step = 'pick' | 'billing' | 'making' | 'done';
 
-export function MakeDocPopup({ conferenceId, payments, openItems, billing, suggestion, preset, onClose, onMade }: {
+export function MakeDocPopup({ conferenceId, payments, openItems, billing, suggestion, preset, invoiceIds, onClose, onMade }: {
   conferenceId: string;
   payments: PayPayment[];
   /** Items with something still to pay: what an invoice can list. */
@@ -214,17 +214,20 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
   suggestion?: BillingSuggestion | null;
   /** A receipt for one payment, or a refund receipt for one refund, from the receipt pop-up: skips the picking. */
   preset?: MakePreset | null;
+  /** An invoice for these items, chosen in the Generate invoice pop-up (prompt 60): opens at billing. */
+  invoiceIds?: string[];
   onClose: () => void;
   /** A document was made: the list re-reads. */
   onMade: () => void;
 }) {
   const refunds = allRefunds(payments);
-  const [kind, setKind] = useState<MoneyDocKind>(preset?.kind ?? (payments.length > 0 ? 'receipt' : 'invoice'));
+  const chosenIds = invoiceIds && invoiceIds.length > 0 ? invoiceIds : null;
+  const [kind, setKind] = useState<MoneyDocKind>(chosenIds ? 'invoice' : preset?.kind ?? (payments.length > 0 ? 'receipt' : 'invoice'));
   const [keys, setKeys] = useState<Set<string>>(() => new Set(preset && preset.kind === 'receipt' ? preset.keys : []));
   const [refundKeys, setRefundKeys] = useState<Set<string>>(() => new Set(preset && preset.kind === 'refund' ? preset.keys : []));
-  const [ids, setIds] = useState<Set<string>>(() => new Set());
+  const [ids, setIds] = useState<Set<string>>(() => new Set(chosenIds ?? []));
   // "Who Should It Be Made Out To?" every time (prompt 109), so a preset starts there.
-  const [step, setStep] = useState<Step>(preset ? 'billing' : 'pick');
+  const [step, setStep] = useState<Step>(preset || chosenIds ? 'billing' : 'pick');
   const [form, setForm] = useState<Billing>(() => (billing
     ? { ...EMPTY, ...billing }
     : { ...EMPTY, institution: suggestion?.institution ?? '', attn: suggestion?.attn ?? '' }));
@@ -332,7 +335,9 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
                 <button type="button" className="gv-pay-btn gv-pay-forest" onClick={() => { void make(); }}>
                   <Download size={16} strokeWidth={2.4} aria-hidden /> Download {word}
                 </button>
-                {!preset && <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => { setErr(''); setStep('pick'); }}>Back</button>}
+                {chosenIds
+                  ? <button type="button" className="gv-pay-btn gv-pay-outline" onClick={onClose}>Back</button>
+                  : !preset && <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => { setErr(''); setStep('pick'); }}>Back</button>}
               </div>
             </>
           )}
