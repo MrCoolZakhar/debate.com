@@ -186,7 +186,9 @@ function Body({ order, queue, requestClose, onAfter }: {
           <div style={{ fontSize: 15, lineHeight: 1.55, padding: 16, borderRadius: 14, background: IVORY, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {order.message || <span style={{ color: INK_SOFT }}>No caption</span>}
           </div>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>Pictures, {order.images.length}</div>
+          {order.images.length > 0
+            ? <div style={{ fontSize: 13, fontWeight: 700 }}>Pictures, {order.images.length}</div>
+            : <div style={{ fontSize: 13, fontWeight: 400, color: INK_SOFT }}>No pictures</div>}
           {order.images.length > 0 && (
             <div className="flex gap-3 flex-wrap">
               {order.images.map((path, i) => {

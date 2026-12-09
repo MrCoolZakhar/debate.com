@@ -181,6 +181,15 @@ export default function PurchasesHub({ conference, catalog, refreshKey, afterBuy
     void Promise.resolve().then(() => { setSel(first); setArrived(true); });
   }, [arrived, catalog, waitingKeys, rows]);
 
+  // The rows can land after the catalogue (the orders read is separate): whenever nothing valid is selected
+  // and there is something to show, take the first waiting piece, else the first row.
+  useEffect(() => {
+    if (!arrived || allDone || rows.length === 0) return;
+    if (sel && rowOf(sel)) return;
+    const next = waitingKeys[0] ?? rows[0].key;
+    void Promise.resolve().then(() => setSel(next));
+  }, [arrived, allDone, rows, sel, rowOf, waitingKeys]);
+
   const row = rowOf(sel);
   const part: Part | null = row?.kind === 'bundle' ? row.parts.find((p) => p.key === sel) ?? row.parts.find((p) => p.ent) ?? row.parts[0] ?? null : row?.kind === 'piece' ? row.part : null;
   const ent = part?.ent ?? null;
@@ -431,7 +440,7 @@ export default function PurchasesHub({ conference, catalog, refreshKey, afterBuy
           );
         })}
       </div>
-      <div className="gv-ph-card">{card}</div>
+      {card ? <div className="gv-ph-card">{card}</div> : null}
     </section>
   );
 }
