@@ -34,6 +34,7 @@ import { PAY_CSS, INK, INK_SOFT, LINE } from '../../pay/payKit';
 import { money, readPayOverview, type PayItem, type PayOverview, type PayWay } from '../../pay/payApi';
 import { readStarted, startManualPayment, startManualPaymentWay } from '../../pay/manualApi';
 import CardPayPopup from '../../pay/CardPayPopup';
+import { PlanLines, planFirstTotal, usePlanQuotes } from '../../pay/PayFlowPopup';
 import ManualPayPopup, { type ManualMode } from '../../pay/ManualPayPopup';
 import PaymentMethodPicker, { KIND_LABEL } from '../../pay/PaymentMethodPicker';
 import LockedPayButton from '../../participant/PaymentsLocked';
@@ -180,6 +181,10 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   );
   const payable = useMemo(() => items.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), [items]);
   const ids = useMemo(() => payable.map(i => i.invoice_id), [payable]);
+  // Two-part payments (prompt 62, AUMUN X only): a card conference with no extra methods pays these
+  // tickets in two parts; the pay box shows the first parts and a "Payment 1 of 2" line each.
+  const cardOnly = overview?.conference.method === 'stripe' && (overview?.conference.ways?.length ?? 0) === 0;
+  const planQuotes = usePlanQuotes(ids, cardOnly);
   // Nothing left to start, but a payment was started and still needs its proof.
   const startedOnly = payable.length === 0 && items.some(i => i.state === 'started');
   // Everything is paid (or covered, waived, or a proof waits) but the
@@ -304,6 +309,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   const currency = payable[0]?.currency ?? c.currency;
   const total = payable.reduce((s, i) => s + i.due_cents, 0);
   const totalLabel = money(total, currency);
+  const payLabel = planQuotes.length > 0 ? money(planFirstTotal(payable, planQuotes), currency) : totalLabel;
   const mainKind = c.method === 'stripe' ? KIND_LABEL.card : KIND_LABEL[c.manual_kind ?? 'link'];
   const wayById = (id: string | null | undefined): PayWay | null => (id ? ways.find(w => w.id === id) ?? null : null);
   const confFor = (way: PayWay | null): PayOverview['conference'] => way ? {
@@ -532,9 +538,12 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
               ) : !canPay ? (
                 <LockedPayButton slug={slug} className="gv-pay-btn gv-pay-forest" label={<>Pay {totalLabel}</>} />
               ) : (
-                <button type="button" className="gv-pay-btn gv-pay-forest" style={{ width: '100%' }} disabled={busy || ids.length === 0} onClick={onPay}>
-                  <CreditCard size={17} strokeWidth={1.75} aria-hidden /> {busy ? 'Starting your payment' : `Pay ${totalLabel}`}
-                </button>
+                <>
+                  {planQuotes.length > 0 && <div style={{ marginBottom: 12 }}><PlanLines quotes={planQuotes} /></div>}
+                  <button type="button" className="gv-pay-btn gv-pay-forest" style={{ width: '100%' }} disabled={busy || ids.length === 0} onClick={onPay}>
+                    <CreditCard size={17} strokeWidth={1.75} aria-hidden /> {busy ? 'Starting your payment' : `Pay ${payLabel}`}
+                  </button>
+                </>
               )}
               {notice && <p className="gv-pay-err" role="alert" style={{ marginTop: 10 }}>{notice}</p>}
             </>
@@ -558,6 +567,8 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
           invoiceIds={ids}
           applicationId={app.id}
           totalLabel={totalLabel}
+          dues={Object.fromEntries(payable.map(i => [i.invoice_id, i.due_cents]))}
+          currency={currency}
           onClose={(stillWaiting) => { setPaying(false); if (stillWaiting) setWaiting('quick'); else reload(); }}
           onSettled={() => { setPaying(false); setWaiting('quick'); }}
         />

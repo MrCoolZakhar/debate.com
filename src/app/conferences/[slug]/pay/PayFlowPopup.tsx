@@ -10,17 +10,53 @@
 // The last button runs the page's own path (card, the main manual method or an
 // extra way) inside the click, so a payment link's tab still opens first.
 // Invoice mode stops after step 1 and hands the chosen items to MakeDocPopup.
+// Two-part payments (prompt 62, AUMUN X only): when the last step pays by card
+// and a chosen ticket is a plan ticket (my_plan_quotes), the amount and the
+// button are the first parts, with "Payment 1 of 2" lines under them.
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Lock, Minus, Plus } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { HoverHint } from '@/components/HoverHint';
 import { DANGER, INK, INK_SOFT } from './payKit';
-import { money, quoteDiscount, setDelegationCover, type DelegationCover, type DiscountQuote, type PayWay } from './payApi';
+import { money, planDate, quoteDiscount, readPlanQuotes, setDelegationCover, type DelegationCover, type DiscountQuote, type PayWay, type PlanQuote } from './payApi';
 import { groupPlural, type PayGroup } from './payGroups';
 import { KIND_LABEL } from './PaymentMethodPicker';
 
 export type FlowMode = 'pay' | 'invoice' | 'upload';
+
+/** my_plan_quotes for these ids, read once whenever the set changes while enabled; [] otherwise or on a failed read. */
+export function usePlanQuotes(ids: string[], enabled: boolean): PlanQuote[] {
+  const key = enabled ? [...ids].sort().join(',') : '';
+  const [state, setState] = useState<{ key: string; quotes: PlanQuote[] }>({ key: '', quotes: [] });
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    void readPlanQuotes(key.split(',')).then(q => { if (alive) setState({ key, quotes: q }); });
+    return () => { alive = false; };
+  }, [key]);
+  return key && state.key === key ? state.quotes : [];
+}
+
+/** What a card charges today: the first part of each plan ticket, the full due of the rest. */
+export function planFirstTotal(items: { invoice_id: string; due_cents: number }[], quotes: PlanQuote[]): number {
+  const byId = new Map(quotes.map(q => [q.invoice_id, q] as const));
+  return items.reduce((t, i) => t + (byId.get(i.invoice_id)?.first_cents ?? i.due_cents), 0);
+}
+
+/** "Payment 1 of 2. EUR 27.50 more will be charged to this card on 8 Jan 2027." One line per plan ticket. */
+export function PlanLines({ quotes }: { quotes: PlanQuote[] }) {
+  if (quotes.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {quotes.map(q => (
+        <p key={q.invoice_id} style={{ margin: 0, fontSize: 13.5, lineHeight: 1.45, fontWeight: 600, color: 'var(--gv-main)', overflowWrap: 'anywhere' }}>
+          Payment 1 of 2. {money(Number(q.second_cents) || 0, q.currency)} more will be charged to this card on {planDate(q.second_on)}.
+        </p>
+      ))}
+    </div>
+  );
+}
 export type FlowPick = { kind: 'main' } | { kind: 'way'; way: PayWay };
 type Step = 'items' | 'code' | 'cover' | 'method';
 
@@ -63,9 +99,11 @@ const FLOW_CSS = `
 `;
 
 export default function PayFlowPopup({
-  mode, groups, codes, leaderSocietyId, cover, onCoverSaved, methods, busy, onClose, onInvoice, onFinish,
+  mode, groups, codes, leaderSocietyId, cover, onCoverSaved, methods, cardMain, busy, onClose, onInvoice, onFinish,
 }: {
   mode: FlowMode;
+  /** The conference's main method is card (Stripe): the main pick pays by card. */
+  cardMain: boolean;
   /** What can be paid now, grouped (payGroups.ts). */
   groups: PayGroup[];
   /** Pay mode: the conference offers checkout codes and payments are set up. */
@@ -126,6 +164,12 @@ export default function PayFlowPopup({
   const chosenPick = pick ?? options[0] ?? null;
   const pickKey = (p: FlowPick | null) => (!p ? '' : p.kind === 'main' ? 'main' : p.way.id);
 
+  // Two-part payments: only when the last step pays by card and no code is applied.
+  const paysByCard = mode === 'pay' && cardMain && (!steps.includes('method') || chosenPick?.kind === 'main');
+  const planQuotes = usePlanQuotes(ids, paysByCard && isLast && !quote);
+  const planOn = planQuotes.length > 0;
+  const dueTotal = planOn ? planFirstTotal(chosen, planQuotes) : payTotal;
+
   const ticked = ticks ?? new Set((cover?.members ?? []).filter(m => m.picked && !m.pays_own).map(m => m.application_id));
   const maxTicks = cover?.tickets ?? 0;
 
@@ -171,7 +215,8 @@ export default function PayFlowPopup({
     if (isLast) finish(); else go(at + 1);
   };
 
-  const lastLabel = mode === 'upload' ? 'Upload proof' : `Pay ${money(payTotal, currency)}`;
+  const lastLabel = mode === 'upload' ? 'Upload proof' : `Pay ${money(dueTotal, currency)}`;
+  const planBlock = isLast && planOn ? <PlanLines quotes={planQuotes} /> : null;
   const title = step === 'items' ? 'What Are You Paying For?'
     : step === 'code' ? 'Got a Discount Code?'
     : step === 'cover' ? 'Who Do These Tickets Cover?'
@@ -230,7 +275,8 @@ export default function PayFlowPopup({
                 })}
               </div>
               {leaderSocietyId && <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>Need more tickets? Raise your Expected size on your delegation card.</p>}
-              <div className="gv-pf-total"><span>Total</span><b>{money(chosenTotal, currency)}</b></div>
+              <div className="gv-pf-total"><span>{planBlock ? 'To pay now' : 'Total'}</span><b>{money(planBlock ? dueTotal : chosenTotal, currency)}</b></div>
+              {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
                 <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy} onClick={nextFromItems}>
@@ -273,6 +319,7 @@ export default function PayFlowPopup({
                 {quote && quote.skipped.length > 0 && (
                   <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{quote.skipped.join(', ')} already {quote.skipped.length === 1 ? 'has' : 'have'} a discount</p>
                 )}
+                {planBlock}
                 {err && <p className="gv-pf-err" role="alert">{err}</p>}
                 <div className="gv-pf-btns">
                   <button type="button" className="gv-pay-btn gv-pay-outline" disabled={codeBusy || busy}
@@ -313,6 +360,7 @@ export default function PayFlowPopup({
                 })}
               </div>
               <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} tickets given</p>
+              {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
                 <button type="button" className="gv-pay-btn gv-pay-forest" disabled={coverBusy || busy} onClick={() => { void nextFromCover(); }}>
@@ -340,6 +388,7 @@ export default function PayFlowPopup({
                   );
                 })}
               </div>
+              {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
                 <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || !chosenPick} onClick={finish}>{lastLabel}</button>

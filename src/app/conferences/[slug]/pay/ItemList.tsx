@@ -17,7 +17,7 @@ import { HoverHint } from '@/components/HoverHint';
 import { groupTitle, type PayGroup } from './payGroups';
 import type { LucideIcon } from 'lucide-react';
 import { DANGER, DEEP_GOLD, GREEN, INK_SOFT } from './payKit';
-import { money, shortDate, type PayItem } from './payApi';
+import { money, planDate, shortDate, type MyPlan, type PayItem } from './payApi';
 import { compareMoneyItems } from '@/lib/moneyItemOrder';
 import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
@@ -102,9 +102,27 @@ function NotChargedLine({ it }: { it: PayItem }) {
   );
 }
 
-export default function ItemList({ items, groups, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
+/** A running two-part payment's line under its ticket (prompt 62); nothing once it is completed or cancelled. */
+function PlanLine({ plan }: { plan: MyPlan | undefined }) {
+  if (!plan) return null;
+  if (plan.status === 'active' || plan.status === 'charging') {
+    return (
+      <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Clock size={14} strokeWidth={2.2} aria-hidden /> Payment 2 of 2 on {planDate(plan.second_on)}, charged to your saved card
+      </p>
+    );
+  }
+  if (plan.status === 'failed') {
+    return <p className="gv-pay-sub" style={{ color: DANGER, fontWeight: 600 }}>Your second payment did not go through. Pay the rest now.</p>;
+  }
+  return null;
+}
+
+export default function ItemList({ items, groups, plans, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
   /** Grouped mode (the Outstanding list): what can be paid now, one row per group; every other item as before. */
   groups?: PayGroup[];
+  /** The caller's running two-part payments, by invoice id (prompt 62). */
+  plans?: Map<string, MyPlan>;
   /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i. */
   special?: Map<string, SpecialFeeInfo>;
   conferenceName?: string;
@@ -231,6 +249,7 @@ export default function ItemList({ items, groups, onReceipt, onRemove, below, lo
               <Clock size={14} strokeWidth={2.2} aria-hidden /> You can pay this once your application is accepted
             </p>
           )}
+          <PlanLine plan={plans?.get(it.invoice_id)} />
           {below?.(it)}
         </div>
         <span className="gv-pay-amt" style={{ color: it.state === 'paid' ? GREEN : undefined }}>
@@ -299,6 +318,7 @@ export default function ItemList({ items, groups, onReceipt, onRemove, below, lo
             )}
           </p>
           <p className="gv-pay-sub">{money(g.unitCents, g.currency)} each</p>
+          {g.items.map(i => <PlanLine key={i.invoice_id} plan={plans?.get(i.invoice_id)} />)}
         </div>
         <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
         <span style={{ position: 'relative' }}>

@@ -42,8 +42,8 @@ import {
 } from './payPanels';
 import { PAY_CSS, INK, INK_SOFT } from './payKit';
 import {
-  applyDiscount, cancelDiscount, discountsAvailable, money, readDelegationCover, readPayOverview, removeAddon, removePledgedTicket,
-  type DelegationCover, type PayItem, type PayOverview, type PayRefund, type PayWay,
+  applyDiscount, cancelDiscount, discountsAvailable, money, readDelegationCover, readMyPlans, readPayOverview, removeAddon, removePledgedTicket,
+  type DelegationCover, type MyPlan, type PayItem, type PayOverview, type PayRefund, type PayWay,
 } from './payApi';
 import PayFlowPopup, { type FlowMode, type FlowPick } from './PayFlowPopup';
 import { groupPayable } from './payGroups';
@@ -88,6 +88,8 @@ export default function PayPage() {
   const [aidRequest, setAidRequest] = useState<AidRequestRow | null>(null);
   // The voucher discount really sitting on the person's own ticket (my_voucher_discount), minor units.
   const [voucherDiscount, setVoucherDiscount] = useState(0);
+  // Two-part payments (prompt 62): the caller's running plans, by invoice id, read with the overview.
+  const [plans, setPlans] = useState<Map<string, MyPlan>>(() => new Map());
   const [addonInvoices, setAddonInvoices] = useState<InvoiceRow[]>([]);
   const [attempt, setAttempt] = useState(0);
 
@@ -207,14 +209,16 @@ export default function PayPage() {
       if (cancelled) return;
 
       try {
-        const [o, st, rc, ad] = await Promise.all([
+        const [o, st, rc, ad, pl] = await Promise.all([
           readPayOverview(conf.id),
           readStarted(conf.id).catch(() => ({ manual: false, payments: [], locked: {} }) as StartedInfo),
           supabase.from('application_role_configs').select('role, fee_amount, fee_currency, fee_phases, payment_timing, is_enabled').eq('conference_id', conf.id),
           supabase.from('addons').select('id, label, description, amount_cents, currency').eq('conference_id', conf.id).eq('active', true),
+          readMyPlans(conf.id),
         ]);
         if (cancelled) return;
         setOverview(o);
+        setPlans(new Map(pl.map(p => [p.invoice_id, p] as const)));
         setStarted(st);
         // One check per application under review; then one read of their role-fee invoices.
         {
@@ -656,6 +660,7 @@ export default function PayPage() {
               <ItemList
                 items={outstandingItems}
                 groups={payGroups}
+                plans={plans}
                 onReceipt={setReceiptKey}
                 onRemove={onRemove}
                 locked={started?.locked}
@@ -780,6 +785,7 @@ export default function PayPage() {
             showMain: flow === 'pay' || manual,
             ways,
           }}
+          cardMain={c.method === 'stripe'}
           busy={paying !== null || startBusy}
           onClose={() => setFlow(null)}
           onInvoice={(ids) => { setFlow(null); setMakeDoc({ preset: null, invoiceIds: ids }); }}
@@ -792,6 +798,9 @@ export default function PayPage() {
           conferenceName={c.full_name}
           invoiceIds={flowIds}
           totalLabel={hold ? money(hold.totalCents, hold.currency) : money(chosenTotal, chosenCur)}
+          // A held code is its own price: no two-part read then.
+          dues={hold ? undefined : Object.fromEntries(chosen.map(i => [i.invoice_id, i.due_cents]))}
+          currency={chosenCur}
           onClose={(stillWaiting) => {
             setPaying(null);
             // Closed unpaid with a held code: the old prices come back now (the server also does it after 2 hours).
