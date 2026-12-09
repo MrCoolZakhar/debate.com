@@ -335,7 +335,12 @@ function joinNames(names: string[]): string {
 
 /** The sentence for deleting a question special fees are built on (prompt 5). */
 export function feeDeleteSentence(names: string[]): string {
-  return `This question is used by the special ${names.length > 1 ? 'fees' : 'fee'} ${joinNames(names)}. Deleting it removes ${names.length > 1 ? 'those special fees' : 'that special fee'} too. Unpaid fees go back to the normal price.`;
+  // Since 9 Dec 2026 the fee is kept: it stops applying and Things to Do asks to move or delete it.
+  if (names.length > 1) {
+    return `This question is used by the special fees ${joinNames(names)}. If you delete it, those fees stop applying and unpaid fees go back to the normal price. The fees stay in Financials, where Things to Do asks you to move them to another question or delete them.`;
+  }
+  const name = joinNames(names);
+  return `This question is used by the special fee ${name}. If you delete it, ${name} stops applying and unpaid fees go back to the normal price. The fee stays in Financials, where Things to Do asks you to move it to another question or delete it.`;
 }
 
 /** Deleting a question a special fee uses, asked by the host as a full step (prompt 12). */

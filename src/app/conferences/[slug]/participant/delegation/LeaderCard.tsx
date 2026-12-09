@@ -63,13 +63,18 @@ import {
   BTN_CLASS, cardStyle, committeeEmblemSrc, FONT, INK, INK_SOFT, primaryBtn, secondaryBtn, StatNumber, STROKE,
 } from './leaderKit';
 
-function payWord(m: RosterMember, pool: PoolMember | undefined): { word: string; tone: PayTone } | null {
+/** `covered`: a delegation ticket covers them (delegation_cover); their own status stays unpaid until that ticket is paid. */
+function payWord(m: RosterMember, pool: PoolMember | undefined, covered: boolean): { word: string; tone: PayTone } | null {
   const s = m.payment_status;
   if (!s) return null;
   if (s === 'paid') return { word: pool?.self_paid === false ? 'Paid by delegation' : 'Paid', tone: 'ok' };
   if (s === 'waived') return { word: 'Waived', tone: 'soft' };
   if (s === 'refunded') return { word: 'Refunded', tone: 'soft' };
-  return { word: m.role === 'faculty-advisor' ? 'Owes advisor fee' : 'Owes delegate fee', tone: 'owe' };
+  if (covered) return { word: 'Covered by delegation', tone: 'ok' };
+  const word = m.role === 'faculty-advisor' ? 'Owes advisor ticket'
+    : m.role === 'head-delegate' ? 'Owes head delegate ticket'
+    : 'Owes delegate ticket';
+  return { word, tone: 'owe' };
 }
 
 /** The position paper in words. Nothing for a person with no allocation, and
@@ -142,6 +147,11 @@ export default function LeaderCard({
   const payRef = useRef<PayOverview | null>(pay);
   useEffect(() => { payRef.current = pay; }, [pay]);
 
+  // Members a delegation ticket covers: never "Owes" (prompt 64).
+  const coveredIds = useMemo(
+    () => new Set((data.cover?.members ?? []).filter(c => c.covered).map(c => c.application_id)),
+    [data.cover],
+  );
   const rows: PersonRow[] = useMemo(() => members.map(m => {
     const p = poolById.get(m.application_id);
     const a = m.allocation;
@@ -174,9 +184,9 @@ export default function LeaderCard({
         ? paperWord(p?.user_id ? data.papers.get(p.user_id) : undefined, m.role, seated)
         : null,
       paperDue: DELEGATIONS_V2_DB && !!data.papers && seated && !(p?.user_id && data.papers.has(p.user_id)),
-      pay: payWord(m, p),
+      pay: payWord(m, p, coveredIds.has(m.application_id)),
     };
-  }), [members, poolById, data.committees, data.papers, seatLogoFor]);
+  }), [members, poolById, data.committees, data.papers, seatLogoFor, coveredIds]);
 
   const joined = members.filter(m => m.claimed).length;
   const seated = rows.filter(r => !!r.seat).length;
@@ -199,19 +209,20 @@ export default function LeaderCard({
   );
   const leaderAppId = myLeaderApp?.application_id ?? null;
   const ticketsNow = (tickets ?? 0) + pendingTickets;
-  // Delegates and head delegates still in it (not turned down or withdrawn).
+  // Expected size is the delegates OTHER than the leaders (owner, 8 Dec 2026): head delegates and
+  // faculty advisors hold their own ticket and are never counted here.
+  // Delegates still in it (not turned down or withdrawn).
   const joinedDelegates = useMemo(() => members.filter(m =>
-    (m.role === 'delegate' || m.role === 'head-delegate') && m.status !== 'withdrawn' && m.status !== 'rejected',
+    m.role === 'delegate' && m.status !== 'withdrawn' && m.status !== 'rejected',
   ).length, [members]);
-  // Paid delegate spots, the same count as the database's
-  // _society_paid_delegate_spots as far as this leader can see it: the
-  // delegate tickets they paid for, plus every delegate or head delegate whose
-  // own fee is paid by themselves or waived. Other leaders' paid tickets are
-  // inside their pledge, which the helper counts anyway.
+  // Paid delegate spots as far as this leader can see them: the delegate
+  // tickets they paid for, plus every delegate whose own fee is paid by
+  // themselves or waived (leaders never counted). Other leaders' paid tickets
+  // are inside their pledge, which the helper counts anyway.
   const paidDelegateSpots = useMemo(() => {
     const ownPaidTickets = (pay?.items ?? []).filter(i => i.kind === 'pledge_spot' && i.owner_is_me && i.state === 'paid').length;
     const selfPaid = members.filter(m => {
-      if (m.role !== 'delegate' && m.role !== 'head-delegate') return false;
+      if (m.role !== 'delegate') return false;
       if (m.status === 'withdrawn' || m.status === 'rejected') return false;
       if (m.payment_status === 'waived') return true;
       return m.payment_status === 'paid' && poolById.get(m.application_id)?.self_paid !== false;
@@ -219,14 +230,10 @@ export default function LeaderCard({
     return ownPaidTickets + selfPaid;
   }, [pay, members, poolById]);
   const shown = delegationExpected({ paidDelegateSpots, joinedDelegates, pledged: ticketsNow });
-  // The floor: delegates, plus head delegates who bought no tickets (a buyer's
-  // own ticket is separate), who are not withdrawn or turned down.
-  const floor = useMemo(() => members.filter(m => {
-    if (m.status === 'withdrawn' || m.status === 'rejected') return false;
-    if (m.role === 'delegate') return true;
-    if (m.role !== 'head-delegate') return false;
-    return (poolById.get(m.application_id)?.spots_pledged ?? 0) <= 0;
-  }).length, [members, poolById]);
+  // The floor: the delegates (never the leaders) who are not withdrawn or turned down.
+  const floor = useMemo(() => members.filter(m =>
+    m.role === 'delegate' && m.status !== 'withdrawn' && m.status !== 'rejected',
+  ).length, [members]);
   const floorHint = `You have ${floor} ${floor === 1 ? 'delegate' : 'delegates'}, so you need at least ${floor} ${floor === 1 ? 'ticket' : 'tickets'}`;
   // Spots this leader could still take off: the unpaid ones they added, plus
   // the ones queued on top that the server has not drawn yet.

@@ -59,6 +59,7 @@ function amountFor(it: PayItem): string | null {
   if (it.state === 'refund_closed') return it.refund ? money(it.refund.amount_cents, it.currency) : null;
   if (it.state === 'paid' || it.state === 'disputed' || it.state === 'refund_requested') return money(it.paid_cents || it.amount_cents, it.currency);
   if (it.state === 'in_review' || it.state === 'started') return money(it.due_cents || it.amount_cents, it.currency);
+  // 'scheduled' (prompt 64): what payment 2 will take, in gold; PlanLine says when.
   return money(it.due_cents, it.currency);
 }
 
@@ -252,7 +253,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
           <PlanLine plan={plans?.get(it.invoice_id)} />
           {below?.(it)}
         </div>
-        <span className="gv-pay-amt" style={{ color: it.state === 'paid' ? GREEN : undefined }}>
+        <span className="gv-pay-amt" style={{ color: it.state === 'paid' ? GREEN : it.state === 'scheduled' ? DEEP_GOLD : undefined }}>
           {discounts?.has(it.invoice_id) && discounts.get(it.invoice_id)! < it.due_cents ? (
             <>
               <s style={{ display: 'block', fontSize: 13, fontWeight: 600, color: INK_SOFT }}>{amt}</s>
@@ -277,7 +278,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
               )}
             </>
           )}
-          {it.removable && (
+          {it.removable && it.state !== 'scheduled' && (
             <button type="button" className="gv-pay-x" aria-label={`Remove ${it.label}`} title="Remove"
               onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
               <X size={18} strokeWidth={2.4} />

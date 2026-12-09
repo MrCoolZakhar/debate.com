@@ -20,7 +20,9 @@ const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
 
 /** This application's money from the ledger (my_pay_overview), the way the
  *  role page reads it (prompt 11, 1 Dec 2026). Cents. */
-interface AppMoney { owedCents: number; reviewCents: number; paidCents: number; currency: string | null }
+interface AppMoney { owedCents: number; reviewCents: number; paidCents: number; currency: string | null;
+  /** Two-part payments (prompt 64): payment 2 booked on the saved card, and its earliest date. */
+  scheduledCents: number; scheduledOn: string | null }
 
 /** The conference fields this page reads. `conferences` is readable by anyone
  *  with the link (USING (true)), so the anon client is enough. */
@@ -127,6 +129,8 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
               const sum = (list: typeof mine, pick: (i: (typeof mine)[number]) => number) => list.reduce((t, i) => t + pick(i), 0);
               setLedger({
                 owedCents: sum(mine.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), i => i.due_cents),
+                scheduledCents: sum(mine.filter(i => i.state === 'scheduled'), i => i.scheduled?.cents ?? i.due_cents),
+                scheduledOn: mine.map(i => (i.state === 'scheduled' ? i.scheduled?.on : null)).filter((d): d is string => !!d).sort()[0] ?? null,
                 reviewCents: sum(mine.filter(i => i.state === 'in_review'), i => i.amount_cents - i.paid_cents),
                 paidCents: sum(mine, i => i.paid_cents),
                 currency: mine[0]?.currency ?? o.conference.currency ?? null,
@@ -253,6 +257,9 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           // allocation-date column to promise one from.
           committee={null}
           amount={passAmount}
+          nextPayment={withLedger && ledger && ledger.owedCents === 0 && ledger.scheduledCents > 0 && ledger.scheduledOn
+            ? { amount: ledger.scheduledCents / 100, on: ledger.scheduledOn }
+            : null}
           currency={(withLedger ? ledger?.currency : null) || conference.fee_currency || 'USD'}
           continueHref={portalHref}
           payHref={payable ? `/conferences/${slug}/pay` : null}

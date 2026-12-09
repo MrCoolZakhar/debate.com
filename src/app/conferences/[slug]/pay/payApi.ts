@@ -16,6 +16,8 @@ import { extractFunctionErrorMessage } from '@/lib/payments';
 export type ItemState =
   | 'unpaid' | 'started' | 'in_review' | 'paid' | 'rejected' | 'refunded'
   | 'disputed' | 'refund_requested' | 'covered' | 'waived'
+  /** Two-part payment (prompt 64): payment 2 is booked on the saved card. Not payable, not owed. */
+  | 'scheduled'
   /** Refunded in full and closed (prompt 104): a ticket or add-on the owner's
    *  refund rule cancelled. Not payable, not owed, listed under Refunded. */
   | 'refund_closed';
@@ -43,6 +45,8 @@ export interface PayItem {
   can_request_refund: boolean;
   /** Waived or covered items (prompt 102): the ticket's real name, its price today and who took it off. */
   not_charged?: { label: string; cents: number; by: 'organizers' | 'delegation' } | null;
+  /** State 'scheduled': payment 2's amount and its date (ISO). */
+  scheduled?: { cents: number; on: string } | null;
 }
 
 export interface PayPayment {
@@ -101,7 +105,7 @@ export interface PayOverview {
   me: { application_id: string; role: string; status: string; payment_status: string; society_id: string | null; delegation: string | null; is_leader: boolean }[];
   items: PayItem[];
   payments: PayPayment[];
-  totals: { owed_cents: number; paid_cents: number; in_review_cents: number; paid_cents_in_currency?: number; other_currencies?: string[] };
+  totals: { owed_cents: number; paid_cents: number; in_review_cents: number; paid_cents_in_currency?: number; other_currencies?: string[]; scheduled_cents?: number };
   /** null, or one entry per delegation the caller leads. */
   delegation: PayDelegation[] | null;
 }
@@ -384,5 +388,6 @@ export function readMyPlans(conferenceId: string): Promise<MyPlan[]> {
 export function planDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  // UTC, so it matches the server's plan date and Stripe's (El Salvador read 7 Jan for an 8 Jan UTC payment).
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }

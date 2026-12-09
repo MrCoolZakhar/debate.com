@@ -3,17 +3,16 @@
 import Link from 'next/link';
 import { ArrowRight, Wallet } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
-import { formatFee } from '@/lib/utils';
+import { formatCents } from '@/app/manage/[slug]/financials/shared';
 import { moneyFromCents, type ConferenceMoney } from '@/lib/conferenceMoney';
 
 // ── Revenue read-out: one compact line in the dashboard header ─────────────
-// Where the money is, from the payments ledger (conference_money_summary via
-// src/lib/conferenceMoney.ts), never from payment_status x fee:
-//   Received      what actually came in THROUGH Gavelling (succeeded Stripe
-//                 payments). A free chair stamped 'paid' on arrival adds 0.
+// The same two figures as the Financials header (Christian, 9 Dec 2026), from
+// the payments ledger (conference_money_summary via src/lib/conferenceMoney.ts),
+// never from payment_status x fee:
+//   Received      card payments plus the payments the organiser recorded
+//                 (received + offline), after refunds. A free chair adds 0.
 //   Outstanding   open balances of accepted participants' invoices.
-//   Offline       only when the organiser recorded money received elsewhere
-//                 (marked paid / approved proof). Shown apart, never added.
 // A conference with no fee and no money is a legitimate, finished state, not
 // a zero; it says so in words rather than printing "0 / 0".
 //
@@ -40,11 +39,14 @@ export default function RevenueReadout({
 
   const noFee = fee <= 0 && !!money && received === 0 && offline === 0 && outstanding === 0;
 
-  const figure = (label: string, value: number | null, color: string, hint: string) => (
+  const receivedCents = money ? (money.received_cents ?? 0) + (money.offline_cents ?? 0) : null;
+  const outstandingCents = money ? (money.outstanding_cents ?? 0) : null;
+
+  const figure = (label: string, cents: number | null, color: string, hint: string) => (
     <span className="inline-flex items-baseline gap-1 min-w-0" title={hint}>
       <span style={{ fontSize: 11, fontWeight: 600, color: NEU.inkSoft }}>{label}</span>
       <span style={{ fontSize: 13.5, fontWeight: 900, color, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-        {value === null ? '…' : formatFee(value, cur)}
+        {cents === null ? '…' : formatCents(cents, cur)}
       </span>
     </span>
   );
@@ -67,21 +69,16 @@ export default function RevenueReadout({
       ) : (
         <span className="inline-flex items-baseline min-w-0" style={{ gap: 12 }}>
           {figure(
-            'Received', money ? received : null, NEU.forest,
+            'Received', receivedCents, NEU.forest,
             money
-              ? `${n(money.received_count, 'payment', 'payments')} received through Gavelling. Free registrations and waived fees count as nothing.`
+              ? `${n(money.received_count + money.offline_count, 'payment', 'payments')} received, by card and recorded by you, after refunds.`
               : 'Loading',
           )}
           {figure(
-            'Outstanding', money ? outstanding : null, NEU.ink,
+            'Outstanding', outstandingCents, NEU.ink,
             money
               ? `Still owed on ${n(money.outstanding_count, 'open invoice', 'open invoices')} of accepted participants.`
               : 'Loading',
-          )}
-          {/* Offline stays apart and is never added to Received. */}
-          {money && offline > 0 && figure(
-            'Offline', offline, NEU.inkSoft,
-            `${n(money.offline_count, 'payment', 'payments')} you recorded as paid outside Gavelling. Not money received through the platform.`,
           )}
         </span>
       )}
