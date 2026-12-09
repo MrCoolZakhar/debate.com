@@ -72,8 +72,10 @@ import {
   GraduationCap, Trophy, Crown, Sparkles,
   MapPin, Landmark, Check, X, Plus, ArrowRight, CalendarClock,
   Ticket, Infinity as InfinityIcon, Globe, Lock, ChevronUp, ChevronDown,
-  Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload,
+  Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck,
 } from 'lucide-react';
+import { notifyErr } from '@/lib/appNotify';
+import { readDelegationCover, setDelegationCover, type CoverMode } from '../participant/delegation/coverApi';
 import CvImportPopup from '@/components/cv/CvImportPopup';
 import { draftToInsert, type CvDraft } from '@/lib/cvImport';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -1021,6 +1023,9 @@ function ConferenceApplyInner() {
   // ONLY about paying for delegation spots, everyone's own fee flows through
   // the normal payment system, so this is a plain yes/no.
   const [willPledgeSpots, setWillPledgeSpots] = useState<boolean | null>(null);
+  // Who the delegation's tickets cover (prompt 61): all, some (the leaders pick) or none. Drives the
+  // pick; willPledgeSpots stays the pledge (true for all and some) so every pledge rule is unchanged.
+  const [coverMode, setCoverMode] = useState<CoverMode | null>(null);
   const [spotsPledged, setSpotsPledged] = useState<number | ''>('');
   // Parallel question, same step: paying for advisor tickets for the
   // delegation, priced and materialized server-side exactly like delegate
@@ -1583,6 +1588,7 @@ function ConferenceApplyInner() {
     inviteSocietyName,
     delegationInviteToken: delegationInviteToken ?? draftInviteTokenRef.current,
     willPledgeSpots,
+    coverMode,
     spotsPledged,
     willPledgeAdvisors,
     advisorsPledged,
@@ -1853,6 +1859,7 @@ function ConferenceApplyInner() {
     if (a.delegationInviteToken) draftInviteTokenRef.current = a.delegationInviteToken;
     reapplyInvite(a);
     setWillPledgeSpots(a.willPledgeSpots);
+    setCoverMode(a.coverMode ?? (a.willPledgeSpots === null ? null : a.willPledgeSpots ? 'all' : 'none'));
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
@@ -2039,6 +2046,7 @@ function ConferenceApplyInner() {
     invitedSocietyId,
     inviteSocietyName,
     willPledgeSpots,
+    coverMode,
     spotsPledged,
     willPledgeAdvisors,
     advisorsPledged,
@@ -2099,6 +2107,7 @@ function ConferenceApplyInner() {
     if (a.inviteSocietyName) setInviteSocietyName(a.inviteSocietyName);
     reapplyInvite(a);
     setWillPledgeSpots(a.willPledgeSpots);
+    setCoverMode(a.coverMode ?? (a.willPledgeSpots === null ? null : a.willPledgeSpots ? 'all' : 'none'));
     setSpotsPledged(a.spotsPledged);
     setWillPledgeAdvisors(a.willPledgeAdvisors ?? (role === 'faculty-advisor' ? false : null));
     setAdvisorsPledged(a.advisorsPledged);
@@ -2485,6 +2494,13 @@ function ConferenceApplyInner() {
           setOwnPledgedSocietyId(appData.society_id);
         }
         setWillPledgeSpots(appData.pledge_type === 'delegation');
+        // The delegation's own choice of who it pays for; 'all' when that cannot be read.
+        if (appData.pledge_type === 'delegation' && appData.society_id) {
+          setCoverMode('all');
+          void readDelegationCover(appData.society_id).then(r => setCoverMode(r.ok ? r.cover.mode : 'all'));
+        } else {
+          setCoverMode('none');
+        }
         setSpotsPledged(appData.spots_pledged ? appData.spots_pledged : '');
         // No separate pledge_type flag for advisors — a positive count is
         // itself the "yes" answer, mirroring how it's written back (0 when
@@ -3090,7 +3106,7 @@ function ConferenceApplyInner() {
       return;
     }
     if (currentStepKind === 'invoicing') {
-      if (willPledgeSpots === null) {
+      if (coverMode === null || willPledgeSpots === null) {
         setInvoicingError('Please select an option.');
         return;
       }
@@ -3431,6 +3447,17 @@ function ConferenceApplyInner() {
         }
         newAppId = inserted.id;
         submittedAppIdRef.current = newAppId;
+      }
+
+      // Who the delegation's tickets cover (prompt 61): 'all' is the default and sends nothing.
+      // A failure never blocks the application.
+      if (isInvoicingRole && societyId && !joiningLedDelegation && (coverMode === 'some' || coverMode === 'none')) {
+        try {
+          const r = await setDelegationCover(societyId, coverMode, null);
+          if (!r.ok) notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
+        } catch {
+          notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
+        }
       }
 
       // Consume a Gavelling credit for this application. handleSubmit already
@@ -4419,8 +4446,7 @@ function ConferenceApplyInner() {
   }
 
   function renderStepInvoicing() {
-    const showSpots = willPledgeSpots === true;
-    const pledgeValue = willPledgeSpots === null ? null : willPledgeSpots ? 'yes' : 'no';
+    const showSpots = coverMode === 'all' || coverMode === 'some';
 
     return (
       <WizardShell
@@ -4435,17 +4461,28 @@ function ConferenceApplyInner() {
       >
         <TwoTabPick
           compact
-          value={pledgeValue}
-          onChange={(key) => { setWillPledgeSpots(key === 'yes'); setInvoicingError(''); }}
+          value={coverMode}
+          onChange={(key) => {
+            const m = key as CoverMode;
+            setCoverMode(m);
+            setWillPledgeSpots(m !== 'none');
+            setInvoicingError('');
+          }}
           options={[
             {
-              key: 'yes',
-              label: 'Yes',
+              key: 'all',
+              label: 'Yes, all of them',
               icon: <Coins size={46} strokeWidth={1.8} style={{ color: NEU.deepGold }} />,
-              sub: 'I will pay for my delegation',
+              sub: 'I pay for every delegate in my delegation',
             },
             {
-              key: 'no',
+              key: 'some',
+              label: 'Some of them',
+              icon: <UserCheck size={46} strokeWidth={1.8} style={{ color: NEU.deepGold }} />,
+              sub: 'I pay for the delegates I choose, the rest pay their own',
+            },
+            {
+              key: 'none',
               label: 'No',
               icon: <Users size={46} strokeWidth={1.8} style={{ color: NEU.forest }} />,
               sub: 'My delegates will pay their own way',
@@ -4458,7 +4495,9 @@ function ConferenceApplyInner() {
         {showSpots && (
           <div className="mb-6">
             <label className="block font-semibold text-sm mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
-              {role === 'head-delegate' ? 'How many delegates will your delegation have, besides you?' : 'How many delegates will your delegation have?'}
+              {coverMode === 'some'
+                ? 'How many delegates will you pay for?'
+                : role === 'head-delegate' ? 'How many delegates will your delegation have, besides you?' : 'How many delegates will your delegation have?'}
             </label>
             <input
               type="number"
@@ -4476,7 +4515,9 @@ function ConferenceApplyInner() {
               onBlur={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--gv-border)'; }}
             />
             <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
-              We will generate an invoice for each delegate in your delegation. You can add or remove delegates at any time. Delegates can also pay for themselves at any point.
+              {coverMode === 'some'
+                ? 'You choose who these tickets cover once your delegates join. Everyone else pays their own fee.'
+                : 'We will generate an invoice for each delegate in your delegation. You can add or remove delegates at any time. Delegates can also pay for themselves at any point.'}
             </p>
           </div>
         )}

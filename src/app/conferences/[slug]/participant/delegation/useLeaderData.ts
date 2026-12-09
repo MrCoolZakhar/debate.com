@@ -5,6 +5,7 @@
 //   the delegation's crest and home      societies (city, country_code, logo_url)
 //   the members' committees' emblems     conference_committees (logo_url)
 //   what the leader pays                 my_pay_overview (readPayOverview, the /pay read)
+//   who the tickets cover                delegation_cover (coverApi.ts, prompt 61; null hides the row)
 // and, only while DELEGATIONS_V2_DB is on, the open seats, the reshuffle
 // deadline and the members' position paper statuses (v2.ts).
 // Every effect is keyed on ids, never on a token.
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { readPayOverview, type PayOverview } from '../../pay/payApi';
+import { readDelegationCover, type Cover } from './coverApi';
 import { DELEGATIONS_V2_DB, readOpenSeats, readPaperStatuses, readReshuffleUntil, type OpenSeat } from './v2';
 
 export interface SocietyHome {
@@ -42,6 +44,7 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
   const [openSeats, setOpenSeats] = useState<OpenSeat[] | null>(null);
   const [reshuffleUntil, setReshuffleUntil] = useState<string | null>(null);
   const [papers, setPapers] = useState<Map<string, string> | null>(null);
+  const [cover, setCover] = useState<Cover | null>(null);
 
   const committeeKey = [...new Set(committeeIds)].sort().join(',');
   const userKey = [...new Set(memberUserIds)].sort().join(',');
@@ -87,6 +90,16 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
 
   useEffect(() => { void Promise.resolve().then(reloadPay); }, [reloadPay]);
 
+  // Who the delegation's tickets cover. Re-read with the payments (an Expected size or member change
+  // re-reads those) and after every cover change; a failed read hides the row.
+  const reloadCover = useCallback(async (): Promise<Cover | null> => {
+    const r = await readDelegationCover(societyId);
+    setCover(r.ok ? r.cover : null);
+    return r.ok ? r.cover : null;
+  }, [societyId]);
+
+  useEffect(() => { void Promise.resolve().then(reloadCover); }, [reloadCover, pay]);
+
   // The members' paper statuses, re-read in place. A failed read keeps what is
   // on screen (null would hide every paper state).
   const reloadPapers = useCallback(async () => {
@@ -108,5 +121,5 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
 
   useEffect(() => { void Promise.resolve().then(reloadV2); }, [reloadV2]);
 
-  return { society, committees, pay, payError, openSeats, reshuffleUntil, papers, reloadPay, reloadV2 };
+  return { society, committees, pay, payError, openSeats, reshuffleUntil, papers, cover, setCover, reloadPay, reloadV2, reloadCover };
 }

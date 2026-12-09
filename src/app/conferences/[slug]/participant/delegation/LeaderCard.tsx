@@ -22,6 +22,9 @@
 //                 (Christian's answer 5: delegates, and head delegates who
 //                 bought no tickets; a ticket-buying leader's own ticket is
 //                 separate), so it drops when a delegate leaves.
+//   Who you pay for  under the stats (prompt 61): the covered and Unassigned counts
+//                 (delegation_cover) and All / Some / None (set_delegation_cover);
+//                 None asks in place first. A failed read hides the row.
 //   People        PeopleTable (faculty advisors first, then head delegates,
 //                 then delegates; one compact row per person on a phone), with
 //                 the row menu (MemberMenu); it opens the
@@ -51,12 +54,13 @@ import type { RosterMember } from '../DelegationPanel';
 import { removePledgedTicket, type PayOverview } from '../../pay/payApi';
 import { delegationExpected } from '@/lib/delegationExpected';
 import { DELEGATIONS_V2_DB } from './v2';
+import { DelegationCoverContext, setDelegationCover, type Cover, type CoverCtx, type CoverMode } from './coverApi';
 import { useLeaderData } from './useLeaderData';
 import PeopleTable, { type PayTone, type PersonRow } from './PeopleTable';
 import FinancialsCard from './FinancialsCard';
 import { OpenSeatsCard, ReshuffleLine } from './OpenSeatsCard';
 import {
-  BTN_CLASS, cardStyle, committeeEmblemSrc, FONT, INK, INK_SOFT, primaryBtn, StatNumber, STROKE,
+  BTN_CLASS, cardStyle, committeeEmblemSrc, FONT, INK, INK_SOFT, primaryBtn, secondaryBtn, StatNumber, STROKE,
 } from './leaderKit';
 
 function payWord(m: RosterMember, pool: PoolMember | undefined): { word: string; tone: PayTone } | null {
@@ -108,7 +112,27 @@ export default function LeaderCard({
   const committeeIds = useMemo(() => pool.map(p => p.assigned_committee_id).filter((x): x is string => !!x), [pool]);
   const memberUserIds = useMemo(() => pool.map(p => p.user_id).filter((x): x is string => !!x), [pool]);
   const data = useLeaderData({ conferenceId, societyId, committeeIds, memberUserIds });
-  const { pay, reloadPay, reloadV2 } = data;
+  const { pay, reloadPay, reloadV2, cover, setCover, reloadCover } = data;
+  // Who the delegation pays for: the mode being saved (shown at once, put back on a refusal), and None's in-place ask.
+  const [pendingMode, setPendingMode] = useState<CoverMode | null>(null);
+  const [askNone, setAskNone] = useState(false);
+  const coverBusy = useRef(false);
+  const onCoverChanged = useCallback((c: Cover) => { setCover(c); }, [setCover]);
+  const coverCtx = useMemo<CoverCtx>(() => ({ cover, societyId, onCoverChanged }), [cover, societyId, onCoverChanged]);
+  const saveMode = useCallback(async (mode: CoverMode) => {
+    if (coverBusy.current) return;
+    coverBusy.current = true;
+    setAskNone(false);
+    setPendingMode(mode);
+    const r = await setDelegationCover(societyId, mode, null);
+    coverBusy.current = false;
+    setPendingMode(null);
+    if (!r.ok) { notifyErr(r.error); return; }
+    setCover(r.cover);
+    notifyOk('Saved');
+    announceDelegationChanged();
+    void reloadPay();
+  }, [societyId, setCover, reloadPay]);
   // Tickets queued or in flight on top of the server's number (0 = none).
   // Taps wait in stepQueue and one drain sends them in order, so the shown
   // number and the server agree.
@@ -211,9 +235,9 @@ export default function LeaderCard({
   // Re-reads everything in place after a row action (a role change, a move):
   // DelegationPanel's own re-read keeps the card mounted, never a loader.
   const refresh = useCallback(async () => {
-    await Promise.all([onChanged(), reloadPay(), reloadV2()]);
+    await Promise.all([onChanged(), reloadPay(), reloadV2(), reloadCover()]);
     announceDelegationChanged();
-  }, [onChanged, reloadPay, reloadV2]);
+  }, [onChanged, reloadPay, reloadV2, reloadCover]);
 
   /** One queued tap against the server. Null when it landed, else the sentence to show. */
   const sendStep = useCallback(async (dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
@@ -349,11 +373,58 @@ export default function LeaderCard({
             {stepBtn(1)}
           </div>
         </div>
+        {cover && (() => {
+          const mode = pendingMode ?? cover.mode;
+          const pick = (m: CoverMode) => {
+            if (m === mode || coverBusy.current) return;
+            if (m === 'none' && cover.covered > 0) { setAskNone(true); return; }
+            void saveMode(m);
+          };
+          return (
+            <div className="col-span-2 @[900px]:col-span-4 flex flex-col gap-3 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0' }}>
+              <div className="flex items-center justify-between gap-x-6 gap-y-3 flex-wrap min-w-0">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
+                  <span className="flex items-baseline gap-x-4 gap-y-1 flex-wrap" style={{ fontFamily: FONT }}>
+                    <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.covered}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>covered</span></span>
+                    {cover.unassigned > 0 && (
+                      <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>Unassigned</span></span>
+                    )}
+                  </span>
+                </div>
+                <div role="radiogroup" aria-label="Who you pay for" className="inline-flex" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
+                  {(['all', 'some', 'none'] as const).map(m => {
+                    const on = m === mode;
+                    return (
+                      <button key={m} type="button" role="radio" aria-checked={on} onClick={() => pick(m)} disabled={pendingMode !== null}
+                        className={BTN_CLASS}
+                        style={{ minHeight: 38, minWidth: 64, padding: '0 14px', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: pendingMode !== null ? 'default' : 'pointer', background: on ? 'var(--gv-main)' : 'transparent', color: on ? 'var(--gv-on-main)' : INK }}>
+                        {m === 'all' ? 'All' : m === 'some' ? 'Some' : 'None'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {askNone && (
+                <div role="alertdialog" aria-label="Switch to None?" className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
+                  <p className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
+                    Your {cover.covered} covered {cover.covered === 1 ? 'delegate' : 'delegates'} will pay their own fee.
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button type="button" onClick={() => setAskNone(false)} className={BTN_CLASS} style={secondaryBtn}>Keep paying</button>
+                    <button type="button" onClick={() => { void saveMode('none'); }} className={BTN_CLASS} style={primaryBtn}>Switch to None</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* People and Financials */}
       <div className="flex flex-col @[1040px]:flex-row gap-4 @[640px]:gap-6 items-stretch @[1040px]:items-start">
         <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <DelegationCoverContext.Provider value={coverCtx}>
           <PeopleTable
             rows={rows}
             societyId={societyId}
@@ -363,6 +434,7 @@ export default function LeaderCard({
             societyName={societyName}
             allocationSwapMode={allocationSwapMode}
           />
+          </DelegationCoverContext.Provider>
           {/* Add a member, right below the people (owner, 21 Oct 2026): the
               Import delegates pop-up, or the invite link while imports are off. */}
           <AddDelegatePanel
