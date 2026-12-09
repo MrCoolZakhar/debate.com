@@ -8,6 +8,9 @@
 // the items show paid. Without a publishable key it falls back to the hosted
 // page. 3-D Secure may leave through the return URL; the page handles
 // ?payment=success with the same waiting state.
+// Two-part payments (prompt 62, AUMUN X only): with `dues`, the plan tickets
+// (my_plan_quotes) are read once; the header then shows the first parts and a
+// "Payment 1 of 2" line per plan ticket. A failed read shows the full amount.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js';
@@ -20,6 +23,8 @@ import { reportBlocked } from '@/lib/reportCrash';
 import { readPayOverview, startCheckout } from './payApi';
 import { useSettleWait, SLOW_LINE, WAITING_LINE } from './settleWait';
 import { MANUAL_CSS, usePortalTheme } from './ManualPayPopup';
+import { money } from './payApi';
+import { PlanLines, planFirstTotal, usePlanQuotes } from './PayFlowPopup';
 
 type Stage =
   | { kind: 'starting' }
@@ -27,7 +32,10 @@ type Stage =
   | { kind: 'paid' }
   | { kind: 'error'; message: string };
 
-export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled, applicationId }: {
+export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled, applicationId, dues, currency }: {
+  /** Each item's due by invoice id, for the two-part total; omitted (or a held code) = no plan read. */
+  dues?: Record<string, number>;
+  currency?: string;
   conferenceId: string;
   /** Pay when they apply (apply/finish): the application paid for, sent to create-checkout. */
   applicationId?: string;
@@ -42,6 +50,10 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
   const [stage, setStage] = useState<Stage>({ kind: 'starting' });
   const [themeMarker, themeVars] = usePortalTheme();
   const started = useRef(false);
+  const planQuotes = usePlanQuotes(invoiceIds, !!dues);
+  const shownTotal = planQuotes.length > 0 && dues
+    ? money(planFirstTotal(invoiceIds.map(id => ({ invoice_id: id, due_cents: dues[id] ?? 0 })), planQuotes), currency || planQuotes[0].currency)
+    : totalLabel;
 
   useEffect(() => {
     if (started.current) return;
@@ -93,12 +105,13 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
       <style>{PURCHASE_CSS}</style>
       <style>{MANUAL_CSS}</style>
       <span ref={themeMarker} hidden />
-      <PurchaseShell tone="light" label={`Pay ${totalLabel}`} onClose={() => { if (closable) onClose(stage.kind === 'paid'); }} panelClass="gv-pay-pop" testId="pay-card">
+      <PurchaseShell tone="light" label={`Pay ${shownTotal}`} onClose={() => { if (closable) onClose(stage.kind === 'paid'); }} panelClass="gv-pay-pop" testId="pay-card">
         <div style={{ ...themeVars, padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#5A5046', overflowWrap: 'anywhere' }}>{conferenceName}</p>
-            <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', color: '#1C1410' }}>Pay {totalLabel}</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', color: '#1C1410' }}>Pay {shownTotal}</h2>
           </div>
+          <PlanLines quotes={planQuotes} />
 
           {stage.kind === 'starting' && <p style={{ margin: 0, fontSize: 15, color: '#5A5046' }} aria-live="polite">Opening the card payment</p>}
 

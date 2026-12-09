@@ -350,3 +350,39 @@ export async function setDelegationCover(societyId: string, mode: 'all' | 'some'
     return { ok: false, error: friendlyError(e, fallback) };
   }
 }
+
+// ── Two-part payments (prompt 62; AUMUN X only, set by the chat) ────────────
+
+/** One ticket of the caller that a card payment would charge in two parts. */
+export interface PlanQuote { invoice_id: string; first_cents: number; second_cents: number; currency: string; second_on: string }
+/** One running plan of the caller. */
+export interface MyPlan { invoice_id: string; status: 'active' | 'charging' | 'completed' | 'failed' | 'cancelled'; first_cents: number; second_cents: number; currency: string; second_on: string }
+
+async function planRpc<T>(fn: string, args: Record<string, unknown>): Promise<T[]> {
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return [];
+    const { data, error } = await c.rpc(fn, args);
+    return !error && Array.isArray(data) ? (data as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** my_plan_quotes: plan tickets among these ids (others absent). A failed read is []. */
+export function readPlanQuotes(invoiceIds: string[]): Promise<PlanQuote[]> {
+  if (invoiceIds.length === 0) return Promise.resolve([]);
+  return planRpc<PlanQuote>('my_plan_quotes', { p_invoice_ids: invoiceIds });
+}
+
+/** my_payment_plans: the caller's running plans at this conference. A failed read is []. */
+export function readMyPlans(conferenceId: string): Promise<MyPlan[]> {
+  return planRpc<MyPlan>('my_payment_plans', { p_conference_id: conferenceId });
+}
+
+/** "8 Jan 2027". */
+export function planDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
