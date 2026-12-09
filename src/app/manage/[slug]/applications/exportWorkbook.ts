@@ -1,6 +1,6 @@
 // ── The Applications page export: an Excel workbook (owner, 20 Oct 2026; reworked 28 Oct 2026) ──
 //
-// Exactly two sheets:
+// Three sheets (owner, 9 Dec 2026; two before):
 //   "Overview"          one row per application, the key facts only: Name,
 //                       Email, Date of birth, Age, Nationality, Role, Status,
 //                       Payment, Society, Submitted, Assigned Committee,
@@ -20,7 +20,13 @@
 //                       two roles is one column; two different ids with the
 //                       same label stay two columns, told apart by the role in
 //                       brackets (or a number when that is not enough).
-// Rows are oldest submitted first on both sheets. Dates of birth are real
+//   "Allocations"       (owner, 9 Dec 2026) who sits where and nothing else:
+//                       Name, Committee, Country, one row per person with an
+//                       assigned committee AND country (a double or triple
+//                       delegation is one row per person), sorted by
+//                       committee, then country, then name. Left out when
+//                       nobody is allocated yet.
+// Rows are oldest submitted first on the first two sheets. Dates of birth are real
 // Excel dates shown as YYYY-MM-DD. Secretariat and staff stay out (Settings >
 // Team). Everything comes from what the page already loaded; nothing is read
 // from the server. SheetJS (already a dependency) is imported inside the call
@@ -31,8 +37,9 @@
 // passes `team`. Then the rows are chairs, secretariat and staff, the file is
 // "<ACRONYM> team applications.xlsx", and three columns follow Assigned
 // Committee on both sheets: Job Board picks (in order, joined with ", "),
-// Seated committee, Public title (secretariat and staff). Without `team`
-// nothing changes.
+// Seated committee, Public title (secretariat and staff). Team Applications
+// has only the first two sheets (no Allocations). Without `team` nothing
+// else changes.
 //
 // buildApplicationsSheets is pure (no SheetJS, no browser) so the same logic
 // can be run from a script.
@@ -94,6 +101,7 @@ export interface ExportTeamColumns {
 
 export const OVERVIEW_SHEET = 'Overview';
 export const FULL_SHEET = 'Full information';
+export const ALLOCATIONS_SHEET = 'Allocations';
 
 const ROLE_ORDER = ['delegate', 'head-delegate', 'faculty-advisor', 'chair', 'observer'];
 const EXCLUDED_ROLES = new Set(['secretariat', 'staff']);
@@ -186,7 +194,7 @@ export function buildApplicationsSheets(opts: {
   labels: ExportLabels;
   /** Team Applications: team roles and the three extra columns. */
   team?: ExportTeamColumns;
-}): { overview: SheetData; full: SheetData } {
+}): { overview: SheetData; full: SheetData; allocations?: SheetData } {
   const { roleConfigs, labels, team } = opts;
   const applications = opts.applications
     .filter((a) => (team ? TEAM_ROLE_ORDER.includes(a.role) : !EXCLUDED_ROLES.has(a.role)))
@@ -315,10 +323,22 @@ export function buildApplicationsSheets(opts: {
     dateCols: [2],
     linkCols: cols.map((c, i) => (c.file ? firstQuestionCol + i : -1)).filter((i) => i >= 0),
   };
-  return { overview, full };
+  if (team) return { overview, full };
+
+  // ── Allocations (owner, 9 Dec 2026): Name, Committee, Country only ──
+  const seated = applications
+    .filter((a) => !!a.assigned_committee?.name && !!a.assigned_country_name)
+    .map((a): [string, string, string] => [nameOf(a), a.assigned_committee?.name ?? '', a.assigned_country_name ?? ''])
+    .sort((x, y) => x[1].localeCompare(y[1]) || x[2].localeCompare(y[2]) || x[0].localeCompare(y[0]));
+  const allocations: SheetData = {
+    name: ALLOCATIONS_SHEET,
+    rows: [['Name', 'Committee', 'Country'], ...seated],
+    dateCols: [],
+  };
+  return { overview, full, allocations };
 }
 
-/** Lays the two sheets into a SheetJS workbook (widths from content, date columns formatted). */
+/** Lays the sheets into a SheetJS workbook (widths from content, date columns formatted). */
 export function sheetsToWorkbook(XLSX: typeof import('xlsx'), sheets: SheetData[]) {
   const wb = XLSX.utils.book_new();
   for (const sheet of sheets) {
@@ -355,8 +375,10 @@ export async function downloadApplicationsWorkbook(opts: {
   team?: ExportTeamColumns;
 }): Promise<void> {
   const XLSX = await import('xlsx');
-  const { overview, full } = buildApplicationsSheets(opts);
-  const wb = sheetsToWorkbook(XLSX, [overview, full]);
+  const { overview, full, allocations } = buildApplicationsSheets(opts);
+  // Allocations only outside Team Applications and only when someone is allocated.
+  const sheets = [overview, full, ...(!opts.team && allocations && allocations.rows.length > 1 ? [allocations] : [])];
+  const wb = sheetsToWorkbook(XLSX, sheets);
   const base = (opts.acronym ?? '').trim();
   const file = opts.team ? 'team applications.xlsx' : 'applications.xlsx';
   XLSX.writeFile(wb, base ? `${base} ${file}` : file, { compression: true });
