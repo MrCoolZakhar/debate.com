@@ -26,6 +26,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { DANGER, FOREST, INK, INK_SOFT, LINE } from './payKit';
 import { money, shortDate, type PayItem, type PayPayment, type PayRefund } from './payApi';
 import { howWords } from './ReceiptsList';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { createMyDocument, saveMyBilling, type Billing, type BillingSuggestion, type MyDocument } from './payDocsApi';
 
 export const PAYDOCS_CSS = `
@@ -300,20 +301,30 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
                     <input type="checkbox" checked={keys.has(p.key)} onChange={e => setKeys(flip(keys, p.key, e.target.checked))} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700 }}>{howWords(p.how)} · {shortDate(p.at)}</span>
-                      <span style={{ display: 'block', fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>{p.items.map(i => i.label).join(', ')}</span>
+                      <span style={{ display: 'block', fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>{/* "Delegate Ticket x 8, Registration Fee" (prompt 68) */}
+                        {groupMoneyItems([...p.items].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(groupLabel).join(', ')}</span>
                     </span>
                     <b style={{ fontVariantNumeric: 'tabular-nums' }}>{money(p.total_cents, p.currency)}</b>
                   </label>
-                )) : openItems.map(i => (
-                  <label key={i.invoice_id} className="gv-pd-check">
-                    <input type="checkbox" checked={ids.has(i.invoice_id)} onChange={e => setIds(flip(ids, i.invoice_id, e.target.checked))} />
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{i.label}</span>
-                      {i.for_name && <span style={{ display: 'block', fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>for {i.for_name}</span>}
-                    </span>
-                    <b style={{ fontVariantNumeric: 'tabular-nums' }}>{money(i.due_cents, i.currency)}</b>
-                  </label>
-                ))}
+                )) : groupMoneyItems([...openItems].sort(compareMoneyItems), {
+                  // One row per name, price and person (prompt 68); ticking a row ticks all its ids.
+                  amountOf: i => i.due_cents,
+                  stateOf: i => `${(i.currency || '').toUpperCase()}|${i.for_name ?? ''}`,
+                }).map(g => {
+                  const i = g.items[0];
+                  const all = g.items.every(x => ids.has(x.invoice_id));
+                  return (
+                    <label key={g.key} className="gv-pd-check">
+                      <input type="checkbox" checked={all}
+                        onChange={e => setIds(g.items.reduce((acc, x) => flip(acc, x.invoice_id, e.target.checked), ids))} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{groupLabel(g)}</span>
+                        {i.for_name && <span style={{ display: 'block', fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>for {i.for_name}</span>}
+                      </span>
+                      <b style={{ fontVariantNumeric: 'tabular-nums' }}>{money(g.total, i.currency)}</b>
+                    </label>
+                  );
+                })}
               </div>
               {err && <p className="gv-pay-err" role="alert">{err}</p>}
               <div>

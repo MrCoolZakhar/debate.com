@@ -17,7 +17,7 @@ import { DANGER, GREEN, INK_SOFT } from './payKit';
 import { money, shortDate, type PayItem, type PayPayment, type PayRefund } from './payApi';
 import { DownloadStatus, refundLine, type DownloadPhase } from './PayDocuments';
 import { refundVia } from './ItemList';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 
 export function howWords(how: PayPayment['how']): string {
   if (how === 'card') return 'Card';
@@ -84,8 +84,8 @@ export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById,
   itemsById: Map<string, PayItem>;
   /** Opens the refund request with this payment's refundable items, all ticked. */
   onRequestRefund: (items: PayItem[]) => void;
-  /** "I haven't received it" for a line refunded by hand. */
-  onNotReceived: (item: PayItem) => void;
+  /** "I haven't received it" for a line refunded by hand: every item of that line (prompt 68). */
+  onNotReceived: (items: PayItem[]) => void;
 }) {
   const refundable = payment.items.map(i => itemsById.get(i.invoice_id)).filter((i): i is PayItem => !!i && i.can_request_refund);
   const sum = payment.items.reduce((s, i) => s + i.amount_cents, 0);
@@ -108,21 +108,31 @@ export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById,
             <div className="gv-pay-row"><span>Paid by</span><b>{howWords(payment.how)}</b></div>
           </div>
           <div className="gv-pay-rows">
-            {[...payment.items].sort(compareMoneyItems).map(i => {
+            {/* Same name, price and state as one line "Delegate Ticket x 8" with the total (prompt 68). */}
+            {groupMoneyItems([...payment.items].sort(compareMoneyItems), {
+              amountOf: i => i.amount_cents,
+              stateOf: i => {
+                const it = itemsById.get(i.invoice_id);
+                const manual = it?.state === 'refunded' && it.refund && refundVia(it.refund.method) !== 'card';
+                return `${it?.state ?? ''}|${manual ? 'manual' : ''}|${manual && it!.not_received_reported ? 'reported' : ''}`;
+              },
+            }).map(g => {
+              const i = g.items[0];
               const it = itemsById.get(i.invoice_id);
               const manualRefund = it?.state === 'refunded' && it.refund && refundVia(it.refund.method) !== 'card';
+              const groupItems = g.items.map(x => itemsById.get(x.invoice_id)).filter((x): x is PayItem => !!x);
               return (
-                <div key={i.invoice_id} className="gv-pay-row" style={{ flexWrap: 'wrap' }}>
+                <div key={g.key} className="gv-pay-row" style={{ flexWrap: 'wrap' }}>
                   <span style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-                    {i.label}
+                    {groupLabel(g)}
                     {it?.state === 'refunded' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refunded</span>}
                     {it?.state === 'refund_requested' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refund requested</span>}
                     {it?.state === 'disputed' && <span style={{ display: 'block', fontSize: 12.5, color: DANGER }}>Disputed</span>}
                     {manualRefund && (it!.not_received_reported
                       ? <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>You told the organizers you haven&apos;t received it</span>
-                      : <button type="button" className="gv-pay-link" style={{ fontSize: 13, marginTop: 2 }} onClick={() => onNotReceived(it!)}>I haven&apos;t received it</button>)}
+                      : <button type="button" className="gv-pay-link" style={{ fontSize: 13, marginTop: 2 }} onClick={() => onNotReceived(groupItems)}>I haven&apos;t received it</button>)}
                   </span>
-                  <b>{money(i.amount_cents, payment.currency)}</b>
+                  <b>{money(g.total, payment.currency)}</b>
                 </div>
               );
             })}

@@ -6,14 +6,15 @@
 //   LockPopup            why an item in a started payment cannot be ticked
 //   CancelStartedPopup   "Cancel This Payment?" for a started payment (prompt 101)
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
 import { DANGER, INK_SOFT } from './payKit';
 import { money, type PayItem } from './payApi';
 import { cancelStartedPayment, reportRefundNotReceived, requestRefund } from './manualApi';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
+import CountStepper from '@/components/money/CountStepper';
 
 const REASON_MAX = 500;
 
@@ -40,16 +41,30 @@ export function RefundRequestPopup({ items, preselect, onClose, onDone }: {
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(preselect));
+  // One row per name, price and person (prompt 68): "Delegate Ticket x 8". A ticked row sends its first k items.
+  const groups = useMemo(() => groupMoneyItems([...items].sort(compareMoneyItems), {
+    amountOf: i => i.paid_cents,
+    stateOf: i => `${(i.currency || '').toUpperCase()}|${i.for_name ?? ''}`,
+  }), [items]);
+  const [ticked, setTicked] = useState<Set<string>>(() => {
+    const pre = new Set(preselect);
+    return new Set(groups.filter(g => g.items.some(i => pre.has(i.invoice_id))).map(g => g.key));
+  });
+  const [howMany, setHowMany] = useState<Record<string, number>>(() => {
+    const pre = new Set(preselect);
+    return Object.fromEntries(groups.map(g => [g.key, g.items.filter(i => pre.has(i.invoice_id)).length || g.count]));
+  });
+  const countOf = (key: string, max: number) => Math.max(1, Math.min(max, howMany[key] ?? max));
+  const pickedIds = groups.filter(g => ticked.has(g.key)).flatMap(g => g.items.slice(0, countOf(g.key, g.count)).map(i => i.invoice_id));
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
 
   const send = async () => {
-    if (busyRef.current || ticked.size === 0 || !reason.trim()) return;
+    if (busyRef.current || pickedIds.length === 0 || !reason.trim()) return;
     busyRef.current = true; setBusy(true); setErr('');
-    const r = await requestRefund([...ticked], reason);
+    const r = await requestRefund(pickedIds, reason);
     busyRef.current = false; setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     notifyOk('Refund request sent to the organizers', 'pay');
@@ -60,16 +75,24 @@ export function RefundRequestPopup({ items, preselect, onClose, onDone }: {
     <Shell label="Request a refund" onClose={onClose} busyRef={busyRef} small>
       <h2 style={{ margin: 0, paddingRight: 40, fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>Request a Refund</h2>
       <div className="gv-pay-rows">
-        {[...items].sort(compareMoneyItems).map(i => (
-          <label key={i.invoice_id} className="gv-pay-row" style={{ alignItems: 'center', cursor: 'pointer' }}>
-            <span className="flex items-center gap-3" style={{ minWidth: 0 }}>
-              <input type="checkbox" checked={ticked.has(i.invoice_id)} disabled={busy} style={{ width: 20, height: 20, accentColor: 'var(--gv-main)' }}
-                onChange={e => { const n = new Set(ticked); if (e.target.checked) n.add(i.invoice_id); else n.delete(i.invoice_id); setTicked(n); }} />
-              <span style={{ overflowWrap: 'anywhere' }}>{i.label}{i.for_name ? ` (for ${i.for_name})` : ''}</span>
-            </span>
-            <b>{money(i.paid_cents, i.currency)}</b>
-          </label>
-        ))}
+        {groups.map(g => {
+          const first = g.items[0];
+          const k = countOf(g.key, g.count);
+          return (
+            <div key={g.key} className="gv-pay-row" style={{ alignItems: 'center', gap: 10 }}>
+              <label className="flex items-center gap-3" style={{ minWidth: 0, flex: 1, cursor: 'pointer' }}>
+                <input type="checkbox" checked={ticked.has(g.key)} disabled={busy} style={{ width: 20, height: 20, accentColor: 'var(--gv-main)' }}
+                  onChange={e => { const n = new Set(ticked); if (e.target.checked) n.add(g.key); else n.delete(g.key); setTicked(n); }} />
+                <span style={{ overflowWrap: 'anywhere' }}>{groupLabel(g)}{first.for_name ? ` (for ${first.for_name})` : ''}</span>
+              </label>
+              {g.count > 1 && !busy && (
+                <CountStepper value={k} max={g.count} label={`How many ${g.name} to refund`}
+                  onChange={n => { setHowMany(h => ({ ...h, [g.key]: n })); setTicked(t => new Set(t).add(g.key)); }} />
+              )}
+              <b>{money(g.unit * (g.count > 1 ? k : 1), first.currency)}</b>
+            </div>
+          );
+        })}
       </div>
       <div>
         <label htmlFor="gv-refund-why" style={{ display: 'block', margin: '0 0 6px', fontSize: 14, fontWeight: 700 }}>Reason for Refund</label>
@@ -79,7 +102,7 @@ export function RefundRequestPopup({ items, preselect, onClose, onDone }: {
       </div>
       {err && <p role="alert" style={{ margin: 0, fontSize: 14, color: DANGER }}>{err}</p>}
       <div>
-        <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || ticked.size === 0 || !reason.trim()} onClick={() => { void send(); }}>
+        <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || pickedIds.length === 0 || !reason.trim()} onClick={() => { void send(); }}>
           {busy ? 'Sending' : 'Send request'}
         </button>
       </div>
@@ -87,7 +110,10 @@ export function RefundRequestPopup({ items, preselect, onClose, onDone }: {
   );
 }
 
-export function NotReceivedPopup({ item, onClose, onDone }: { item: PayItem; onClose: () => void; onDone: () => void }) {
+export function NotReceivedPopup({ items, onClose, onDone }: {
+  /** Every item of the row (prompt 68: a grouped row reports each of its items). */
+  items: PayItem[]; onClose: () => void; onDone: () => void;
+}) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -96,9 +122,13 @@ export function NotReceivedPopup({ item, onClose, onDone }: { item: PayItem; onC
   const send = async () => {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setErr('');
-    const r = await reportRefundNotReceived(item.invoice_id, note);
+    // One report per item, in turn; stop at the first that fails (prompt 68).
+    for (const it of items) {
+      if (it.not_received_reported) continue;
+      const r = await reportRefundNotReceived(it.invoice_id, note);
+      if (!r.ok) { busyRef.current = false; setBusy(false); setErr(r.error); return; }
+    }
     busyRef.current = false; setBusy(false);
-    if (!r.ok) { setErr(r.error); return; }
     notifyOk('We told the organizers', 'pay');
     onDone();
   };
@@ -106,7 +136,7 @@ export function NotReceivedPopup({ item, onClose, onDone }: { item: PayItem; onC
   return (
     <Shell label="I haven't received it" onClose={onClose} busyRef={busyRef}>
       <h2 style={{ margin: 0, paddingRight: 40, fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>Refund Not Received</h2>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>We&apos;ll tell the organizers you haven&apos;t received the refund for {item.label}</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>We&apos;ll tell the organizers you haven&apos;t received the refund for {groupLabel({ name: displayName(items[0]?.label), count: items.length })}</p>
       <div>
         <label htmlFor="gv-notrec-note" style={{ display: 'block', margin: '0 0 6px', fontSize: 14, fontWeight: 700 }}>Anything they should know? (optional)</label>
         <textarea id="gv-notrec-note" value={note} maxLength={REASON_MAX} disabled={busy} onChange={e => setNote(e.target.value)}

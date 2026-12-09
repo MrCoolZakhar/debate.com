@@ -11,7 +11,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { formatCents } from '@/app/manage/[slug]/financials/shared';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { memberName, type DelegationMemberLite } from '../delegationRows';
 import type { DelegationsData, DelegationView } from './useDelegationsData';
 import { FONT, INK, INK_SOFT, OK_GREEN, OWE, PopupSection, ROW_LINE, linkStyle } from './kit';
@@ -45,8 +45,10 @@ export default function PaymentsTab<M extends DelegationMemberLite>({ row, data,
 }) {
   // Owner, 10 Nov 2026: no cancelled items, and no member fee a delegation
   // ticket paid (the ticket that paid it is already listed). The delegation's
-  // own items first (Delegate Ticket 1, 2, 3..., then Advisor Tickets, then
-  // the Registration Fee), then each member's own, members in the usual order.
+  // own items first (Delegate Tickets, then Advisor Tickets, then the
+  // Registration Fee), then each member's own, members in the usual order.
+  // Tickets are never numbered (prompt 68): the same name, amount, status and
+  // person is one row "Delegate Ticket x 8" with the summed amounts.
   const invoices = useMemo(() => {
     const ids = new Set(row.members.map(m => m.id));
     const memberRank = new Map(
@@ -61,7 +63,11 @@ export default function PaymentsTab<M extends DelegationMemberLite>({ row, data,
     const own = listed.filter(i => i.society_id === row.id).sort(compareMoneyItems);
     const members = listed.filter(i => i.society_id !== row.id).sort((a, b) =>
       (memberRank.get(a.application_id ?? '') ?? 1e9) - (memberRank.get(b.application_id ?? '') ?? 1e9) || compareMoneyItems(a, b));
-    return [...own, ...members];
+    return groupMoneyItems([...own, ...members], {
+      amountOf: i => i.amount_cents,
+      labelOf: i => i.label?.trim() || KIND_LABEL[i.kind] || 'Item',
+      stateOf: i => [i.status, i.application_id ?? '', i.society_id ? 'soc' : '', i.quantity ?? 1, i.currency ?? ''].join('|'),
+    });
   }, [data.invoices, row.id, row.members]);
   const byId = useMemo(() => new Map(row.members.map(m => [m.id, m] as const)), [row.members]);
 
@@ -103,20 +109,22 @@ export default function PaymentsTab<M extends DelegationMemberLite>({ row, data,
                   <span key={h} style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: INK_SOFT }}>{h}</span>
                 ))}
               </div>
-              {invoices.map(i => {
+              {invoices.map(g => {
+                const i = g.items[0];
                 const who = i.application_id ? byId.get(i.application_id) : undefined;
                 const st = STATUS[i.status] ?? { label: i.status, color: INK_SOFT };
-                const what = i.label?.trim() || KIND_LABEL[i.kind] || 'Item';
+                const what = groupLabel(g);
                 const qty = (i.quantity ?? 1) > 1 ? ` × ${i.quantity}` : '';
+                const paid = g.items.reduce((sum, x) => sum + (x.amount_paid_cents ?? 0), 0);
                 return (
-                  <div key={i.id} className="grid items-center" style={{ gridTemplateColumns: GRID, gap: 16, padding: '11px 20px', borderTop: `1px solid ${ROW_LINE}`, fontFamily: FONT, fontSize: 14 }}>
+                  <div key={g.key} className="grid items-center" style={{ gridTemplateColumns: GRID, gap: 16, padding: '11px 20px', borderTop: `1px solid ${ROW_LINE}`, fontFamily: FONT, fontSize: 14 }}>
                     <span className="[overflow-wrap:anywhere]" style={{ color: INK }}>{what}{qty}</span>
                     <span className="[overflow-wrap:anywhere]" style={{ color: INK }}>
                       {who ? memberName(who) : 'The delegation'}
                       {i.society_id && who && <span style={{ color: INK_SOFT }}> for the delegation</span>}
                     </span>
-                    <span style={{ color: INK, fontVariantNumeric: 'tabular-nums' }}>{formatCents(i.amount_cents, i.currency || currency)}</span>
-                    <span style={{ color: INK, fontVariantNumeric: 'tabular-nums' }}>{formatCents(i.amount_paid_cents, i.currency || currency)}</span>
+                    <span style={{ color: INK, fontVariantNumeric: 'tabular-nums' }}>{formatCents(g.total, i.currency || currency)}</span>
+                    <span style={{ color: INK, fontVariantNumeric: 'tabular-nums' }}>{formatCents(paid, i.currency || currency)}</span>
                     <span style={{ color: st.color }}>{st.label}</span>
                   </div>
                 );

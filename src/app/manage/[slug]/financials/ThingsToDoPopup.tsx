@@ -28,7 +28,14 @@ import {
 } from './financialsApi';
 import { READ_ONLY_LINE, Row, formatDate } from './dashboardKit';
 import RefundDialog from './RefundDialog';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
+import CountStepper from '@/components/money/CountStepper';
+
+/** "For {name}" only when every item of a group is for the same person (prompt 68). */
+function sharedFor(items: { for_name?: string | null }[]): string | undefined {
+  const first = items[0]?.for_name ?? null;
+  return first && items.every(i => (i.for_name ?? null) === first) ? `For ${first}` : undefined;
+}
 
 type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; key: string; p: ProofThing } | { type: 'todo'; key: string; t: TodoThing }
   | { type: 'fee'; key: string; f: SpecialFeeFix } | { type: 'plan'; key: string; pf: PlanFailure };
@@ -373,8 +380,9 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
             </p>
           )}
           <div className="gv-fd-rows" style={{ marginTop: 14 }}>
-            {(p.items ?? []).map(i => (
-              <Row key={i.invoice_id} label={i.label} sub={i.for_name ? `For ${i.for_name}` : undefined} amount={cents(i.amount_cents, p.currency)} />
+            {/* Grouped (prompt 68): "Delegate Ticket x 3"; the review still covers the whole batch. */}
+            {groupMoneyItems([...(p.items ?? [])].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(g => (
+              <Row key={g.key} label={groupLabel(g)} sub={sharedFor(g.items)} amount={cents(g.total, p.currency)} />
             ))}
             <Row label="Total" amount={cents(p.total_cents, p.currency)} total />
           </div>
@@ -435,6 +443,8 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  // How many of a grouped card item row a tick takes, by group key (prompt 68). Missing = all of it.
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const { busy, run } = useBusy();
 
   const items = t.items ?? [];
@@ -457,19 +467,22 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
     onDone();
   });
 
-  // Display order only (owner, 10 Nov 2026): Delegate Ticket 1, 2, 3...
-  const shownItems = [...items].sort(compareMoneyItems);
-  const itemRows = shownItems.map(i => (
-    <Row key={i.invoice_id} label={i.label} sub={undefined} amount={cents(i.paid_cents > 0 ? i.paid_cents : i.amount_cents, cur)} />
+  // Display only (prompt 68): tickets are never numbered; the same name, amount and way of paying is one
+  // row "{name} x {N}". What each action sends (refundable, ticked) is still every item's own id.
+  const shownAmount = (i: { paid_cents: number; amount_cents: number }) => (i.paid_cents > 0 ? i.paid_cents : i.amount_cents);
+  const shownGroups = groupMoneyItems([...items].sort(compareMoneyItems), { amountOf: shownAmount, stateOf: i => (i.paid_by_card ? 'card' : 'hand') });
+  const itemRows = groupMoneyItems([...items].sort(compareMoneyItems), { amountOf: shownAmount }).map(g => (
+    <Row key={g.key} label={groupLabel(g)} sub={undefined} amount={cents(g.total, cur)} />
   ));
-  const itemRowsWithPay = shownItems.map(i => (
-    <div key={i.invoice_id} className="gv-fd-row">
-      <span className="gv-fd-row-label">{i.label}<small><PaidBy card={i.paid_by_card} /></small></span>
-      <span className="gv-fd-row-amt">{cents(i.paid_cents > 0 ? i.paid_cents : i.amount_cents, cur)}</span>
+  const itemRowsWithPay = shownGroups.map(g => (
+    <div key={g.key} className="gv-fd-row">
+      <span className="gv-fd-row-label">{groupLabel(g)}<small><PaidBy card={g.items[0].paid_by_card} /></small></span>
+      <span className="gv-fd-row-amt">{cents(g.total, cur)}</span>
     </div>
   ));
-  const cardRows = cardItems.map(i => (
-    <Row key={i.invoice_id} label={i.label} sub={i.for_name ? `For ${i.for_name}` : undefined} amount={cents(i.net_cents, cur)} />
+  const cardGroups = groupMoneyItems([...cardItems].sort(compareMoneyItems), { amountOf: i => i.net_cents });
+  const cardRows = cardGroups.map(g => (
+    <Row key={g.key} label={groupLabel(g)} sub={sharedFor(g.items)} amount={cents(g.total, cur)} />
   ));
 
   const sortedButton = (
@@ -545,25 +558,37 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
             <div className="gv-fd-rows" style={{ marginTop: 14 }}>
               {cardItems.length === 0 ? (
                 <p className="gv-fd-note" style={{ padding: '10px 0' }}>No items from that card payment could be found</p>
-              ) : cardItems.map(i => (
-                <label key={i.invoice_id} className="gv-fd-check">
-                  <input
-                    type="checkbox"
-                    checked={ticked.has(i.invoice_id)}
-                    disabled={readOnly || busy}
-                    onChange={e => {
-                      const next = new Set(ticked);
-                      if (e.target.checked) next.add(i.invoice_id); else next.delete(i.invoice_id);
-                      setTicked(next);
-                      setErr('');
-                    }}
-                  />
-                  <span className="gv-fd-row-label" style={{ flex: 1 }}>
-                    {i.label}{i.for_name ? <small style={{ display: 'block', fontSize: 12.5, color: '#5A5046' }}>For {i.for_name}</small> : null}
-                  </span>
-                  <span className="gv-fd-row-amt">{cents(i.net_cents, cur)}</span>
-                </label>
-              ))}
+              ) : cardGroups.map(g => {
+                // One row per group (prompt 68): the box ticks the first k of its items (k = the stepper, else all).
+                const ids = g.items.map(i => i.invoice_id);
+                const k = Math.max(1, Math.min(g.count, counts[g.key] ?? g.count));
+                const anyTicked = ids.some(id => ticked.has(id));
+                const tickFirst = (n: number) => {
+                  const next = new Set(ticked);
+                  ids.forEach((id, idx) => { if (idx < n) next.add(id); else next.delete(id); });
+                  setTicked(next);
+                  setErr('');
+                };
+                const forLine = sharedFor(g.items);
+                return (
+                  <label key={g.key} className="gv-fd-check">
+                    <input
+                      type="checkbox"
+                      checked={anyTicked}
+                      disabled={readOnly || busy}
+                      onChange={e => tickFirst(e.target.checked ? k : 0)}
+                    />
+                    {!readOnly && g.count > 1 && (
+                      <CountStepper value={k} max={g.count} label={`How many ${g.name} to tick`}
+                        onChange={n => { setCounts(c => ({ ...c, [g.key]: n })); if (anyTicked) tickFirst(n); }} />
+                    )}
+                    <span className="gv-fd-row-label" style={{ flex: 1 }}>
+                      {groupLabel(g)}{forLine ? <small style={{ display: 'block', fontSize: 12.5, color: '#5A5046' }}>{forLine}</small> : null}
+                    </span>
+                    <span className="gv-fd-row-amt">{cents(g.total, cur)}</span>
+                  </label>
+                );
+              })}
             </div>
             <p className="gv-fd-note" style={{ marginTop: 10, fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
               {partial

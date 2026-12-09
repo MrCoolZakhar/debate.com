@@ -23,7 +23,8 @@ import DocumentEditor from '../documents/DocumentEditor';
 import { DOCS_CSS } from '../documents/docsKit';
 import { createDocument } from '../documents/documentsApi';
 import { chargeDate, chargeWhen, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
+import CountStepper from '@/components/money/CountStepper';
 
 const SOFT_GREEN = '#2A5A3C';
 const DANGER = '#8B2020';
@@ -82,7 +83,7 @@ function howWords(p: PersonPayment): string {
 }
 
 function waivedReason(i: PersonInvoice): string {
-  if (/^covered by/i.test(i.label)) return i.label;
+  if (/^covered by/i.test(i.label)) return displayName(i.label);
   if (i.aid_cents > 0) return 'Financial aid';
   return 'Fee waived';
 }
@@ -90,7 +91,13 @@ function waivedReason(i: PersonInvoice): string {
 type Sub =
   | { kind: 'paid'; ids: string[]; total: number; currency: string }
   | { kind: 'unpaid'; ids: string[]; label: string; title?: string; body?: string }
-  | { kind: 'refund'; items: RefundItem[]; currency: string };
+  | { kind: 'refund'; items: RefundItem[]; currency: string; countable?: boolean };
+
+/** "for {name}" only when every item of a group is for the same person (prompt 68). */
+function sharedFor(items: { for_name?: string | null }[]): string | null {
+  const first = items[0]?.for_name ?? null;
+  return first && items.every(i => (i.for_name ?? null) === first) ? first : null;
+}
 
 export default function PersonPopup({ applicationId, conferenceId, slug, readOnly, onClose, onChanged }: {
   applicationId: string;
@@ -112,6 +119,9 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
   const [sub, setSub] = useState<Sub | null>(null);
   // Paid items ticked inside the open payment, for "Mark unpaid (n)" (prompt 105).
   const [paidTicks, setPaidTicks] = useState<Set<string>>(() => new Set());
+  // How many of a grouped row ("Delegate Ticket x 8") an action takes, by group key (prompt 68).
+  // Missing = the whole group. The first k items of the group are the ones sent.
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [proofErr, setProofErr] = useState('');
   // "Make an invoice" for the ticked open items (prompt 98).
   const [invBusy, setInvBusy] = useState(false);
@@ -126,7 +136,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
   useEffect(() => {
     let alive = true;
     readPerson(applicationId)
-      .then(d => { if (!alive) return; setDetail(d); setErr(''); setTicked(new Set()); setPaidTicks(new Set()); })
+      .then(d => { if (!alive) return; setDetail(d); setErr(''); setTicked(new Set()); setPaidTicks(new Set()); setCounts({}); })
       .catch(e => { if (alive) setErr(friendlyError(e, 'This person could not be read. Try again in a moment.')); });
     return () => { alive = false; };
   }, [applicationId, attempt]);
@@ -138,9 +148,18 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
   const byId = new Map(invoices.map(i => [i.invoice_id, i]));
   const currency = invoices[0]?.currency ?? detail?.payments[0]?.currency ?? 'USD';
   const aidLeft = aidLeftLabel(aidPool, (c, cur) => cents(c, cur || currency));
-  // Delegate Ticket 1, 2, 3... in number order everywhere (owner, 10 Nov 2026; display only).
+  // Tickets are never numbered (prompt 68): items with the same name, price and state are one row "{name} x {N}".
   const outstanding = invoices.filter(i => i.status !== 'waived' && (i.due_cents > 0 || i.status === 'open' || i.status === 'partial')).sort(compareMoneyItems);
-  const waived = invoices.filter(i => i.status === 'waived' || i.aid_cents > 0);
+  const outGroups = groupMoneyItems(outstanding, {
+    amountOf: i => i.due_cents,
+    stateOf: i => i.in_review ? 'review' : i.in_started_payment ? 'started' : i.scheduled ? 'scheduled' : 'open',
+  });
+  const waived = invoices.filter(i => i.status === 'waived' || i.aid_cents > 0).sort(compareMoneyItems);
+  const waivedGroups = groupMoneyItems(waived, {
+    amountOf: i => i.status === 'waived' ? i.amount_cents : i.aid_cents,
+    stateOf: i => waivedReason(i),
+  });
+  const countOf = (key: string, max: number) => Math.max(1, Math.min(max, counts[key] ?? max));
   const owed = outstanding.reduce((s, i) => s + i.due_cents, 0);
   // A Mark unpaid undoes a record and moves no money, so it is never shown as a refund (prompt 105).
   const returned = (detail?.payments ?? []).reduce((s, x) => s + (x.returned_cents || 0), 0);
@@ -214,33 +233,44 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                 <section aria-labelledby="gv-pp-out">
                   <p className="gv-fd-sect" id="gv-pp-out">Outstanding</p>
                   <div className="gv-fd-rows">
-                    {outstanding.map(i => {
+                    {outGroups.map(g => {
+                      // One row per group (prompt 68): the checkbox ticks the first k of its items (k = the stepper, else all).
+                      const i = g.items[0];
                       const locked = i.in_review;
+                      const ids = g.items.map(x => x.invoice_id);
+                      const k = countOf(`out:${g.key}`, g.count);
+                      const anyTicked = ids.some(id => ticked.has(id));
+                      const tickFirst = (n: number) => {
+                        const next = new Set(ticked);
+                        ids.forEach((id, idx) => { if (idx < n) next.add(id); else next.delete(id); });
+                        setTicked(next);
+                      };
+                      const forName = sharedFor(g.items);
                       return (
-                        <label key={i.invoice_id} className="gv-fd-check" style={{ cursor: readOnly || locked ? 'default' : 'pointer', alignItems: 'center' }}
+                        <label key={g.key} className="gv-fd-check" style={{ cursor: readOnly || locked ? 'default' : 'pointer', alignItems: 'center' }}
                           title={locked ? 'Review its proof in Things to do' : undefined}>
                           {!readOnly && (
-                            <input type="checkbox" checked={ticked.has(i.invoice_id)} disabled={locked}
-                              aria-label={`Select ${i.label}`}
-                              onChange={e => {
-                                const next = new Set(ticked);
-                                if (e.target.checked) next.add(i.invoice_id); else next.delete(i.invoice_id);
-                                setTicked(next);
-                              }} />
+                            <input type="checkbox" checked={anyTicked} disabled={locked}
+                              aria-label={`Select ${groupLabel(g)}`}
+                              onChange={e => { if (e.target.checked) tickFirst(k); else tickFirst(0); }} />
+                          )}
+                          {!readOnly && !locked && g.count > 1 && (
+                            <CountStepper value={k} max={g.count} label={`How many ${g.name} to select`}
+                              onChange={n => { setCounts(c => ({ ...c, [`out:${g.key}`]: n })); if (anyTicked) tickFirst(n); }} />
                           )}
                           <span className="gv-fd-row-label" style={{ flex: 1 }}>
-                            <span style={{ fontWeight: 700 }}>{i.label}</span>
-                            {i.price_locked && (
+                            <span style={{ fontWeight: 700 }}>{groupLabel(g)}</span>
+                            {g.items.some(x => x.price_locked) && (
                               <span title="Price locked: a payment was made at this price" aria-label="Price locked" style={{ display: 'inline-flex', marginLeft: 6, verticalAlign: '-1px', color: '#8A7D6E' }}>
                                 <Lock size={12} strokeWidth={2.4} aria-hidden />
                               </span>
                             )}
-                            {i.for_name && <small>for {i.for_name}</small>}
+                            {forName && <small>for {forName}</small>}
                             {i.in_review && <small style={{ color: '#B6871F', display: 'flex', alignItems: 'center', gap: 4 }}><Hourglass size={12} strokeWidth={2.4} aria-hidden /> In review</small>}
                             {!i.in_review && i.in_started_payment && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Waiting for their proof</small>}
                             {i.scheduled && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Charged to their saved card on {chargeDate(i.scheduled.on)}, {chargeWhen(i.scheduled.on)}</small>}
                           </span>
-                          <span className="gv-fd-row-amt">{cents(i.due_cents, i.currency)}</span>
+                          <span className="gv-fd-row-amt">{cents(g.total, i.currency)}</span>
                         </label>
                       );
                     })}
@@ -315,26 +345,49 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                             const tickedHere = stillPaid.filter(x => paidTicks.has(x.invoice_id));
                             return (
                             <div style={{ padding: '0 14px 12px 14px' }}>
-                              {[...pay.items].sort(compareMoneyItems).map(it => {
+                              {groupMoneyItems([...pay.items].sort(compareMoneyItems), {
+                                // One row per name, amount and state (prompt 68): refunded and marked unpaid keep their own rows.
+                                amountOf: it => it.amount_cents,
+                                stateOf: it => {
+                                  const inv = byId.get(it.invoice_id);
+                                  if (!inv || inv.refundable_cents <= 0) return itemWasRefunded(it, inv, pay) ? 'refunded' : 'unpaid';
+                                  return inv.paid_by_card ? 'card' : 'hand';
+                                },
+                              }).map(g => {
+                                const it = g.items[0];
                                 const inv = byId.get(it.invoice_id);
                                 const gone = !inv || inv.refundable_cents <= 0;
                                 const canTick = !readOnly && !!inv && !gone && !inv.paid_by_card;
+                                const gKey = `paid:${pay.key}:${g.key}`;
+                                const k = countOf(gKey, g.count);
+                                const firstK = g.items.slice(0, k);
+                                const ids = g.items.map(x => x.invoice_id);
+                                const anyTicked = ids.some(id => paidTicks.has(id));
+                                const tickFirst = (n: number) => {
+                                  const next = new Set(paidTicks);
+                                  ids.forEach((id, idx) => { if (idx < n) next.add(id); else next.delete(id); });
+                                  setPaidTicks(next);
+                                };
+                                const refundItems: RefundItem[] = g.items.flatMap(x => {
+                                  const v = byId.get(x.invoice_id);
+                                  return v ? [{ invoice_id: v.invoice_id, label: v.label, amount_cents: v.refundable_cents, paid_by_card: v.paid_by_card }] : [];
+                                });
                                 return (
-                                  <div key={it.invoice_id} className="gv-fd-row" style={{ alignItems: 'center', borderTop: `1px solid rgba(27,56,40,0.12)` }}>
+                                  <div key={g.key} className="gv-fd-row" style={{ alignItems: 'center', borderTop: `1px solid rgba(27,56,40,0.12)` }}>
                                     <span className="gv-fd-row-label" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                       {canTick && (
-                                        <input type="checkbox" checked={paidTicks.has(it.invoice_id)} aria-label={`Select ${it.label}`}
+                                        <input type="checkbox" checked={anyTicked} aria-label={`Select ${groupLabel(g)}`}
                                           style={{ width: 20, height: 20, accentColor: '#1B3828', flexShrink: 0 }}
-                                          onChange={e => {
-                                            const next = new Set(paidTicks);
-                                            if (e.target.checked) next.add(it.invoice_id); else next.delete(it.invoice_id);
-                                            setPaidTicks(next);
-                                          }} />
+                                          onChange={e => tickFirst(e.target.checked ? k : 0)} />
                                       )}
-                                      <span style={{ minWidth: 0 }}>{it.label}</span>
+                                      {canTick && g.count > 1 && (
+                                        <CountStepper value={k} max={g.count} label={`How many ${g.name} to mark unpaid`}
+                                          onChange={n => { setCounts(c => ({ ...c, [gKey]: n })); if (anyTicked) tickFirst(n); }} />
+                                      )}
+                                      <span style={{ minWidth: 0 }}>{groupLabel(g)}</span>
                                     </span>
                                     <span className="flex items-center gap-3 flex-wrap" style={{ justifyContent: 'flex-end' }}>
-                                      <span className="gv-fd-row-amt">{cents(it.amount_cents, pay.currency)}</span>
+                                      <span className="gv-fd-row-amt">{cents(g.total, pay.currency)}</span>
                                       {gone ? (
                                         <span style={{ fontSize: 12.5, color: '#5A5046', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                           <Undo2 size={12} strokeWidth={2.4} aria-hidden /> {itemWasRefunded(it, inv, pay) ? 'Refunded' : 'Marked unpaid'}
@@ -342,11 +395,14 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                                       ) : !readOnly && inv ? (
                                         <>
                                           <button type="button" className="gv-st-link" onClick={() => setSub({
-                                            kind: 'refund', currency: inv.currency,
-                                            items: [{ invoice_id: inv.invoice_id, label: inv.label, amount_cents: inv.refundable_cents, paid_by_card: inv.paid_by_card }],
+                                            kind: 'refund', currency: inv.currency, items: refundItems, countable: true,
                                           })}>Refund</button>
                                           {!inv.paid_by_card && (
-                                            <button type="button" className="gv-st-link" onClick={() => setSub({ kind: 'unpaid', ids: [inv.invoice_id], label: inv.label })}>Mark unpaid</button>
+                                            <button type="button" className="gv-st-link" onClick={() => setSub({
+                                              kind: 'unpaid', ids: firstK.map(x => x.invoice_id),
+                                              label: firstK.length > 1 ? `${displayName(it.label)} x ${firstK.length}` : displayName(it.label),
+                                              ...(firstK.length > 1 ? { body: `${firstK.length} items go back to owed, and the manual payment on them is taken off the record.` } : {}),
+                                            })}>Mark unpaid</button>
                                           )}
                                         </>
                                       ) : null}
@@ -393,17 +449,22 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                 <section aria-labelledby="gv-pp-waived">
                   <p className="gv-fd-sect" id="gv-pp-waived">Waived and Covered</p>
                   <div className="gv-fd-rows">
-                    {waived.map(i => (
-                      <div key={i.invoice_id} className="gv-fd-row">
-                        <span className="gv-fd-row-label">
-                          {i.label}
-                          <small>{waivedReason(i)}{i.for_name ? ` · for ${i.for_name}` : ''}</small>
-                        </span>
-                        <span className="gv-fd-row-amt" style={{ color: '#5A5046' }}>
-                          {cents(i.status === 'waived' ? i.amount_cents : i.aid_cents, i.currency)}
-                        </span>
-                      </div>
-                    ))}
+                    {waivedGroups.map(g => {
+                      // Grouped like every money list (prompt 68): "Covered by delegation x 2".
+                      const i = g.items[0];
+                      const forName = sharedFor(g.items);
+                      return (
+                        <div key={g.key} className="gv-fd-row">
+                          <span className="gv-fd-row-label">
+                            {groupLabel(g)}
+                            <small>{waivedReason(i)}{forName ? ` · for ${forName}` : ''}</small>
+                          </span>
+                          <span className="gv-fd-row-amt" style={{ color: '#5A5046' }}>
+                            {cents(g.total, i.currency)}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </section>
               )}
@@ -412,16 +473,16 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
               <Fold title="All Transactions" open={showLedger} onToggle={() => setShowLedger(v => !v)} count={detail.ledger.length}>
                 {detail.ledger.length === 0 ? <p className="gv-fd-note">Nothing recorded yet</p> : (
                   <div className="gv-fd-rows">
-                    {ledgerInOrder(detail.ledger).map((l, idx) => (
+                    {ledgerInOrder(detail.ledger).map(({ line: l, count, amount }, idx) => (
                       <div key={idx} className="gv-fd-row">
                         <span className="gv-fd-row-label">
-                          {l.label}
+                          {groupLabel({ name: displayName(l.label), count })}
                           <small>
                             {[formatDate(l.at), methodWords(l.method, l.type), l.status !== 'succeeded' ? sentence(l.status) : '', l.by, l.note || l.reason].filter(Boolean).join(' · ')}
                           </small>
                         </span>
-                        <span className="gv-fd-row-amt" style={{ color: l.amount_cents < 0 ? DANGER : undefined }}>
-                          {l.amount_cents < 0 ? `minus ${cents(-l.amount_cents, l.currency)}` : cents(l.amount_cents, l.currency)}
+                        <span className="gv-fd-row-amt" style={{ color: amount < 0 ? DANGER : undefined }}>
+                          {amount < 0 ? `minus ${cents(-amount, l.currency)}` : cents(amount, l.currency)}
                         </span>
                       </div>
                     ))}
@@ -479,6 +540,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
       {sub?.kind === 'refund' && (
         <RefundDialog
           items={sub.items}
+          countable={sub.countable}
           currency={sub.currency}
           conferenceId={conferenceId}
           onClose={() => setSub(null)}
@@ -522,16 +584,30 @@ function Fold({ title, open, onToggle, count, children }: { title: string; open:
 }
 
 /** All Transactions: newest first between payments as the server gives them; the
- *  lines of one payment moment (the same second) in item order, so a card payment
- *  of 17 tickets reads Delegate Ticket 1 to 17. Display only. */
-function ledgerInOrder<T extends { at: string; label: string }>(lines: T[]): T[] {
-  const out: T[] = [];
+ *  lines of one payment moment (the same second) in item order, and lines of that
+ *  moment with the same name, amount, method, type, status, author and note folded
+ *  into one line "{name} x {N}" with the summed amount (prompt 68: tickets are never
+ *  numbered, so a card payment of 17 tickets reads Delegate Ticket x 17). Display only. */
+function ledgerInOrder<T extends { at: string; label: string; amount_cents: number; method: string | null; type: string; status: string; by: string | null; note: string | null; reason: string | null }>(
+  lines: T[],
+): { line: T; count: number; amount: number }[] {
+  const out: { line: T; count: number; amount: number }[] = [];
   let run: T[] = [];
   const sec = (l: T) => (l.at ?? '').slice(0, 19);
+  const flush = () => {
+    const folded = new Map<string, { line: T; count: number; amount: number }>();
+    for (const l of run.sort(compareMoneyItems)) {
+      const key = [displayName(l.label), l.amount_cents, l.method ?? '', l.type, l.status, l.by ?? '', l.note || l.reason || ''].join('|');
+      const f = folded.get(key);
+      if (f) { f.count += 1; f.amount += l.amount_cents; } else folded.set(key, { line: l, count: 1, amount: l.amount_cents });
+    }
+    out.push(...folded.values());
+    run = [];
+  };
   for (const l of lines) {
-    if (run.length > 0 && sec(run[0]) !== sec(l)) { out.push(...run.sort(compareMoneyItems)); run = []; }
+    if (run.length > 0 && sec(run[0]) !== sec(l)) flush();
     run.push(l);
   }
-  out.push(...run.sort(compareMoneyItems));
+  flush();
   return out;
 }

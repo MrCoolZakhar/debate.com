@@ -152,7 +152,7 @@ export default function PayPage() {
   const [lockFor, setLockFor] = useState<{ batchId: string; mine: boolean } | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [refundAsk, setRefundAsk] = useState<{ items: PayItem[] } | null>(null);
-  const [notReceived, setNotReceived] = useState<PayItem | null>(null);
+  const [notReceived, setNotReceived] = useState<PayItem[] | null>(null);
   const [startBusy, setStartBusy] = useState(false);
   const [receiptKey, setReceiptKey] = useState<string | null>(null);
   const [returnWait, setReturnWait] = useState(false);
@@ -721,13 +721,13 @@ export default function PayPage() {
               {notCharged.length > 0 && (
                 <section aria-labelledby="gv-pay-notcharged">
                   <p className="gv-pay-sect" id="gv-pay-notcharged">Not Charged</p>
-                  <ItemList items={notCharged} onReceipt={setReceiptKey} onRemove={onRemove} />
+                  <ItemList items={notCharged} grouped onReceipt={setReceiptKey} onRemove={onRemove} />
                 </section>
               )}
               {refundClosed.length > 0 && (
                 <section aria-labelledby="gv-pay-refunded">
                   <p className="gv-pay-sect" id="gv-pay-refunded">Refunded</p>
-                  <ItemList items={refundClosed} onReceipt={setReceiptKey} onRemove={onRemove}
+                  <ItemList items={refundClosed} grouped onReceipt={setReceiptKey} onRemove={onRemove}
                     onNotReceived={setNotReceived} onViewProof={(path) => { void viewProof(path); }} />
                 </section>
               )}
@@ -886,7 +886,7 @@ export default function PayPage() {
         <RefundRequestPopup items={refundAsk.items} preselect={refundAsk.items.map(i => i.invoice_id)} onClose={() => setRefundAsk(null)} onDone={() => { setRefundAsk(null); reload(); }} />
       )}
       {notReceived && (
-        <NotReceivedPopup item={notReceived} onClose={() => setNotReceived(null)} onDone={() => { setNotReceived(null); reload(); }} />
+        <NotReceivedPopup items={notReceived} onClose={() => setNotReceived(null)} onDone={() => { setNotReceived(null); reload(); }} />
       )}
 
       {receipt && (
@@ -897,7 +897,7 @@ export default function PayPage() {
           pdf={docsReady ? { busy: docBusy, done: docDone, error: receiptPdfErr, onDownload: receiptPdf, onRefund: refundPdf } : null}
           itemsById={itemsById}
           onRequestRefund={(list) => { setReceiptKey(null); setRefundAsk({ items: list }); }}
-          onNotReceived={(it) => { setReceiptKey(null); setNotReceived(it); }}
+          onNotReceived={(list) => { setReceiptKey(null); setNotReceived(list); }}
         />
       )}
       {viewDoc && <style>{PAYDOCS_CSS}</style>}

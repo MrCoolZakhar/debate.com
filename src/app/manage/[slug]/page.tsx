@@ -1762,7 +1762,8 @@ export default function DashboardPage() {
             type never scales with the card). */}
         <div className="gv-dash-chart gv-dash-cell">
         <NeuCard className="flex flex-col" style={{ padding: '12px 16px 12px', border: BENTO_BORDER, height: '100%' }}>
-          <div style={{ flex: 1, minHeight: 0 }}>
+          {/* The title, legend and an 80 px plot always fit (prompt 68): the card grows rather than squeeze them. */}
+          <div style={{ flex: 1, minHeight: 140 }}>
             <ParticipantsChart points={participantSeries} fill />
           </div>
         </NeuCard>
