@@ -26,6 +26,8 @@ export interface PersonRow {
   open_invoice_ids: string[];
   manual_paid_invoice_ids: string[];
   last_payment_at: string | null;
+  /** A two-part ticket's booked second payment (prompt 66), or null. */
+  next_charge?: { cents: number; on: string } | null;
   closed: boolean;
 }
 
@@ -48,6 +50,8 @@ export interface PersonInvoice {
   paid_by_card: boolean;
   refundable_cents: number;
   removable: boolean;
+  /** A two-part ticket's booked second payment, charged to the saved card (prompt 66), or null. */
+  scheduled?: { cents: number; on: string } | null;
   /** Money sent back (refunds, disputes) vs records undone by Mark unpaid (prompt 105). */
   refunded_cents?: number;
   undone_cents?: number;
@@ -141,4 +145,22 @@ export function roleWord(role: string): string {
     observer: 'Observer', chair: 'Chair', secretariat: 'Secretariat', staff: 'Staff',
   };
   return map[role] ?? (role ? role.charAt(0).toUpperCase() + role.slice(1).replace(/-/g, ' ') : '');
+}
+
+/** "8 Jan 2027", in UTC like the plan date on /pay and Stripe's (prompt 66). */
+export function chargeDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** "today", "tomorrow" or "in 30 days": whole days from today to the charge date (UTC). */
+export function chargeWhen(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const days = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+    - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86_400_000);
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }

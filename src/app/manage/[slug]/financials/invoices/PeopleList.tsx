@@ -10,7 +10,7 @@ import GSelect from '@/components/GSelect';
 import { OUTFIT } from '@/components/neu';
 import { INK, INK_SOFT, FOREST, DEEP_GOLD, LINE } from '../dashboardKit';
 import { KIND_NAME, KIND_ORDER } from '../financialsApi';
-import { roleWord, type PersonRow } from './invoicesApi';
+import { chargeDate, roleWord, type PersonRow } from './invoicesApi';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 
 export const INDEPENDENTS = '__independent';
@@ -148,6 +148,7 @@ export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly }: {
             ? <b>{money(p.owed_cents, p.currency)}</b>
             : <b className="gv-inv-ok">Nothing owed</b>}
           <span>Outstanding</span>
+          {p.next_charge && <span>{money(p.next_charge.cents, p.currency)} by card on {chargeDate(p.next_charge.on)}</span>}
         </div>
         <div className="gv-inv-num">
           <b style={{ color: FOREST }}>{money(p.paid_cents, p.currency)}</b>
