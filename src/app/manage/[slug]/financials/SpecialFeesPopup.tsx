@@ -73,8 +73,10 @@ const priceSetUp = (r: RoleRow) => Number(r.fee_amount ?? 0) > 0 || (Array.isArr
 
 const SAVE_FALLBACK = 'The special fee could not be saved. Try again.';
 
-export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
+export default function SpecialFeesPopup({ conference, readOnly, onClose, startEditFeeId }: {
   conference: Conference; readOnly: boolean; onClose: () => void;
+  /** Things to do's "Move to a new question" (prompt 63): opens this fee's edit with its broken rules left out. */
+  startEditFeeId?: string;
 }) {
   const [fees, setFees] = useState<SpecialFee[] | null>(null);
   const [currency, setCurrency] = useState<string>(conference.fee_currency ?? 'USD');
@@ -216,7 +218,8 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
     setDraft({ id: null, role: '', name: '', amount: '', targets: [] });
     setWhoKind(null); setErrs({}); setStep('role');
   };
-  const startEdit = (f: SpecialFee) => {
+  // Only state setters inside, so one stable function (Things to do opens it from an effect, prompt 63).
+  const startEdit = useCallback((f: SpecialFee) => {
     const targets = f.targets.map(t => ({ ...t, label: t.label ?? undefined }) as SpecialTarget);
     setDraft({ id: f.id, role: f.role, name: f.name, amount: String(f.amount), targets });
     setErrs({}); setQuery(''); setOpenQ(null);
@@ -224,7 +227,19 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose }: {
     // A fee made before the three ways were kept apart opens on step 4 of its first target's kind, every target kept.
     setWhoKind(targets.length ? kindOf(targets[0]) : null);
     setStep(kinds.size > 1 ? 'pick' : 'who');
-  };
+  }, []);
+
+  // Opened from Things to do on a fee whose rule broke: edit it once, without the broken targets, so the
+  // organiser picks the new question and answer in the normal steps. An unknown id opens the list.
+  const startedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!startEditFeeId || !fees || startedFor.current === startEditFeeId) return;
+    startedFor.current = startEditFeeId;
+    const f = fees.find(x => x.id === startEditFeeId);
+    if (!f || readOnly) return;
+    const kept: SpecialFee = { ...f, targets: f.targets.filter(t => !(t as { broken?: boolean }).broken) };
+    void Promise.resolve().then(() => startEdit(kept));
+  }, [startEditFeeId, fees, readOnly, startEdit]);
 
   // The Head Delegate offer: a new Delegate fee whose targets also mean something on the Head Delegate form.
   const hdRow = roles.find(r => r.role === 'head-delegate');

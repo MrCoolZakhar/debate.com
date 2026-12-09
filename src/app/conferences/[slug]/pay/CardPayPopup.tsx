@@ -23,7 +23,7 @@ import { reportBlocked } from '@/lib/reportCrash';
 import { readPayOverview, startCheckout } from './payApi';
 import { useSettleWait, SLOW_LINE, WAITING_LINE } from './settleWait';
 import { MANUAL_CSS, usePortalTheme } from './ManualPayPopup';
-import { money } from './payApi';
+import { money, readMyPlans } from './payApi';
 import { PlanLines, planFirstTotal, usePlanQuotes } from './PayFlowPopup';
 
 type Stage =
@@ -74,9 +74,14 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
   const paid = stage.kind === 'paid';
   const wait = useSettleWait(paid, async () => {
     const o = await readPayOverview(conferenceId);
+    // Payment 1 of 2 leaves its ticket part paid: a ticket with a running plan and money on it is done
+    // too (prompt 63). A failed plans read is [] and keeps the old rule.
+    const running = new Set((await readMyPlans(conferenceId))
+      .filter(p => p.status === 'active' || p.status === 'charging').map(p => p.invoice_id));
     return invoiceIds.every(id => {
       const it = o.items.find(x => x.invoice_id === id);
-      return !it || it.state === 'paid' || it.state === 'covered' || it.state === 'waived';
+      return !it || it.state === 'paid' || it.state === 'covered' || it.state === 'waived'
+        || (running.has(id) && it.paid_cents > 0);
     });
   });
 

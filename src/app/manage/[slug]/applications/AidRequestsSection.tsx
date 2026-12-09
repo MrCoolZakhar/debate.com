@@ -199,50 +199,13 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
       return;
     }
 
-    // Full grant on an INDIVIDUAL request: nothing is owed, waive the
-    // application's fee so they have access. Delegation requests are a pool
-    // applied to spot pricing server-side at checkout — never auto-waive the
-    // advisor's own role fee for those.
-    // An unread fee is never a full grant: nothing is waived on a guess.
-    const { amount: fee } = feeFor(r);
-    let waivedNow = false;
-    if (!r.society_id && fee != null && granted >= fee) {
-      const { data: waiveData, error: waiveError } = await supabase
-        .from('applications')
-        .update({ payment_status: 'waived' })
-        .eq('id', r.application_id)
-        .select('id');
-      if (waiveError || !waiveData || waiveData.length !== 1) {
-        setBusyId(null);
-        setActionError('Aid approved, but marking the fee as waived failed. Please waive it manually from Applications.');
-        await loadRequests();
-        return;
-      }
-      waivedNow = true;
-    }
-
-    // One action, emails in order (owner, 6 Nov 2026): Aid Approved now, Fee
-    // Waived a day later through the database (dropped on the day if the
-    // waiver is gone; at once when Aid Approved is off).
+    // Full aid is applied by the server (apply_aid_pool); it also sends Fee Waived a day after Aid Approved.
     try {
       const result = await queueEventEmail(supabase, conferenceId, 'aid_approved', [r.application_id]);
       notifyIfNeeded(result, pushDraftNotice);
     } catch {
       notifyErr('Aid approved, but the notification email could not be queued.', 'aid');
     }
-    if (waivedNow) {
-      try {
-        const { data: later, error: laterError } = await supabase.rpc('queue_email_later', {
-          p_application_id: r.application_id, p_event: 'fee_waived', p_after: 'aid_approved',
-        });
-        if (laterError || (later as { ok?: boolean } | null)?.ok !== true) {
-          notifyErr('Aid approved, but the fee waived email could not be queued.', 'aid');
-        }
-      } catch {
-        notifyErr('Aid approved, but the fee waived email could not be queued.', 'aid');
-      }
-    }
-
     setBusyId(null);
     setReviewId(null);
     await loadRequests();

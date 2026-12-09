@@ -1,6 +1,9 @@
 // What is owed, grouped (prompt 60): "Delegate Tickets x 4" instead of Delegate Ticket 1, 2, 3, 4.
-// Pure. A group is one kind, one label without its trailing ticket number (special fee names stay:
-// "Hybrid Ticket 3" groups as "Hybrid Ticket"), one price still due and one currency.
+// Pure. A group is one label without its trailing ticket number (special fee names stay:
+// "Hybrid Ticket 3" groups as "Hybrid Ticket"), one price still due and one currency. Tickets
+// (delegate, advisor and a person's own ticket) group by name and price only, so a delegation of 8
+// at one price is one row with the leader's own ticket in it (owner, 9 Dec 2026); every other kind
+// keeps its kind in the key and never merges with tickets.
 
 import { compareMoneyItems } from '@/lib/moneyItemOrder';
 import { canTick } from './ItemList';
@@ -17,6 +20,13 @@ export interface PayGroup {
   items: PayItem[];
   count: number;
   totalCents: number;
+}
+
+const TICKET_KINDS = new Set(['pledge_spot', 'advisor_spot']);
+
+/** A ticket: a delegate or advisor ticket, or a person's own ticket whose name ends in "Ticket". */
+export function isTicketItem(kind: string, base: string): boolean {
+  return TICKET_KINDS.has(kind) || (kind === 'role_fee' && /Ticket$/.test(base));
 }
 
 const TRAILING_NUMBER = /\s+#?(\d+)\s*$/;
@@ -40,7 +50,7 @@ export function groupPayable(items: PayItem[], locked?: Record<string, unknown>)
     if (!canTick(it, locked)) continue;
     const base = baseOf(it.label);
     const currency = (it.currency || '').toUpperCase();
-    const key = `${it.kind}|${base}|${it.due_cents}|${currency}`;
+    const key = isTicketItem(it.kind, base) ? `ticket|${base}|${it.due_cents}|${currency}` : `${it.kind}|${base}|${it.due_cents}|${currency}`;
     let g = groups.get(key);
     if (!g) {
       g = { key, kind: it.kind, base, unitCents: it.due_cents, currency: it.currency, items: [], count: 0, totalCents: 0 };
@@ -50,7 +60,11 @@ export function groupPayable(items: PayItem[], locked?: Record<string, unknown>)
     g.count += 1;
     g.totalCents += it.due_cents;
   }
+  // The person's own ticket first (lowering the count in the pop-up keeps it in what is paid), then by number.
   const byNumber = (a: PayItem, b: PayItem) => {
+    const oa = a.kind === 'role_fee' ? 0 : 1;
+    const ob = b.kind === 'role_fee' ? 0 : 1;
+    if (oa !== ob) return oa - ob;
     const na = numberOf(a.label);
     const nb = numberOf(b.label);
     if (na !== null && nb !== null && na !== nb) return na - nb;
@@ -58,7 +72,10 @@ export function groupPayable(items: PayItem[], locked?: Record<string, unknown>)
     if (nb === null && na !== null) return -1;
     return (order.get(a.invoice_id) ?? 0) - (order.get(b.invoice_id) ?? 0);
   };
-  for (const g of groups.values()) g.items.sort(byNumber);
+  for (const g of groups.values()) {
+    g.items.sort(byNumber);
+    g.kind = g.items[0]?.kind ?? g.kind;
+  }
   return [...groups.values()];
 }
 

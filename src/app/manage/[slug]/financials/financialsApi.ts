@@ -106,7 +106,21 @@ export interface TodoThing {
 /** Prompt 114: the payment setup is missing or incomplete (upcoming or undated, never free conferences). */
 export interface SetupThing { kind: string; message: string }
 
-export interface ThingsToDo { proofs: ProofThing[]; todos: TodoThing[]; setup: SetupThing | null }
+/** A special fee whose rule broke (prompt 63): its question or answer was deleted or changed, so it matches nobody. */
+export interface SpecialFeeFix {
+  fee_id: string; fee_name: string; role: string; question: string | null; answer: string | null;
+  reason: string; changed_at: string | null;
+}
+/** A two-payment plan whose second payment failed while the ticket is still open (prompt 63). */
+export interface PlanFailure {
+  plan_id: string; application_id: string; invoice_id: string; person_name: string | null; person_email: string | null;
+  second_cents: number; currency: string; failed_at: string | null;
+}
+
+export interface ThingsToDo {
+  proofs: ProofThing[]; todos: TodoThing[]; setup: SetupThing | null;
+  special_fee_fixes: SpecialFeeFix[]; plan_failures: PlanFailure[];
+}
 
 /** A refundable item, as the refund dialog takes it (kept general for Invoices). */
 export interface RefundItem { invoice_id: string; label: string; amount_cents: number; paid_by_card: boolean }
@@ -156,6 +170,8 @@ export async function readThingsToDo(conferenceId: string): Promise<ThingsToDo> 
     setup: a.setup && typeof a.setup === 'object' && !Array.isArray(a.setup) && typeof (a.setup as SetupThing).message === 'string'
       ? { kind: String((a.setup as SetupThing).kind ?? ''), message: (a.setup as SetupThing).message }
       : null,
+    special_fee_fixes: Array.isArray(a.special_fee_fixes) ? (a.special_fee_fixes as SpecialFeeFix[]) : [],
+    plan_failures: Array.isArray(a.plan_failures) ? (a.plan_failures as PlanFailure[]) : [],
   };
 }
 

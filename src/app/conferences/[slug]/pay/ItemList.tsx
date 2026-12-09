@@ -307,6 +307,9 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
     const isConfirming = !!last && confirming === last.invoice_id;
     const first = g.items[0];
     const isSpecial = !!first && !!special?.has(first.invoice_id);
+    // Ticket numbers mean nothing on a grouped row: "Remove one Delegate Ticket?" (prompt 63).
+    const isTicket = g.kind === 'pledge_spot' || g.kind === 'advisor_spot' || g.kind === 'role_fee';
+    const removeWords = `Remove one ${g.base}`;
     return (
       <div key={g.key} className="gv-pay-item" role="listitem">
         <span className="gv-pay-tick" aria-hidden />
@@ -323,8 +326,8 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
         <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
         <span style={{ position: 'relative' }}>
           {last && (
-            <HoverHint text="Remove one ticket (this lowers your Expected size)">
-              <button type="button" className="gv-pay-x" aria-label={`Remove ${last.label}`}
+            <HoverHint text={isTicket ? 'Remove one ticket (this lowers your Expected size)' : 'Remove one'}>
+              <button type="button" className="gv-pay-x" aria-label={removeWords}
                 onClick={() => { setErr(''); setConfirming(isConfirming ? null : last.invoice_id); }}>
                 <Minus size={18} strokeWidth={2.4} />
               </button>
@@ -332,8 +335,8 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
           )}
         </span>
         {isConfirming && last && (
-          <div className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${last.label}`}>
-            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {last.label}? You can add it again later</p>
+          <div className="gv-pay-confirm" role="alertdialog" aria-label={removeWords}>
+            <p style={{ margin: 0, fontSize: 14.5 }}>{removeWords}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(last); }}>

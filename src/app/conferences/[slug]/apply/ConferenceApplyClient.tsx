@@ -3791,7 +3791,8 @@ function ConferenceApplyInner() {
     if (!(resolvedFee > 0) && !(extraTotal > 0)) return null;
     // The voucher is useful only when the fee is paid AT application (Pay when they
     // apply); after acceptance it is applied on /pay, so it is hidden here.
-    const showVoucher = payWithApplication && resolvedFee > 0;
+    // No voucher field on the Overview (owner, 9 Dec 2026): the finish page has "Have a voucher code?".
+    const showVoucher = false as boolean;
     const breakdown = computeCheckout({
       feeAmount: Math.max(0, resolvedFee),
       feeCurrency: rc.fee_currency,

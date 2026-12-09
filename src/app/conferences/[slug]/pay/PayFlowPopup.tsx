@@ -132,6 +132,8 @@ export default function PayFlowPopup({
   // Who the tickets cover: null until changed, then the ticked members.
   const [ticks, setTicks] = useState<Set<string> | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);
+  // The ticks were saved on the last step: the next press pays (inside its own click).
+  const [coverSaved, setCoverSaved] = useState(false);
   const busyRef = useRef(false);
   // How to pay.
   const [pick, setPick] = useState<FlowPick | null>(null);
@@ -151,7 +153,9 @@ export default function PayFlowPopup({
 
   const steps: Step[] = ['items'];
   if (mode === 'pay' && codes) steps.push('code');
-  if (mode === 'pay' && leaderSocietyId && cover?.mode === 'some' && payingDelegateTickets) steps.push('cover');
+  // Only when there is someone to pick (an empty delegation showed "0 of 3 tickets given" and nothing to tick).
+  if (mode === 'pay' && leaderSocietyId && cover?.mode === 'some' && payingDelegateTickets
+    && (cover?.members ?? []).some(m => !m.pays_own)) steps.push('cover');
   if (mode !== 'invoice' && methods.show) steps.push('method');
   const at = Math.min(index, steps.length - 1);
   const step = steps[at];
@@ -204,15 +208,22 @@ export default function PayFlowPopup({
     setApplied({ code: r.data.code || c, quote: r.data, forKey: idsKey });
   };
 
-  const nextFromCover = async () => {
+  // Unchanged ticks on the last step pay straight away, inside this click (a payment link's tab must
+  // open before any await). Changed ticks are saved first; on the last step the person then presses Pay.
+  const pressCover = () => {
+    if (ticks === null && isLast) { finish(); return; }
+    if (ticks === null) { go(at + 1); return; }
+    void saveCover();
+  };
+  const saveCover = async () => {
     if (busyRef.current || !leaderSocietyId) return;
-    busyRef.current = true; setCoverBusy(true); setErr('');
+    busyRef.current = true; setCoverBusy(true); setErr(''); setCoverSaved(false);
     const r = await setDelegationCover(leaderSocietyId, 'some', [...ticked]);
     busyRef.current = false; setCoverBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onCoverSaved(r.data);
     setTicks(null);
-    if (isLast) finish(); else go(at + 1);
+    if (isLast) setCoverSaved(true); else go(at + 1);
   };
 
   const lastLabel = mode === 'upload' ? 'Upload proof' : `Pay ${money(dueTotal, currency)}`;
@@ -349,6 +360,7 @@ export default function PayFlowPopup({
                         const next = new Set(ticked);
                         if (on) next.delete(m.application_id); else next.add(m.application_id);
                         setTicks(next);
+                        setCoverSaved(false);
                       }}>
                       <span className="gv-pf-dot" aria-hidden>{on && <Check size={14} strokeWidth={3} />}</span>
                       <span className="gv-pf-name">
@@ -360,11 +372,12 @@ export default function PayFlowPopup({
                 })}
               </div>
               <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} tickets given</p>
+              {coverSaved && <p className="gv-pf-line" role="status" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--gv-main)' }}>Saved. Now press Pay</p>}
               {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
-                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={coverBusy || busy} onClick={() => { void nextFromCover(); }}>
-                  {coverBusy ? 'Saving' : isLast ? lastLabel : 'Next'}
+                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={coverBusy || busy} onClick={pressCover}>
+                  {coverBusy ? 'Saving' : isLast && ticks === null ? lastLabel : isLast ? 'Save' : 'Next'}
                 </button>
               </div>
             </>
