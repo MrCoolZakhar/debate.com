@@ -311,7 +311,7 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
   };
 
   const confirmCopy = (a: Action): { title: string; line: string | null; yes: string; danger: boolean; no?: string } => {
-    if (a.kind === 'uncover') return { title: `${member.name} will pay their own fee.`, line: null, yes: 'Stop covering', no: 'Keep covering', danger: true };
+    if (a.kind === 'uncover') return { title: `${member.name} will pay their own fee`, line: null, yes: 'Stop', no: 'Keep', danger: true };
     if (a.kind === 'switch') return { ...(ops?.switchCopy(a.to) ?? { title: 'Switch these allocations?', line: null, yes: 'Switch' }), danger: false };
     if (a.kind === 'unplace' && asks) return self
       ? { title: 'Ask to unallocate yourself?', line: 'The organising team gets the request and makes the change.', yes: 'Ask to unallocate', danger: false }
@@ -407,11 +407,11 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
         {c.line && <p style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT, margin: '4px 0 0 0', lineHeight: 1.45 }}>{c.line}</p>}
         <div className="flex items-center justify-end gap-2" style={{ marginTop: 12 }}>
           <button type="button" onClick={() => setStep('list')} disabled={busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
-            style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', color: INK, fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', color: INK, fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             {c.no ?? 'Cancel'}
           </button>
           <button type="button" onClick={() => { void doAction(action); }} disabled={busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
-            style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: 'none', background: c.danger ? DANGER : 'var(--gv-main)', color: c.danger ? '#FFFFFF' : 'var(--gv-on-main)', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+            style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: 'none', background: c.danger ? DANGER : 'var(--gv-main)', color: c.danger ? '#FFFFFF' : 'var(--gv-on-main)', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1, whiteSpace: 'nowrap' }}>
             {c.yes}
           </button>
         </div>

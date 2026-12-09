@@ -180,12 +180,16 @@ export default function ParticipantsChart({
     const plotH = H - PAD.top - PAD.bottom;
     const maxY = niceCeil(Math.max(1, ...points.map((p) => p.total)));
     const y = (v: number) => PAD.top + plotH - (v / maxY) * plotH;
-    // The end labels decide the right margin, so every label shows in full ("Paid 195 · Allocated 180").
+    // The end labels decide the right margin, so every label shows in full. When they would merge into
+    // one long line (a short plot, prompt 67), none are drawn and the plot takes the full width: the
+    // legend above the chart already names every series with its number.
     const lastP = points[n - 1];
-    const labelGroups = lastP
+    const wanted = lastP
       ? endLabels(SERIES.map((s) => ({ s, y: y(lastP[s.key]) + 4, value: lastP[s.key] })), PAD.top + 4, PAD.top + plotH + 4)
       : [];
-    const padRight = endLabelRoom(labelGroups.map(g => endLabelText(g.items)));
+    const merged = wanted.some(g => g.items.length >= 2);
+    const labelGroups = merged ? [] : wanted;
+    const padRight = merged ? 16 : endLabelRoom(labelGroups.map(g => endLabelText(g.items)));
     const plotW = W - PAD.left - padRight;
     const x = (i: number) => PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
     return { n, plotW, plotH, maxY, x, y, labelGroups, padRight };
@@ -208,6 +212,16 @@ export default function ParticipantsChart({
 
   const { maxY, x, y, plotH, labelGroups, padRight } = geom;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
+  // Tick labels at least 14 px apart (prompt 67): 0 and the top always, a middle one only with room to
+  // both its neighbours drawn so far and to the top. The grid lines all stay.
+  const LABEL_ROOM = 14;
+  const shownTicks = new Set<number>([0, ticks.length - 1]);
+  let lastShown = 0;
+  for (let i = 1; i < ticks.length - 1; i++) {
+    const fromLast = Math.abs(y(ticks[i]) - y(ticks[lastShown]));
+    const toTop = Math.abs(y(ticks[ticks.length - 1]) - y(ticks[i]));
+    if (fromLast >= LABEL_ROOM && toTop >= LABEL_ROOM && ticks[i] !== ticks[lastShown]) { shownTicks.add(i); lastShown = i; }
+  }
   const last = points[points.length - 1];
   const active = hover != null ? points[hover] : null;
 
@@ -351,18 +365,20 @@ export default function ParticipantsChart({
           </defs>
 
           {/* Recessive gridlines */}
-          {ticks.map((v) => (
-            <g key={v}>
+          {ticks.map((v, i) => (
+            <g key={`${i}-${v}`}>
               <line
                 x1={PAD.left} x2={W - padRight} y1={y(v)} y2={y(v)}
                 stroke={HAIRLINE} strokeWidth={1}
               />
-              <text
-                x={PAD.left - 8} y={y(v) + 4} textAnchor="end"
-                style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, fill: MUTED }}
-              >
-                {v.toLocaleString()}
-              </text>
+              {shownTicks.has(i) && (
+                <text
+                  x={PAD.left - 8} y={y(v) + 4} textAnchor="end"
+                  style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, fill: MUTED }}
+                >
+                  {v.toLocaleString()}
+                </text>
+              )}
             </g>
           ))}
 

@@ -23,6 +23,9 @@ import { compareMoneyItems } from '@/lib/moneyItemOrder';
 import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
 
+/** Remove is destructive (prompt 67): white, dark red text and ring, like Financials' Delete fee. */
+const REMOVE_BTN: React.CSSProperties = { background: '#FFFFFF', color: '#8B2020', boxShadow: 'inset 0 0 0 1.5px #8B2020' };
+
 export const PAYABLE_STATES = new Set(['unpaid', 'rejected', 'refunded']);
 
 export function canTick(it: PayItem, locked?: Record<string, unknown>): boolean {
@@ -120,11 +123,14 @@ function PlanLine({ plan }: { plan: MyPlan | undefined }) {
   return null;
 }
 
-export default function ItemList({ items, groups, plans, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
+export default function ItemList({ items, groups, plans, ticketFloor, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
   /** Grouped mode (the Outstanding list): what can be paid now, one row per group; every other item as before. */
   groups?: PayGroup[];
   /** The caller's running two-part payments, by invoice id (prompt 62). */
   plans?: Map<string, MyPlan>;
+  /** A leader's delegation (prompt 67): its bought Delegate Tickets and its delegates. Remove one stops at the
+   *  delegates, as on the delegation card. */
+  ticketFloor?: { tickets: number; delegates: number } | null;
   /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i. */
   special?: Map<string, SpecialFeeInfo>;
   conferenceName?: string;
@@ -301,7 +307,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
             <p style={{ margin: 0, fontSize: 14.5 }}>Remove {name}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
-              <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(it); }}>
+              <button type="button" className="gv-pay-btn" style={{ minHeight: 40, ...REMOVE_BTN }} disabled={busy} onClick={() => { void remove(it); }}>
                 {busy ? 'Removing' : 'Remove'}
               </button>
               <button type="button" className="gv-pay-btn gv-pay-outline" style={{ minHeight: 40 }} disabled={busy} onClick={() => setConfirming(null)}>Keep</button>
@@ -322,6 +328,11 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
     // Ticket numbers mean nothing on a grouped row: "Remove one Delegate Ticket?" (prompt 63).
     const isTicket = g.kind === 'pledge_spot' || g.kind === 'advisor_spot' || g.kind === 'role_fee';
     const removeWords = `Remove one ${g.base}`;
+    // The same floor as the delegation card's minus: never fewer Delegate Tickets than delegates.
+    const atFloor = !!ticketFloor && g.base === 'Delegate Ticket' && g.items.some(i => i.kind === 'pledge_spot')
+      && ticketFloor.tickets <= ticketFloor.delegates;
+    const floorN = ticketFloor?.delegates ?? 0;
+    const floorHint = `You have ${floorN} ${floorN === 1 ? 'delegate' : 'delegates'}, so you need at least ${floorN} ${floorN === 1 ? 'ticket' : 'tickets'}`;
     return (
       <div key={g.key} className="gv-pay-item" role="listitem">
         <span className="gv-pay-tick" aria-hidden />
@@ -340,9 +351,11 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
         <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
         <span style={{ position: 'relative' }}>
           {last && (
-            <HoverHint text={isTicket ? 'Remove one ticket (this lowers your Expected size)' : 'Remove one'}>
-              <button type="button" className="gv-pay-x" aria-label={removeWords}
-                onClick={() => { setErr(''); setConfirming(isConfirming ? null : last.invoice_id); }}>
+            <HoverHint text={atFloor ? floorHint : isTicket ? 'Remove one ticket (this lowers your Expected size)' : 'Remove one'}>
+              <button type="button" className="gv-pay-x" aria-label={atFloor ? `${removeWords}. ${floorHint}` : removeWords}
+                aria-disabled={atFloor || undefined}
+                style={atFloor ? { opacity: 0.4, cursor: 'default' } : undefined}
+                onClick={() => { if (atFloor) return; setErr(''); setConfirming(isConfirming ? null : last.invoice_id); }}>
                 <Minus size={18} strokeWidth={2.4} />
               </button>
             </HoverHint>
@@ -353,7 +366,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
             <p style={{ margin: 0, fontSize: 14.5 }}>{removeWords}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
-              <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(last); }}>
+              <button type="button" className="gv-pay-btn" style={{ minHeight: 40, ...REMOVE_BTN }} disabled={busy} onClick={() => { void remove(last); }}>
                 {busy ? 'Removing' : 'Remove'}
               </button>
               <button type="button" className="gv-pay-btn gv-pay-outline" style={{ minHeight: 40 }} disabled={busy} onClick={() => setConfirming(null)}>Keep</button>
