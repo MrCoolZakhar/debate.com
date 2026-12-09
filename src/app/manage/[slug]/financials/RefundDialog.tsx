@@ -21,7 +21,8 @@ import {
   cents, recordManualRefund, refundCardItems, uploadRefundProof, type RefundItem,
 } from './financialsApi';
 import { Row } from './dashboardKit';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
+import CountStepper from '@/components/money/CountStepper';
 
 type Method = 'bank_transfer' | 'cash' | 'other';
 const METHODS: { v: Method; label: string }[] = [
@@ -31,8 +32,10 @@ const METHODS: { v: Method; label: string }[] = [
 ];
 const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 
-export default function RefundDialog({ items, currency, conferenceId, todoId, onDone, onClose }: {
+export default function RefundDialog({ items: allItems, countable, currency, conferenceId, todoId, onDone, onClose }: {
   items: RefundItem[];
+  /** One grouped row ("Delegate Ticket x 8", prompt 68): asks "How many to refund" and refunds the first k. */
+  countable?: boolean;
   currency: string;
   conferenceId: string;
   todoId?: string;
@@ -41,13 +44,21 @@ export default function RefundDialog({ items, currency, conferenceId, todoId, on
   /** Closed with nothing refunded. */
   onClose: () => void;
 }) {
+  // How many of a grouped row to refund (prompt 68): the first k items; every other caller refunds all of them.
+  const [howMany, setHowMany] = useState(allItems.length);
+  const items = countable ? allItems.slice(0, Math.max(1, Math.min(allItems.length, howMany))) : allItems;
   const card = items.filter(i => i.paid_by_card);
   const manual = items.filter(i => !i.paid_by_card);
   const cardTotal = card.reduce((s, i) => s + i.amount_cents, 0);
   const manualTotal = manual.reduce((s, i) => s + i.amount_cents, 0);
 
-  const [cardDone, setCardDone] = useState(card.length === 0);
-  const [manualDone, setManualDone] = useState(manual.length === 0);
+  const [cardLanded, setCardDone] = useState(false);
+  const [manualLanded, setManualDone] = useState(false);
+  const cardDone = cardLanded || card.length === 0;
+  const manualDone = manualLanded || manual.length === 0;
+  // Groups for display only (prompt 68): what is sent is still every chosen item's id.
+  const rowsOf = (list: RefundItem[]) => groupMoneyItems([...list].sort(compareMoneyItems), { amountOf: i => i.amount_cents })
+    .map(g => <Row key={g.key} label={groupLabel(g)} amount={cents(g.total, currency)} />);
   const landedRef = useRef(false);
 
   // Card section
@@ -137,12 +148,18 @@ export default function RefundDialog({ items, currency, conferenceId, todoId, on
     <PurchaseShell tone="light" label="Refund" onClose={close} panelClass="gv-fd-mid" testId="financials-refund">
       <div className="gv-fd-pop">
         <h2 className="gv-fd-pop-title">Refund</h2>
+        {countable && allItems.length > 1 && !cardLanded && !manualLanded && (
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="gv-fd-label" style={{ margin: 0 }}>How many to refund</span>
+            <CountStepper value={items.length} max={allItems.length} label="How many to refund" onChange={setHowMany} />
+          </div>
+        )}
 
         {card.length > 0 && (
           <section aria-label="Card refund" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {manual.length > 0 && <p className="gv-fd-sect">Paid by card</p>}
             <div className="gv-fd-rows">
-              {[...card].sort(compareMoneyItems).map(i => <Row key={i.invoice_id} label={i.label} amount={cents(i.amount_cents, currency)} />)}
+              {rowsOf(card)}
             </div>
             {cardDone ? (
               <p className="gv-st-ok" role="status">Sent back to their card</p>
@@ -168,7 +185,7 @@ export default function RefundDialog({ items, currency, conferenceId, todoId, on
           <section aria-label="Manual refund" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {card.length > 0 && <p className="gv-fd-sect">Paid manually</p>}
             <div className="gv-fd-rows">
-              {[...manual].sort(compareMoneyItems).map(i => <Row key={i.invoice_id} label={i.label} amount={cents(i.amount_cents, currency)} />)}
+              {rowsOf(manual)}
             </div>
             {manualDone ? (
               <p className="gv-st-ok" role="status">Refund recorded</p>

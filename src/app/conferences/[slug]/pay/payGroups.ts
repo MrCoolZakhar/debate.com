@@ -5,7 +5,7 @@
 // at one price is one row with the leader's own ticket in it (owner, 9 Dec 2026); every other kind
 // keeps its kind in the key and never merges with tickets.
 
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, displayName } from '@/lib/moneyItemOrder';
 import { canTick } from './ItemList';
 import type { PayItem } from './payApi';
 
@@ -32,7 +32,7 @@ export function isTicketItem(kind: string, base: string): boolean {
 const TRAILING_NUMBER = /\s+#?(\d+)\s*$/;
 
 function baseOf(label: string): string {
-  return (label ?? '').trim().replace(TRAILING_NUMBER, '').trim() || (label ?? '').trim();
+  return displayName(label);
 }
 
 function numberOf(label: string): number | null {

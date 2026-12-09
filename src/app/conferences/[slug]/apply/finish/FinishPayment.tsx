@@ -39,6 +39,7 @@ import ManualPayPopup, { type ManualMode } from '../../pay/ManualPayPopup';
 import PaymentMethodPicker, { KIND_LABEL } from '../../pay/PaymentMethodPicker';
 import LockedPayButton from '../../participant/PaymentsLocked';
 import VoucherPanel from '../../pay/VoucherPanel';
+import { groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { useApplyCreditCover } from './creditCover';
 
 export interface FinishConference {
@@ -475,24 +476,30 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
             <p className="gv-pay-quiet">Nothing is left to pay on this application.</p>
           ) : (
             <div>
-              {items.map(i => {
+              {/* Same name, price and state as one row "Delegate Ticket x 8" with the total (prompt 68). */}
+              {groupMoneyItems(items, {
+                amountOf: x => (PAYABLE.has(x.state) && x.due_cents > 0 ? x.due_cents : x.amount_cents),
+                stateOf: x => `${x.state}|${PAYABLE.has(x.state) && x.due_cents > 0 ? 'due' : ''}|${(x.currency || '').toUpperCase()}|${x.for_name ?? ''}`,
+              }).map(g => {
+                const i = g.items[0];
                 const due = PAYABLE.has(i.state) && i.due_cents > 0;
+                const holdsOwn = !!ownTicket && g.items.some(x => x.invoice_id === ownTicket.invoice_id);
                 return (
-                  <div key={i.invoice_id} className="gv-fin-row">
+                  <div key={g.key} className="gv-fin-row">
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: INK, overflowWrap: 'anywhere' }}>{i.label}</span>
+                      <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: INK, overflowWrap: 'anywhere' }}>{groupLabel(g)}</span>
                       {i.for_name && <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>{i.for_name}</span>}
                       {!due && (
                         <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: INK_SOFT }}>
                           {i.state === 'in_review' ? 'Proof waiting for review' : i.state === 'started' ? 'Payment started' : i.state === 'paid' ? 'Paid' : 'Not charged'}
                         </span>
                       )}
-                      {ownTicket && i.invoice_id === ownTicket.invoice_id && (i.state === 'unpaid' || i.state === 'rejected') && waiting === 'no' && (
+                      {holdsOwn && (i.state === 'unpaid' || i.state === 'rejected') && waiting === 'no' && (
                         <VoucherPanel conferenceId={c.id} applicationId={app.id} discountCents={discount} currency={i.currency} onChanged={reload} />
                       )}
                     </span>
                     <span style={{ fontSize: 16, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                      {money(due ? i.due_cents : i.amount_cents, i.currency)}
+                      {money(g.total, i.currency)}
                     </span>
                   </div>
                 );

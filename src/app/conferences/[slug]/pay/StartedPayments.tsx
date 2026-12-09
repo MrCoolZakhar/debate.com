@@ -19,7 +19,7 @@ import { useNow } from '@/lib/useNow';
 import { DANGER, DEEP_GOLD, INK_SOFT } from './payKit';
 import { money, shortDate } from './payApi';
 import { timeLeft, type StartedPayment } from './manualApi';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 
 export default function StartedPayments({ payments, highlight, wayLabel, onUpload, onOpenWay, onCancel, onViewProof, onReplace, onRestart, inPerson, onFinishWithout, wayFor }: {
   payments: StartedPayment[];
@@ -91,8 +91,9 @@ export default function StartedPayments({ payments, highlight, wayLabel, onUploa
               </div>
 
               <div className="gv-pay-rows" style={{ marginTop: 12, background: '#FAF8F3' }}>
-                {[...p.items].sort(compareMoneyItems).map(i => (
-                  <div key={i.invoice_id} className="gv-pay-row"><span style={{ overflowWrap: 'anywhere' }}>{i.label}</span><b>{money(i.amount_cents, p.currency)}</b></div>
+                {/* Same name and price as one line "Delegate Ticket x 8" with the total (prompt 68). */}
+                {groupMoneyItems([...p.items].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(g => (
+                  <div key={g.key} className="gv-pay-row"><span style={{ overflowWrap: 'anywhere' }}>{groupLabel(g)}</span><b>{money(g.total, p.currency)}</b></div>
                 ))}
               </div>
 

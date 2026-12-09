@@ -8,9 +8,7 @@
 import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
 import { KIND_GROUP, KIND_ORDER, money, planDate, type PayOverview } from './payApi';
 import { isTicketItem } from './payGroups';
-
-/** The label without a trailing ticket number, as payGroups names its rows. */
-const nameBase = (label: string) => (label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || (label ?? '').trim();
+import { displayName } from '@/lib/moneyItemOrder';
 
 const OWED_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started']);
 
@@ -42,7 +40,7 @@ export default function BalanceHeader({ o, cover }: {
   const byLine = new Map<string, { label: string; cents: number; count: number }>();
   for (const it of [...o.items].sort((a, b) => rank(a.kind) - rank(b.kind))) {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
-    const base = nameBase(it.label);
+    const base = displayName(it.label);
     const ticket = isTicketItem(it.kind, base);
     const key = ticket ? `t:${base}` : `k:${it.kind}`;
     const line = byLine.get(key) ?? { label: ticket ? base : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };

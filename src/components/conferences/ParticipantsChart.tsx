@@ -215,12 +215,13 @@ export default function ParticipantsChart({
   // Tick labels at least 14 px apart (prompt 67): 0 and the top always, a middle one only with room to
   // both its neighbours drawn so far and to the top. The grid lines all stay.
   const LABEL_ROOM = 14;
-  const shownTicks = new Set<number>([0, ticks.length - 1]);
+  // A plot under 28 px tall draws no axis numbers at all (prompt 68).
+  const shownTicks = new Set<number>(plotH < 28 ? [] : [0, ticks.length - 1]);
   let lastShown = 0;
   for (let i = 1; i < ticks.length - 1; i++) {
     const fromLast = Math.abs(y(ticks[i]) - y(ticks[lastShown]));
     const toTop = Math.abs(y(ticks[ticks.length - 1]) - y(ticks[i]));
-    if (fromLast >= LABEL_ROOM && toTop >= LABEL_ROOM && ticks[i] !== ticks[lastShown]) { shownTicks.add(i); lastShown = i; }
+    if (plotH >= 28 && fromLast >= LABEL_ROOM && toTop >= LABEL_ROOM && ticks[i] !== ticks[lastShown]) { shownTicks.add(i); lastShown = i; }
   }
   const last = points[points.length - 1];
   const active = hover != null ? points[hover] : null;
@@ -343,7 +344,8 @@ export default function ParticipantsChart({
           </table>
         </div>
       ) : (
-        <div ref={plotRef} style={fill ? { flex: 1, minHeight: 0, position: 'relative' } : undefined}>
+        // At least 80 px of plot (prompt 68): a squeezed card grows to fit instead of flattening the lines.
+        <div ref={plotRef} style={fill ? { flex: 1, minHeight: 80, position: 'relative' } : undefined}>
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}

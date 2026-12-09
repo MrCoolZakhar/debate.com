@@ -19,7 +19,7 @@ import { groupTitle, isTicketItem, type PayGroup } from './payGroups';
 import type { LucideIcon } from 'lucide-react';
 import { DANGER, DEEP_GOLD, GREEN, INK_SOFT } from './payKit';
 import { money, planDate, shortDate, type MyPlan, type PayItem } from './payApi';
-import { compareMoneyItems } from '@/lib/moneyItemOrder';
+import { compareMoneyItems, displayName, groupLabel, groupMoneyItems, type MoneyGroup } from '@/lib/moneyItemOrder';
 import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
 
@@ -67,12 +67,29 @@ function amountFor(it: PayItem): string | null {
   return money(it.due_cents, it.currency);
 }
 
+/** amountFor as a number, for summing a grouped row (prompt 68). */
+function amountCents(it: PayItem): number {
+  if ((it.state === 'covered' || it.state === 'waived') && it.not_charged) return it.not_charged.cents;
+  if (it.state === 'refund_closed') return it.refund?.amount_cents ?? 0;
+  if (it.state === 'paid' || it.state === 'disputed' || it.state === 'refund_requested') return it.paid_cents || it.amount_cents;
+  if (it.state === 'in_review' || it.state === 'started') return it.due_cents || it.amount_cents;
+  return it.due_cents;
+}
+
+/** What must match for two items to share a grouped row: the state and everything its line says (prompt 68). */
+function lineStateKey(it: PayItem): string {
+  const cur = (it.currency || '').toUpperCase();
+  if ((it.state === 'covered' || it.state === 'waived') && it.not_charged) return `${it.state}|${it.not_charged.by}|${cur}`;
+  const r = it.refund;
+  return [it.state, cur, it.for_name ?? '', r ? refundVia(r.method) : '', r?.at ? shortDate(r.at) : '', r?.note ?? '', r?.proof_path ?? '', it.not_received_reported ? 'reported' : ''].join('|');
+}
+
 /**
  * A waived or covered ticket (prompt 102): its real name and price, faded,
  * under a small WAIVED or COVERED banner. The line is a button so the note on
  * who took it off opens by hover, keyboard focus or a tap alike.
  */
-function NotChargedLine({ it }: { it: PayItem }) {
+function NotChargedLine({ it, label, cents }: { it: PayItem; label?: string; cents?: number }) {
   const nc = it.not_charged!;
   const [open, setOpen] = useState(false);
   const tipId = useId();
@@ -90,8 +107,8 @@ function NotChargedLine({ it }: { it: PayItem }) {
         onBlur={() => setOpen(false)}
         style={{ gridColumn: '1 / -1', position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '6px 12px 6px 50px', border: 'none', background: 'none', cursor: 'default', fontFamily: 'inherit', color: 'inherit', textAlign: 'left' }}
       >
-        <span style={{ flex: 1, minWidth: 0, opacity: 0.45, fontSize: 15.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{nc.label}</span>
-        <span style={{ opacity: 0.45, fontSize: 16, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(nc.cents, it.currency)}</span>
+        <span style={{ flex: 1, minWidth: 0, opacity: 0.45, fontSize: 15.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{label ?? nc.label}</span>
+        <span style={{ opacity: 0.45, fontSize: 16, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(cents ?? nc.cents, it.currency)}</span>
         <span aria-hidden style={{
           position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%) rotate(-4deg)',
           padding: '2px 12px', borderRadius: 6, border: `1.5px solid ${GREEN}`, background: 'rgba(255,255,255,0.85)',
@@ -123,9 +140,11 @@ function PlanLine({ plan }: { plan: MyPlan | undefined }) {
   return null;
 }
 
-export default function ItemList({ items, groups, plans, ticketFloor, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
+export default function ItemList({ items, groups, grouped, plans, ticketFloor, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
   /** Grouped mode (the Outstanding list): what can be paid now, one row per group; every other item as before. */
   groups?: PayGroup[];
+  /** Every item with the same name, price and state as one row "{name} x {N}" (prompt 68: Not Charged, Refunded). */
+  grouped?: boolean;
   /** The caller's running two-part payments, by invoice id (prompt 62). */
   plans?: Map<string, MyPlan>;
   /** A leader's delegation (prompt 67): its bought Delegate Tickets and its delegates. Remove one stops at the
@@ -139,7 +158,8 @@ export default function ItemList({ items, groups, plans, ticketFloor, onReceipt,
   locked?: Record<string, { batch_id: string; status: string; mine: boolean }>;
   onLock?: (invoiceId: string) => void;
   onRequestRefund?: (it: PayItem) => void;
-  onNotReceived?: (it: PayItem) => void;
+  /** "I haven't received it": every item of the row (prompt 68). */
+  onNotReceived?: (items: PayItem[]) => void;
   onViewProof?: (path: string) => void;
   onReceipt: (paymentKey: string) => void;
   /** Removes one item; resolves with the sentence to show when it could not. */
@@ -197,24 +217,31 @@ export default function ItemList({ items, groups, plans, ticketFloor, onReceipt,
     if (problem) { setErr(problem); return; }
     setConfirming(null);
     // "1 Delegate Ticket removed", or "Add-on removed" (prompt 65).
-    const base = (it.label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || it.label;
+    const base = displayName(it.label);
     notifyOk(isTicketItem(it.kind, base) ? `1 ${base} removed` : 'Add-on removed', 'pay');
   };
 
-  const row = (it: PayItem) => {
-    if ((it.state === 'waived' || it.state === 'covered') && it.not_charged) return <NotChargedLine key={it.invoice_id} it={it} />;
+  /** One line; with g (grouped mode, prompt 68) it stands for every item of the group: its name "x N" and its total. */
+  const row = (it: PayItem, g?: MoneyGroup<PayItem>) => {
+    if ((it.state === 'waived' || it.state === 'covered') && it.not_charged) {
+      return g
+        ? <NotChargedLine key={g.key} it={it} label={groupLabel(g)} cents={g.total} />
+        : <NotChargedLine key={it.invoice_id} it={it} />;
+    }
     const lock = locked?.[it.invoice_id];
     const st = lock && it.state !== 'in_review' && it.state !== 'paid'
       ? { icon: Lock, text: 'In a started payment', color: DEEP_GOLD }
       : stateLine(it);
-    const amt = amountFor(it);
+    const amt = g && g.count > 1 ? money(g.total, it.currency) : amountFor(it);
     const Icon = st?.icon;
     const isConfirming = confirming === it.invoice_id;
     // Ticket numbers mean nothing (owner, 8 Dec 2026): a ticket row reads "Delegate Ticket", not "Delegate Ticket 3".
     const isTicketKind = it.kind === 'role_fee' || it.kind === 'pledge_spot' || it.kind === 'advisor_spot';
-    const name = isTicketKind ? ((it.label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || it.label) : it.label;
+    const name = g ? groupLabel(g) : isTicketKind ? displayName(it.label) : it.label;
+    // Remove acts on one item, so a row of several offers none (prompt 68).
+    const canRemove = it.removable && it.state !== 'scheduled' && !(g && g.count > 1);
     return (
-      <div key={it.invoice_id} className="gv-pay-item" role="listitem">
+      <div key={g?.key ?? it.invoice_id} className="gv-pay-item" role="listitem">
         <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
@@ -250,7 +277,7 @@ export default function ItemList({ items, groups, plans, ticketFloor, onReceipt,
                 )}
                 {refundVia(it.refund.method) !== 'card' && (it.not_received_reported
                   ? <span>You told the organizers you haven&apos;t received it</span>
-                  : onNotReceived && <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onNotReceived(it)}>I haven&apos;t received it</button>)}
+                  : onNotReceived && <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onNotReceived(g ? g.items : [it])}>I haven&apos;t received it</button>)}
               </p>
             </>
           )}
@@ -295,7 +322,7 @@ export default function ItemList({ items, groups, plans, ticketFloor, onReceipt,
               )}
             </>
           )}
-          {it.removable && it.state !== 'scheduled' && (
+          {canRemove && (
             <button type="button" className="gv-pay-x" aria-label={`Remove ${name}`} title="Remove"
               onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
               <X size={18} strokeWidth={2.4} />
@@ -378,12 +405,19 @@ export default function ItemList({ items, groups, plans, ticketFloor, onReceipt,
   };
 
   // Grouped mode: the groups first (a group of one is its ordinary row), then everything else in order.
-  const grouped = new Set((groups ?? []).flatMap(g => g.items.map(i => i.invoice_id)));
+  const inGroups = new Set((groups ?? []).flatMap(g => g.items.map(i => i.invoice_id)));
+  const rest = [...items].filter(it => !inGroups.has(it.invoice_id)).sort(compareMoneyItems);
   return (
     <div className="gv-pay-items" role="list" aria-label="Your items">
       {groups?.map(g => (g.count === 1 ? row(g.items[0]) : groupRow(g)))}
-      {/* Delegate Ticket 1, 2, 3... in number order (owner, 10 Nov 2026; display only). */}
-      {[...items].filter(it => !grouped.has(it.invoice_id)).sort(compareMoneyItems).map(row)}
+      {grouped
+        // Same name, price and state as one row "{name} x {N}" (prompt 68).
+        ? groupMoneyItems(rest, {
+          amountOf: amountCents,
+          stateOf: lineStateKey,
+          labelOf: i => (((i.state === 'waived' || i.state === 'covered') && i.not_charged) ? i.not_charged.label : i.label),
+        }).map(g => row(g.items[0], g))
+        : rest.map(it => row(it))}
     </div>
   );
 }
