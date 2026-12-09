@@ -69,6 +69,8 @@ export interface ApplyDraftAnswers {
   /** The invite token itself, so the link's effect survives losing the URL. */
   delegationInviteToken: string | null;
   willPledgeSpots: boolean | null;
+  /** Who the delegation's tickets cover (prompt 61); older drafts have none and read it from willPledgeSpots. */
+  coverMode?: 'all' | 'some' | 'none' | null;
   spotsPledged: number | '';
   willPledgeAdvisors: boolean | null;
   advisorsPledged: number | '';
@@ -237,6 +239,7 @@ export function normalizeAnswers(raw: Partial<ApplyDraftAnswers>): ApplyDraftAns
     inviteSocietyName: raw.inviteSocietyName ?? null,
     delegationInviteToken: raw.delegationInviteToken ?? null,
     willPledgeSpots: raw.willPledgeSpots ?? null,
+    coverMode: raw.coverMode === 'all' || raw.coverMode === 'some' || raw.coverMode === 'none' ? raw.coverMode : null,
     spotsPledged: raw.spotsPledged ?? '',
     willPledgeAdvisors: raw.willPledgeAdvisors ?? null,
     advisorsPledged: raw.advisorsPledged ?? '',

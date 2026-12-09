@@ -11,6 +11,8 @@
 //   Switch with…                              whenever the People table offers a switch (seat/):
 //                                             a second step lists the people this seat can go
 //                                             to, then the switch is asked in place
+//   Cover with a delegation ticket /          only while the delegation pays for Some (prompt 61):
+//   Stop covering                             set_delegation_cover with the picked list plus or minus this row
 //   Remove from delegation                    DELEGATIONS_MONEY_DB (Christian's money functions),
 //                                             else "Coming soon, waiting for Christian"
 // Seat items and paper never show for a faculty advisor (no seat). Leaders never
@@ -25,8 +27,8 @@
 // A confirm is asked IN PLACE inside the menu (never a modal); a second step
 // replaces the menu's content with a back button.
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ArrowLeftRight, Armchair, ChevronLeft, CircleMinus, Crown, MoreHorizontal, Upload, UserRound, X } from 'lucide-react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { ArrowLeftRight, Armchair, ChevronLeft, CircleMinus, Crown, MoreHorizontal, Ticket, TicketX, Upload, UserRound, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CircleFlag } from '@/components/CircleFlag';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -36,6 +38,7 @@ import { committeeDisplayName } from '@/lib/presetNames';
 import { DELEGATIONS_MONEY_DB, DELEGATIONS_V2_DB, placeMember, removeMember, unplaceMember, uploadPaperForMember, type MemberRole, type OpenSeat, type Result } from './v2';
 import { CommitteeDisc, committeeEmblemSrc, DANGER, FONT, INK, INK_SOFT, LINE, RoundAvatar, STROKE } from './leaderKit';
 import { sortOpenSeats } from './seat/seatOrder';
+import { DelegationCoverContext, setDelegationCover } from './coverApi';
 
 export interface MenuMember {
   application_id: string;
@@ -76,7 +79,8 @@ type Action =
   | { kind: 'head'; head: boolean }
   | { kind: 'remove' }
   | { kind: 'unplace' }
-  | { kind: 'switch'; to: string };
+  | { kind: 'switch'; to: string }
+  | { kind: 'uncover' };
 
 type Step = 'list' | 'place' | 'switch' | { confirm: Action };
 
@@ -117,6 +121,8 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
   const anchorRef = useRef<HTMLElement | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
+  // Who the delegation's tickets cover (prompt 61), from the leader card.
+  const coverCtx = useContext(DelegationCoverContext);
   const self = member.is_me;
   const isAdvisor = member.role === 'faculty-advisor';
   // Request Reshuffling: a seated person's seat changes go to the organisers.
@@ -216,7 +222,18 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
     return { ok: true };
   }, head ? `${member.name} is now a head delegate.` : self ? 'You are now a delegate.' : `${member.name} is now a delegate.`), [run, societyId, member.application_id, member.name, self]);
 
+  // Some: give this member a spare ticket, or take theirs back. The picked list is sent whole.
+  const coverChange = useCallback((on: boolean) => run(async () => {
+    if (!coverCtx?.cover) return { ok: false, error: 'Who your delegation pays for could not be read. Refresh the page.' };
+    const picked = coverCtx.cover.members.filter(m => m.picked).map(m => m.application_id).filter(id => id !== member.application_id);
+    const r = await setDelegationCover(coverCtx.societyId, 'some', on ? [...picked, member.application_id] : picked);
+    if (!r.ok) return { ok: false, error: r.error };
+    coverCtx.onCoverChanged(r.cover);
+    return { ok: true };
+  }, on ? `${member.name} is covered by a delegation ticket.` : `${member.name} will pay their own fee.`), [run, coverCtx, member.application_id, member.name]);
+
   const doAction = (a: Action) => {
+    if (a.kind === 'uncover') return coverChange(false);
     if (a.kind === 'head') return setHead(a.head);
     if (a.kind === 'remove') return run(() => removeMember(member.application_id), `${member.name} is no longer in the delegation.`);
     if (a.kind === 'switch') { setOpen(false); ops?.switchWith(a.to); return; }
@@ -268,6 +285,18 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
         : { key: 'switch', icon: ArrowLeftRight, label: 'Switch with…', onPress: noop, off: ops?.switchOffReason ?? 'Nobody to switch with right now' });
     }
   }
+  const coverRow = coverCtx?.cover?.mode === 'some' && !isAdvisor
+    ? coverCtx.cover.members.find(m => m.application_id === member.application_id) ?? null
+    : null;
+  if (coverRow && !coverRow.pays_own) {
+    if (coverRow.picked) {
+      items.push({ key: 'uncover', icon: TicketX, label: 'Stop covering', onPress: () => setStep({ confirm: { kind: 'uncover' } }) });
+    } else if (!coverRow.covered) {
+      items.push((coverCtx?.cover?.unassigned ?? 0) > 0
+        ? { key: 'cover', icon: Ticket, label: 'Cover with a delegation ticket', onPress: () => { void coverChange(true); } }
+        : { key: 'cover', icon: Ticket, label: 'Cover with a delegation ticket', onPress: noop, off: 'No spare tickets. Raise your Expected size first' });
+    }
+  }
   if (!self) {
     items.push(DELEGATIONS_MONEY_DB
       ? { key: 'remove', icon: X, label: 'Remove from delegation', onPress: () => setStep({ confirm: { kind: 'remove' } }), danger: true }
@@ -281,7 +310,8 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
     border: 'none', background: 'transparent', textAlign: 'left', cursor: busy ? 'default' : 'pointer', fontFamily: FONT, fontSize: 14, color: INK,
   };
 
-  const confirmCopy = (a: Action): { title: string; line: string | null; yes: string; danger: boolean } => {
+  const confirmCopy = (a: Action): { title: string; line: string | null; yes: string; danger: boolean; no?: string } => {
+    if (a.kind === 'uncover') return { title: `${member.name} will pay their own fee.`, line: null, yes: 'Stop covering', no: 'Keep covering', danger: true };
     if (a.kind === 'switch') return { ...(ops?.switchCopy(a.to) ?? { title: 'Switch these allocations?', line: null, yes: 'Switch' }), danger: false };
     if (a.kind === 'unplace' && asks) return self
       ? { title: 'Ask to unallocate yourself?', line: 'The organising team gets the request and makes the change.', yes: 'Ask to unallocate', danger: false }
@@ -378,7 +408,7 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
         <div className="flex items-center justify-end gap-2" style={{ marginTop: 12 }}>
           <button type="button" onClick={() => setStep('list')} disabled={busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
             style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', color: INK, fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
-            Cancel
+            {c.no ?? 'Cancel'}
           </button>
           <button type="button" onClick={() => { void doAction(action); }} disabled={busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
             style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: 'none', background: c.danger ? DANGER : 'var(--gv-main)', color: c.danger ? '#FFFFFF' : 'var(--gv-on-main)', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
