@@ -1,4 +1,4 @@
-// What is owed, grouped (prompt 60): "Delegate Tickets x 4" instead of Delegate Ticket 1, 2, 3, 4.
+// What is owed, grouped (prompt 60): "Delegate Ticket x 4" instead of Delegate Ticket 1, 2, 3, 4.
 // Pure. A group is one label without its trailing ticket number (special fee names stay:
 // "Hybrid Ticket 3" groups as "Hybrid Ticket"), one price still due and one currency. Tickets
 // (delegate, advisor and a person's own ticket) group by name and price only, so a delegation of 8
@@ -79,10 +79,10 @@ export function groupPayable(items: PayItem[], locked?: Record<string, unknown>)
   return [...groups.values()];
 }
 
-/** "Delegate Tickets x 4" for several, the item's own label for one. */
+/** "Delegate Ticket x 4" for several, the item's own label for one. */
 export function groupTitle(g: PayGroup): string {
   if (g.count <= 1) return g.items[0]?.label ?? g.base;
-  return `${groupPlural(g)} x ${g.count}`;
+  return `${g.base} x ${g.count}`;
 }
 
 /** "Delegate Tickets", "Hybrid Tickets"; any other label keeps its text. */

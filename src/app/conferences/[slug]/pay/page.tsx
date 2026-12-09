@@ -11,7 +11,7 @@
 // The items are the payer's OWN only (my_pay_overview, 8 Oct 2026).
 //   BalanceHeader   To pay (by type), Paid, Waiting for review
 //   ItemList        every item with its state in words; what can be paid now grouped
-//                   ("Delegate Tickets x 4", prompt 60), X or minus to remove
+//                   ("Delegate Ticket x 4", prompt 60), X or minus to remove
 //   PayBar          the total to pay, Generate invoice and Pay, pinned to the bottom
 //   PayFlowPopup    the stepped pop-up behind Pay, Generate invoice and Upload proof
 //   ReceiptsList    every payment as a receipt
@@ -337,7 +337,7 @@ export default function PayPage() {
     () => items.filter(i => OUTSTANDING_STATES.has(i.state) && (i.amount_cents > 0 || i.due_cents > 0)),
     [items],
   );
-  // What can be paid now, grouped (prompt 60): "Delegate Tickets x 4".
+  // What can be paid now, grouped (prompt 60): "Delegate Ticket x 4".
   const lockedMap = started?.locked;
   const payGroups = useMemo(() => groupPayable(outstandingItems, lockedMap), [outstandingItems, lockedMap]);
   const chosen = items.filter(i => flowIds.includes(i.invoice_id));
@@ -558,7 +558,12 @@ export default function PayPage() {
   const notCharged = items.filter(i => i.state === 'waived' || i.state === 'covered');
   // Refunded in full and closed (prompt 104): never owed, never on Outstanding.
   const refundClosed = items.filter(i => i.state === 'refund_closed');
-  const toPayCount = items.filter(i => (i.state === 'unpaid' || i.state === 'rejected' || i.state === 'refunded') && i.due_cents > 0).length;
+  // The tab counts the ROWS the Outstanding list shows (prompt 69): a group is one
+  // row, an item outside every group is its own row; only rows with something to pay count.
+  const isToPay = (i: PayItem) => (i.state === 'unpaid' || i.state === 'rejected' || i.state === 'refunded') && i.due_cents > 0;
+  const inPayGroups = new Set(payGroups.flatMap(g => g.items.map(i => i.invoice_id)));
+  const toPayCount = payGroups.filter(g => g.items.some(isToPay)).length
+    + outstandingItems.filter(i => !inPayGroups.has(i.invoice_id) && isToPay(i)).length;
 
   const docsReady = !!myDocs?.settings_ready;
   const openForInvoice = items.filter(i => i.due_cents > 0 && i.state !== 'covered' && i.state !== 'waived');

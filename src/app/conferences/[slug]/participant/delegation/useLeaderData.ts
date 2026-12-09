@@ -45,6 +45,9 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
   const [reshuffleUntil, setReshuffleUntil] = useState<string | null>(null);
   const [papers, setPapers] = useState<Map<string, string> | null>(null);
   const [cover, setCover] = useState<Cover | null>(null);
+  // A head delegate's own ticket name (prompt 69): 'Head Delegate Ticket' only when the conference
+  // prices head delegates differently, else 'Delegate Ticket'. Null until read or when the read fails.
+  const [headTicketName, setHeadTicketName] = useState<string | null>(null);
 
   const committeeKey = [...new Set(committeeIds)].sort().join(',');
   const userKey = [...new Set(memberUserIds)].sort().join(',');
@@ -59,6 +62,18 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
     })();
     return () => { alive = false; };
   }, [societyId]);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const c = await getFreshAuthedClient();
+      if (!c || !alive) return;
+      const { data, error } = await c.rpc('conference_ticket_names', { p_conference_id: conferenceId });
+      const name = (data as { head_delegate?: unknown } | null)?.head_delegate;
+      if (alive && !error && typeof name === 'string' && name) setHeadTicketName(name);
+    })();
+    return () => { alive = false; };
+  }, [conferenceId]);
 
   useEffect(() => {
     const ids = committeeKey ? committeeKey.split(',') : [];
@@ -121,5 +136,5 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
 
   useEffect(() => { void Promise.resolve().then(reloadV2); }, [reloadV2]);
 
-  return { society, committees, pay, payError, openSeats, reshuffleUntil, papers, cover, setCover, reloadPay, reloadV2, reloadCover };
+  return { society, committees, pay, payError, openSeats, reshuffleUntil, papers, cover, setCover, reloadPay, reloadV2, reloadCover, headTicketName };
 }

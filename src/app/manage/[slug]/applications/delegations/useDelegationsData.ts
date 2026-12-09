@@ -52,7 +52,6 @@ import { delegationExpected } from '@/lib/delegationExpected';
 
 /** Statuses that no longer count a person as joined (delegationExpected). */
 const GONE = new Set(['rejected', 'withdrawn', 'cancelled']);
-const SEATED_ROLES = new Set(['delegate', 'head-delegate']);
 
 export interface DelegationView<M extends DelegationMemberLite = DelegationMemberLite> extends DelegationRow<M> {
   /** Delegate spots paid for (delegate tickets only; advisor tickets never count),
@@ -337,17 +336,20 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
       const paid = paidBySociety.get(r.id) ?? 0;
       const ids = new Set(r.members.map(m => m.id));
       const { given, filled } = committees ? societySeatCounts(committees, r.id, ids) : { given: 0, filled: 0 };
-      // Expected size (owner, 22 Oct 2026, src/lib/delegationExpected.ts): the
-      // biggest of delegate spots paid, delegates and head delegates who joined,
-      // and the leaders' pledged DELEGATE tickets. The old figure added the
-      // advisors coming (applications.advisors_pledged) to the pledge, which is
-      // why it read one more than makes sense; advisors are never delegate spots.
+      // Expected size (owner, 8 Dec 2026, src/lib/delegationExpected.ts): the
+      // delegates besides the leaders, the biggest of delegate spots paid,
+      // delegates who joined (role delegate, never a head delegate or an
+      // advisor) and the leaders' pledged DELEGATE tickets; the same rule as the
+      // leader's card. The seat target adds the live head delegates back,
+      // because head delegates sit in committees; advisors are never added.
       const live = r.members.filter(m => !GONE.has(m.status));
       const pledged = live.reduce((n, m) => n + (m.pledge_type === 'delegation' ? Math.max(0, m.spots_pledged ?? 0) : 0), 0);
-      const joined = live.filter(m => m.is_head_delegate || SEATED_ROLES.has(m.role)).length;
-      const target = delegationExpected({ paidDelegateSpots: paid, joinedDelegates: joined, pledged });
+      const joined = live.filter(m => m.role === 'delegate' && !m.is_head_delegate).length;
+      const expected = delegationExpected({ paidDelegateSpots: paid, joinedDelegates: joined, pledged });
+      const heads = live.filter(m => m.is_head_delegate || m.role === 'head-delegate').length;
+      const target = expected + heads;
       return {
-        ...r, expected: target > 0 ? target : null, target, paid, seatsGiven: given, seatsFilled: filled,
+        ...r, expected: expected > 0 ? expected : null, target, paid, seatsGiven: given, seatsFilled: filled,
         needSeats: Math.max(0, target - given), createdBy: creatorOf.get(r.id) ?? null, createdAt: createdAtOf.get(r.id) ?? null,
       };
     });

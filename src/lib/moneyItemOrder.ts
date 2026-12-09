@@ -17,10 +17,16 @@
 
 type Item = { label?: string | null; kind?: string | null };
 
-/** The name shown for a money item: trimmed, with any trailing " {digits}" removed. */
+/** The name shown for a money item: trimmed, and a ticket's trailing " {digits}" (or " #{digits}")
+ *  removed, only when what comes before it ends with the word "Ticket" or is "Delegation Spot"
+ *  ("Delegate Ticket 3" is "Delegate Ticket"). Any other label is returned trimmed and unchanged,
+ *  so an add-on "Day 2" never shows as "Day" or merges with "Day 1" (prompt 69). */
 export function displayName(label: string | null | undefined): string {
   const l = (label ?? '').trim();
-  return l.replace(/\s+#?\d+$/, '').trim() || l;
+  const m = l.match(/^(.*?)\s+#?\d+$/);
+  if (!m) return l;
+  const before = m[1].trim();
+  return /\bTicket$/.test(before) || before === 'Delegation Spot' ? before : l;
 }
 
 export function moneyItemGroup(label: string, kind?: string | null): number {

@@ -22,7 +22,7 @@
 //                 (Christian's answer 5: delegates, and head delegates who
 //                 bought no tickets; a ticket-buying leader's own ticket is
 //                 separate), so it drops when a delegate leaves.
-//   Who you pay for  under the stats (prompt 61): the covered and Unassigned counts
+//   Who you pay for  under the stats (prompt 61): the covered and unassigned counts
 //                 (delegation_cover) and All / Some / None (set_delegation_cover);
 //                 None asks in place first. A failed read hides the row.
 //   People        PeopleTable (faculty advisors first, then head delegates,
@@ -39,6 +39,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, UserPlus } from 'lucide-react';
+import { InfoHint } from '@/components/HoverHint';
 import { CircleFlag } from '@/components/CircleFlag';
 import DelegationCrest from '@/components/DelegationCrest';
 import { getCountryByCode } from '@/lib/countries';
@@ -63,8 +64,10 @@ import {
   BTN_CLASS, cardStyle, committeeEmblemSrc, FONT, INK, INK_SOFT, primaryBtn, secondaryBtn, StatNumber, STROKE,
 } from './leaderKit';
 
-/** `covered`: a delegation ticket covers them (delegation_cover); their own status stays unpaid until that ticket is paid. */
-function payWord(m: RosterMember, pool: PoolMember | undefined, covered: boolean): { word: string; tone: PayTone } | null {
+/** `covered`: a delegation ticket covers them (delegation_cover); their own status stays unpaid until that ticket is paid.
+ *  `headTicketName`: conference_ticket_names' head delegate name ('Head Delegate Ticket' only when head delegates
+ *  are priced differently, else 'Delegate Ticket'; owner, 9 Dec 2026); null until read, read as 'Delegate Ticket'. */
+function payWord(m: RosterMember, pool: PoolMember | undefined, covered: boolean, headTicketName: string | null): { word: string; tone: PayTone } | null {
   const s = m.payment_status;
   if (!s) return null;
   if (s === 'paid') return { word: pool?.self_paid === false ? 'Paid by delegation' : 'Paid', tone: 'ok' };
@@ -72,7 +75,7 @@ function payWord(m: RosterMember, pool: PoolMember | undefined, covered: boolean
   if (s === 'refunded') return { word: 'Refunded', tone: 'soft' };
   if (covered) return { word: 'Covered by delegation', tone: 'ok' };
   const word = m.role === 'faculty-advisor' ? 'Owes advisor ticket'
-    : m.role === 'head-delegate' ? 'Owes head delegate ticket'
+    : m.role === 'head-delegate' ? `Owes ${(headTicketName ?? 'Delegate Ticket').toLowerCase()}`
     : 'Owes delegate ticket';
   return { word, tone: 'owe' };
 }
@@ -184,11 +187,12 @@ export default function LeaderCard({
         ? paperWord(p?.user_id ? data.papers.get(p.user_id) : undefined, m.role, seated)
         : null,
       paperDue: DELEGATIONS_V2_DB && !!data.papers && seated && !(p?.user_id && data.papers.has(p.user_id)),
-      pay: payWord(m, p, coveredIds.has(m.application_id)),
+      pay: payWord(m, p, coveredIds.has(m.application_id), data.headTicketName),
     };
-  }), [members, poolById, data.committees, data.papers, seatLogoFor, coveredIds]);
+  }), [members, poolById, data.committees, data.papers, seatLogoFor, coveredIds, data.headTicketName]);
 
-  const joined = members.filter(m => m.claimed).length;
+  // Delegates who joined, never head delegates or faculty advisors, so it matches Expected size (owner, 9 Dec 2026).
+  const joined = members.filter(m => m.claimed && m.role === 'delegate').length;
   const seated = rows.filter(r => !!r.seat).length;
   const openSeats = DELEGATIONS_V2_DB ? (data.openSeats ?? []) : [];
   const seatsGiven = seated + openSeats.length;
@@ -369,11 +373,19 @@ export default function LeaderCard({
 
       {/* Stats */}
       <div className="grid grid-cols-2 @[900px]:grid-cols-4 py-3 @[640px]:py-5" style={cardStyle}>
-        <div className={statCell}><StatNumber n={joined} word="joined" /></div>
+        <div className={statCell}>
+          <div className="flex items-center gap-1 min-w-0">
+            <StatNumber n={joined} word="joined" />
+            <InfoHint text="Delegates who joined, not counting you or other leaders" label="About joined" />
+          </div>
+        </div>
         <div className={statCell}><StatNumber n={seatsGiven} word="allocations given" /></div>
         <div className={statCell}><StatNumber n={paidCount} word="paid" /></div>
         <div className="flex items-center justify-between gap-3 min-w-0 px-4 @[640px]:px-6 py-1.5 @[900px]:py-0">
-          <span style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>Expected size</span>
+          <span className="inline-flex items-center gap-1" style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>
+            Expected size
+            <InfoHint text="The delegates you bring, not counting you or other leaders" label="About expected size" />
+          </span>
           <div className="flex items-center gap-2.5">
             {stepBtn(-1)}
             <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 600, color: INK, minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
@@ -397,7 +409,7 @@ export default function LeaderCard({
                   <span className="flex items-baseline gap-x-4 gap-y-1 flex-wrap" style={{ fontFamily: FONT }}>
                     <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.covered}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>covered</span></span>
                     {cover.unassigned > 0 && (
-                      <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>Unassigned</span></span>
+                      <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>unassigned</span></span>
                     )}
                   </span>
                 </div>

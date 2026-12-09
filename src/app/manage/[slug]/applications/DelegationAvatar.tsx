@@ -233,11 +233,12 @@ export function useDelegationSummaries(apps: SummaryApp[]): Map<string, Delegati
       const nameOf = (a: SummaryApp) => a.profiles?.display_name || a.invited_name || a.invited_email || 'Unknown';
       const soc = g.find(a => a.societies?.name)?.societies ?? null;
       const pledged = g.reduce((n, a) => n + (a.pledge_type === 'delegation' ? Math.max(0, a.spots_pledged ?? 0) : 0), 0);
-      // Expected size (src/lib/delegationExpected.ts, owner 22 Oct 2026): the
-      // bigger of the pledged delegate tickets and the delegates and head
-      // delegates who joined. Paid spots need the ledger, which this page-wide
-      // pass does not read; the Delegations tab and pop-up add them.
-      const joined = g.filter(a => a.is_head_delegate || a.role === 'delegate' || a.role === 'head-delegate').length;
+      // Expected size (src/lib/delegationExpected.ts, owner 8 Dec 2026): the
+      // bigger of the pledged delegate tickets and the delegates who joined,
+      // never counting head delegates or advisors (the leaders). Paid spots
+      // need the ledger, which this page-wide pass does not read; the
+      // Delegations tab and pop-up add them.
+      const joined = g.filter(a => a.role === 'delegate' && !a.is_head_delegate).length;
       const expected = delegationExpected({ pledged, joinedDelegates: joined });
       out.set(id, {
         name: soc?.name ?? 'Delegation',

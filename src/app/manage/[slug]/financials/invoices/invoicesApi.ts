@@ -31,6 +31,16 @@ export interface PersonRow {
   closed: boolean;
 }
 
+/** Accepted people (prompt 69): only their open invoices count in the Outstanding total. */
+const ACCEPTED_STATUSES = new Set(['accepted', 'assigned', 'checked-in']);
+const CLOSED_STATUSES = new Set(['withdrawn', 'rejected', 'cancelled']);
+
+/** Not accepted yet and not closed (closed rows already say Withdrawn or Rejected): what they owe
+ *  is not counted as Outstanding, so their rows read "Not accepted yet" (owner, prompt 69). */
+export function notAcceptedYet(appStatus: string, closed = false): boolean {
+  return !closed && !ACCEPTED_STATUSES.has(appStatus) && !CLOSED_STATUSES.has(appStatus);
+}
+
 export interface PersonInvoice {
   invoice_id: string;
   label: string;
