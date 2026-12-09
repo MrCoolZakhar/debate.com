@@ -275,7 +275,7 @@ export default function LeaderCard({
     if (draining.current) return;
     draining.current = true;
     let current = payRef.current;
-    let raised = false;
+    let raised = 0;
     let failed: string | null = null;
     try {
       while (stepQueue.current.length > 0) {
@@ -283,7 +283,7 @@ export default function LeaderCard({
         const err = await sendStep(dir, current);
         if (err) { failed = err; break; }
         stepQueue.current.shift();
-        if (dir > 0) raised = true;
+        if (dir > 0) raised += 1;
         current = (await reloadPay()) ?? current;
       }
     } catch (e) {
@@ -296,7 +296,9 @@ export default function LeaderCard({
         stepQueue.current = [];
         notifyErr(failed);
       } else if (raised) {
-        notifyOk('Expected size saved. New spots are on your Payments page.');
+        notifyOk(raised === 1
+          ? 'Expected size saved. Your new ticket is on your Payments page.'
+          : 'Expected size saved. Your new tickets are on your Payments page.');
       }
       draining.current = false;
       setPendingTickets(0);
@@ -415,7 +417,7 @@ export default function LeaderCard({
               {askNone && (
                 <div role="alertdialog" aria-label="Switch to None?" className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
                   <p className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
-                    Your {cover.covered} covered {cover.covered === 1 ? 'delegate' : 'delegates'} will pay their own fee.
+                    Your {cover.covered} covered {cover.covered === 1 ? 'delegate' : 'delegates'} will pay their own fee
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <button type="button" onClick={() => setAskNone(false)} className={BTN_CLASS} style={secondaryBtn}>Keep paying</button>

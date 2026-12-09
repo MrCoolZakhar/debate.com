@@ -664,6 +664,10 @@ export default function PayPage() {
                 items={outstandingItems}
                 groups={payGroups}
                 plans={plans}
+                ticketFloor={leaderMe && cover ? {
+                  tickets: overview.delegation?.find(d => d.society_id === leaderMe.society_id)?.delegate_tickets ?? 0,
+                  delegates: cover.members.length,
+                } : null}
                 onReceipt={setReceiptKey}
                 onRemove={onRemove}
                 locked={started?.locked}

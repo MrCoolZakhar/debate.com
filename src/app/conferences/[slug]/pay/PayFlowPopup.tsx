@@ -382,7 +382,7 @@ export default function PayFlowPopup({
               <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} tickets given</p>
               {ticked.size < maxTicks && (
                 <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>
-                  {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket' : 'tickets'} stay Unassigned until someone joins your delegation
+                  {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket stays' : 'tickets stay'} Unassigned until someone joins your delegation
                 </p>
               )}
               {coverSaved && <p className="gv-pf-line" role="status" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--gv-main)' }}>Saved. Now press Pay</p>}
