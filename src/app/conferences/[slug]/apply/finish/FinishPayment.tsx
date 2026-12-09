@@ -181,10 +181,11 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   );
   const payable = useMemo(() => items.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), [items]);
   const ids = useMemo(() => payable.map(i => i.invoice_id), [payable]);
-  // Two-part payments (prompt 62, AUMUN X only): a card conference with no extra methods pays these
-  // tickets in two parts; the pay box shows the first parts and a "Payment 1 of 2" line each.
-  const cardOnly = overview?.conference.method === 'stripe' && (overview?.conference.ways?.length ?? 0) === 0;
-  const planQuotes = usePlanQuotes(ids, cardOnly);
+  // Two-part payments (prompt 62, AUMUN X only): read whenever the main method is card, whatever the
+  // extra methods (prompt 64). Two-part tickets are paid by card: the pay box shows the first parts and a
+  // "Payment 1 of 2" line each, and Pay goes straight to the card (no method picker).
+  const cardMain = overview?.conference.method === 'stripe';
+  const planQuotes = usePlanQuotes(ids, cardMain);
   // Nothing left to start, but a payment was started and still needs its proof.
   const startedOnly = payable.length === 0 && items.some(i => i.state === 'started');
   // Everything is paid (or covered, waived, or a proof waits) but the
@@ -418,7 +419,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
 
   const onPay = () => {
     if (ids.length === 0 || busy) return;
-    if (hasWays) { setPickErr(''); setPickOpen(true); return; }
+    if (hasWays && planQuotes.length === 0) { setPickErr(''); setPickOpen(true); return; }
     payMain();
   };
 
@@ -527,7 +528,9 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
           ) : (
             <>
               <p style={{ margin: '0 0 16px', fontSize: 15, lineHeight: 1.5, color: INK }}>
-                {hasWays
+                {planQuotes.length > 0
+                  ? 'Two-part tickets are paid by card'
+                  : hasWays
                   ? 'Choose how to pay on the next step.'
                   : <>{c.main_name || mainKind}{c.main_name ? <span style={{ color: INK_SOFT }}> · {mainKind}</span> : null}</>}
               </p>

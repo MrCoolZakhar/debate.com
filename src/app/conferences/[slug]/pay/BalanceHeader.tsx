@@ -4,8 +4,8 @@
 // "To pay" is never a bare total: its lines are summed by type underneath.
 // A leader also sees "Delegates covered", N of M (delegation_cover, prompt 60).
 
-import { FOREST, INK } from './payKit';
-import { KIND_GROUP, KIND_ORDER, money, type PayOverview } from './payApi';
+import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
+import { KIND_GROUP, KIND_ORDER, money, planDate, type PayOverview } from './payApi';
 
 const OWED_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started']);
 
@@ -37,6 +37,9 @@ export default function BalanceHeader({ o, cover }: {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
     byKind.set(it.kind, (byKind.get(it.kind) ?? 0) + it.due_cents);
   }
+  // Two-part payments (prompt 64): payment 2 is booked, never "To pay"; the earliest date shows.
+  const scheduledCents = t.scheduled_cents ?? 0;
+  const nextOn = o.items.map(i => i.scheduled?.on).filter((d): d is string => !!d).sort()[0] ?? null;
   const lines = KIND_ORDER.filter(k => (byKind.get(k) ?? 0) > 0)
     .concat([...byKind.keys()].filter(k => !KIND_ORDER.includes(k)));
 
@@ -58,6 +61,13 @@ export default function BalanceHeader({ o, cover }: {
           <span className="gv-pay-big" style={{ color: FOREST }}>{money(t.paid_cents, cur)}</span>
           <span className="gv-pay-big-cap">Paid</span>
         </div>
+        {scheduledCents > 0 && (
+          <div>
+            <span className="gv-pay-big" style={{ color: DEEP_GOLD }}>{money(scheduledCents, cur)}</span>
+            <span className="gv-pay-big-cap">Scheduled</span>
+            {nextOn && <span style={{ display: 'block', marginTop: 4, fontSize: 12.5, lineHeight: 1.4, color: INK_SOFT }}>Charged to your saved card on {planDate(nextOn)}</span>}
+          </div>
+        )}
         {t.in_review_cents > 0 && (
           <div>
             <span className="gv-pay-big" style={{ color: 'var(--gv-accent)' }}>{money(t.in_review_cents, cur)}</span>

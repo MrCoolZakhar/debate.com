@@ -94,6 +94,9 @@ export interface RegistrationConfirmationProps {
   /** Accepted (or assigned, checked in). False before acceptance: "Application Sent", no
    *  allocation or fee-held line. Defaults to true, today's behaviour for every other caller. */
   accepted?: boolean;
+  /** Two-part payment (prompt 64): payment 2 is booked on the saved card. Amount in major units, `on` ISO.
+   *  The pass reads "1 of 2 paid" with a Next payment row and no Pay button. */
+  nextPayment?: { amount: number; on: string } | null;
   /** Rendered under the two columns (the apply page keeps its timeline). */
   children?: React.ReactNode;
   className?: string;
@@ -131,10 +134,15 @@ export default function RegistrationConfirmation({
   payHref = null,
   conferenceId = null,
   accepted = true,
+  nextPayment = null,
   children,
   className,
 }: RegistrationConfirmationProps) {
   const paid = state === 'paid';
+  // "8 Jan 2027", in UTC like the plan date on /pay and Stripe's.
+  const nextOn = nextPayment
+    ? (() => { const d = new Date(nextPayment.on); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); })()
+    : '';
   const inReview = state === 'in_review';
   const acronym = conferenceAcronymLabel(conference);
   const fullName = conferenceFullNameLabel(conference) || conference.full_name;
@@ -153,7 +161,7 @@ export default function RegistrationConfirmation({
 
   // The Pay CTA only exists when there is somewhere to pay, something to pay,
   // and no charge already in flight.
-  const showPay = !paid && !inReview && !processing && !!payHref && !!money;
+  const showPay = !paid && !inReview && !processing && !!payHref && !!money && !nextPayment;
 
   const gcalDates = googleCalendarDates(conference.start_date, conference.end_date);
   const calendarHref = gcalDates
@@ -171,7 +179,7 @@ export default function RegistrationConfirmation({
   // A conference with no fee still gets the moment, but never a word about
   // money: no "Payment due" pill, no fee sentence, no Pay button.
   const owesMoney = !paid && !inReview && !!money;
-  const pillLabel = paid ? 'Paid' : inReview ? 'Proof sent' : owesMoney ? 'Payment due' : 'Registered';
+  const pillLabel = paid && nextPayment ? '1 of 2 paid' : paid ? 'Paid' : inReview ? 'Proof sent' : owesMoney ? 'Payment due' : 'Registered';
 
   const headline = !accepted
     ? 'Application Sent'
@@ -182,7 +190,11 @@ export default function RegistrationConfirmation({
   // hear about committee allocations; advisors, observers and the team do not.
   const isTeam = TEAM_ROLES.has(role);
   const heldLine = 'Your registration is in. Your place is held while the fee is outstanding, and it is confirmed the moment it is paid.';
-  const sub = inReview
+  const sub = nextPayment
+    ? (accepted
+      ? `Your place is confirmed. Your second payment is charged to your saved card on ${nextOn}.`
+      : `Your application is in. Your second payment is charged to your saved card on ${nextOn}.`)
+    : inReview
     ? 'Your application is in and your proof of payment is with the organizers. They will review both and let you know.'
     : !accepted
     ? `Your application is in. The ${heroLabel} organizers will review it and let you know.`
@@ -453,6 +465,9 @@ export default function RegistrationConfirmation({
                   total
                   valueColor={paid || inReview ? NEU.ink : NEU.amber}
                 />
+              )}
+              {nextPayment && (
+                <PassRow label="Next payment" value={`${formatFee(nextPayment.amount, currency)} on ${nextOn}, by card`} />
               )}
             </dl>
           </div>

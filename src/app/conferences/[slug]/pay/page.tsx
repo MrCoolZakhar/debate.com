@@ -66,7 +66,8 @@ import { DocViewPopup, DocumentsSection, MakeDocPopup, PAYDOCS_CSS, downloadById
 
 // What the Outstanding tab holds (prompt 101). Paid items are shown only as
 // their receipts on Completed (prompt 102).
-const OUTSTANDING_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started', 'in_review']);
+// 'scheduled' (prompt 64): payment 2 of a two-part ticket is booked; it stays in the list, untickable.
+const OUTSTANDING_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started', 'in_review', 'scheduled']);
 
 const INVOICE_SELECT = 'id, conference_id, kind, label, amount_cents, amount_paid_cents, currency, status, gates_acceptance, payable_before_acceptance, application_id, society_id, config_id, aid_applied_cents, quantity, created_at';
 

@@ -151,12 +151,14 @@ export default function PayFlowPopup({
   const payTotal = quote ? quote.total_after_cents : chosenTotal;
   const payingDelegateTickets = chosen.some(i => i.kind === 'pledge_spot');
 
+  const planAny = usePlanQuotes(ids, mode === 'pay' && cardMain && !quote);
   const steps: Step[] = ['items'];
   if (mode === 'pay' && codes) steps.push('code');
   // Only when there is someone to pick (an empty delegation showed "0 of 3 tickets given" and nothing to tick).
   if (mode === 'pay' && leaderSocietyId && cover?.mode === 'some' && payingDelegateTickets
     && (cover?.members ?? []).some(m => !m.pays_own)) steps.push('cover');
-  if (mode !== 'invoice' && methods.show) steps.push('method');
+  // Two-part tickets are paid by card (prompt 64): with one among the chosen items there is no method step.
+  if (mode !== 'invoice' && methods.show && planAny.length === 0) steps.push('method');
   const at = Math.min(index, steps.length - 1);
   const step = steps[at];
   const isLast = at === steps.length - 1;
@@ -170,7 +172,7 @@ export default function PayFlowPopup({
 
   // Two-part payments: only when the last step pays by card and no code is applied.
   const paysByCard = mode === 'pay' && cardMain && (!steps.includes('method') || chosenPick?.kind === 'main');
-  const planQuotes = usePlanQuotes(ids, paysByCard && isLast && !quote);
+  const planQuotes = paysByCard && isLast && !quote ? planAny : [];
   const planOn = planQuotes.length > 0;
   const dueTotal = planOn ? planFirstTotal(chosen, planQuotes) : payTotal;
 
@@ -227,7 +229,12 @@ export default function PayFlowPopup({
   };
 
   const lastLabel = mode === 'upload' ? 'Upload proof' : `Pay ${money(dueTotal, currency)}`;
-  const planBlock = isLast && planOn ? <PlanLines quotes={planQuotes} /> : null;
+  const planBlock = isLast && planOn ? (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>Two-part tickets are paid by card</p>
+      <PlanLines quotes={planQuotes} />
+    </div>
+  ) : null;
   const title = step === 'items' ? 'What Are You Paying For?'
     : step === 'code' ? 'Got a Discount Code?'
     : step === 'cover' ? 'Who Do These Tickets Cover?'
