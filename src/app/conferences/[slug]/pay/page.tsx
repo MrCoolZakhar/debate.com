@@ -29,7 +29,6 @@ import { useAuth } from '@/components/AuthProvider';
 import { roleLabel } from '../participant/shared';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { toSpecialFeeInfo, type SpecialFeeInfo } from '@/lib/specialFeeReason';
-import { activePhaseFee } from '@/lib/finance';
 import type { InvoiceRow } from '@/lib/invoices';
 import { themeCssVars } from '@/lib/theme';
 import { friendlyError } from '@/lib/friendlyError';
@@ -84,6 +83,8 @@ export default function PayPage() {
   const [roleConfigs, setRoleConfigs] = useState<RoleConfigRow[]>([]);
   const [addons, setAddons] = useState<ActiveAddon[]>([]);
   const [aidRequest, setAidRequest] = useState<AidRequestRow | null>(null);
+  // The voucher discount really sitting on the person's own ticket (my_voucher_discount), minor units.
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
   const [addonInvoices, setAddonInvoices] = useState<InvoiceRow[]>([]);
   const [attempt, setAttempt] = useState(0);
 
@@ -230,12 +231,16 @@ export default function PayPage() {
         setAddons((ad.data as ActiveAddon[]) ?? []);
         const primary = [...o.me].sort((a, b) => statusPriority(a.status) - statusPriority(b.status))[0];
         if (primary) {
-          const [aidRes, invRes] = await Promise.all([
+          const [aidRes, invRes, vRes] = await Promise.all([
             supabase.from('financial_aid_requests').select('status, granted_amount')
               .eq('application_id', primary.application_id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
             supabase.from('invoices').select(INVOICE_SELECT).eq('application_id', primary.application_id).neq('status', 'void'),
+            // A failed read counts as no voucher.
+            Promise.resolve(supabase.rpc('my_voucher_discount', { p_application_id: primary.application_id })).catch(() => ({ data: 0, error: true })),
           ]);
           if (cancelled) return;
+          const v = vRes.error ? 0 : Number(vRes.data ?? 0);
+          setVoucherDiscount(Number.isFinite(v) && v > 0 ? v : 0);
           setAidRequest((aidRes.data as AidRequestRow | null) ?? null);
           setAddonInvoices((invRes.data as InvoiceRow[]) ?? []);
         }
@@ -391,13 +396,10 @@ export default function PayPage() {
   const roleCfg = (role: string) => roleConfigs.find(r => r.role === role) ?? null;
   const canPay = c.ready && !!c.method;
 
-  // The voucher discount on the person's own ticket, as the old page worked it out.
+  // The voucher discount on the person's own unpaid ticket, read from the database (prompt 59): only a
+  // voucher that really sits on the ticket shows, never the role price minus the ticket.
   const ownTicket = items.find(i => i.kind === 'role_fee' && i.owner_is_me);
-  const primaryCfg = primary ? roleCfg(primary.role) : null;
-  const { amount: phaseFee } = activePhaseFee({ fee_amount: primaryCfg?.fee_amount ?? 0, fee_phases: primaryCfg?.fee_phases ?? null });
-  const granted = aidRequest?.status === 'approved' ? (aidRequest.granted_amount ?? 0) : 0;
-  const preVoucher = Math.round(Math.max(0, (phaseFee ?? 0) - granted) * 100);
-  const discount = ownTicket && ownTicket.paid_cents === 0 ? Math.max(0, preVoucher - ownTicket.amount_cents) : 0;
+  const discount = ownTicket && ownTicket.paid_cents === 0 ? voucherDiscount : 0;
 
   const onRemove = async (it: PayItem): Promise<string | null> => {
     const r = it.kind === 'addon'

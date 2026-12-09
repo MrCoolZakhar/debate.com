@@ -20,7 +20,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalEscape } from '@/components/ModalOverlay';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CreditCard, Info } from 'lucide-react';
@@ -50,7 +49,6 @@ export interface FinishConference {
 }
 
 type AppRow = { id: string; status: string; role: string; society_id: string | null };
-type RoleFee = { fee_amount: number | null; fee_phases: FeePhase[] | null };
 
 const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
 const QUICK_MS = 2000;
@@ -91,8 +89,8 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
   const [app, setApp] = useState<AppRow | null>(null);
   const [overview, setOverview] = useState<PayOverview | null>(null);
   const [appInvoices, setAppInvoices] = useState<Set<string> | null>(null);
-  // The role's fee before any voucher, for the voucher's "off" line (as /pay works it out).
-  const [roleFee, setRoleFee] = useState<RoleFee | null>(null);
+  // The voucher discount really sitting on the applicant's own ticket (my_voucher_discount), minor units.
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
   const [loadError, setLoadError] = useState('');
   const [notMine, setNotMine] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -151,14 +149,16 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
         const a = row as AppRow;
         setApp(a);
         if (a.status !== 'payment_pending') { void finish(a.id); return; }
-        const [inv, o, rc] = await Promise.all([
+        const [inv, o, vRes] = await Promise.all([
           c.from('invoices').select('id').eq('application_id', a.id),
           readPayOverview(conference.id),
-          c.from('application_role_configs').select('fee_amount, fee_phases').eq('conference_id', conference.id).eq('role', a.role).maybeSingle(),
+          // A failed read counts as no voucher.
+          Promise.resolve(c.rpc('my_voucher_discount', { p_application_id: a.id })).catch(() => ({ data: 0, error: true })),
         ]);
         if (!alive) return;
         if (inv.error) throw inv.error;
-        setRoleFee(rc.error ? null : ((rc.data as RoleFee | null) ?? null));
+        const v = vRes.error ? 0 : Number(vRes.data ?? 0);
+        setVoucherDiscount(Number.isFinite(v) && v > 0 ? v : 0);
         const ids = new Set(((inv.data ?? []) as { id: string }[]).map(r => r.id));
         setAppInvoices(ids);
         setOverview(o);
@@ -418,8 +418,7 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
 
   // The voucher on the applicant's own ticket (the /pay control, VoucherPanel).
   const ownTicket = items.find(i => i.kind === 'role_fee' && i.owner_is_me) ?? null;
-  const preVoucher = roleFee ? Math.round(Math.max(0, activePhaseFee({ fee_amount: roleFee.fee_amount ?? 0, fee_phases: roleFee.fee_phases }).amount ?? 0) * 100) : null;
-  const discount = ownTicket && ownTicket.paid_cents === 0 && preVoucher !== null ? Math.max(0, preVoucher - ownTicket.amount_cents) : 0;
+  const discount = ownTicket && ownTicket.paid_cents === 0 ? voucherDiscount : 0;
   const leaveOk = () => { leavingRef.current = true; };
   // "Leave anyway": the guard stands down, then the link they clicked, or back past the guard's own entry.
   const leaveAnyway = () => {

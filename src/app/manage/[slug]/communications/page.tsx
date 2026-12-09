@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
+import { readFeeTokens } from '@/lib/feeToken';
 import { useAuth } from '@/components/AuthProvider';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import {
@@ -1515,6 +1516,8 @@ function CommunicationsPageInner() {
   // ── Data state ──
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [applications, setApplications] = useState<AppRow[]>([]);
+  // {{fee}} per application, read from the invoices (src/lib/feeToken.ts) with the applications list.
+  const [feeTokens, setFeeTokens] = useState<Map<string, string>>(() => new Map());
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [societies, setSocieties] = useState<Society[]>([]);
   const [roleConfigs, setRoleConfigs] = useState<RoleFeeConfig[]>([]);
@@ -1730,7 +1733,11 @@ function CommunicationsPageInner() {
       .eq('conference_id', conferenceId)
       .neq('status', 'payment_pending'); // Pay when they apply: not sent yet (prompt 8)
     if (!fresh()) return;
-    setApplications((data ?? []) as unknown as AppRow[]);
+    const apps = (data ?? []) as unknown as AppRow[];
+    setApplications(apps);
+    const fees = await readFeeTokens(supabase, apps.map(a => a.id));
+    if (!fresh()) return;
+    setFeeTokens(fees);
   }, [conferenceId, accessToken, beginLoad]);
 
   const loadCommittees = useCallback(async () => {
@@ -2399,11 +2406,8 @@ function CommunicationsPageInner() {
     [manualMatches]
   );
 
-  // Role- and phase-aware {{fee}}, mirrors queueEventEmail's own resolution
-  // (src/lib/emailEvents.ts) so a preview/test-send never shows a different
-  // number than the real send that follows it. Falls back to the retired
-  // conference-level fee_amount only when the role has no config row.
-  function resolveFeeToken(role: string): string | null {
+  // Only the sample {{fee}} for a test send with no recipient: today's delegate price.
+  function sampleDelegateFee(role: string): string | null {
     if (!conference) return null;
     const config = roleConfigs.find(rc => rc.role === role);
     if (config) {
@@ -2424,7 +2428,7 @@ function CommunicationsPageInner() {
       payment_status: paymentStatusLabel(app.payment_status),
       conference_name: conference.full_name,
       conference_dates: formatDateRange(conference.start_date, conference.end_date),
-      fee: resolveFeeToken(app.role),
+      fee: feeTokens.get(app.id) ?? null,
       // From the assigned committee's row — lets the session-codes gallery
       // seed actually resolve per delegate. Mirrored in queueAdHocEmail so
       // the preview and the real send agree.
@@ -2434,22 +2438,21 @@ function CommunicationsPageInner() {
 
   const previewCandidates: PreviewCandidate[] = useMemo(
     () => applications.map(a => ({ id: a.id, label: a.profiles?.display_name ?? a.invited_name ?? 'Unknown', ctx: buildContext(a) })),
-    [applications, conference, roleConfigs] // eslint-disable-line react-hooks/exhaustive-deps
+    [applications, conference, feeTokens] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // Sample context for "Send test to me": organizer-derived values where we
   // have them (name, conference details), `[Label]` placeholders for tokens
   // that only make sense against a real applicant (role, committee, etc).
-  // No applicant is selected here, so {{fee}} resolves against the delegate
-  // role's config specifically (the most representative default), same
-  // role- and phase-aware resolution as buildContext/queueEventEmail.
+  // No applicant is selected here, so {{fee}} is a sample: the delegate
+  // role's price today (sampleDelegateFee). Real sends read the invoices.
   const testSendContext: EmailTokenContext = useMemo(() => {
     if (!conference) return {};
     const known: Partial<Record<EmailTokenKey, string | null>> = {
       delegate_name: profile?.display_name ?? null,
       conference_name: conference.full_name,
       conference_dates: formatDateRange(conference.start_date, conference.end_date),
-      fee: resolveFeeToken('delegate'),
+      fee: sampleDelegateFee('delegate'),
       ...DOCUMENT_TOKEN_SAMPLES,
     };
     const ctx: EmailTokenContext = {};

@@ -10,7 +10,6 @@ import RegistrationConfirmation, { type RegistrationConfirmationState } from '@/
 import { useAuth } from '@/components/AuthProvider';
 import { supabase as anonClient } from '@/lib/supabase';
 import { getAuthedClient } from '@/lib/supabase-auth';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import SubmissionToast from '@/components/SubmissionToast';
@@ -73,12 +72,12 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   // The signed-in caller's application has been read (a payment_pending one
   // redirects to apply/finish first, so the pass never flashes before paying).
   const [checked, setChecked] = useState(false);
-  // Today's fee for THIS role, resolved the same way every public surface does
-  // it (the conference_public_fees view, through activePhaseFee).
-  const [roleFee, setRoleFee] = useState<{ amount: number; currency: string } | null>(null);
-  // Pay when they apply (timing=with_application): the application's own
-  // items, so a proof waiting for review never reads as "Payment due".
+  // The person's own money, never the role price (prompt 59): the application's own items when it has
+  // an invoice (so a proof waiting for review never reads as "Payment due"), else what they will owe
+  // (role_fee_net_minor: special fees, vouchers and aid included). A failed read leaves both null.
   const [ledger, setLedger] = useState<AppMoney | null>(null);
+  const [hasInvoice, setHasInvoice] = useState(false);
+  const [dueCents, setDueCents] = useState<number | null>(null);
 
   useEffect(() => {
     if (authLoading || !user || !session) return;
@@ -108,7 +107,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
         router.replace(`/conferences/${slug}/apply/finish?role=${encodeURIComponent(role)}&app=${pending.id}`);
         return;
       }
-      if (row && timing === 'with_application') {
+      if (row) {
         try {
           const [inv, o] = await Promise.all([
             authed.from('invoices').select('id').eq('application_id', row.id),
@@ -117,14 +116,22 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           if (cancelled) return;
           if (!inv.error) {
             const ids = new Set(((inv.data ?? []) as { id: string }[]).map(r => r.id));
-            const mine = o.items.filter(i => ids.has(i.invoice_id) && i.state !== 'refund_closed');
-            const sum = (list: typeof mine, pick: (i: (typeof mine)[number]) => number) => list.reduce((t, i) => t + pick(i), 0);
-            setLedger({
-              owedCents: sum(mine.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), i => i.due_cents),
-              reviewCents: sum(mine.filter(i => i.state === 'in_review'), i => i.amount_cents - i.paid_cents),
-              paidCents: sum(mine, i => i.paid_cents),
-              currency: mine[0]?.currency ?? o.conference.currency ?? null,
-            });
+            if (ids.size === 0) {
+              // No ticket yet (roles that make it on acceptance): what they will owe.
+              const { data: net, error: netError } = await authed.rpc('role_fee_net_minor', { p_application_id: row.id });
+              if (cancelled) return;
+              if (!netError && net != null && Number.isFinite(Number(net))) setDueCents(Math.max(0, Number(net)));
+            } else {
+              setHasInvoice(true);
+              const mine = o.items.filter(i => ids.has(i.invoice_id) && i.state !== 'refund_closed');
+              const sum = (list: typeof mine, pick: (i: (typeof mine)[number]) => number) => list.reduce((t, i) => t + pick(i), 0);
+              setLedger({
+                owedCents: sum(mine.filter(i => PAYABLE.has(i.state) && i.due_cents > 0), i => i.due_cents),
+                reviewCents: sum(mine.filter(i => i.state === 'in_review'), i => i.amount_cents - i.paid_cents),
+                paidCents: sum(mine, i => i.paid_cents),
+                currency: mine[0]?.currency ?? o.conference.currency ?? null,
+              });
+            }
           }
         } catch { /* no money row on the pass rather than a wrong one */ }
         if (cancelled) return;
@@ -142,32 +149,6 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
     })();
     return () => { cancelled = true; };
   }, [authLoading, user, session, conference.id, role, router, slug, timing]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data } = await anonClient
-        .from('conference_public_fees')
-        .select('fee_amount, fee_currency, fee_phases')
-        .eq('conference_id', conference.id)
-        .eq('role', role)
-        .maybeSingle();
-      if (cancelled) return;
-      const row = data as { fee_amount: number | null; fee_currency: string | null; fee_phases: FeePhase[] | null } | null;
-      if (!row) {
-        // No role config at all: fall back to the conference columns, which is
-        // exactly the rule publicFees.ts documents.
-        setRoleFee({ amount: Number(conference.fee_amount) || 0, currency: conference.fee_currency || 'USD' });
-        return;
-      }
-      const { amount } = activePhaseFee({ fee_amount: row.fee_amount, fee_phases: row.fee_phases });
-      setRoleFee({
-        amount: Number(amount) || 0,
-        currency: conference.fee_currency || row.fee_currency || 'USD',
-      });
-    })();
-    return () => { cancelled = true; };
-  }, [conference.id, conference.fee_amount, conference.fee_currency, role]);
 
   // The one-time, per-role, after-submitting message an organizer may have
   // written — shown as a toast, never blocking the pass above. Readable by
@@ -204,16 +185,15 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
 
   const paidAmount = Number(app?.amount_paid ?? 0);
   const paid = app?.payment_status === 'paid';
-  const outstanding = Math.max(0, (roleFee?.amount ?? 0) - paidAmount);
-  // With the ledger (Pay when they apply): owed, then a proof being checked,
-  // then paid. Without it, every other role reads exactly as before.
-  const withLedger = timing === 'with_application';
+  // With an invoice: owed, then a proof being checked, then paid. Without one, what they will owe
+  // (role_fee_net_minor); a failed read leaves the money row off the pass.
+  const withLedger = hasInvoice;
   const passState: RegistrationConfirmationState = withLedger
     ? (ledger && ledger.owedCents > 0 ? 'due' : ledger && ledger.reviewCents > 0 ? 'in_review' : ledger ? 'paid' : 'due')
     : (paid ? 'paid' : 'due');
   const passAmount = withLedger
     ? (!ledger ? null : passState === 'due' ? ledger.owedCents / 100 : passState === 'in_review' ? ledger.reviewCents / 100 : (ledger.paidCents > 0 ? ledger.paidCents / 100 : null))
-    : (paid ? paidAmount : outstanding);
+    : dueCents == null ? null : (paid ? paidAmount : dueCents / 100);
   // Payment only becomes available after acceptance for some roles, so the
   // pass must not offer a Pay button the conference cannot honour yet.
   const payable = timing !== 'after_acceptance';
@@ -273,7 +253,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           // allocation-date column to promise one from.
           committee={null}
           amount={passAmount}
-          currency={(withLedger ? ledger?.currency : null) || conference.fee_currency || roleFee?.currency || 'USD'}
+          currency={(withLedger ? ledger?.currency : null) || conference.fee_currency || 'USD'}
           continueHref={portalHref}
           payHref={payable ? `/conferences/${slug}/pay` : null}
           conferenceId={conference.id}

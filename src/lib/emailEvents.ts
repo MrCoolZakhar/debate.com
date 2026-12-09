@@ -8,8 +8,7 @@ import { normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent, getSiteUr
 import { renderEmailHtml, type EmailRenderConference, type EmailTheme } from '@/lib/emailHtml';
 import { emailCardSubject } from '@/lib/emailCard';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
-import { formatFee } from '@/lib/utils';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
+import { readFeeTokens } from '@/lib/feeToken';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { getDefaultEventEmail } from '@/lib/defaultEmails';
 import { loadSlotArtIndex, artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
@@ -568,31 +567,6 @@ interface ConferenceRow {
   display_secretariat?: { name?: string | null; title?: string | null }[] | null;
 }
 
-interface RoleFeeConfigRow {
-  role: string;
-  fee_amount: number | null;
-  fee_currency: string | null;
-  fee_phases: FeePhase[] | null;
-}
-
-/** Role- and phase-aware fee token: the {{fee}} a recipient actually owes
- *  today, not the retired conferences.fee_amount (frequently 0 now that the
- *  real price lives per-role in application_role_configs, with an optional
- *  phase window). Falls back to the old conference-level value only when
- *  the recipient's role has no config row at all. */
-function resolveFeeToken(
-  role: string,
-  roleConfigs: RoleFeeConfigRow[],
-  conference: Pick<ConferenceRow, 'fee_amount' | 'fee_currency'> | null
-): string | null {
-  const config = roleConfigs.find(rc => rc.role === role);
-  if (config) {
-    const { amount } = activePhaseFee({ fee_amount: config.fee_amount, fee_phases: config.fee_phases });
-    return formatFee(amount, conference?.fee_currency || config.fee_currency || 'USD');
-  }
-  return conference?.fee_amount ? formatFee(conference.fee_amount, conference.fee_currency) : null;
-}
-
 /**
  * Loads the conference's template for eventKey and resolves the three-state
  * send outcome (see QueueOutcome above): enabled+drafted sends that draft,
@@ -644,7 +618,7 @@ export async function queueEventEmail(
   const fallback = useDraft ? null : getDefaultEventEmail(eventKey);
   const outcome: QueueOutcome = useDraft ? 'sent-custom' : 'sent-default';
 
-  const [{ data: confData }, { data: recipientsData }, { data: roleConfigsData }] = await Promise.all([
+  const [{ data: confData }, { data: recipientsData }] = await Promise.all([
     supabase
       .from('conferences')
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme, instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, display_secretariat')
@@ -663,14 +637,9 @@ export async function queueEventEmail(
         invited_email, invited_name
       `)
       .in('id', ids),
-    supabase
-      .from('application_role_configs')
-      .select('role, fee_amount, fee_currency, fee_phases')
-      .eq('conference_id', conferenceId),
   ]);
 
   const conference = confData as ConferenceRow | null;
-  const roleConfigs = (roleConfigsData ?? []) as RoleFeeConfigRow[];
   const allRecipients = (recipientsData ?? []) as unknown as RecipientRow[];
   // Preference gate: drop recipients who've opted out of this event's
   // category. Imported/unclaimed applicants and always-send functional
@@ -696,6 +665,10 @@ export async function queueEventEmail(
   const coDelegates = eventKey === 'allocation_assigned'
     ? await loadCoDelegates(supabase, conferenceId, recipients.map(r => r.id))
     : new Map<string, CoDelegateInfo>();
+
+  // {{fee}} is what each person still owes from their invoices (money_for_applications, the /pay total),
+  // or their ticket's amount when nothing is owed. Never the role price; a failed read leaves it missing.
+  const feeTokens = await readFeeTokens(supabase, recipients.map(r => r.id));
 
   const renderConf: EmailRenderConference = {
     slug: conference?.slug ?? '',
@@ -748,7 +721,7 @@ export async function queueEventEmail(
       payment_status: paymentStatusLabel(app.payment_status),
       conference_name: conference?.full_name ?? null,
       conference_dates: conference ? formatDateRange(conference.start_date, conference.end_date) : null,
-      fee: resolveFeeToken(app.role, roleConfigs, conference),
+      fee: feeTokens.get(app.id) ?? null,
       ...extraCtx,
     };
     const coDelegate = coDelegates.get(app.id);

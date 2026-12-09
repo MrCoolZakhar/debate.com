@@ -1104,10 +1104,10 @@ export default function DashboardPage() {
     const currency = conference.fee_currency;
     let cancelled = false;
     (async () => {
-      const [appsRes, allocRes, decisionRes] = await Promise.all([
+      const [appsRes, allocRes, decisionRes, payRes] = await Promise.all([
         supabase
           .from('applications')
-          .select('id, user_id, role, submitted_at, paid_at, paid_amount, amount_paid, checked_in_at, checked_in_by, resubmitted_at, invited_name, profiles(id, display_name, avatar_url)')
+          .select('id, user_id, role, submitted_at, checked_in_at, checked_in_by, resubmitted_at, invited_name, profiles(id, display_name, avatar_url)')
           .eq('conference_id', confId)
           .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
           .order('submitted_at', { ascending: false })
@@ -1130,6 +1130,8 @@ export default function DashboardPage() {
           .not('decided_at', 'is', null)
           .order('decided_at', { ascending: false })
           .limit(15),
+        // Real payments from the payments ledger (prompt 59), one row per payment. A failed read adds none.
+        Promise.resolve(supabase.rpc('recent_payments', { p_conference_id: confId, p_limit: 15 })).catch(() => ({ data: null, error: true })),
       ]);
       if (cancelled) return;
       const evs: ActivityEvent[] = [];
@@ -1139,19 +1141,21 @@ export default function DashboardPage() {
       // names/avatars come from one follow-up lookup keyed by these ids.
       const actorBySubject: { key: string; actorId: string; subjectId: string | null }[] = [];
 
-      type ActApp = { id: string; user_id: string | null; role: string; submitted_at: string | null; paid_at: string | null; paid_amount: number | null; amount_paid: number | null; checked_in_at: string | null; checked_in_by: string | null; resubmitted_at: string | null; invited_name: string | null; profiles: { id: string; display_name: string; avatar_url: string | null } | null };
+      type ActApp = { id: string; user_id: string | null; role: string; submitted_at: string | null; checked_in_at: string | null; checked_in_by: string | null; resubmitted_at: string | null; invited_name: string | null; profiles: { id: string; display_name: string; avatar_url: string | null } | null };
+      type PayRow = { key: string; at: string; user_id: string | null; name: string | null; avatar_url: string | null; total_cents: number; currency: string | null };
+      if (!payRes.error && Array.isArray(payRes.data)) {
+        for (const p of payRes.data as PayRow[]) {
+          const ts = new Date(p.at).getTime();
+          if (!Number.isFinite(ts)) continue;
+          evs.push({ key: `pay-${p.key}`, ts, kind: 'payment', name: p.name ?? 'Someone', subject: { id: p.user_id, avatarUrl: p.avatar_url }, detail: formatFee(Number(p.total_cents) / 100, p.currency || currency) });
+        }
+      }
       for (const a of (appsRes.data ?? []) as unknown as ActApp[]) {
         const name = a.profiles?.display_name ?? a.invited_name ?? 'Someone';
         const subject = { id: a.profiles?.id ?? null, avatarUrl: a.profiles?.avatar_url ?? null };
-        // submitted / paid / resubmitted are the applicant's OWN doing —
+        // submitted / resubmitted are the applicant's OWN doing —
         // self-service, so they deliberately carry no actor.
         if (a.submitted_at) evs.push({ key: `sub-${a.id}`, ts: new Date(a.submitted_at).getTime(), kind: 'application', name, subject, detail: roleWord(a.role).toLowerCase() });
-        if (a.paid_at) {
-          // A free role is stamped paid too (an access flag): only real money makes a payment row.
-          const raw = a.paid_amount ?? a.amount_paid;
-          const amt = raw == null ? NaN : Number(raw);
-          if (Number.isFinite(amt) && amt > 0) evs.push({ key: `pay-${a.id}`, ts: new Date(a.paid_at).getTime(), kind: 'payment', name, subject, detail: formatFee(amt, currency) });
-        }
         if (a.checked_in_at) {
           const key = `chk-${a.id}`;
           evs.push({ key, ts: new Date(a.checked_in_at).getTime(), kind: 'checkin', name, subject });
