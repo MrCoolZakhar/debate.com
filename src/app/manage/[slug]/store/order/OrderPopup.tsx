@@ -528,6 +528,10 @@ export default function OrderPopup({
 const CSS = `
 .gv-buy-panel.gv-ord{max-width:1080px;min-height:0;background:#FFFFFF}
 .gv-buy-panel.gv-ord-done{max-width:620px}
+.gv-buy-panel.gv-ord .gv-buy-body{flex-direction:column}
+.gv-buy-panel.gv-ord:not(.gv-ord-done) .gv-buy-body{overflow:hidden}
+@media (min-width:744px){.gv-buy-panel.gv-ord:not(.gv-ord-done){height:min(760px, calc(100dvh - 48px))}}
+.gv-ord-head,.gv-ord-steps,.gv-ord-foot{flex:none}
 .gv-ord-head{display:flex;align-items:center;gap:16px;padding:24px 72px 18px 32px}
 .gv-ord-title{margin:0;flex:1;font-family:${OUTFIT};font-size:24px;font-weight:700;color:${INK};letter-spacing:-0.01em}
 .gv-ord-soft{color:${INK_SOFT}}
@@ -538,7 +542,7 @@ const CSS = `
 .gv-ord-steps li[data-state="now"]{font-weight:700}
 .gv-ord-dot{width:26px;height:26px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#FFFFFF;color:${INK_SOFT};border:1px solid #D9D1BF}
 .gv-ord-steps li[data-state] .gv-ord-dot{background:${FOREST};color:#FFFFFF;border-color:${FOREST}}
-.gv-ord-body{display:flex;gap:28px;padding:0 32px;flex-wrap:wrap}
+.gv-ord-body{display:flex;gap:28px;padding:0 32px;flex-wrap:wrap;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:flex-start}
 .gv-ord-main{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .gv-ord-h3{margin:0;font-size:16px;font-weight:700;color:${INK}}
 .gv-ord-chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -600,7 +604,7 @@ const CSS = `
   .gv-ord-head{padding:20px 64px 14px 16px}
   .gv-ord-steps{padding:0 16px 16px;gap:8px;flex-wrap:wrap}
   .gv-ord-steps li:not(:last-child)::after{width:12px;margin-left:8px}
-  .gv-ord-body{padding:0 16px}
+  .gv-ord-body{padding:0 16px 16px}
   .gv-ord-rail{width:100%}
   .gv-ord-tiles{grid-template-columns:1fr}
   .gv-ord-foot{padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
