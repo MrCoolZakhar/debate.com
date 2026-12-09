@@ -1698,19 +1698,20 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // The Registration Fee (prompt 117): public_registration_fee answers null when the
   // conference has none, else { label, amount_cents, currency, applies_to }. Shown under
   // the price medallion and as the last row of Pricing details. A failed read shows nothing.
-  const [regFee, setRegFee] = useState<{ label: string; amount_cents: number; currency: string; applies_to: string } | null>(null);
+  const [regFee, setRegFee] = useState<{ label: string; amount_cents: number; currency: string; applies_to: string; independents_pay: boolean } | null>(null);
   useEffect(() => {
     if (!sponsoredConfId) return;
     let cancelled = false;
     void Promise.resolve(anonSupabase.rpc('public_registration_fee', { p_conference_id: sponsoredConfId })).then(({ data, error }) => {
       if (cancelled || error || !data || typeof data !== 'object') return;
-      const f = data as { label?: string | null; amount_cents?: number; currency?: string | null; applies_to?: string | null };
+      const f = data as { label?: string | null; amount_cents?: number; currency?: string | null; applies_to?: string | null; independents_pay?: boolean | null };
       if (typeof f.amount_cents !== 'number' || f.amount_cents <= 0) return;
       setRegFee({
         label: (f.label ?? '').trim() || 'Registration Fee',
         amount_cents: f.amount_cents,
         currency: (f.currency ?? 'USD').toUpperCase(),
         applies_to: f.applies_to ?? 'per_delegation',
+        independents_pay: !!f.independents_pay,
       });
     }).catch(() => {});
     return () => { cancelled = true; };
@@ -3188,7 +3189,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               </span>
                             </div>
                             <p className="text-[11px] -mt-1 pb-1.5" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
-                              {regFee.applies_to === 'per_delegate' ? 'Per delegate' : 'Per delegation or independent delegate'}
+                              {regFee.applies_to === 'per_delegate' ? 'Per delegate' : regFee.independents_pay ? 'Per delegation or independent delegate' : 'Per delegation'}
                             </p>
                           </div>
                         )}

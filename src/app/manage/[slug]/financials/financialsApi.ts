@@ -55,7 +55,7 @@ export interface FinancialsDashboard {
     manual_kind?: 'link' | 'qr' | 'bank' | 'in_person' | 'phone' | null;
     /** Prompt 114: the conference has payment instructions (what in-person payment needs). */
     has_instructions?: boolean;
-    registration_fee: null | { label: string | null; amount_cents: number; currency: string; applies_to: string | null; active: boolean };
+    registration_fee: null | { label: string | null; amount_cents: number; currency: string; applies_to: string | null; independents_pay?: boolean; active: boolean };
     addons_active: number; addons_sold: number; vouchers_active: number; vouchers_used: number;
   };
 }
