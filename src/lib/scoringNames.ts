@@ -110,7 +110,7 @@ const SOURCE_NAMES_LOCALIZED: Record<string, Record<string, string>> = {
     drPassed: 'قرار مُعتمد',
   },
   // pt-BR, PiraMUN terminology (.claude/pt-glossary.md): Lista de Oradores, direito de
-  // réplica, documento de trabalho, proposta de resolução. P / PV = Presente / Presente e votante.
+  // resposta, documento de trabalho, proposta de resolução. P / PV = Presente / Presente e votante.
   pt: {
     attendance: 'Presença (P/PV)',
     gslSpeech: 'Discurso na Lista de Oradores',
@@ -118,7 +118,7 @@ const SOURCE_NAMES_LOCALIZED: Record<string, Record<string, string>> = {
     speakingTimePer10s: 'Tempo de fala /10s',
     motionRaised: 'Moção proposta',
     motionPassed: 'Moção aprovada',
-    rightOfReply: 'Direito de réplica',
+    rightOfReply: 'Direito de resposta',
     poi: 'Ponto de informação',
     wpSponsor: 'Documento de trabalho',
     drSponsor: 'Proposta de resolução',
