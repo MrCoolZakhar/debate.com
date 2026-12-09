@@ -22,7 +22,7 @@ import RefundDialog from '../RefundDialog';
 import DocumentEditor from '../documents/DocumentEditor';
 import { DOCS_CSS } from '../documents/docsKit';
 import { createDocument } from '../documents/documentsApi';
-import { readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
+import { chargeDate, chargeWhen, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
 import { compareMoneyItems } from '@/lib/moneyItemOrder';
 
 const SOFT_GREEN = '#2A5A3C';
@@ -238,6 +238,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                             {i.for_name && <small>for {i.for_name}</small>}
                             {i.in_review && <small style={{ color: '#B6871F', display: 'flex', alignItems: 'center', gap: 4 }}><Hourglass size={12} strokeWidth={2.4} aria-hidden /> In review</small>}
                             {!i.in_review && i.in_started_payment && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Waiting for their proof</small>}
+                            {i.scheduled && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Charged to their saved card on {chargeDate(i.scheduled.on)}, {chargeWhen(i.scheduled.on)}</small>}
                           </span>
                           <span className="gv-fd-row-amt">{cents(i.due_cents, i.currency)}</span>
                         </label>

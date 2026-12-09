@@ -204,12 +204,15 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
     const amt = amountFor(it);
     const Icon = st?.icon;
     const isConfirming = confirming === it.invoice_id;
+    // Ticket numbers mean nothing (owner, 8 Dec 2026): a ticket row reads "Delegate Ticket", not "Delegate Ticket 3".
+    const isTicketKind = it.kind === 'role_fee' || it.kind === 'pledge_spot' || it.kind === 'advisor_spot';
+    const name = isTicketKind ? ((it.label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || it.label) : it.label;
     return (
       <div key={it.invoice_id} className="gv-pay-item" role="listitem">
         <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
-            {special?.has(it.invoice_id) ? `Special ${it.label}` : it.label}
+            {special?.has(it.invoice_id) ? `Special ${name}` : name}
             {special?.has(it.invoice_id) && (
               <SpecialFeeInfoButton text={specialFeeSentence(special.get(it.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
             )}
@@ -272,7 +275,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
         <span style={{ position: 'relative' }} ref={menu === it.invoice_id ? menuWrapRef : undefined}>
           {it.state === 'paid' && it.can_request_refund && onRequestRefund && (
             <>
-              <button type="button" className="gv-pay-x" aria-label={`More for ${it.label}`} aria-expanded={menu === it.invoice_id}
+              <button type="button" className="gv-pay-x" aria-label={`More for ${name}`} aria-expanded={menu === it.invoice_id}
                 onClick={() => setMenu(menu === it.invoice_id ? null : it.invoice_id)}>
                 <MoreHorizontal size={18} strokeWidth={2.4} />
               </button>
@@ -287,15 +290,15 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
             </>
           )}
           {it.removable && it.state !== 'scheduled' && (
-            <button type="button" className="gv-pay-x" aria-label={`Remove ${it.label}`} title="Remove"
+            <button type="button" className="gv-pay-x" aria-label={`Remove ${name}`} title="Remove"
               onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
               <X size={18} strokeWidth={2.4} />
             </button>
           )}
         </span>
         {isConfirming && (
-          <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${it.label}`}>
-            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {it.label}? You can add it again later</p>
+          <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${name}`}>
+            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {name}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(it); }}>
