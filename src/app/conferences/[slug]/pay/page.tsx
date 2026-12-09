@@ -10,8 +10,10 @@
 //                (waived, covered), and invoices and receipts
 // The items are the payer's OWN only (my_pay_overview, 8 Oct 2026).
 //   BalanceHeader   To pay (by type), Paid, Waiting for review
-//   ItemList        every item with its state in words; tick to pay, X to remove
-//   PayBar          the ticked items and one Pay button, pinned to the bottom
+//   ItemList        every item with its state in words; what can be paid now grouped
+//                   ("Delegate Tickets x 4", prompt 60), X or minus to remove
+//   PayBar          the total to pay, Generate invoice and Pay, pinned to the bottom
+//   PayFlowPopup    the stepped pop-up behind Pay, Generate invoice and Upload proof
 //   ReceiptsList    every payment as a receipt
 //   ActionsColumn   only the actions that apply (aid, add-ons, tickets, credits)
 // Everything shown comes from my_pay_overview (payApi.ts). Card payments run
@@ -40,14 +42,15 @@ import {
 } from './payPanels';
 import { PAY_CSS, INK, INK_SOFT } from './payKit';
 import {
-  applyDiscount, cancelDiscount, discountsAvailable, money, quoteDiscount, readPayOverview, removeAddon, removePledgedTicket,
-  type DiscountQuote, type PayItem, type PayOverview, type PayRefund, type PayWay,
+  applyDiscount, cancelDiscount, discountsAvailable, money, readDelegationCover, readPayOverview, removeAddon, removePledgedTicket,
+  type DelegationCover, type PayItem, type PayOverview, type PayRefund, type PayWay,
 } from './payApi';
-import DiscountCodePopup from './DiscountCodePopup';
+import PayFlowPopup, { type FlowMode, type FlowPick } from './PayFlowPopup';
+import { groupPayable } from './payGroups';
 import { notifyOk } from '@/lib/appNotify';
 import BalanceHeader from './BalanceHeader';
-import ItemList, { canTick } from './ItemList';
-import PayBar, { PayListHead } from './PayBar';
+import ItemList from './ItemList';
+import PayBar from './PayBar';
 import CardPayPopup from './CardPayPopup';
 import ReceiptsList, { ReceiptPopup } from './ReceiptsList';
 import ActionsColumn from './ActionsColumn';
@@ -88,13 +91,16 @@ export default function PayPage() {
   const [addonInvoices, setAddonInvoices] = useState<InvoiceRow[]>([]);
   const [attempt, setAttempt] = useState(0);
 
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  // The items being paid, chosen in PayFlowPopup (prompt 60; there are no tick boxes any more).
+  const [flowIds, setFlowIds] = useState<string[]>([]);
+  // The stepped pop-up behind Pay, Generate invoice and Upload proof.
+  const [flow, setFlow] = useState<FlowMode | null>(null);
   const [notice, setNotice] = useState('');
   const [paying, setPaying] = useState<'card' | null>(null);
-  // Discount codes at checkout (prompt 107). codesOn = checkout_discounts_available.
+  // Discount codes at checkout (prompt 107). codesOn = checkout_discounts_available; a code is entered in PayFlowPopup.
   const [codesOn, setCodesOn] = useState(false);
-  const [applied, setApplied] = useState<{ code: string; quote: DiscountQuote | null } | null>(null);
-  const [codePop, setCodePop] = useState(false);
+  // Leaders: who the delegation's tickets cover (delegation_cover), read once per load; null when unread.
+  const [cover, setCover] = useState<DelegationCover | null>(null);
   // A card payment's held discount: given back when the card pop-up closes unpaid.
   const [hold, setHold] = useState<{ id: string; totalCents: number; currency: string } | null>(null);
   // Manual conferences (prompt 96): started payments, the pay / proof pop-up, locks, refunds.
@@ -150,7 +156,7 @@ export default function PayPage() {
   // Invoices and receipts (prompt 98): nothing shows until the conference has its invoice details.
   const [myDocs, setMyDocs] = useState<MyDocs | null>(null);
   const [docsAttempt, setDocsAttempt] = useState(0);
-  const [makeDoc, setMakeDoc] = useState<{ preset: MakePreset | null } | null>(null);
+  const [makeDoc, setMakeDoc] = useState<{ preset: MakePreset | null; invoiceIds?: string[] } | null>(null);
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   // A download's slot ('receipt', 'refund:<key>' or a listed document's id): making it now, and the one just done (prompt 109).
   const [docBusy, setDocBusy] = useState<string | null>(null);
@@ -290,14 +296,14 @@ export default function PayPage() {
     const o = await readPayOverview(conference.id);
     setOverview(o);
     const recent = Date.now() - 15 * 60 * 1000;
-    const nothingPending = !o.items.some(i => i.state === 'unpaid' && selected.has(i.invoice_id));
+    const nothingPending = !o.items.some(i => i.state === 'unpaid' && flowIds.includes(i.invoice_id));
     return nothingPending && o.payments.some(p => p.how === 'card' && new Date(p.at).getTime() >= recent);
   });
   useEffect(() => {
     if (wait !== 'done' && wait !== 'gave_up') return;
     void Promise.resolve().then(() => {
       setReturnWait(false);
-      setSelected(new Set());
+      setFlowIds([]);
       reload();
       const url = new URL(window.location.href);
       if (url.searchParams.has('payment')) {
@@ -316,53 +322,31 @@ export default function PayPage() {
     return () => { alive = false; };
   }, [codesConfId, user]);
 
-  // Changing the ticks asks again with the same code; a code that no longer fits is dropped once, with its sentence.
-  const selectedKey = [...selected].sort().join(',');
-  const appliedCode = applied?.code ?? null;
-  useEffect(() => {
-    if (!appliedCode) return;
-    if (!selectedKey) { void Promise.resolve().then(() => setApplied(a => (a ? { ...a, quote: null } : a))); return; }
-    let alive = true;
-    void quoteDiscount(selectedKey.split(','), appliedCode).then(r => {
-      if (!alive) return;
-      if (r.ok) setApplied({ code: appliedCode, quote: r.data });
-      else { setApplied(null); setNotice(r.error); }
-    });
-    return () => { alive = false; };
-  }, [selectedKey, appliedCode]);
-
   const items = useMemo(
     () => (overview?.items ?? []).map(i => (heldInvoiceIds.has(i.invoice_id) ? { ...i, payable: false } : i)),
     [overview, heldInvoiceIds],
   );
   // An item that costs nothing is never something to pay (OAKMUN, 14 Oct 2026:
   // a "Conference Registration Fee ₹0" sat on Outstanding).
-  const outstandingItems = items.filter(i => OUTSTANDING_STATES.has(i.state) && (i.amount_cents > 0 || i.due_cents > 0));
-  const tickable = outstandingItems.filter(i => canTick(i, started?.locked));
-  const chosen = items.filter(i => selected.has(i.invoice_id));
+  const outstandingItems = useMemo(
+    () => items.filter(i => OUTSTANDING_STATES.has(i.state) && (i.amount_cents > 0 || i.due_cents > 0)),
+    [items],
+  );
+  // What can be paid now, grouped (prompt 60): "Delegate Tickets x 4".
+  const lockedMap = started?.locked;
+  const payGroups = useMemo(() => groupPayable(outstandingItems, lockedMap), [outstandingItems, lockedMap]);
+  const chosen = items.filter(i => flowIds.includes(i.invoice_id));
   const chosenCur = chosen[0]?.currency ?? overview?.conference.currency ?? 'USD';
   const chosenTotal = chosen.reduce((s, i) => s + i.due_cents, 0);
-  const quote = applied?.quote ?? null;
-  const payTotal = quote ? quote.total_after_cents : chosenTotal;
 
-  const toggle = (it: PayItem) => {
-    setNotice('');
-    const next = new Set(selected);
-    if (next.has(it.invoice_id)) { next.delete(it.invoice_id); setSelected(next); return; }
-    if (chosen.length > 0 && it.currency.toUpperCase() !== chosenCur.toUpperCase()) {
-      setNotice('Items in different currencies are paid separately');
-      return;
-    }
-    next.add(it.invoice_id);
-    setSelected(next);
-  };
-  const selectAll = () => {
-    setNotice('');
-    const cur = (chosen[0] ?? tickable[0])?.currency;
-    const same = tickable.filter(i => i.currency === cur);
-    if (same.length < tickable.length) setNotice('Items in different currencies are paid separately');
-    setSelected(new Set(same.map(i => i.invoice_id)));
-  };
+  // Leaders: who the delegation's tickets cover, once per load (a failed read hides it).
+  const leaderSociety = overview?.me.find(m => m.is_leader && m.society_id)?.society_id ?? null;
+  useEffect(() => {
+    if (!leaderSociety) { void Promise.resolve().then(() => setCover(null)); return; }
+    let alive = true;
+    void readDelegationCover(leaderSociety).then(c => { if (alive) setCover(c); });
+    return () => { alive = false; };
+  }, [leaderSociety, attempt]);
 
   if (!conference || !overview) {
     return (
@@ -406,7 +390,7 @@ export default function PayPage() {
       ? (primary ? await removeAddon(primary.application_id, it.invoice_id) : { ok: false as const, error: 'This add-on could not be removed.' })
       : await removePledgedTicket(it.invoice_id);
     if (!r.ok) return r.error;
-    setSelected(prev => { const n = new Set(prev); n.delete(it.invoice_id); return n; });
+    setFlowIds(prev => prev.filter(id => id !== it.invoice_id));
     reload();
     return null;
   };
@@ -446,29 +430,41 @@ export default function PayPage() {
       } else setNotice(r.error); // also code 'not_ready': payments are not set up yet (prompt 114)
       return;
     }
-    // Any payment that starts clears the applied code.
-    setApplied(null);
     // The code covered everything: the items are paid and there is no started payment.
     if (r.free) {
       tab?.close();
-      setSelected(new Set());
+      setFlowIds([]);
       notifyOk('Your code covers these items. They are paid', 'pay');
       reload();
       return;
     }
     if (tab) tab.location.href = `/conferences/${slug}/pay/go${way ? `?way=${encodeURIComponent(way.id)}` : ''}`;
     setManualPop({ batchId: r.batchId, totalCents: r.totalCents, currency: r.currency, mode, tabOpened: tab !== undefined ? !!tab : undefined, wayId: way?.id ?? null });
-    setSelected(new Set());
+    setFlowIds([]);
     reload();
   };
 
-  // The Pay click. A manual conference with a payment link opens the tab FIRST,
-  // inside the click: a tab opened later (after an await, or by a timer) is blocked.
-  const onPay = () => {
-    const ids = chosen.map(i => i.invoice_id);
-    const code = quote ? applied!.code : null;
-    if (hasWays && ids.length > 0) { setPickErr(''); setPickPop({ mode: 'pay', ids, code }); return; }
-    payMain(ids, code);
+  // The last button of PayFlowPopup (prompt 60), inside its click. A manual
+  // conference with a payment link opens the tab FIRST: a tab opened later
+  // (after an await, or by a timer) is blocked.
+  const onFlowFinish = (ids: string[], code: string | null, pick: FlowPick) => {
+    const mode = flow === 'upload' ? 'upload' : 'pay';
+    setFlow(null);
+    setNotice('');
+    setFlowIds(ids);
+    if (pick.kind === 'way') {
+      const way = pick.way;
+      if (startBusy) return;
+      let t: Window | null | undefined;
+      if (mode === 'pay' && way.manual_kind === 'link' && way.payment_url) {
+        t = window.open('', '_blank');
+        if (t) t.opener = null;
+      }
+      void startManual(ids, mode, t, code, way);
+      return;
+    }
+    if (mode === 'pay') payMain(ids, code);
+    else void startManual(ids, 'upload');
   };
 
   // Today's Pay: card, or the main manual method.
@@ -494,15 +490,14 @@ export default function PayPage() {
     setStartBusy(true); setNotice('');
     const r = await applyDiscount(ids, code);
     setStartBusy(false);
-    setApplied(null);
     if (!r.ok) { setNotice(r.error); return; }
     if (r.data.free) {
-      setSelected(new Set());
+      setFlowIds([]);
       notifyOk('Your code covers these items. They are paid', 'pay');
       reload();
       return;
     }
-    setHold(r.data.hold_id ? { id: r.data.hold_id, totalCents: r.data.total_after_cents, currency: r.data.currency || chosenCur } : null);
+    setHold(r.data.hold_id ? { id: r.data.hold_id, totalCents: r.data.total_after_cents, currency: r.data.currency || (items.find(i => ids.includes(i.invoice_id))?.currency ?? chosenCur) } : null);
     setPaying('card');
   };
 
@@ -597,21 +592,16 @@ export default function PayPage() {
     }
   };
 
-  // The pay bar's secondary controls, drawn in the bar from 640px and in the
-  // item list's header below it (PayListHead): one definition, same handlers.
-  const payAllTicked = chosen.length > 0 && chosen.length >= tickable.filter(i => i.currency === chosenCur).length;
-  const clearChosen = () => { setSelected(new Set()); setNotice(''); };
+  // The pay bar's second action on manual conferences: choose the items in the pop-up, then the proof.
   const uploadProofButton = manual || hasWays ? (
     <button type="button" className="gv-pay-btn gv-pay-outline" disabled={startBusy}
-      title="Already paid? Tick the items you paid for, then upload your proof"
-      onClick={() => {
-        if (chosen.length === 0) { setNotice('Tick the items you paid for first'); return; }
-        if (hasWays) { setPickErr(''); setPickPop({ mode: 'upload', ids: chosen.map(i => i.invoice_id), code: null }); return; }
-        void startManual(chosen.map(i => i.invoice_id), 'upload');
-      }}>
+      title="Already paid? Choose the items you paid for, then upload your proof"
+      onClick={() => { setNotice(''); setFlow('upload'); }}>
       Upload proof
     </button>
   ) : undefined;
+  const payableTotal = payGroups.reduce((t, g) => t + g.totalCents, 0);
+  const payableCur = payGroups[0]?.currency ?? c.currency;
 
   return (
     <Frame theme={conference.theme} slug={slug}>
@@ -641,7 +631,7 @@ export default function PayPage() {
             then the action cards (.gv-pay-side), then the rest sit in that order. */}
         <div className="gv-pay-mid flex flex-col gap-5" style={{ minWidth: 0 }}>
           <div className="gv-pay-head flex flex-col gap-5" style={{ minWidth: 0 }}>
-            <BalanceHeader o={overview} />
+            <BalanceHeader o={overview} cover={leaderMe && cover ? { covered: cover.covered, members: cover.members.length } : null} />
             {tab === 'outstanding' && notSent.map(a => (
               <p key={a.id} className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 14.5, lineHeight: 1.5, color: '#1C1410' }}>
                 Your {roleLabel(a.role)} application is not sent yet. It goes to the organizers once its ticket is paid.{' '}
@@ -663,19 +653,9 @@ export default function PayPage() {
               area is only as tall as itself). */}
           {tab === 'outstanding' ? (
             <div className="flex flex-col gap-5" style={{ minWidth: 0 }}>
-              {tickable.length > 0 && (
-                <PayListHead
-                  count={chosen.length}
-                  allTicked={payAllTicked}
-                  onSelectAll={selectAll}
-                  onClear={clearChosen}
-                  extra={canPay ? uploadProofButton : undefined}
-                />
-              )}
               <ItemList
                 items={outstandingItems}
-                selected={selected}
-                onToggle={toggle}
+                groups={payGroups}
                 onReceipt={setReceiptKey}
                 onRemove={onRemove}
                 locked={started?.locked}
@@ -684,13 +664,9 @@ export default function PayPage() {
                 below={(it) => (it.kind === 'role_fee' && it.owner_is_me && primary && (it.state === 'unpaid' || it.state === 'rejected'))
                   ? <VoucherPanel conferenceId={c.id} applicationId={primary.application_id} discountCents={discount} currency={it.currency} onChanged={reload} />
                   : null}
-                discounts={quote ? new Map(quote.lines.filter(l => l.eligible && l.discount_cents > 0).map(l => [l.invoice_id, l.after_cents])) : undefined}
                 special={specialItems}
                 conferenceName={c.acronym || c.full_name}
               />
-              {quote && quote.skipped.length > 0 && (
-                <p className="gv-pay-quiet">{quote.skipped.join(', ')} already {quote.skipped.length === 1 ? 'has' : 'have'} a discount</p>
-              )}
               {/* Started payments are not completed (owner, Christian, 2 Dec 2026): they sit here, before the sticky PayBar. */}
               {canPay && (manual || hasWays) && started && (
                 <StartedPayments
@@ -715,21 +691,11 @@ export default function PayPage() {
                   })}
                 />
               )}
-              {tickable.length > 0 && (
+              {payGroups.length > 0 && (
                 <PayBar
-                  count={chosen.length}
-                  totalLabel={money(payTotal, chosenCur)}
-                  discount={quote ? {
-                    code: applied!.code,
-                    beforeLabel: money(quote.total_before_cents, chosenCur),
-                    afterLabel: money(quote.total_after_cents, chosenCur),
-                    onRemove: () => setApplied(null),
-                  } : null}
-                  onHaveCode={codesOn && canPay ? () => setCodePop(true) : undefined}
-                  allTicked={payAllTicked}
-                  onSelectAll={selectAll}
-                  onClear={clearChosen}
-                  onPay={onPay}
+                  totalLabel={money(payableTotal, payableCur)}
+                  onPay={() => { setNotice(''); setFlow('pay'); }}
+                  onInvoice={docsReady && myDocs ? () => { setNotice(''); setFlow('invoice'); } : undefined}
                   lockedSlug={canPay ? undefined : slug}
                   busy={paying !== null || startBusy}
                   notice={notice}
@@ -743,13 +709,13 @@ export default function PayPage() {
               {notCharged.length > 0 && (
                 <section aria-labelledby="gv-pay-notcharged">
                   <p className="gv-pay-sect" id="gv-pay-notcharged">Not Charged</p>
-                  <ItemList items={notCharged} selected={selected} onToggle={toggle} onReceipt={setReceiptKey} onRemove={onRemove} />
+                  <ItemList items={notCharged} onReceipt={setReceiptKey} onRemove={onRemove} />
                 </section>
               )}
               {refundClosed.length > 0 && (
                 <section aria-labelledby="gv-pay-refunded">
                   <p className="gv-pay-sect" id="gv-pay-refunded">Refunded</p>
-                  <ItemList items={refundClosed} selected={selected} onToggle={toggle} onReceipt={setReceiptKey} onRemove={onRemove}
+                  <ItemList items={refundClosed} onReceipt={setReceiptKey} onRemove={onRemove}
                     onNotReceived={setNotReceived} onViewProof={(path) => { void viewProof(path); }} />
                 </section>
               )}
@@ -799,18 +765,32 @@ export default function PayPage() {
         )}
       </div>
 
-      {codePop && chosen.length > 0 && (
-        <DiscountCodePopup
-          invoiceIds={chosen.map(i => i.invoice_id)}
-          onClose={() => setCodePop(false)}
-          onApplied={(code, q) => { setNotice(''); setApplied({ code, quote: q }); setCodePop(false); }}
+      {flow && payGroups.length > 0 && (
+        <PayFlowPopup
+          mode={flow}
+          groups={payGroups}
+          codes={codesOn && canPay}
+          leaderSocietyId={leaderMe?.society_id ?? null}
+          cover={leaderMe ? cover : null}
+          onCoverSaved={setCover}
+          methods={{
+            show: hasWays,
+            mainName: c.main_name,
+            mainKind: c.method === 'stripe' ? KIND_LABEL.card : KIND_LABEL[c.manual_kind ?? 'link'],
+            showMain: flow === 'pay' || manual,
+            ways,
+          }}
+          busy={paying !== null || startBusy}
+          onClose={() => setFlow(null)}
+          onInvoice={(ids) => { setFlow(null); setMakeDoc({ preset: null, invoiceIds: ids }); }}
+          onFinish={onFlowFinish}
         />
       )}
       {paying === 'card' && (
         <CardPayPopup
           conferenceId={c.id}
           conferenceName={c.full_name}
-          invoiceIds={chosen.map(i => i.invoice_id)}
+          invoiceIds={flowIds}
           totalLabel={hold ? money(hold.totalCents, hold.currency) : money(chosenTotal, chosenCur)}
           onClose={(stillWaiting) => {
             setPaying(null);
@@ -819,7 +799,7 @@ export default function PayPage() {
             setHold(null);
             if (stillWaiting) setReturnWait(true); else reload();
           }}
-          onSettled={() => { setPaying(null); setHold(null); setSelected(new Set()); reload(); }}
+          onSettled={() => { setPaying(null); setHold(null); setFlowIds([]); reload(); }}
         />
       )}
 
@@ -913,6 +893,7 @@ export default function PayPage() {
           billing={myDocs.billing}
           suggestion={myDocs.billing_suggestion}
           preset={makeDoc.preset}
+          invoiceIds={makeDoc.invoiceIds}
           onClose={() => setMakeDoc(null)}
           onMade={() => setDocsAttempt(a => a + 1)}
         />

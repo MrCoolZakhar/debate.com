@@ -3,14 +3,18 @@
 // ItemList — the payer's own items, one line each (prompt 95; since prompt 101
 // my_pay_overview returns only items on the payer's own applications, and the
 // page draws one list per tab). Each line says its state in words with an
-// icon; an item that can be paid now has a checkbox (whole items only), one
-// the payer added themselves (a delegate or advisor ticket, an add-on) has an
-// X to remove it. Nothing says owed once the money has arrived.
+// icon; one the payer added themselves (a delegate or advisor ticket, an
+// add-on) has an X to remove it. Nothing says owed once the money has arrived.
+// Grouped mode (prompt 60, the Outstanding list only): what can be paid now is
+// one row per group ("Delegate Tickets x 4", the total, the price each), with
+// no tick boxes; Pay and Generate invoice choose how many in their pop-up.
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Lock, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
+  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Lock, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
 } from 'lucide-react';
+import { HoverHint } from '@/components/HoverHint';
+import { groupTitle, type PayGroup } from './payGroups';
 import type { LucideIcon } from 'lucide-react';
 import { DANGER, DEEP_GOLD, GREEN, INK_SOFT } from './payKit';
 import { money, shortDate, type PayItem } from './payApi';
@@ -98,7 +102,9 @@ function NotChargedLine({ it }: { it: PayItem }) {
   );
 }
 
-export default function ItemList({ items, selected, onToggle, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
+export default function ItemList({ items, groups, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
+  /** Grouped mode (the Outstanding list): what can be paid now, one row per group; every other item as before. */
+  groups?: PayGroup[];
   /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i. */
   special?: Map<string, SpecialFeeInfo>;
   conferenceName?: string;
@@ -109,8 +115,6 @@ export default function ItemList({ items, selected, onToggle, onReceipt, onRemov
   onRequestRefund?: (it: PayItem) => void;
   onNotReceived?: (it: PayItem) => void;
   onViewProof?: (path: string) => void;
-  selected: Set<string>;
-  onToggle: (it: PayItem) => void;
   onReceipt: (paymentKey: string) => void;
   /** Removes one item; resolves with the sentence to show when it could not. */
   onRemove: (it: PayItem) => Promise<string | null>;
@@ -164,127 +168,172 @@ export default function ItemList({ items, selected, onToggle, onReceipt, onRemov
     setConfirming(null);
   };
 
+  const row = (it: PayItem) => {
+    if ((it.state === 'waived' || it.state === 'covered') && it.not_charged) return <NotChargedLine key={it.invoice_id} it={it} />;
+    const lock = locked?.[it.invoice_id];
+    const st = lock && it.state !== 'in_review' && it.state !== 'paid'
+      ? { icon: Lock, text: 'In a started payment', color: DEEP_GOLD }
+      : stateLine(it);
+    const amt = amountFor(it);
+    const Icon = st?.icon;
+    const isConfirming = confirming === it.invoice_id;
+    return (
+      <div key={it.invoice_id} className="gv-pay-item" role="listitem">
+        <span className="gv-pay-tick" aria-hidden />
+        <div style={{ minWidth: 0 }}>
+          <p className="gv-pay-name">
+            {special?.has(it.invoice_id) ? `Special ${it.label}` : it.label}
+            {special?.has(it.invoice_id) && (
+              <SpecialFeeInfoButton text={specialFeeSentence(special.get(it.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
+            )}
+          </p>
+          {it.for_name && <p className="gv-pay-for">for {it.for_name}</p>}
+          {st && Icon && (st.text === 'In a started payment' && onLock ? (
+            <button type="button" className="gv-pay-state" onClick={() => onLock(it.invoice_id)}
+              style={{ color: st.color, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              <Icon size={15} strokeWidth={2.4} aria-hidden /> {st.text}
+            </button>
+          ) : (
+            <p className="gv-pay-state" style={{ color: st.color }}>
+              <Icon size={15} strokeWidth={2.4} aria-hidden /> {st.text}
+              {it.state === 'paid' && it.payment_key && (
+                <button type="button" className="gv-pay-link" style={{ marginLeft: 8, fontSize: 13 }} onClick={() => onReceipt(it.payment_key!)}>
+                  Receipt
+                </button>
+              )}
+            </p>
+          ))}
+          {(it.state === 'refunded' || it.state === 'refund_closed') && it.refund && (
+            <>
+              {it.refund.note && <p className="gv-pay-sub">{it.refund.note}</p>}
+              <p className="gv-pay-sub" style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                {it.refund.proof_path && onViewProof && (
+                  <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onViewProof(it.refund!.proof_path!)}>
+                    <ExternalLink size={13} strokeWidth={2.4} style={{ display: 'inline', verticalAlign: '-2px' }} aria-hidden /> View proof
+                  </button>
+                )}
+                {refundVia(it.refund.method) !== 'card' && (it.not_received_reported
+                  ? <span>You told the organizers you haven&apos;t received it</span>
+                  : onNotReceived && <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onNotReceived(it)}>I haven&apos;t received it</button>)}
+              </p>
+            </>
+          )}
+          {it.state === 'rejected' && it.rejected?.reason && (
+            <p className="gv-pay-sub">{it.rejected.reason}</p>
+          )}
+          {it.aid_cents > 0 && (
+            <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <HandCoins size={14} strokeWidth={2.2} aria-hidden /> Financial aid {money(it.aid_cents, it.currency)} applied
+            </p>
+          )}
+          {it.state === 'unpaid' && !it.payable && (
+            <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Clock size={14} strokeWidth={2.2} aria-hidden /> You can pay this once your application is accepted
+            </p>
+          )}
+          {below?.(it)}
+        </div>
+        <span className="gv-pay-amt" style={{ color: it.state === 'paid' ? GREEN : undefined }}>
+          {discounts?.has(it.invoice_id) && discounts.get(it.invoice_id)! < it.due_cents ? (
+            <>
+              <s style={{ display: 'block', fontSize: 13, fontWeight: 600, color: INK_SOFT }}>{amt}</s>
+              {money(discounts.get(it.invoice_id)!, it.currency)}
+            </>
+          ) : amt}
+        </span>
+        <span style={{ position: 'relative' }} ref={menu === it.invoice_id ? menuWrapRef : undefined}>
+          {it.state === 'paid' && it.can_request_refund && onRequestRefund && (
+            <>
+              <button type="button" className="gv-pay-x" aria-label={`More for ${it.label}`} aria-expanded={menu === it.invoice_id}
+                onClick={() => setMenu(menu === it.invoice_id ? null : it.invoice_id)}>
+                <MoreHorizontal size={18} strokeWidth={2.4} />
+              </button>
+              {menu === it.invoice_id && (
+                <span role="menu" style={{ position: 'absolute', right: 0, top: 46, zIndex: 20, minWidth: 190, padding: 6, borderRadius: 12, background: '#FFFFFF', boxShadow: '0 12px 30px -10px color-mix(in srgb, var(--gv-main) 45%, transparent), 0 0 0 1px color-mix(in srgb, var(--gv-main) 8%, transparent)' }}>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(null); onRequestRefund(it); }}
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderRadius: 8, background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#1C1410' }}>
+                    Request a refund
+                  </button>
+                </span>
+              )}
+            </>
+          )}
+          {it.removable && (
+            <button type="button" className="gv-pay-x" aria-label={`Remove ${it.label}`} title="Remove"
+              onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
+              <X size={18} strokeWidth={2.4} />
+            </button>
+          )}
+        </span>
+        {isConfirming && (
+          <div className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${it.label}`}>
+            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {it.label}? You can add it again later</p>
+            {err && <p className="gv-pay-err" role="alert">{err}</p>}
+            <div className="flex items-center gap-3 flex-wrap">
+              <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(it); }}>
+                {busy ? 'Removing' : 'Remove'}
+              </button>
+              <button type="button" className="gv-pay-btn gv-pay-outline" style={{ minHeight: 40 }} disabled={busy} onClick={() => setConfirming(null)}>Keep</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  /** One row for several of the same item: the total, the price each, and a minus for tickets the payer added. */
+  const groupRow = (g: PayGroup) => {
+    const removable = g.items.filter(i => i.removable);
+    const last = removable[removable.length - 1] ?? null;
+    const isConfirming = !!last && confirming === last.invoice_id;
+    const first = g.items[0];
+    const isSpecial = !!first && !!special?.has(first.invoice_id);
+    return (
+      <div key={g.key} className="gv-pay-item" role="listitem">
+        <span className="gv-pay-tick" aria-hidden />
+        <div style={{ minWidth: 0 }}>
+          <p className="gv-pay-name">
+            {isSpecial ? `Special ${groupTitle(g)}` : groupTitle(g)}
+            {isSpecial && (
+              <SpecialFeeInfoButton text={specialFeeSentence(special!.get(first.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
+            )}
+          </p>
+          <p className="gv-pay-sub">{money(g.unitCents, g.currency)} each</p>
+        </div>
+        <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
+        <span style={{ position: 'relative' }}>
+          {last && (
+            <HoverHint text="Remove one ticket (this lowers your Expected size)">
+              <button type="button" className="gv-pay-x" aria-label={`Remove ${last.label}`}
+                onClick={() => { setErr(''); setConfirming(isConfirming ? null : last.invoice_id); }}>
+                <Minus size={18} strokeWidth={2.4} />
+              </button>
+            </HoverHint>
+          )}
+        </span>
+        {isConfirming && last && (
+          <div className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${last.label}`}>
+            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {last.label}? You can add it again later</p>
+            {err && <p className="gv-pay-err" role="alert">{err}</p>}
+            <div className="flex items-center gap-3 flex-wrap">
+              <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(last); }}>
+                {busy ? 'Removing' : 'Remove'}
+              </button>
+              <button type="button" className="gv-pay-btn gv-pay-outline" style={{ minHeight: 40 }} disabled={busy} onClick={() => setConfirming(null)}>Keep</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Grouped mode: the groups first (a group of one is its ordinary row), then everything else in order.
+  const grouped = new Set((groups ?? []).flatMap(g => g.items.map(i => i.invoice_id)));
   return (
     <div className="gv-pay-items" role="list" aria-label="Your items">
+      {groups?.map(g => (g.count === 1 ? row(g.items[0]) : groupRow(g)))}
       {/* Delegate Ticket 1, 2, 3... in number order (owner, 10 Nov 2026; display only). */}
-      {[...items].sort(compareMoneyItems).map(it => {
-        if ((it.state === 'waived' || it.state === 'covered') && it.not_charged) return <NotChargedLine key={it.invoice_id} it={it} />;
-        const lock = locked?.[it.invoice_id];
-        const tick = canTick(it, locked);
-        const st = lock && it.state !== 'in_review' && it.state !== 'paid'
-          ? { icon: Lock, text: 'In a started payment', color: DEEP_GOLD }
-          : stateLine(it);
-        const amt = amountFor(it);
-        const Icon = st?.icon;
-        const isConfirming = confirming === it.invoice_id;
-        return (
-          <div key={it.invoice_id} className="gv-pay-item" role="listitem" data-selected={selected.has(it.invoice_id) || undefined}>
-            <span className="gv-pay-tick">
-              {tick && (
-                <input type="checkbox" checked={selected.has(it.invoice_id)} onChange={() => onToggle(it)}
-                  aria-label={`Select ${it.label} to pay`} />
-              )}
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <p className="gv-pay-name">
-                {special?.has(it.invoice_id) ? `Special ${it.label}` : it.label}
-                {special?.has(it.invoice_id) && (
-                  <SpecialFeeInfoButton text={specialFeeSentence(special.get(it.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
-                )}
-              </p>
-              {it.for_name && <p className="gv-pay-for">for {it.for_name}</p>}
-              {st && Icon && (st.text === 'In a started payment' && onLock ? (
-                <button type="button" className="gv-pay-state" onClick={() => onLock(it.invoice_id)}
-                  style={{ color: st.color, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                  <Icon size={15} strokeWidth={2.4} aria-hidden /> {st.text}
-                </button>
-              ) : (
-                <p className="gv-pay-state" style={{ color: st.color }}>
-                  <Icon size={15} strokeWidth={2.4} aria-hidden /> {st.text}
-                  {it.state === 'paid' && it.payment_key && (
-                    <button type="button" className="gv-pay-link" style={{ marginLeft: 8, fontSize: 13 }} onClick={() => onReceipt(it.payment_key!)}>
-                      Receipt
-                    </button>
-                  )}
-                </p>
-              ))}
-              {(it.state === 'refunded' || it.state === 'refund_closed') && it.refund && (
-                <>
-                  {it.refund.note && <p className="gv-pay-sub">{it.refund.note}</p>}
-                  <p className="gv-pay-sub" style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                    {it.refund.proof_path && onViewProof && (
-                      <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onViewProof(it.refund!.proof_path!)}>
-                        <ExternalLink size={13} strokeWidth={2.4} style={{ display: 'inline', verticalAlign: '-2px' }} aria-hidden /> View proof
-                      </button>
-                    )}
-                    {refundVia(it.refund.method) !== 'card' && (it.not_received_reported
-                      ? <span>You told the organizers you haven&apos;t received it</span>
-                      : onNotReceived && <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onNotReceived(it)}>I haven&apos;t received it</button>)}
-                  </p>
-                </>
-              )}
-              {it.state === 'rejected' && it.rejected?.reason && (
-                <p className="gv-pay-sub">{it.rejected.reason}</p>
-              )}
-              {it.aid_cents > 0 && (
-                <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <HandCoins size={14} strokeWidth={2.2} aria-hidden /> Financial aid {money(it.aid_cents, it.currency)} applied
-                </p>
-              )}
-              {it.state === 'unpaid' && !it.payable && (
-                <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Clock size={14} strokeWidth={2.2} aria-hidden /> You can pay this once your application is accepted
-                </p>
-              )}
-              {below?.(it)}
-            </div>
-            <span className="gv-pay-amt" style={{ color: it.state === 'paid' ? GREEN : undefined }}>
-              {discounts?.has(it.invoice_id) && discounts.get(it.invoice_id)! < it.due_cents ? (
-                <>
-                  <s style={{ display: 'block', fontSize: 13, fontWeight: 600, color: INK_SOFT }}>{amt}</s>
-                  {money(discounts.get(it.invoice_id)!, it.currency)}
-                </>
-              ) : amt}
-            </span>
-            <span style={{ position: 'relative' }} ref={menu === it.invoice_id ? menuWrapRef : undefined}>
-              {it.state === 'paid' && it.can_request_refund && onRequestRefund && (
-                <>
-                  <button type="button" className="gv-pay-x" aria-label={`More for ${it.label}`} aria-expanded={menu === it.invoice_id}
-                    onClick={() => setMenu(menu === it.invoice_id ? null : it.invoice_id)}>
-                    <MoreHorizontal size={18} strokeWidth={2.4} />
-                  </button>
-                  {menu === it.invoice_id && (
-                    <span role="menu" style={{ position: 'absolute', right: 0, top: 46, zIndex: 20, minWidth: 190, padding: 6, borderRadius: 12, background: '#FFFFFF', boxShadow: '0 12px 30px -10px color-mix(in srgb, var(--gv-main) 45%, transparent), 0 0 0 1px color-mix(in srgb, var(--gv-main) 8%, transparent)' }}>
-                      <button type="button" role="menuitem" onClick={() => { setMenu(null); onRequestRefund(it); }}
-                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderRadius: 8, background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#1C1410' }}>
-                        Request a refund
-                      </button>
-                    </span>
-                  )}
-                </>
-              )}
-              {it.removable && (
-                <button type="button" className="gv-pay-x" aria-label={`Remove ${it.label}`} title="Remove"
-                  onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
-                  <X size={18} strokeWidth={2.4} />
-                </button>
-              )}
-            </span>
-            {isConfirming && (
-              <div className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${it.label}`}>
-                <p style={{ margin: 0, fontSize: 14.5 }}>Remove {it.label}? You can add it again later</p>
-                {err && <p className="gv-pay-err" role="alert">{err}</p>}
-                <div className="flex items-center gap-3 flex-wrap">
-                  <button type="button" className="gv-pay-btn gv-pay-forest" style={{ minHeight: 40 }} disabled={busy} onClick={() => { void remove(it); }}>
-                    {busy ? 'Removing' : 'Remove'}
-                  </button>
-                  <button type="button" className="gv-pay-btn gv-pay-outline" style={{ minHeight: 40 }} disabled={busy} onClick={() => setConfirming(null)}>Keep</button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {[...items].filter(it => !grouped.has(it.invoice_id)).sort(compareMoneyItems).map(row)}
     </div>
   );
 }
