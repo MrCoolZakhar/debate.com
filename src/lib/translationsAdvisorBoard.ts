@@ -707,7 +707,7 @@ export const advisorBoardTranslations = {
     adv_doc_introduced: 'Introduzido',
     adv_doc_passed: 'Aprovado',
     adv_doc_failed: 'Não aprovado',
-    adv_right_of_reply: 'Direito de Réplica',
+    adv_right_of_reply: 'Direito de Resposta',
     adv_motion: 'Moção',
     adv_motion_raised: 'Propôs uma moção',
     adv_cue_not_on_list: 'Fora da Lista de Oradores',

@@ -257,7 +257,7 @@ function getSteps(language: string, docs: DocLabels): TutorialStep[] {
         ar: c('حق الرد',
           'يمنح الوفد مؤقّتاً خاصاً به للردّ.',
           'تبقى قائمة المتحدثين كما هي، فلا يفقد أحد مكانه.'),
-        pt: c('Direito de Réplica',
+        pt: c('Direito de Resposta',
           'Dá a uma delegação um cronômetro próprio para responder.',
           'A lista de oradores fica igual, então ninguém perde o lugar.'),
       }),
