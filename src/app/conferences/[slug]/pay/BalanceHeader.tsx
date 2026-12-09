@@ -1,11 +1,16 @@
 'use client';
 
 // BalanceHeader — what this person owes, paid and has waiting (prompt 95).
-// "To pay" is never a bare total: its lines are summed by type underneath.
+// "To pay" is never a bare total: its lines are summed underneath, tickets by
+// name like the list's rows ("Delegate Tickets", prompt 65), the rest by kind.
 // A leader also sees "Delegates covered", N of M (delegation_cover, prompt 60).
 
 import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
 import { KIND_GROUP, KIND_ORDER, money, planDate, type PayOverview } from './payApi';
+import { isTicketItem } from './payGroups';
+
+/** The label without a trailing ticket number, as payGroups names its rows. */
+const nameBase = (label: string) => (label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || (label ?? '').trim();
 
 const OWED_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started']);
 
@@ -32,16 +37,27 @@ export default function BalanceHeader({ o, cover }: {
   // lines). Invoices carry the currency the person is really charged in.
   const cur = itemsCurrency(o) ?? o.conference.currency;
   const t = o.totals;
-  const byKind = new Map<string, number>();
-  for (const it of o.items) {
+  // One line per ticket name (the own ticket and bought tickets together), one per other kind.
+  const rank = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  const byLine = new Map<string, { label: string; cents: number; count: number }>();
+  for (const it of [...o.items].sort((a, b) => rank(a.kind) - rank(b.kind))) {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
-    byKind.set(it.kind, (byKind.get(it.kind) ?? 0) + it.due_cents);
+    const base = nameBase(it.label);
+    const ticket = isTicketItem(it.kind, base);
+    const key = ticket ? `t:${base}` : `k:${it.kind}`;
+    const line = byLine.get(key) ?? { label: ticket ? base : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };
+    line.cents += it.due_cents;
+    line.count += 1;
+    byLine.set(key, line);
   }
   // Two-part payments (prompt 64): payment 2 is booked, never "To pay"; the earliest date shows.
   const scheduledCents = t.scheduled_cents ?? 0;
   const nextOn = o.items.map(i => i.scheduled?.on).filter((d): d is string => !!d).sort()[0] ?? null;
-  const lines = KIND_ORDER.filter(k => (byKind.get(k) ?? 0) > 0)
-    .concat([...byKind.keys()].filter(k => !KIND_ORDER.includes(k)));
+  const lines = [...byLine.entries()].map(([key, l]) => ({
+    key,
+    label: key.startsWith('t:') && l.count > 1 && /Ticket$/.test(l.label) ? `${l.label}s` : l.label,
+    cents: l.cents,
+  }));
 
   return (
     <section className="gv-pay-card" aria-label="Your balance">
@@ -51,8 +67,8 @@ export default function BalanceHeader({ o, cover }: {
           <span className="gv-pay-big-cap">To pay</span>
           {lines.length > 0 && (
             <ul className="gv-pay-break">
-              {lines.map(k => (
-                <li key={k}><span>{KIND_GROUP[k] ?? 'Other'}</span><span>{money(byKind.get(k) ?? 0, cur)}</span></li>
+              {lines.map(l => (
+                <li key={l.key}><span>{l.label}</span><span>{money(l.cents, cur)}</span></li>
               ))}
             </ul>
           )}

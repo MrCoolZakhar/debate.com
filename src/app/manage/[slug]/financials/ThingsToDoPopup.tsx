@@ -201,7 +201,7 @@ function PaidBy({ card }: { card: boolean }) {
 function SetupStep({ s, readOnly, onOpen, onSkip }: { s: SetupThing; readOnly: boolean; onOpen: () => void; onSkip: () => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span className="gv-fd-clear-disc" aria-hidden style={{ alignSelf: 'flex-start' }}><Wallet size={22} strokeWidth={2.2} /></span>
+      <Wallet size={24} strokeWidth={1.5} aria-hidden style={{ alignSelf: 'flex-start', color: '#1C1410' }} />
       <h2 className="gv-fd-pop-title" style={{ paddingRight: 36 }}>Finish Your Payment Setup</h2>
       <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55 }}>{s.message}</p>
       <Actions readOnly={readOnly} onSkip={onSkip}>
@@ -218,8 +218,11 @@ function feeFixLine(f: SpecialFeeFix): string {
   const a = f.answer ?? '';
   if (f.reason === 'answer_deleted') return `"${f.fee_name}" was set for the answer "${a}", which was removed from "${q}", so nobody gets this fee now.`;
   if (f.reason === 'answer_changed') return `"${f.fee_name}" was set for the answer "${a}" to "${q}", and that answer was changed, so nobody gets this fee now.`;
-  return `"${f.fee_name}" was set for people who answered "${a}" to "${q}". That question was deleted, so nobody gets this fee now.`;
+  return `"${f.fee_name}" was set for people who answered "${a}" to "${q}" before that question was deleted, so nobody gets this fee now.`;
 }
+
+/** Destructive, like QuestionBuilder's FeeDeleteWarning: white, dark red text and ring (prompt 65). */
+const DELETE_BTN: React.CSSProperties = { background: '#FFFFFF', color: '#8B2020', boxShadow: 'inset 0 0 0 1.5px #8B2020' };
 
 function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
   f: SpecialFeeFix; readOnly: boolean; onDone: () => void; onSkip: () => void; onFix?: (feeId: string) => void;
@@ -244,7 +247,7 @@ function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
   });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span className="gv-fd-clear-disc" aria-hidden style={{ alignSelf: 'flex-start' }}><AlertTriangle size={22} strokeWidth={1.5} /></span>
+      <AlertTriangle size={24} strokeWidth={1.5} aria-hidden style={{ alignSelf: 'flex-start', color: '#1C1410' }} />
       <h2 className="gv-fd-pop-title" style={{ paddingRight: 36 }}>Special Fee No Longer Applies</h2>
       <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}>{feeFixLine(f)}</p>
       <p className="gv-fd-note">Unpaid items are back at the normal price. Paid items stay as they are.</p>
@@ -253,13 +256,13 @@ function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>Delete {f.fee_name}? This cannot be undone</p>
           {err && <p className="gv-st-err" role="alert">{err}</p>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <button type="button" className="gv-st-btn gv-st-forest" disabled={busy} onClick={() => { void remove(); }}>{busy ? 'Deleting' : 'Delete'}</button>
+            <button type="button" className="gv-st-btn" style={DELETE_BTN} disabled={busy} onClick={() => { void remove(); }}>{busy ? 'Deleting' : 'Delete'}</button>
             <button type="button" className="gv-st-link" disabled={busy} onClick={() => { setAsking(false); setErr(''); }}>Keep</button>
           </div>
         </div>
       ) : (
         <Actions readOnly={readOnly} onSkip={onSkip}>
-          <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setAsking(true)}>Delete fee</button>
+          <button type="button" className="gv-st-btn" style={DELETE_BTN} onClick={() => setAsking(true)}>Delete fee</button>
           {onFix && <button type="button" className="gv-st-btn gv-st-outline" onClick={() => onFix(f.fee_id)}>Move to a new question</button>}
         </Actions>
       )}
@@ -272,7 +275,7 @@ function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
 function PlanFailStep({ pf, readOnly, onSkip }: { pf: PlanFailure; readOnly: boolean; onSkip: () => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span className="gv-fd-clear-disc" aria-hidden style={{ alignSelf: 'flex-start' }}><CreditCard size={22} strokeWidth={1.5} /></span>
+      <CreditCard size={24} strokeWidth={1.5} aria-hidden style={{ alignSelf: 'flex-start', color: '#1C1410' }} />
       <h2 className="gv-fd-pop-title" style={{ paddingRight: 36 }}>Second Payment Did Not Go Through</h2>
       <Who name={pf.person_name} email={pf.person_email} />
       <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}>

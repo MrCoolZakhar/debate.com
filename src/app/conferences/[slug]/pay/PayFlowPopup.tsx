@@ -155,7 +155,8 @@ export default function PayFlowPopup({
   const steps: Step[] = ['items'];
   if (mode === 'pay' && codes) steps.push('code');
   // Only when there is someone to pick (an empty delegation showed "0 of 3 tickets given" and nothing to tick).
-  if (mode === 'pay' && leaderSocietyId && cover?.mode === 'some' && payingDelegateTickets
+  // Pay and Upload proof alike: tickets paid by proof also choose who they cover (prompt 65).
+  if ((mode === 'pay' || mode === 'upload') && leaderSocietyId && cover?.mode === 'some' && payingDelegateTickets
     && (cover?.members ?? []).some(m => !m.pays_own)) steps.push('cover');
   // Two-part tickets are paid by card (prompt 64): with one among the chosen items there is no method step.
   if (mode !== 'invoice' && methods.show && planAny.length === 0) steps.push('method');
@@ -379,6 +380,11 @@ export default function PayFlowPopup({
                 })}
               </div>
               <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} tickets given</p>
+              {ticked.size < maxTicks && (
+                <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>
+                  {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket' : 'tickets'} stay Unassigned until someone joins your delegation
+                </p>
+              )}
               {coverSaved && <p className="gv-pf-line" role="status" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--gv-main)' }}>Saved. Now press Pay</p>}
               {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}

@@ -579,6 +579,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
     );
   }
 
+  const editingFee = draft.id ? (fees ?? []).find(f => f.id === draft.id) ?? null : null;
   return (
     <>
       <style>{STORE_CSS}</style>
@@ -594,6 +595,12 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
               </div>
               {readOnly && <p className="gv-fd-note">{READ_ONLY_LINE}</p>}
             </>
+          )}
+          {/* Which fee is being edited (prompt 65): one small line on every step of an existing fee. */}
+          {editingFee && step !== 'list' && step !== 'remove' && step !== 'offer' && (
+            <p className="gv-fd-note [overflow-wrap:anywhere]" style={{ margin: '0 0 6px', paddingRight: 40, fontSize: 13, fontWeight: 600 }}>
+              Editing {editingFee.name}, {formatMoney(editingFee.amount, currency)}
+            </p>
           )}
           <div style={{ marginTop: step === 'list' ? 14 : 0, paddingRight: step === 'list' ? 0 : 40 }}>{body}</div>
         </div>

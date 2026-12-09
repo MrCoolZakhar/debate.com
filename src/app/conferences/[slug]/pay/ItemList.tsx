@@ -9,12 +9,13 @@
 // one row per group ("Delegate Tickets x 4", the total, the price each), with
 // no tick boxes; Pay and Generate invoice choose how many in their pop-up.
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { notifyOk } from '@/lib/appNotify';
 import {
   Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Lock, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
 } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
-import { groupTitle, type PayGroup } from './payGroups';
+import { groupTitle, isTicketItem, type PayGroup } from './payGroups';
 import type { LucideIcon } from 'lucide-react';
 import { DANGER, DEEP_GOLD, GREEN, INK_SOFT } from './payKit';
 import { money, planDate, shortDate, type MyPlan, type PayItem } from './payApi';
@@ -148,6 +149,10 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
   const menuWrapRef = useRef<HTMLSpanElement | null>(null);
+  // The in-place remove confirm opens near the sticky pay bar: bring it into view above the bar (prompt 65).
+  const scrollConfirmIn = useCallback((el: HTMLDivElement | null) => {
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, []);
 
   // The row menu closes on a press anywhere outside it and on Escape (focus
   // goes back to its trigger), not only by tapping the trigger again.
@@ -185,6 +190,9 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
     busyRef.current = false; setBusy(false);
     if (problem) { setErr(problem); return; }
     setConfirming(null);
+    // "1 Delegate Ticket removed", or "Add-on removed" (prompt 65).
+    const base = (it.label ?? '').trim().replace(/\s+#?\d+\s*$/, '').trim() || it.label;
+    notifyOk(isTicketItem(it.kind, base) ? `1 ${base} removed` : 'Add-on removed', 'pay');
   };
 
   const row = (it: PayItem) => {
@@ -286,7 +294,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
           )}
         </span>
         {isConfirming && (
-          <div className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${it.label}`}>
+          <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${it.label}`}>
             <p style={{ margin: 0, fontSize: 14.5 }}>Remove {it.label}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
@@ -323,6 +331,8 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
           </p>
           <p className="gv-pay-sub">{money(g.unitCents, g.currency)} each</p>
           {g.items.map(i => <PlanLine key={i.invoice_id} plan={plans?.get(i.invoice_id)} />)}
+          {/* The own ticket's voucher link stays when it sits inside a grouped row (prompt 65). */}
+          {g.items.map(i => <span key={`below-${i.invoice_id}`} style={{ display: 'contents' }}>{below?.(i)}</span>)}
         </div>
         <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
         <span style={{ position: 'relative' }}>
@@ -336,7 +346,7 @@ export default function ItemList({ items, groups, plans, onReceipt, onRemove, be
           )}
         </span>
         {isConfirming && last && (
-          <div className="gv-pay-confirm" role="alertdialog" aria-label={removeWords}>
+          <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={removeWords}>
             <p style={{ margin: 0, fontSize: 14.5 }}>{removeWords}? You can add it again later</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
