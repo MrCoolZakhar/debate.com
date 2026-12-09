@@ -321,7 +321,9 @@ export function RegistrationFeeCard({ s, onOpen, readOnly, formatCents }: {
 }) {
   const f = s.registration_fee;
   const on = !!f && f.active;
-  const per = f?.applies_to === 'delegation' ? 'per delegation' : 'per delegate';
+  const per = f?.applies_to === 'per_delegate'
+    ? 'per delegate'
+    : f?.independents_pay ? 'per delegation and independent delegate' : 'per delegation';
   return (
     <SettingCard
       title="Registration Fee" icon={{ emoji: 'Receipt', lucide: ReceiptText, tint: TINT_GOLD }}

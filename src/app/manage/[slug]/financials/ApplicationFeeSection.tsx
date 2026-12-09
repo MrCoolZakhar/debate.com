@@ -32,6 +32,7 @@ interface SurchargeRow {
   applies_to: 'per_delegation' | 'per_delegate';
   active: boolean;
   gates_acceptance: boolean;
+  independents_pay: boolean;
 }
 
 export default function ApplicationFeeSection({ conference, bare = false }: {
@@ -53,6 +54,8 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
   // A NEW fee starts Inactive (prompt 106); a saved row keeps its own value below.
   const [active, setActive] = useState(false);
   const [gatesAcceptance, setGatesAcceptance] = useState(false);
+  // Off by default: a per-delegation fee reaches independents only when this is on (8 Dec 2026).
+  const [independentsPay, setIndependentsPay] = useState(false);
   // Turning a live fee off is asked in place, above Save (prompt 38).
   const [askOff, setAskOff] = useState(false);
   const askingRef = useRef(false);
@@ -63,7 +66,7 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
     (async () => {
       const { data } = await supabase
         .from('application_surcharges')
-        .select('id, label, description, amount_cents, currency, applies_to, active, gates_acceptance')
+        .select('id, label, description, amount_cents, currency, applies_to, active, gates_acceptance, independents_pay')
         .eq('conference_id', conference.id)
         .maybeSingle();
       const row = data as SurchargeRow | null;
@@ -75,6 +78,7 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
         setAppliesTo(row.applies_to);
         setActive(row.active);
         setGatesAcceptance(row.gates_acceptance);
+        setIndependentsPay(!!row.independents_pay);
       }
       setLoading(false);
     })();
@@ -122,6 +126,7 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
       // current value is always the organizer's actual intent, on create and
       // on update alike.
       gates_acceptance: gatesAcceptance,
+      independents_pay: appliesTo === 'per_delegation' ? independentsPay : false,
     };
     const { data, error: writeError } = existing
       ? await supabase.from('application_surcharges').update(payload).eq('id', existing.id).select('id').single()
@@ -243,6 +248,21 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
                   Delegate
                 </NeuPill>
               </div>
+              {appliesTo === 'per_delegation' && (
+                <>
+                  <div className="flex items-center gap-3" style={{ paddingTop: 10 }}>
+                    <PillToggle value={independentsPay} onChange={setIndependentsPay} size="sm" />
+                    <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.ink }}>
+                      {independentsPay ? 'Independent delegates pay it too' : 'Only delegations pay it'}
+                    </span>
+                  </div>
+                  <p style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, marginTop: 4 }}>
+                    {independentsPay
+                      ? 'Each independent delegate pays it once, as a delegation of one.'
+                      : 'Independent delegates do not pay it. Turn this on to charge them once each.'}
+                  </p>
+                </>
+              )}
             </div>
 
             <div>
