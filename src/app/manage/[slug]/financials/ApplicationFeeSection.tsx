@@ -248,42 +248,31 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
                   Delegate
                 </NeuPill>
               </div>
-              {appliesTo === 'per_delegation' && (
-                <>
-                  <div className="flex items-center gap-3" style={{ paddingTop: 10 }}>
-                    <PillToggle value={independentsPay} onChange={setIndependentsPay} size="sm" />
-                    <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.ink }}>
-                      {independentsPay ? 'Independent delegates pay it too' : 'Only delegations pay it'}
-                    </span>
-                  </div>
-                  <p style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, marginTop: 4 }}>
-                    {independentsPay
-                      ? 'Each independent delegate pays it once, as a delegation of one.'
-                      : 'Independent delegates do not pay it. Turn this on to charge them once each.'}
-                  </p>
-                </>
-              )}
             </div>
+          </div>
 
-            <div>
-              <span style={fieldLabelStyle}>Acceptance gating</span>
-              <div className="flex items-center gap-3" style={{ paddingTop: 3 }}>
-                <PillToggle
-                  value={gatesAcceptance}
-                  onChange={setGatesAcceptance}
-                  size="sm"
-                  disabled={!amountIsPositive || !active}
-                />
-                <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: amountIsPositive ? NEU.ink : NEU.muted }}>
-                  {gatesAcceptance ? 'Must be paid before acceptance' : "Doesn't block acceptance"}
-                </span>
-              </div>
-              <p style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, marginTop: 4 }}>
-                {amountIsPositive
-                  ? "When on, applicants can't be accepted until this fee is paid."
-                  : 'Set an amount above 0 to use acceptance gating.'}
-              </p>
-            </div>
+          <div style={{ marginTop: bare ? 14 : 18 }}>
+            {appliesTo === 'per_delegation' && (
+              <FeeSwitchRow
+                title="Independent delegates pay it too"
+                desc={independentsPay
+                  ? 'Each independent delegate pays it once, as a delegation of one.'
+                  : 'Off: only delegations pay it. Turn it on to charge each independent delegate once.'}
+                value={independentsPay}
+                onChange={setIndependentsPay}
+              />
+            )}
+            <FeeSwitchRow
+              title="Must be paid before acceptance"
+              desc={!amountIsPositive
+                ? 'Set an amount above 0 to use this.'
+                : gatesAcceptance
+                  ? "Applicants can't be accepted until this fee is paid."
+                  : 'Off: you can accept applicants before they pay this fee.'}
+              value={gatesAcceptance}
+              onChange={setGatesAcceptance}
+              disabled={!amountIsPositive || !active}
+            />
           </div>
           </fieldset>
 
@@ -311,5 +300,31 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
         </NeuCard>
       )}
     </section>
+  );
+}
+
+/** One setting row (prompt 58): fixed title and its explanation on the left, the switch on the right. */
+function FeeSwitchRow({ title, desc, value, onChange, disabled = false }: {
+  title: string;
+  desc: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div role="group" aria-label={title} className="flex items-center justify-between" style={{ gap: 16, padding: '14px 0', borderTop: '1px solid rgba(28,20,16,0.08)' }}>
+      {/* Pressing the words flips the switch too; the switch stays the focusable control. */}
+      <div
+        className="[overflow-wrap:anywhere]"
+        style={{ minWidth: 0, cursor: disabled ? 'default' : 'pointer' }}
+        onClick={() => { if (!disabled) onChange(!value); }}
+      >
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, color: NEU.ink }}>{title}</p>
+        <p style={{ margin: '3px 0 0', fontFamily: OUTFIT, fontSize: 12, lineHeight: 1.45, color: NEU.muted }}>{desc}</p>
+      </div>
+      <div style={{ flex: 'none' }}>
+        <PillToggle value={value} onChange={onChange} size="sm" disabled={disabled} />
+      </div>
+    </div>
   );
 }
