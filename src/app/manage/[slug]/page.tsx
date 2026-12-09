@@ -365,9 +365,9 @@ function timeAgo(ts: number, now: number): string {
 function roleWord(role: string): string {
   const map: Record<string, string> = {
     delegate: 'Delegate', 'head-delegate': 'Head delegate', chair: 'Chair',
-    'faculty-advisor': 'Faculty advisor', observer: 'Observer',
+    'faculty-advisor': 'Faculty advisor', observer: 'Observer', secretariat: 'Secretariat', staff: 'Staff',
   };
-  return map[role] ?? 'Delegate';
+  return map[role] ?? String(role ?? '').replace(/-/g, ' ');
 }
 
 /**
@@ -1148,8 +1148,10 @@ export default function DashboardPage() {
         // self-service, so they deliberately carry no actor.
         if (a.submitted_at) evs.push({ key: `sub-${a.id}`, ts: new Date(a.submitted_at).getTime(), kind: 'application', name, subject, detail: roleWord(a.role).toLowerCase() });
         if (a.paid_at) {
-          const amt = a.paid_amount ?? a.amount_paid;
-          evs.push({ key: `pay-${a.id}`, ts: new Date(a.paid_at).getTime(), kind: 'payment', name, subject, detail: amt != null ? formatFee(Number(amt), currency) : undefined });
+          // A free role is stamped paid too (an access flag): only real money makes a payment row.
+          const raw = a.paid_amount ?? a.amount_paid;
+          const amt = raw == null ? NaN : Number(raw);
+          if (Number.isFinite(amt) && amt > 0) evs.push({ key: `pay-${a.id}`, ts: new Date(a.paid_at).getTime(), kind: 'payment', name, subject, detail: formatFee(amt, currency) });
         }
         if (a.checked_in_at) {
           const key = `chk-${a.id}`;
