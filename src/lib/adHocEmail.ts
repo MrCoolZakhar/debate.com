@@ -26,8 +26,7 @@ import { renderEmailHtml, type EmailRenderConference, type EmailTheme } from '@/
 import { flattenBlocksToPlainText, type EmailBlock } from '@/lib/emailBlocks';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { unresolvedFields } from '@/lib/emailUnresolved';
-import { formatFee } from '@/lib/utils';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
+import { readFeeTokens } from '@/lib/feeToken';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { outboxAttachments, withDocumentsButton, type EmailAttachment } from '@/lib/emailAttachments';
 import { formatConferenceDates } from '@/lib/conferenceDates';
@@ -62,13 +61,6 @@ interface RecipientRow {
   profiles: (PreferenceRow & { display_name: string; email: string | null }) | null;
   invited_email: string | null;
   invited_name: string | null;
-}
-
-interface RoleFeeConfigRow {
-  role: string;
-  fee_amount: number | null;
-  fee_currency: string | null;
-  fee_phases: FeePhase[] | null;
 }
 
 export interface QueueAdHocEmailArgs {
@@ -121,24 +113,9 @@ function formatDateRange(start: string | null, end: string | null): string {
   return formatConferenceDates(start, end, { fallback: 'TBD' });
 }
 
-/** Role- and phase-aware {{fee}}, same resolution queueEventEmail and the
- *  Communications composer use, so the same token never renders two numbers. */
-function resolveFeeToken(
-  role: string,
-  roleConfigs: RoleFeeConfigRow[],
-  conference: Pick<ConferenceRow, 'fee_amount' | 'fee_currency'> | null
-): string | null {
-  const config = roleConfigs.find(rc => rc.role === role);
-  if (config) {
-    const { amount } = activePhaseFee({ fee_amount: config.fee_amount, fee_phases: config.fee_phases });
-    return formatFee(amount, conference?.fee_currency || config.fee_currency || 'USD');
-  }
-  return conference?.fee_amount ? formatFee(conference.fee_amount, conference.fee_currency) : null;
-}
-
 /** The per-recipient token values. Mirrors the Communications composer's
  *  buildContext, so the preview, the pre-send check and the real send agree. */
-function contextFor(app: RecipientRow, conference: ConferenceRow, roleConfigs: RoleFeeConfigRow[]): EmailTokenContext {
+function contextFor(app: RecipientRow, conference: ConferenceRow, feeTokens: Map<string, string>): EmailTokenContext {
   return {
     delegate_name: app.profiles?.display_name ?? app.invited_name ?? null,
     role: roleLabel(app.role),
@@ -148,7 +125,8 @@ function contextFor(app: RecipientRow, conference: ConferenceRow, roleConfigs: R
     payment_status: paymentStatusLabel(app.payment_status),
     conference_name: conference.full_name,
     conference_dates: formatDateRange(conference.start_date, conference.end_date),
-    fee: resolveFeeToken(app.role, roleConfigs, conference),
+    // What the person still owes from their invoices, or their ticket's amount (src/lib/feeToken.ts).
+    fee: feeTokens.get(app.id) ?? null,
     // From the assigned committee — lets an ad-hoc "session codes" email
     // resolve per delegate.
     session_code: app.assigned_committee?.session_code ?? null,
@@ -183,7 +161,7 @@ export async function queueAdHocEmail(
   // recipients". That sent them looking at their audience filter for a problem
   // that was never there, and it is why a send can fail leaving no row in
   // either email_sends or email_outbox and no trace of why.
-  const [confRes, recipientsRes, roleConfigsRes] = await Promise.all([
+  const [confRes, recipientsRes] = await Promise.all([
     supabase
       .from('conferences')
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme')
@@ -200,24 +178,19 @@ export async function queueAdHocEmail(
         invited_email, invited_name
       `)
       .in('id', applicationIds),
-    supabase
-      .from('application_role_configs')
-      .select('role, fee_amount, fee_currency, fee_phases')
-      .eq('conference_id', conferenceId),
   ]);
 
   // A failed read is a failure, and it is not the same thing as an empty
   // answer. Say which read broke and what the database said, so the next
   // person to see this gets a cause instead of a shrug.
-  const readError = confRes.error ?? recipientsRes.error ?? roleConfigsRes.error;
+  const readError = confRes.error ?? recipientsRes.error;
   if (readError) {
-    const which = confRes.error ? 'conference' : recipientsRes.error ? 'recipients' : 'role fees';
+    const which = confRes.error ? 'conference' : 'recipients';
     return { ...empty, error: friendlyError(readError, `Could not load the ${which} for this send. Refresh the page and try again.`) };
   }
 
   const conference = confRes.data as ConferenceRow | null;
   if (!conference) return { ...empty, error: 'Could not load this conference.' };
-  const roleConfigs = (roleConfigsRes.data ?? []) as RoleFeeConfigRow[];
   const allRecipients = (recipientsRes.data ?? []) as unknown as RecipientRow[];
 
   // The caller picked these recipients from the same table a moment ago, so
@@ -259,7 +232,8 @@ export async function queueAdHocEmail(
   // composers show the count before sending and offer to send to the rest;
   // this is the authoritative copy of that check, so no caller can skip it.
   const missing = new Set<string>();
-  const withCtx = consenting.map(app => ({ app, ctx: contextFor(app, conference, roleConfigs) }));
+  const feeTokens = await readFeeTokens(supabase, consenting.map(a => a.id));
+  const withCtx = consenting.map(app => ({ app, ctx: contextFor(app, conference, feeTokens) }));
   const sendable = withCtx.filter(({ ctx }) => {
     const keys = unresolvedFields(subject, blocks, ctx);
     for (const k of keys) missing.add(k);

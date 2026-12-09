@@ -8,10 +8,10 @@
 // rebuilt on my_pay_overview.
 
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock, GraduationCap, ImageUp, Minus, Plus, Users2, X } from 'lucide-react';
 import { getAuthedClient } from '@/lib/supabase-auth';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
+import type { FeePhase } from '@/lib/finance';
 import { reportBlocked } from '@/lib/reportCrash';
 import { type InvoiceRow, centsToFee, isInvoiceSettled } from '@/lib/invoices';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/CommitteeEditorModal';
@@ -538,7 +538,8 @@ export function AddSpotsPanel({
 }
 
 // ── Buy Advisor Tickets modal ────────────────────────────────────────────────
-// Priced server-side at the faculty-advisor role's active phase fee, pooled
+// The price per ticket is my_advisor_ticket_price (prompt 59: special fees included, the same price the
+// database puts on the ticket), never rebuilt from the role settings. Pooled
 // per delegation exactly like delegate spots. add_pledged_advisor_spots
 // materializes each ticket as an owed advisor_spot invoice — nothing is
 // charged here, the new invoices just appear in the generic list once
@@ -576,13 +577,25 @@ export function AdvisorTicketsModal({
     if (open) { setCount(1); setError(null); }
   }
 
+  // One ticket's price in minor units: undefined while it loads, null when the read failed.
+  const [priceCents, setPriceCents] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!open || !accessToken) return;
+    let alive = true;
+    void Promise.resolve().then(() => { if (alive) setPriceCents(undefined); });
+    void Promise.resolve(getAuthedClient(accessToken).rpc('my_advisor_ticket_price', { p_application_id: applicationId }))
+      .then(({ data, error: rpcError }) => {
+        if (!alive) return;
+        const n = Number(data);
+        setPriceCents(rpcError || data == null || !Number.isFinite(n) ? null : Math.max(0, n));
+      })
+      .catch(() => { if (alive) setPriceCents(null); });
+    return () => { alive = false; };
+  }, [open, accessToken, applicationId]);
+
   if (!open) return null;
 
   const currency = conferenceCurrency || advisorRoleConfig?.fee_currency || '';
-  const { amount: fee, phase } = activePhaseFee({
-    fee_amount: advisorRoleConfig?.fee_amount ?? 0,
-    fee_phases: advisorRoleConfig?.fee_phases ?? null,
-  });
 
   async function handleAdd() {
     if (adding || !accessToken || countNum < 1) return;
@@ -616,13 +629,8 @@ export function AdvisorTicketsModal({
           <NeuIconDisc gradient={NEU_GRADIENTS.amber} icon={GraduationCap} size={38} />
           <div className="flex-1 min-w-0">
             <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 14, color: NEU.ink, margin: 0 }}>
-              {fee > 0 ? `${centsToFee(Math.round(fee * 100), currency)} each` : 'Free'}
+              {priceCents === undefined ? '\u00a0' : priceCents === null ? 'Price shown at payment' : priceCents > 0 ? `${centsToFee(priceCents, currency)} each` : 'Free'}
             </p>
-            {phase && (
-              <p style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, color: NEU.deepGold, letterSpacing: '0.04em', margin: '2px 0 0 0' }}>
-                {phase.label.toUpperCase()} PRICING
-              </p>
-            )}
           </div>
         </div>
 
@@ -679,9 +687,9 @@ export function AdvisorTicketsModal({
                 <Plus size={14} />
               </span>
             </button>
-            {fee > 0 && (
+            {priceCents != null && priceCents > 0 && (
               <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, color: NEU.ink, marginLeft: 'auto' }}>
-                {centsToFee(Math.round(fee * countNum * 100), currency)}
+                {centsToFee(priceCents * countNum, currency)}
               </span>
             )}
           </div>

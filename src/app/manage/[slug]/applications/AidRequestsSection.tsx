@@ -14,7 +14,6 @@ import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { useConfirmModal } from '@/components/ConfirmModal';
 import { ModalOverlay } from '@/components/CommitteeEditorModal';
 import { formatFee } from '@/lib/utils';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
 import { NEU, OUTFIT } from '@/components/neu';
 import Avatar from '@/components/Avatar';
 import ProfileLink from '@/components/ProfileLink';
@@ -49,12 +48,9 @@ interface AidRequestRow {
   } | null;
 }
 
-interface RoleFee {
-  role: string;
-  fee_amount: number | null;
-  fee_currency: string | null;
-  fee_phases: FeePhase[] | null;
-}
+/** One row of aid_review_fees (prompt 59), minor units: the person's own fee today before aid, and
+ *  their delegation's Delegate Ticket price. */
+interface AidFee { own: number; ticket: number; currency: string }
 
 function formatDate(d: string) {
   return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -113,7 +109,8 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
   const normalizedAidQuestions = questionsOf(normalizeBlocks(aidBlocks), { includeArchived: true });
 
   const [requests, setRequests] = useState<AidRequestRow[]>([]);
-  const [roleFees, setRoleFees] = useState<RoleFee[]>([]);
+  // The real fee per application (aid_review_fees); null when that read failed.
+  const [aidFees, setAidFees] = useState<Map<string, AidFee> | null>(() => new Map());
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | AidRequestRow['status']>('pending');
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -125,34 +122,45 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
     if (!session) return;
     setLoading(true);
     const supabase = getAuthedClient(session.access_token);
-    const [reqRes, cfgRes] = await Promise.all([
-      supabase
-        .from('financial_aid_requests')
-        .select(`
-          id, application_id, user_id, statement, requested_amount, custom_answers, status, granted_amount, reviewed_at, created_at,
-          society_id, societies (name),
-          applications (id, role, status, payment_status, profiles (id, display_name, email, avatar_url))
-        `)
-        .eq('conference_id', conferenceId)
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('application_role_configs')
-        .select('role, fee_amount, fee_currency, fee_phases')
-        .eq('conference_id', conferenceId),
-    ]);
+    const reqRes = await supabase
+      .from('financial_aid_requests')
+      .select(`
+        id, application_id, user_id, statement, requested_amount, custom_answers, status, granted_amount, reviewed_at, created_at,
+        society_id, societies (name),
+        applications (id, role, status, payment_status, profiles (id, display_name, email, avatar_url))
+      `)
+      .eq('conference_id', conferenceId)
+      .order('created_at', { ascending: false });
     // Pay when they apply (prompt 8): a payment_pending application is not sent yet.
-    setRequests(((reqRes.data ?? []) as unknown as AidRequestRow[]).filter(r => r.applications?.status !== 'payment_pending'));
-    setRoleFees((cfgRes.data ?? []) as RoleFee[]);
+    const rows = ((reqRes.data ?? []) as unknown as AidRequestRow[]).filter(r => r.applications?.status !== 'payment_pending');
+    // One read of every request's real fee (aid_review_fees); a failure shows no fee and never waives.
+    let fees: Map<string, AidFee> | null = new Map();
+    const appIds = [...new Set(rows.map(r => r.application_id).filter(Boolean))];
+    if (appIds.length > 0) {
+      try {
+        const { data, error } = await supabase.rpc('aid_review_fees', { p_application_ids: appIds });
+        if (error || !Array.isArray(data)) fees = null;
+        else {
+          for (const raw of data as { application_id: string; own_fee_cents: number | null; delegate_ticket_cents: number | null; currency: string | null }[]) {
+            fees.set(raw.application_id, { own: Number(raw.own_fee_cents ?? 0), ticket: Number(raw.delegate_ticket_cents ?? 0), currency: raw.currency ?? '' });
+          }
+        }
+      } catch { fees = null; }
+    }
+    setRequests(rows);
+    setAidFees(fees);
     setLoading(false);
   }, [conferenceId, session]);
 
   // Started a microtask later so no state is set synchronously in the effect.
   useEffect(() => { void Promise.resolve().then(() => loadRequests()); }, [loadRequests]);
 
-  function roleFeeFor(role: string): { amount: number; currency: string } {
-    const rc = roleFees.find(r => r.role === role);
-    const { amount } = activePhaseFee({ fee_amount: rc?.fee_amount ?? 0, fee_phases: rc?.fee_phases ?? null });
-    return { amount: amount ?? 0, currency: currency || rc?.fee_currency || '' };
+  /** The request's real fee in major units (own fee for a person, the Delegate Ticket for a delegation),
+   *  null when it could not be read. */
+  function feeFor(r: AidRequestRow): { amount: number | null; currency: string } {
+    const f = aidFees?.get(r.application_id) ?? null;
+    const cents = f ? (r.society_id ? f.ticket : f.own) : null;
+    return { amount: cents != null && Number.isFinite(cents) ? cents / 100 : null, currency: currency || f?.currency || '' };
   }
 
   const filtered = requests.filter(r => statusFilter === 'all' || r.status === statusFilter);
@@ -195,9 +203,10 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
     // application's fee so they have access. Delegation requests are a pool
     // applied to spot pricing server-side at checkout — never auto-waive the
     // advisor's own role fee for those.
-    const { amount: fee } = roleFeeFor(r.applications.role);
+    // An unread fee is never a full grant: nothing is waived on a guess.
+    const { amount: fee } = feeFor(r);
     let waivedNow = false;
-    if (!r.society_id && granted >= fee) {
+    if (!r.society_id && fee != null && granted >= fee) {
       const { data: waiveData, error: waiveError } = await supabase
         .from('applications')
         .update({ payment_status: 'waived' })
@@ -354,7 +363,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
             const name = isDelegation
               ? (r.societies?.name ?? 'Unknown delegation')
               : (r.applications?.profiles?.display_name ?? 'Unknown applicant');
-            const { amount: fee, currency } = roleFeeFor(isDelegation ? 'delegate' : (r.applications?.role ?? ''));
+            const { amount: fee, currency } = feeFor(r);
             // The person behind the request: the applicant on an individual
             // request, the advisor who filed the pool on a delegation one.
             // Profile picture comes from public.profiles.avatar_url, joined in
@@ -424,9 +433,11 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <span className="text-xs" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                      {isDelegation ? 'Delegation pool' : `Fee ${formatFee(fee, currency)}`}
-                      {r.requested_amount != null && ` · Requested ${formatFee(r.requested_amount, currency)}`}
-                      {r.status === 'approved' && r.granted_amount != null && ` · Granted ${formatFee(r.granted_amount, currency)}`}
+                      {[
+                        isDelegation ? 'Delegation pool' : fee != null ? `Fee ${formatFee(fee, currency)}` : null,
+                        r.requested_amount != null ? `Requested ${formatFee(r.requested_amount, currency)}` : null,
+                        r.status === 'approved' && r.granted_amount != null ? `Granted ${formatFee(r.granted_amount, currency)}` : null,
+                      ].filter(Boolean).join(' · ')}
                     </span>
                     <span className="text-[11px]" style={{ color: NEU.muted, fontFamily: OUTFIT }}>{formatDate(r.created_at)}</span>
                   </div>
@@ -470,9 +481,9 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
               {reviewing.society_id ? (
                 <>Delegation · {reviewing.societies?.name ?? 'Unknown delegation'}</>
               ) : (
-                <>{roleLabel(reviewing.applications?.role ?? '')} · Fee {formatFee(roleFeeFor(reviewing.applications?.role ?? '').amount, roleFeeFor(reviewing.applications?.role ?? '').currency)}</>
+                <>{roleLabel(reviewing.applications?.role ?? '')}{feeFor(reviewing).amount != null ? ` · Fee ${formatFee(feeFor(reviewing).amount ?? 0, feeFor(reviewing).currency)}` : ''}</>
               )}
-              {reviewing.requested_amount != null && ` · Requested ${formatFee(reviewing.requested_amount, roleFeeFor(reviewing.society_id ? 'delegate' : (reviewing.applications?.role ?? '')).currency)}`}
+              {reviewing.requested_amount != null && ` · Requested ${formatFee(reviewing.requested_amount, feeFor(reviewing).currency)}`}
             </p>
 
             <div>
@@ -579,7 +590,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
                 {reviewing.status === 'approved' ? <Check size={14} style={{ color: '#2A5A3C' }} /> : <X size={14} style={{ color: '#6B5F52' }} />}
                 <p className="text-xs" style={{ color: '#6B5F52', fontFamily: OUTFIT }}>
                   {reviewing.status === 'approved'
-                    ? `Approved${reviewing.granted_amount != null ? `, granted ${formatFee(reviewing.granted_amount, roleFeeFor(reviewing.applications?.role ?? '').currency)}` : ''}${reviewing.reviewed_at ? ` on ${formatDate(reviewing.reviewed_at)}` : ''}.`
+                    ? `Approved${reviewing.granted_amount != null ? `, granted ${formatFee(reviewing.granted_amount, feeFor(reviewing).currency)}` : ''}${reviewing.reviewed_at ? ` on ${formatDate(reviewing.reviewed_at)}` : ''}.`
                     : `Denied${reviewing.reviewed_at ? ` on ${formatDate(reviewing.reviewed_at)}` : ''}.`}
                 </p>
               </div>
