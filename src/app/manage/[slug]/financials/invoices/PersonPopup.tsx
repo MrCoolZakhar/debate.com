@@ -22,7 +22,7 @@ import RefundDialog from '../RefundDialog';
 import DocumentEditor from '../documents/DocumentEditor';
 import { DOCS_CSS } from '../documents/docsKit';
 import { createDocument } from '../documents/documentsApi';
-import { chargeDate, chargeWhen, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
+import { chargeDate, chargeWhen, notAcceptedYet, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
 import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
 
@@ -213,7 +213,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                   </p>
                 </div>
                 <div className="flex items-start gap-6 flex-wrap">
-                  <Num label="Outstanding" value={owed > 0 ? cents(owed, currency) : 'Nothing owed'} tone={owed > 0 ? 'ink' : 'green'} />
+                  <Num label={notAcceptedYet(p.app_status) ? 'Not accepted yet' : 'Outstanding'} value={owed > 0 ? cents(owed, currency) : 'Nothing owed'} tone={owed > 0 ? 'ink' : 'green'} />
                   <Num label="Paid" value={cents(paid, currency)} tone="forest" />
                   {refunded > 0 && <Num label="Refunded" value={cents(refunded, currency)} tone="ink" />}
                 </div>
@@ -254,10 +254,6 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                               aria-label={`Select ${groupLabel(g)}`}
                               onChange={e => { if (e.target.checked) tickFirst(k); else tickFirst(0); }} />
                           )}
-                          {!readOnly && !locked && g.count > 1 && (
-                            <CountStepper value={k} max={g.count} label={`How many ${g.name} to select`}
-                              onChange={n => { setCounts(c => ({ ...c, [`out:${g.key}`]: n })); if (anyTicked) tickFirst(n); }} />
-                          )}
                           <span className="gv-fd-row-label" style={{ flex: 1 }}>
                             <span style={{ fontWeight: 700 }}>{groupLabel(g)}</span>
                             {g.items.some(x => x.price_locked) && (
@@ -270,7 +266,12 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                             {!i.in_review && i.in_started_payment && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Waiting for their proof</small>}
                             {i.scheduled && <small style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.4} aria-hidden /> Charged to their saved card on {chargeDate(i.scheduled.on)}, {chargeWhen(i.scheduled.on)}</small>}
                           </span>
-                          <span className="gv-fd-row-amt">{cents(g.total, i.currency)}</span>
+                          {!readOnly && !locked && g.count > 1 && (
+                            <CountStepper value={k} max={g.count} label={`How many ${g.name} to select`}
+                              onChange={n => { setCounts(c => ({ ...c, [`out:${g.key}`]: n })); if (anyTicked) tickFirst(n); }} />
+                          )}
+                          {/* While any of the group is ticked, the amount is what is ticked (prompt 69). */}
+                          <span className="gv-fd-row-amt">{cents(anyTicked ? g.items.filter(x => ticked.has(x.invoice_id)).reduce((t, x) => t + x.due_cents, 0) : g.total, i.currency)}</span>
                         </label>
                       );
                     })}
@@ -380,11 +381,11 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                                           style={{ width: 20, height: 20, accentColor: '#1B3828', flexShrink: 0 }}
                                           onChange={e => tickFirst(e.target.checked ? k : 0)} />
                                       )}
+                                      <span style={{ minWidth: 0 }}>{groupLabel(g)}</span>
                                       {canTick && g.count > 1 && (
                                         <CountStepper value={k} max={g.count} label={`How many ${g.name} to mark unpaid`}
                                           onChange={n => { setCounts(c => ({ ...c, [gKey]: n })); if (anyTicked) tickFirst(n); }} />
                                       )}
-                                      <span style={{ minWidth: 0 }}>{groupLabel(g)}</span>
                                     </span>
                                     <span className="flex items-center gap-3 flex-wrap" style={{ justifyContent: 'flex-end' }}>
                                       <span className="gv-fd-row-amt">{cents(g.total, pay.currency)}</span>

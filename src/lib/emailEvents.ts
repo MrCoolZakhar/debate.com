@@ -13,6 +13,7 @@ import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { getDefaultEventEmail } from '@/lib/defaultEmails';
 import { loadSlotArtIndex, artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
 import { friendlyError } from '@/lib/friendlyError';
+import { reportCrash } from '@/lib/reportCrash';
 import { formatConferenceDates } from '@/lib/conferenceDates';
 
 // ── Event registry ────────────────────────────────────────────────────────────
@@ -389,6 +390,8 @@ export interface QueueEventEmailResult {
    *  whether their OWN drafted copy went out (e.g. removeFromDelegation's
    *  return shape); prefer `outcome` for anything UI-facing. */
   drafted: boolean;
+  /** Set when a read failed (after one retry), so nothing was queued; a sentence for the user. */
+  error?: string;
   queued?: number;
   /** Application ids that actually received an outbox row this call, the
    *  suppression set a subsequent lower-priority queueEventEmail call should
@@ -618,12 +621,15 @@ export async function queueEventEmail(
   const fallback = useDraft ? null : getDefaultEventEmail(eventKey);
   const outcome: QueueOutcome = useDraft ? 'sent-custom' : 'sent-default';
 
-  const [{ data: confData }, { data: recipientsData }] = await Promise.all([
+  // Keep both answers whole (as adHocEmail.ts does): a refused read is a
+  // failure, never "nobody to email". One retry after 1.5 s, then report it.
+  const readConf = () =>
     supabase
       .from('conferences')
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme, instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, display_secretariat')
       .eq('id', conferenceId)
-      .single(),
+      .single();
+  const readRecipients = () =>
     supabase
       .from('applications')
       .select(`
@@ -636,8 +642,20 @@ export async function queueEventEmail(
         profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
         invited_email, invited_name
       `)
-      .in('id', ids),
-  ]);
+      .in('id', ids);
+  let [confRes, recipientsRes] = await Promise.all([readConf(), readRecipients()]);
+  if (confRes.error || recipientsRes.error) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (confRes.error) confRes = await readConf();
+    if (recipientsRes.error) recipientsRes = await readRecipients();
+  }
+  const readError = confRes.error ?? recipientsRes.error;
+  if (readError) {
+    reportCrash(new Error(`queueEventEmail ${eventKey} for conference ${conferenceId}: ${readError.message}`), 'route');
+    return { outcome: 'no-recipients', drafted: false, eventKey, eventLabel, error: friendlyError(readError, 'This email could not be queued. Try again in a moment.') };
+  }
+  const confData = confRes.data;
+  const recipientsData = recipientsRes.data;
 
   const conference = confData as ConferenceRow | null;
   const allRecipients = (recipientsData ?? []) as unknown as RecipientRow[];

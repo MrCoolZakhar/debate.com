@@ -10,7 +10,7 @@ import GSelect from '@/components/GSelect';
 import { OUTFIT } from '@/components/neu';
 import { INK, INK_SOFT, FOREST, DEEP_GOLD, LINE } from '../dashboardKit';
 import { KIND_NAME, KIND_ORDER } from '../financialsApi';
-import { chargeDate, roleWord, type PersonRow } from './invoicesApi';
+import { chargeDate, notAcceptedYet, roleWord, type PersonRow } from './invoicesApi';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 
 export const INDEPENDENTS = '__independent';
@@ -34,7 +34,8 @@ export function filterPeople(people: PersonRow[], f: Filters): PersonRow[] {
     if (q && ![p.name, p.email ?? '', p.delegation ?? ''].some(s => s.toLowerCase().includes(q))) return false;
     if (f.delegation === INDEPENDENTS ? !!p.delegation : (f.delegation && p.delegation !== f.delegation)) return false;
     switch (f.status) {
-      case 'owes': if (!(p.owed_cents > 0 && !p.closed)) return false; break;
+      // Not accepted yet counts as nothing outstanding (prompt 69).
+      case 'owes': if (!(p.owed_cents > 0 && !p.closed && !notAcceptedYet(p.app_status, p.closed))) return false; break;
       case 'review': if (!(p.in_review_cents > 0)) return false; break;
       case 'paid': if (!(p.owed_cents === 0 && p.paid_cents > 0 && !p.closed)) return false; break;
       case 'unclaimed': if (p.claimed) return false; break;
@@ -110,6 +111,7 @@ export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly }: {
   readOnly: boolean;
 }) {
   const role = roleWord(p.role);
+  const pending = notAcceptedYet(p.app_status, p.closed);
   return (
     <div
       className="gv-inv-row"
@@ -144,10 +146,11 @@ export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly }: {
       </div>
       <div className="gv-inv-nums">
         <div className="gv-inv-num">
+          {/* Not accepted yet (prompt 69): not in the Outstanding total, so the amount is soft and never called Outstanding. */}
           {p.owed_cents > 0
-            ? <b>{money(p.owed_cents, p.currency)}</b>
+            ? (pending ? <b style={{ color: INK_SOFT, fontWeight: 600 }}>{money(p.owed_cents, p.currency)}</b> : <b>{money(p.owed_cents, p.currency)}</b>)
             : <b className="gv-inv-ok">Nothing owed</b>}
-          <span>Outstanding</span>
+          <span>{pending ? 'Not accepted yet' : 'Outstanding'}</span>
           {p.next_charge && <span>{money(p.next_charge.cents, p.currency)} by card on {chargeDate(p.next_charge.on)}</span>}
         </div>
         <div className="gv-inv-num">

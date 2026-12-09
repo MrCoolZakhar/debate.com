@@ -6,7 +6,7 @@
 // icon; one the payer added themselves (a delegate or advisor ticket, an
 // add-on) has an X to remove it. Nothing says owed once the money has arrived.
 // Grouped mode (prompt 60, the Outstanding list only): what can be paid now is
-// one row per group ("Delegate Tickets x 4", the total, the price each), with
+// one row per group ("Delegate Ticket x 4", the total, the price each), with
 // no tick boxes; Pay and Generate invoice choose how many in their pop-up.
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';

@@ -45,6 +45,8 @@ export interface SpecialFee {
   id: string; role: string; name: string; amount: number; updated_at: string;
   targets: (SpecialTarget & { label?: string | null })[];
   reach: { matched: number; already_paid: number; locked: number };
+  /** 1, or 2 for a fee paid in two parts (special_fees_list; set only by the chat, never sent back). */
+  instalments?: number;
 }
 
 export async function readSpecialFees(conferenceId: string): Promise<{ ok: true; currency: string; fees: SpecialFee[] } | { ok: false; error: string }> {
@@ -368,6 +370,8 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
                     <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontSize: 15, fontWeight: 800, color: INK }}>{f.name}</p>
                     <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
                       {roleLabelFull(f.role)} · {formatMoney(f.amount, currency)}
+                      {/* Two-part fees are set by the chat only (AUMUN X); shown here, never changed (prompt 69). */}
+                      {f.instalments === 2 ? ` · paid in two parts of ${formatMoney(f.amount / 2, currency)}` : ''}
                     </p>
                     <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
                       {countWord(f.reach?.matched ?? 0)}{(f.reach?.already_paid ?? 0) > 0 ? `, ${f.reach.already_paid} already paid the normal fee` : ''}
