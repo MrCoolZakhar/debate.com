@@ -1405,7 +1405,8 @@ function ConferenceApplyInner() {
   // fee comes from special_fee_quote for the answers on screen, read again
   // 400 ms after any of them change. The last answer stays while a read runs;
   // a failed read keeps the normal fee.
-  const [feeQuote, setFeeQuote] = useState<SpecialFeeInfo | null>(null);
+  // instalments (prompt 65): 2 for a two-part fee (special_fee_quote), else 1.
+  const [feeQuote, setFeeQuote] = useState<(SpecialFeeInfo & { instalments?: number }) | null>(null);
   const quoteConfId = conference?.id ?? null;
   const quoteAppId = existingApp?.id ?? null;
   const quoteCommittees = preferences.map(p => p.committeeId).join(',');
@@ -1427,8 +1428,11 @@ function ConferenceApplyInner() {
             p_application_id: quoteAppId,
           });
           if (cancelled || error) return;
-          const d = (data ?? null) as { ok?: boolean } | null;
-          if (d?.ok) setFeeQuote(toSpecialFeeInfo(d));
+          const d = (data ?? null) as { ok?: boolean; instalments?: unknown } | null;
+          if (d?.ok) {
+            const info = toSpecialFeeInfo(d);
+            setFeeQuote(info ? { ...info, instalments: Number(d.instalments ?? 1) || 1 } : null);
+          }
         } catch { /* keep the normal fee */ }
       })();
     }, 400);
@@ -3782,13 +3786,6 @@ function ConferenceApplyInner() {
     const spots = lines.filter(l => l.kind === 'pledge_spot');
     const advisors = lines.filter(l => l.kind === 'advisor_spot');
     const sumOf = (ls: typeof lines) => ls.reduce((t, l) => t + l.amount_cents, 0) / 100;
-    const extraRows: { key: string; label: string; amount: number }[] = [
-      ...appFees.map((l, i) => ({ key: `app-${i}`, label: l.label || 'Conference Registration Fee', amount: l.amount_cents / 100 })),
-      ...(spots.length ? [{ key: 'spots', label: `Delegate Ticket x ${spots.length}`, amount: sumOf(spots) }] : []),
-      ...(advisors.length ? [{ key: 'advisors', label: `Advisor Ticket x ${advisors.length}`, amount: sumOf(advisors) }] : []),
-    ];
-    const extraTotal = extraRows.reduce((t, r) => t + r.amount, 0);
-    if (!(resolvedFee > 0) && !(extraTotal > 0)) return null;
     // The voucher is useful only when the fee is paid AT application (Pay when they
     // apply); after acceptance it is applied on /pay, so it is hidden here.
     // No voucher field on the Overview (owner, 9 Dec 2026): the finish page has "Have a voucher code?".
@@ -3799,6 +3796,28 @@ function ConferenceApplyInner() {
       voucher: appliedVoucher,
       profile: financeProfile,
     });
+    // One row per ticket name and price (owner, 8 Dec 2026): the own ticket joins the bought tickets of
+    // the same name when every price matches (no special fee, no voucher); otherwise the rows stay apart.
+    const ownName = ticketNameFor(role);
+    const ownCents = Math.round(breakdown.baseFee * 100);
+    const samePrice = (ls: typeof lines) => ls.length > 0 && !special && breakdown.voucherDiscount === 0
+      && ls.every(l => l.amount_cents === ownCents);
+    const mergeInto = ownName === 'Delegate Ticket' && samePrice(spots) ? spots
+      : ownName === 'Advisor Ticket' && samePrice(advisors) ? advisors
+      : null;
+    const extraRows: { key: string; label: string; amount: number }[] = [
+      ...appFees.map((l, i) => ({ key: `app-${i}`, label: l.label || 'Conference Registration Fee', amount: l.amount_cents / 100 })),
+      ...(spots.length && mergeInto !== spots ? [{ key: 'spots', label: `Delegate Ticket x ${spots.length}`, amount: sumOf(spots) }] : []),
+      ...(advisors.length && mergeInto !== advisors ? [{ key: 'advisors', label: `Advisor Ticket x ${advisors.length}`, amount: sumOf(advisors) }] : []),
+    ];
+    const mergedAmount = mergeInto ? sumOf(mergeInto) : 0;
+    const extraTotal = extraRows.reduce((t, r) => t + r.amount, 0) + mergedAmount;
+    if (!(resolvedFee > 0) && !(extraTotal > 0)) return null;
+    // A two-part special fee paid with the application (prompt 65): first part now, the rest about 30 days later.
+    const feeCentsAll = Math.round(resolvedFee * 100);
+    const firstPart = Math.ceil(feeCentsAll / 2) / 100;
+    const secondPart = (feeCentsAll - Math.ceil(feeCentsAll / 2)) / 100;
+    const twoPart = !!special && special.instalments === 2 && payWithApplication && feeCentsAll > 0;
     const summaryRow: React.CSSProperties = {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       fontFamily: OUTFIT, fontSize: 13.5, color: NEU.ink,
@@ -3813,17 +3832,17 @@ function ConferenceApplyInner() {
         {/* Fee line, names the active fee phase when one applies */}
         <div style={{ ...summaryRow, marginBottom: 10 }}>
           <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 75%, transparent)' }}>
-            {special ? `Special ${ticketNameFor(role)}` : ticketNameFor(role)}
+            {mergeInto ? `${ownName}s x ${mergeInto.length + 1}` : special ? `Special ${ticketNameFor(role)}` : ticketNameFor(role)}
             {special && (
               <SpecialFeeInfoButton
                 text={specialFeeSentence(special, conference?.acronym || conference?.full_name || '', (n, cur) => formatFee(n, cur))}
               />
             )}
-            {currentPhase && !special && (
+            {currentPhase && !special && !mergeInto && (
               <span style={{ color: NEU.muted, fontWeight: 600 }}>: {currentPhase.label || 'Current phase'}</span>
             )}
           </span>
-          <span style={amountStyle}>{formatFee(breakdown.baseFee, breakdown.currency)}</span>
+          <span style={amountStyle}>{formatFee(breakdown.baseFee + mergedAmount, breakdown.currency)}</span>
         </div>
 
         {/* The rest of the invoice: the registration fee, Delegate and Advisor Tickets. */}
@@ -3925,7 +3944,9 @@ function ConferenceApplyInner() {
             </span>
           </div>
           <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>
-            {payWithApplication ? 'Paid now, as the last step of applying.' : <>Paid to the conference after you&apos;re accepted.</>}
+            {twoPart
+              ? `Paid by card in two parts: ${formatFee(firstPart, breakdown.currency)} now and ${formatFee(secondPart, breakdown.currency)} about 30 days later.`
+              : payWithApplication ? 'Paid now, as the last step of applying.' : <>Paid to the conference after you&apos;re accepted.</>}
           </p>
         </div>
       </NeuInset>

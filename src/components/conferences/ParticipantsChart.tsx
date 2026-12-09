@@ -97,6 +97,17 @@ function endLabels<T extends { y: number }>(wanted: T[], top: number, bottom: nu
   return groups;
 }
 
+/** One end label's text, as it is drawn: a lone series names itself, a joined line names each with its value. */
+function endLabelText(items: { s: { label: string }; value: number }[]): string {
+  return items.length === 1 ? items[0].s.label : items.map(it => `${it.s.label} ${it.value.toLocaleString()}`).join(' · ');
+}
+
+/** The plot's right margin: room for the longest end label, never clipped (11.5px weight 800, ~7.6px a character). */
+function endLabelRoom(texts: string[]): number {
+  const longest = texts.reduce((m, t) => Math.max(m, t.length), 0);
+  return Math.max(PAD.right, Math.ceil(longest * 7.6) + 16);
+}
+
 function niceCeil(v: number): number {
   if (v <= 5) return 5;
   const mag = Math.pow(10, Math.floor(Math.log10(v)));
@@ -166,12 +177,18 @@ export default function ParticipantsChart({
 
   const geom = useMemo(() => {
     const n = points.length;
-    const plotW = W - PAD.left - PAD.right;
     const plotH = H - PAD.top - PAD.bottom;
     const maxY = niceCeil(Math.max(1, ...points.map((p) => p.total)));
-    const x = (i: number) => PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
     const y = (v: number) => PAD.top + plotH - (v / maxY) * plotH;
-    return { n, plotW, plotH, maxY, x, y };
+    // The end labels decide the right margin, so every label shows in full ("Paid 195 · Allocated 180").
+    const lastP = points[n - 1];
+    const labelGroups = lastP
+      ? endLabels(SERIES.map((s) => ({ s, y: y(lastP[s.key]) + 4, value: lastP[s.key] })), PAD.top + 4, PAD.top + plotH + 4)
+      : [];
+    const padRight = endLabelRoom(labelGroups.map(g => endLabelText(g.items)));
+    const plotW = W - PAD.left - padRight;
+    const x = (i: number) => PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+    return { n, plotW, plotH, maxY, x, y, labelGroups, padRight };
   }, [points, W, H]);
 
   if (points.length === 0) {
@@ -189,7 +206,7 @@ export default function ParticipantsChart({
     );
   }
 
-  const { maxY, x, y, plotH } = geom;
+  const { maxY, x, y, plotH, labelGroups, padRight } = geom;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
   const last = points[points.length - 1];
   const active = hover != null ? points[hover] : null;
@@ -199,7 +216,7 @@ export default function ParticipantsChart({
     if (!svg) return;
     const r = svg.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
-    const frac = (px - PAD.left) / (W - PAD.left - PAD.right);
+    const frac = (px - PAD.left) / (W - PAD.left - padRight);
     const i = Math.round(frac * (points.length - 1));
     setHover(Math.max(0, Math.min(points.length - 1, i)));
   };
@@ -337,7 +354,7 @@ export default function ParticipantsChart({
           {ticks.map((v) => (
             <g key={v}>
               <line
-                x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)}
+                x1={PAD.left} x2={W - padRight} y1={y(v)} y2={y(v)}
                 stroke={HAIRLINE} strokeWidth={1}
               />
               <text
@@ -376,10 +393,10 @@ export default function ParticipantsChart({
 
           {/* Direct end-labels — the secondary encoding that makes a close ramp
               unambiguous without relying on hue. */}
-          {endLabels(SERIES.map((s) => ({ s, y: y(last[s.key]) + 4, value: last[s.key] })), PAD.top + 4, PAD.top + plotH + 4).map((g) => (
+          {labelGroups.map((g) => (
             <text
               key={g.items.map((it) => it.s.key).join('-')}
-              x={W - PAD.right + 8}
+              x={W - padRight + 8}
               y={g.y}
               style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800 }}
             >

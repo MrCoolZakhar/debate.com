@@ -598,7 +598,9 @@ export default function PayPage() {
   };
 
   // The pay bar's second action on manual conferences: choose the items in the pop-up, then the proof.
-  const uploadProofButton = manual || hasWays ? (
+  // Only when some way of paying takes a proof (prompt 65): a conference paid only in person shows none.
+  const proofWay = (manual && c.manual_kind !== 'in_person') || ways.some(w => w.manual_kind !== 'in_person');
+  const uploadProofButton = proofWay ? (
     <button type="button" className="gv-pay-btn gv-pay-outline" disabled={startBusy}
       title="Already paid? Choose the items you paid for, then upload your proof"
       onClick={() => { setNotice(''); setFlow('upload'); }}>
