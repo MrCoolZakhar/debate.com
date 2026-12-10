@@ -158,6 +158,56 @@ async function rpcWrite(fn: string, args: Record<string, unknown>, fallback: str
   }
 }
 
+/** One person a delegation's tickets may cover (delegation_cover, the leader card's read). */
+export interface CoverMember { application_id: string; name: string; role: string; status: string; covered: boolean; picked: boolean }
+export interface DelegationCover { mode: string | null; tickets: number; covered: number; unassigned: number; members: CoverMember[] }
+
+/** The delegation's tickets and who they cover now, members in cover (join) order (prompt 77). Null when it cannot be read. */
+export async function readDelegationCover(societyId: string): Promise<DelegationCover | null> {
+  try {
+    const c = await client();
+    const { data, error } = await c.rpc('delegation_cover', { p_society_id: societyId });
+    const a = (data ?? null) as Record<string, unknown> | null;
+    if (error || !a || a.ok !== true) return null;
+    return {
+      mode: typeof a.mode === 'string' ? a.mode : null,
+      tickets: Number(a.tickets) || 0,
+      covered: Number(a.covered) || 0,
+      unassigned: Number(a.unassigned) || 0,
+      members: Array.isArray(a.members) ? (a.members as CoverMember[]) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Which of these invoices are delegation tickets (pledge_spot) and the ONE delegation they belong to (prompt 77).
+ *  Null when none is a delegation ticket, when they span several delegations, or when it cannot be read. */
+export async function readRefundDelegation(invoiceIds: string[]): Promise<{ societyId: string; ticketIds: string[] } | null> {
+  if (invoiceIds.length === 0) return null;
+  try {
+    const c = await client();
+    const { data, error } = await c.from('invoices')
+      .select('id, kind, application:applications!invoices_application_id_fkey (society_id)')
+      .in('id', invoiceIds);
+    if (error || !data) return null;
+    const tickets = (data as unknown as { id: string; kind: string; application: { society_id: string | null } | { society_id: string | null }[] | null }[])
+      .filter(r => r.kind === 'pledge_spot');
+    const societies = new Set(tickets.map(r => (Array.isArray(r.application) ? r.application[0] : r.application)?.society_id ?? null));
+    if (tickets.length === 0 || societies.size !== 1) return null;
+    const societyId = [...societies][0];
+    return societyId ? { societyId, ticketIds: tickets.map(r => r.id) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** After delegation tickets are refunded: the delegation covers exactly these people, in this order (prompt 77). */
+export function setCoverAfterRefund(societyId: string, keep: string[]) {
+  return rpcWrite('organiser_set_cover_after_refund', { p_society_id: societyId, p_keep: keep },
+    'The cover could not be updated. Try again in a moment.');
+}
+
 export async function readDashboard(conferenceId: string): Promise<FinancialsDashboard> {
   const c = await client();
   const { data, error } = await c.rpc('financials_dashboard', { p_conference_id: conferenceId });
