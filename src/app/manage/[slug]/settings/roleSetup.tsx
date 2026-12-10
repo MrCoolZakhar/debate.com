@@ -986,3 +986,7 @@ function StageTable({ phases, active, configVersion, blankIdx, onBlank, onUpdate
     </div>
   );
 }
+
+// The pop-up shell, for other question forms that open the same way
+// (Financials' aid form, prompt 81). Presentation only.
+export { CSS as ROLE_SHEET_CSS, NOT_A_LAYER as ROLE_SHEET_NOT_A_LAYER };

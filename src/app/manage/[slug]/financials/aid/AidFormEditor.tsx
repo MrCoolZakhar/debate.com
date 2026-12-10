@@ -7,29 +7,17 @@
 // requests lives alongside this in AidRequestsSection, same tab.
 
 import { useState, useRef, useEffect } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Eye, PencilLine } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { PillToggle } from '@/app/account/accountUi';
-import QuestionBuilder from '@/components/QuestionBuilder';
+import AidRequestModal from '@/app/conferences/[slug]/participant/AidRequestModal';
+import AidFormSheet from './AidFormSheet';
 import { type FormBlock, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
 import { NEU, OUTFIT, NeuCard } from '@/components/neu';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, clearErr } from '@/lib/appNotify';
-
-const inputStyle: React.CSSProperties = {
-  backgroundColor: '#FAF8F3',
-  border: '1.5px solid #DDD4C0',
-  borderRadius: '10px',
-  padding: '10px 14px',
-  fontSize: '13px',
-  color: '#1C1410',
-  fontFamily: OUTFIT,
-  outline: 'none',
-  transition: 'border-color 150ms ease',
-  width: '100%',
-};
 
 // Standard failure copy for a verified-write save: a write that returns an
 // error OR affects zero rows (RLS silently filtered it, or the row vanished)
@@ -47,16 +35,18 @@ export interface AidFormEditorProps {
 
 export default function AidFormEditor({ conferenceId, initialEnabled, initialIntro, initialBlocks }: AidFormEditorProps) {
   const { session } = useAuth();
-  const { refreshConferenceQuiet } = useManage();
+  const { conference, refreshConferenceQuiet } = useManage();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [intro, setIntro] = useState(initialIntro ?? '');
   const [blocks, setBlocks] = useState<FormBlock[]>(() => normalizeBlocks(initialBlocks));
   const [toggleSaving, setToggleSaving] = useState(false);
   const [introSaving, setIntroSaving] = useState(false);
   const [introSaved, setIntroSaved] = useState(false);
-  // Decoupled from `enabled` — organizers can open the form to edit it
-  // whether or not aid is currently switched on.
+  // Decoupled from `enabled`: organizers can open the form to edit it
+  // whether or not aid is currently switched on. Prompt 81: the editor is the
+  // role questions' pop-up (AidFormSheet), the preview the applicant's own form.
   const [expanded, setExpanded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   // Debounced, serialized write path for `blocks` — see handleBlocksChange /
   // persistBlocks below. Mirrors the pattern in settings.tsx's block editor,
@@ -213,77 +203,53 @@ export default function AidFormEditor({ conferenceId, initialEnabled, initialInt
         Delegates can request financial aid from the payment panel once accepted. Review each request below and grant a discount, applied automatically at checkout.
       </p>
 
-      {!expanded && (
-        <div className="flex justify-center pt-1">
-          <button
-            onClick={() => setExpanded(true)}
-            className="flex items-center gap-1.5 text-xs font-semibold focus:outline-none transition-colors"
-            style={{ color: NEU.muted, fontFamily: OUTFIT }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = NEU.forest; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = NEU.muted; }}
-          >
-            <ChevronDown size={14} />
-            Edit questions
-          </button>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="inline-flex items-center gap-2 rounded-xl py-2 px-4 font-bold text-sm focus:outline-none focus-visible:ring-2"
+          style={{ backgroundColor: NEU.forest, color: NEU.gold, fontFamily: OUTFIT, border: 'none', cursor: 'pointer' }}
+        >
+          <PencilLine size={16} strokeWidth={1.75} aria-hidden />
+          Edit application
+        </button>
+        <button
+          type="button"
+          onClick={() => { flushBlocks(); setPreviewOpen(true); }}
+          className="inline-flex items-center gap-2 rounded-xl py-2 px-4 font-bold text-sm focus:outline-none focus-visible:ring-2"
+          style={{ backgroundColor: 'transparent', color: NEU.forest, border: '1.5px solid #DDD4C0', fontFamily: OUTFIT, cursor: 'pointer' }}
+        >
+          <Eye size={16} strokeWidth={1.75} aria-hidden />
+          Preview
+        </button>
+      </div>
 
       {expanded && (
-        <>
-          <div className="mb-5">
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              Intro message (optional)
-            </label>
-            <textarea
-              rows={3}
-              value={intro}
-              onChange={(e) => setIntro(e.target.value)}
-              placeholder="Shown at the top of the aid form"
-              style={{ ...inputStyle, resize: 'vertical', lineHeight: '1.6' }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
-            />
-            <button
-              onClick={handleSaveIntro}
-              disabled={introSaving || introSaved}
-              className="mt-2 rounded-xl py-2 px-5 font-bold text-xs transition-colors focus:outline-none flex items-center justify-center gap-2"
-              style={{
-                backgroundColor: introSaved ? NEU.green : NEU.forest,
-                color: NEU.gold,
-                fontFamily: OUTFIT,
-                opacity: introSaving ? 0.75 : 1,
-                cursor: introSaving ? 'wait' : 'pointer',
-              }}
-            >
-              {introSaving && (
-                <span className="w-3 h-3 rounded-full border-2 border-t-transparent animate-spin flex-shrink-0" style={{ borderColor: NEU.gold, borderTopColor: 'transparent' }} />
-              )}
-              {introSaving ? 'Saving…' : introSaved ? 'Saved' : 'Save'}
-            </button>
-          </div>
-
-          <p className="block text-xs font-semibold mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-            Aid questions
-          </p>
-          {blocksProblem && (
-            <p role="alert" className="text-xs mb-2" style={{ color: '#8B2020', fontFamily: OUTFIT }}>{blocksProblem}</p>
-          )}
-          <QuestionBuilder value={blocks} onChange={handleBlocksChange} />
-
-          <div className="flex justify-center pt-2">
-            <button
-              onClick={() => setExpanded(false)}
-              className="flex items-center gap-1.5 text-xs font-semibold focus:outline-none transition-colors"
-              style={{ color: NEU.muted, fontFamily: OUTFIT }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = NEU.forest; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = NEU.muted; }}
-            >
-              <ChevronUp size={14} />
-              Collapse
-            </button>
-          </div>
-        </>
+        <AidFormSheet
+          onClose={() => setExpanded(false)}
+          intro={intro}
+          onIntroChange={setIntro}
+          onSaveIntro={() => { void handleSaveIntro(); }}
+          introSaving={introSaving}
+          introSaved={introSaved}
+          blocks={blocks}
+          onBlocksChange={handleBlocksChange}
+          blocksProblem={blocksProblem}
+        />
       )}
+
+      {/* The applicant's own aid form, read only in effect: nothing uploads, Submit sends nothing. */}
+      <AidRequestModal
+        preview
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        onSubmitted={() => {}}
+        applicationId=""
+        conferenceId={conferenceId}
+        aidBlocks={blocks}
+        aidIntro={intro.trim() || null}
+        currency={conference?.fee_currency || 'USD'}
+      />
     </NeuCard>
   );
 }

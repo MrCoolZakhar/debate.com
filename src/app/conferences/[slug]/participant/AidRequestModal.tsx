@@ -29,10 +29,13 @@ export interface AidRequestModalProps {
   onClose: () => void;
   /** Called after a successful submit, before onClose — the caller refetches its own aid-request state. */
   onSubmitted: () => void;
+  /** The organiser's Preview (Financials, prompt 81): the form exactly as an applicant
+   *  sees it, answers checked, but nothing is uploaded and Submit sends nothing. */
+  preview?: boolean;
 }
 
 export default function AidRequestModal({
-  applicationId, conferenceId, aidBlocks, aidIntro, currency, societyId, open, onClose, onSubmitted,
+  applicationId, conferenceId, aidBlocks, aidIntro, currency, societyId, open, onClose, onSubmitted, preview = false,
 }: AidRequestModalProps) {
   const { session } = useAuth();
   // File answers still uploading: Next and Submit wait for them (8 Nov 2026).
@@ -74,7 +77,7 @@ export default function AidRequestModal({
   }
 
   async function handleSubmit() {
-    if (submitting || !session) return;
+    if (submitting || (!session && !preview)) return;
     const questionCheck = validateAnswers(questionsOf(aidBlocks), customAnswers);
     if (!questionCheck.valid) {
       setMissingIds(questionCheck.missingIds);
@@ -84,6 +87,10 @@ export default function AidRequestModal({
       const firstMissingId = questionCheck.missingIds[0];
       const targetPage = pages.findIndex(p => questionsOf(p.blocks).some(q => q.id === firstMissingId));
       setPage(targetPage >= 0 ? targetPage : 0);
+      return;
+    }
+    if (preview || !session) {
+      setSubmitError('This is a preview. Nothing was sent.');
       return;
     }
     setSubmitting(true);
@@ -157,7 +164,7 @@ export default function AidRequestModal({
               }
             }}
             missingIds={missingIds}
-            upload={{ conferenceId, userId: session?.user?.id ?? null }}
+            upload={preview ? undefined : { conferenceId, userId: session?.user?.id ?? null }}
             onUploadingChange={(b) => setUploadsBusy(n => Math.max(0, n + (b ? 1 : -1)))}
           />
         )}
