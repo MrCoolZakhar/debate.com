@@ -60,7 +60,14 @@ export interface FinancialsDashboard {
   };
 }
 
-export interface ProofItem { invoice_id: string; label: string; kind: string; amount_cents: number; for_name: string | null }
+export interface ProofItem {
+  invoice_id: string; label: string; kind: string; amount_cents: number;
+  /** Who the line is for. On a delegation or advisor ticket (pledge_spot, advisor_spot) the person that
+   *  ticket covers by the delegation's cover rule, null when it covers nobody yet (prompt 87). */
+  for_name: string | null;
+  /** The application a delegation or advisor ticket covers, null when nobody yet (prompt 87). */
+  covers_application_id?: string | null;
+}
 export interface ProofThing {
   kind: 'proof';
   batch_id: string;
