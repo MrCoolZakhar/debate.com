@@ -395,11 +395,22 @@ export function moneyFontSize(text: string, base: number): number {
   return Math.max(Math.round(base * 0.6), Math.round((base * 11) / len));
 }
 
-/** The Store's Big (same classes), on one line and sized to fit by moneyFontSize. */
+/** A money figure's font size that fits its box (prompt 78, note 28), the idea of seatFitFontCss:
+ *  the length step above, capped by the box's own width (container query units, about 0.62em a
+ *  character at weight 900), never under 12px. The box needs container-type inline-size. Never
+ *  wraps mid-number and never cuts it. */
+export function moneyFitCss(text: string, base: number, unit: 'cqi' | 'vw' = 'cqi'): string {
+  const len = Math.max(1, text.length);
+  // The header's cells size to their content, so they measure against the viewport (with room for the page's padding) instead.
+  const room = unit === 'vw' ? 84 : 100;
+  return `max(12px, min(${moneyFontSize(text, base)}px, ${(room / (len * 0.62)).toFixed(2)}${unit}))`;
+}
+
+/** The Store's Big (same classes), on one line and sized to fit its box by moneyFitCss. */
 export function FitBig({ n, cap, tone }: { n: string; cap: string; tone?: 'in' | 'owed' }) {
   return (
-    <div style={{ minWidth: 0 }}>
-      <span className={`gv-st-big${tone === 'owed' ? ' gv-fd-owe' : ''}`} style={{ whiteSpace: 'nowrap', fontSize: moneyFontSize(n, 34) }}>{n}</span>
+    <div style={{ minWidth: 0, containerType: 'inline-size' }}>
+      <span className={`gv-st-big${tone === 'owed' ? ' gv-fd-owe' : ''}`} style={{ display: 'block', whiteSpace: 'nowrap', fontSize: moneyFitCss(n, 34) }}>{n}</span>
       <span className="gv-st-big-cap">
         {tone ? <span className="gv-fd-dot" aria-hidden style={{ background: tone === 'owed' ? '#D9B44A' : '#3D7A52' }} /> : null}
         {cap}

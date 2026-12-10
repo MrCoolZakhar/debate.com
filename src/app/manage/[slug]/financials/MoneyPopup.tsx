@@ -4,14 +4,27 @@
 // and how, what is still owed and for what, and what was never charged. Every
 // figure is from financials_dashboard, so it always matches the card. Amounts
 // go through the display currency like the rest of Financials.
+//
+// Prompt 78: the "by type" lines are named by product, one "Delegate Tickets"
+// line (a leader's own ticket, the delegation's tickets and the delegates' own
+// at the same price), from readProductLines, used only when they add up to the
+// dashboard's own totals; otherwise the by-kind lines as before. Payments are
+// counted as payments (readPaymentCounts), never as the items they paid.
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
 import { useFinancialsCurrency } from './shared';
 import { KIND_ORDER, kindName, type ByKind, type FinancialsDashboard } from './financialsApi';
 import { Row } from './dashboardKit';
+import { readProductLines, type PaymentCounts, type ProductLine, type ProductLines } from './moneyLines';
 
-export default function MoneyPopup({ d, slug, onClose }: { d: FinancialsDashboard; slug: string; onClose: () => void }) {
+export default function MoneyPopup({ d, slug, conferenceId, counts, onClose }: {
+  d: FinancialsDashboard; slug: string; conferenceId: string;
+  /** Distinct payments by card and by hand; null while read or when it could not be. */
+  counts: PaymentCounts | null;
+  onClose: () => void;
+}) {
   const { disp } = useFinancialsCurrency();
   const m = (c: number) => disp((c || 0) / 100);
   const r = d.received;
@@ -22,8 +35,22 @@ export default function MoneyPopup({ d, slug, onClose }: { d: FinancialsDashboar
     .filter(k => (by[k] ?? 0) !== 0)
     .map(k => <Row key={k} label={kindName(k)} amount={m(by[k] ?? 0)} />);
 
-  const receivedKinds = kindRows(r.by_kind ?? {});
-  const owedKinds = kindRows(o.by_kind ?? {});
+  const [lines, setLines] = useState<ProductLines | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void readProductLines(conferenceId, d.currency).then(l => { if (alive) setLines(l); });
+    return () => { alive = false; };
+  }, [conferenceId, d.currency]);
+
+  const sum = (ls: ProductLine[]) => ls.reduce((s, l) => s + l.cents, 0);
+  const kindTotal = (by: ByKind) => Object.values(by).reduce<number>((s, v) => s + (v ?? 0), 0);
+  const productRows = (ls: ProductLine[]) => ls.map(l => (
+    <Row key={l.name} label={l.name} sub={l.count > 1 ? `${l.count} items` : undefined} amount={m(l.cents)} />
+  ));
+  // The product lines only when they match the dashboard's own totals, never a second set of numbers.
+  const receivedKinds = lines && sum(lines.received) === kindTotal(r.by_kind ?? {}) ? productRows(lines.received) : kindRows(r.by_kind ?? {});
+  const owedKinds = lines && sum(lines.outstanding) === o.total_cents ? productRows(lines.outstanding) : kindRows(o.by_kind ?? {});
+  const paymentsWord = (n: number) => `${n} payment${n === 1 ? '' : 's'}`;
   const notCharged = [
     nc.covered_people > 0 && <Row key="cov" label="Covered by their delegation" amount={`${nc.covered_people} ${nc.covered_people === 1 ? 'person' : 'people'}`} />,
     // A waived item's price is set to 0 when it is waived, so waived_cents is
@@ -42,8 +69,8 @@ export default function MoneyPopup({ d, slug, onClose }: { d: FinancialsDashboar
         <div>
           <p className="gv-fd-sect">Received</p>
           <div className="gv-fd-rows">
-            {r.card_cents > 0 && <Row label="Card" sub={`${r.card_count} payment${r.card_count === 1 ? '' : 's'}`} amount={m(r.card_cents)} />}
-            {r.manual_cents > 0 && <Row label="Manual and proofs" sub={`${r.manual_count} payment${r.manual_count === 1 ? '' : 's'}`} amount={m(r.manual_cents)} />}
+            {r.card_cents > 0 && <Row label="Card" sub={counts ? paymentsWord(counts.card) : undefined} amount={m(r.card_cents)} />}
+            {r.manual_cents > 0 && <Row label="Manual and proofs" sub={counts ? paymentsWord(counts.manual) : undefined} amount={m(r.manual_cents)} />}
             {r.refunded_cents > 0 && <Row label="Refunded or reversed" sub={`${r.refunded_count} refund${r.refunded_count === 1 ? '' : 's'}`} amount={m(r.refunded_cents)} minus />}
             <Row label="Received" amount={m(r.total_cents)} total />
           </div>

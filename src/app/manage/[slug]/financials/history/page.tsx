@@ -8,6 +8,11 @@
  * (Payment, Proof approved, Marked paid, Marked unpaid, Refund, Dispute lost)
  * with ONE chip for how (Card or Manual), and the amount signed and coloured:
  * money in green with "+", money out red with "−" before the currency.
+ *
+ * Prompt 78: a started payment that died (a payer who reached the last step
+ * and left: status expired, or its batch cancelled) is not money and is not
+ * listed. "Proof approved" is only a proof whose payment succeeded; a proof
+ * still waiting, refused or expired is "Proof sent".
  */
 
 import { useEffect, useState } from 'react';
@@ -48,10 +53,11 @@ interface PaymentBatch { status: string; expires_at: string | null; proof_path: 
 
 const first = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
-type What = 'payment' | 'proof' | 'marked' | 'unmarked' | 'refund' | 'dispute' | 'waived' | 'other';
+type What = 'payment' | 'proof' | 'proof_sent' | 'marked' | 'unmarked' | 'refund' | 'dispute' | 'waived' | 'other';
 const WHAT_LABEL: Record<What, string> = {
   payment: 'Payment',
   proof: 'Proof approved',
+  proof_sent: 'Proof sent',
   marked: 'Marked paid',
   unmarked: 'Marked unpaid',
   refund: 'Refund',
@@ -63,11 +69,18 @@ const WHAT_LABEL: Record<What, string> = {
 function whatHappened(p: PaymentRow): What {
   if (p.type === 'reversal' || (p.note ?? '').startsWith('Reversal of ')) return 'unmarked';
   if (p.type === 'refund') return /dispute/i.test(`${p.reason ?? ''} ${p.note ?? ''}`) ? 'dispute' : 'refund';
-  if (p.type === 'manual_proof') return 'proof';
+  // Approved means the proof's payment succeeded (prompt 78, screen 50); anything else was only sent.
+  if (p.type === 'manual_proof') return p.status === 'succeeded' ? 'proof' : 'proof_sent';
   if (p.type === 'manual_paid') return 'marked';
   if (p.type === 'waiver') return 'waived';
   if (p.type === 'payment') return 'payment';
   return 'other';
+}
+
+/** A started payment that died: never money in, so never listed (prompt 78). */
+function deadStart(p: PaymentRow): boolean {
+  const b = Array.isArray(p.batch) ? p.batch[0] ?? null : p.batch;
+  return p.status === 'expired' || p.status === 'cancelled' || (b?.status === 'cancelled' && p.status !== 'succeeded');
 }
 
 const GREEN = '#2A5A3C';
@@ -111,7 +124,7 @@ export default function FinancialsHistoryPage() {
   if (!conference) return null;
 
   const loading = payments === null;
-  const rows = payments ?? [];
+  const rows = (payments ?? []).filter(r => !deadStart(r));
   const availableWhat = Array.from(new Set(rows.map(whatHappened)));
   const hasCard = rows.some(r => r.method === 'stripe');
   const hasManual = rows.some(r => r.method !== 'stripe');
@@ -165,15 +178,16 @@ export default function FinancialsHistoryPage() {
             const what = whatHappened(p);
             const card = p.method === 'stripe';
             const settled = p.status === 'succeeded';
-            const amt = signed(p.amount_cents, p.currency);
+            // Money that has not landed carries no sign (prompt 78): only a settled row reads as money in or out.
+            const amt = settled ? signed(p.amount_cents, p.currency) : { text: formatCents(Math.abs(p.amount_cents), p.currency), color: NEU.inkSoft };
             // Money that has not landed (a proof waiting, a failed card) is never shown as money in or out.
             const amtColor = settled ? amt.color : NEU.inkSoft;
             // A manual payment started at checkout with no receipt uploaded yet
             // (batch 'awaiting_proof') is not a proof to review: Things to Do
             // lists only 'pending' batches. It closes on its own at expires_at.
             const batch = first(p.batch);
-            const noReceipt = what === 'proof' && !settled && batch?.status === 'awaiting_proof' && !batch.proof_path;
-            const whatLabel = noReceipt ? 'Started checkout' : what === 'proof' && !settled ? 'Proof sent' : WHAT_LABEL[what];
+            const noReceipt = what === 'proof_sent' && batch?.status === 'awaiting_proof' && !batch.proof_path;
+            const whatLabel = noReceipt ? 'Started checkout' : WHAT_LABEL[what];
             const expiryLine = noReceipt
               ? `Started on ${formatRowDate(batch?.created_at ?? p.created_at)}.${batch?.expires_at ? ` Closes on ${formatRowDate(batch.expires_at)} if no receipt is uploaded.` : ''}`
               : undefined;

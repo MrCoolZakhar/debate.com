@@ -118,6 +118,8 @@ export default function NotPaidView({ rows, money, livePays, roleLabel, onChange
             readOnly={financialsReadOnly}
             startAtBatchId={verify}
             onClose={() => { setVerify(null); onChanged(); }}
+            // Every approve, refuse or clear re-reads the list in place (prompt 78).
+            onChanged={onChanged}
             // Payment set-up is never in a one-proof queue; Financials is where it lives.
             onOpenPaymentMethod={() => { setVerify(null); }}
           />
