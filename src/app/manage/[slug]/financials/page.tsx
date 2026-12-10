@@ -28,11 +28,12 @@ import {
   cents, readDashboard, readThingsToDo, type FinancialsDashboard, type ThingsToDo, type TodoKind,
 } from './financialsApi';
 import {
-  DASH_CSS, DashCard, DashboardPlaceholder, FitBig, GENERATE_INVOICES_READY, READ_ONLY_LINE, moneyFontSize,
+  DASH_CSS, DashCard, DashboardPlaceholder, FitBig, GENERATE_INVOICES_READY, READ_ONLY_LINE, moneyFitCss,
   PaymentMethodCard, RegistrationFeeCard, AddonsCard, VouchersCard, SpecialFeesCard, IconDisc, TINT_GOLD, TINT_GREEN,
 } from './dashboardKit';
 import AidCard from './AidCard';
 import MoneyPopup from './MoneyPopup';
+import { readPaymentCounts, type PaymentCounts } from './moneyLines';
 import PaymentFlow, { HowPaymentsWork } from './onboarding/PaymentFlow';
 import { readPaymentWays } from './onboarding/paymentWaysApi';
 import { isStripeCountrySupported } from '@/lib/payments';
@@ -94,6 +95,8 @@ export default function FinancialsDashboardPage() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [popup, setPopup] = useState<'money' | 'todo' | null>(null);
+  // Distinct payments (one checkout or one manual payment, however many items), for the counts.
+  const [counts, setCounts] = useState<PaymentCounts | null>(null);
   const conferenceId = conference?.id ?? null;
 
   useEffect(() => {
@@ -103,6 +106,8 @@ export default function FinancialsDashboardPage() {
       if (!alive) return;
       setData(d);
       setError('');
+      // Payments counted as payments (prompt 78), in the dashboard's currency; kept on screen while re-read.
+      void readPaymentCounts(conferenceId, d.currency).then(n => { if (alive && n) setCounts(n); });
     }).catch(e => {
       if (alive) setError(friendlyError(e, 'Your Financials could not be read. Try again in a moment.'));
     });
@@ -162,7 +167,7 @@ export default function FinancialsDashboardPage() {
 
   const r = data?.received;
   const o = data?.outstanding;
-  const payments = r ? r.card_count + r.manual_count : 0;
+  const payments = counts ? counts.card + counts.manual : null;
   const todoCount = data?.todo_count ?? 0;
   const line = todoLine(things);
 
@@ -185,11 +190,11 @@ export default function FinancialsDashboardPage() {
             {r && o && (
               <>
                 <div className="gv-fd-head-cell">
-                  <span className="gv-fd-head-big" style={{ whiteSpace: 'nowrap', fontSize: moneyFontSize(m(r.total_cents), 26) }}>{m(r.total_cents)}</span>
+                  <span className="gv-fd-head-big" style={{ whiteSpace: 'nowrap', fontSize: moneyFitCss(m(r.total_cents), 26, 'vw') }}>{m(r.total_cents)}</span>
                   <span className="gv-fd-head-cap">Received</span>
                 </div>
                 <div className="gv-fd-head-cell">
-                  <span className="gv-fd-head-big gv-fd-owed gv-fd-owe" style={{ whiteSpace: 'nowrap', fontSize: moneyFontSize(m(o.total_cents), 26) }}>{m(o.total_cents)}</span>
+                  <span className="gv-fd-head-big gv-fd-owed gv-fd-owe" style={{ whiteSpace: 'nowrap', fontSize: moneyFitCss(m(o.total_cents), 26, 'vw') }}>{m(o.total_cents)}</span>
                   <span className="gv-fd-head-cap">Outstanding</span>
                 </div>
               </>
@@ -241,7 +246,7 @@ export default function FinancialsDashboardPage() {
               hint="Everything paid to your conference and everything still owed. Received is after refunds. Outstanding counts only people you have accepted."
             >
               <div className="gv-fd-pair">
-                <FitBig tone="in" n={m(r.total_cents)} cap={`Received · ${payments} payment${payments === 1 ? '' : 's'}`} />
+                <FitBig tone="in" n={m(r.total_cents)} cap={payments === null ? 'Received' : `Received · ${payments} payment${payments === 1 ? '' : 's'}`} />
                 <FitBig tone="owed" n={m(o.total_cents)} cap={`Outstanding · ${o.items} item${o.items === 1 ? '' : 's'} from ${o.people} ${o.people === 1 ? 'person' : 'people'}`} />
               </div>
               {data.in_review.count > 0 && (
@@ -328,7 +333,7 @@ export default function FinancialsDashboardPage() {
         </div>
       )}
 
-      {popup === 'money' && data && <MoneyPopup d={data} slug={slug} onClose={() => setPopup(null)} />}
+      {popup === 'money' && data && <MoneyPopup d={data} slug={slug} conferenceId={conference.id} counts={counts} onClose={() => setPopup(null)} />}
       {flow && (
         <PaymentFlow
           conference={conference}
@@ -359,6 +364,8 @@ export default function FinancialsDashboardPage() {
           conferenceId={conference.id}
           readOnly={financialsReadOnly}
           onClose={() => { setPopup(null); reload(); }}
+          // Every approve, refuse or clear re-reads the numbers and lists in place (prompt 78, note 40.3).
+          onChanged={reload}
           onFixSpecialFee={(id) => { setPopup(null); setSpecialEditId(id); setSetting('special'); }}
           onOpenPaymentMethod={() => { setPopup(null); setFlow(needsSetup ? { mode: 'welcome' } : { mode: 'payment' }); }}
         />

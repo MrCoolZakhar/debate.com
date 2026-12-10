@@ -4367,6 +4367,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             readOnly={financialsReadOnly}
             startAtBatchId={acceptPay.batchId}
             onProofReviewed={(batchId, accepted) => setAcceptPay(prev => (prev && prev.batchId === batchId ? { ...prev, accepted } : prev))}
+            onChanged={() => { void loadApplications({ silent: true }); }}
             onClose={closeAcceptPay}
             onOpenPaymentMethod={closeAcceptPay}
           />
