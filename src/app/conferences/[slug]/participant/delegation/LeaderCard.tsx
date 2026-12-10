@@ -22,6 +22,12 @@
 //                 (Christian's answer 5: delegates, and head delegates who
 //                 bought no tickets; a ticket-buying leader's own ticket is
 //                 separate), so it drops when a delegate leaves.
+//                 Expected Faculty Advisors beside it (prompt 84, note 30): the
+//                 advisor tickets this leader pays for, never their own; the plus is
+//                 add_pledged_advisor_spots +1 ("Add advisor tickets"), the minus
+//                 remove_pledged_spot_invoice on one of their unpaid advisor tickets,
+//                 through the same queue. Shown only where advisors pay a fee. Money
+//                 in review is one line under them.
 //   Who you pay for  under the stats (prompt 61): the covered and unassigned counts
 //                 (delegation_cover) and All / Some / None (set_delegation_cover);
 //                 None asks in place first. A failed read hides the row.
@@ -52,7 +58,9 @@ import DelegationInviteLink from '../DelegationInviteLink';
 import AddDelegatePanel from './overview/AddDelegatePanel';
 import { announceDelegationChanged } from './delegationEvents';
 import type { RosterMember } from '../DelegationPanel';
-import { removePledgedTicket, type PayOverview } from '../../pay/payApi';
+import { money, removePledgedTicket, type PayOverview } from '../../pay/payApi';
+import { itemsCurrency } from '../../pay/BalanceHeader';
+import { roleFeeToday } from '@/lib/freeRegistration';
 import { delegationExpected } from '@/lib/delegationExpected';
 import { DELEGATIONS_V2_DB } from './v2';
 import { DelegationCoverContext, setDelegationCover, type Cover, type CoverCtx, type CoverMode } from './coverApi';
@@ -92,6 +100,27 @@ function paperWord(status: string | undefined, role: RosterMember['role'], seate
   if (status === 'submitted' || status === 'reviewed') return { word: 'Submitted', tone: 'ok' };
   if (status === 'rejected' || status === 'needs_revision' || status === 'returned') return { word: 'Sent back', tone: 'owe' };
   return { word: status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' '), tone: 'soft' };
+}
+
+type TicketKind = 'delegate' | 'advisor';
+
+/** Whether faculty advisors pay a fee at this conference today (its faculty-advisor role,
+ *  the conference page's public read); null until read, false when it cannot be read. */
+function useAdvisorFee(conferenceId: string): boolean | null {
+  const [fee, setFee] = useState<{ key: string; on: boolean } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const c = await getFreshAuthedClient();
+      if (!c || !alive) return;
+      const { data, error } = await c.from('application_role_configs').select('fee_amount, fee_phases')
+        .eq('conference_id', conferenceId).eq('role', 'faculty-advisor').maybeSingle();
+      if (!alive) return;
+      setFee({ key: conferenceId, on: !error && !!data && roleFeeToday(data as Parameters<typeof roleFeeToday>[0]) !== 0 });
+    })().catch(() => { if (alive) setFee({ key: conferenceId, on: false }); });
+    return () => { alive = false; };
+  }, [conferenceId]);
+  return fee?.key === conferenceId ? fee.on : null;
 }
 
 export default function LeaderCard({
@@ -148,7 +177,9 @@ export default function LeaderCard({
   // Taps wait in stepQueue and one drain sends them in order, so the shown
   // number and the server agree.
   const [pendingTickets, setPendingTickets] = useState(0);
-  const stepQueue = useRef<Array<1 | -1>>([]);
+  // The same for Expected Faculty Advisors (prompt 84): advisor tickets queued on top of the server's number.
+  const [pendingAdvisors, setPendingAdvisors] = useState(0);
+  const stepQueue = useRef<Array<{ kind: TicketKind; dir: 1 | -1 }>>([]);
   const draining = useRef(false);
   const payRef = useRef<PayOverview | null>(pay);
   useEffect(() => { payRef.current = pay; }, [pay]);
@@ -217,6 +248,17 @@ export default function LeaderCard({
   );
   const leaderAppId = myLeaderApp?.application_id ?? null;
   const ticketsNow = (tickets ?? 0) + pendingTickets;
+  // Expected Faculty Advisors (prompt 84, note 30): the advisor tickets THIS leader pays for,
+  // never their own ticket (advisors_pledged on their application, my_pay_overview's leaders row).
+  const myAdvisorTickets = myDelegation?.leaders.find(l => l.is_me)?.advisor_tickets ?? 0;
+  const advisorsNow = myAdvisorTickets + pendingAdvisors;
+  const removableAdvisors = useMemo(
+    () => (pay?.items ?? []).filter(i => i.kind === 'advisor_spot' && i.owner_is_me && i.removable).length,
+    [pay],
+  );
+  const lowerableAdvisors = removableAdvisors + pendingAdvisors;
+  // The stepper shows only where advisors pay a fee (add_pledged_advisor_spots refuses otherwise).
+  const advisorFee = useAdvisorFee(conferenceId);
   // Expected size is the delegates OTHER than the leaders (owner, 8 Dec 2026): head delegates and
   // faculty advisors hold their own ticket and are never counted here.
   // Delegates still in it (not turned down or withdrawn).
@@ -255,21 +297,26 @@ export default function LeaderCard({
   }, [onChanged, reloadPay, reloadV2, reloadCover]);
 
   /** One queued tap against the server. Null when it landed, else the sentence to show. */
-  const sendStep = useCallback(async (dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
+  const sendStep = useCallback(async (kind: TicketKind, dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
     if (dir > 0) {
-      if (!leaderAppId) return 'The expected size could not be raised. Try again.';
-      const fallback = 'The expected size could not be raised. Try again.';
+      const fallback = kind === 'advisor' ? 'The advisor tickets could not be added. Try again.' : 'The expected size could not be raised. Try again.';
+      if (!leaderAppId) return fallback;
       const c = await getFreshAuthedClient();
       if (!c) return 'Your session has expired. Refresh the page and sign in again.';
-      const { data: out, error } = await c.rpc('add_pledged_spots', { p_application_id: leaderAppId, p_count: 1 });
+      const { data: out, error } = kind === 'advisor'
+        ? await c.rpc('add_pledged_advisor_spots', { p_application_id: leaderAppId, p_count: 1 })
+        : await c.rpc('add_pledged_spots', { p_application_id: leaderAppId, p_count: 1 });
       const r = out as { ok?: boolean; error?: string } | null;
       if (error) return friendlyError(error, fallback);
       if (!r?.ok) return plainOrFallback(r?.error, fallback);
       return null;
     }
-    const own = (current?.items ?? []).filter(i => i.kind === 'pledge_spot' && i.owner_is_me && i.removable);
+    // The same call for both kinds: remove_pledged_spot_invoice takes Delegate and Advisor Tickets.
+    const own = (current?.items ?? []).filter(i => i.kind === (kind === 'advisor' ? 'advisor_spot' : 'pledge_spot') && i.owner_is_me && i.removable);
     const spot = own.length > 0 ? own[own.length - 1] : null;
-    if (!spot) return 'Only a spot you added and have not paid can be removed here.';
+    if (!spot) return kind === 'advisor'
+      ? 'Only an advisor ticket you added and have not paid can be removed here.'
+      : 'Only a spot you added and have not paid can be removed here.';
     const r = await removePledgedTicket(spot.invoice_id);
     return r.ok ? null : r.error;
   }, [leaderAppId]);
@@ -284,14 +331,15 @@ export default function LeaderCard({
     draining.current = true;
     let current = payRef.current;
     let raised = 0;
+    let raisedAdvisors = 0;
     let failed: string | null = null;
     try {
       while (stepQueue.current.length > 0) {
-        const dir = stepQueue.current[0];
-        const err = await sendStep(dir, current);
+        const { kind, dir } = stepQueue.current[0];
+        const err = await sendStep(kind, dir, current);
         if (err) { failed = err; break; }
         stepQueue.current.shift();
-        if (dir > 0) raised += 1;
+        if (dir > 0) { if (kind === 'advisor') raisedAdvisors += 1; else raised += 1; }
         current = (await reloadPay()) ?? current;
       }
     } catch (e) {
@@ -303,22 +351,30 @@ export default function LeaderCard({
         // A tap made while the number was being put back is dropped with it.
         stepQueue.current = [];
         notifyErr(failed);
-      } else if (raised) {
-        notifyOk(raised === 1
-          ? 'Expected size saved. Your new ticket is on your Payments page.'
-          : 'Expected size saved. Your new tickets are on your Payments page.');
+      } else if (raised || raisedAdvisors) {
+        notifyOk(raised + raisedAdvisors === 1
+          ? `${raised ? 'Expected size' : 'Advisor tickets'} saved. Your new ticket is on your Payments page.`
+          : `${raised && raisedAdvisors ? 'Tickets' : raised ? 'Expected size' : 'Advisor tickets'} saved. Your new tickets are on your Payments page.`);
       }
       draining.current = false;
       setPendingTickets(0);
+      setPendingAdvisors(0);
     }
   }, [sendStep, reloadPay]);
 
   const step = useCallback((dir: 1 | -1) => {
     if (dir > 0 ? !leaderAppId : lowerable <= 0 || ticketsNow <= 0 || ticketsNow <= floor) return;
-    stepQueue.current.push(dir);
+    stepQueue.current.push({ kind: 'delegate', dir });
     setPendingTickets(prev => prev + dir);
     void drain();
   }, [leaderAppId, lowerable, ticketsNow, floor, drain]);
+
+  const stepAdvisors = useCallback((dir: 1 | -1) => {
+    if (dir > 0 ? !leaderAppId : lowerableAdvisors <= 0 || advisorsNow <= 0) return;
+    stepQueue.current.push({ kind: 'advisor', dir });
+    setPendingAdvisors(prev => prev + dir);
+    void drain();
+  }, [leaderAppId, lowerableAdvisors, advisorsNow, drain]);
 
   const home = data.society;
   const countryName = home?.country_code ? getCountryByCode(home.country_code)?.name ?? null : null;
@@ -328,16 +384,38 @@ export default function LeaderCard({
   const stepBtn = (dir: 1 | -1) => {
     const atFloor = dir < 0 && floor > 0 && ticketsNow <= floor;
     const off = dir > 0 ? !leaderAppId : lowerable <= 0 || ticketsNow <= 0 || atFloor;
+    return stepButton({
+      off,
+      onPress: () => step(dir),
+      dir,
+      label: dir > 0 ? 'Buy another ticket' : atFloor ? `Lower expected size. ${floorHint}` : 'Lower expected size',
+      title: dir > 0 ? 'Buy another ticket' : atFloor ? floorHint : off ? 'Only a spot you added and have not paid can be removed here' : undefined,
+    });
+  };
+
+  const advisorStepBtn = (dir: 1 | -1) => {
+    const off = dir > 0 ? !leaderAppId : lowerableAdvisors <= 0 || advisorsNow <= 0;
+    return stepButton({
+      off,
+      onPress: () => stepAdvisors(dir),
+      dir,
+      label: dir > 0 ? 'Add advisor tickets' : 'Remove an advisor ticket',
+      title: dir > 0 ? 'Add advisor tickets' : off ? 'Only an advisor ticket you added and have not paid can be removed here' : undefined,
+    });
+  };
+
+  // One stepper button (44px target, no negative margin so it never pokes past the card).
+  const stepButton = ({ off, onPress, dir, label, title }: { off: boolean; onPress: () => void; dir: 1 | -1; label: string; title?: string }) => {
     const Icon = dir > 0 ? Plus : Minus;
     return (
       <button
         type="button"
-        onClick={() => step(dir)}
+        onClick={onPress}
         aria-disabled={off}
-        aria-label={dir > 0 ? 'Buy another ticket' : atFloor ? `Lower expected size. ${floorHint}` : 'Lower expected size'}
-        title={dir > 0 ? 'Buy another ticket' : atFloor ? floorHint : off ? 'Only a spot you added and have not paid can be removed here' : undefined}
-        className="inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
-        style={{ width: 44, height: 44, margin: -6, padding: 0, border: 'none', background: 'transparent', cursor: off ? 'default' : 'pointer', opacity: off ? 0.4 : 1 }}
+        aria-label={label}
+        title={title}
+        className="inline-flex items-center justify-center flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
+        style={{ width: 44, height: 44, padding: 0, border: 'none', background: 'transparent', cursor: off ? 'default' : 'pointer', opacity: off ? 0.4 : 1 }}
       >
         <span aria-hidden className="inline-flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 9, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', color: 'var(--gv-main)' }}>
           <Icon size={17} strokeWidth={STROKE} aria-hidden />
@@ -348,7 +426,25 @@ export default function LeaderCard({
 
   // Phones (prompt 74): joined, allocations given and paid in one row of three, number above its word;
   // Expected size has its own row under them.
-  const statCell = 'flex flex-col @[640px]:flex-row items-center justify-center @[640px]:justify-start text-center @[640px]:text-left min-w-0 px-2 @[640px]:px-6 py-1.5 @[900px]:py-0 @[900px]:border-r @[900px]:border-[#EFEAE0]';
+  const statCellBase = 'flex flex-col @[640px]:flex-row items-center justify-center @[640px]:justify-start text-center @[640px]:text-left min-w-0 px-2 @[640px]:px-6 py-1.5 @[900px]:py-0';
+  const statCell = `${statCellBase} @[900px]:border-r @[900px]:border-[#EFEAE0]`;
+
+  // One "Expected" stepper: the label with who it leaves out beneath (wrapping), the minus, the number, the plus.
+  const expectedRow = ({ label, note, value, minus, plus }: { label: string; note: string; value: number; minus: React.ReactNode; plus: React.ReactNode }) => (
+    <div className="flex items-center justify-between gap-3 min-w-0">
+      <span className="flex flex-col min-w-0" style={{ fontFamily: FONT }}>
+        <span style={{ fontSize: 15, color: INK_SOFT }}>{label}</span>
+        <span className="[overflow-wrap:anywhere]" style={{ fontSize: 12, color: INK_SOFT }}>{note}</span>
+      </span>
+      <div className="flex items-center gap-1 flex-shrink-0">
+        {minus}
+        <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 600, color: INK, minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
+          {value}
+        </span>
+        {plus}
+      </div>
+    </div>
+  );
 
   return (
     <div className="@container flex flex-col gap-4 @[640px]:gap-6 min-w-0">
@@ -378,7 +474,7 @@ export default function LeaderCard({
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 @[900px]:grid-cols-4 py-3 @[640px]:py-5" style={cardStyle}>
+      <div className="grid grid-cols-3 py-3 @[640px]:py-5" style={cardStyle}>
         <div className={statCell}>
           <div className="flex flex-col @[640px]:flex-row items-center gap-1 min-w-0">
             <StatNumber n={joined} word="joined" stack />
@@ -386,21 +482,31 @@ export default function LeaderCard({
           </div>
         </div>
         <div className={statCell}><StatNumber n={seatsGiven} word="allocations given" stack /></div>
-        <div className={statCell}><StatNumber n={paidCount} word="paid" stack /></div>
-        {/* Expected size (prompt 74): the label and, under it on one line, who it leaves out; no i, people miss it.
-            Its own full-width row below 900px; the stepper wraps under the label rather than being cut off. */}
-        <div className="col-span-3 @[900px]:col-span-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0 px-4 @[640px]:px-6 pt-3 mt-1 @[900px]:pt-0 @[900px]:mt-0 border-t border-[#EFEAE0] @[900px]:border-t-0">
-          <span className="flex flex-col min-w-0" style={{ fontFamily: FONT }}>
-            <span style={{ fontSize: 15, color: INK_SOFT }}>Expected size</span>
-            <span style={{ fontSize: 12, color: INK_SOFT, whiteSpace: 'nowrap' }}>(excluding you and other leaders)</span>
-          </span>
-          <div className="flex items-center gap-2.5 ml-auto">
-            {stepBtn(-1)}
-            <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 600, color: INK, minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
-              {shown}
-            </span>
-            {stepBtn(1)}
-          </div>
+        <div className={statCellBase}><StatNumber n={paidCount} word="paid" stack /></div>
+        {/* Expected size and Expected Faculty Advisors (prompts 74 and 84): their own full-width row
+            on every width, side by side from 640px. Each label wraps and each stepper keeps its
+            size, so the plus never runs past the card's edge at 390, 768, 1280 or 1440. */}
+        <div className="col-span-3 grid gap-x-6 gap-y-3 @[640px]:grid-cols-2 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0' }}>
+          {expectedRow({
+            label: 'Expected size',
+            note: '(excluding you and other leaders)',
+            value: shown,
+            minus: stepBtn(-1),
+            plus: stepBtn(1),
+          })}
+          {advisorFee && expectedRow({
+            label: 'Expected Faculty Advisors',
+            note: '(advisor tickets you pay for, not counting you)',
+            value: advisorsNow,
+            minus: advisorStepBtn(-1),
+            plus: advisorStepBtn(1),
+          })}
+          {/* Money waiting for the organisers (prompt 84, note 23): one line, never Unpaid. */}
+          {(pay?.totals.in_review_cents ?? 0) > 0 && pay && (
+            <p className="@[640px]:col-span-2 [overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
+              {money(pay.totals.in_review_cents, itemsCurrency(pay) ?? pay.conference.currency)} waiting for the organiser to review
+            </p>
+          )}
         </div>
         {cover && (() => {
           const mode = pendingMode ?? cover.mode;
@@ -419,7 +525,7 @@ export default function LeaderCard({
           const n = cover.covered;
           return (
             // "Who you pay for" reads as one control (prompt 74): the label, the choice under it, what it means, the counts.
-            <div className="col-span-3 @[900px]:col-span-4 flex flex-col items-start gap-2.5 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0', fontFamily: FONT }}>
+            <div className="col-span-3 flex flex-col items-start gap-2.5 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0', fontFamily: FONT }}>
               <span style={{ fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
               <div role="radiogroup" aria-label="Who you pay for" className="inline-flex" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
                 {(['all', 'some', 'none'] as const).map(m => {

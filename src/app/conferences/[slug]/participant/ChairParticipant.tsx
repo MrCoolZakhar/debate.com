@@ -326,7 +326,9 @@ function ChairCommitteeBlock({ conferenceId, conferenceSlug, committee, chairDis
       supabase
         .from('conference_allocations')
         .select('id, country_code, country_name, user_id, profiles:profile_cards (display_name), applications:application_id (invited_name)')
-        .eq('conference_committee_id', committee.id),
+        .eq('conference_committee_id', committee.id)
+        // A seat the organisers have not sent yet is nobody's on the role page (prompt 84).
+        .eq('allocation_sent', true),
       supabase
         .from('position_papers')
         .select('id, country_code, status, submitted_at, reviewer_seen_at, file_url, file_name')

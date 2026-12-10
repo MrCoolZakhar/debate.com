@@ -16,20 +16,20 @@
 //                    SIDE BY SIDE in two columns (stacked on a narrow card),
 //                    each with a quiet action: its icon, a small grey word
 //                    beneath (Open, Upload, Submitted)
-//   the payment      what is owed today from my_open_balances with Pay now,
-//                    else Paid, at the card's foot
+//   the payment      PaymentsBlock: this role's money from my_pay_overview
+//                    (in review, to pay with Pay now, paid, or covered), at the card's foot
 // Names wrap, never cut; the conference's own colours (var(--gv-main)).
 
 import Link from 'next/link';
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Compass, CreditCard, ExternalLink } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Compass, CreditCard, ExternalLink, Hourglass } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import ProfileLink from '@/components/ProfileLink';
 import { SkeletonBlock } from '@/components/Skeleton';
-import { centsToFee } from '@/lib/invoices';
 import { useNow } from '@/lib/useNow';
 import { useSeatCrest } from '../../AllocationCard';
 import LockedPayButton from '../../PaymentsLocked';
-import type { OpenBalance } from '../../PayNowCard';
+import { money } from '../../../pay/payApi';
+import { coveredWords, inReviewWords, ownFeeOwed, owedWords, type RoleMoney } from '../../roleMoney';
 import { useAllocationPartner } from '../../shared';
 import type { ParticipantAllocation, ParticipantCommittee } from '../../types';
 import { BTN_CLASS, cardStyle, CommitteeDisc, committeeEmblemSrc, FONT, INK, INK_SOFT, LINE, linkStyle, OK_GREEN, OWE, STROKE } from '../leaderKit';
@@ -44,6 +44,9 @@ export const mainBtn: React.CSSProperties = {
   borderRadius: 10, fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer', textDecoration: 'none',
   border: 'none', background: 'var(--gv-main)', color: 'var(--gv-on-main)',
 };
+
+/** The in-review amber, the same as the Being checked mark. */
+const IN_REVIEW = '#8A6614';
 
 const titleStyle: React.CSSProperties = { fontFamily: FONT, fontSize: 19, fontWeight: 600, color: INK, margin: 0, lineHeight: 1.25 };
 
@@ -192,18 +195,26 @@ function GuideTile({ committeeId }: { committeeId: string | null }) {
   );
 }
 
-/** What this person owes today (my_open_balances) with Pay now, else where
- *  their own fee stands. Drawn in the seat card, or on its own for an advisor. */
-export function PaymentsBlock({ rows, paymentStatus, selfPaid, feeFree, slug }: {
-  rows: OpenBalance[] | null;
-  paymentStatus: string;
-  selfPaid: boolean;
+/** One money story (prompt 84): what this role (or this delegation) has in
+ *  review, still to pay and paid, from my_pay_overview scoped by useRoleMoney
+ *  (the same totals /pay shows). A covered ticket says who owes or paid it,
+ *  with nothing to pay and no Pay now. "Nothing to pay yet" only when nothing
+ *  is owed, nothing is in review and nothing was paid. Drawn in the seat card,
+ *  on its own for an advisor, in the Payment section and on the member card. */
+export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false, inDelegation = false }: {
+  /** useRoleMoney's answer; null draws a skeleton. */
+  money: RoleMoney | null;
+  /** The role charges no fee today. */
   feeFree: boolean;
   slug: string;
+  /** Paying opens once the organisers accept the application. */
+  afterAcceptance?: boolean;
+  /** A member of a delegation: says so when the delegation does not cover their own ticket. */
+  inDelegation?: boolean;
 }) {
   const today = todayStart();
   const icon = <CreditCard size={22} strokeWidth={STROKE} aria-hidden style={{ color: INK, flexShrink: 0, marginTop: 1 }} />;
-  if (rows === null) {
+  if (m === null) {
     return (
       <div className="flex items-start gap-3" aria-hidden>
         {icon}
@@ -211,56 +222,105 @@ export function PaymentsBlock({ rows, paymentStatus, selfPaid, feeFree, slug }: 
       </div>
     );
   }
-  if (rows.length > 0) {
-    return (
-      <div className="flex flex-col gap-4">
-        {rows.map(b => {
-          const due = dayOf(b.due_date);
-          const late = due !== null && due < today;
-          return (
-            <div key={`${b.conference_id}:${b.currency}`} className="flex items-start gap-3 flex-wrap">
-              {icon}
-              <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>Payment</span>
-                <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: OWE, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
-                  {centsToFee(b.due_cents, b.currency)}
-                  <span style={{ fontSize: 13.5, fontWeight: 500, color: INK_SOFT }}> to pay</span>
-                </span>
-                {due !== null && (
-                  <span className="inline-flex items-center gap-1.5" style={{ fontFamily: FONT, fontSize: 13, color: late ? '#8B2020' : INK_SOFT }}>
-                    <CalendarClock size={14} strokeWidth={STROKE} aria-hidden />
-                    {late ? `Was due ${dayWords(due)}` : `Due ${dayWords(due)}, ${relativeWords(due, today)}`}
-                  </span>
-                )}
-              </div>
-              {b.payments_ready ? (
-                <Link href={`/conferences/${b.slug || slug}/pay`} className={BTN_CLASS} style={mainBtn}>
-                  Pay now <ArrowRight size={16} strokeWidth={STROKE} aria-hidden />
-                </Link>
-              ) : (
-                <LockedPayButton slug={b.slug || slug} label={<>Pay now</>} className={BTN_CLASS} style={mainBtn} />
-              )}
-            </div>
-          );
-        })}
-      </div>
+  const sub = (text: string, color: string = INK_SOFT) => (
+    <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color }}>{text}</span>
+  );
+  const rows: React.ReactNode[] = [];
+
+  const covered = coveredWords(m);
+  if (covered) {
+    rows.push(
+      <div key="covered" className="flex items-start gap-3">
+        {m.covered?.paid
+          ? <CheckCircle2 size={22} strokeWidth={STROKE} aria-hidden style={{ color: OK_GREEN, flexShrink: 0, marginTop: 1 }} />
+          : <Hourglass size={22} strokeWidth={STROKE} aria-hidden style={{ color: INK_SOFT, flexShrink: 0, marginTop: 1 }} />}
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: m.covered?.paid ? OK_GREEN : INK }}>{covered}</span>
+          {m.owedCents === 0 && m.inReviewCents === 0 && sub('Nothing for you to pay.')}
+        </div>
+      </div>,
     );
   }
-  const paid = paymentStatus === 'paid';
-  const waived = paymentStatus === 'waived';
-  const word = paid ? (selfPaid ? 'Paid' : 'Paid by your delegation') : waived ? 'Fee waived' : feeFree ? 'No fee to pay' : 'Nothing to pay yet';
-  return (
-    <div className="flex items-center gap-3 flex-wrap">
-      {paid || waived || feeFree
-        ? <CheckCircle2 size={22} strokeWidth={STROKE} aria-hidden style={{ color: OK_GREEN, flexShrink: 0 }} />
-        : icon}
-      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: paid || waived ? OK_GREEN : INK }}>{word}</span>
-        <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
-          {paid || waived ? 'Receipts are on your payments page.' : 'Anything you owe shows here.'}
+
+  const review = inReviewWords(m);
+  if (review) {
+    rows.push(
+      <div key="review" className="flex items-start gap-3">
+        <Hourglass size={22} strokeWidth={STROKE} aria-hidden style={{ color: IN_REVIEW, flexShrink: 0, marginTop: 1 }} />
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>{review}</span>
+          {sub('They check your proof and let you know.')}
+        </div>
+      </div>,
+    );
+  }
+
+  const owed = owedWords(m);
+  if (owed) {
+    const due = dayOf(m.dueDate);
+    const late = due !== null && due < today;
+    rows.push(
+      <div key="owed" className="flex items-start gap-3 flex-wrap">
+        {icon}
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: OWE, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+            {money(m.owedCents, m.currency)}
+            <span style={{ fontSize: 13.5, fontWeight: 500, color: INK_SOFT }}> to pay</span>
+          </span>
+          {m.owedNames && <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: INK }}>{m.owedNames}</span>}
+          {inDelegation && ownFeeOwed(m) && sub('Your delegation does not cover your fee yet')}
+          {due !== null && (
+            <span className="inline-flex items-center gap-1.5" style={{ fontFamily: FONT, fontSize: 13, color: late ? '#8B2020' : INK_SOFT }}>
+              <CalendarClock size={14} strokeWidth={STROKE} aria-hidden />
+              {late ? `Was due ${dayWords(due)}` : `Due ${dayWords(due)}, ${relativeWords(due, today)}`}
+            </span>
+          )}
+          {afterAcceptance
+            ? sub('You can pay once the organisers accept your application.')
+            : !m.ready
+              ? sub('You can pay once the organisers set up payments.')
+              : m.ways ? sub(`Pay ${m.ways} on the payments page.`) : null}
+        </div>
+        {!afterAcceptance && (m.ready ? (
+          <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={mainBtn}>
+            Pay now <ArrowRight size={16} strokeWidth={STROKE} aria-hidden />
+          </Link>
+        ) : (
+          <LockedPayButton slug={slug} label={<>Pay now</>} className={BTN_CLASS} style={mainBtn} />
+        ))}
+      </div>,
+    );
+  }
+
+  if (rows.length === 0) {
+    const paid = m.paidCents > 0;
+    const word = paid
+      ? `${money(m.paidCents, m.currency)} paid`
+      : m.waived ? 'Fee waived' : feeFree ? 'No fee to pay' : 'Nothing to pay yet';
+    const settled = paid || m.waived || feeFree;
+    rows.push(
+      <div key="settled" className="flex items-center gap-3 flex-wrap">
+        {settled
+          ? <CheckCircle2 size={22} strokeWidth={STROKE} aria-hidden style={{ color: OK_GREEN, flexShrink: 0 }} />
+          : icon}
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: settled ? OK_GREEN : INK, fontVariantNumeric: 'tabular-nums' }}>{word}</span>
+          {sub(paid ? 'Receipts are on your payments page.' : 'Anything you owe shows here.')}
+        </div>
+        <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>
+      </div>,
+    );
+  } else if (!owed && m.paidCents > 0) {
+    rows.push(
+      <div key="paid" className="flex items-center gap-3 flex-wrap">
+        <CheckCircle2 size={22} strokeWidth={STROKE} aria-hidden style={{ color: OK_GREEN, flexShrink: 0 }} />
+        <span className="flex-1 min-w-0" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: OK_GREEN, fontVariantNumeric: 'tabular-nums' }}>
+          {money(m.paidCents, m.currency)} paid
         </span>
-      </div>
-      <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>
-    </div>
-  );
+        <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>
+      </div>,
+    );
+  }
+
+  return <div className="flex flex-col gap-4">{rows}</div>;
 }

@@ -4,7 +4,8 @@
 // (my_delegation_roster, the leaders' applications read, the credit cover):
 //   the delegation's crest and home      societies (city, country_code, logo_url)
 //   the members' committees' emblems     conference_committees (logo_url)
-//   what the leader pays                 my_pay_overview (readPayOverview, the /pay read)
+//   what the leader pays                 my_pay_overview (readScopedPayOverview: the /pay read,
+//                                        this delegation's items only)
 //   who the tickets cover                delegation_cover (coverApi.ts, prompt 61; null hides the row)
 // and, only while DELEGATIONS_V2_DB is on, the open seats, the reshuffle
 // deadline and the members' position paper statuses (v2.ts).
@@ -13,7 +14,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
-import { readPayOverview, type PayOverview } from '../../pay/payApi';
+import type { PayOverview } from '../../pay/payApi';
+import { readScopedPayOverview } from '../roleMoney';
 import { readDelegationCover, type Cover } from './coverApi';
 import { DELEGATIONS_V2_DB, readOpenSeats, readPaperStatuses, readReshuffleUntil, type OpenSeat } from './v2';
 
@@ -93,7 +95,8 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
   // returns it, so a caller can act on the fresh read; null when it failed.
   const reloadPay = useCallback(async (): Promise<PayOverview | null> => {
     try {
-      const o = await readPayOverview(conferenceId);
+      // This delegation's items only (prompt 84): another role of the same person is never summed in.
+      const { overview: o } = await readScopedPayOverview(conferenceId, { societyId });
       setPay(o);
       setPayError(null);
       return o;
@@ -101,7 +104,7 @@ export function useLeaderData({ conferenceId, societyId, committeeIds, memberUse
       setPayError(friendlyError(e, 'Your delegation’s payments could not be read. Refresh the page to try again.'));
       return null;
     }
-  }, [conferenceId]);
+  }, [conferenceId, societyId]);
 
   useEffect(() => { void Promise.resolve().then(reloadPay); }, [reloadPay]);
 

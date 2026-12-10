@@ -182,6 +182,11 @@ function MoneyLines({ pay, societyId }: { pay: PayOverview; societyId: string })
           <b style={{ fontWeight: 600 }}>{money(owed, cur)}</b> left to pay
         </span>
       </div>
+      {pay.totals.in_review_cents > 0 && (
+        <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT, paddingLeft: 32 }}>
+          {money(pay.totals.in_review_cents, cur)} waiting for the organiser to review
+        </span>
+      )}
       {tickets.map(t => (
         <span key={t} className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT, paddingLeft: 32 }}>{t}</span>
       ))}

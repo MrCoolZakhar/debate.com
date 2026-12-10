@@ -114,7 +114,7 @@ export function useDelegationOverview({ conferenceId, societyId, userId, leader,
         c.from('conferences').select('start_date, end_date, dates_tbd').eq('id', conferenceId).maybeSingle(),
         c.from('societies').select('name, city, country_code, logo_url').eq('id', societyId).maybeSingle(),
         userId && confCommitteeIds.length > 0
-          ? c.from('conference_allocations').select(OWN_SELECT).eq('user_id', userId).in('conference_committee_id', confCommitteeIds).limit(1).maybeSingle()
+          ? c.from('conference_allocations').select(OWN_SELECT).eq('user_id', userId).in('conference_committee_id', confCommitteeIds).eq('allocation_sent', true).limit(1).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
       if (rosterRes.error) throw rosterRes.error;

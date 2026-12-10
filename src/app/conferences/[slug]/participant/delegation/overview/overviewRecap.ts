@@ -61,7 +61,7 @@ export interface Recap {
   datesTbd: boolean;
 }
 
-export function buildRecap(d: DelegationOverviewData, today: number, balances: OpenBalance[] | null): Recap {
+export function buildRecap(d: DelegationOverviewData, today: number, balances: Pick<OpenBalance, 'due_date' | 'currency'>[] | null): Recap {
   const live = d.members.filter(m => LIVE.has(m.status));
   const toPerson = (m: DelegationOverviewData['members'][number]): Person => ({
     application_id: m.application_id, name: m.name, avatar_url: m.avatar_url, is_me: m.is_me, role: m.role,

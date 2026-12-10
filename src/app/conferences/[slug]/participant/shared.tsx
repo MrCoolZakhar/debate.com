@@ -187,6 +187,7 @@ export function useAllocationPartner(
         .select('user_id, profiles:profile_cards (display_name), applications:application_id (invited_name)')
         .eq('conference_committee_id', myAllocation.conference_committee_id)
         .eq('country_code', myAllocation.country_code)
+        .eq('allocation_sent', true)
         .neq('id', myAllocation.id);
       if (cancelled) return;
       const row = ((data ?? []) as unknown as {

@@ -10,9 +10,10 @@
 //                        proofs, net of refunds)
 //   Waiting for review   totals.in_review_cents, proofs not accepted yet, as /pay
 //   Delegate Tickets     a COUNT of tickets, never an amount: this leader's
-//   Advisor Tickets      pledge_spot / advisor_spot items plus their own ticket
-//                        (a role_fee named "Delegate Ticket" / "Advisor Ticket",
-//                        /pay's names); paid = the invoice is settled; void,
+//   Advisor Tickets      pledge_spot / advisor_spot items plus a head delegate's own
+//                        ticket (a role_fee named "Delegate Ticket"; an advisor's own
+//                        "Advisor Ticket" is never counted, prompt 84; /pay's
+//                        names); paid = the invoice is settled; void,
 //                        refunded-and-closed and waived tickets are not counted
 //   Members paying       members of the delegation whose own fee is still unpaid
 //   Left to pay          totals.owed_cents
@@ -31,10 +32,10 @@ import { BTN_CLASS, cardStyle, FONT, FOREST, INK, INK_SOFT, LINE, linkStyle, OWE
 function ticketOf(i: PayItem): 'delegate' | 'advisor' | null {
   if (i.kind === 'pledge_spot') return 'delegate';
   if (i.kind === 'advisor_spot') return 'advisor';
-  if (i.kind === 'role_fee') {
-    if (i.label.startsWith('Delegate Ticket')) return 'delegate';
-    if (i.label.startsWith('Advisor Ticket')) return 'advisor';
-  }
+  // A head delegate's own ticket still counts with the Delegate Tickets. An
+  // advisor's own ticket never counts as an Advisor Ticket: those are only the
+  // tickets bought for the delegation (prompt 84, note 39).
+  if (i.kind === 'role_fee' && i.label.startsWith('Delegate Ticket')) return 'delegate';
   return null;
 }
 

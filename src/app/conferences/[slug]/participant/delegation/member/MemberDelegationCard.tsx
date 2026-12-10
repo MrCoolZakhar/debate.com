@@ -15,8 +15,8 @@
 //   4. Study guides: one row per committee the delegation sits in (only the
 //      viewer's own committee until DELEGATIONS_V2_DB, and the guides of
 //      other committees still need a members' read of study_guides).
-//   5. The fee: covered by the delegation, paid, waived, or what is open with
-//      a pay button (my_open_balances, the Payment section's own read).
+//   5. The fee: this application's own money (useRoleMoney, my_pay_overview):
+//      owed or paid by the delegation, in review, to pay with Pay now, or paid.
 //
 // People are listed faculty advisors first, then head delegates, then
 // delegates (CLAUDE.md §8). An avatar opens the person's public MUN CV when
@@ -25,8 +25,6 @@
 // Nothing here shows another member's payment, papers, chair notes or awards.
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { CheckCircle2, CircleDollarSign } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import DelegationCrest from '@/components/DelegationCrest';
 import { useAuth } from '@/components/AuthProvider';
@@ -35,14 +33,13 @@ import { getCountryByCode } from '@/lib/countries';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useNow } from '@/lib/useNow';
-import { money } from '../../../pay/payApi';
 import type { RosterMember } from '../../DelegationPanel';
-import { useOpenBalances } from '../../PayNowCard';
-import LockedPayButton from '../../PaymentsLocked';
+import { useRoleMoney } from '../../roleMoney';
+import { PaymentsBlock } from '../overview/SeatCard';
 import type { ParticipantAllocation, ParticipantCommittee } from '../../types';
 import {
-  BTN_CLASS, CommitteeDisc, CvAvatar, FONT, INK, INK_SOFT, OK_GREEN, STROKE,
-  cardStyle, committeeEmblemSrc, linkStyle, primaryBtn, roleRank,
+  BTN_CLASS, CommitteeDisc, CvAvatar, FONT, INK, INK_SOFT,
+  cardStyle, committeeEmblemSrc, linkStyle, roleRank,
 } from '../leaderKit';
 import { DELEGATIONS_V2_DB } from '../v2';
 import { guideState, useCommitteeGuides, useOpenStudyGuide } from '../committee/useCommitteeGuides';
@@ -142,7 +139,7 @@ function SeatMark({ seat }: { seat: MemberSeat }) {
   );
 }
 
-export default function MemberDelegationCard({ conferenceId, conferenceSlug, societyId, societyName, members, committees = [], myAllocation = null, selfPaid = false }: {
+export default function MemberDelegationCard({ conferenceId, conferenceSlug, societyId, societyName, members, committees = [], myAllocation = null }: {
   conferenceId: string;
   conferenceSlug: string;
   societyId: string;
@@ -151,16 +148,16 @@ export default function MemberDelegationCard({ conferenceId, conferenceSlug, soc
   /** The conference's committees (logos and ids); empty when the caller has none. */
   committees?: ParticipantCommittee[];
   myAllocation?: ParticipantAllocation | null;
-  /** The viewer's own application paid by themselves (vs the delegation). */
+  /** Kept for the caller: the fee now reads my_pay_overview (prompt 84). */
   selfPaid?: boolean;
 }) {
   const { user } = useAuth();
   const now = useNow();
   const look = useSocietyLook(societyId);
   const userIds = useMemberUserIds(societyId);
-  const balances = useOpenBalances(user?.id ?? null, conferenceId);
 
   const me = members.find(m => m.is_me) ?? null;
+  const roleMoney = useRoleMoney(conferenceId, { applicationId: me?.application_id ?? null }, user?.id ?? null);
   const leaders = useMemo(() => members.filter(m => m.role === 'head-delegate' || m.role === 'faculty-advisor').sort(byRole), [members]);
   // Faculty advisors never sit in a committee, so "who is where" is students only.
   const students = useMemo(() => members.filter(m => m.role !== 'faculty-advisor').sort(byRole), [members]);
@@ -207,41 +204,11 @@ export default function MemberDelegationCard({ conferenceId, conferenceSlug, soc
     ? new Set(groups.list.flatMap(g => g.people.map(p => p.seat.country_code || p.seat.country_name))).size
     : 0;
 
-  // ── The fee ──
-  const due = (balances ?? []).filter(b => b.due_cents > 0);
-  const payStatus = me?.payment_status ?? null;
-  let fee: React.ReactNode = null;
-  if (due.length > 0) {
-    fee = (
-      <div className="flex items-center gap-3 flex-wrap">
-        <CircleDollarSign size={24} strokeWidth={STROKE} style={{ color: INK, flexShrink: 0 }} aria-hidden />
-        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>
-            {due.map(b => money(b.due_cents, b.currency)).join(' and ')} to pay
-          </span>
-          <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>Your delegation does not cover your fee yet</span>
-        </div>
-        {due.every(b => b.payments_ready)
-          ? <Link href={`/conferences/${conferenceSlug}/pay`} className={BTN_CLASS} style={primaryBtn}>Pay now</Link>
-          : <LockedPayButton slug={conferenceSlug} label="Pay now" className={BTN_CLASS} style={primaryBtn} />}
-      </div>
-    );
-  } else if (payStatus === 'paid' || payStatus === 'waived') {
-    const words = payStatus === 'waived'
-      ? { title: 'Your fee is waived', sub: null }
-      : selfPaid
-        ? { title: 'Your fee is paid', sub: null }
-        : { title: 'Your fee is covered', sub: `Paid by ${societyName}` };
-    fee = (
-      <div className="flex items-center gap-3">
-        <CheckCircle2 size={24} strokeWidth={STROKE} style={{ color: OK_GREEN, flexShrink: 0 }} aria-hidden />
-        <div className="min-w-0 flex flex-col gap-0.5">
-          <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>{words.title}</span>
-          {words.sub && <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{words.sub}</span>}
-        </div>
-      </div>
-    );
-  }
+  // ── The fee (prompt 84): this application's own money from my_pay_overview, the
+  // same story as Overview and /pay. A covered ticket reads "Your ticket: owed by"
+  // or "paid by" the delegation, with nothing to pay and no Pay now; "Your
+  // delegation does not cover your fee yet" only when their own ticket is owed.
+  const fee = <PaymentsBlock money={roleMoney} feeFree={false} slug={conferenceSlug} inDelegation />;
 
   const count = (n: number, word: string) => (
     <div className="flex flex-col items-center">

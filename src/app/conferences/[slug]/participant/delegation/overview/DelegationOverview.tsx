@@ -23,8 +23,8 @@
 //                    each).
 // Reads: useDelegationOverview (re-read in place on every landed change on the
 // leader card, so "Your Seat" appears the moment a leader allocates
-// themselves), my_open_balances, and for a leader my_pay_overview
-// (useOverviewPay). Grey skeletons on the first read only.
+// themselves), my_pay_overview scoped to this application (useRoleMoney), and
+// for a leader the same read scoped to the delegation (useOverviewPay). Grey skeletons on the first read only.
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
@@ -34,7 +34,7 @@ import { SkeletonBlock } from '@/components/Skeleton';
 import { liveRoomCode } from '../DelegationLead';
 import type { NextStep } from '../../dashboardKit';
 import PositionPaperCard from '../../PositionPaperCard';
-import { useOpenBalances } from '../../PayNowCard';
+import { useRoleMoney } from '../../roleMoney';
 import type { ParticipantAllocation, ParticipantApplication, ParticipantCommittee } from '../../types';
 import { BTN_CLASS, cardStyle, FONT, INK, primaryBtn, secondaryBtn, STROKE } from '../leaderKit';
 import { useDelegationOverview } from './useDelegationOverview';
@@ -74,11 +74,16 @@ export default function DelegationOverview({
   const leads = isAdvisor || role === 'head-delegate';
   const conferenceCommitteeIds = useMemo(() => committees.map(c => c.id), [committees]);
   const { state, reload } = useDelegationOverview({ conferenceId, societyId, userId, leader: leads, conferenceCommitteeIds });
-  const balances = useOpenBalances(userId, conferenceId);
-  const pay = useOverviewPay(conferenceId, leads);
+  // This role's own money only (prompt 84): the application on screen, from my_pay_overview.
+  const roleMoney = useRoleMoney(conferenceId, { applicationId: application.id }, userId);
+  const pay = useOverviewPay(conferenceId, leads, societyId);
   const today = todayStart();
   const data = state.kind === 'ready' ? state.data : null;
-  const recap = useMemo(() => (data ? buildRecap(data, today, balances) : null), [data, today, balances]);
+  const dueRows = useMemo(
+    () => (roleMoney ? (roleMoney.dueDate ? [{ due_date: roleMoney.dueDate, currency: roleMoney.currency }] : []) : null),
+    [roleMoney],
+  );
+  const recap = useMemo(() => (data ? buildRecap(data, today, dueRows) : null), [data, today, dueRows]);
 
   // Coming back to Overview (after moving people in Delegation) re-reads in place.
   const wasActive = useRef(active);
@@ -104,13 +109,7 @@ export default function DelegationOverview({
   const openDelegation = () => onOpenSection('delegation');
 
   const payments = (
-    <PaymentsBlock
-      rows={balances}
-      paymentStatus={application.payment_status}
-      selfPaid={application.self_paid}
-      feeFree={feeToday === 0}
-      slug={conferenceSlug}
-    />
+    <PaymentsBlock money={roleMoney} feeFree={feeToday === 0} slug={conferenceSlug} inDelegation={!leads} />
   );
 
   // Join session while the committee room is open, then what the organisers
