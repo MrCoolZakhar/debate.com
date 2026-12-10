@@ -28,6 +28,7 @@ import {
 } from './financialsApi';
 import { READ_ONLY_LINE, Row, formatDate } from './dashboardKit';
 import RefundDialog from './RefundDialog';
+import { acceptBeforeMoney, needsAccept } from './acceptFirst';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
 
@@ -123,7 +124,7 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
                 : current.type === 'plan'
                 ? <PlanFailStep pf={current.pf} readOnly={readOnly} onSkip={skip} />
                 : current.type === 'proof'
-                ? <ProofStep p={current.p} readOnly={readOnly} onDone={done} onSkip={skip} onReviewed={onProofReviewed} />
+                ? <ProofStep p={current.p} conferenceId={conferenceId} readOnly={readOnly} onDone={done} onSkip={skip} onReviewed={onProofReviewed} />
                 : <TodoStep t={current.t} conferenceId={conferenceId} readOnly={readOnly} onDone={done} onSkip={skip}
                     onRefund={(items) => setRefund({ items, currency: current.t.currency ?? 'USD', todoId: current.t.id })} />}
             </div>
@@ -296,8 +297,8 @@ function PlanFailStep({ pf, readOnly, onSkip }: { pf: PlanFailure; readOnly: boo
 
 // ── 1. A proof ─────────────────────────────────────────────────────────────
 
-function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
-  p: ProofThing; readOnly: boolean; onDone: () => void; onSkip: () => void;
+function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
+  p: ProofThing; conferenceId: string; readOnly: boolean; onDone: () => void; onSkip: () => void;
   onReviewed?: (batchId: string, accepted: boolean) => void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -308,6 +309,12 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
   const [err, setErr] = useState('');
   const [fieldErr, setFieldErr] = useState('');
   const { busy, run } = useBusy();
+  // Money is never accepted for someone not accepted yet (prompt 72): Accept accepts the payer first.
+  // Not when opened from the Applications page's Accept payment (onReviewed), which accepts after the proof itself.
+  const payerName = p.payer_name || 'The payer';
+  const acceptPayer = !onReviewed && !!p.payer_app && needsAccept(p.payer_app.status);
+  // The batch whose payer this step already accepted, so a retry only accepts the proof.
+  const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -321,8 +328,15 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
 
   const accept = () => run(async () => {
     setErr('');
+    let accepted = acceptedFor === p.batch_id;
+    if (acceptPayer && p.payer_app && !accepted) {
+      const problem = await acceptBeforeMoney(conferenceId, { appId: p.payer_app.id, name: payerName, role: p.payer_app.role, societyId: p.payer_app.society_id });
+      if (problem) { setErr(problem); return; }
+      accepted = true;
+      setAcceptedFor(p.batch_id);
+    }
     const r = await reviewProof(p.batch_id, true);
-    if (!r.ok) { setErr(r.error); return; }
+    if (!r.ok) { setErr(acceptPayer && accepted ? `${payerName} is accepted, but the proof could not be accepted. Try again.` : r.error); return; }
     onReviewed?.(p.batch_id, true);
     onDone();
   });
@@ -390,6 +404,9 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
           {denying && !readOnly && (
             <ReasonField id={`gv-fd-deny-${p.batch_id}`} label="Why can't you accept it? The payer reads this" value={reason} onChange={v => { setReason(v); setFieldErr(''); }} error={fieldErr} />
           )}
+          {acceptPayer && acceptedFor !== p.batch_id && !readOnly && !denying && (
+            <p className="gv-fd-warn" style={{ marginTop: 14 }}>{payerName} has not been accepted to this conference. Accepting the payment will accept them.</p>
+          )}
           {err && <p className="gv-st-err" role="alert">{err}</p>}
 
           <Actions readOnly={readOnly} onSkip={onSkip}>
@@ -400,7 +417,7 @@ function ProofStep({ p, readOnly, onDone, onSkip, onReviewed }: {
               </>
             ) : (
               <>
-                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void accept(); }} disabled={busy}>{busy ? 'Accepting' : 'Accept'}</button>
+                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void accept(); }} disabled={busy}>{busy ? 'Accepting' : acceptPayer && acceptedFor !== p.batch_id ? 'Accept payment and applicant' : 'Accept'}</button>
                 <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(true); setErr(''); }} disabled={busy}>Deny</button>
               </>
             )}

@@ -36,7 +36,7 @@ export function BulkBar({ count, canPaid, canUnpaid, onMarkPaid, onMarkUnpaid, o
 }
 
 /** The first step of a bulk Mark paid: what it covers and the total. */
-export function ConfirmMarkPaid({ people, name, items, totalLabel, leftOut, onContinue, onClose }: {
+export function ConfirmMarkPaid({ people, name, items, totalLabel, leftOut, notAccepted, onContinue, onClose }: {
   people: number;
   /** The one person's name when only one is selected. */
   name: string | null;
@@ -44,6 +44,8 @@ export function ConfirmMarkPaid({ people, name, items, totalLabel, leftOut, onCo
   totalLabel: string;
   /** People left out because nothing of theirs can be marked paid now. */
   leftOut: number;
+  /** People left out because they are not accepted yet (prompt 72). */
+  notAccepted: number;
   onContinue: () => void;
   onClose: () => void;
 }) {
@@ -65,6 +67,11 @@ export function ConfirmMarkPaid({ people, name, items, totalLabel, leftOut, onCo
         {leftOut > 0 && (
           <p className="gv-fd-note">
             {leftOut} selected {leftOut === 1 ? 'person has' : 'people have'} nothing to mark paid right now (nothing owed, or a proof in review), so they are left out
+          </p>
+        )}
+        {notAccepted > 0 && (
+          <p className="gv-fd-note">
+            {notAccepted} selected {notAccepted === 1 ? 'person is' : 'people are'} not accepted yet, so they are left out. Open them one by one to accept and mark paid.
           </p>
         )}
         <div className="flex items-center gap-3 flex-wrap">

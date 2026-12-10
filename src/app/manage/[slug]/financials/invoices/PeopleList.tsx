@@ -9,17 +9,17 @@ import { Search } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { OUTFIT } from '@/components/neu';
 import { INK, INK_SOFT, FOREST, DEEP_GOLD, LINE } from '../dashboardKit';
-import { KIND_NAME, KIND_ORDER } from '../financialsApi';
 import { chargeDate, notAcceptedYet, roleWord, type PersonRow } from './invoicesApi';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 
 export const INDEPENDENTS = '__independent';
 export const PAGE_SIZE = 50;
 
-export type StatusFilter = 'all' | 'owes' | 'review' | 'paid' | 'unclaimed' | 'closed';
+export type StatusFilter = 'all' | 'owes' | 'not_accepted' | 'review' | 'paid' | 'unclaimed' | 'closed';
 export const STATUS_OPTIONS: { v: StatusFilter; label: string }[] = [
   { v: 'all', label: 'All' },
   { v: 'owes', label: 'Owes money' },
+  { v: 'not_accepted', label: 'Not accepted yet' },
   { v: 'review', label: 'In review' },
   { v: 'paid', label: 'Paid in full' },
   { v: 'unclaimed', label: 'Not claimed yet' },
@@ -36,12 +36,14 @@ export function filterPeople(people: PersonRow[], f: Filters): PersonRow[] {
     switch (f.status) {
       // Not accepted yet counts as nothing outstanding (prompt 69).
       case 'owes': if (!(p.owed_cents > 0 && !p.closed && !notAcceptedYet(p.app_status, p.closed))) return false; break;
+      case 'not_accepted': if (!notAcceptedYet(p.app_status, p.closed)) return false; break;
       case 'review': if (!(p.in_review_cents > 0)) return false; break;
       case 'paid': if (!(p.owed_cents === 0 && p.paid_cents > 0 && !p.closed)) return false; break;
       case 'unclaimed': if (p.claimed) return false; break;
       case 'closed': if (!p.closed) return false; break;
     }
-    if (f.type && !(p.kinds ?? []).includes(f.type)) return false;
+    // The ticket filter is the ticket's real name (prompt 72), never a kind.
+    if (f.type && !(p.labels ?? []).includes(f.type)) return false;
     return true;
   });
 }
@@ -80,9 +82,11 @@ export const INV_CSS = `
 .gv-inv-bulk-count{font-size:15px;font-weight:800;color:${INK};margin-right:auto}
 `;
 
-export function FiltersBar({ f, delegations, onChange }: {
+export function FiltersBar({ f, delegations, ticketNames, onChange }: {
   f: Filters;
   delegations: string[];
+  /** Every ticket name on the list, in order ("Delegate Ticket", "Registration Fee", an add-on's name). */
+  ticketNames: string[];
   onChange: (patch: Partial<Filters>) => void;
 }) {
   return (
@@ -97,7 +101,7 @@ export function FiltersBar({ f, delegations, onChange }: {
       <GSelect<StatusFilter> className="gv-inv-select" aria-label="Status" value={f.status} onChange={v => onChange({ status: v })}
         options={STATUS_OPTIONS.map(o => ({ value: o.v, label: o.v === 'all' ? 'All statuses' : o.label }))} />
       <GSelect className="gv-inv-select" aria-label="Ticket type" value={f.type} onChange={v => onChange({ type: v })}
-        options={[{ value: '', label: 'All ticket types' }, ...KIND_ORDER.map(k => ({ value: k as string, label: KIND_NAME[k] }))]} />
+        options={[{ value: '', label: 'All tickets' }, ...ticketNames.map(n => ({ value: n, label: n }))]} />
     </div>
   );
 }

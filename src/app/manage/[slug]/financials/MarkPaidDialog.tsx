@@ -15,6 +15,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { STORE_CSS } from '../store/storeKit';
 import { DASH_CSS } from './dashboardKit';
 import { markInvoicesPaid, proofFileProblem, uploadMarkedProof, type ManualMethod } from './financialsApi';
+import { acceptBeforeMoney, type AcceptFirst } from './acceptFirst';
 
 const METHODS: { v: ManualMethod; label: string }[] = [
   { v: 'bank_transfer', label: 'Bank transfer' },
@@ -23,7 +24,7 @@ const METHODS: { v: ManualMethod; label: string }[] = [
 ];
 const NOTE_MAX = 500;
 
-export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine }: {
+export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine, acceptFirst }: {
   conferenceId: string;
   invoiceIds: string[];
   /** The total already formatted in the right currency, e.g. "€240.00". */
@@ -33,6 +34,8 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
   onClose: () => void;
   /** One more quiet line, e.g. how many items were left out because a proof is in review. */
   extraLine?: string;
+  /** The person is not accepted yet (prompt 72): confirming accepts them first, then marks paid. */
+  acceptFirst?: AcceptFirst | null;
 }) {
   const [method, setMethod] = useState<ManualMethod | null>(null);
   const [note, setNote] = useState('');
@@ -44,6 +47,8 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
   const [noteErr, setNoteErr] = useState('');
   const busyRef = useRef(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  // The accept landed on an earlier try, so a retry only records the payment.
+  const [accepted, setAccepted] = useState(false);
   const n = invoiceIds.length;
 
   const pick = (f: File | null) => {
@@ -69,11 +74,18 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
         if ('error' in up) { setErr(up.error); return; }
         path = up.path;
       }
+      let didAccept = accepted;
+      if (acceptFirst && !didAccept) {
+        const problem = await acceptBeforeMoney(conferenceId, acceptFirst);
+        if (problem) { setErr(problem); setAskNoProof(false); return; }
+        didAccept = true;
+        setAccepted(true);
+      }
       const r = await markInvoicesPaid(invoiceIds, method, note, path);
       if (!r.ok) {
         if (r.field === 'method') setMethodErr(r.error);
         else if (r.field === 'note') setNoteErr(r.error);
-        else setErr(r.error);
+        else setErr(didAccept && acceptFirst ? `${acceptFirst.name} is accepted, but the payment could not be recorded. Try again.` : r.error);
         setAskNoProof(false);
         return;
       }
@@ -100,6 +112,10 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
             </p>
             {extraLine && <p className="gv-fd-note" style={{ marginTop: 4 }}>{extraLine}</p>}
           </div>
+
+          {acceptFirst && !accepted && (
+            <p className="gv-fd-warn" style={{ margin: 0 }}>{acceptFirst.name} has not been accepted to this conference. Confirming the payment will accept them.</p>
+          )}
 
           <div>
             <span className="gv-fd-label" id="gv-fd-mp-how">How did the money come in?</span>
@@ -145,7 +161,7 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
               <p style={{ margin: '0 0 12px' }}>These have no proof uploaded. Mark them paid anyway?</p>
               <div className="flex items-center gap-3 flex-wrap">
                 <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void submit(true); }} disabled={busy} autoFocus>
-                  {busy ? 'Marking paid' : 'Mark paid anyway'}
+                  {acceptFirst && !accepted ? (busy ? 'Accepting' : 'Accept and mark paid anyway') : (busy ? 'Marking paid' : 'Mark paid anyway')}
                 </button>
                 <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setAskNoProof(false)} disabled={busy}>Go back</button>
               </div>
@@ -153,7 +169,7 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
           ) : (
             <div>
               <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void submit(false); }} disabled={busy}>
-                {busy ? 'Marking paid' : `Mark ${n} item${n === 1 ? '' : 's'} paid`}
+                {acceptFirst && !accepted ? (busy ? 'Accepting' : 'Accept and mark paid') : (busy ? 'Marking paid' : `Mark ${n} item${n === 1 ? '' : 's'} paid`)}
               </button>
             </div>
           )}
