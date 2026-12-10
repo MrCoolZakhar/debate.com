@@ -27,7 +27,7 @@ import DocumentEditor from '../documents/DocumentEditor';
 import { DOCS_CSS } from '../documents/docsKit';
 import InvoiceDetailsPopup from '../documents/InvoiceDetailsPopup';
 import { createDocument, readDocuments, readInvoiceSettings, type DocumentRow, type InvoiceSettings } from '../documents/documentsApi';
-import { chargeDate, chargeWhen, isCoveredItem, itemName, notAcceptedYet, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
+import { chargeDate, chargeWhen, isCoveredItem, itemName, notAcceptedYet, readCoveringLeaders, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
 import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
 
@@ -187,6 +187,21 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
   // Covered by a delegation ticket (prompt 76): their own ticket is a waived "Covered by" item.
   // The delegation has paid for them once their application reads paid.
   const covered = invoices.some(isCoveredItem) ? (p?.payment_status === 'paid' ? 'paid' : 'owed') : null;
+  // Whose ticket covers them (prompt 88): the delegation's leaders who pledged that kind of ticket.
+  const coverSociety = covered ? (p?.society_id ?? null) : null;
+  const coverForAdvisor = role === 'faculty-advisor';
+  const [coverLeaders, setCoverLeaders] = useState<{ key: string; names: string[] | null } | null>(null);
+  useEffect(() => {
+    if (!coverSociety) return;
+    let alive = true;
+    const key = `${coverSociety}|${coverForAdvisor}`;
+    void readCoveringLeaders(coverSociety, conferenceId, coverForAdvisor).then(names => { if (alive) setCoverLeaders({ key, names }); });
+    return () => { alive = false; };
+  }, [coverSociety, coverForAdvisor, conferenceId, attempt]);
+  const leaderNames = coverLeaders && coverLeaders.key === `${coverSociety}|${coverForAdvisor}` ? coverLeaders.names : null;
+  const coveredLine = !leaderNames || leaderNames.length === 0 ? 'Covered by a delegation ticket'
+    : leaderNames.length === 1 ? `Covered by ${leaderNames[0]}'s delegation ticket`
+    : `Covered by ${p?.delegation?.trim() || 'their delegation'}'s delegation tickets`;
   const currency = invoices[0]?.currency ?? detail?.payments[0]?.currency ?? 'USD';
   const aidLeft = aidLeftLabel(aidPool, (c, cur) => cents(c, cur || currency));
   // Tickets are never numbered (prompt 68): items with the same name, price and state are one row "{name} x {N}".
@@ -347,7 +362,7 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                   {owed === 0 && covered ? (
                     <div>
                       <Num label="Their ticket" value={covered === 'paid' ? 'Paid by delegation' : 'Delegation owes ticket'} tone={covered === 'paid' ? 'green' : 'word'} />
-                      <p className="gv-fd-note" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>Covered by a delegation ticket</p>
+                      <p className="gv-fd-note" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{coveredLine}</p>
                     </div>
                   ) : (
                     <Num label={notAcceptedYet(p.app_status) ? 'Not accepted yet' : 'Outstanding'} value={owed > 0 ? cents(owed, currency) : 'Nothing owed'} tone={owed > 0 ? 'ink' : 'green'} />

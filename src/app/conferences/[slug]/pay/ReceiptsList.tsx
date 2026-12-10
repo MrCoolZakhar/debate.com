@@ -94,7 +94,8 @@ export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById,
   onNotReceived: (items: PayItem[]) => void;
 }) {
   const refundable = payment.items.map(i => itemsById.get(i.invoice_id)).filter((i): i is PayItem => !!i && i.can_request_refund);
-  const sum = payment.items.reduce((s, i) => s + i.amount_cents, 0);
+  // The payment's own recorded total (prompt 88), never its items added up again.
+  const sum = payment.total_cents;
   const phaseOf = (slot: string): DownloadPhase => (pdf?.busy === slot ? 'making' : pdf?.done === slot ? 'done' : 'idle');
   const refunds = payment.refunds ?? [];
   return (

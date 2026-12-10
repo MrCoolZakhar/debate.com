@@ -176,6 +176,32 @@ export function isCoveredItem(i: { status: string; label: string }): boolean {
   return i.status === 'waived' && /^covered by/i.test(i.label ?? '');
 }
 
+/** Who bought the tickets that cover a member (prompt 88): the delegation's accepted leaders (head
+ *  delegates and faculty advisors) who pledged that kind of ticket, by display name. Plain organiser
+ *  reads; null when a read fails, so the drawer keeps its plain line. */
+export async function readCoveringLeaders(societyId: string, conferenceId: string, forAdvisor: boolean): Promise<string[] | null> {
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return null;
+    const { data, error } = await c.from('applications')
+      .select('user_id, invited_name, role, is_head_delegate, spots_pledged, advisors_pledged')
+      .eq('conference_id', conferenceId).eq('society_id', societyId)
+      .in('status', ['accepted', 'assigned', 'checked-in']);
+    if (error || !data) return null;
+    type Row = { user_id: string | null; invited_name: string | null; role: string; is_head_delegate: boolean | null; spots_pledged: number | null; advisors_pledged: number | null };
+    const leaders = (data as Row[]).filter(a => (a.role === 'head-delegate' || a.role === 'faculty-advisor' || a.is_head_delegate === true)
+      && ((forAdvisor ? a.advisors_pledged : a.spots_pledged) ?? 0) > 0);
+    const ids = leaders.map(a => a.user_id).filter((x): x is string => !!x);
+    const names = new Map<string, string>();
+    if (ids.length > 0) {
+      const r = await c.from('profiles').select('id, display_name').in('id', ids);
+      if (r.error) return null;
+      for (const pr of (r.data ?? []) as { id: string; display_name: string | null }[]) if (pr.display_name) names.set(pr.id, pr.display_name);
+    }
+    return leaders.map(a => (a.user_id && names.get(a.user_id)) || a.invited_name || '').filter(Boolean);
+  } catch { return null; }
+}
+
 /** The people on the Invoices list whose ticket a delegation ticket covers, read straight from the
  *  conference's invoices and applications (organiser reads, no RPC): financials_people does not
  *  carry it. Paid = the application's payment_status, which the delegation's payment settles for a

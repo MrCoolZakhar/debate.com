@@ -474,6 +474,17 @@ export default function PayPage() {
     const picked = items.filter(i => ids.includes(i.invoice_id));
     const cur = picked[0]?.currency ?? c.currency;
     if (!way && mode === 'pay' && !manual) {
+      // Card after a left payment (prompt 88): my own unfinished manual payments (no proof, not in
+      // review: awaiting_proof only) still holding a chosen item are cancelled first, each a checked
+      // cancel_started_payment. A payment with a proof or in review is never in `abandoned`.
+      const held = Array.from(new Set(ids
+        .map(id => started?.locked[id])
+        .filter((l): l is NonNullable<typeof l> => !!l && l.mine && abandoned.has(l.batch_id))
+        .map(l => l.batch_id)));
+      for (const batchId of held) {
+        const cancelled = await cancelStartedPayment(batchId);
+        if (!cancelled.ok) return { kind: 'error', message: cancelled.error };
+      }
       setFlowIds(ids);
       if (!code) return { kind: 'card', holdId: null, totalCents: picked.reduce((t, i) => t + i.due_cents, 0), currency: cur };
       // Card with a code: hold the lowered prices first (checkout_discount_apply); the card charges them.
@@ -635,7 +646,7 @@ export default function PayPage() {
             the tab's items (with Ongoing Payments) or paid list, the action cards (.gv-pay-side), then documents (.gv-pay-after). */}
         <div className="gv-pay-mid flex flex-col gap-5" style={{ minWidth: 0 }}>
           <div className="gv-pay-head flex flex-col gap-5" style={{ minWidth: 0 }}>
-            <BalanceHeader o={overview} cover={leaderMe && cover ? {
+            <BalanceHeader o={overview} special={specialItems} cover={leaderMe && cover ? {
               members: cover.members,
               delegation: overview.delegation?.find(d => d.society_id === leaderMe.society_id)?.name ?? leaderMe.delegation ?? null,
             } : null} />
