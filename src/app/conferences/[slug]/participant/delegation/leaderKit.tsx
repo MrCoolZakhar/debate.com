@@ -126,9 +126,10 @@ export const ROLE_RANK: Record<string, number> = { 'faculty-advisor': 0, 'head-d
 export const roleRank = (role: string | null | undefined) => ROLE_RANK[role ?? ''] ?? 3;
 
 /** A big number with its word beside it (CLAUDE.md §8: never a count pill). */
-export function StatNumber({ n, word }: { n: number; word: string }) {
+export function StatNumber({ n, word, stack }: { n: number; word: string; stack?: boolean }) {
   return (
-    <div className="flex items-baseline gap-2 min-w-0">
+    // `stack`: on a phone card (below the @[640px] container) the number sits above its word, centered (prompt 74).
+    <div className={stack ? 'flex flex-col items-center @[640px]:flex-row @[640px]:items-baseline gap-0 @[640px]:gap-2 min-w-0' : 'flex items-baseline gap-2 min-w-0'}>
       <span style={{ fontFamily: FONT, fontSize: 32, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{n}</span>
       <span style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>{word}</span>
     </div>

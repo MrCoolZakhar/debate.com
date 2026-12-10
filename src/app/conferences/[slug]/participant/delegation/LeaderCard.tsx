@@ -39,7 +39,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, UserPlus } from 'lucide-react';
-import { InfoHint } from '@/components/HoverHint';
+import { HoverHint, InfoHint } from '@/components/HoverHint';
 import { CircleFlag } from '@/components/CircleFlag';
 import DelegationCrest from '@/components/DelegationCrest';
 import { getCountryByCode } from '@/lib/countries';
@@ -59,6 +59,7 @@ import { DelegationCoverContext, setDelegationCover, type Cover, type CoverCtx, 
 import { useLeaderData } from './useLeaderData';
 import PeopleTable, { type PayTone, type PersonRow } from './PeopleTable';
 import FinancialsCard from './FinancialsCard';
+import CoverPickPopup from './CoverPickPopup';
 import { OpenSeatsCard, ReshuffleLine } from './OpenSeatsCard';
 import {
   BTN_CLASS, cardStyle, committeeEmblemSrc, FONT, INK, INK_SOFT, primaryBtn, secondaryBtn, StatNumber, STROKE,
@@ -73,7 +74,7 @@ function payWord(m: RosterMember, pool: PoolMember | undefined, covered: boolean
   if (s === 'paid') return { word: pool?.self_paid === false ? 'Paid by delegation' : 'Paid', tone: 'ok' };
   if (s === 'waived') return { word: 'Waived', tone: 'soft' };
   if (s === 'refunded') return { word: 'Refunded', tone: 'soft' };
-  if (covered) return { word: 'Covered by delegation', tone: 'ok' };
+  if (covered) return { word: 'Delegation owes ticket', tone: 'owe' };
   const word = m.role === 'faculty-advisor' ? 'Owes advisor ticket'
     : m.role === 'head-delegate' ? `Owes ${(headTicketName ?? 'Delegate Ticket').toLowerCase()}`
     : 'Owes delegate ticket';
@@ -124,6 +125,8 @@ export default function LeaderCard({
   // Who the delegation pays for: the mode being saved (shown at once, put back on a refusal), and None's in-place ask.
   const [pendingMode, setPendingMode] = useState<CoverMode | null>(null);
   const [askNone, setAskNone] = useState(false);
+  // Some opens "Who Do You Pay For?" (prompt 74); the mode changes only when it is saved.
+  const [pickOpen, setPickOpen] = useState(false);
   const coverBusy = useRef(false);
   const onCoverChanged = useCallback((c: Cover) => { setCover(c); }, [setCover]);
   const coverCtx = useMemo<CoverCtx>(() => ({ cover, societyId, onCoverChanged }), [cover, societyId, onCoverChanged]);
@@ -196,7 +199,8 @@ export default function LeaderCard({
   const seated = rows.filter(r => !!r.seat).length;
   const openSeats = DELEGATIONS_V2_DB ? (data.openSeats ?? []) : [];
   const seatsGiven = seated + openSeats.length;
-  const membersOwing = rows.filter(r => !r.is_me && r.pay?.tone === 'owe').length;
+  // A covered member's row says Delegation owes ticket (tone owe, prompt 74); that is the delegation's ticket, not theirs, so the Financials card's count leaves it out as before.
+  const membersOwing = rows.filter(r => !r.is_me && r.pay?.tone === 'owe' && !coveredIds.has(r.application_id)).length;
 
   // The delegate tickets, every leader's together (the sum of spots_pledged).
   // This is what the stepper moves; the number SHOWN is delegationExpected
@@ -342,7 +346,9 @@ export default function LeaderCard({
     );
   };
 
-  const statCell = 'flex items-center min-w-0 px-4 @[640px]:px-6 py-1.5 @[900px]:py-0 @[900px]:border-r @[900px]:border-[#EFEAE0]';
+  // Phones (prompt 74): joined, allocations given and paid in one row of three, number above its word;
+  // Expected size has its own row under them.
+  const statCell = 'flex flex-col @[640px]:flex-row items-center justify-center @[640px]:justify-start text-center @[640px]:text-left min-w-0 px-2 @[640px]:px-6 py-1.5 @[900px]:py-0 @[900px]:border-r @[900px]:border-[#EFEAE0]';
 
   return (
     <div className="@container flex flex-col gap-4 @[640px]:gap-6 min-w-0">
@@ -372,21 +378,23 @@ export default function LeaderCard({
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 @[900px]:grid-cols-4 py-3 @[640px]:py-5" style={cardStyle}>
+      <div className="grid grid-cols-3 @[900px]:grid-cols-4 py-3 @[640px]:py-5" style={cardStyle}>
         <div className={statCell}>
-          <div className="flex items-center gap-1 min-w-0">
-            <StatNumber n={joined} word="joined" />
+          <div className="flex flex-col @[640px]:flex-row items-center gap-1 min-w-0">
+            <StatNumber n={joined} word="joined" stack />
             <InfoHint text="Delegates who joined, not counting you or other leaders" label="About joined" />
           </div>
         </div>
-        <div className={statCell}><StatNumber n={seatsGiven} word="allocations given" /></div>
-        <div className={statCell}><StatNumber n={paidCount} word="paid" /></div>
-        <div className="flex items-center justify-between gap-3 min-w-0 px-4 @[640px]:px-6 py-1.5 @[900px]:py-0">
-          <span className="inline-flex items-center gap-1" style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>
-            Expected size
-            <InfoHint text="The delegates you bring, not counting you or other leaders" label="About expected size" />
+        <div className={statCell}><StatNumber n={seatsGiven} word="allocations given" stack /></div>
+        <div className={statCell}><StatNumber n={paidCount} word="paid" stack /></div>
+        {/* Expected size (prompt 74): the label and, under it on one line, who it leaves out; no i, people miss it.
+            Its own full-width row below 900px; the stepper wraps under the label rather than being cut off. */}
+        <div className="col-span-3 @[900px]:col-span-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0 px-4 @[640px]:px-6 pt-3 mt-1 @[900px]:pt-0 @[900px]:mt-0 border-t border-[#EFEAE0] @[900px]:border-t-0">
+          <span className="flex flex-col min-w-0" style={{ fontFamily: FONT }}>
+            <span style={{ fontSize: 15, color: INK_SOFT }}>Expected size</span>
+            <span style={{ fontSize: 12, color: INK_SOFT, whiteSpace: 'nowrap' }}>(excluding you and other leaders)</span>
           </span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 ml-auto">
             {stepBtn(-1)}
             <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 600, color: INK, minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">
               {shown}
@@ -396,46 +404,68 @@ export default function LeaderCard({
         </div>
         {cover && (() => {
           const mode = pendingMode ?? cover.mode;
+          const MEANING: Record<CoverMode, string> = {
+            all: 'You pay a ticket for every delegate who joins.',
+            some: 'You pick the delegates you pay for. The others pay their own.',
+            none: 'Every delegate pays their own ticket.',
+          };
           const pick = (m: CoverMode) => {
-            if (m === mode || coverBusy.current) return;
+            if (coverBusy.current) return;
+            if (m === 'some') { setAskNone(false); setPickOpen(true); return; }
+            if (m === mode) return;
             if (m === 'none' && cover.covered > 0) { setAskNone(true); return; }
             void saveMode(m);
           };
+          const n = cover.covered;
           return (
-            <div className="col-span-2 @[900px]:col-span-4 flex flex-col gap-3 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0' }}>
-              <div className="flex items-center justify-between gap-x-6 gap-y-3 flex-wrap min-w-0">
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
-                  <span className="flex items-baseline gap-x-4 gap-y-1 flex-wrap" style={{ fontFamily: FONT }}>
-                    <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.covered}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>covered</span></span>
-                    {cover.unassigned > 0 && (
-                      <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>unassigned</span></span>
-                    )}
-                  </span>
-                </div>
-                <div role="radiogroup" aria-label="Who you pay for" className="inline-flex" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
-                  {(['all', 'some', 'none'] as const).map(m => {
-                    const on = m === mode;
-                    return (
-                      <button key={m} type="button" role="radio" aria-checked={on} onClick={() => pick(m)} disabled={pendingMode !== null}
+            // "Who you pay for" reads as one control (prompt 74): the label, the choice under it, what it means, the counts.
+            <div className="col-span-3 @[900px]:col-span-4 flex flex-col items-start gap-2.5 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0', fontFamily: FONT }}>
+              <span style={{ fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
+              <div role="radiogroup" aria-label="Who you pay for" className="inline-flex" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
+                {(['all', 'some', 'none'] as const).map(m => {
+                  const on = m === mode;
+                  return (
+                    <HoverHint key={m} text={MEANING[m]}>
+                      <button type="button" role="radio" aria-checked={on} onClick={() => pick(m)} disabled={pendingMode !== null}
                         className={BTN_CLASS}
                         style={{ minHeight: 38, minWidth: 64, padding: '0 14px', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: pendingMode !== null ? 'default' : 'pointer', background: on ? 'var(--gv-main)' : 'transparent', color: on ? 'var(--gv-on-main)' : INK }}>
                         {m === 'all' ? 'All' : m === 'some' ? 'Some' : 'None'}
                       </button>
-                    );
-                  })}
-                </div>
+                    </HoverHint>
+                  );
+                })}
               </div>
+              <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: INK }}>{MEANING[mode]}</p>
+              <span className="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
+                <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{n}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>{n === 1 ? 'delegate' : 'delegates'} you pay for</span></span>
+                {cover.unassigned > 0 && (
+                  <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>{cover.unassigned === 1 ? 'ticket' : 'tickets'} not given yet</span></span>
+                )}
+              </span>
+              {mode === 'some' && (
+                <button type="button" onClick={() => setPickOpen(true)} className={BTN_CLASS} disabled={pendingMode !== null}
+                  style={{ padding: 0, border: 'none', background: 'none', fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>
+                  Change who you pay for
+                </button>
+              )}
               {askNone && (
-                <div role="alertdialog" aria-label="Switch to None?" className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
+                <div role="alertdialog" aria-label="Switch to None?" className="flex items-center justify-between gap-3 flex-wrap w-full" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
                   <p className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
-                    Your {cover.covered} covered {cover.covered === 1 ? 'delegate' : 'delegates'} will pay their own fee
+                    Your {n} {n === 1 ? 'delegate' : 'delegates'} will pay their own ticket
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <button type="button" onClick={() => setAskNone(false)} className={BTN_CLASS} style={secondaryBtn}>Keep paying</button>
                     <button type="button" onClick={() => { void saveMode('none'); }} className={BTN_CLASS} style={primaryBtn}>Switch to None</button>
                   </div>
                 </div>
+              )}
+              {pickOpen && (
+                <CoverPickPopup
+                  societyId={societyId}
+                  cover={cover}
+                  onClose={() => setPickOpen(false)}
+                  onSaved={(c) => { setCover(c); notifyOk('Saved'); announceDelegationChanged(); void reloadPay(); }}
+                />
               )}
             </div>
           );
