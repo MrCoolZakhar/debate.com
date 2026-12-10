@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { notifyErr, clearErr } from '@/lib/appNotify';
-import { ShieldAlert } from 'lucide-react';
+import { ChevronDown, ShieldAlert } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -58,6 +58,9 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
   const [independentsPay, setIndependentsPay] = useState(false);
   // Turning a live fee off is asked in place, above Save (prompt 38).
   const [askOff, setAskOff] = useState(false);
+  // "Must be paid before acceptance" sits under More options unless the saved fee
+  // already uses it (prompt 81). A view state, never written.
+  const [moreOpen, setMoreOpen] = useState(false);
   const askingRef = useRef(false);
 
   useEffect(() => {
@@ -175,14 +178,16 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
                 {active ? 'Active' : 'Inactive'}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5" style={{
-              fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: '#7A5A10',
-              background: 'rgba(238,217,138,0.4)', borderRadius: 999, padding: '4px 6px 4px 10px',
-            }}>
-              Different than Conference Fee
-              <InfoHint label="About the registration fee" size={14}
-                text="This is charged once on top of the ticket price, for example a deposit. Ticket prices are set for each role in Settings." />
-            </span>
+          </div>
+          {/* Full width under the title row (prompt 81), so nobody takes it for the ticket price. */}
+          <div className="flex items-center gap-2" style={{
+            fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: '#7A5A10',
+            background: 'rgba(238,217,138,0.4)', borderRadius: 14, padding: '10px 14px',
+            marginBottom: bare ? 12 : 16,
+          }}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">Different from the conference fee</span>
+            <InfoHint label="About the registration fee" size={16}
+              text="This is charged once on top of the ticket price, for example a deposit. Ticket prices are set for each role in Settings." />
           </div>
 
           {/* Faded and locked while Inactive, but still there to see. */}
@@ -262,17 +267,30 @@ export default function ApplicationFeeSection({ conference, bare = false }: {
                 onChange={setIndependentsPay}
               />
             )}
-            <FeeSwitchRow
-              title="Must be paid before acceptance"
-              desc={!amountIsPositive
-                ? 'Set an amount above 0 to use this.'
-                : gatesAcceptance
-                  ? "Applicants can't be accepted until this fee is paid."
-                  : 'Off: you can accept applicants before they pay this fee.'}
-              value={gatesAcceptance}
-              onChange={setGatesAcceptance}
-              disabled={!amountIsPositive || !active}
-            />
+            {(existing?.gates_acceptance || moreOpen) ? (
+              <FeeSwitchRow
+                title="Must be paid before acceptance"
+                desc={!amountIsPositive
+                  ? 'Set an amount above 0 to use this.'
+                  : gatesAcceptance
+                    ? "Applicants can't be accepted until this fee is paid."
+                    : 'Off: you can accept applicants before they pay this fee.'}
+                value={gatesAcceptance}
+                onChange={setGatesAcceptance}
+                disabled={!amountIsPositive || !active}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-expanded={false}
+                className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 rounded"
+                style={{ marginTop: 6, border: 'none', background: 'none', padding: '6px 0', cursor: 'pointer', fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.muted }}
+              >
+                <ChevronDown size={14} strokeWidth={2} aria-hidden />
+                More options
+              </button>
+            )}
           </div>
           </fieldset>
 

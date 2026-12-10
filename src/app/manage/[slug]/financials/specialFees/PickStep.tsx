@@ -115,7 +115,8 @@ export default function PickStep({
               {reach.locked > 0 ? ` ${reach.locked} have a payment in progress and keep the price they started with.` : ''}
             </p>
           )}
-          <p className="gv-st-quiet" style={{ marginTop: 4 }}>People who match later get this fee automatically.</p>
+          {/* A hand-picked list never grows by itself (prompt 81). */}
+          {kind !== 'people' && <p className="gv-st-quiet" style={{ marginTop: 4 }}>People who match later get this fee automatically.</p>}
         </div>
       </div>
     </>
