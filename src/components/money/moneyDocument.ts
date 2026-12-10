@@ -8,6 +8,7 @@
 //
 // Lines and every amount are a snapshot of the ledger made by the server; the
 // client never computes or edits money here. It only formats it.
+import { moneyDate } from '@/lib/moneyDate';
 
 export type MoneyDocKind = 'receipt' | 'invoice' | 'refund';
 
@@ -128,18 +129,13 @@ export function docMoney(cents: number, currency: string): string {
   return `${cents < 0 ? '−' : ''}${(currency || 'USD').toUpperCase()} ${n}`;
 }
 
+/** In UTC through moneyDate (prompt 80), so the screen and the PDF never disagree. */
 export function docDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return moneyDate(iso, { long: true });
 }
 
 export function docShortDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 export function docTitle(doc: Pick<MoneyDoc, 'kind' | 'editable'>): string {

@@ -25,6 +25,7 @@ import { FlagImg } from '@/components/FlagImg';
 import { getCountryByName } from '@/lib/countries';
 import { NEU, OUTFIT } from '@/components/neu';
 import { convertApprox } from '@/lib/fxRates';
+import { moneyDate } from '@/lib/moneyDate';
 
 export { convertApprox };
 
@@ -170,8 +171,9 @@ export function methodIcon(label: string): LucideIcon {
   }
 }
 
+/** "9 Dec 2026" in UTC (prompt 80). */
 export function formatRowDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 /** HOW the money moved (or didn't). `money` is what the payments ledger holds

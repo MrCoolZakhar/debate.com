@@ -13,6 +13,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { extractFunctionErrorMessage } from '@/lib/payments';
 import type { Conference } from '@/app/manage/[slug]/layout';
+import { moneyDate } from '@/lib/moneyDate';
 
 export type MethodKey = 'card' | 'link' | 'qr' | 'phone' | 'bank' | 'in_person';
 export type BankDetails = { account_name: string; account_number: string; swift: string; bank_name: string; reference: string };
@@ -171,7 +172,7 @@ export function deadlineDate(v: number | string | null | undefined): string | nu
   if (v === null || v === undefined || v === '') return null;
   const d = typeof v === 'number' ? new Date(v * 1000) : new Date(v);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  return moneyDate(d, { long: true });
 }
 
 /** sessionStorage, always in try/catch (private windows throw). */

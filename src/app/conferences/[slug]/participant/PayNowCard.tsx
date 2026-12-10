@@ -19,6 +19,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { centsToFee } from '@/lib/invoices';
 import { SectionCard, OUTFIT } from './shared';
 import { CARD_TITLE_STYLE } from './dashboardKit';
+import { utcToday } from '@/lib/moneyDate';
 
 export interface OpenBalance {
   conference_id: string;
@@ -39,10 +40,9 @@ function fmtDay(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
 }
+/** Past its due date, judged on the UTC day like every money date (prompt 80). */
 function isOverdue(iso: string): boolean {
-  const today = new Date();
-  const t = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  return iso.slice(0, 10) < t;
+  return iso.slice(0, 10) < utcToday();
 }
 
 export function useOpenBalances(userId: string | null, conferenceId?: string | null) {

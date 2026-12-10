@@ -4,6 +4,7 @@
 
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { plainOrFallback, UserFacingError } from '@/lib/friendlyError';
+import { moneyDate } from '@/lib/moneyDate';
 
 export interface PersonRow {
   application_id: string;
@@ -250,9 +251,7 @@ export function roleWord(role: string): string {
 
 /** "8 Jan 2027", in UTC like the plan date on /pay and Stripe's (prompt 66). */
 export function chargeDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return moneyDate(iso);
 }
 
 /** "today", "tomorrow" or "in 30 days": whole days from today to the charge date (UTC). */
