@@ -28,8 +28,10 @@ export function itemsCurrency(o: PayOverview): string | null {
   return best;
 }
 
-export default function BalanceHeader({ o, cover }: {
+export default function BalanceHeader({ o, cover, special }: {
   o: PayOverview;
+  /** Tickets at a special price (special_fee_items, the item list's map), by invoice id: their line reads "Special {name}" (prompt 88). */
+  special?: Map<string, unknown>;
   /** Leaders only: delegation_cover's members and the delegation's name. Omitted when unread. */
   cover?: { members: DelegationCoverMember[]; delegation: string | null } | null;
 }) {
@@ -45,8 +47,10 @@ export default function BalanceHeader({ o, cover }: {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
     const base = displayName(it.label);
     const ticket = isTicketItem(it.kind, base);
-    const key = ticket ? `t:${base}` : `k:${it.kind}`;
-    const line = byLine.get(key) ?? { label: ticket ? base : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };
+    const isSpecial = ticket && !!special?.has(it.invoice_id);
+    const name = isSpecial ? `Special ${base}` : base;
+    const key = ticket ? `t:${name}` : `k:${it.kind}`;
+    const line = byLine.get(key) ?? { label: ticket ? name : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };
     line.cents += it.due_cents;
     line.count += 1;
     byLine.set(key, line);
