@@ -22,7 +22,7 @@ import { InfoHint } from '../../settings/applicationsUi';
 import { useFinancialsCurrency } from '../shared';
 import MarkPaidDialog from '../MarkPaidDialog';
 import MarkUnpaidDialog from '../MarkUnpaidDialog';
-import { readPeople, type PersonRow } from './invoicesApi';
+import { notAcceptedYet, readPeople, type PersonRow } from './invoicesApi';
 import { FiltersBar, INV_CSS, PAGE_SIZE, PersonLine, filterPeople, type Filters, type StatusFilter, STATUS_OPTIONS } from './PeopleList';
 import { BulkBar, ConfirmMarkPaid } from './BulkBar';
 import PersonPopup from './PersonPopup';
@@ -86,6 +86,21 @@ export default function FinancialsInvoicesPage() {
     () => Array.from(new Set(all.map(p => p.delegation).filter((d): d is string => !!d))).sort((a, b) => a.localeCompare(b)),
     [all],
   );
+  // The ticket filter's names (prompt 72): tickets first, then Registration Fee, then the rest, each alphabetical.
+  const ticketNames = useMemo(() => {
+    const rank = (n: string) => (/Ticket/.test(n) ? 0 : n === 'Registration Fee' ? 1 : 2);
+    return Array.from(new Set(all.flatMap(p => p.labels ?? [])))
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }, [all]);
+  // An old link with a kind key (role_fee, pledge_spot) or a name no one has: back to All tickets once loaded.
+  const typeParam = params.get('type') ?? '';
+  useEffect(() => {
+    if (people === null || !typeParam || ticketNames.includes(typeParam)) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete('type');
+    const qs = next.toString();
+    replaceUrlInPlace(qs ? `${pathname}?${qs}` : pathname);
+  }, [people, typeParam, ticketNames, params, pathname]);
   const filtered = filterPeople(all, filters);
   const page = filtered.slice(0, shown);
 
@@ -96,7 +111,9 @@ export default function FinancialsInvoicesPage() {
 
 
   const chosen = all.filter(p => selected.has(p.application_id));
-  const payable = chosen.filter(p => p.open_invoice_ids.length > 0);
+  // Money is never marked for someone not accepted yet (prompt 72): they are opened one by one to accept and mark paid.
+  const notAcceptedChosen = chosen.filter(p => p.open_invoice_ids.length > 0 && notAcceptedYet(p.app_status, p.closed)).length;
+  const payable = chosen.filter(p => p.open_invoice_ids.length > 0 && !notAcceptedYet(p.app_status, p.closed));
   const payIds = payable.flatMap(p => p.open_invoice_ids);
   const payTotal = payable.reduce((s, p) => s + Math.max(0, p.owed_cents - p.in_review_cents), 0);
   const unpayable = chosen.filter(p => p.manual_paid_invoice_ids.length > 0);
@@ -150,7 +167,7 @@ export default function FinancialsInvoicesPage() {
         </div>
       ) : (
         <>
-          <FiltersBar f={filters} delegations={delegations} onChange={setFilters} />
+          <FiltersBar f={filters} delegations={delegations} ticketNames={ticketNames} onChange={setFilters} />
           {filtered.length === 0 ? (
             <div className="gv-st-card" style={{ textAlign: 'center', padding: '32px 22px' }}>
               <p style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 700 }}>Nobody matches these filters</p>
@@ -199,7 +216,8 @@ export default function FinancialsInvoicesPage() {
           name={payable.length === 1 ? payable[0].name : null}
           items={payIds.length}
           totalLabel={cents(payTotal, currency)}
-          leftOut={chosen.length - payable.length}
+          leftOut={chosen.length - payable.length - notAcceptedChosen}
+          notAccepted={notAcceptedChosen}
           onClose={() => setStep(null)}
           onContinue={() => setStep({ kind: 'paid' })}
         />

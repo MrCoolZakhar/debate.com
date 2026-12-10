@@ -18,6 +18,8 @@ export type AmbassadorStatus = 'submitted' | 'shortlisted' | 'accepted' | 'decli
 
 export interface AmbassadorProgram {
   round: string;
+  /** When applications open (ambassador_program().opens_at; 15 Dec 2026 06:00 UTC for this round). */
+  opensAt: string;
   closesAt: string;
   open: boolean;
 }
@@ -63,7 +65,13 @@ export interface SubmitAmbassadorAnswer {
 }
 
 const SESSION = 'Your session has expired. Refresh the page and sign in again.';
-const PROGRAM_FALLBACK: AmbassadorProgram = { round: '2026-12', closesAt: '2027-01-16T00:00:00Z', open: Date.now() < Date.parse('2027-01-16T00:00:00Z') };
+// Open only between opening and closing (prompt 72: the old fallback said open before 15 December).
+const PROGRAM_FALLBACK: AmbassadorProgram = {
+  round: '2026-12',
+  opensAt: '2026-12-15T06:00:00Z',
+  closesAt: '2027-01-16T00:00:00Z',
+  open: Date.now() >= Date.parse('2026-12-15T06:00:00Z') && Date.now() < Date.parse('2027-01-16T00:00:00Z'),
+};
 
 async function authed() {
   const c = await getFreshAuthedClient();
@@ -96,6 +104,7 @@ export async function fetchAmbassadorProgram(): Promise<AmbassadorProgram> {
     const o = data as Record<string, unknown>;
     return {
       round: str(o.round) ?? PROGRAM_FALLBACK.round,
+      opensAt: str(o.opens_at) ?? PROGRAM_FALLBACK.opensAt,
       closesAt: str(o.closes_at) ?? PROGRAM_FALLBACK.closesAt,
       open: typeof o.open === 'boolean' ? o.open : PROGRAM_FALLBACK.open,
     };

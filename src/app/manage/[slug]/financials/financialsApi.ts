@@ -80,6 +80,8 @@ export interface ProofThing {
   payment_way_name?: string | null;
   /** The manual kind of the method used (money_things_to_do, prompt 12): link, bank, qr, phone, in_person. */
   payment_way_kind?: string | null;
+  /** The payer's own application at this conference (prompt 72), or null. */
+  payer_app?: { id: string; status: string; role: string; society_id: string | null } | null;
 }
 
 export type TodoKind = 'refund_request' | 'refund_not_received' | 'stripe_refund_to_match' | 'dispute' | 'refund_due';

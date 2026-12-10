@@ -10,7 +10,8 @@
 //   4 Why you    why (150 words at most), how, a conference to introduce
 // Sent: confetti and the wine card. ?view=mine shows the person's application read only (Edit while open).
 // Answers are kept in this browser as they are typed (gavelling-ambassador-draft) and cleared once sent;
-// an application already sent prefills the steps. After 16 Jan 2027 00:00 UTC the round is closed.
+// an application already sent prefills the steps. Before 15 Dec 2026 06:00 UTC it says when it opens;
+// after 16 Jan 2027 00:00 UTC the round is closed.
 // The database is the truth (submit_ambassador_application snapshots the MUN CV and refuses with a field).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -415,6 +416,15 @@ export default function AmbassadorApplyClient() {
   };
 
   const open = program?.open !== false;
+  // Before the round opens (prompt 72): "Applications Open 15 December", in the reader's own date
+  // only when 15 December 06:00 UTC falls on another day where they are.
+  const opensMs = program ? Date.parse(program.opensAt) : NaN;
+  const notYet = !open && Number.isFinite(opensMs) && Date.now() < opensMs;
+  const opensDay = (() => {
+    if (!Number.isFinite(opensMs)) return '15 December';
+    const d = new Date(opensMs);
+    return d.getDate() === 15 && d.getMonth() === 11 ? '15 December' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  })();
   const updating = !!mine;
 
   // ── Screens ──────────────────────────────────────────────────────────────
@@ -490,10 +500,14 @@ export default function AmbassadorApplyClient() {
 
   if (!open || view === 'mine') {
     return page(
-      <WizardShell step={4} total={4} title={open ? 'Your Application' : 'Applications Are Closed'} maxWidth={760}>
+      <WizardShell step={4} total={4} title={open ? 'Your Application' : notYet ? `Applications Open ${opensDay}` : 'Applications Are Closed'} maxWidth={760}>
         <div className="w-full flex flex-col gap-5">
           {!open ? (
-            <p style={{ margin: 0, textAlign: 'center', fontSize: 16, color: INK_SOFT }}>Ambassador applications are closed. Thank you to everyone who applied.</p>
+            <p style={{ margin: 0, textAlign: 'center', fontSize: 16, color: INK_SOFT }}>
+              {notYet
+                ? `Ambassador applications open on ${opensDay}. Come back then to apply.`
+                : 'Ambassador applications are closed. Thank you to everyone who applied.'}
+            </p>
           ) : null}
           {mine ? summary(mine) : open ? (
             <p style={{ margin: 0, textAlign: 'center', fontSize: 16, color: INK_SOFT }}>You have not applied yet.</p>

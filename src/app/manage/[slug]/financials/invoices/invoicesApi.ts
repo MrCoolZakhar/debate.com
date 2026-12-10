@@ -21,6 +21,8 @@ export interface PersonRow {
   items_open: number;
   items_total: number;
   kinds: string[];
+  /** The distinct ticket names they are billed for, numbers stripped, zero-amount rows left out (prompt 72). */
+  labels: string[];
   any_card: boolean;
   to_do: number;
   open_invoice_ids: string[];
@@ -113,6 +115,8 @@ export interface PersonDetail {
   person: {
     application_id: string; name: string; email: string | null; role: string; app_status: string;
     delegation: string | null; claimed: boolean; payment_status: string | null; self_paid: boolean | null;
+    /** Their delegation, for accepting them first (prompt 72). */
+    society_id: string | null;
   };
   invoices: PersonInvoice[];
   payments: PersonPayment[];
@@ -133,7 +137,7 @@ async function rpcRead<T>(fn: string, args: Record<string, unknown>, fallback: s
 export async function readPeople(conferenceId: string): Promise<PersonRow[]> {
   const a = await rpcRead<{ people?: PersonRow[] }>('financials_people', { p_conference_id: conferenceId },
     'The people billed could not be read. Try again in a moment.');
-  return Array.isArray(a.people) ? a.people : [];
+  return Array.isArray(a.people) ? a.people.map(p => ({ ...p, labels: Array.isArray(p.labels) ? p.labels : [] })) : [];
 }
 
 export async function readPerson(applicationId: string): Promise<PersonDetail> {

@@ -294,6 +294,9 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                       )}
                     </div>
                   )}
+                  {!readOnly && notAcceptedYet(p.app_status) && (
+                    <p className="gv-fd-note" style={{ marginTop: 8 }}>Not accepted yet. Marking paid accepts them.</p>
+                  )}
                   {invErr && (
                     <p className="gv-st-err" role="alert" style={{ marginTop: 8 }}>
                       {invErr.text}
@@ -527,6 +530,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
           totalLabel={cents(sub.total, sub.currency)}
           onClose={() => setSub(null)}
           onDone={() => { setSub(null); reread(); }}
+          acceptFirst={p && notAcceptedYet(p.app_status) ? { appId: p.application_id, name: p.name, role: p.role, societyId: p.society_id ?? null } : null}
         />
       )}
       {sub?.kind === 'unpaid' && (
