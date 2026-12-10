@@ -22,7 +22,7 @@ import { InfoHint } from '../../settings/applicationsUi';
 import { useFinancialsCurrency } from '../shared';
 import MarkPaidDialog from '../MarkPaidDialog';
 import MarkUnpaidDialog from '../MarkUnpaidDialog';
-import { notAcceptedYet, readPeople, type PersonRow } from './invoicesApi';
+import { notAcceptedYet, readCoverage, readPeople, type Coverage, type PersonRow } from './invoicesApi';
 import { FiltersBar, INV_CSS, PAGE_SIZE, PersonLine, filterPeople, type Filters, type StatusFilter, STATUS_OPTIONS } from './PeopleList';
 import { BulkBar, ConfirmMarkPaid } from './BulkBar';
 import PersonPopup from './PersonPopup';
@@ -42,6 +42,8 @@ export default function FinancialsInvoicesPage() {
   // The header numbers come from financials_dashboard, never from adding rows,
   // so this page and the dashboard always agree (prompt 99).
   const [head, setHead] = useState<FinancialsDashboard | null>(null);
+  // Who a delegation ticket covers (prompt 76); empty until read, or when it cannot be.
+  const [coverage, setCoverage] = useState<Map<string, Coverage>>(() => new Map());
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -58,6 +60,7 @@ export default function FinancialsInvoicesPage() {
       .catch(e => { if (alive) setError(friendlyError(e, 'The people billed could not be read. Try again in a moment.')); });
     // The header is a nicety: if it cannot be read, the line is simply left out.
     readDashboard(conferenceId).then(d => { if (alive) setHead(d); }).catch(() => { if (alive) setHead(null); });
+    void readCoverage(conferenceId).then(m => { if (alive) setCoverage(m); });
     return () => { alive = false; };
   }, [conferenceId, attempt]);
 
@@ -184,6 +187,7 @@ export default function FinancialsInvoicesPage() {
                   onOpen={() => setPersonId(p.application_id)}
                   money={money}
                   readOnly={financialsReadOnly}
+                  covered={coverage.get(p.application_id) ?? null}
                 />
               ))}
             </div>

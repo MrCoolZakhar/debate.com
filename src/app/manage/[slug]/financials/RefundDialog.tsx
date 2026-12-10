@@ -23,6 +23,7 @@ import {
 import { Row } from './dashboardKit';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
+import StepBack from './StepBack';
 
 type Method = 'bank_transfer' | 'cash' | 'other';
 const METHODS: { v: Method; label: string }[] = [
@@ -32,7 +33,7 @@ const METHODS: { v: Method; label: string }[] = [
 ];
 const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 
-export default function RefundDialog({ items: allItems, countable, currency, conferenceId, todoId, onDone, onClose }: {
+export default function RefundDialog({ items: allItems, countable, currency, conferenceId, todoId, onDone, onClose, inline = false }: {
   items: RefundItem[];
   /** One grouped row ("Delegate Ticket x 8", prompt 68): asks "How many to refund" and refunds the first k. */
   countable?: boolean;
@@ -43,6 +44,8 @@ export default function RefundDialog({ items: allItems, countable, currency, con
   onDone: () => void;
   /** Closed with nothing refunded. */
   onClose: () => void;
+  /** Drawn inside another pop-up as a step with Back (prompt 76), never a pop-up of its own. */
+  inline?: boolean;
 }) {
   // How many of a grouped row to refund (prompt 68): the first k items; every other caller refunds all of them.
   const [howMany, setHowMany] = useState(allItems.length);
@@ -144,9 +147,9 @@ export default function RefundDialog({ items: allItems, countable, currency, con
     setConfirmNoProof(false);
   };
 
-  return (
-    <PurchaseShell tone="light" label="Refund" onClose={close} panelClass="gv-fd-mid" testId="financials-refund">
+  const body = (
       <div className="gv-fd-pop">
+        {inline && <StepBack onBack={close} disabled={cardBusy || manualBusy} />}
         <h2 className="gv-fd-pop-title">Refund</h2>
         {countable && allItems.length > 1 && !cardLanded && !manualLanded && (
           <div className="flex items-center gap-3 flex-wrap">
@@ -236,6 +239,12 @@ export default function RefundDialog({ items: allItems, countable, currency, con
           </section>
         )}
       </div>
+  );
+
+  if (inline) return body;
+  return (
+    <PurchaseShell tone="light" label="Refund" onClose={close} panelClass="gv-fd-mid" testId="financials-refund">
+      {body}
     </PurchaseShell>
   );
 }

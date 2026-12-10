@@ -5,9 +5,12 @@
 // waived or covered, every ledger line and the audit history. Every action
 // (mark paid, mark unpaid, refund) re-reads this person AND the list behind;
 // nothing on screen is patched by hand.
+//
+// Pop-ups never stack (prompt 76): Mark as paid, Mark as unpaid, Refund, the
+// invoice details and an opened document are steps drawn INSIDE this drawer,
+// each with Back to the person; closing the drawer closes them all.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   ChevronDown, ChevronRight, Clock, CreditCard, ExternalLink, Hourglass, Landmark, Lock, Undo2,
 } from 'lucide-react';
@@ -19,10 +22,12 @@ import { READ_ONLY_LINE, formatDate } from '../dashboardKit';
 import MarkPaidDialog from '../MarkPaidDialog';
 import MarkUnpaidDialog from '../MarkUnpaidDialog';
 import RefundDialog from '../RefundDialog';
+import StepBack from '../StepBack';
 import DocumentEditor from '../documents/DocumentEditor';
 import { DOCS_CSS } from '../documents/docsKit';
-import { createDocument } from '../documents/documentsApi';
-import { chargeDate, chargeWhen, notAcceptedYet, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
+import InvoiceDetailsPopup from '../documents/InvoiceDetailsPopup';
+import { createDocument, readDocuments, readInvoiceSettings, type DocumentRow, type InvoiceSettings } from '../documents/documentsApi';
+import { chargeDate, chargeWhen, isCoveredItem, itemName, notAcceptedYet, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
 import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
 
@@ -91,7 +96,13 @@ function waivedReason(i: PersonInvoice): string {
 type Sub =
   | { kind: 'paid'; ids: string[]; total: number; currency: string }
   | { kind: 'unpaid'; ids: string[]; label: string; title?: string; body?: string }
-  | { kind: 'refund'; items: RefundItem[]; currency: string; countable?: boolean };
+  | { kind: 'refund'; items: RefundItem[]; currency: string; countable?: boolean }
+  /** The invoice details form; once saved, the invoice for these items is made (prompt 76). */
+  | { kind: 'details'; invoiceIds: string[] }
+  | { kind: 'doc'; id: string };
+
+/** History events shown at a time (prompt 76): the fold's count is what it lists, never the read's cap. */
+const AUDIT_STEP = 50;
 
 /** "for {name}" only when every item of a group is for the same person (prompt 68). */
 function sharedFor(items: { for_name?: string | null }[]): string | null {
@@ -99,10 +110,10 @@ function sharedFor(items: { for_name?: string | null }[]): string | null {
   return first && items.every(i => (i.for_name ?? null) === first) ? first : null;
 }
 
-export default function PersonPopup({ applicationId, conferenceId, slug, readOnly, onClose, onChanged }: {
+export default function PersonPopup({ applicationId, conferenceId, readOnly, onClose, onChanged }: {
   applicationId: string;
   conferenceId: string;
-  /** For the "Add your invoice details" link when a conference has none yet. */
+  /** Kept for the page; invoice details now open inside the drawer (prompt 76). */
   slug?: string;
   readOnly: boolean;
   onClose: () => void;
@@ -126,8 +137,14 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
   // "Make an invoice" for the ticked open items (prompt 98).
   const [invBusy, setInvBusy] = useState(false);
   const [invErr, setInvErr] = useState<{ text: string; noSettings?: boolean } | null>(null);
-  const [docId, setDocId] = useState<string | null>(null);
   const invBusyRef = useRef(false);
+  // This person's invoices and receipts (prompt 76), from the documents page's own read.
+  const [docs, setDocs] = useState<DocumentRow[] | null>(null);
+  const [docsAttempt, setDocsAttempt] = useState(0);
+  // The invoice details for the Add invoice details step; null while it is read.
+  const [invSettings, setInvSettings] = useState<InvoiceSettings | null>(null);
+  const [invSettingsErr, setInvSettingsErr] = useState('');
+  const [auditShown, setAuditShown] = useState(AUDIT_STEP);
   // One pool of aid per person (prompt 127), read again after every re-read of
   // this person. Shown in the aid's own (conference) currency, like every
   // amount on this card: the display-currency picker never converts it.
@@ -141,21 +158,47 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
     return () => { alive = false; };
   }, [applicationId, attempt]);
 
-  const reread = useCallback(() => { setAttempt(a => a + 1); onChanged(); }, [onChanged]);
+  useEffect(() => {
+    let alive = true;
+    readDocuments(conferenceId)
+      .then(all => { if (alive) setDocs(all.filter(d => d.application_id === applicationId)); })
+      .catch(() => { if (alive) setDocs(prev => prev ?? []); });
+    return () => { alive = false; };
+  }, [conferenceId, applicationId, docsAttempt]);
+
+  // After a landed write: back to the person, read again in place (the old record stays on screen meanwhile).
+  const reread = useCallback(() => { setAttempt(a => a + 1); setDocsAttempt(a => a + 1); onChanged(); }, [onChanged]);
 
   const p = detail?.person;
   const invoices = detail?.invoices ?? [];
   const byId = new Map(invoices.map(i => [i.invoice_id, i]));
+  const role = p?.role ?? '';
+  // One name per product (prompt 76, note 5): never a raw kind, and a leader's own ticket at the
+  // delegation's Delegate Ticket price is a Delegate Ticket, so the two are one row. Only a Head
+  // Delegate Ticket at a different price keeps its own row.
+  const delegatePrices = new Set(invoices.filter(i => itemName(i.label, i.kind, role) === 'Delegate Ticket' && i.kind !== 'role_fee').map(i => i.amount_cents));
+  const nameOf = (i: { label: string; kind?: string | null; invoice_id?: string }): string => {
+    const inv = i.invoice_id ? byId.get(i.invoice_id) : undefined;
+    const kind = inv?.kind ?? i.kind ?? null;
+    const name = displayName(itemName(inv?.label ?? i.label, kind, role));
+    if (kind === 'role_fee' && name === 'Head Delegate Ticket' && inv && delegatePrices.has(inv.amount_cents)) return 'Delegate Ticket';
+    return name;
+  };
+  // Covered by a delegation ticket (prompt 76): their own ticket is a waived "Covered by" item.
+  // The delegation has paid for them once their application reads paid.
+  const covered = invoices.some(isCoveredItem) ? (p?.payment_status === 'paid' ? 'paid' : 'owed') : null;
   const currency = invoices[0]?.currency ?? detail?.payments[0]?.currency ?? 'USD';
   const aidLeft = aidLeftLabel(aidPool, (c, cur) => cents(c, cur || currency));
   // Tickets are never numbered (prompt 68): items with the same name, price and state are one row "{name} x {N}".
   const outstanding = invoices.filter(i => i.status !== 'waived' && (i.due_cents > 0 || i.status === 'open' || i.status === 'partial')).sort(compareMoneyItems);
   const outGroups = groupMoneyItems(outstanding, {
+    labelOf: nameOf,
     amountOf: i => i.due_cents,
     stateOf: i => i.in_review ? 'review' : i.in_started_payment ? 'started' : i.scheduled ? 'scheduled' : 'open',
   });
   const waived = invoices.filter(i => i.status === 'waived' || i.aid_cents > 0).sort(compareMoneyItems);
   const waivedGroups = groupMoneyItems(waived, {
+    labelOf: i => (isCoveredItem(i) ? displayName(i.label) : nameOf(i)),
     amountOf: i => i.status === 'waived' ? i.amount_cents : i.aid_cents,
     stateOf: i => waivedReason(i),
   });
@@ -177,7 +220,31 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
       setInvErr(r.code === 'no_settings' ? { text: 'Add your invoice details first. They go at the top of every invoice', noSettings: true } : { text: r.error });
       return;
     }
-    setDocId(r.data.document_id);
+    setDocsAttempt(a => a + 1);
+    setSub({ kind: 'doc', id: r.data.document_id });
+  };
+
+  // Add invoice details inside the drawer (prompt 76): the form is a step with Back, and once it is
+  // saved the invoice for the items ticked when it opened is made at once, with the same call.
+  const openDetails = () => {
+    const ids = tickedLines.map(i => i.invoice_id);
+    setInvSettings(null); setInvSettingsErr('');
+    setSub({ kind: 'details', invoiceIds: ids });
+    readInvoiceSettings(conferenceId)
+      .then(setInvSettings)
+      .catch(e => setInvSettingsErr(friendlyError(e, 'Your invoice details could not be read. Try again in a moment.')));
+  };
+
+  const afterDetails = async (ids: string[]) => {
+    setSub(null);
+    setInvErr(null);
+    if (ids.length === 0 || invBusyRef.current) return;
+    invBusyRef.current = true; setInvBusy(true);
+    const r = await createDocument(conferenceId, 'invoice', applicationId, null, ids);
+    invBusyRef.current = false; setInvBusy(false);
+    if (!r.ok) { setInvErr({ text: r.error }); return; }
+    setTicked(new Set());
+    setDocsAttempt(a => a + 1);
   };
 
   const viewProof = async (path: string) => {
@@ -190,9 +257,72 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
     if (w) w.location.href = url; else window.open(url, '_blank', 'noopener');
   };
 
+  const back = () => setSub(null);
+  // Closing the drawer from a step closes everything; the list behind is read again in case the step wrote.
+  const closeAll = () => { if (sub) onChanged(); onClose(); };
+  const studio = sub?.kind === 'details' || sub?.kind === 'doc';
+  // Doc ids from "Make an invoice" open as the document step too.
+  const docStep = sub?.kind === 'doc' ? sub.id : null;
+
+  const step = !sub ? null
+    : sub.kind === 'paid' ? (
+      <MarkPaidDialog
+        inline
+        conferenceId={conferenceId}
+        invoiceIds={sub.ids}
+        totalLabel={cents(sub.total, sub.currency)}
+        onClose={back}
+        onDone={() => { setSub(null); reread(); }}
+        acceptFirst={p && notAcceptedYet(p.app_status) ? { appId: p.application_id, name: p.name, role: p.role, societyId: p.society_id ?? null } : null}
+      />
+    ) : sub.kind === 'unpaid' ? (
+      <MarkUnpaidDialog
+        inline
+        invoiceIds={sub.ids}
+        title={sub.title ?? 'Mark as Unpaid?'}
+        body={sub.body ?? `${sub.label} goes back to owed, and the manual payment on it is taken off the record.`}
+        onClose={back}
+        onDone={() => { setSub(null); reread(); }}
+      />
+    ) : sub.kind === 'refund' ? (
+      <RefundDialog
+        inline
+        items={sub.items}
+        countable={sub.countable}
+        currency={sub.currency}
+        conferenceId={conferenceId}
+        onClose={back}
+        onDone={() => { setSub(null); reread(); }}
+      />
+    ) : sub.kind === 'details' ? (
+      invSettings ? (
+        <InvoiceDetailsPopup
+          inline
+          conferenceId={conferenceId}
+          initial={invSettings}
+          readOnly={readOnly}
+          onClose={back}
+          onSaved={() => { void afterDetails(sub.invoiceIds); }}
+        />
+      ) : (
+        <div className="gv-md-left" style={{ paddingBottom: 30 }}>
+          <StepBack onBack={back} />
+          {invSettingsErr
+            ? <p className="gv-st-err" role="alert">{invSettingsErr} <button type="button" className="gv-st-link" onClick={openDetails}>Try again</button></p>
+            : <p className="gv-st-quiet" aria-live="polite">Reading your invoice details</p>}
+        </div>
+      )
+    ) : docStep ? (
+      <DocumentEditor inline documentId={docStep} payerName={p?.name ?? null} readOnly={readOnly}
+        onClose={() => { setSub(null); setDocsAttempt(a => a + 1); }} onChanged={() => setDocsAttempt(a => a + 1)} />
+    ) : null;
+
   return (
     <>
-      <PurchaseShell tone="light" label={p ? `${p.name}: payments` : 'Payments'} onClose={onClose} panelClass="gv-fd-wide" testId="financials-person">
+      <style>{DOCS_CSS}</style>
+      <PurchaseShell tone="light" label={sub ? stepLabel(sub) : p ? `${p.name}: payments` : 'Payments'} onClose={closeAll}
+        panelClass={studio ? 'gv-md-studio' : 'gv-fd-wide'} testId="financials-person">
+        {step ?? (
         <div className="gv-fd-pop">
           {!detail && !err && <p className="gv-st-quiet" aria-live="polite">Reading their payments</p>}
           {err && (
@@ -213,7 +343,15 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                   </p>
                 </div>
                 <div className="flex items-start gap-6 flex-wrap">
-                  <Num label={notAcceptedYet(p.app_status) ? 'Not accepted yet' : 'Outstanding'} value={owed > 0 ? cents(owed, currency) : 'Nothing owed'} tone={owed > 0 ? 'ink' : 'green'} />
+                  {/* Covered by a delegation ticket (prompt 76): who owes it, never "Nothing owed". */}
+                  {owed === 0 && covered ? (
+                    <div>
+                      <Num label="Their ticket" value={covered === 'paid' ? 'Paid by delegation' : 'Delegation owes ticket'} tone={covered === 'paid' ? 'green' : 'word'} />
+                      <p className="gv-fd-note" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>Covered by a delegation ticket</p>
+                    </div>
+                  ) : (
+                    <Num label={notAcceptedYet(p.app_status) ? 'Not accepted yet' : 'Outstanding'} value={owed > 0 ? cents(owed, currency) : 'Nothing owed'} tone={owed > 0 ? 'ink' : 'green'} />
+                  )}
                   <Num label="Paid" value={cents(paid, currency)} tone="forest" />
                   {refunded > 0 && <Num label="Refunded" value={cents(refunded, currency)} tone="ink" />}
                 </div>
@@ -300,7 +438,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                   {invErr && (
                     <p className="gv-st-err" role="alert" style={{ marginTop: 8 }}>
                       {invErr.text}
-                      {invErr.noSettings && slug ? <> <Link className="gv-st-link" href={`/manage/${slug}/financials/documents`}>Add invoice details</Link></> : null}
+                      {invErr.noSettings ? <> <button type="button" className="gv-st-link" onClick={openDetails}>Add invoice details</button></> : null}
                     </p>
                   )}
                 </section>
@@ -351,6 +489,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                             <div style={{ padding: '0 14px 12px 14px' }}>
                               {groupMoneyItems([...pay.items].sort(compareMoneyItems), {
                                 // One row per name, amount and state (prompt 68): refunded and marked unpaid keep their own rows.
+                                labelOf: nameOf,
                                 amountOf: it => it.amount_cents,
                                 stateOf: it => {
                                   const inv = byId.get(it.invoice_id);
@@ -404,7 +543,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                                           {!inv.paid_by_card && (
                                             <button type="button" className="gv-st-link" onClick={() => setSub({
                                               kind: 'unpaid', ids: firstK.map(x => x.invoice_id),
-                                              label: firstK.length > 1 ? `${displayName(it.label)} x ${firstK.length}` : displayName(it.label),
+                                              label: firstK.length > 1 ? `${nameOf(it)} x ${firstK.length}` : nameOf(it),
                                               ...(firstK.length > 1 ? { body: `${firstK.length} items go back to owed, and the manual payment on them is taken off the record.` } : {}),
                                             })}>Mark unpaid</button>
                                           )}
@@ -473,6 +612,26 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                 </section>
               )}
 
+              {/* Documents (prompt 76): this person's invoices and receipts, opened inside the drawer. */}
+              {docs && docs.length > 0 && (
+                <section aria-labelledby="gv-pp-docs">
+                  <p className="gv-fd-sect" id="gv-pp-docs">Documents</p>
+                  <div className="gv-fd-rows">
+                    {docs.map(d => (
+                      <button key={d.document_id} type="button" className="gv-fd-row focus:outline-none"
+                        onClick={() => setSub({ kind: 'doc', id: d.document_id })}
+                        style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'inherit' }}>
+                        <span className="gv-fd-row-label">
+                          {d.kind === 'refund' ? 'Refund receipt' : d.kind === 'receipt' ? 'Receipt' : 'Invoice'} {d.number}
+                          <small>{formatDate(d.created_at)}{d.sent_to_payer_at ? ' · Sent to them' : ''}</small>
+                        </span>
+                        <span className="gv-fd-row-amt">{cents(d.subtotal_cents, d.currency)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* All transactions */}
               <Fold title="All Transactions" open={showLedger} onToggle={() => setShowLedger(v => !v)} count={detail.ledger.length}>
                 {detail.ledger.length === 0 ? <p className="gv-fd-note">Nothing recorded yet</p> : (
@@ -480,7 +639,7 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                     {ledgerInOrder(detail.ledger).map(({ line: l, count, amount }, idx) => (
                       <div key={idx} className="gv-fd-row">
                         <span className="gv-fd-row-label">
-                          {groupLabel({ name: displayName(l.label), count })}
+                          {groupLabel({ name: displayName(itemName(l.label, l.label === 'Ticket' ? 'role_fee' : null, role)), count })}
                           <small>
                             {[formatDate(l.at), methodWords(l.method, l.type), l.status !== 'succeeded' ? sentence(l.status) : '', l.by, l.note || l.reason].filter(Boolean).join(' · ')}
                           </small>
@@ -495,10 +654,11 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
               </Fold>
 
               {/* History */}
-              <Fold title="History" open={showAudit} onToggle={() => setShowAudit(v => !v)} count={detail.audit.length}>
+              {/* The count is the events listed (prompt 76), never the read's cap of 200. */}
+              <Fold title="History" open={showAudit} onToggle={() => setShowAudit(v => !v)} count={Math.min(detail.audit.length, auditShown)}>
                 {detail.audit.length === 0 ? <p className="gv-fd-note">Nothing changed yet</p> : (
                   <div className="gv-fd-rows">
-                    {detail.audit.map((a, idx) => (
+                    {detail.audit.slice(0, auditShown).map((a, idx) => (
                       <div key={idx} className="gv-fd-row">
                         <span className="gv-fd-row-label">
                           {auditWords(a)}
@@ -509,51 +669,31 @@ export default function PersonPopup({ applicationId, conferenceId, slug, readOnl
                         )}
                       </div>
                     ))}
+                    {detail.audit.length > auditShown && (
+                      <button type="button" className="gv-st-link" style={{ marginTop: 8, alignSelf: 'flex-start' }} onClick={() => setAuditShown(n => n + AUDIT_STEP)}>
+                        Show more
+                      </button>
+                    )}
                   </div>
                 )}
               </Fold>
             </>
           )}
         </div>
+        )}
       </PurchaseShell>
-
-      {docId && (
-        <>
-          <style>{DOCS_CSS}</style>
-          <DocumentEditor documentId={docId} payerName={p?.name ?? null} readOnly={readOnly} onClose={() => setDocId(null)} />
-        </>
-      )}
-      {sub?.kind === 'paid' && (
-        <MarkPaidDialog
-          conferenceId={conferenceId}
-          invoiceIds={sub.ids}
-          totalLabel={cents(sub.total, sub.currency)}
-          onClose={() => setSub(null)}
-          onDone={() => { setSub(null); reread(); }}
-          acceptFirst={p && notAcceptedYet(p.app_status) ? { appId: p.application_id, name: p.name, role: p.role, societyId: p.society_id ?? null } : null}
-        />
-      )}
-      {sub?.kind === 'unpaid' && (
-        <MarkUnpaidDialog
-          invoiceIds={sub.ids}
-          title={sub.title ?? 'Mark as Unpaid?'}
-          body={sub.body ?? `${sub.label} goes back to owed, and the manual payment on it is taken off the record.`}
-          onClose={() => setSub(null)}
-          onDone={() => { setSub(null); reread(); }}
-        />
-      )}
-      {sub?.kind === 'refund' && (
-        <RefundDialog
-          items={sub.items}
-          countable={sub.countable}
-          currency={sub.currency}
-          conferenceId={conferenceId}
-          onClose={() => setSub(null)}
-          onDone={() => { setSub(null); reread(); }}
-        />
-      )}
     </>
   );
+}
+
+function stepLabel(sub: Sub): string {
+  switch (sub.kind) {
+    case 'paid': return 'Mark as paid';
+    case 'unpaid': return sub.title ?? 'Mark as unpaid';
+    case 'refund': return 'Refund';
+    case 'details': return 'Your invoice details';
+    case 'doc': return 'Document';
+  }
 }
 
 /** Whether an item no longer paid went back as a refund (money sent) rather than a Mark unpaid:
@@ -564,11 +704,11 @@ function itemWasRefunded(it: { refunded_cents?: number }, inv: PersonInvoice | u
   return (pay.refunded_cents ?? 0) > 0 && (pay.undone_cents ?? 0) === 0;
 }
 
-function Num({ label, value, tone }: { label: string; value: string; tone: 'ink' | 'forest' | 'green' }) {
+function Num({ label, value, tone }: { label: string; value: string; tone: 'ink' | 'forest' | 'green' | 'word' }) {
   const color = tone === 'green' ? SOFT_GREEN : tone === 'forest' ? '#1B3828' : '#1C1410';
   return (
     <div>
-      <span style={{ display: 'block', fontSize: tone === 'green' ? 17 : 24, fontWeight: 900, letterSpacing: '-0.02em', color, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+      <span style={{ display: 'block', fontSize: tone === 'green' || tone === 'word' ? 17 : 24, fontWeight: 900, letterSpacing: '-0.02em', color, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
       <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#5A5046' }}>{label}</span>
     </div>
   );

@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle2, Download, Loader2, Mail, Send } from 'lucide-react';
 import CyclingDots from '@/components/CyclingDots';
+import StepBack from '../StepBack';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
 import MoneyDocumentView from '@/components/money/MoneyDocumentView';
 import { BILLED_KEYS, EDITABLE_KEYS, docDate, docTitle, type BilledTo, type Editable, type MoneyDoc } from '@/components/money/moneyDocument';
@@ -50,7 +51,7 @@ function pick<T extends string>(o: Record<string, unknown> | null | undefined, k
   return out;
 }
 
-export default function DocumentEditor({ documentId, payerName, readOnly, onClose, onChanged }: {
+export default function DocumentEditor({ documentId, payerName, readOnly, onClose, onChanged, inline = false }: {
   documentId: string;
   /** The person's name from the list; the billed-to name is used when absent. */
   payerName?: string | null;
@@ -58,6 +59,8 @@ export default function DocumentEditor({ documentId, payerName, readOnly, onClos
   onClose: () => void;
   /** Something about the document changed (sent): let the lists re-read. */
   onChanged?: () => void;
+  /** Drawn inside another pop-up (the person's drawer, prompt 76) with Back; the host sets the panel class. */
+  inline?: boolean;
 }) {
   const [doc, setDoc] = useState<MoneyDoc | null>(null);
   const [loadErr, setLoadErr] = useState('');
@@ -133,15 +136,20 @@ export default function DocumentEditor({ documentId, payerName, readOnly, onClos
   }, [flush]);
 
   if (!doc || !ed || !billed) {
-    return (
-      <PurchaseShell tone="light" label="Document" onClose={onClose} panelClass="gv-fd-mid" testId="money-document">
+    const waiting = (
         <div className="gv-fd-pop">
+          {inline && <StepBack onBack={onClose} />}
           {loadErr ? (
             <p className="gv-st-err" role="alert">
               {loadErr} <button type="button" className="gv-st-link" onClick={() => { setLoadErr(''); setAttempt(a => a + 1); }}>Try again</button>
             </p>
           ) : <p className="gv-st-quiet" aria-live="polite">Opening the document</p>}
         </div>
+    );
+    if (inline) return waiting;
+    return (
+      <PurchaseShell tone="light" label="Document" onClose={onClose} panelClass="gv-fd-mid" testId="money-document">
+        {waiting}
       </PurchaseShell>
     );
   }
@@ -213,9 +221,11 @@ export default function DocumentEditor({ documentId, payerName, readOnly, onClos
     </Field>
   );
 
-  return (
-    <PurchaseShell tone="light" label={`${docTitle(merged)} ${doc.number}`} onClose={() => { void flush(); onClose(); }} panelClass="gv-md-studio" testId="money-document">
+  const leave = () => { void flush(); onClose(); };
+  const body = (
+    <>
       <div className="gv-md-left">
+        {inline && <StepBack onBack={leave} />}
         <div>
           <p className="gv-md-sect" style={{ marginBottom: 6 }}>{refund ? 'Refund receipt' : receipt ? 'Receipt' : 'Invoice'} · {doc.number}</p>
           <h2 className="gv-md-title">Edit the Words</h2>
@@ -305,6 +315,13 @@ export default function DocumentEditor({ documentId, payerName, readOnly, onClos
           <MoneyDocumentView doc={merged} />
         </div>
       </div>
+    </>
+  );
+
+  if (inline) return body;
+  return (
+    <PurchaseShell tone="light" label={`${docTitle(merged)} ${doc.number}`} onClose={leave} panelClass="gv-md-studio" testId="money-document">
+      {body}
     </PurchaseShell>
   );
 }

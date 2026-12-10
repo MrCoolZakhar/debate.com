@@ -16,6 +16,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { READ_ONLY_LINE } from '../dashboardKit';
 import { Field } from './docsKit';
 import { saveInvoiceSettings, type InvoiceSettings, type SettingsInput } from './documentsApi';
+import StepBack from '../StepBack';
 
 const STEP_ONE = new Set(['legal_name', 'address', 'website', 'tax_id']);
 
@@ -23,12 +24,14 @@ function cleanPrefix(v: string) {
   return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 }
 
-export default function InvoiceDetailsPopup({ conferenceId, initial, readOnly, onClose, onSaved }: {
+export default function InvoiceDetailsPopup({ conferenceId, initial, readOnly, onClose, onSaved, inline = false }: {
   conferenceId: string;
   initial: InvoiceSettings;
   readOnly: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** Drawn inside another pop-up (the person's drawer, prompt 76) with Back; the host sets panelClass gv-md-studio. */
+  inline?: boolean;
 }) {
   const s = initial.settings;
   const firstTime = !s;
@@ -107,9 +110,11 @@ export default function InvoiceDetailsPopup({ conferenceId, initial, readOnly, o
   const err = (k: string) => errors[k];
   const inv = (k: string) => (errors[k] ? { 'aria-invalid': true as const, 'aria-describedby': `md-${k}-err` } : {});
 
-  return (
-    <PurchaseShell tone="light" label="Your invoice details" onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-md-studio" testId="invoice-details">
+  const close = () => { if (!busyRef.current) onClose(); };
+  const body = (
+    <>
       <div className="gv-md-left">
+        {inline && <StepBack onBack={close} disabled={busy} />}
         <div>
           {firstTime && <p className="gv-md-sect" style={{ marginBottom: 8 }}>Step {step} of 2</p>}
           <h2 className="gv-md-title">Your Invoice Details</h2>
@@ -201,6 +206,13 @@ export default function InvoiceDetailsPopup({ conferenceId, initial, readOnly, o
           <MoneyDocumentView doc={preview} />
         </div>
       </div>
+    </>
+  );
+
+  if (inline) return body;
+  return (
+    <PurchaseShell tone="light" label="Your invoice details" onClose={close} panelClass="gv-md-studio" testId="invoice-details">
+      {body}
     </PurchaseShell>
   );
 }

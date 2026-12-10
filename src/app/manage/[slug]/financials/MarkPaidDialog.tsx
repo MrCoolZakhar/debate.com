@@ -16,6 +16,7 @@ import { STORE_CSS } from '../store/storeKit';
 import { DASH_CSS } from './dashboardKit';
 import { markInvoicesPaid, proofFileProblem, uploadMarkedProof, type ManualMethod } from './financialsApi';
 import { acceptBeforeMoney, type AcceptFirst } from './acceptFirst';
+import StepBack from './StepBack';
 
 const METHODS: { v: ManualMethod; label: string }[] = [
   { v: 'bank_transfer', label: 'Bank transfer' },
@@ -24,7 +25,7 @@ const METHODS: { v: ManualMethod; label: string }[] = [
 ];
 const NOTE_MAX = 500;
 
-export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine, acceptFirst }: {
+export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine, acceptFirst, inline = false }: {
   conferenceId: string;
   invoiceIds: string[];
   /** The total already formatted in the right currency, e.g. "€240.00". */
@@ -36,6 +37,8 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
   extraLine?: string;
   /** The person is not accepted yet (prompt 72): confirming accepts them first, then marks paid. */
   acceptFirst?: AcceptFirst | null;
+  /** Drawn inside another pop-up as a step with Back (prompt 76), never a pop-up of its own. */
+  inline?: boolean;
 }) {
   const [method, setMethod] = useState<ManualMethod | null>(null);
   const [note, setNote] = useState('');
@@ -98,13 +101,10 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
     }
   };
 
-  return (
-    <>
-      <style>{STORE_CSS}</style>
-      <style>{DASH_CSS}</style>
-      <style>{PURCHASE_CSS}</style>
-      <PurchaseShell tone="light" label="Mark as paid" onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-fd-mid" testId="financials-mark-paid">
+  const close = () => { if (!busyRef.current) onClose(); };
+  const body = (
         <div className="gv-fd-pop gv-st">
+          {inline && <StepBack onBack={close} disabled={busy} />}
           <div>
             <h2 className="gv-fd-pop-title">Mark as Paid</h2>
             <p className="gv-fd-note" style={{ marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
@@ -174,7 +174,18 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
             </div>
           )}
         </div>
-      </PurchaseShell>
+  );
+
+  return (
+    <>
+      <style>{STORE_CSS}</style>
+      <style>{DASH_CSS}</style>
+      <style>{PURCHASE_CSS}</style>
+      {inline ? body : (
+        <PurchaseShell tone="light" label="Mark as paid" onClose={close} panelClass="gv-fd-mid" testId="financials-mark-paid">
+          {body}
+        </PurchaseShell>
+      )}
     </>
   );
 }
