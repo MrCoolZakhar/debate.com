@@ -60,7 +60,7 @@ import ManualPayPopup, { type ManualMode } from './ManualPayPopup';
 import StartedPayments from './StartedPayments';
 import { HowItWorksPopup, LockPopup, NotReceivedPopup, RefundRequestPopup } from './SmallPopups';
 import { readMyDocs, receiptFor, type MyDocs } from './payDocsApi';
-import { DocViewPopup, DocumentsSection, MakeDocPopup, PAYDOCS_CSS, downloadById, type MakePreset } from './PayDocuments';
+import { DocViewPopup, DocumentsSection, MakeDocPopup, PAYDOCS_CSS, downloadById, invoiceable, type MakePreset } from './PayDocuments';
 
 // What the Outstanding tab holds (prompt 101). Paid items are shown only as
 // their receipts on Completed (prompt 102).
@@ -154,7 +154,7 @@ export default function PayPage() {
   // Invoices and receipts (prompt 98): nothing shows until the conference has its invoice details.
   const [myDocs, setMyDocs] = useState<MyDocs | null>(null);
   const [docsAttempt, setDocsAttempt] = useState(0);
-  const [makeDoc, setMakeDoc] = useState<{ preset: MakePreset | null; invoiceIds?: string[] } | null>(null);
+  const [makeDoc, setMakeDoc] = useState<{ preset: MakePreset | null; invoiceIds?: string[]; invoiceOnly?: boolean } | null>(null);
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   // A download's slot ('receipt', 'refund:<key>' or a listed document's id): making it now, and the one just done (prompt 109).
   const [docBusy, setDocBusy] = useState<string | null>(null);
@@ -545,7 +545,8 @@ export default function PayPage() {
     + outstandingItems.filter(i => !inPayGroups.has(i.invoice_id) && isToPay(i)).length;
 
   const docsReady = !!myDocs?.settings_ready;
-  const openForInvoice = items.filter(i => i.due_cents > 0 && i.state !== 'covered' && i.state !== 'waived');
+  // Everything still to pay, in review and not payable yet included; never paid items (prompt 83).
+  const openForInvoice = items.filter(invoiceable);
   const downloadDoc = async (id: string, onError: (msg: string) => void, slot: string = id) => {
     if (docBusy) return;
     if (docDoneTimer.current) clearTimeout(docDoneTimer.current);
@@ -704,7 +705,7 @@ export default function PayPage() {
                 <PayBar
                   totalLabel={toPayLabel}
                   onPay={() => { setNotice(''); setFlow('pay'); }}
-                  onInvoice={docsReady && myDocs ? () => { setNotice(''); setFlow('invoice'); } : undefined}
+                  onInvoice={docsReady && myDocs ? () => { setNotice(''); setMakeDoc({ preset: null, invoiceOnly: true }); } : undefined}
                   lockedSlug={canPay ? undefined : slug}
                   busy={startBusy}
                   notice={notice}
@@ -912,6 +913,7 @@ export default function PayPage() {
           suggestion={myDocs.billing_suggestion}
           preset={makeDoc.preset}
           invoiceIds={makeDoc.invoiceIds}
+          invoiceOnly={makeDoc.invoiceOnly}
           onClose={() => setMakeDoc(null)}
           onMade={() => setDocsAttempt(a => a + 1)}
         />

@@ -203,13 +203,26 @@ function BillingForm({ value, onChange, disabled }: { value: Billing; onChange: 
 
 export interface MakePreset { kind: MoneyDocKind; keys: string[] }
 
+/** What an invoice can cover (prompt 83): everything the person still has to pay, items waiting for
+ *  review and items they cannot pay yet included. Paid items never (their invoice comes from the payment). */
+const STILL_OWED = new Set(['unpaid', 'rejected', 'refunded', 'started', 'in_review', 'scheduled']);
+export function invoiceable(i: PayItem): boolean {
+  return STILL_OWED.has(i.state) && owedCents(i) > 0;
+}
+/** What an invoice line is for: what is still due, else the item's price (an item in review). */
+function owedCents(i: PayItem): number {
+  return i.due_cents > 0 ? i.due_cents : i.amount_cents;
+}
+
 type Step = 'pick' | 'billing' | 'making' | 'done';
 
-export function MakeDocPopup({ conferenceId, payments, openItems, billing, suggestion, preset, invoiceIds, onClose, onMade }: {
+export function MakeDocPopup({ conferenceId, payments, openItems, billing, suggestion, preset, invoiceIds, invoiceOnly, onClose, onMade }: {
   conferenceId: string;
   payments: PayPayment[];
-  /** Items with something still to pay: what an invoice can list. */
+  /** Items with something still to pay (invoiceable): what an invoice can list. */
   openItems: PayItem[];
+  /** Generate invoice (prompt 83): step 1 is "What Should the Invoice Cover?", invoices only. */
+  invoiceOnly?: boolean;
   billing: Billing | null;
   /** The delegation and the person, prefilled when nothing is saved yet (prompt 109). */
   suggestion?: BillingSuggestion | null;
@@ -223,7 +236,7 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
 }) {
   const refunds = allRefunds(payments);
   const chosenIds = invoiceIds && invoiceIds.length > 0 ? invoiceIds : null;
-  const [kind, setKind] = useState<MoneyDocKind>(chosenIds ? 'invoice' : preset?.kind ?? (payments.length > 0 ? 'receipt' : 'invoice'));
+  const [kind, setKind] = useState<MoneyDocKind>(chosenIds || invoiceOnly ? 'invoice' : preset?.kind ?? (payments.length > 0 ? 'receipt' : 'invoice'));
   const [keys, setKeys] = useState<Set<string>>(() => new Set(preset && preset.kind === 'receipt' ? preset.keys : []));
   const [refundKeys, setRefundKeys] = useState<Set<string>>(() => new Set(preset && preset.kind === 'refund' ? preset.keys : []));
   const [ids, setIds] = useState<Set<string>>(() => new Set(chosenIds ?? []));
@@ -269,22 +282,22 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
     <>
       <style>{PURCHASE_CSS}</style>
       <style>{PAYDOCS_CSS}</style>
-      <PurchaseShell tone="light" label="Download an invoice or receipt" onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-pay-pop" testId="pay-make-doc">
+      <PurchaseShell tone="light" label={invoiceOnly ? 'Generate invoice' : 'Download an invoice or receipt'} onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-pay-pop" testId="pay-make-doc">
         <div style={{ padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
           {step === 'pick' && (
             <>
-              <h2 style={{ margin: 0, paddingRight: 40, fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>Download an Invoice or Receipt</h2>
-              <div className="gv-pd-seg" role="radiogroup" aria-label="What to make">
+              <h2 style={{ margin: 0, paddingRight: 40, fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>{invoiceOnly ? 'What Should the Invoice Cover?' : 'Download an Invoice or Receipt'}</h2>
+              {!invoiceOnly && <div className="gv-pd-seg" role="radiogroup" aria-label="What to make">
                 <button type="button" role="radio" aria-checked={kind === 'receipt'} disabled={payments.length === 0} onClick={() => setKind('receipt')}>Receipt</button>
                 <button type="button" role="radio" aria-checked={kind === 'invoice'} disabled={openItems.length === 0} onClick={() => setKind('invoice')}>Invoice</button>
                 {refunds.length > 0 && (
                   <button type="button" role="radio" aria-checked={kind === 'refund'} onClick={() => setKind('refund')}>Refund receipt</button>
                 )}
-              </div>
+              </div>}
               <p className="gv-pay-quiet">
                 {kind === 'receipt' ? 'Tick the payments to put on the receipt'
                   : kind === 'refund' ? 'Tick the refunds to put on the refund receipt'
-                  : 'Tick the items still to pay to put on the invoice'}
+                  : 'Tick what you still have to pay, including items waiting for review and items you can pay later. Paid items are on their receipts'}
               </p>
               <div className="gv-pay-rows">
                 {kind === 'refund' ? refunds.map(r => (
@@ -308,7 +321,7 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
                   </label>
                 )) : groupMoneyItems([...openItems].sort(compareMoneyItems), {
                   // One row per name, price and person (prompt 68); ticking a row ticks all its ids.
-                  amountOf: i => i.due_cents,
+                  amountOf: owedCents,
                   stateOf: i => `${(i.currency || '').toUpperCase()}|${i.for_name ?? ''}`,
                 }).map(g => {
                   const i = g.items[0];
