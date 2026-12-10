@@ -18,6 +18,8 @@ import { money, shortDate, type PayItem, type PayPayment, type PayRefund } from 
 import { DownloadStatus, refundLine, type DownloadPhase } from './PayDocuments';
 import { refundVia } from './ItemList';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
+import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
+import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
 
 export function howWords(how: PayPayment['how']): string {
   if (how === 'card') return 'Card';
@@ -72,7 +74,11 @@ export default function ReceiptsList({ payments, itemsById, onOpen }: {
   );
 }
 
-export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById, onRequestRefund, onNotReceived }: {
+export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById, onRequestRefund, onNotReceived, special, specialConferenceName }: {
+  /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i (prompt 82). */
+  special?: Map<string, SpecialFeeInfo>;
+  /** The conference's short name for the special fee's sentence. */
+  specialConferenceName?: string;
   payment: PayPayment; conferenceName: string; onClose: () => void;
   /** Only when the conference has set up its invoice details (prompt 98). */
   pdf?: {
@@ -114,17 +120,19 @@ export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById,
               stateOf: i => {
                 const it = itemsById.get(i.invoice_id);
                 const manual = it?.state === 'refunded' && it.refund && refundVia(it.refund.method) !== 'card';
-                return `${it?.state ?? ''}|${manual ? 'manual' : ''}|${manual && it!.not_received_reported ? 'reported' : ''}`;
+                return `${it?.state ?? ''}|${manual ? 'manual' : ''}|${manual && it!.not_received_reported ? 'reported' : ''}|${special?.has(i.invoice_id) ? 'special' : ''}`;
               },
             }).map(g => {
               const i = g.items[0];
               const it = itemsById.get(i.invoice_id);
               const manualRefund = it?.state === 'refunded' && it.refund && refundVia(it.refund.method) !== 'card';
               const groupItems = g.items.map(x => itemsById.get(x.invoice_id)).filter((x): x is PayItem => !!x);
+              const info = special?.get(i.invoice_id);
               return (
                 <div key={g.key} className="gv-pay-row" style={{ flexWrap: 'wrap' }}>
                   <span style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-                    {groupLabel(g)}
+                    {info ? `Special ${groupLabel(g)}` : groupLabel(g)}
+                    {info && <SpecialFeeInfoButton text={specialFeeSentence(info, specialConferenceName ?? conferenceName, (v, cur) => money(Math.round(v * 100), cur))} />}
                     {it?.state === 'refunded' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refunded</span>}
                     {it?.state === 'refund_requested' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refund requested</span>}
                     {it?.state === 'disputed' && <span style={{ display: 'block', fontSize: 12.5, color: DANGER }}>Disputed</span>}

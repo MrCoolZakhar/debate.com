@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { notifyOk } from '@/lib/appNotify';
 import {
-  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Lock, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
+  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
 } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
 import { groupTitle, isTicketItem, type PayGroup } from './payGroups';
@@ -42,7 +42,7 @@ export function refundVia(method: string | null | undefined): string {
 function stateLine(it: PayItem): { icon: LucideIcon; text: string; color: string } | null {
   switch (it.state) {
     case 'unpaid': return null;
-    case 'started': return { icon: Lock, text: 'In a started payment', color: DEEP_GOLD };
+    case 'started': return { icon: Hourglass, text: 'In a started payment', color: DEEP_GOLD };
     case 'in_review': return { icon: Hourglass, text: 'Waiting for the organizer to review', color: DEEP_GOLD };
     case 'paid': return { icon: CircleCheck, text: 'Paid', color: GREEN };
     case 'rejected': return { icon: XCircle, text: 'Proof not accepted', color: DANGER };
@@ -164,7 +164,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
   onReceipt: (paymentKey: string) => void;
   /** Removes one item; resolves with the sentence to show when it could not. */
   onRemove: (it: PayItem) => Promise<string | null>;
-  /** Anything drawn under one line (the voucher panel under the person's own ticket). */
+  /** Anything drawn under one line (the voucher discount on the person's own ticket, prompt 82: no code box here). */
   below?: (it: PayItem) => React.ReactNode;
   /** An applied checkout code (prompt 107): each discounted item's new price, by invoice id. */
   discounts?: Map<string, number>;
@@ -231,9 +231,9 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
     const lock = locked?.[it.invoice_id];
     // Held by someone else's open payment (prompt 73): said quietly, never a button, and it cannot be chosen.
     const st = lock && !lock.mine && it.state !== 'in_review' && it.state !== 'paid'
-      ? { icon: Lock, text: 'Another leader is paying for this right now', color: INK_SOFT }
+      ? { icon: Hourglass, text: 'Another leader is paying for this right now', color: INK_SOFT }
       : lock && it.state !== 'in_review' && it.state !== 'paid'
-      ? { icon: Lock, text: 'In a started payment', color: DEEP_GOLD }
+      ? { icon: Hourglass, text: 'In a started payment', color: DEEP_GOLD }
       : stateLine(it);
     const amt = g && g.count > 1 ? money(g.total, it.currency) : amountFor(it);
     const Icon = st?.icon;
@@ -283,9 +283,6 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
                   : onNotReceived && <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onNotReceived(g ? g.items : [it])}>I haven&apos;t received it</button>)}
               </p>
             </>
-          )}
-          {it.state === 'rejected' && it.rejected?.reason && (
-            <p className="gv-pay-sub">{it.rejected.reason}</p>
           )}
           {it.aid_cents > 0 && (
             <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -375,7 +372,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
           </p>
           <p className="gv-pay-sub">{money(g.unitCents, g.currency)} each</p>
           {g.items.map(i => <PlanLine key={i.invoice_id} plan={plans?.get(i.invoice_id)} />)}
-          {/* The own ticket's voucher link stays when it sits inside a grouped row (prompt 65). */}
+          {/* The own ticket's voucher discount stays when it sits inside a grouped row (prompt 65). */}
           {g.items.map(i => <span key={`below-${i.invoice_id}`} style={{ display: 'contents' }}>{below?.(i)}</span>)}
         </div>
         <span className="gv-pay-amt">{money(g.totalCents, g.currency)}</span>
