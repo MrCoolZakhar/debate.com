@@ -612,11 +612,10 @@ export default function PeopleTable({ rows, societyId, societyName, conferenceId
                 </span>
                 <span className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
                   <RoleMark role={r.role} />
-                  {/* Phones: the allocation in one line, a small round flag and the committee acronym. */}
+                  {/* Phones: the allocation in one line, "{committee} · {country}" with a small round flag (prompt 74). */}
                   {r.seat && (
-                    <span className="inline-flex items-center gap-1.5 min-w-0 @[760px]:hidden" style={{ color: INK }}>
+                    <span className="inline-flex items-center flex-wrap gap-x-1.5 min-w-0 @[760px]:hidden" style={{ color: INK }}>
                       <CircleFlag code={r.seat.country_code} logoUrl={r.seat.seatLogo} label={r.seat.country_name} size={18} decorative />
-                      <span className="[overflow-wrap:anywhere]">{r.seat.country_name}</span>
                       {r.seat.committee_id && !swap.on ? (
                         <button
                           type="button"
@@ -629,6 +628,8 @@ export default function PeopleTable({ rows, societyId, societyName, conferenceId
                       ) : (
                         <span style={{ fontWeight: 600 }}>{r.seat.committee_label}</span>
                       )}
+                      <span aria-hidden>·</span>
+                      <span className="[overflow-wrap:anywhere]">{r.seat.country_name}</span>
                     </span>
                   )}
                   {!r.claimed && (
@@ -641,6 +642,8 @@ export default function PeopleTable({ rows, societyId, societyName, conferenceId
                     <span className="inline-flex items-center gap-1"><Clock size={14} strokeWidth={STROKE} aria-hidden />Change requested</span>
                   )}
                 </span>
+                {/* Phones: the payment word too, the same as the wide table's column (prompt 74). */}
+                {r.pay && <span className="@[760px]:hidden"><ToneWord word={r.pay.word} tone={r.pay.tone} /></span>}
               </div>
             </div>
 
@@ -772,13 +775,13 @@ function PaperUpload({ onPress, disabled, title }: { onPress: () => void; disabl
   );
 }
 
-/** The role as a thin icon with its word beside it from 760px (phones: the icon alone). */
+/** The role as a thin icon with its word beside it, on phones too (prompt 74). */
 function RoleMark({ role }: { role: PersonRow['role'] }) {
   const Icon = ROLE_ICON[role] ?? User;
   return (
     <span className="inline-flex items-center gap-1" title={ROLE_WORD[role]}>
       <Icon size={15} strokeWidth={STROKE} aria-hidden style={{ flexShrink: 0 }} />
-      <span className="sr-only @[760px]:not-sr-only">{ROLE_WORD[role]}</span>
+      <span>{ROLE_WORD[role]}</span>
     </span>
   );
 }
