@@ -3,8 +3,8 @@
 // /conferences/[slug]/pay — Conference Payments (rebuilt in prompt 95).
 // One screen answers "what do I owe, for what, and how do I pay it". Since
 // prompt 101 a sticky rail splits it into two tabs (?tab=completed):
-//   Outstanding  the item list, Started Payments (waiting for a proof, or a proof
-//                waiting for the organiser; prompt 18) and the pay bar (unpaid,
+//   Outstanding  the item list, Payments Sent (a proof waiting for the organiser,
+//                or not accepted; prompt 73) and the pay bar (unpaid,
 //                rejected, refunded, and started / in review as locked lines)
 //   Completed    paid (receipts and paid items), not charged
 //                (waived, covered), and invoices and receipts
@@ -42,25 +42,24 @@ import {
 } from './payPanels';
 import { PAY_CSS, INK, INK_SOFT } from './payKit';
 import {
-  applyDiscount, cancelDiscount, discountsAvailable, money, readDelegationCover, readMyPlans, readPayOverview, removeAddon, removePledgedTicket,
+  applyDiscount, discountsAvailable, money, readDelegationCover, readMyPlans, readPayOverview, removeAddon, removePledgedTicket,
   type DelegationCover, type MyPlan, type PayItem, type PayOverview, type PayRefund, type PayWay,
 } from './payApi';
-import PayFlowPopup, { type FlowMode, type FlowPick } from './PayFlowPopup';
+import PayFlowPopup, { type FlowMode, type FlowPick, type FlowStart } from './PayFlowPopup';
 import { groupPayable } from './payGroups';
 import { notifyOk } from '@/lib/appNotify';
 import BalanceHeader from './BalanceHeader';
 import ItemList from './ItemList';
 import PayBar from './PayBar';
-import CardPayPopup from './CardPayPopup';
 import ReceiptsList, { ReceiptPopup } from './ReceiptsList';
 import ActionsColumn from './ActionsColumn';
 import VoucherPanel from './VoucherPanel';
 import { useSettleWait, SLOW_LINE, WAITING_LINE } from './settleWait';
-import { proofLink, readStarted, startManualPayment, startManualPaymentWay, type StartedInfo, type StartedPayment } from './manualApi';
+import { proofLink, readStarted, startManualPayment, startManualPaymentWay, type StartedInfo } from './manualApi';
 import PaymentMethodPicker, { KIND_LABEL } from './PaymentMethodPicker';
-import ManualPayPopup, { PaymentWayPopup, type ManualMode } from './ManualPayPopup';
+import ManualPayPopup, { type ManualMode } from './ManualPayPopup';
 import StartedPayments from './StartedPayments';
-import { CancelStartedPopup, LockPopup, NotReceivedPopup, RefundRequestPopup } from './SmallPopups';
+import { HowItWorksPopup, LockPopup, NotReceivedPopup, RefundRequestPopup } from './SmallPopups';
 import { readMyDocs, receiptFor, type MyDocs } from './payDocsApi';
 import { DocViewPopup, DocumentsSection, MakeDocPopup, PAYDOCS_CSS, downloadById, type MakePreset } from './PayDocuments';
 
@@ -99,13 +98,10 @@ export default function PayPage() {
   // The stepped pop-up behind Pay, Generate invoice and Upload proof.
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [notice, setNotice] = useState('');
-  const [paying, setPaying] = useState<'card' | null>(null);
   // Discount codes at checkout (prompt 107). codesOn = checkout_discounts_available; a code is entered in PayFlowPopup.
   const [codesOn, setCodesOn] = useState(false);
   // Leaders: who the delegation's tickets cover (delegation_cover), read once per load; null when unread.
   const [cover, setCover] = useState<DelegationCover | null>(null);
-  // A card payment's held discount: given back when the card pop-up closes unpaid.
-  const [hold, setHold] = useState<{ id: string; totalCents: number; currency: string } | null>(null);
   // Manual conferences (prompt 96): started payments, the pay / proof pop-up, locks, refunds.
   const [started, setStarted] = useState<StartedInfo | null>(null);
   // Several roles per person (9 Nov 2026): role fees of applications that wait
@@ -134,7 +130,7 @@ export default function PayPage() {
     return () => { alive = false; };
   }, [overview]);
   const [manualPop, setManualPop] = useState<{
-    batchId: string; totalCents: number; currency: string; mode: ManualMode; tabOpened?: boolean;
+    batchId: string; totalCents: number; currency: string; mode: ManualMode;
     /** 'resubmit': the organizer's reason, and the payment's items for "Start a new payment". */
     reason?: string | null; itemIds?: string[];
     /** In-person payment (prompt 114): open asking "Finish without a proof?"; or add a first proof to a payment sent without one. */
@@ -142,11 +138,9 @@ export default function PayPage() {
     /** The extra payment method it was started with (prompt 31); null = the main method. */
     wayId?: string | null;
   } | null>(null);
-  const [wayPop, setWayPop] = useState<{ kind: 'qr' | 'bank' | 'in_person' | 'phone'; totalCents: number; currency: string; wayId?: string | null } | null>(null);
   // Several payment methods (prompt 31): "Select Your Payment Method" before paying or uploading a proof.
   const [pickPop, setPickPop] = useState<{ mode: ManualMode; ids: string[]; code: string | null } | null>(null);
   const [pickErr, setPickErr] = useState('');
-  const [cancelFor, setCancelFor] = useState<string | null>(null);
   // Outstanding or Completed (prompt 101), kept in the URL as ?tab=completed.
   const [tab, setTabState] = useState<'outstanding' | 'completed'>('outstanding');
   const [lockFor, setLockFor] = useState<{ batchId: string; mine: boolean } | null>(null);
@@ -154,6 +148,8 @@ export default function PayPage() {
   const [refundAsk, setRefundAsk] = useState<{ items: PayItem[] } | null>(null);
   const [notReceived, setNotReceived] = useState<PayItem[] | null>(null);
   const [startBusy, setStartBusy] = useState(false);
+  // Leaders (prompt 73): "How it works" beside the subtitle.
+  const [howOpen, setHowOpen] = useState(false);
   const [receiptKey, setReceiptKey] = useState<string | null>(null);
   const [returnWait, setReturnWait] = useState(false);
   // Invoices and receipts (prompt 98): nothing shows until the conference has its invoice details.
@@ -340,9 +336,6 @@ export default function PayPage() {
   // What can be paid now, grouped (prompt 60): "Delegate Ticket x 4".
   const lockedMap = started?.locked;
   const payGroups = useMemo(() => groupPayable(outstandingItems, lockedMap), [outstandingItems, lockedMap]);
-  const chosen = items.filter(i => flowIds.includes(i.invoice_id));
-  const chosenCur = chosen[0]?.currency ?? overview?.conference.currency ?? 'USD';
-  const chosenTotal = chosen.reduce((s, i) => s + i.due_cents, 0);
 
   // Leaders: who the delegation's tickets cover, once per load (a failed read hides it).
   const leaderSociety = overview?.me.find(m => m.is_leader && m.society_id)?.society_id ?? null;
@@ -412,16 +405,14 @@ export default function PayPage() {
     instructions: way.instructions, qr_path: way.qr_path, bank: way.bank,
   } : c;
 
-  // Manual: start (or resume) a payment for these items, then the proof pop-up.
-  // `tab` is the payment page's tab, opened by the Pay click itself (prompt
-  // 101): it is closed when the start fails and sent to /pay/go when it lands.
-  const startManual = async (ids: string[], mode: ManualMode, tab?: Window | null, code?: string | null, way?: PayWay | null) => {
-    if (startBusy || ids.length === 0) { tab?.close(); return; }
+  // Manual, outside the pay flow (a new payment for a proof that was not accepted, prompt 102):
+  // start it, then the proof pop-up. The pay flow starts its payments through onStart.
+  const startManual = async (ids: string[], mode: ManualMode, code?: string | null, way?: PayWay | null) => {
+    if (startBusy || ids.length === 0) return;
     setStartBusy(true); setNotice('');
     const r = way ? await startManualPaymentWay(ids, way.id, code) : await startManualPayment(ids, code);
     setStartBusy(false);
     if (!r.ok) {
-      tab?.close();
       if (r.code === 'way_gone') {
         // The method was removed meanwhile: say so, re-read, and offer the list again.
         setPickErr(r.error);
@@ -437,108 +428,70 @@ export default function PayPage() {
     }
     // The code covered everything: the items are paid and there is no started payment.
     if (r.free) {
-      tab?.close();
       setFlowIds([]);
       notifyOk('Your code covers these items. They are paid', 'pay');
       reload();
       return;
     }
-    if (tab) tab.location.href = `/conferences/${slug}/pay/go${way ? `?way=${encodeURIComponent(way.id)}` : ''}`;
-    setManualPop({ batchId: r.batchId, totalCents: r.totalCents, currency: r.currency, mode, tabOpened: tab !== undefined ? !!tab : undefined, wayId: way?.id ?? null });
+    setManualPop({ batchId: r.batchId, totalCents: r.totalCents, currency: r.currency, mode, wayId: way?.id ?? null });
     setFlowIds([]);
     reload();
   };
 
-  // The last button of PayFlowPopup (prompt 60), inside its click. A manual
-  // conference with a payment link opens the tab FIRST: a tab opened later
-  // (after an await, or by a timer) is blocked.
-  const onFlowFinish = (ids: string[], code: string | null, pick: FlowPick) => {
-    const mode = flow === 'upload' ? 'upload' : 'pay';
-    setFlow(null);
+  // Continue on the pay flow's step before Pay (prompt 73): hold a code for a card, or start the
+  // manual payment, and answer what happened; the flow shows the payment as its last step.
+  // Nothing re-reads here, so the flow's choices stay as they were if the person goes back.
+  const onStart = async (ids: string[], code: string | null, pick: FlowPick): Promise<FlowStart> => {
+    const mode: ManualMode = flow === 'upload' ? 'upload' : 'pay';
     setNotice('');
-    setFlowIds(ids);
-    if (pick.kind === 'way') {
-      const way = pick.way;
-      if (startBusy) return;
-      let t: Window | null | undefined;
-      if (mode === 'pay' && way.manual_kind === 'link' && way.payment_url) {
-        t = window.open('', '_blank');
-        if (t) t.opener = null;
+    const way = pick.kind === 'way' ? pick.way : null;
+    const picked = items.filter(i => ids.includes(i.invoice_id));
+    const cur = picked[0]?.currency ?? c.currency;
+    if (!way && mode === 'pay' && !manual) {
+      setFlowIds(ids);
+      if (!code) return { kind: 'card', holdId: null, totalCents: picked.reduce((t, i) => t + i.due_cents, 0), currency: cur };
+      // Card with a code: hold the lowered prices first (checkout_discount_apply); the card charges them.
+      const r = await applyDiscount(ids, code);
+      if (!r.ok) return { kind: 'error', message: r.error };
+      if (r.data.free) {
+        setFlowIds([]);
+        notifyOk('Your code covers these items. They are paid', 'pay');
+        reload();
+        return { kind: 'done' };
       }
-      void startManual(ids, mode, t, code, way);
-      return;
+      return { kind: 'card', holdId: r.data.hold_id || null, totalCents: r.data.total_after_cents, currency: r.data.currency || cur };
     }
-    if (mode === 'pay') payMain(ids, code);
-    else void startManual(ids, 'upload');
-  };
-
-  // Today's Pay: card, or the main manual method.
-  const payMain = (ids: string[], code: string | null) => {
-    if (!manual) {
-      if (code) { void payByCardWithCode(ids, code); return; }
-      setPaying('card');
-      return;
+    const r = way ? await startManualPaymentWay(ids, way.id, code) : await startManualPayment(ids, code);
+    if (!r.ok) {
+      // A removed method: re-read, so the method step lists what is left.
+      if (r.code === 'way_gone') reload();
+      return { kind: 'error', message: r.error };
     }
-    if (c.manual_kind === 'link' && c.payment_url && ids.length > 0 && !startBusy) {
-      const t = window.open('', '_blank');
-      if (t) t.opener = null;
-      void startManual(ids, 'pay', t, code);
-      return;
-    }
-    void startManual(ids, 'pay', undefined, code);
-  };
-
-  // Card with a code: hold the lowered prices first (checkout_discount_apply), then the
-  // usual card pop-up charges them. Free = paid already, no card pop-up.
-  const payByCardWithCode = async (ids: string[], code: string) => {
-    if (startBusy || ids.length === 0) return;
-    setStartBusy(true); setNotice('');
-    const r = await applyDiscount(ids, code);
-    setStartBusy(false);
-    if (!r.ok) { setNotice(r.error); return; }
-    if (r.data.free) {
-      setFlowIds([]);
+    if (r.free) {
       notifyOk('Your code covers these items. They are paid', 'pay');
       reload();
-      return;
+      return { kind: 'done' };
     }
-    setHold(r.data.hold_id ? { id: r.data.hold_id, totalCents: r.data.total_after_cents, currency: r.data.currency || (items.find(i => ids.includes(i.invoice_id))?.currency ?? chosenCur) } : null);
-    setPaying('card');
+    return { kind: 'manual', batchId: r.batchId, totalCents: r.totalCents, currency: r.currency, wayId: way?.id ?? null };
   };
 
-  // A started payment's way to pay: the link opens straight away (inside the
-  // click); a QR or bank details open their own small pop-up.
   const kind = c.manual_kind ?? 'link';
   const labelFor = (k: PayWay['manual_kind'], url: string | null) => k === 'qr' ? 'Open payment QR' : k === 'phone' ? 'View phone number' : k === 'bank' ? 'View bank details' : k === 'in_person' ? 'Payment instructions'
     : (url ? 'Open payment page' : null);
-  const wayLabel = labelFor(kind, c.payment_url);
-  const openWay = (p: StartedPayment) => {
-    const way = wayById(p.payment_way_id);
-    const k = way ? way.manual_kind : kind;
-    const url = way ? way.payment_url : c.payment_url;
-    if (k === 'link') { if (url) window.open(url, '_blank', 'noopener,noreferrer'); return; }
-    setWayPop({ kind: k, totalCents: p.total_cents, currency: p.currency, wayId: way?.id ?? null });
-  };
 
-  // "Select Your Payment Method" picks (prompt 31). Each runs inside the click,
-  // so an extra method's payment link opens its tab before any await.
+  // "Select Your Payment Method" (prompt 31), only for a new payment after a proof was not
+  // accepted and its method is gone; the pay flow has its own method step.
   const pickMain = () => {
     if (!pickPop) return;
     const { ids, code, mode } = pickPop;
     setPickPop(null); setPickErr('');
-    if (mode === 'pay') payMain(ids, code);
-    else void startManual(ids, mode, undefined, code);
+    void startManual(ids, mode, code);
   };
   const pickWay = (way: PayWay) => {
     if (!pickPop || startBusy) return;
     const { ids, code, mode } = pickPop;
-    let t: Window | null | undefined;
-    if (mode === 'pay' && way.manual_kind === 'link' && way.payment_url) {
-      t = window.open('', '_blank');
-      if (t) t.opener = null;
-    }
     setPickPop(null); setPickErr('');
-    void startManual(ids, mode, t, code, way);
+    void startManual(ids, mode, code, way);
   };
 
   const openLock = (invoiceId: string) => {
@@ -620,7 +573,18 @@ export default function PayPage() {
       <h1 style={{ margin: 0, fontSize: 'clamp(28px, 3vw, 36px)', fontWeight: 900, letterSpacing: '-0.02em', color: INK }}>
         Conference <GoldWord tone="light" style={{ color: 'var(--gv-accent)' }}>Payments</GoldWord>
       </h1>
-      <p style={{ margin: '4px 0 22px', fontSize: 15, color: INK_SOFT, overflowWrap: 'anywhere' }}>{c.full_name}</p>
+      <p style={{ margin: '4px 0 22px', fontSize: 15, color: INK_SOFT, overflowWrap: 'anywhere' }}>
+        {c.full_name}
+        {leaderMe && (
+          <>
+            {' '}
+            <button type="button" className="focus:outline-none" onClick={() => setHowOpen(true)}
+              style={{ marginLeft: 6, padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>
+              How it works
+            </button>
+          </>
+        )}
+      </p>
 
       {(wait === 'waiting' || wait === 'slow') && (
         <div className="gv-pay-card" role="status" style={{ marginBottom: 16, padding: '14px 18px', fontSize: 15, fontWeight: 700 }}>
@@ -643,7 +607,10 @@ export default function PayPage() {
             then the action cards (.gv-pay-side), then the rest sit in that order. */}
         <div className="gv-pay-mid flex flex-col gap-5" style={{ minWidth: 0 }}>
           <div className="gv-pay-head flex flex-col gap-5" style={{ minWidth: 0 }}>
-            <BalanceHeader o={overview} cover={leaderMe && cover ? { covered: cover.covered, members: cover.members.length } : null} />
+            <BalanceHeader o={overview} cover={leaderMe && cover ? {
+              members: cover.members,
+              delegation: overview.delegation?.find(d => d.society_id === leaderMe.society_id)?.name ?? leaderMe.delegation ?? null,
+            } : null} />
             {tab === 'outstanding' && notSent.map(a => (
               <p key={a.id} className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 14.5, lineHeight: 1.5, color: '#1C1410' }}>
                 Your {roleLabel(a.role)} application is not sent yet. It goes to the organizers once its ticket is paid.{' '}
@@ -689,19 +656,14 @@ export default function PayPage() {
                 <StartedPayments
                   payments={started.payments}
                   highlight={highlight}
-                  wayLabel={manual ? wayLabel : null}
                   wayFor={hasWays ? (p) => {
                     const w = wayById(p.payment_way_id);
                     if (w) return { label: labelFor(w.manual_kind, w.payment_url), inPerson: w.manual_kind === 'in_person' };
                     return p.payment_way_id ? { label: null, inPerson: false } : null;
                   } : undefined}
-                  onUpload={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', wayId: p.payment_way_id ?? null })}
-                  onOpenWay={openWay}
-                  onCancel={(p) => setCancelFor(p.batch_id)}
                   onViewProof={(path) => { void viewProof(path); }}
                   onReplace={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'replace', noProofYet: !p.proof_path, wayId: p.payment_way_id ?? null })}
                   inPerson={kind === 'in_person'}
-                  onFinishWithout={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'upload', askWithout: true, wayId: p.payment_way_id ?? null })}
                   onRestart={(p) => setManualPop({
                     batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'resubmit',
                     reason: p.review_note, itemIds: p.items.map(i => i.invoice_id), wayId: p.payment_way_id ?? null,
@@ -714,7 +676,7 @@ export default function PayPage() {
                   onPay={() => { setNotice(''); setFlow('pay'); }}
                   onInvoice={docsReady && myDocs ? () => { setNotice(''); setFlow('invoice'); } : undefined}
                   lockedSlug={canPay ? undefined : slug}
-                  busy={paying !== null || startBusy}
+                  busy={startBusy}
                   notice={notice}
                   extra={canPay ? uploadProofButton : undefined}
                 />
@@ -748,7 +710,7 @@ export default function PayPage() {
                   error={docListErr}
                 />
               )}
-              {!((manual || hasWays) && started && started.payments.length > 0) && overview.payments.length === 0
+              {!((manual || hasWays) && started && started.payments.some(p => p.status === 'pending' || p.status === 'rejected')) && overview.payments.length === 0
                 && notCharged.length === 0 && refundClosed.length === 0 && !(docsReady && myDocs && myDocs.documents.length > 0) && (
                 <div className="gv-pay-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
                   <p style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>No payments yet</p>
@@ -798,32 +760,29 @@ export default function PayPage() {
             ways,
           }}
           cardMain={c.method === 'stripe'}
-          busy={paying !== null || startBusy}
-          onClose={() => setFlow(null)}
+          busy={startBusy}
+          onClose={() => { setFlow(null); reload(); }}
           onInvoice={(ids) => { setFlow(null); setMakeDoc({ preset: null, invoiceIds: ids }); }}
-          onFinish={onFlowFinish}
-        />
-      )}
-      {paying === 'card' && (
-        <CardPayPopup
-          conferenceId={c.id}
-          conferenceName={c.full_name}
-          invoiceIds={flowIds}
-          totalLabel={hold ? money(hold.totalCents, hold.currency) : money(chosenTotal, chosenCur)}
-          // A held code is its own price: no two-part read then.
-          dues={hold ? undefined : Object.fromEntries(chosen.map(i => [i.invoice_id, i.due_cents]))}
-          currency={chosenCur}
-          onClose={(stillWaiting) => {
-            setPaying(null);
-            // Closed unpaid with a held code: the old prices come back now (the server also does it after 2 hours).
-            if (!stillWaiting && hold) void cancelDiscount(hold.id).then(() => reload());
-            setHold(null);
-            if (stillWaiting) setReturnWait(true); else reload();
+          onStart={onStart}
+          payment={{
+            conferenceId: c.id,
+            conferenceName: c.full_name,
+            slug,
+            confFor: (wayId) => confFor(wayById(wayId)),
+            onCardSettled: () => { setFlow(null); setFlowIds([]); reload(); },
+            onCardWaiting: () => { setFlow(null); setReturnWait(true); },
+            onManualDone: (batchId) => {
+              setFlow(null);
+              setFlowIds([]);
+              setTab('outstanding');
+              setHighlight(batchId);
+              setTimeout(() => setHighlight(h => (h === batchId ? null : h)), 3500);
+              reload();
+            },
+            onCancelled: () => { /* nothing is held: the flow re-reads when it closes */ },
           }}
-          onSettled={() => { setPaying(null); setHold(null); setFlowIds([]); reload(); }}
         />
       )}
-
       {manualPop && (
         <ManualPayPopup
           conference={confFor(wayById(manualPop.wayId))}
@@ -832,7 +791,6 @@ export default function PayPage() {
           totalCents={manualPop.totalCents}
           currency={manualPop.currency}
           mode={manualPop.mode}
-          tabOpened={manualPop.tabOpened}
           reason={manualPop.reason}
           askWithoutProof={manualPop.askWithout}
           noProofYet={manualPop.noProofYet}
@@ -847,7 +805,7 @@ export default function PayPage() {
             if (ids.length === 0) { setNotice('These items no longer need paying'); reload(); }
             // Its method was removed meanwhile: pick another one.
             else if (manualPop.wayId && !way && hasWays) { setPickErr(''); setPickPop({ mode: 'upload', ids, code: null }); }
-            else void startManual(ids, 'upload', undefined, null, way);
+            else void startManual(ids, 'upload', null, way);
           } : undefined}
           onClose={() => { setManualPop(null); reload(); }}
           onDone={() => {
@@ -859,7 +817,6 @@ export default function PayPage() {
           }}
         />
       )}
-      {wayPop && <PaymentWayPopup conference={confFor(wayById(wayPop.wayId))} wayId={wayById(wayPop.wayId)?.id ?? null} kind={wayPop.kind} totalCents={wayPop.totalCents} currency={wayPop.currency} onClose={() => setWayPop(null)} />}
       {pickPop && (
         <PaymentMethodPicker
           mainName={c.main_name}
@@ -873,7 +830,7 @@ export default function PayPage() {
           onClose={() => { setPickPop(null); setPickErr(''); }}
         />
       )}
-      {cancelFor && <CancelStartedPopup batchId={cancelFor} onClose={() => setCancelFor(null)} onDone={() => { setCancelFor(null); reload(); }} />}
+      {howOpen && <HowItWorksPopup onClose={() => setHowOpen(false)} />}
       {lockFor && (
         <LockPopup
           mine={lockFor.mine}

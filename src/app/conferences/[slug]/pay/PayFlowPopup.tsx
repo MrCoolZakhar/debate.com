@@ -1,25 +1,32 @@
 'use client';
 
-// PayFlowPopup (prompt 60): ONE stepped pop-up behind Pay, Generate invoice and
-// Upload proof. Each step replaces the content, with a back button; nothing
-// opens on top of it.
+// PayFlowPopup (prompt 60; one flow since prompt 73): ONE stepped pop-up behind
+// Pay, Generate invoice and Upload proof, from the first step to the last, with
+// Back on every step. Each step replaces the content; nothing opens on top of it.
 //   1 What Are You Paying For?     how many of each group (every mode)
 //   2 Got a Discount Code?          Pay only, while codes are on and payments are set up
-//   3 Who Do These Tickets Cover?   Pay only, a leader whose delegation covers "Some" and who is paying Delegate Tickets
+//   3 Who Do These Tickets Cover?   Pay and Upload proof, a leader whose delegation covers "Some"
 //   4 How Do You Want to Pay?       Pay and Upload proof, when the conference has extra payment methods
-// The last button runs the page's own path (card, the main manual method or an
-// extra way) inside the click, so a payment link's tab still opens first.
+//   5 Pay                           the card (CardPayBody) or the manual payment (ManualPayBody)
+// Continue on the step before Pay runs the page's onStart (hold a code, or start
+// the manual payment) and shows its answer as the last step. Back from it cancels
+// that payment (cancelStartedPayment, verified) or releases the held code, and
+// every choice is kept. Closing before it finished asks in place first. Nothing
+// is held when someone backs out (owner, 9 Dec 2026).
 // Invoice mode stops after step 1 and hands the chosen items to MakeDocPopup.
-// Two-part payments (prompt 62, AUMUN X only): when the last step pays by card
-// and a chosen ticket is a plan ticket (my_plan_quotes), the amount and the
-// button are the first parts, with "Payment 1 of 2" lines under them.
+// Two-part payments (prompt 62, AUMUN X only): when the payment is by card and a
+// chosen ticket is a plan ticket (my_plan_quotes), the amounts are the first
+// parts, with "Payment 1 of 2" lines under them.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Lock, Minus, Plus } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { HoverHint } from '@/components/HoverHint';
 import { DANGER, INK, INK_SOFT } from './payKit';
-import { money, planDate, quoteDiscount, readPlanQuotes, setDelegationCover, type DelegationCover, type DiscountQuote, type PayWay, type PlanQuote } from './payApi';
+import { cancelDiscount, money, planDate, quoteDiscount, readPlanQuotes, setDelegationCover, type DelegationCover, type DiscountQuote, type PayOverview, type PayWay, type PlanQuote } from './payApi';
+import { cancelStartedPayment } from './manualApi';
+import { CardPayBody } from './CardPayPopup';
+import { ManualPayBody, MANUAL_CSS, usePortalTheme } from './ManualPayPopup';
 import { groupPlural, type PayGroup } from './payGroups';
 import { KIND_LABEL } from './PaymentMethodPicker';
 
@@ -58,7 +65,15 @@ export function PlanLines({ quotes }: { quotes: PlanQuote[] }) {
   );
 }
 export type FlowPick = { kind: 'main' } | { kind: 'way'; way: PayWay };
-type Step = 'items' | 'code' | 'cover' | 'method';
+type Step = 'items' | 'code' | 'cover' | 'method' | 'pay';
+
+/** What the page's onStart answers (prompt 73). */
+export type FlowStart =
+  | { kind: 'card'; holdId: string | null; totalCents: number; currency: string }
+  | { kind: 'manual'; batchId: string; totalCents: number; currency: string; wayId: string | null }
+  | { kind: 'done' }
+  | { kind: 'error'; message: string };
+type Paying = (Extract<FlowStart, { kind: 'card' }> | Extract<FlowStart, { kind: 'manual' }>) & { ids: string[] };
 
 const FLOW_CSS = `
 .gv-pf{padding:24px 24px 24px;display:flex;flex-direction:column;gap:16px;width:100%}
@@ -99,7 +114,8 @@ const FLOW_CSS = `
 `;
 
 export default function PayFlowPopup({
-  mode, groups, codes, leaderSocietyId, cover, onCoverSaved, methods, cardMain, busy, onClose, onInvoice, onFinish,
+  mode, groups, codes, leaderSocietyId, cover, onCoverSaved, methods, cardMain, busy, onClose, onInvoice, onStart,
+  payment,
 }: {
   mode: FlowMode;
   /** The conference's main method is card (Stripe): the main pick pays by card. */
@@ -119,8 +135,24 @@ export default function PayFlowPopup({
   onClose: () => void;
   /** Invoice mode: the chosen items, for MakeDocPopup. */
   onInvoice: (ids: string[]) => void;
-  /** Pay and Upload proof: called inside the last click, before any await. */
-  onFinish: (ids: string[], code: string | null, pick: FlowPick) => void;
+  /** Pay and Upload proof: hold a code or start the manual payment; its answer is the last step. */
+  onStart: (ids: string[], code: string | null, pick: FlowPick) => Promise<FlowStart>;
+  /** What the last step needs from the page, and what it does when the payment ends. */
+  payment: {
+    conferenceId: string;
+    conferenceName: string;
+    slug: string;
+    /** The conference, with an extra method's details laid over it for that method. */
+    confFor: (wayId: string | null) => PayOverview['conference'];
+    /** Card: the items show paid. */
+    onCardSettled: () => void;
+    /** Card: it went through but the items do not show paid yet; the page keeps checking. */
+    onCardWaiting: () => void;
+    /** Manual: the proof was sent. */
+    onManualDone: (batchId: string) => void;
+    /** A started payment was cancelled or a held code released (Back or Leave). */
+    onCancelled: () => void;
+  };
 }) {
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(groups.map(g => [g.key, g.count])));
   const [index, setIndex] = useState(0);
@@ -132,9 +164,15 @@ export default function PayFlowPopup({
   // Who the tickets cover: null until changed, then the ticked members.
   const [ticks, setTicks] = useState<Set<string> | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);
-  // The ticks were saved on the last step: the next press pays (inside its own click).
-  const [coverSaved, setCoverSaved] = useState(false);
   const busyRef = useRef(false);
+  // The last step (prompt 73): what onStart answered, the body's busy state, and the in-place leave question.
+  const [paying, setPaying] = useState<Paying | null>(null);
+  const [startBusy, setStartBusy] = useState(false);
+  const [bodyBusy, setBodyBusy] = useState(false);
+  const [askLeave, setAskLeave] = useState(false);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [themeMarker, themeVars] = usePortalTheme();
+  const onBodyBusy = useCallback((b: boolean) => setBodyBusy(b), []);
   // How to pay.
   const [pick, setPick] = useState<FlowPick | null>(null);
 
@@ -160,9 +198,12 @@ export default function PayFlowPopup({
     && (cover?.members ?? []).some(m => !m.pays_own)) steps.push('cover');
   // Two-part tickets are paid by card (prompt 64): with one among the chosen items there is no method step.
   if (mode !== 'invoice' && methods.show && planAny.length === 0) steps.push('method');
-  const at = Math.min(index, steps.length - 1);
+  // The payment itself is the last step (prompt 73); invoice mode stops after the items.
+  if (mode !== 'invoice') steps.push('pay');
+  const at = paying ? steps.length - 1 : Math.min(index, mode === 'invoice' ? steps.length - 1 : steps.length - 2);
   const step = steps[at];
-  const isLast = at === steps.length - 1;
+  // The step whose Continue starts the payment.
+  const isLast = mode !== 'invoice' && at === steps.length - 2;
 
   const options: FlowPick[] = [
     ...(methods.showMain ? [{ kind: 'main' } as FlowPick] : []),
@@ -181,21 +222,74 @@ export default function PayFlowPopup({
   const maxTicks = cover?.tickets ?? 0;
 
   const go = (n: number) => { setErr(''); setIndex(n); };
-  const back = () => { if (!busyRef.current && at > 0) go(at - 1); };
 
-  // The last button: runs the page's path inside this click.
-  const finish = () => {
+  // Continue on the step before Pay: the page holds the code or starts the payment, and its answer is the last step.
+  const finish = async (code: string | null = quote ? applied!.code : null) => {
     if (busy || busyRef.current) return;
     if (ids.length === 0) { setErr('Choose at least one item'); return; }
     if (steps.includes('method') && !chosenPick) { setErr('Choose how you want to pay'); return; }
-    onFinish(ids, quote ? applied!.code : null, chosenPick ?? { kind: 'main' });
+    busyRef.current = true; setStartBusy(true); setErr('');
+    let r: FlowStart;
+    try { r = await onStart(ids, code, chosenPick ?? { kind: 'main' }); }
+    catch { r = { kind: 'error', message: 'Your payment could not be started. Try again in a moment.' }; }
+    busyRef.current = false; setStartBusy(false);
+    if (r.kind === 'error') { setErr(r.message); return; }
+    if (r.kind === 'done') { onClose(); return; }
+    setAskLeave(false);
+    setPaying({ ...r, ids });
+  };
+
+  // Undo what Continue started: cancel the manual payment (verified) or release a held code.
+  const undoStart = async (): Promise<boolean> => {
+    if (!paying) return true;
+    if (paying.kind === 'manual') {
+      const r = await cancelStartedPayment(paying.batchId);
+      if (!r.ok) { setErr('This payment could not be cancelled. Try again.'); return false; }
+    } else if (paying.holdId) {
+      try { await cancelDiscount(paying.holdId); } catch { /* the server releases a held code after 2 hours */ }
+    }
+    payment.onCancelled();
+    return true;
+  };
+
+  const back = async () => {
+    if (busyRef.current || bodyBusy) return;
+    if (step === 'pay') {
+      busyRef.current = true; setLeaveBusy(true); setErr('');
+      const ok = await undoStart();
+      busyRef.current = false; setLeaveBusy(false);
+      if (!ok) return;
+      setPaying(null); setAskLeave(false);
+      go(steps.length - 2);
+      return;
+    }
+    if (at > 0) go(at - 1);
+  };
+
+  // X: on the last step before it finished, ask in place; a payment that went through just closes.
+  const close = () => {
+    if (busyRef.current) return;
+    if (step === 'pay' && paying) {
+      if (paying.kind === 'card' && bodyBusy) { payment.onCardWaiting(); return; }
+      if (bodyBusy) return;
+      setAskLeave(true);
+      return;
+    }
+    onClose();
+  };
+  const leave = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true; setLeaveBusy(true); setErr('');
+    const ok = await undoStart();
+    busyRef.current = false; setLeaveBusy(false);
+    if (ok) onClose();
   };
 
   const nextFromItems = () => {
     if (ids.length === 0) { setErr('Choose at least one item'); return; }
     if (new Set(chosen.map(i => i.currency.toUpperCase())).size > 1) { setErr('Items in different currencies are paid separately'); return; }
     if (mode === 'invoice') { onInvoice(ids); return; }
-    if (isLast) { finish(); return; }
+    if (isLast) { void finish(); return; }
     go(at + 1);
   };
 
@@ -203,7 +297,7 @@ export default function PayFlowPopup({
     if (busyRef.current) return;
     const c = codeInput.trim().toUpperCase();
     // Nothing typed, or the code already applied to these items: go on.
-    if (!c || (quote && applied!.code === c)) { if (isLast) finish(); else go(at + 1); return; }
+    if (!c || (quote && applied!.code === c)) { if (isLast) void finish(); else go(at + 1); return; }
     busyRef.current = true; setCodeBusy(true); setErr('');
     const r = await quoteDiscount(ids, c);
     busyRef.current = false; setCodeBusy(false);
@@ -211,25 +305,21 @@ export default function PayFlowPopup({
     setApplied({ code: r.data.code || c, quote: r.data, forKey: idsKey });
   };
 
-  // Unchanged ticks on the last step pay straight away, inside this click (a payment link's tab must
-  // open before any await). Changed ticks are saved first; on the last step the person then presses Pay.
-  const pressCover = () => {
-    if (ticks === null && isLast) { finish(); return; }
-    if (ticks === null) { go(at + 1); return; }
-    void saveCover();
-  };
-  const saveCover = async () => {
-    if (busyRef.current || !leaderSocietyId) return;
-    busyRef.current = true; setCoverBusy(true); setErr(''); setCoverSaved(false);
-    const r = await setDelegationCover(leaderSocietyId, 'some', [...ticked]);
-    busyRef.current = false; setCoverBusy(false);
-    if (!r.ok) { setErr(r.error); return; }
-    onCoverSaved(r.data);
-    setTicks(null);
-    if (isLast) setCoverSaved(true); else go(at + 1);
+  // One button (owner, 9 Dec 2026): changed ticks are saved (verified), then the flow moves on.
+  const pressCover = async () => {
+    if (busyRef.current || busy) return;
+    if (ticks !== null && leaderSocietyId) {
+      busyRef.current = true; setCoverBusy(true); setErr('');
+      const r = await setDelegationCover(leaderSocietyId, 'some', [...ticked]);
+      busyRef.current = false; setCoverBusy(false);
+      if (!r.ok) { setErr(r.error); return; }
+      onCoverSaved(r.data);
+      setTicks(null);
+    }
+    if (isLast) void finish(); else go(at + 1);
   };
 
-  const lastLabel = mode === 'upload' ? 'Upload proof' : `Pay ${money(dueTotal, currency)}`;
+  const continueLabel = startBusy ? 'Starting' : 'Continue';
   const planBlock = isLast && planOn ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>Two-part tickets are paid by card</p>
@@ -239,26 +329,31 @@ export default function PayFlowPopup({
   const title = step === 'items' ? 'What Are You Paying For?'
     : step === 'code' ? 'Got a Discount Code?'
     : step === 'cover' ? 'Who Do These Tickets Cover?'
-    : 'How Do You Want to Pay?';
+    : step === 'method' ? 'How Do You Want to Pay?'
+    : '';
+  const manualPaying = step === 'pay' && paying?.kind === 'manual';
+  const showBack = at > 0 && !(step === 'pay' && (bodyBusy || leaveBusy));
   const label = mode === 'invoice' ? 'Generate invoice' : mode === 'upload' ? 'Upload proof' : 'Pay';
 
   return (
     <>
       <style>{PURCHASE_CSS}</style>
+      <style>{MANUAL_CSS}</style>
       <style>{FLOW_CSS}</style>
-      <PurchaseShell tone="light" label={label} onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-pay-pop" testId="pay-flow">
-        <div className="gv-pf">
+      <span ref={themeMarker} hidden />
+      <PurchaseShell tone="light" label={label} onClose={close} panelClass={manualPaying ? 'gv-pay-manual' : 'gv-pay-pop'} testId="pay-flow">
+        <div className="gv-pf" style={themeVars}>
           {(at > 0 || steps.length > 1) && (
             <div className="gv-pf-top">
-              {at > 0 && (
-                <button type="button" className="gv-pf-back" aria-label="Back" onClick={back}>
+              {showBack && (
+                <button type="button" className="gv-pf-back" aria-label="Back" onClick={() => { void back(); }}>
                   <ArrowLeft size={18} strokeWidth={2.4} aria-hidden />
                 </button>
               )}
               {steps.length > 1 && <span className="gv-pf-count">Step {at + 1} of {steps.length}</span>}
             </div>
           )}
-          <h2>{title}</h2>
+          {title && <h2>{title}</h2>}
 
           {step === 'items' && (
             <>
@@ -298,8 +393,8 @@ export default function PayFlowPopup({
               {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
-                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy} onClick={nextFromItems}>
-                  {mode === 'invoice' || !isLast ? 'Next' : lastLabel}
+                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || startBusy} onClick={nextFromItems}>
+                  {continueLabel}
                 </button>
               </div>
             </>
@@ -341,12 +436,12 @@ export default function PayFlowPopup({
                 {planBlock}
                 {err && <p className="gv-pf-err" role="alert">{err}</p>}
                 <div className="gv-pf-btns">
-                  <button type="button" className="gv-pay-btn gv-pay-outline" disabled={codeBusy || busy}
-                    onClick={() => { setApplied(null); setCodeInput(''); if (isLast) { onFinish(ids, null, chosenPick ?? { kind: 'main' }); } else go(at + 1); }}>
+                  <button type="button" className="gv-pay-btn gv-pay-outline" disabled={codeBusy || busy || startBusy}
+                    onClick={() => { setApplied(null); setCodeInput(''); if (isLast) { void finish(null); } else go(at + 1); }}>
                     Skip
                   </button>
-                  <button type="submit" className="gv-pay-btn gv-pay-forest" disabled={codeBusy || busy}>
-                    {codeBusy ? 'Checking' : quote && isLast ? lastLabel : codeInput.trim() && !quote ? 'Apply' : 'Next'}
+                  <button type="submit" className="gv-pay-btn gv-pay-forest" disabled={codeBusy || busy || startBusy}>
+                    {codeBusy ? 'Checking' : codeInput.trim() && !quote ? 'Apply' : continueLabel}
                   </button>
                 </div>
               </form>
@@ -368,7 +463,6 @@ export default function PayFlowPopup({
                         const next = new Set(ticked);
                         if (on) next.delete(m.application_id); else next.add(m.application_id);
                         setTicks(next);
-                        setCoverSaved(false);
                       }}>
                       <span className="gv-pf-dot" aria-hidden>{on && <Check size={14} strokeWidth={3} />}</span>
                       <span className="gv-pf-name">
@@ -385,12 +479,11 @@ export default function PayFlowPopup({
                   {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket stays' : 'tickets stay'} Unassigned until someone joins your delegation
                 </p>
               )}
-              {coverSaved && <p className="gv-pf-line" role="status" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--gv-main)' }}>Saved. Now press Pay</p>}
               {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
-                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={coverBusy || busy} onClick={pressCover}>
-                  {coverBusy ? 'Saving' : isLast && ticks === null ? lastLabel : isLast ? 'Save' : 'Next'}
+                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={coverBusy || busy || startBusy} onClick={() => { void pressCover(); }}>
+                  {coverBusy ? 'Saving' : continueLabel}
                 </button>
               </div>
             </>
@@ -417,8 +510,56 @@ export default function PayFlowPopup({
               {planBlock}
               {err && <p className="gv-pf-err" role="alert">{err}</p>}
               <div className="gv-pf-btns">
-                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || !chosenPick} onClick={finish}>{lastLabel}</button>
+                <button type="button" className="gv-pay-btn gv-pay-forest" disabled={busy || startBusy || !chosenPick} onClick={() => { void finish(); }}>{continueLabel}</button>
               </div>
+            </>
+          )}
+
+          {step === 'pay' && paying && (
+            <>
+              {askLeave && (
+                <div className="gv-pm-warn" role="alertdialog" aria-label="Leave this payment">
+                  <p style={{ margin: '0 0 12px', fontSize: 15, lineHeight: 1.5 }}>Leaving now cancels this payment. Your tickets stay unpaid.</p>
+                  <div className="gv-pf-btns">
+                    <button type="button" className="gv-pay-btn gv-pay-forest" disabled={leaveBusy} onClick={() => setAskLeave(false)} autoFocus>Keep paying</button>
+                    <button type="button" className="gv-pay-btn gv-pay-outline" disabled={leaveBusy} onClick={() => { void leave(); }}>
+                      {leaveBusy ? 'Cancelling' : 'Leave and cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {err && <p className="gv-pf-err" role="alert">{err}</p>}
+              {paying.kind === 'card' ? (
+                <CardPayBody
+                  bare
+                  themeVars={themeVars}
+                  conferenceId={payment.conferenceId}
+                  conferenceName={payment.conferenceName}
+                  invoiceIds={paying.ids}
+                  totalLabel={money(paying.totalCents, paying.currency)}
+                  // A held code is its own price: no two-part read then.
+                  dues={paying.holdId ? undefined : Object.fromEntries(chosen.map(i => [i.invoice_id, i.due_cents]))}
+                  currency={paying.currency}
+                  onBusyChange={onBodyBusy}
+                  onClose={(stillWaiting) => { if (stillWaiting) payment.onCardWaiting(); else void back(); }}
+                  onSettled={payment.onCardSettled}
+                />
+              ) : (
+                <ManualPayBody
+                  bare
+                  themeVars={themeVars}
+                  conference={payment.confFor(paying.wayId)}
+                  wayId={paying.wayId}
+                  batchId={paying.batchId}
+                  totalCents={paying.totalCents}
+                  currency={paying.currency}
+                  mode={mode === 'upload' ? 'upload' : 'pay'}
+                  goHref={`/conferences/${payment.slug}/pay/go${paying.wayId ? `?way=${encodeURIComponent(paying.wayId)}` : ''}`}
+                  onBusyChange={onBodyBusy}
+                  onClose={() => { void back(); }}
+                  onDone={() => payment.onManualDone(paying.batchId)}
+                />
+              )}
             </>
           )}
         </div>

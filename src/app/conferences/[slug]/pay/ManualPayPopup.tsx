@@ -25,6 +25,12 @@
 // "Save QR image", a line about scanning from a photo, and "Copy amount": most
 // delegates pay from the same phone that shows the code, so they cannot scan it.
 // Shown by CSS only (.gv-pm-touch), so nothing differs between server and client.
+//
+// Prompt 73: ManualPayBody is the content, so PayFlowPopup can show it as its
+// last step; there a payment link is opened by an "Open payment page" button in
+// the step (goHref, inside that button's own click). The default export is the
+// thin pop-up (PurchaseShell + ManualPayBody) that StartedPayments, apply/finish
+// and PaymentWayPopup's callers keep using unchanged.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Copy, Download, ExternalLink } from 'lucide-react';
@@ -127,7 +133,7 @@ function InPersonBlock({ instructions, total, heading }: { instructions: string 
   );
 }
 
-export default function ManualPayPopup({ conference, batchId, totalCents, currency, mode, tabOpened, reason, onStartNew, onClose, onDone, askWithoutProof, noProofYet, wayId }: {
+type ManualPayProps = {
   /** For an extra payment method (prompt 31) this is the conference with that method's details laid over it. */
   conference: PayOverview['conference'];
   /** The extra payment method paid through (prompt 31); its phone number is read from it. */
@@ -149,8 +155,18 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
   askWithoutProof?: boolean;
   /** In-person 'replace' on a payment sent without a proof: titled "Add a Proof". */
   noProofYet?: boolean;
+};
+
+/** The manual payment itself, without a shell (prompt 73). `onBusyChange(true)` while the proof is being sent. */
+export function ManualPayBody({ conference, batchId, totalCents, currency, mode, tabOpened, reason, onStartNew, onDone, askWithoutProof, noProofYet, wayId, onBusyChange, themeVars, bare, goHref }: ManualPayProps & {
+  onBusyChange?: (busy: boolean) => void;
+  /** The conference's colours, read by the caller where it is mounted (usePortalTheme). */
+  themeVars?: React.CSSProperties;
+  /** Inside PayFlowPopup: no padding of its own. */
+  bare?: boolean;
+  /** Inside PayFlowPopup: the payment link opens from a button in the step (/pay/go, ?way= for an extra method). */
+  goHref?: string;
 }) {
-  const [themeMarker, themeVars] = usePortalTheme();
   const kind = conference.manual_kind ?? 'link';
   const inPerson = kind === 'in_person';
   // "Finish without proof" (prompt 114): in-person only, while paying or for an awaiting_proof payment.
@@ -163,6 +179,7 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
   const [err, setErr] = useState('');
   const [itemsChanged, setItemsChanged] = useState(false);
   const busyRef = useRef(false);
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
   const [qr, setQr] = useState<string | null>(null);
   const [qrBig, setQrBig] = useState(false);
@@ -202,7 +219,15 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {kind === 'link' && (
         <div style={{ padding: 16, borderRadius: 14, background: '#FFFFFF' }}>
-          {conference.payment_url ? (
+          {conference.payment_url && goHref ? (
+            <>
+              <p style={{ margin: '0 0 12px', fontSize: 14.5, lineHeight: 1.5 }}>Pay on the payment page, then upload your proof here</p>
+              <button type="button" className="gv-pay-btn gv-pay-forest"
+                onClick={() => { window.open(goHref, '_blank', 'noopener'); }}>
+                <ExternalLink size={16} strokeWidth={2.2} aria-hidden /> Open payment page
+              </button>
+            </>
+          ) : conference.payment_url ? (
             <>
               <p style={{ margin: '0 0 12px', fontSize: 14.5, lineHeight: 1.5 }} aria-live="polite">
                 {tabOpened
@@ -228,11 +253,7 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
 
   return (
     <>
-      <style>{PURCHASE_CSS}</style>
-      <style>{MANUAL_CSS}</style>
-      <span ref={themeMarker} hidden />
-      <PurchaseShell tone="light" label={title} onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-pay-manual" testId="pay-manual">
-        <div style={{ ...themeVars, padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
+        <div style={{ ...themeVars, padding: bare ? 0 : '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em' }}>{title}</h2>
             {mode !== 'pay' && <p style={{ margin: '6px 0 0', fontSize: 15, color: INK_SOFT }}>{total}</p>}
@@ -287,8 +308,24 @@ export default function ManualPayPopup({ conference, batchId, totalCents, curren
             </div>
           )}
         </div>
-      </PurchaseShell>
       {qrBig && qr && <QrLightbox qr={qr} onClose={() => setQrBig(false)} />}
+    </>
+  );
+}
+
+export default function ManualPayPopup(props: ManualPayProps) {
+  const [themeMarker, themeVars] = usePortalTheme();
+  const [busy, setBusy] = useState(false);
+  const mode = props.mode;
+  const title = mode === 'replace' ? (props.noProofYet ? 'Add a Proof' : 'Replace Your Proof') : mode === 'resubmit' ? 'Upload a New Proof' : mode === 'upload' ? 'Upload Your Proof' : `Pay ${money(props.totalCents, props.currency)}`;
+  return (
+    <>
+      <style>{PURCHASE_CSS}</style>
+      <style>{MANUAL_CSS}</style>
+      <span ref={themeMarker} hidden />
+      <PurchaseShell tone="light" label={title} onClose={() => { if (!busy) props.onClose(); }} panelClass="gv-pay-manual" testId="pay-manual">
+        <ManualPayBody {...props} themeVars={themeVars} onBusyChange={setBusy} />
+      </PurchaseShell>
     </>
   );
 }
