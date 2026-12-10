@@ -4,15 +4,15 @@
 //   RefundRequestPopup   ask for a refund of paid items (whole items, a reason required)
 //   NotReceivedPopup     "I haven't received it" for a manual refund, an optional note
 //   LockPopup            why an item in a started payment cannot be ticked
-//   CancelStartedPopup   "Cancel This Payment?" for a started payment (prompt 101)
+//   HowItWorksPopup      "How Paying for Your Delegation Works", leaders only (prompt 73)
 
 import { useMemo, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { CreditCard, Lock, Ticket, UserCheck, Users } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
 import { DANGER, INK_SOFT } from './payKit';
 import { money, type PayItem } from './payApi';
-import { cancelStartedPayment, reportRefundNotReceived, requestRefund } from './manualApi';
+import { reportRefundNotReceived, requestRefund } from './manualApi';
 import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
 
@@ -166,31 +166,29 @@ export function LockPopup({ mine, onGo, onClose }: { mine: boolean; onGo: () => 
   );
 }
 
-export function CancelStartedPopup({ batchId, onClose, onDone }: { batchId: string; onClose: () => void; onDone: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const busyRef = useRef(false);
+const HOW_IT_WORKS: { icon: typeof Ticket; text: string }[] = [
+  { icon: Ticket, text: 'Expected size is how many delegate tickets you buy, not counting you or other leaders.' },
+  { icon: Users, text: 'Who you pay for: All covers every delegate who joins, Some lets you pick, None means everyone pays their own ticket.' },
+  { icon: UserCheck, text: 'A delegate you cover pays nothing. Their row says Delegation owes ticket until you pay it, then Paid by delegation.' },
+  { icon: CreditCard, text: 'To pay, choose what to pay, choose who the tickets cover, then pay by card or upload your proof.' },
+];
 
-  const cancel = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true; setBusy(true); setErr('');
-    const r = await cancelStartedPayment(batchId);
-    busyRef.current = false; setBusy(false);
-    if (!r.ok) { setErr(r.error); return; }
-    onDone();
-  };
-
+/** Leaders only (prompt 73): how paying for a delegation works, in four lines. */
+export function HowItWorksPopup({ onClose }: { onClose: () => void }) {
   return (
-    <Shell label="Cancel this payment" onClose={onClose} busyRef={busyRef} small>
-      <h2 style={{ margin: 0, paddingRight: 40, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>Cancel This Payment?</h2>
-      <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55 }}>The items go back to your list</p>
-      {err && <p role="alert" style={{ margin: 0, fontSize: 14, color: DANGER }}>{err}</p>}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" className="gv-pay-btn" style={{ background: DANGER, color: '#FFFFFF' }} disabled={busy} onClick={() => { void cancel(); }}>
-          {busy ? 'Cancelling' : 'Cancel payment'}
-        </button>
-        <button type="button" className="gv-pay-btn gv-pay-outline" disabled={busy} onClick={onClose}>Keep it</button>
-      </div>
+    <Shell label="How paying for your delegation works" onClose={onClose}>
+      <h2 style={{ margin: 0, paddingRight: 40, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>How Paying for Your Delegation Works</h2>
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {HOW_IT_WORKS.map((l, i) => (
+          <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 44, fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: '#1C1410' }}>
+              {i + 1}<l.icon size={18} strokeWidth={1.5} />
+            </span>
+            <span style={{ fontSize: 15, lineHeight: 1.55, color: '#1C1410' }}>{l.text}</span>
+          </li>
+        ))}
+      </ol>
+      <div><button type="button" className="gv-pay-btn gv-pay-forest" onClick={onClose} autoFocus>Got it</button></div>
     </Shell>
   );
 }

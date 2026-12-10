@@ -310,7 +310,11 @@ export async function cancelDiscount(holdId: string): Promise<void> {
 
 // ── Who a delegation's tickets cover (prompt 60) ────────────────────────────
 
-export interface DelegationCoverMember { application_id: string; name: string | null; role: string; status: string; covered: boolean; picked: boolean; pays_own: boolean }
+export interface DelegationCoverMember {
+  application_id: string; name: string | null; role: string; status: string; covered: boolean; picked: boolean; pays_own: boolean;
+  /** The delegation's ticket covering them is paid (prompt 73); a missing value reads as false. */
+  paid_by_delegation: boolean;
+}
 export interface DelegationCover { mode: 'all' | 'some' | 'none'; tickets: number; covered: number; unassigned: number; members: DelegationCoverMember[] }
 
 function coverFrom(a: Record<string, unknown>): DelegationCover {
@@ -321,7 +325,9 @@ function coverFrom(a: Record<string, unknown>): DelegationCover {
     tickets: n(a.tickets),
     covered: n(a.covered),
     unassigned: n(a.unassigned),
-    members: Array.isArray(a.members) ? (a.members as DelegationCoverMember[]) : [],
+    members: Array.isArray(a.members)
+      ? (a.members as DelegationCoverMember[]).map(m => ({ ...m, paid_by_delegation: m.paid_by_delegation === true }))
+      : [],
   };
 }
 

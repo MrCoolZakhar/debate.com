@@ -11,6 +11,9 @@
 // Two-part payments (prompt 62, AUMUN X only): with `dues`, the plan tickets
 // (my_plan_quotes) are read once; the header then shows the first parts and a
 // "Payment 1 of 2" line per plan ticket. A failed read shows the full amount.
+// Prompt 73: CardPayBody is the content, so PayFlowPopup can show it as its last
+// step; the default export is the thin pop-up (PurchaseShell + CardPayBody) that
+// apply/finish keeps using unchanged.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js';
@@ -32,7 +35,7 @@ type Stage =
   | { kind: 'paid' }
   | { kind: 'error'; message: string };
 
-export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled, applicationId, dues, currency }: {
+type CardPayProps = {
   /** Each item's due by invoice id, for the two-part total; omitted (or a held code) = no plan read. */
   dues?: Record<string, number>;
   currency?: string;
@@ -46,9 +49,19 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
   onClose: (stillWaiting: boolean) => void;
   /** The items show paid: the page re-reads and the pop-up closes. */
   onSettled: () => void;
+};
+
+/** The card payment itself, without a shell (prompt 73). `onBusyChange(true)` once Stripe has the payment. */
+export function CardPayBody({ conferenceId, conferenceName, invoiceIds, totalLabel, onClose, onSettled, applicationId, dues, currency, onBusyChange, themeVars, bare, onClosable }: CardPayProps & {
+  onBusyChange?: (busy: boolean) => void;
+  /** The conference's colours, read by the caller where it is mounted (usePortalTheme). */
+  themeVars?: React.CSSProperties;
+  /** Inside PayFlowPopup: no padding of its own. */
+  bare?: boolean;
+  /** Reports whether closing now is allowed (not while the webhook is on its way). */
+  onClosable?: (closable: boolean) => void;
 }) {
   const [stage, setStage] = useState<Stage>({ kind: 'starting' });
-  const [themeMarker, themeVars] = usePortalTheme();
   const started = useRef(false);
   const planQuotes = usePlanQuotes(invoiceIds, !!dues);
   const shownTotal = planQuotes.length > 0 && dues
@@ -104,14 +117,12 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
 
   // While Stripe is processing or the webhook is on its way, closing would only hide progress.
   const closable = stage.kind !== 'paid' || wait === 'slow' || wait === 'gave_up';
+  const paidNow = stage.kind === 'paid';
+  useEffect(() => { onBusyChange?.(paidNow); }, [paidNow, onBusyChange]);
+  useEffect(() => { onClosable?.(closable); }, [closable, onClosable]);
 
   return (
-    <>
-      <style>{PURCHASE_CSS}</style>
-      <style>{MANUAL_CSS}</style>
-      <span ref={themeMarker} hidden />
-      <PurchaseShell tone="light" label={`Pay ${shownTotal}`} onClose={() => { if (closable) onClose(stage.kind === 'paid'); }} panelClass="gv-pay-pop" testId="pay-card">
-        <div style={{ ...themeVars, padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+        <div style={{ ...themeVars, padding: bare ? 0 : '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
           <div style={{ paddingRight: 40 }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#5A5046', overflowWrap: 'anywhere' }}>{conferenceName}</p>
             <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', color: '#1C1410' }}>Pay {shownTotal}</h2>
@@ -147,6 +158,20 @@ export default function CardPayPopup({ conferenceId, conferenceName, invoiceIds,
             </div>
           )}
         </div>
+  );
+}
+
+export default function CardPayPopup(props: CardPayProps) {
+  const [themeMarker, themeVars] = usePortalTheme();
+  const [closable, setClosable] = useState(true);
+  const [paid, setPaid] = useState(false);
+  return (
+    <>
+      <style>{PURCHASE_CSS}</style>
+      <style>{MANUAL_CSS}</style>
+      <span ref={themeMarker} hidden />
+      <PurchaseShell tone="light" label={`Pay ${props.totalLabel}`} onClose={() => { if (closable) props.onClose(paid); }} panelClass="gv-pay-pop" testId="pay-card">
+        <CardPayBody {...props} themeVars={themeVars} onBusyChange={setPaid} onClosable={setClosable} />
       </PurchaseShell>
     </>
   );

@@ -229,7 +229,10 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
         : <NotChargedLine key={it.invoice_id} it={it} />;
     }
     const lock = locked?.[it.invoice_id];
-    const st = lock && it.state !== 'in_review' && it.state !== 'paid'
+    // Held by someone else's open payment (prompt 73): said quietly, never a button, and it cannot be chosen.
+    const st = lock && !lock.mine && it.state !== 'in_review' && it.state !== 'paid'
+      ? { icon: Lock, text: 'Another leader is paying for this right now', color: INK_SOFT }
+      : lock && it.state !== 'in_review' && it.state !== 'paid'
       ? { icon: Lock, text: 'In a started payment', color: DEEP_GOLD }
       : stateLine(it);
     const amt = g && g.count > 1 ? money(g.total, it.currency) : amountFor(it);

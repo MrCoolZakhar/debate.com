@@ -1,48 +1,38 @@
 'use client';
 
-// StartedPayments — a manual conference's started payments on /pay (prompt 96),
-// newest first. Each shows its items, total, date and what to do next:
-//   awaiting_proof  how long is left, Upload proof, the way to pay by the conference's
-//                   manual kind (Open payment page / Open payment QR / View bank
-//                   details, prompt 101), and a red Cancel that opens its own pop-up
-//   pending         Waiting for the organizer to review, View proof, Replace proof
-//   rejected        Proof not accepted with the organizer's reason, Upload a new proof
+// StartedPayments: "Payments Sent" on /pay (prompt 96; prompt 73), newest first.
+// Only payments whose proof was sent or not accepted are listed; a payment still
+// waiting for a proof is never held (owner, 9 Dec 2026: "If you don't finish the
+// payment and upload the proof, we don't hold that for you. You just backed out"):
+// the pay flow cancels it when the person backs out and the server drops any left.
+//   pending   Waiting for the organizer to review, View proof, Replace proof
+//   rejected  Proof not accepted with the organizer's reason, Upload a new proof
 // `highlight` scrolls one into view and rings it (from an item's lock).
-// In-person payment (prompt 114): awaiting_proof also offers "Finish without
-// proof"; a pending payment sent without a proof says so, has no View proof,
-// and offers "Add a proof" (replace_proof) instead of Replace proof.
+// In-person payment (prompt 114): a pending payment sent without a proof says
+// so, has no View proof, and offers "Add a proof" (replace_proof) instead.
 
 import { paymentWayLabel } from '@/lib/paymentWayKind';
 import { useEffect, useRef } from 'react';
-import { Clock, Hourglass, XCircle } from 'lucide-react';
-import { useNow } from '@/lib/useNow';
+import { Hourglass, XCircle } from 'lucide-react';
 import { DANGER, DEEP_GOLD, INK_SOFT } from './payKit';
 import { money, shortDate } from './payApi';
-import { timeLeft, type StartedPayment } from './manualApi';
+import type { StartedPayment } from './manualApi';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 
-export default function StartedPayments({ payments, highlight, wayLabel, onUpload, onOpenWay, onCancel, onViewProof, onReplace, onRestart, inPerson, onFinishWithout, wayFor }: {
+export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, inPerson, wayFor }: {
   payments: StartedPayment[];
   highlight: string | null;
-  /** "Open payment page", "Open payment QR" or "View bank details"; null hides the button. */
-  wayLabel: string | null;
-  onUpload: (p: StartedPayment) => void;
-  /** Runs inside the click, so a payment link can open a new tab. */
-  onOpenWay: (p: StartedPayment) => void;
-  /** Opens the "Cancel This Payment?" pop-up. */
-  onCancel: (p: StartedPayment) => void;
   onViewProof: (path: string) => void;
   onReplace: (p: StartedPayment) => void;
   onRestart: (p: StartedPayment) => void;
   /** The conference takes in-person payment (prompt 114). */
   inPerson?: boolean;
-  /** Opens the proof pop-up with "Finish without proof?" asking. */
-  onFinishWithout?: (p: StartedPayment) => void;
   /** Several payment methods (prompt 31): a payment started through an extra
-   *  method gets that method's button and in-person rule instead. */
+   *  method gets that method's in-person rule instead. */
   wayFor?: (p: StartedPayment) => { label: string | null; inPerson: boolean } | null;
 }) {
-  const now = useNow(60_000);
+  // Sent or not accepted only: nothing waiting for a proof is held (prompt 73).
+  const payments = all.filter(p => p.status === 'pending' || p.status === 'rejected');
   const refs = useRef(new Map<string, HTMLDivElement>());
 
   useEffect(() => {
@@ -54,13 +44,11 @@ export default function StartedPayments({ payments, highlight, wayLabel, onUploa
 
   return (
     <section aria-labelledby="gv-pay-started" id="started-payments">
-      <p className="gv-pay-sect" id="gv-pay-started">Started Payments</p>
+      <p className="gv-pay-sect" id="gv-pay-started">Payments Sent</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {payments.map(p => {
-          const left = p.status === 'awaiting_proof' ? timeLeft(p.expires_at, now) : null;
           const lit = highlight === p.batch_id;
           const own = wayFor?.(p) ?? null;
-          const label = own ? own.label : wayLabel;
           const inPersonHere = own ? own.inPerson : !!inPerson;
           return (
             <div
@@ -71,9 +59,6 @@ export default function StartedPayments({ payments, highlight, wayLabel, onUploa
             >
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div style={{ minWidth: 0 }}>
-                  {p.status === 'awaiting_proof' && (
-                    <p className="gv-pay-state" style={{ margin: 0, color: DEEP_GOLD }}><Clock size={15} strokeWidth={2.4} aria-hidden /> {left ?? 'Waiting for your proof'}</p>
-                  )}
                   {p.status === 'pending' && (
                     <p className="gv-pay-state" style={{ margin: 0, color: DEEP_GOLD }}><Hourglass size={15} strokeWidth={2.4} aria-hidden /> {inPersonHere && !p.proof_path ? 'Waiting for the organizers to confirm. No proof uploaded' : 'Waiting for the organizer to review'}</p>
                   )}
@@ -102,15 +87,6 @@ export default function StartedPayments({ payments, highlight, wayLabel, onUploa
               )}
 
               <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 14 }}>
-                {p.status === 'awaiting_proof' && (
-                  <>
-                    <button type="button" className="gv-pay-btn gv-pay-forest" onClick={() => onUpload(p)}>Upload proof</button>
-                    {label && <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => onOpenWay(p)}>{label}</button>}
-                    {inPersonHere && onFinishWithout && <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => onFinishWithout(p)}>Finish without proof</button>}
-                    <button type="button" className="gv-pay-btn" style={{ background: DANGER, color: '#FFFFFF' }}
-                      onClick={() => onCancel(p)}>Cancel</button>
-                  </>
-                )}
                 {p.status === 'pending' && (
                   <>
                     {p.proof_path && <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => onViewProof(p.proof_path!)}>View proof</button>}

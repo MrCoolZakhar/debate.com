@@ -3,10 +3,11 @@
 // BalanceHeader — what this person owes, paid and has waiting (prompt 95).
 // "To pay" is never a bare total: its lines are summed underneath, tickets by
 // name like the list's rows ("Delegate Tickets", prompt 65), the rest by kind.
-// A leader also sees "Delegates covered", N of M (delegation_cover, prompt 60).
+// A leader also sees their delegation's tickets in words (delegation_cover, prompt 73): the delegates
+// they owe tickets for, else the delegates they paid for; nothing when nobody is covered.
 
 import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
-import { KIND_GROUP, KIND_ORDER, money, planDate, type PayOverview } from './payApi';
+import { KIND_GROUP, KIND_ORDER, money, planDate, type DelegationCoverMember, type PayOverview } from './payApi';
 import { isTicketItem } from './payGroups';
 import { displayName } from '@/lib/moneyItemOrder';
 
@@ -27,8 +28,8 @@ export function itemsCurrency(o: PayOverview): string | null {
 
 export default function BalanceHeader({ o, cover }: {
   o: PayOverview;
-  /** Leaders only: members covered by the delegation's tickets, of all members. Omitted when unread. */
-  cover?: { covered: number; members: number } | null;
+  /** Leaders only: delegation_cover's members and the delegation's name. Omitted when unread. */
+  cover?: { members: DelegationCoverMember[]; delegation: string | null } | null;
 }) {
   // The items' own currency wins over the conference's (OAKMUN, 14 Oct 2026:
   // fees in INR on a conference still saved as GBP drew "£1,800" over "₹1,800"
@@ -56,6 +57,16 @@ export default function BalanceHeader({ o, cover }: {
     label: key.startsWith('t:') && l.count > 1 && /Ticket$/.test(l.label) ? `${l.label}s` : l.label,
     cents: l.cents,
   }));
+
+  // The delegation's tickets in plain words (owner, 9 Dec 2026: "2 of 2 Delegates covered confused me").
+  const who = cover?.delegation?.trim() || 'your delegation';
+  const covered = (cover?.members ?? []).filter(m => m.covered);
+  const owe = covered.filter(m => !m.paid_by_delegation).length;
+  const paidFor = covered.length - owe;
+  const coverLine = !cover ? null
+    : owe > 0 ? { n: owe, caption: `Delegates of ${who} you owe tickets for` }
+    : paidFor > 0 ? { n: paidFor, caption: `Delegates of ${who} you paid for` }
+    : null;
 
   return (
     <section className="gv-pay-card" aria-label="Your balance">
@@ -88,10 +99,10 @@ export default function BalanceHeader({ o, cover }: {
             <span className="gv-pay-big-cap">Waiting for review</span>
           </div>
         )}
-        {cover && (
+        {coverLine && (
           <div>
-            <span className="gv-pay-big" style={{ color: INK }}>{cover.covered} of {cover.members}</span>
-            <span className="gv-pay-big-cap">Delegates covered</span>
+            <span className="gv-pay-big" style={{ color: INK }}>{coverLine.n}</span>
+            <span className="gv-pay-big-cap">{coverLine.caption}</span>
           </div>
         )}
       </div>
