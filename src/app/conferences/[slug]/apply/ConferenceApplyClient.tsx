@@ -39,7 +39,7 @@ import {
   type GuestApplyAnswers,
   saveGuestDraft, loadGuestDraft, clearGuestDraft,
 } from '@/lib/guestApplyDraft';
-import { PayLink } from '../participant/PaymentsLocked';
+import AlreadyAppliedActions from './AlreadyAppliedActions';
 import { NEU, NeuInset, NeuCard, OUTFIT, EASE, Emoji3D } from '@/components/neu';
 import { WizardShell, TwoTabPick } from '@/components/wizard';
 import { CVEntryModal, type CVEntry, type ExperienceEntry } from '@/components/CVEntryModal';
@@ -185,6 +185,7 @@ interface ExistingApp {
   pledge_type: 'delegation' | null;
   spots_pledged: number | null;
   advisors_pledged: number | null;
+  rejection_count?: number | null;
 }
 
 /** An active (submitted/accepted/assigned/checked-in) application the user
@@ -2395,7 +2396,7 @@ function ConferenceApplyInner() {
       // request against a table that needs an identity it doesn't have.
       authed ? supabase
         .from('applications')
-        .select('id, status, is_independent, society_id, experience_level, custom_answers, pledge_type, spots_pledged, advisors_pledged')
+        .select('id, status, is_independent, society_id, experience_level, custom_answers, pledge_type, spots_pledged, advisors_pledged, rejection_count')
         .eq('conference_id', confData.id)
         .eq('user_id', user!.id)
         .eq('role', role)
@@ -3775,7 +3776,8 @@ function ConferenceApplyInner() {
   function renderOrderSummary() {
     const rc = roleConfig;
     if (!rc || isEditMode) return null;
-    const { amount: normalFee, phase: currentPhase } = activePhaseFee(rc);
+    // The ticket shows its public name only, never the organiser's phase name (prompt 85).
+    const { amount: normalFee } = activePhaseFee(rc);
     // A special fee for these answers replaces the normal one (special_fee_quote).
     const special = feeQuote && feeQuote.special !== null ? feeQuote : null;
     const resolvedFee = special ? (special.special as number) : normalFee;
@@ -3837,9 +3839,6 @@ function ConferenceApplyInner() {
               <SpecialFeeInfoButton
                 text={specialFeeSentence(special, conference?.acronym || conference?.full_name || '', (n, cur) => formatFee(n, cur))}
               />
-            )}
-            {currentPhase && !special && !mergeInto && (
-              <span style={{ color: NEU.muted, fontWeight: 600 }}>: {currentPhase.label || 'Current phase'}</span>
             )}
           </span>
           <span style={amountStyle}>{formatFee(breakdown.baseFee + mergedAmount, breakdown.currency)}</span>
@@ -3946,7 +3945,9 @@ function ConferenceApplyInner() {
           <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>
             {twoPart
               ? `Paid by card in two parts: ${formatFee(firstPart, breakdown.currency)} now and ${formatFee(secondPart, breakdown.currency)} about 30 days later.`
-              : payWithApplication ? 'Paid now, as the last step of applying.' : <>Paid to the conference after you&apos;re accepted.</>}
+              : payWithApplication ? 'Paid now, as the last step of applying.'
+              : rc.payment_timing === 'anytime' ? 'You can pay now or after you are accepted.'
+              : <>Paid to the conference after you&apos;re accepted.</>}
           </p>
         </div>
       </NeuInset>
@@ -4166,6 +4167,7 @@ function ConferenceApplyInner() {
                       color: 'var(--gv-on-surface)',
                       fontFamily: "var(--font-brand), sans-serif",
                       cursor: invitedSocietyId ? 'not-allowed' : 'text',
+                      scrollMarginTop: 96,
                     }}
                   />
                   {!invitedSocietyId && societyDropdownOpen && societyInput.trim() && (isInvoicingRole || societySuggestions.length > 0) && (
@@ -4276,7 +4278,8 @@ function ConferenceApplyInner() {
                   <p
                     role="status"
                     className="mt-2 flex items-start gap-2"
-                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft }}
+                    // Clears the fixed nav pill when scrolled into view (prompt 85), like the role pages' 96.
+                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft, scrollMarginTop: 96 }}
                   >
                     <Check size={14} strokeWidth={2.8} style={{ color: NEU.green, flexShrink: 0, marginTop: 2 }} />
                     <span className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
@@ -4289,7 +4292,8 @@ function ConferenceApplyInner() {
                   <p
                     role="status"
                     className="mt-2 flex items-start gap-2"
-                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft }}
+                    // Clears the fixed nav pill when scrolled into view (prompt 85), like the role pages' 96.
+                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft, scrollMarginTop: 96 }}
                   >
                     <Users size={14} strokeWidth={2.6} style={{ color: NEU.green, flexShrink: 0, marginTop: 2 }} />
                     <span className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
@@ -6145,12 +6149,6 @@ function ConferenceApplyInner() {
         </div>
       );
     }
-    // A live application with a fee still to pay leads with the payment,
-    // the reason most people land here after a submit whose response was
-    // lost (the row exists, the confirmation never showed).
-    const hasFee = !!roleConfig && activePhaseFee(roleConfig).amount > 0;
-    const liveForPayment = ['submitted', 'accepted', 'assigned', 'checked-in'].includes(existingApp.status);
-    const showPayment = hasFee && liveForPayment;
     return (
       <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
@@ -6160,32 +6158,20 @@ function ConferenceApplyInner() {
             <h2 className="font-semibold text-lg mb-2" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
               You&apos;ve Already Applied
             </h2>
-            <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
-              {alreadyAppliedSentence(existingApp.status, role.replace(/-/g, ' '))}
-              {guestDraftRow && ' The answers you just filled in are still saved in this browser.'}
-            </p>
-            <ListingClaimNote note={listingClaim.note} center />
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {showPayment && conference && (
-                <PayLink
-                  conferenceId={conference.id}
-                  slug={slug}
-                  className="inline-flex items-center gap-1.5 rounded-xl py-2.5 px-6 font-bold text-sm focus:outline-none"
-                  style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', textDecoration: 'none', fontFamily: "var(--font-brand), sans-serif", border: 'none' }}
-                >
-                  Go to payment
-                </PayLink>
-              )}
-              <Link
-                href={`/conferences/${slug}`}
-                className="inline-block rounded-xl py-2.5 px-6 font-bold text-sm focus:outline-none"
-                style={showPayment
-                  ? { backgroundColor: 'transparent', color: 'var(--gv-on-surface)', border: '1.5px solid var(--gv-border)', textDecoration: 'none', fontFamily: "var(--font-brand), sans-serif" }
-                  : { backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', textDecoration: 'none', fontFamily: "var(--font-brand), sans-serif" }}
-              >
-                View conference
-              </Link>
-            </div>
+            {/* Prompt 85: never a dead end (AlreadyAppliedActions.tsx). */}
+            {conference && (
+              <AlreadyAppliedActions
+                conferenceId={conference.id}
+                slug={slug}
+                role={role}
+                status={existingApp.status}
+                rejectionCount={existingApp.rejection_count ?? 0}
+                allowResubmission={!!(roleConfig as { allow_resubmission?: boolean } | null)?.allow_resubmission}
+                userId={user?.id ?? null}
+                extraLine={guestDraftRow ? 'The answers you just filled in are still saved in this browser.' : null}
+                note={<ListingClaimNote note={listingClaim.note} center />}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -6803,20 +6789,6 @@ function ConferenceApplyInner() {
 }
 
 // ── Default export with Suspense ───────────────────────────────────────────
-
-/** "You've Already Applied": a plain sentence per status, never the database word (prompt 20). */
-function alreadyAppliedSentence(status: string, roleWords: string): string {
-  switch (status) {
-    case 'submitted': return `Your ${roleWords} application is under review.`;
-    case 'accepted': return `Your ${roleWords} application has been accepted.`;
-    case 'assigned': return `Your ${roleWords} application has been accepted and you have your allocation.`;
-    case 'checked-in': return `You are checked in as ${roleWords}.`;
-    case 'rejected': return `Your ${roleWords} application was not accepted.`;
-    case 'withdrawn': return `Your ${roleWords} application was withdrawn.`;
-    case 'payment_pending': return `Your ${roleWords} application is not sent yet.`;
-    default: return `You already have a ${roleWords} application here.`;
-  }
-}
 
 export default function ConferenceApplyClient() {
   return (

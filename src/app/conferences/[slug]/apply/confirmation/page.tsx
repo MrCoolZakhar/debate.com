@@ -264,6 +264,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           continueHref={portalHref}
           payHref={payable ? `/conferences/${slug}/pay` : null}
           conferenceId={conference.id}
+          paymentTiming={timing}
         >
           {/* What happens next: the application still has to be read. */}
           <div className="w-full mx-auto mt-12" style={{ maxWidth: 440 }}>

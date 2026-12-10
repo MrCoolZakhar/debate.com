@@ -97,6 +97,9 @@ export interface RegistrationConfirmationProps {
   /** Two-part payment (prompt 64): payment 2 is booked on the saved card. Amount in major units, `on` ISO.
    *  The pass reads "1 of 2 paid" with a Next payment row and no Pay button. */
   nextPayment?: { amount: number; on: string } | null;
+  /** The role's payment_timing (prompt 85). 'anytime' adds "You can pay now or after you are
+   *  accepted." to the Application Sent card when a fee is owed. */
+  paymentTiming?: string | null;
   /** Rendered under the two columns (the apply page keeps its timeline). */
   children?: React.ReactNode;
   className?: string;
@@ -135,6 +138,7 @@ export default function RegistrationConfirmation({
   conferenceId = null,
   accepted = true,
   nextPayment = null,
+  paymentTiming = null,
   children,
   className,
 }: RegistrationConfirmationProps) {
@@ -197,7 +201,7 @@ export default function RegistrationConfirmation({
     : inReview
     ? 'Your application is in and your proof of payment is with the organizers. They will review both and let you know.'
     : !accepted
-    ? `Your application is in. The ${heroLabel} organizers will review it and let you know.`
+    ? `Your application is in. The ${heroLabel} organizers will review it and let you know.${owesMoney && paymentTiming === 'anytime' ? ' You can pay now or after you are accepted.' : ''}`
     : isTeam
     ? 'Your place on the team is confirmed. The organizers will be in touch with the details.'
     : role === 'faculty-advisor'
@@ -223,7 +227,7 @@ export default function RegistrationConfirmation({
   const ctaStyle: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', gap: 9,
     fontFamily: OUTFIT, fontSize: 14, fontWeight: 800,
-    letterSpacing: '0.05em', textTransform: 'uppercase',
+    // Sentence case (prompt 85): "Pay $30", never "PAY $30".
     padding: '15px 28px', borderRadius: 999, border: 'none', cursor: 'pointer',
     background: `linear-gradient(135deg, ${NEU.forest}, ${NEU.green})`,
     color: NEU.gold, textDecoration: 'none',

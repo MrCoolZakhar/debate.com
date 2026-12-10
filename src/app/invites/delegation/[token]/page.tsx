@@ -48,6 +48,8 @@ interface JoinResult {
   seat?: string | null;
   moved_from?: string | null;
   released_seat?: string | null;
+  /** Read on the page for the leader message (prompt 85); not from the RPC. */
+  acronym?: string | null;
 }
 
 type View =
@@ -111,6 +113,12 @@ export default function DelegationInvitePage() {
     if (r.ok && r.action === 'already') { setView({ kind: 'already', r }); return; }
     if (r.reason === 'invalid') { setView({ kind: 'invalid', message: plainOrFallback(r.error, 'This invite link is not valid.') }); return; }
     if (r.reason === 'confirm_move') { setView({ kind: 'confirm_move', r }); return; }
+    if (r.reason === 'leader' && r.slug) {
+      // The leader sentence names the conference by its acronym (prompt 85).
+      const { data: c } = await client.from('conferences').select('acronym').eq('slug', r.slug).maybeSingle();
+      setView({ kind: 'blocked', r: { ...r, acronym: (c as { acronym?: string | null } | null)?.acronym ?? null } });
+      return;
+    }
     if (r.reason === 'leader' || r.reason === 'role') { setView({ kind: 'blocked', r }); return; }
     setView({ kind: 'error', message: COULD_NOT_OPEN });
   }, [token, userId, accessToken, router]);
@@ -193,9 +201,9 @@ export default function DelegationInvitePage() {
       icon = TriangleAlert;
       tone = '#8A5A1E';
       const role = ROLE_WORD[view.r.role ?? ''] ?? view.r.role ?? 'participant';
-      title = 'This Link Cannot Move You';
+      title = view.r.reason === 'leader' ? 'You\'re a Leader in Another Delegation' : 'This Link Cannot Move You';
       body = view.r.reason === 'leader'
-        ? <>You applied to {conf(view.r)} as {role} of {view.r.other_name ?? 'another delegation'}. A delegation leader is never moved by a link. Ask the organiser if you need to change delegation.</>
+        ? <>You applied to {view.r.acronym || conf(view.r)} as {role} of {view.r.other_name ?? 'another delegation'}. Delegation leaders cannot switch delegations with a link. Ask the organiser if you need to change delegations.</>
         : <>You applied to {conf(view.r)} as a {role}, and delegations are for delegates. Ask the organiser if you need to change.</>;
       actions = secondary('Go to the conference', `/conferences/${view.r.slug}`);
       break;
