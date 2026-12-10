@@ -166,9 +166,10 @@ export default function ActionsColumn({
       )}
       {showAddons && <Action icon={ShoppingBag} title="Buy Add-ons" line="Optional extras" onClick={() => setAddonsOpen(true)} />}
       {showSpots && <Action icon={Users2} title="Add Delegation Tickets" line="Pay for more delegate places" onClick={() => setSpots(true)} />}
+      {/* Prompt 83: never "Buy"; the same title as the pop-up it opens. */}
       {showAdvisors && (leader?.role === 'faculty-advisor'
-        ? <Action icon={GraduationCap} title="Add advisors coming with you" line="Your own ticket is already included" onClick={() => setAdvisors(true)} />
-        : <Action icon={GraduationCap} title="Buy Advisor Tickets" line="Tickets for your faculty advisors" onClick={() => setAdvisors(true)} />)}
+        ? <Action icon={GraduationCap} title="Add Advisor Tickets" line="Your own ticket is already included" onClick={() => setAdvisors(true)} />
+        : <Action icon={GraduationCap} title="Add Advisor Tickets" line="Tickets for your faculty advisors" onClick={() => setAdvisors(true)} />)}
       {leader
         ? <Action icon={Coins} title="Pay for Your Delegates" line="Credits your delegates apply with" onClick={() => setCredits(true)} />
         : <Action icon={Coins} title="Buy Credits" line="Credits for your own applications" onClick={() => openCreditsPopup({ context: 'pay' })} />}
@@ -223,7 +224,6 @@ export default function ActionsColumn({
           currency={currency}
           onAdded={onChanged}
           summary={<TicketsRequested d={myDelegation} kind="advisor" />}
-          forAdvisor={leader.role === 'faculty-advisor'}
         />
       )}
       {leader && credits && (

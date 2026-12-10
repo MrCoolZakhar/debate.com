@@ -458,6 +458,45 @@ export function AddSpotsPanel({
   accessToken: string | undefined;
   onAdded: () => void;
 }) {
+  return (
+    <AddTicketsPanel
+      rpc="add_pledged_spots"
+      applicationId={applicationId}
+      accessToken={accessToken}
+      onAdded={onAdded}
+      icon={Users2}
+      gradient={NEU_GRADIENTS.forest}
+      heading="Add Delegation Spots"
+      hint={<>Raise your delegation&apos;s expected size. Each new spot becomes a payable invoice above.</>}
+      button="Add"
+      inputLabel="Number of spots to add to your expected size"
+      added={n => `Added ${n} spot${n === 1 ? '' : 's'}. Check the invoices above.`}
+      failed="Could not add spots. Please try again."
+    />
+  );
+}
+
+/**
+ * The ticket panel both ticket pop-ups share (prompt 83: Add Advisor Tickets matches Add Delegation
+ * Tickets exactly): a heading with its icon, one line, the number field and its button, a green note
+ * once added. It stays open after an add so more can be added; the page re-reads through onAdded.
+ */
+function AddTicketsPanel({
+  rpc, applicationId, accessToken, onAdded, icon, gradient, heading, hint, button, inputLabel, added, failed,
+}: {
+  rpc: 'add_pledged_spots' | 'add_pledged_advisor_spots';
+  applicationId: string;
+  accessToken: string | undefined;
+  onAdded: () => void;
+  icon: typeof Users2;
+  gradient: NeuGradient;
+  heading: string;
+  hint: React.ReactNode;
+  button: string;
+  inputLabel: string;
+  added: (n: number) => string;
+  failed: string;
+}) {
   // Held as '' while the field is momentarily empty. Clamping to 1 on every
   // keystroke meant backspace-then-type produced "15" when the delegate meant
   // "5": they cleared the field, it snapped back to 1, and their digit landed
@@ -474,14 +513,14 @@ export function AddSpotsPanel({
     setError(null);
     setJustAdded(null);
     const supabase = getAuthedClient(accessToken);
-    const { data, error: rpcError } = await supabase.rpc('add_pledged_spots', {
+    const { data, error: rpcError } = await supabase.rpc(rpc, {
       p_application_id: applicationId,
       p_count: countNum,
     });
-    const result = data as { ok?: boolean; spots_pledged?: number; error?: string } | null;
+    const result = data as { ok?: boolean; error?: string } | null;
     setAdding(false);
     if (rpcError || !result?.ok) {
-      setError((result?.error ? plainOrFallback(result.error, 'Could not add spots. Please try again.') : friendlyError(rpcError, 'Could not add spots. Please try again.')));
+      setError((result?.error ? plainOrFallback(result.error, failed) : friendlyError(rpcError, failed)));
       return;
     }
     setJustAdded(countNum);
@@ -492,11 +531,11 @@ export function AddSpotsPanel({
   return (
     <NeuCard style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="flex items-center gap-3">
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Users2} size={36} />
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: NEU.ink, margin: 0 }}>Add Delegation Spots</p>
+        <NeuIconDisc gradient={gradient} icon={icon} size={36} />
+        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: NEU.ink, margin: 0 }}>{heading}</p>
       </div>
       <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: NEU.muted, margin: 0, lineHeight: 1.5 }}>
-        Raise your delegation&apos;s expected size. Each new spot becomes a payable invoice above.
+        {hint}
       </p>
       <div className="flex items-center gap-2">
         <input
@@ -510,7 +549,7 @@ export function AddSpotsPanel({
             setCount(Number.isNaN(n) ? '' : Math.max(1, n));
           }}
           onBlur={() => { if (count === '') setCount(1); }}
-          aria-label="Number of spots to add to your expected size"
+          aria-label={inputLabel}
           className="rounded-xl text-base sm:text-sm text-center focus:outline-none"
           style={{ width: 64, height: 44, border: 'none', backgroundColor: NEU.base, boxShadow: NEU.inSm, color: NEU.ink, fontFamily: OUTFIT, fontWeight: 700 }}
         />
@@ -526,27 +565,26 @@ export function AddSpotsPanel({
             fontFamily: OUTFIT, cursor: adding || countNum < 1 ? 'default' : 'pointer',
           }}
         >
-          {adding ? 'Adding…' : 'Add'}
+          {adding ? 'Adding…' : button}
         </button>
       </div>
       {justAdded && !error && (
-        <Note tone="green">{`Added ${justAdded} spot${justAdded === 1 ? '' : 's'}. Check the invoices above.`}</Note>
+        <Note tone="green">{added(justAdded)}</Note>
       )}
       {error && <Note tone="red">{error}</Note>}
     </NeuCard>
   );
 }
 
-// ── Buy Advisor Tickets modal ────────────────────────────────────────────────
-// The price per ticket is my_advisor_ticket_price (prompt 59: special fees included, the same price the
-// database puts on the ticket), never rebuilt from the role settings. Pooled
-// per delegation exactly like delegate spots. add_pledged_advisor_spots
-// materializes each ticket as an owed advisor_spot invoice — nothing is
-// charged here, the new invoices just appear in the generic list once
-// onAdded triggers a refetch.
+// ── Add Advisor Tickets ──────────────────────────────────────────────────────
+// Prompt 83: the same pop-up as Add Delegation Tickets (ActionsColumn), its panel the shared
+// AddTicketsPanel. The price per ticket is my_advisor_ticket_price (prompt 59: special fees included,
+// the same price the database puts on the ticket), never rebuilt from the role settings. Pooled per
+// delegation exactly like delegate spots. add_pledged_advisor_spots materializes each ticket as an
+// owed advisor_spot invoice; nothing is charged here, the new items appear once onAdded re-reads.
 
 export function AdvisorTicketsModal({
-  open, onClose, applicationId, accessToken, advisorRoleConfig, currency: conferenceCurrency, onAdded, summary, forAdvisor = false,
+  open, onClose, applicationId, accessToken, advisorRoleConfig, currency: conferenceCurrency, onAdded, summary,
 }: {
   open: boolean;
   onClose: () => void;
@@ -558,25 +596,7 @@ export function AdvisorTicketsModal({
   onAdded: () => void;
   /** Drawn at the top: the advisor tickets the delegation's leaders have requested (prompt 101). */
   summary?: React.ReactNode;
-  /** The buyer is a faculty advisor: their own ticket is already theirs, so this adds
-   *  only the advisors coming WITH them (prompt 127). The tickets are the same. */
-  forAdvisor?: boolean;
 }) {
-  // '' while the field is momentarily empty — see AddSpotsPanel above.
-  const [count, setCount] = useState<number | ''>(1);
-  const countNum = count === '' ? 0 : count;
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Resets every time the modal opens — state-adjustment-during-render, same
-  // fix as AddonsModal (this modal stays mounted across opens, the caller
-  // just flips `open`).
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) { setCount(1); setError(null); }
-  }
-
   // One ticket's price in minor units: undefined while it loads, null when the read failed.
   const [priceCents, setPriceCents] = useState<number | null | undefined>(undefined);
   useEffect(() => {
@@ -596,134 +616,32 @@ export function AdvisorTicketsModal({
   if (!open) return null;
 
   const currency = conferenceCurrency || advisorRoleConfig?.fee_currency || '';
-
-  async function handleAdd() {
-    if (adding || !accessToken || countNum < 1) return;
-    setAdding(true);
-    setError(null);
-    const supabase = getAuthedClient(accessToken);
-    const { data, error: rpcError } = await supabase.rpc('add_pledged_advisor_spots', {
-      p_application_id: applicationId,
-      p_count: countNum,
-    });
-    const result = data as { ok?: boolean; error?: string } | null;
-    setAdding(false);
-    if (rpcError || !result?.ok) {
-      setError((result?.error ? plainOrFallback(result.error, 'Could not add advisor tickets. Please try again.') : friendlyError(rpcError, 'Could not add advisor tickets. Please try again.')));
-      return;
-    }
-    onAdded();
-    onClose();
-  }
+  const price = priceCents == null ? '' : priceCents > 0 ? ` Each costs ${centsToFee(priceCents, currency)}.` : ' They are free.';
 
   return (
     <PayActionPopup
-      title={forAdvisor ? 'Add Advisors Coming With You' : 'Buy Advisor Tickets'}
-      line={forAdvisor ? 'Tickets for the other faculty advisors travelling with you.' : 'Tickets for the faculty advisors travelling with your delegation.'}
-      onClose={() => { if (!adding) onClose(); }}
+      title="Add Advisor Tickets"
+      line="Expected Faculty Advisors is how many advisor tickets you buy, not counting you."
+      onClose={onClose}
+      width={640}
       testId="pay-advisors"
     >
-        {summary}
-
-        <div className="flex items-center gap-3" style={{ padding: '12px 14px', borderRadius: 14, backgroundColor: NEU.base, boxShadow: NEU.inSm }}>
-          <NeuIconDisc gradient={NEU_GRADIENTS.amber} icon={GraduationCap} size={38} />
-          <div className="flex-1 min-w-0">
-            <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 14, color: NEU.ink, margin: 0 }}>
-              {priceCents === undefined ? '\u00a0' : priceCents === null ? 'Price shown at payment' : priceCents > 0 ? `${centsToFee(priceCents, currency)} each` : 'Free'}
-            </p>
-          </div>
-        </div>
-
-        <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: 'var(--gv-muted)', lineHeight: 1.5, margin: 0 }}>
-          Tickets stay with your delegation once purchased, pooled the same way as delegate spots.
-        </p>
-
-        <div>
-          {forAdvisor ? (
-            <label className="block mb-1.5" style={{ fontSize: 13.5, fontWeight: 700, color: NEU.ink, fontFamily: OUTFIT }}>
-              How many other advisors?
-            </label>
-          ) : (
-            <label className="block mb-1.5" style={{ fontSize: 11, fontWeight: 700, color: 'var(--gv-muted)', fontFamily: OUTFIT, letterSpacing: '0.06em' }}>
-              HOW MANY TICKETS
-            </label>
-          )}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Fewer advisor tickets"
-              onClick={() => setCount(c => Math.max(1, (c === '' ? 1 : c) - 1))}
-              disabled={countNum <= 1}
-              className="flex items-center justify-center rounded-full focus:outline-none"
-              style={{ width: 44, height: 44, border: 'none', background: 'none', color: countNum <= 1 ? 'var(--gv-border)' : 'var(--gv-main)', cursor: countNum <= 1 ? 'default' : 'pointer' }}
-            >
-              <span className="flex items-center justify-center rounded-full" style={{ width: 32, height: 32, border: '1px solid var(--gv-border)', backgroundColor: 'var(--gv-surface)' }}>
-                <Minus size={14} />
-              </span>
-            </button>
-            <input
-              type="number"
-              min={1}
-              value={count}
-              onChange={e => {
-                const raw = e.target.value;
-                if (raw === '') { setCount(''); return; }
-                const n = parseInt(raw, 10);
-                setCount(Number.isNaN(n) ? '' : Math.max(1, n));
-              }}
-              onBlur={() => { if (count === '') setCount(1); }}
-              aria-label="Number of advisor tickets"
-              className="rounded-xl text-base sm:text-sm text-center focus:outline-none"
-              style={{ width: 64, height: 44, border: 'none', backgroundColor: NEU.base, boxShadow: NEU.inSm, color: NEU.ink, fontFamily: OUTFIT, fontWeight: 700 }}
-            />
-            <button
-              type="button"
-              aria-label="More advisor tickets"
-              onClick={() => setCount(c => (c === '' ? 1 : c + 1))}
-              className="flex items-center justify-center rounded-full focus:outline-none"
-              style={{ width: 44, height: 44, border: 'none', background: 'none', color: 'var(--gv-main)', cursor: 'pointer' }}
-            >
-              <span className="flex items-center justify-center rounded-full" style={{ width: 32, height: 32, border: '1px solid var(--gv-border)', backgroundColor: 'var(--gv-surface)' }}>
-                <Plus size={14} />
-              </span>
-            </button>
-            {priceCents != null && priceCents > 0 && (
-              <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, color: NEU.ink, marginLeft: 'auto' }}>
-                {centsToFee(priceCents * countNum, currency)}
-              </span>
-            )}
-          </div>
-          {forAdvisor && (
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: 'var(--gv-muted)', lineHeight: 1.5, margin: '6px 0 0' }}>
-              Your own ticket is already included. Only count the advisors coming with you
-            </p>
-          )}
-        </div>
-
-        {error && <Note tone="red">{error}</Note>}
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => { if (!adding) onClose(); }}
-            disabled={adding}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none transition-colors"
-            style={{ border: '1.5px solid var(--gv-border)', color: 'var(--gv-on-surface)', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: adding ? 'default' : 'pointer' }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleAdd}
-            disabled={adding}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none transition-colors"
-            style={{
-              backgroundColor: adding ? 'var(--gv-border)' : 'var(--gv-main)',
-              color: adding ? 'var(--gv-muted)' : 'var(--gv-on-main)',
-              fontFamily: OUTFIT, cursor: adding ? 'default' : 'pointer',
-            }}
-          >
-            {adding ? 'Adding…' : 'Add tickets'}
-          </button>
-        </div>
+      {summary}
+      {/* Mounted per open, so the field starts at 1 each time. */}
+      <AddTicketsPanel
+        rpc="add_pledged_advisor_spots"
+        applicationId={applicationId}
+        accessToken={accessToken}
+        onAdded={onAdded}
+        icon={GraduationCap}
+        gradient={NEU_GRADIENTS.forest}
+        heading="Add Advisor Tickets"
+        hint={`Raise your Expected Faculty Advisors. Each new ticket becomes a payable item above.${price}`}
+        button="Add advisor tickets"
+        inputLabel="Number of advisor tickets to add"
+        added={n => `Added ${n} advisor ticket${n === 1 ? '' : 's'}. Check the items above.`}
+        failed="Could not add advisor tickets. Please try again."
+      />
     </PayActionPopup>
   );
 }
