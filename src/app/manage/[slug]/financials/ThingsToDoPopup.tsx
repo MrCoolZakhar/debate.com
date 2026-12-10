@@ -48,7 +48,11 @@ const REASON_MAX = 500;
 const DELEGATION_TICKET_KINDS = new Set(['pledge_spot', 'advisor_spot']);
 
 /** Each proof line's application (prompt 79), read once for the step: its status and the payment's delegation. */
-interface ProofLineInfo { statusByInvoice: Record<string, string | null>; appByInvoice: Record<string, string | null>; delegation: string | null }
+interface ProofLineInfo {
+  statusByInvoice: Record<string, string | null>; appByInvoice: Record<string, string | null>; delegation: string | null;
+  /** Status of every application read, the people delegation tickets cover included (prompt 87). */
+  statusByApp: Record<string, string | null>;
+}
 
 async function readProofLines(p: ProofThing): Promise<ProofLineInfo | null> {
   const ids = (p.items ?? []).map(i => i.invoice_id);
@@ -57,7 +61,11 @@ async function readProofLines(p: ProofThing): Promise<ProofLineInfo | null> {
   if (!c) return null;
   const inv = await c.from('invoices').select('id, application_id').in('id', ids);
   if (inv.error || !inv.data) return null;
-  const appIds = [...new Set(inv.data.map(r => r.application_id as string | null).filter((x): x is string => !!x))];
+  // The lines' own applications and the people the delegation tickets cover (prompt 87), in one read.
+  const appIds = [...new Set([
+    ...inv.data.map(r => r.application_id as string | null),
+    ...(p.items ?? []).map(i => i.covers_application_id ?? null),
+  ].filter((x): x is string => !!x))];
   const apps = appIds.length ? await c.from('applications').select('id, status, society_id').in('id', appIds) : { data: [], error: null };
   if (apps.error || !apps.data) return null;
   const appById = new Map(apps.data.map(a => [a.id as string, a as { id: string; status: string | null; society_id: string | null }]));
@@ -78,7 +86,9 @@ async function readProofLines(p: ProofThing): Promise<ProofLineInfo | null> {
     const soc = await c.from('societies').select('name').eq('id', societyId).maybeSingle();
     delegation = (soc.data?.name as string | undefined) ?? null;
   }
-  return { statusByInvoice, appByInvoice, delegation };
+  const statusByApp: Record<string, string | null> = {};
+  for (const [id, a] of appById) statusByApp[id] = a.status ?? null;
+  return { statusByInvoice, appByInvoice, delegation, statusByApp };
 }
 
 export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed, onFixSpecialFee, onChanged }: {
@@ -366,14 +376,20 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.batch_id]);
 
-  /** "For {name}": a delegation ticket says who it covers when known, else "Delegation ticket"; an own fee keeps its person. */
+  /** "For {name}": a delegation or advisor ticket names the person it covers (money_things_to_do, prompt 87),
+   *  else "Not assigned yet"; an own fee keeps its person. */
   const forLine = (i: ProofItem): string | undefined =>
-    DELEGATION_TICKET_KINDS.has(i.kind) ? 'Delegation ticket' : (i.for_name ? `For ${i.for_name}` : undefined);
-  /** The line's person waits to be accepted. Not on the payer's own line when Accept accepts them (the warning says so). */
+    DELEGATION_TICKET_KINDS.has(i.kind)
+      ? (i.for_name ? `For ${i.for_name}` : 'Not assigned yet')
+      : (i.for_name ? `For ${i.for_name}` : undefined);
+  /** The line's person waits to be accepted: its own application, or on a delegation ticket the person it
+   *  covers (prompt 87). Not on the payer's own line when Accept accepts them (the warning says so). */
   const lineNotAccepted = (i: ProofItem): boolean => {
-    if (!lines || DELEGATION_TICKET_KINDS.has(i.kind)) return false;
-    if (acceptPayer && p.payer_app && lines.appByInvoice[i.invoice_id] === p.payer_app.id) return false;
-    return needsAccept(lines.statusByInvoice[i.invoice_id]);
+    if (!lines) return false;
+    const appId = DELEGATION_TICKET_KINDS.has(i.kind) ? (i.covers_application_id ?? null) : lines.appByInvoice[i.invoice_id];
+    if (!appId) return false;
+    if (acceptPayer && p.payer_app && appId === p.payer_app.id) return false;
+    return needsAccept(DELEGATION_TICKET_KINDS.has(i.kind) ? lines.statusByApp[appId] : lines.statusByInvoice[i.invoice_id]);
   };
 
   useEffect(() => {
@@ -455,10 +471,11 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
           )}
           <div className="gv-fd-rows" style={{ marginTop: 14 }}>
             {/* Grouped (prompt 68): "Delegate Ticket x 3"; the review still covers the whole batch.
-                Lines for different people or acceptance stay apart (prompt 79). */}
+                Lines for different people or acceptance stay apart (prompt 79); a delegation ticket
+                that covers someone is always its own line, only tickets covering nobody group (prompt 87). */}
             {groupMoneyItems([...(p.items ?? [])].sort(compareMoneyItems), {
               amountOf: i => i.amount_cents,
-              stateOf: i => `${forLine(i) ?? ''}|${lineNotAccepted(i) ? 'wait' : ''}`,
+              stateOf: i => `${forLine(i) ?? ''}|${lineNotAccepted(i) ? 'wait' : ''}|${DELEGATION_TICKET_KINDS.has(i.kind) && i.covers_application_id ? i.covers_application_id : ''}`,
             }).map(g => (
               <Row
                 key={g.key}
