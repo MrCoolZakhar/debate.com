@@ -83,6 +83,15 @@ export interface RosterMember {
   } | null;
 }
 
+/** An unsent allocation never shows to a member (prompt 84, note 34): the same
+ *  rule as the Overview and the allocation reveal (allocation_sent). The seat is
+ *  dropped, so the member reads "No seat yet" until the organisers send it.
+ *  A leader's own placing tools keep the seats they placed (leader placement
+ *  stores them unsent until the organisers send them). */
+export function sentSeatsOnly(members: RosterMember[]): RosterMember[] {
+  return members.map(m => (m.allocation && m.allocation.sent !== true ? { ...m, allocation: null } : m));
+}
+
 interface Roster {
   society_name: string | null;
   is_leader: boolean;
@@ -541,7 +550,7 @@ export default function DelegationPanel({ conferenceId, conferenceSlug, societyI
         conferenceSlug={conferenceSlug}
         societyId={societyId}
         societyName={societyName}
-        members={rosterMembers}
+        members={sentSeatsOnly(rosterMembers)}
         committees={member?.committees}
         myAllocation={member?.myAllocation ?? null}
         selfPaid={member?.selfPaid ?? false}

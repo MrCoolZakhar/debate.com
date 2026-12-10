@@ -17,6 +17,7 @@
 // as a big number with the word beside it, sentence-case buttons in the forest
 // gradient, no "…" on a name, no em dashes, no tinted band behind anything.
 
+import type { RoleMoney } from './roleMoney';
 import LockedPayButton from './PaymentsLocked';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -194,6 +195,8 @@ export interface StatusRowInput {
   locked?: boolean;
   /** Nothing payable now and a proof of payment waits for the organisers (prompt 17). */
   inReview?: boolean;
+  /** This application's money from my_pay_overview (prompt 84); null or absent before the read. */
+  money?: RoleMoney | null;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -206,12 +209,14 @@ const PAID = new Set(['paid', 'waived']);
 
 /** One sentence, from the person's real state, for "What happens next". */
 export function nextStepSentence(i: StatusRowInput): string {
-  const owes = i.feeToday !== 0 && !PAID.has(i.paymentStatus);
+  const owes = i.money ? i.money.owedCents > 0 : i.feeToday !== 0 && !PAID.has(i.paymentStatus);
+  // What is owed, named (prompt 84): "Delegate Ticket x 3, Registration Fee".
+  const what = i.money?.owedNames || 'what you owe';
   if (i.status === 'submitted') {
     return 'The organisers are reviewing your application. You will get an email when they decide.';
   }
   if (i.status === 'checked-in') return 'You are checked in. Enjoy the conference.';
-  if (owes && i.locked) return 'Pay your registration fee to unlock your conference materials.';
+  if (owes && i.locked) return `Pay ${what} to unlock your conference materials.`;
   switch (i.role) {
     case 'chair':
       return i.status === 'assigned'
@@ -231,7 +236,7 @@ export function nextStepSentence(i: StatusRowInput): string {
       }
       return 'Read your study guide and prepare your speeches for the committee.';
     default:
-      return owes ? 'Pay your registration fee when payments open.' : 'The organisers will share the next steps by email.';
+      return owes ? `Pay ${what} when payments open.` : 'The organisers will share the next steps by email.';
   }
 }
 
@@ -245,7 +250,28 @@ function Fact({ label, children, wide }: { label: string; children: React.ReactN
 }
 
 /** Where this person's own fee stands, as icon + word (the status row's Payment fact). */
-export function PaymentMark({ input, size = 'md' }: { input: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status' | 'inReview'>; size?: 'sm' | 'md' | 'lg' }) {
+export function PaymentMark({ input, size = 'md' }: { input: Pick<StatusRowInput, 'feeToday' | 'paymentStatus' | 'selfPaid' | 'amountPaid' | 'paymentTiming' | 'status' | 'inReview' | 'money'>; size?: 'sm' | 'md' | 'lg' }) {
+  // One money story (prompt 84): once this application's my_pay_overview read is in,
+  // the mark follows it. Money in review is never Unpaid; a covered ticket says who owes it.
+  const m = input.money;
+  if (m) {
+    const afterAcceptance = input.paymentTiming === 'after_acceptance' && input.status === 'submitted';
+    if (m.inReviewCents > 0) return <IconWord icon={CHIP_STYLES.IN_REVIEW.icon} word={CHIP_STYLES.IN_REVIEW.word} color={CHIP_STYLES.IN_REVIEW.color} size={size} />;
+    if (m.owedCents > 0) {
+      return afterAcceptance
+        ? <IconWord icon={Hourglass} word="After acceptance" color={INK_SOFT} size={size} />
+        : <IconWord icon={CHIP_STYLES.UNPAID.icon} word={m.paidCents > 0 ? 'Partly paid' : 'To pay'} color={CHIP_STYLES.UNPAID.color} size={size} />;
+    }
+    if (m.covered) {
+      return m.covered.paid
+        ? <IconWord icon={CHIP_STYLES.COVERED.icon} word={`Paid by ${m.covered.delegation}`} color={CHIP_STYLES.COVERED.color} size={size} />
+        : <IconWord icon={Hourglass} word={`Owed by ${m.covered.delegation}`} color={INK_SOFT} size={size} />;
+    }
+    if (m.waived) return <IconWord icon={CHIP_STYLES.WAIVED.icon} word={CHIP_STYLES.WAIVED.word} color={CHIP_STYLES.WAIVED.color} size={size} />;
+    if (m.paidCents > 0) return <IconWord icon={CHIP_STYLES.PAID.icon} word="Paid" color={CHIP_STYLES.PAID.color} size={size} />;
+    if (input.feeToday === 0) return <IconWord icon={MinusCircle} word="No fee" color={INK_SOFT} size={size} />;
+    return <IconWord icon={MinusCircle} word="Nothing to pay yet" color={INK_SOFT} size={size} />;
+  }
   const free = input.feeToday === 0;
   const chip = derivePaymentChip(input.paymentStatus, input.selfPaid, input.amountPaid);
   const beforeAcceptance = input.paymentTiming === 'after_acceptance' && input.status === 'submitted' && !PAID.has(input.paymentStatus);

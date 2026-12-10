@@ -1513,6 +1513,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           .select('id, country_code, country_name, conference_committee_id, conference_committees (name, position_paper_deadline, session_code, released_to_delegates_at)')
           .eq('user_id', user.id)
           .in('conference_committee_id', committeeIds)
+          // Only a SENT allocation is the person's seat (prompt 84): an unsent one reads "No allocation yet".
+          .eq('allocation_sent', true)
           .maybeSingle();
         setMyAllocation((allocData as unknown as ParticipantAllocation) ?? null);
       }

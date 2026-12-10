@@ -40,7 +40,8 @@ import LeaderUnderReviewCard from './LeaderUnderReviewCard';
 import type { ParticipantApplication, ParticipantRoleConfig, ParticipantAllocation, ParticipantCommittee } from './types';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
-import { readPayOverview } from '../pay/payApi';
+import { money } from '../pay/payApi';
+import { useRoleMoney, type RoleMoney } from './roleMoney';
 
 const DELEGATE_ROLES = new Set(['delegate', 'head-delegate']);
 
@@ -116,9 +117,6 @@ const PRESS_DESK_ROLES = new Set(['delegate', 'head-delegate', 'chair', 'observe
 // delegate (seat, room, paper) and the chair (the room, loaded inside).
 const ROLES_WITH_OWN_STEP = new Set(['delegate', 'head-delegate', 'chair']);
 
-/** /pay item states that can be paid right now (the confirmation page's PAYABLE). */
-const PAYABLE_NOW = new Set(['unpaid', 'rejected', 'refunded']);
-
 /** The phone page's first card: what this person should do now. Money and
  *  review come first for every role; then the role's own step, else a plain
  *  "You're all set" with what happens next. */
@@ -135,17 +133,23 @@ function pageNextStep(o: {
   leaderWaiting?: boolean;
   /** Nothing payable now and a proof of payment waits for the organisers (prompt 17). */
   proofInReview?: boolean;
+  /** This application's money (my_pay_overview), to name what is owed; null before the read. */
+  money?: RoleMoney | null;
 }): NextStep | null {
   const pay = { label: 'Pay now', href: `/conferences/${o.conferenceSlug}/pay`, lockedSlug: o.paymentsReady === false ? o.conferenceSlug : undefined };
+  // What is owed, named (prompt 84): "$45 for Delegate Ticket x 3, Registration Fee".
+  const what = o.money && o.money.owedCents > 0
+    ? `${money(o.money.owedCents, o.money.currency)}${o.money.owedNames ? ` for ${o.money.owedNames}` : ''}`
+    : 'what you owe';
   if (o.proofInReview && !o.payNow) {
     return { kind: 'done', line: 'Your proof of payment is with the organisers. They will check it and let you know.' };
   }
   if (o.locked) {
-    return { kind: 'action', line: `Pay your registration fee to open your ${o.conferenceName} dashboard.`, action: pay };
+    return { kind: 'action', line: `Pay ${what} to open your ${o.conferenceName} dashboard.`, action: pay };
   }
   if (o.app.status === 'submitted') {
     return o.payNow
-      ? { kind: 'action', line: 'Pay your registration fee while the organisers review your application.', action: pay }
+      ? { kind: 'action', line: `Pay ${what} while the organisers review your application.`, action: pay }
       : {
           kind: 'done',
           line: o.leaderWaiting
@@ -153,7 +157,7 @@ function pageNextStep(o: {
             : 'The organisers are reviewing your application. You will get an email when they decide.',
         };
   }
-  if (o.payNow) return { kind: 'action', line: 'Pay your registration fee to confirm your place.', action: pay };
+  if (o.payNow) return { kind: 'action', line: `Pay ${what} to confirm your place.`, action: pay };
   if (o.app.status === 'checked-in') return { kind: 'done', line: 'You are checked in. Enjoy the conference.' };
   if (ROLES_WITH_OWN_STEP.has(o.app.role)) return o.roleStep;
   switch (o.app.role) {
@@ -368,35 +372,10 @@ export default function ParticipantView({
     return () => { alive = false; };
   }, [specialAppId]);
 
-  // A proof of payment waiting for review (prompt 17): the application's own invoice ids, then
-  // /pay's overview, the confirmation page's way. Read once per selected application, keyed on
-  // the user id and the application id; a failed read leaves the page as before.
-  const proofUid = user?.id ?? null;
-  const [proofState, setProofState] = useState<{ key: string; owes: boolean; inReview: boolean } | null>(null);
-  useEffect(() => {
-    if (!proofUid || !specialAppId) return;
-    const key = `${proofUid}:${specialAppId}`;
-    let alive = true;
-    void (async () => {
-      try {
-        const client = await getFreshAuthedClient();
-        if (!client) return;
-        const [inv, o] = await Promise.all([
-          client.from('invoices').select('id').eq('application_id', specialAppId),
-          readPayOverview(conferenceId),
-        ]);
-        if (!alive || inv.error) return;
-        const ids = new Set(((inv.data ?? []) as { id: string }[]).map((r) => r.id));
-        const mine = o.items.filter((i) => ids.has(i.invoice_id) && i.state !== 'refund_closed');
-        setProofState({
-          key,
-          owes: mine.some((i) => PAYABLE_NOW.has(i.state) && i.due_cents > 0),
-          inReview: mine.some((i) => i.state === 'in_review'),
-        });
-      } catch { /* the page stays as it was */ }
-    })();
-    return () => { alive = false; };
-  }, [proofUid, specialAppId, conferenceId]);
+  // This application's money only (prompt 84): my_pay_overview cut down to its own
+  // invoices, the same totals /pay shows. What is in review, still to pay and paid,
+  // and whether a delegation covers the ticket. A failed read leaves the page as before.
+  const roleMoney = useRoleMoney(conferenceId, { applicationId: specialAppId }, user?.id ?? null);
 
   if (participantDataLoading) {
     return (
@@ -454,6 +433,11 @@ export default function ParticipantView({
   const gateState = getGateState(paymentTiming, selected.status, selected.payment_status, feeToday, roleConfig?.hide_dashboard_until_paid === true);
 
   const isDelegateRole = DELEGATE_ROLES.has(selected.role);
+  // A delegate is "Allocated" only once their seat is SENT (prompt 84, note 33): until then
+  // the chip and every status mark say Accepted. myAllocation holds sent seats only.
+  const shownStatus = (app: ParticipantApplication) =>
+    app.status === 'assigned' && DELEGATE_ROLES.has(app.role) && !myAllocation ? 'accepted' : app.status;
+  const selectedStatus = shownStatus(selected);
   const isLeader = (selected.role === 'faculty-advisor' || selected.role === 'head-delegate') && !!selected.society_id;
   const gateOpen = gateState === 'full';
   const docsExtraOn = myDocs.state.status === 'on';
@@ -497,11 +481,13 @@ export default function ParticipantView({
     />
   ) : null;
 
-  const proofInReview = !!proofState && proofState.key === `${user.id}:${selected.id}` && proofState.inReview && !proofState.owes;
-  const payNow = feeToday !== 0
-    && !(selected.payment_status === 'paid' || selected.payment_status === 'waived')
-    && !(paymentTiming === 'after_acceptance' && selected.status === 'submitted')
-    && !proofInReview;
+  const proofInReview = !!roleMoney && roleMoney.inReviewCents > 0 && roleMoney.owedCents === 0;
+  // Pay now only while something of THIS role is still to pay (a covered ticket never is);
+  // before the read lands, the application's own state decides as before.
+  const payNow = !(paymentTiming === 'after_acceptance' && selected.status === 'submitted')
+    && (roleMoney
+      ? roleMoney.owedCents > 0
+      : feeToday !== 0 && !(selected.payment_status === 'paid' || selected.payment_status === 'waived'));
   const nextStep = pageNextStep({
     app: selected,
     conferenceSlug,
@@ -513,6 +499,7 @@ export default function ParticipantView({
     paymentsReady,
     leaderWaiting: isLeader && !gateOpen,
     proofInReview,
+    money: roleMoney,
   });
 
   // Opens another section from Overview (the delegation Overview): the desktop
@@ -582,7 +569,7 @@ export default function ParticipantView({
   // sit on the left, What's Next on the right.
   const statusInput: StatusRowInput = {
     role: selected.role,
-    status: selected.status,
+    status: selectedStatus,
     paymentStatus: selected.payment_status,
     selfPaid: selected.self_paid,
     amountPaid: selected.amount_paid,
@@ -593,6 +580,7 @@ export default function ParticipantView({
     hasSociety: !!selected.society_id,
     locked: gateState === 'locked',
     inReview: proofInReview,
+    money: roleMoney,
   };
   const seatCommittee = myAllocation ? committees.find(c => c.id === myAllocation.conference_committee_id) ?? null : null;
   const openCommittees = gateOpen && sections.some(x => x.key === 'committees') ? () => openSection('committees') : undefined;
@@ -605,11 +593,11 @@ export default function ParticipantView({
       ) : undefined}
     />
   ) : selected.role === 'observer' ? (
-    <YouCard role={selected.role} status={selected.status}>
+    <YouCard role={selected.role} status={selectedStatus}>
       <CommitteesRow committees={committees} line="Follow every committee's session once sessions open." onOpen={openCommittees} />
     </YouCard>
   ) : selected.role === 'faculty-advisor' ? (
-    <YouCard role={selected.role} status={selected.status}>
+    <YouCard role={selected.role} status={selectedStatus}>
       <AccessRow
         icon={Users}
         title="Your delegation"
@@ -618,7 +606,7 @@ export default function ParticipantView({
       <CommitteesRow committees={committees} line="Follow the rooms your delegates sit in once sessions open." onOpen={openCommittees} />
     </YouCard>
   ) : TEAM_ROLES.has(selected.role) ? (
-    <YouCard role={selected.role} status={selected.status} title={teamSeat?.publicTitle ?? null}>
+    <YouCard role={selected.role} status={selectedStatus} title={teamSeat?.publicTitle ?? null}>
       <AccessRow
         icon={LayoutDashboard}
         title="Organiser dashboard"
@@ -633,7 +621,7 @@ export default function ParticipantView({
       </AccessRow>
     </YouCard>
   ) : (
-    <YouCard role={selected.role} status={selected.status} />
+    <YouCard role={selected.role} status={selectedStatus} />
   );
   const roleOverview = (
     <OverviewPair
@@ -642,7 +630,7 @@ export default function ParticipantView({
         <NextCard
           step={nextStep}
           fallbackLine={nextStepSentence(statusInput)}
-          status={selected.status}
+          status={selectedStatus}
           payment={statusInput}
           onAsk={() => openSection('support')}
         />
@@ -672,6 +660,8 @@ export default function ParticipantView({
         feeToday={feeToday}
         paymentTiming={paymentTiming}
         isLeader={isLeader}
+        money={roleMoney}
+        statusInput={statusInput}
       />
     </Pane>
   );
@@ -711,7 +701,7 @@ export default function ParticipantView({
           <div className="grid grid-cols-2 gap-3">
             {myApplications.map(app => {
               const active = app.id === selected.id;
-              const st = appStatusMark(app.status);
+              const st = appStatusMark(shownStatus(app));
               const StIcon = st.icon;
               return (
                 <button
@@ -742,7 +732,7 @@ export default function ParticipantView({
         <div role="group" aria-label="Your roles at this conference" className="hidden lg:flex flex-wrap gap-2">
           {myApplications.map(app => {
             const active = app.id === selected.id;
-            const st = appStatusMark(app.status);
+            const st = appStatusMark(shownStatus(app));
             const StIcon = st.icon;
             return (
               <button
@@ -818,7 +808,7 @@ export default function ParticipantView({
             ) : (
             selected.role === 'chair' ? (
             <Pane show={activeSection === 'overview'}>
-              {nextStep && <NextStepCard step={nextStep} status={selected.status} />}
+              {nextStep && <NextStepCard step={nextStep} status={selectedStatus} />}
               {docsNotice}
               <div className="hidden xl:block">
               <StatusRow input={statusInput} />
