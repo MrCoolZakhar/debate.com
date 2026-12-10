@@ -2181,6 +2181,11 @@ export default function AssignmentPage() {
     if (pay !== 'all') setRailPayState(pay);
   }, []);
   const [loading, setLoading] = useState(true);
+  // Prompt 86: a visible load whose committees or applications read failed
+  // twice. The board keeps what it had; the empty state waits for a load that
+  // really succeeded (loadedOk).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadedOk, setLoadedOk] = useState(false);
   // What each person owes and paid, from the invoices (src/lib/applicationMoney.ts).
   const { money, reload: reloadMoney } = useConferenceMoney(conference?.id);
   const [search, setSearch] = useState('');
@@ -2296,7 +2301,7 @@ export default function AssignmentPage() {
     if (!opts?.silent) setLoading(true);
     const supabase = getAuthedClient(accessToken);
 
-    const [appRes, commRes, chairRes, inviteRes, socRes, socAppsRes] = await Promise.all([
+    const fetchAll = () => Promise.all([
       supabase
         .from('applications')
         .select(`
@@ -2359,7 +2364,28 @@ export default function AssignmentPage() {
         .not('society_id', 'is', null),
     ]);
 
+    // Prompt 86: a failed committees or applications read is never an empty
+    // list. Retry once after 1.5 s; if it fails again keep what is on screen.
+    const coreFailed = (r: Awaited<ReturnType<typeof fetchAll>>) =>
+      !!r[0].error || r[0].data == null || !!r[1].error || r[1].data == null;
+    let results = await fetchAll();
     if (seq !== loadSeq.current) return; // stale response, a newer load superseded this one
+    if (coreFailed(results)) {
+      await new Promise(r => setTimeout(r, 1500));
+      if (seq !== loadSeq.current) return;
+      results = await fetchAll();
+      if (seq !== loadSeq.current) return;
+    }
+    if (coreFailed(results)) {
+      console.warn('[allocations] load failed:', friendlyError(results[1].error ?? results[0].error, 'Committees or applications did not load.'));
+      // A silent refresh changes nothing on screen; the next one tries again.
+      if (!opts?.silent) {
+        setLoading(false);
+        setLoadFailed(true);
+      }
+      return;
+    }
+    const [appRes, commRes, chairRes, inviteRes, socRes, socAppsRes] = results;
 
     const apps = ((appRes.data ?? []) as unknown as AcceptedApp[]).filter(a => a.attending !== false);
     const comms = (commRes.data ?? []) as unknown as CommitteeData[];
@@ -2379,9 +2405,12 @@ export default function AssignmentPage() {
 
     setAccepted(merged.apps);
     setCommittees(merged.comms);
-    setChairApps((chairRes.data ?? []) as unknown as ChairApp[]);
-    setChairInvites((inviteRes.data ?? []) as unknown as PendingChairInvite[]);
-    setSocieties(socs);
+    // The side reads keep their last good copy when they fail.
+    if (!chairRes.error) setChairApps((chairRes.data ?? []) as unknown as ChairApp[]);
+    if (!inviteRes.error) setChairInvites((inviteRes.data ?? []) as unknown as PendingChairInvite[]);
+    if (!socRes.error && !socAppsRes.error) setSocieties(socs);
+    setLoadFailed(false);
+    setLoadedOk(true);
     setLoading(false);
 
     // Repair the rows the UI just healed above, so the next organiser to open
@@ -3444,7 +3473,25 @@ export default function AssignmentPage() {
         </div>
       )}
 
-      {!loading && committees.length === 0 && (
+      {!loading && loadFailed && (
+        <NeuCard style={{ padding: '48px 24px' }}>
+          <div className="text-center">
+            <div className="flex justify-center mb-3">
+              <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Layers} size={48} />
+            </div>
+            <p className="font-black text-base mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>Couldn&apos;t Load Your Committees</p>
+            <p className="text-sm mb-4" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>Check your connection and try again.</p>
+            <NeuButton
+              onClick={() => { setLoadFailed(false); void loadData(); }}
+              style={{ padding: '8px 18px', fontSize: 13, letterSpacing: 0 }}
+            >
+              Try again
+            </NeuButton>
+          </div>
+        </NeuCard>
+      )}
+
+      {!loading && !loadFailed && loadedOk && committees.length === 0 && (
         <NeuCard style={{ padding: '48px 24px' }}>
           <div className="text-center">
             <div className="flex justify-center mb-3">
