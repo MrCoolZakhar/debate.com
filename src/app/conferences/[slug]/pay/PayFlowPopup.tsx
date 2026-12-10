@@ -28,6 +28,8 @@ import { cancelStartedPayment } from './manualApi';
 import { CardPayBody } from './CardPayPopup';
 import { ManualPayBody, MANUAL_CSS, usePortalTheme } from './ManualPayPopup';
 import { groupPlural, type PayGroup } from './payGroups';
+import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
+import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
 import { KIND_LABEL } from './PaymentMethodPicker';
 
 export type FlowMode = 'pay' | 'invoice' | 'upload';
@@ -115,9 +117,12 @@ const FLOW_CSS = `
 
 export default function PayFlowPopup({
   mode, groups, codes, leaderSocietyId, cover, onCoverSaved, methods, cardMain, busy, onClose, onInvoice, onStart,
-  payment,
+  payment, special, conferenceName,
 }: {
   mode: FlowMode;
+  /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i (prompt 82). */
+  special?: Map<string, SpecialFeeInfo>;
+  conferenceName?: string;
   /** The conference's main method is card (Stripe): the main pick pays by card. */
   cardMain: boolean;
   /** What can be paid now, grouped (payGroups.ts). */
@@ -361,11 +366,13 @@ export default function PayFlowPopup({
               <div className="gv-pf-rows">
                 {groups.map(g => {
                   const n = countOf(g);
-                  const name = g.count > 1 ? groupPlural(g) : (g.items[0]?.label ?? g.base);
+                  const info = special?.get(g.items[0]?.invoice_id ?? '');
+                  const plain = g.count > 1 ? groupPlural(g) : (g.items[0]?.label ?? g.base);
+                  const name = info ? `Special ${plain}` : plain;
                   return (
                     <div key={g.key} className="gv-pf-row" data-off={n === 0 || undefined}>
                       <span className="gv-pf-name">
-                        <b>{name}</b>
+                        <b>{name}{info && <SpecialFeeInfoButton text={specialFeeSentence(info, conferenceName ?? '', (v, cur) => money(Math.round(v * 100), cur))} />}</b>
                         <small>{n === 0 ? 'Not now' : `${money(g.unitCents, g.currency)}${g.count > 1 ? ' each' : ''}`}</small>
                       </span>
                       <span className="gv-pf-step">
@@ -473,7 +480,7 @@ export default function PayFlowPopup({
                   );
                 })}
               </div>
-              <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} tickets given</p>
+              <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} {maxTicks === 1 ? 'ticket' : 'tickets'} given</p>
               {ticked.size < maxTicks && (
                 <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>
                   {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket stays' : 'tickets stay'} Unassigned until someone joins your delegation

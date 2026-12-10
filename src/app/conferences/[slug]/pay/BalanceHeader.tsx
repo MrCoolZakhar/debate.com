@@ -5,6 +5,8 @@
 // name like the list's rows ("Delegate Tickets", prompt 65), the rest by kind.
 // A leader also sees their delegation's tickets in words (delegation_cover, prompt 73): the delegates
 // they owe tickets for, else the delegates they paid for; nothing when nobody is covered.
+// The three figures (To pay, Paid, Waiting for review) are my_pay_overview's totals and nothing else;
+// the pay bar shows the same To pay (prompt 82). The lines under To pay only break it down.
 
 import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
 import { KIND_GROUP, KIND_ORDER, money, planDate, type DelegationCoverMember, type PayOverview } from './payApi';
@@ -64,8 +66,9 @@ export default function BalanceHeader({ o, cover }: {
   const owe = covered.filter(m => !m.paid_by_delegation).length;
   const paidFor = covered.length - owe;
   const coverLine = !cover ? null
-    : owe > 0 ? { n: owe, caption: `Delegates of ${who} you owe tickets for` }
-    : paidFor > 0 ? { n: paidFor, caption: `Delegates of ${who} you paid for` }
+    // One is singular (prompt 82, screen 90: "1 Delegates").
+    : owe > 0 ? { n: owe, caption: owe === 1 ? `Delegate of ${who} you owe a ticket for` : `Delegates of ${who} you owe tickets for` }
+    : paidFor > 0 ? { n: paidFor, caption: paidFor === 1 ? `Delegate of ${who} you paid for` : `Delegates of ${who} you paid for` }
     : null;
 
   return (

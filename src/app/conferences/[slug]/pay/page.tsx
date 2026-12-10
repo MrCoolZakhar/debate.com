@@ -3,7 +3,7 @@
 // /conferences/[slug]/pay — Conference Payments (rebuilt in prompt 95).
 // One screen answers "what do I owe, for what, and how do I pay it". Since
 // prompt 101 a sticky rail splits it into two tabs (?tab=completed):
-//   Outstanding  the item list, Payments Sent (a proof waiting for the organiser,
+//   Outstanding  the item list, Ongoing Payments (a proof waiting for the organiser,
 //                or not accepted; prompt 73) and the pay bar (unpaid,
 //                rejected, refunded, and started / in review as locked lines)
 //   Completed    paid (receipts and paid items), not charged
@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CircleCheck } from 'lucide-react';
 import AuthLink from '@/components/auth/AuthLink';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
@@ -40,7 +40,7 @@ import {
   PaymentsNotSetUp,
   type ActiveAddon, type AidRequestRow, type PayConference, type PayRoleConfig,
 } from './payPanels';
-import { PAY_CSS, INK, INK_SOFT } from './payKit';
+import { PAY_CSS, GREEN, INK, INK_SOFT } from './payKit';
 import {
   applyDiscount, discountsAvailable, money, readDelegationCover, readMyPlans, readPayOverview, removeAddon, removePledgedTicket,
   type DelegationCover, type MyPlan, type PayItem, type PayOverview, type PayRefund, type PayWay,
@@ -48,14 +48,13 @@ import {
 import PayFlowPopup, { type FlowMode, type FlowPick, type FlowStart } from './PayFlowPopup';
 import { groupPayable } from './payGroups';
 import { notifyOk } from '@/lib/appNotify';
-import BalanceHeader from './BalanceHeader';
+import BalanceHeader, { itemsCurrency } from './BalanceHeader';
 import ItemList from './ItemList';
 import PayBar from './PayBar';
 import ReceiptsList, { ReceiptPopup } from './ReceiptsList';
 import ActionsColumn from './ActionsColumn';
-import VoucherPanel from './VoucherPanel';
 import { useSettleWait, SLOW_LINE, WAITING_LINE } from './settleWait';
-import { proofLink, readStarted, startManualPayment, startManualPaymentWay, type StartedInfo } from './manualApi';
+import { cancelStartedPayment, proofLink, readStarted, startManualPayment, startManualPaymentWay, type StartedInfo } from './manualApi';
 import PaymentMethodPicker, { KIND_LABEL } from './PaymentMethodPicker';
 import ManualPayPopup, { type ManualMode } from './ManualPayPopup';
 import StartedPayments from './StartedPayments';
@@ -323,9 +322,21 @@ export default function PayPage() {
     return () => { alive = false; };
   }, [codesConfId, user]);
 
+  // My own payments that never got their proof (awaiting_proof: started, then left, screen 85) are not
+  // held and show nowhere (prompt 82): their items read as unpaid and carry no lock. Paying them again
+  // cancels the old one first (startReleasing below).
+  const abandoned = useMemo(
+    () => new Set((started?.payments ?? []).filter(p => p.status === 'awaiting_proof').map(p => p.batch_id)),
+    [started],
+  );
   const items = useMemo(
-    () => (overview?.items ?? []).map(i => (heldInvoiceIds.has(i.invoice_id) ? { ...i, payable: false } : i)),
-    [overview, heldInvoiceIds],
+    () => (overview?.items ?? []).map(i => {
+      const lock = started?.locked[i.invoice_id];
+      const left = i.state === 'started' && !!lock && lock.mine && abandoned.has(lock.batch_id);
+      const it = left ? { ...i, state: 'unpaid' as const } : i;
+      return heldInvoiceIds.has(i.invoice_id) ? { ...it, payable: false } : it;
+    }),
+    [overview, heldInvoiceIds, started, abandoned],
   );
   // An item that costs nothing is never something to pay (OAKMUN, 14 Oct 2026:
   // a "Conference Registration Fee ₹0" sat on Outstanding).
@@ -334,7 +345,10 @@ export default function PayPage() {
     [items],
   );
   // What can be paid now, grouped (prompt 60): "Delegate Ticket x 4".
-  const lockedMap = started?.locked;
+  const lockedMap = useMemo(() => {
+    if (!started) return undefined;
+    return Object.fromEntries(Object.entries(started.locked).filter(([, l]) => !(l.mine && abandoned.has(l.batch_id))));
+  }, [started, abandoned]);
   const payGroups = useMemo(() => groupPayable(outstandingItems, lockedMap), [outstandingItems, lockedMap]);
 
   // Leaders: who the delegation's tickets cover, once per load (a failed read hides it).
@@ -383,6 +397,18 @@ export default function PayPage() {
   const ownTicket = items.find(i => i.kind === 'role_fee' && i.owner_is_me);
   const discount = ownTicket && ownTicket.paid_cents === 0 ? voucherDiscount : 0;
 
+  // A manual payment; when one of my own abandoned payments still holds an item, cancel it (verified)
+  // and start once more (prompt 82: nothing is held when someone backs out).
+  const startReleasing = async (ids: string[], code: string | null | undefined, way: PayWay | null) => {
+    const go = () => (way ? startManualPaymentWay(ids, way.id, code) : startManualPayment(ids, code));
+    const r = await go();
+    if (!r.ok && r.code === 'item_in_started_payment' && r.startedBatchId && abandoned.has(r.startedBatchId)) {
+      const c2 = await cancelStartedPayment(r.startedBatchId);
+      if (c2.ok) return go();
+    }
+    return r;
+  };
+
   const onRemove = async (it: PayItem): Promise<string | null> => {
     const r = it.kind === 'addon'
       ? (primary ? await removeAddon(primary.application_id, it.invoice_id) : { ok: false as const, error: 'This add-on could not be removed.' })
@@ -410,7 +436,7 @@ export default function PayPage() {
   const startManual = async (ids: string[], mode: ManualMode, code?: string | null, way?: PayWay | null) => {
     if (startBusy || ids.length === 0) return;
     setStartBusy(true); setNotice('');
-    const r = way ? await startManualPaymentWay(ids, way.id, code) : await startManualPayment(ids, code);
+    const r = await startReleasing(ids, code, way ?? null);
     setStartBusy(false);
     if (!r.ok) {
       if (r.code === 'way_gone') {
@@ -461,7 +487,7 @@ export default function PayPage() {
       }
       return { kind: 'card', holdId: r.data.hold_id || null, totalCents: r.data.total_after_cents, currency: r.data.currency || cur };
     }
-    const r = way ? await startManualPaymentWay(ids, way.id, code) : await startManualPayment(ids, code);
+    const r = await startReleasing(ids, code, way);
     if (!r.ok) {
       // A removed method: re-read, so the method step lists what is left.
       if (r.code === 'way_gone') reload();
@@ -565,8 +591,9 @@ export default function PayPage() {
       Upload proof
     </button>
   ) : undefined;
-  const payableTotal = payGroups.reduce((t, g) => t + g.totalCents, 0);
-  const payableCur = payGroups[0]?.currency ?? c.currency;
+  // One source of truth (prompt 82): the pay bar's To pay is my_pay_overview's totals, the header's figure.
+  const toPayLabel = money(overview.totals.owed_cents, itemsCurrency(overview) ?? c.currency);
+  const specialName = c.acronym || c.full_name;
 
   return (
     <Frame theme={conference.theme} slug={slug}>
@@ -603,8 +630,8 @@ export default function PayPage() {
           </button>
         </nav>
 
-        {/* Below 1024px .gv-pay-mid is display:contents, so the balance (.gv-pay-head),
-            then the action cards (.gv-pay-side), then the rest sit in that order. */}
+        {/* Below 1024px .gv-pay-mid is display:contents (prompt 82, phone order): the balance (.gv-pay-head),
+            the tab's items (with Ongoing Payments) or paid list, the action cards (.gv-pay-side), then documents (.gv-pay-after). */}
         <div className="gv-pay-mid flex flex-col gap-5" style={{ minWidth: 0 }}>
           <div className="gv-pay-head flex flex-col gap-5" style={{ minWidth: 0 }}>
             <BalanceHeader o={overview} cover={leaderMe && cover ? {
@@ -642,19 +669,22 @@ export default function PayPage() {
                 } : null}
                 onReceipt={setReceiptKey}
                 onRemove={onRemove}
-                locked={started?.locked}
+                locked={lockedMap}
                 onLock={openLock}
                 onViewProof={(path) => { void viewProof(path); }}
-                below={(it) => (it.kind === 'role_fee' && it.owner_is_me && primary && (it.state === 'unpaid' || it.state === 'rejected'))
-                  ? <VoucherPanel conferenceId={c.id} applicationId={primary.application_id} discountCents={discount} currency={it.currency} onChanged={reload} />
+                // Codes are a step of the pay flow now (prompt 82): only the voucher already on the ticket shows.
+                below={(it) => (it.kind === 'role_fee' && it.owner_is_me && discount > 0 && (it.state === 'unpaid' || it.state === 'rejected'))
+                  ? <p className="gv-pay-sub" style={{ color: GREEN, fontWeight: 700 }}>Voucher applied: {money(discount, it.currency)} off</p>
                   : null}
                 special={specialItems}
-                conferenceName={c.acronym || c.full_name}
+                conferenceName={specialName}
               />
               {/* Started payments are not completed (owner, Christian, 2 Dec 2026): they sit here, before the sticky PayBar. */}
               {canPay && (manual || hasWays) && started && (
                 <StartedPayments
                   payments={started.payments}
+                  special={specialItems}
+                  conferenceName={specialName}
                   highlight={highlight}
                   wayFor={hasWays ? (p) => {
                     const w = wayById(p.payment_way_id);
@@ -672,7 +702,7 @@ export default function PayPage() {
               )}
               {payGroups.length > 0 && (
                 <PayBar
-                  totalLabel={money(payableTotal, payableCur)}
+                  totalLabel={toPayLabel}
                   onPay={() => { setNotice(''); setFlow('pay'); }}
                   onInvoice={docsReady && myDocs ? () => { setNotice(''); setFlow('invoice'); } : undefined}
                   lockedSlug={canPay ? undefined : slug}
@@ -684,7 +714,16 @@ export default function PayPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-5" style={{ minWidth: 0 }}>
-              <ReceiptsList payments={overview.payments} itemsById={itemsById} onOpen={key => { setReceiptPdfErr(''); setReceiptKey(key); }} />
+              {overview.payments.length === 0 ? (
+                // Nothing paid yet (prompt 82): one centred card instead of a bare page.
+                <div className="gv-pay-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', padding: '32px 20px' }}>
+                  <CircleCheck size={32} strokeWidth={1.5} aria-hidden style={{ color: INK }} />
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: INK }}>Nothing Paid Yet</p>
+                  <p style={{ margin: 0, fontSize: 14.5, color: INK_SOFT }}>Payments you finish show here with their receipts.</p>
+                </div>
+              ) : (
+                <ReceiptsList payments={overview.payments} itemsById={itemsById} onOpen={key => { setReceiptPdfErr(''); setReceiptKey(key); }} />
+              )}
               {notCharged.length > 0 && (
                 <section aria-labelledby="gv-pay-notcharged">
                   <p className="gv-pay-sect" id="gv-pay-notcharged">Not Charged</p>
@@ -698,7 +737,11 @@ export default function PayPage() {
                     onNotReceived={setNotReceived} onViewProof={(path) => { void viewProof(path); }} />
                 </section>
               )}
-              {docsReady && myDocs && (
+            </div>
+          )}
+          {/* Documents are their own block (prompt 82): on phones they come after the side cards. */}
+          {tab === 'completed' && docsReady && myDocs && (
+            <div className="gv-pay-after flex flex-col gap-5" style={{ minWidth: 0 }}>
                 <DocumentsSection
                   docs={myDocs.documents}
                   canMake={overview.payments.length > 0 || openForInvoice.length > 0}
@@ -709,13 +752,6 @@ export default function PayPage() {
                   downloaded={docDone}
                   error={docListErr}
                 />
-              )}
-              {!((manual || hasWays) && started && started.payments.some(p => p.status === 'pending' || p.status === 'rejected')) && overview.payments.length === 0
-                && notCharged.length === 0 && refundClosed.length === 0 && !(docsReady && myDocs && myDocs.documents.length > 0) && (
-                <div className="gv-pay-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
-                  <p style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>No payments yet</p>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -748,6 +784,8 @@ export default function PayPage() {
         <PayFlowPopup
           mode={flow}
           groups={payGroups}
+          special={specialItems}
+          conferenceName={specialName}
           codes={codesOn && canPay}
           leaderSocietyId={leaderMe?.society_id ?? null}
           cover={leaderMe ? cover : null}
@@ -858,6 +896,8 @@ export default function PayPage() {
           onClose={() => setReceiptKey(null)}
           pdf={docsReady ? { busy: docBusy, done: docDone, error: receiptPdfErr, onDownload: receiptPdf, onRefund: refundPdf } : null}
           itemsById={itemsById}
+          special={specialItems}
+          specialConferenceName={specialName}
           onRequestRefund={(list) => { setReceiptKey(null); setRefundAsk({ items: list }); }}
           onNotReceived={(list) => { setReceiptKey(null); setNotReceived(list); }}
         />

@@ -114,13 +114,15 @@ export const PAY_CSS = `
 .gv-pay-tab:focus{outline:none}
 .gv-pay-tab:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-pay-tab-n{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-/* One column (below 1024px): the middle column dissolves into the grid so the action
-   cards sit between the balance and the item list; only one ActionsColumn is mounted. */
+/* One column (below 1024px): the middle column dissolves into the grid. Phone order (prompt 82):
+   the balance, the tab's items (Ongoing Payments with them) or paid list, the action cards,
+   then documents (.gv-pay-after); only one ActionsColumn is mounted. */
 @media (max-width:1023px){
   .gv-pay-mid{display:contents}
   .gv-pay-mid > *{order:3;min-width:0}
   .gv-pay-mid > .gv-pay-head{order:1}
-  .gv-pay-side{order:2}
+  .gv-pay-side{order:4}
+  .gv-pay-mid > .gv-pay-after{order:5}
   .gv-pay-side:empty{display:none}
 }
 @media (min-width:1024px){

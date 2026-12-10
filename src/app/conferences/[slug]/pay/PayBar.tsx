@@ -19,7 +19,7 @@ const BAR_CSS = `
 `;
 
 export default function PayBar({ totalLabel, onPay, onInvoice, busy, notice, extra, lockedSlug }: {
-  /** Everything that can be paid now, summed. */
+  /** my_pay_overview's totals.owed_cents, the same To pay as the header (prompt 82); never summed here. */
   totalLabel: string;
   onPay: () => void;
   /** Opens the pop-up in invoice mode; omitted when invoices are not set up. */
