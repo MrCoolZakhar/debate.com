@@ -28,6 +28,7 @@ import {
 } from '@/components/neu';
 import { DatePicker } from '@/components/DatePicker';
 import { formatMoney } from './shared';
+import { moneyDate } from '@/lib/moneyDate';
 
 // convertApprox lives in src/lib/fxRates.ts (the day's rates, prompt 100).
 
@@ -69,7 +70,7 @@ function sanitizeCode(raw: string): string {
 }
 
 function formatExpiry(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 /** Voucher chip label, flat amounts re-display in the chosen currency

@@ -23,12 +23,11 @@ import type { StartedPayment } from './manualApi';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
+import { moneyDate } from '@/lib/moneyDate';
 
 /** "9 Dec 2026", the standard date on /pay. */
 function startedOn(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, inPerson, wayFor, special, conferenceName }: {

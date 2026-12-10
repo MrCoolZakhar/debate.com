@@ -12,6 +12,7 @@ import { OUTFIT, Emoji3D } from '@/components/neu';
 import { InfoHint } from '../settings/applicationsUi';
 import { INK, INK_SOFT, FOREST, GOLD, DEEP_GOLD, IVORY, LINE, DANGER } from '../store/storeKit';
 import type { FinancialsDashboard } from './financialsApi';
+import { moneyDate } from '@/lib/moneyDate';
 
 export { INK, INK_SOFT, FOREST, GOLD, DEEP_GOLD, IVORY, LINE, DANGER };
 
@@ -419,11 +420,9 @@ export function FitBig({ n, cap, tone }: { n: string; cap: string; tone?: 'in' |
   );
 }
 
+/** "9 Dec 2026" in UTC (prompt 80). */
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 /** On since prompt 98: the Generate invoices card opens Invoices and Receipts.

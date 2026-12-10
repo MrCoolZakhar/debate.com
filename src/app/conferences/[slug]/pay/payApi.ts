@@ -12,6 +12,7 @@
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback, UserFacingError } from '@/lib/friendlyError';
 import { extractFunctionErrorMessage } from '@/lib/payments';
+import { moneyDate } from '@/lib/moneyDate';
 
 export type ItemState =
   | 'unpaid' | 'started' | 'in_review' | 'paid' | 'rejected' | 'refunded'
@@ -230,11 +231,9 @@ export function money(cents: number, currency: string): string {
   return f.format(amount);
 }
 
+/** "9 Dec 2026" in UTC (prompt 80). */
 export function shortDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return moneyDate(iso);
 }
 
 // ── Discount codes at checkout (prompt 107) ─────────────────────────────────
@@ -392,8 +391,6 @@ export function readMyPlans(conferenceId: string): Promise<MyPlan[]> {
 
 /** "8 Jan 2027". */
 export function planDate(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
   // UTC, so it matches the server's plan date and Stripe's (El Salvador read 7 Jan for an 8 Jan UTC payment).
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return moneyDate(iso);
 }
