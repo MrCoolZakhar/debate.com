@@ -24,13 +24,14 @@ import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyOk } from '@/lib/appNotify';
 import {
   cents, closeMoneyTodo, recordRefundDifference, refundDifferenceByCard, uploadRefundProof, proofFileProblem, type ManualMethod, matchStripeRefund, notifyMoneyTodoChanged, readThingsToDo, reviewProof, signedProofUrl,
-  type PlanFailure, type ProofThing, type RefundItem, type SetupThing, type SpecialFeeFix, type TodoThing,
+  type PlanFailure, type ProofItem, type ProofThing, type RefundItem, type SetupThing, type SpecialFeeFix, type TodoThing,
 } from './financialsApi';
 import { READ_ONLY_LINE, Row, formatDate } from './dashboardKit';
 import RefundDialog from './RefundDialog';
 import { acceptBeforeMoney, needsAccept } from './acceptFirst';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
+import { HoverHint } from '@/components/HoverHint';
 
 /** "For {name}" only when every item of a group is for the same person (prompt 68). */
 function sharedFor(items: { for_name?: string | null }[]): string | undefined {
@@ -43,8 +44,47 @@ type Thing = { type: 'setup'; key: string; s: SetupThing } | { type: 'proof'; ke
 
 const REASON_MAX = 500;
 
-export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed, onFixSpecialFee }: {
+/** Delegation tickets (prompt 79): who one covers is decided by the delegation, not stored on the item. */
+const DELEGATION_TICKET_KINDS = new Set(['pledge_spot', 'advisor_spot']);
+
+/** Each proof line's application (prompt 79), read once for the step: its status and the payment's delegation. */
+interface ProofLineInfo { statusByInvoice: Record<string, string | null>; appByInvoice: Record<string, string | null>; delegation: string | null }
+
+async function readProofLines(p: ProofThing): Promise<ProofLineInfo | null> {
+  const ids = (p.items ?? []).map(i => i.invoice_id);
+  if (ids.length === 0) return null;
+  const c = await getFreshAuthedClient();
+  if (!c) return null;
+  const inv = await c.from('invoices').select('id, application_id').in('id', ids);
+  if (inv.error || !inv.data) return null;
+  const appIds = [...new Set(inv.data.map(r => r.application_id as string | null).filter((x): x is string => !!x))];
+  const apps = appIds.length ? await c.from('applications').select('id, status, society_id').in('id', appIds) : { data: [], error: null };
+  if (apps.error || !apps.data) return null;
+  const appById = new Map(apps.data.map(a => [a.id as string, a as { id: string; status: string | null; society_id: string | null }]));
+  const statusByInvoice: Record<string, string | null> = {};
+  const appByInvoice: Record<string, string | null> = {};
+  for (const r of inv.data) {
+    const appId = (r.application_id as string | null) ?? null;
+    appByInvoice[r.id as string] = appId;
+    statusByInvoice[r.id as string] = appId ? (appById.get(appId)?.status ?? null) : null;
+  }
+  // The delegation of the application this payment is for: the payer's own application in this
+  // payment first, else the first line whose application has one. Never the payer's first society.
+  const societyId = p.payer_app?.society_id
+    ?? (p.items ?? []).map(i => appByInvoice[i.invoice_id]).map(a => (a ? appById.get(a)?.society_id ?? null : null)).find(Boolean)
+    ?? null;
+  let delegation: string | null = null;
+  if (societyId) {
+    const soc = await c.from('societies').select('name').eq('id', societyId).maybeSingle();
+    delegation = (soc.data?.name as string | undefined) ?? null;
+  }
+  return { statusByInvoice, appByInvoice, delegation };
+}
+
+export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpenPaymentMethod, startAtBatchId, onProofReviewed, onFixSpecialFee, onChanged }: {
   conferenceId: string; readOnly: boolean; onClose: () => void;
+  /** Called after every action that landed (approve, refuse, clear), so the page can re-read (prompt 79). */
+  onChanged?: () => void;
   /** A broken special fee's "Move to a new question": Financials opens Special Fees on that fee. Hidden when left out. */
   onFixSpecialFee?: (feeId: string) => void;
   /** A proof was accepted (true) or not accepted (false): Applications' Accept payment (prompt 12). */
@@ -85,7 +125,7 @@ export default function ThingsToDoPopup({ conferenceId, readOnly, onClose, onOpe
     return () => { alive = false; };
   }, [conferenceId, attempt, startAtBatchId]);
 
-  const done = () => { notifyMoneyTodoChanged(); setIndex(i => i + 1); };
+  const done = () => { notifyMoneyTodoChanged(); onChanged?.(); setIndex(i => i + 1); };
   const skip = () => { setSkipped(n => n + 1); setIndex(i => i + 1); };
 
   const current = queue && index < queue.length ? queue[index] : null;
@@ -315,6 +355,26 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
   const acceptPayer = !onReviewed && !!p.payer_app && needsAccept(p.payer_app.status);
   // The batch whose payer this step already accepted, so a retry only accepts the proof.
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
+  // No file attached (prompt 79): the refuse button reads "Deny payment" instead of the proof wording.
+  const noFile = !p.proof_path;
+  const [lines, setLines] = useState<ProofLineInfo | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    readProofLines(p).then(r => { if (alive) setLines(r); }).catch(() => { /* lines stay without tags */ });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.batch_id]);
+
+  /** "For {name}": a delegation ticket says who it covers when known, else "Delegation ticket"; an own fee keeps its person. */
+  const forLine = (i: ProofItem): string | undefined =>
+    DELEGATION_TICKET_KINDS.has(i.kind) ? 'Delegation ticket' : (i.for_name ? `For ${i.for_name}` : undefined);
+  /** The line's person waits to be accepted. Not on the payer's own line when Accept accepts them (the warning says so). */
+  const lineNotAccepted = (i: ProofItem): boolean => {
+    if (!lines || DELEGATION_TICKET_KINDS.has(i.kind)) return false;
+    if (acceptPayer && p.payer_app && lines.appByInvoice[i.invoice_id] === p.payer_app.id) return false;
+    return needsAccept(lines.statusByInvoice[i.invoice_id]);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -383,7 +443,7 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
         </div>
 
         <div>
-          <Who name={p.payer_name} email={p.payer_email} extra={p.delegation ? <p className="gv-fd-note" style={{ overflowWrap: 'anywhere' }}>{p.delegation}</p> : null} />
+          <Who name={p.payer_name} email={p.payer_email} extra={lines?.delegation ? <p className="gv-fd-note" style={{ overflowWrap: 'anywhere' }}>{lines.delegation}</p> : null} />
           <p className="gv-fd-note" style={{ marginTop: 8 }}>
             Sent {formatDate(p.uploaded_at)}
             {p.replaced_count > 0 ? ` · Replaced ${p.replaced_count} time${p.replaced_count === 1 ? '' : 's'}` : ''}
@@ -394,9 +454,25 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
             </p>
           )}
           <div className="gv-fd-rows" style={{ marginTop: 14 }}>
-            {/* Grouped (prompt 68): "Delegate Ticket x 3"; the review still covers the whole batch. */}
-            {groupMoneyItems([...(p.items ?? [])].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(g => (
-              <Row key={g.key} label={groupLabel(g)} sub={sharedFor(g.items)} amount={cents(g.total, p.currency)} />
+            {/* Grouped (prompt 68): "Delegate Ticket x 3"; the review still covers the whole batch.
+                Lines for different people or acceptance stay apart (prompt 79). */}
+            {groupMoneyItems([...(p.items ?? [])].sort(compareMoneyItems), {
+              amountOf: i => i.amount_cents,
+              stateOf: i => `${forLine(i) ?? ''}|${lineNotAccepted(i) ? 'wait' : ''}`,
+            }).map(g => (
+              <Row
+                key={g.key}
+                label={<>
+                  {groupLabel(g)}
+                  {lineNotAccepted(g.items[0]) && (
+                    <HoverHint text="Approving this payment does not accept them. Accept them in Applications.">
+                      <span tabIndex={0} style={{ marginLeft: 8, display: 'inline-block', padding: '1px 8px', borderRadius: 999, background: '#ECE8E0', color: '#5A5046', fontSize: 12, fontWeight: 600, verticalAlign: 'middle', whiteSpace: 'nowrap' }}>Not accepted yet</span>
+                    </HoverHint>
+                  )}
+                </>}
+                sub={forLine(g.items[0])}
+                amount={cents(g.total, p.currency)}
+              />
             ))}
             <Row label="Total" amount={cents(p.total_cents, p.currency)} total />
           </div>
@@ -412,13 +488,13 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
           <Actions readOnly={readOnly} onSkip={onSkip}>
             {denying ? (
               <>
-                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void deny(); }} disabled={busy || !reason.trim()}>{busy ? 'Denying' : 'Deny proof'}</button>
+                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void deny(); }} disabled={busy || !reason.trim()}>{busy ? 'Denying' : noFile ? 'Deny payment' : 'Deny proof'}</button>
                 <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(false); setFieldErr(''); }} disabled={busy}>Back</button>
               </>
             ) : (
               <>
                 <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void accept(); }} disabled={busy}>{busy ? 'Accepting' : acceptPayer && acceptedFor !== p.batch_id ? 'Accept payment and applicant' : 'Accept'}</button>
-                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(true); setErr(''); }} disabled={busy}>Deny</button>
+                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(true); setErr(''); }} disabled={busy}>{noFile ? 'Deny payment' : 'Deny'}</button>
               </>
             )}
           </Actions>
