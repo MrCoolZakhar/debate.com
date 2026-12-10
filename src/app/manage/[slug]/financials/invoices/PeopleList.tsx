@@ -9,7 +9,7 @@ import { Search } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { OUTFIT } from '@/components/neu';
 import { INK, INK_SOFT, FOREST, DEEP_GOLD, LINE } from '../dashboardKit';
-import { chargeDate, notAcceptedYet, roleWord, type PersonRow } from './invoicesApi';
+import { chargeDate, notAcceptedYet, roleWord, type Coverage, type PersonRow } from './invoicesApi';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 
 export const INDEPENDENTS = '__independent';
@@ -106,13 +106,15 @@ export function FiltersBar({ f, delegations, ticketNames, onChange }: {
   );
 }
 
-export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly }: {
+export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly, covered = null }: {
   p: PersonRow;
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
   money: (c: number, currency: string | null) => string;
   readOnly: boolean;
+  /** A delegation ticket covers their own (prompt 76): who owes it, never "Nothing owed". */
+  covered?: Coverage | null;
 }) {
   const role = roleWord(p.role);
   const pending = notAcceptedYet(p.app_status, p.closed);
@@ -153,7 +155,11 @@ export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly }: {
           {/* Not accepted yet (prompt 69): not in the Outstanding total, so the amount is soft and never called Outstanding. */}
           {p.owed_cents > 0
             ? (pending ? <b style={{ color: INK_SOFT, fontWeight: 600 }}>{money(p.owed_cents, p.currency)}</b> : <b>{money(p.owed_cents, p.currency)}</b>)
-            : <b className="gv-inv-ok">Nothing owed</b>}
+            : covered === 'owed'
+              ? <b style={{ fontSize: 14, fontWeight: 700, color: INK }}>Delegation owes ticket</b>
+              : covered === 'paid'
+                ? <b className="gv-inv-ok">Paid by delegation</b>
+                : <b className="gv-inv-ok">Nothing owed</b>}
           <span>{pending ? 'Not accepted yet' : 'Outstanding'}</span>
           {p.next_charge && <span>{money(p.next_charge.cents, p.currency)} by card on {chargeDate(p.next_charge.on)}</span>}
         </div>

@@ -134,10 +134,71 @@ async function rpcRead<T>(fn: string, args: Record<string, unknown>, fallback: s
   return a as T;
 }
 
+/** "Delegate Ticket", "Head Delegate Ticket": a role's ticket name in Title Case. */
+export function roleTicketName(role: string): string {
+  const words = (role || '').split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1));
+  return words.length ? `${words.join(' ')} Ticket` : 'Ticket';
+}
+
+/** A ticket name, never a raw kind (prompt 76, retest screen 88): an item with no label
+ *  comes back as its kind key ("role_fee") from financials_people, or as the bare word
+ *  "Ticket" from financials_person; both read as the role's ticket ("Delegate Ticket"),
+ *  and the other kinds as the names the server's _invoice_label gives them. */
+export function itemName(label: string | null | undefined, kind: string | null | undefined, role: string): string {
+  const l = (label ?? '').trim();
+  const k = kind ?? '';
+  if (l === 'role_fee' || (k === 'role_fee' && (!l || l === 'Ticket'))) return roleTicketName(role);
+  const named: Record<string, string> = {
+    pledge_spot: 'Delegate Ticket', advisor_spot: 'Advisor Ticket', app_fee: 'Registration Fee', addon: 'Add-on', surcharge: 'Ticket difference',
+  };
+  if (named[l]) return named[l];
+  if (!l && named[k]) return named[k];
+  return l || roleTicketName(role);
+}
+
 export async function readPeople(conferenceId: string): Promise<PersonRow[]> {
   const a = await rpcRead<{ people?: PersonRow[] }>('financials_people', { p_conference_id: conferenceId },
     'The people billed could not be read. Try again in a moment.');
-  return Array.isArray(a.people) ? a.people.map(p => ({ ...p, labels: Array.isArray(p.labels) ? p.labels : [] })) : [];
+  return Array.isArray(a.people)
+    ? a.people.map(p => ({
+      ...p,
+      labels: Array.from(new Set((Array.isArray(p.labels) ? p.labels : []).map(l => itemName(l, null, p.role)))),
+    }))
+    : [];
+}
+
+/** Who a delegation ticket covers (prompt 76): their own ticket is a waived "Covered by ..." item.
+ *  'owed' while the delegation has not paid for them yet, 'paid' once it has. */
+export type Coverage = 'owed' | 'paid';
+
+/** A covered item: waived, with a "Covered by" label (the database's own wording). */
+export function isCoveredItem(i: { status: string; label: string }): boolean {
+  return i.status === 'waived' && /^covered by/i.test(i.label ?? '');
+}
+
+/** The people on the Invoices list whose ticket a delegation ticket covers, read straight from the
+ *  conference's invoices and applications (organiser reads, no RPC): financials_people does not
+ *  carry it. Paid = the application's payment_status, which the delegation's payment settles for a
+ *  covered member. A failed read returns an empty map, and the rows read as before. */
+export async function readCoverage(conferenceId: string): Promise<Map<string, Coverage>> {
+  const out = new Map<string, Coverage>();
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return out;
+    const { data, error } = await c.from('invoices').select('application_id')
+      .eq('conference_id', conferenceId).eq('status', 'waived').ilike('label', 'covered by%');
+    if (error || !data) return out;
+    const ids = Array.from(new Set((data as { application_id: string | null }[]).map(r => r.application_id).filter((x): x is string => !!x)));
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const r = await c.from('applications').select('id, payment_status').in('id', chunk);
+      if (r.error) return new Map();
+      for (const a of (r.data ?? []) as { id: string; payment_status: string | null }[]) {
+        out.set(a.id, a.payment_status === 'paid' ? 'paid' : 'owed');
+      }
+    }
+  } catch { return new Map(); }
+  return out;
 }
 
 export async function readPerson(applicationId: string): Promise<PersonDetail> {

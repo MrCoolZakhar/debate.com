@@ -12,15 +12,18 @@ import { notifyOk } from '@/lib/appNotify';
 import { STORE_CSS } from '../store/storeKit';
 import { DASH_CSS } from './dashboardKit';
 import { markInvoicesUnpaid } from './financialsApi';
+import StepBack from './StepBack';
 
 const NOTE_MAX = 500;
 
-export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onClose }: {
+export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onClose, inline = false }: {
   invoiceIds: string[];
   title: string;
   body?: string;
   onDone: () => void;
   onClose: () => void;
+  /** Drawn inside another pop-up as a step with Back (prompt 76), never a pop-up of its own. */
+  inline?: boolean;
 }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,13 +47,10 @@ export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onCl
     }
   };
 
-  return (
-    <>
-      <style>{STORE_CSS}</style>
-      <style>{DASH_CSS}</style>
-      <style>{PURCHASE_CSS}</style>
-      <PurchaseShell tone="light" label={title} onClose={() => { if (!busyRef.current) onClose(); }} panelClass="gv-fd-mid" testId="financials-mark-unpaid">
+  const close = () => { if (!busyRef.current) onClose(); };
+  const content = (
         <div className="gv-fd-pop gv-st">
+          {inline && <StepBack onBack={close} disabled={busy} />}
           <div>
             <h2 className="gv-fd-pop-title">{title}</h2>
             {body && <p className="gv-fd-note" style={{ marginTop: 6 }}>{body}</p>}
@@ -68,7 +68,18 @@ export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onCl
             <button type="button" className="gv-st-btn gv-st-outline" onClick={onClose} disabled={busy}>Cancel</button>
           </div>
         </div>
-      </PurchaseShell>
+  );
+
+  return (
+    <>
+      <style>{STORE_CSS}</style>
+      <style>{DASH_CSS}</style>
+      <style>{PURCHASE_CSS}</style>
+      {inline ? content : (
+        <PurchaseShell tone="light" label={title} onClose={close} panelClass="gv-fd-mid" testId="financials-mark-unpaid">
+          {content}
+        </PurchaseShell>
+      )}
     </>
   );
 }

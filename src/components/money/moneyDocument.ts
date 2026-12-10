@@ -288,7 +288,7 @@ export function sampleDoc(issuer: Issuer, conference: DocConference): MoneyDoc {
   return {
     id: 'sample', kind: 'receipt', number: `${prefix}-${year}-RCT-0001`, created_at: now, currency: 'USD',
     lines: [
-      { date: now, label: 'Delegate ticket', amount_cents: 12000 },
+      { date: now, label: 'Delegate Ticket', amount_cents: 12000 },
       { date: now, label: 'Registration fee', amount_cents: 2500 },
     ],
     subtotal_cents: 14500, paid_cents: 14500, balance_cents: 0, payment_date: now, payment_method: 'Card',
