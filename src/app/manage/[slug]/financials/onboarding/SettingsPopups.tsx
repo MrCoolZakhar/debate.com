@@ -14,7 +14,7 @@ import { STORE_CSS } from '../../store/storeKit';
 import { DASH_CSS, READ_ONLY_LINE } from '../dashboardKit';
 import { cents } from '../financialsApi';
 import ApplicationFeeSection from '../ApplicationFeeSection';
-import AddonsSection from '../AddonsSection';
+import AddonsSection, { addonSalesLine } from '../AddonsSection';
 import VouchersSection from '../VouchersSection';
 
 function Shell({ title, line, readOnly, onClose, children }: {
@@ -75,7 +75,7 @@ export function AddonsPopup({ conference, readOnly, onClose }: { conference: Con
           if (!s) return null;
           return (
             <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#5A5046', fontVariantNumeric: 'tabular-nums' }}>
-              {s.bought} bought · {s.waiting} not paid yet · {cents(s.revenue_cents, s.currency)}
+              {addonSalesLine(s.bought, s.waiting)} · {cents(s.revenue_cents, s.currency)}
             </p>
           );
         }}
