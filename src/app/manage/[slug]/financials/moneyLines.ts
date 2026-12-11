@@ -8,7 +8,10 @@
 //                      distinct payments (the batch, else the Stripe payment
 //                      intent, else the row, the same key as financials_person)
 //                      among the same rows: succeeded, money in, this
-//                      conference, its currency.
+//                      conference, its currency. A payment whose money was
+//                      all marked unpaid (reversal rows naming its rows in
+//                      refund_of_payment_id) is left out (prompt 93); a refunded
+//                      one still counts, money did move.
 //   readProductLines   the breakdown's "by type" lines named by product
 //                      ("Delegate Tickets", never "Tickets" beside "Delegate
 //                      tickets"), grouped with groupMoneyItems. The lines are
@@ -27,25 +30,52 @@ export async function readPaymentCounts(conferenceId: string, currency: string):
   try {
     const c = await getFreshAuthedClient();
     if (!c) return null;
-    const card = new Set<string>();
-    const manual = new Set<string>();
+    // Per payment key: its method, the money in, and the row ids (to match reversals).
+    const keys = new Map<string, { card: boolean; cents: number }>();
+    const keyOfRow = new Map<string, string>();
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await c.from('payments')
-        .select('id, batch_id, stripe_payment_intent_id, method, currency, invoice:invoices!inner (conference_id)')
+        .select('id, batch_id, stripe_payment_intent_id, method, currency, amount_cents, invoice:invoices!inner (conference_id)')
         .eq('invoice.conference_id', conferenceId)
         .eq('status', 'succeeded')
         .gt('amount_cents', 0)
         .order('id')
         .range(from, from + PAGE - 1);
       if (error || !data) return null;
-      for (const p of data as { id: string; batch_id: string | null; stripe_payment_intent_id: string | null; method: string | null; currency: string | null }[]) {
+      for (const p of data as { id: string; batch_id: string | null; stripe_payment_intent_id: string | null; method: string | null; currency: string | null; amount_cents: number }[]) {
         if ((p.currency ?? '').toUpperCase() !== currency.toUpperCase()) continue;
         const key = p.batch_id ?? p.stripe_payment_intent_id ?? p.id;
-        (p.method === 'stripe' ? card : manual).add(key);
+        const k = keys.get(key) ?? { card: p.method === 'stripe', cents: 0 };
+        k.cents += p.amount_cents ?? 0;
+        keys.set(key, k);
+        keyOfRow.set(p.id, key);
       }
       if (data.length < PAGE) break;
     }
-    return { card: card.size, manual: manual.size };
+    // Mark unpaid: succeeded reversal rows, each naming the row it undoes.
+    const undone = new Map<string, number>();
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await c.from('payments')
+        .select('id, amount_cents, refund_of_payment_id, invoice:invoices!inner (conference_id)')
+        .eq('invoice.conference_id', conferenceId)
+        .eq('status', 'succeeded')
+        .eq('type', 'reversal')
+        .not('refund_of_payment_id', 'is', null)
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (error || !data) return null;
+      for (const r of data as { amount_cents: number; refund_of_payment_id: string | null }[]) {
+        const key = r.refund_of_payment_id ? keyOfRow.get(r.refund_of_payment_id) : undefined;
+        if (key) undone.set(key, (undone.get(key) ?? 0) + Math.abs(r.amount_cents ?? 0));
+      }
+      if (data.length < PAGE) break;
+    }
+    let card = 0, manual = 0;
+    for (const [key, k] of keys) {
+      if ((undone.get(key) ?? 0) >= k.cents) continue;
+      if (k.card) card += 1; else manual += 1;
+    }
+    return { card, manual };
   } catch {
     return null;
   }

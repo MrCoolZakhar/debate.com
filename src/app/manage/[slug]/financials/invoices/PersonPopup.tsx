@@ -12,17 +12,20 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown, ChevronRight, Clock, CreditCard, ExternalLink, Hourglass, Landmark, Lock, Undo2,
+  ChevronDown, ChevronRight, Clock, CreditCard, ExternalLink, Hourglass, Landmark, Undo2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { friendlyError } from '@/lib/friendlyError';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
+import { InfoHint } from '@/components/HoverHint';
+import { askFor, checkRoleSwap } from '../../applications/roleSwap';
 import { aidLeftLabel, useAidPool } from '@/lib/aidPool';
 import { cents, signedProofUrl, type RefundItem } from '../financialsApi';
 import { READ_ONLY_LINE, formatDate } from '../dashboardKit';
 import MarkPaidDialog from '../MarkPaidDialog';
-import MarkUnpaidDialog from '../MarkUnpaidDialog';
+import MarkUnpaidDialog, { type UnpaidCover } from '../MarkUnpaidDialog';
 import RefundDialog from '../RefundDialog';
 import StepBack from '../StepBack';
 import DocumentEditor from '../receipts/DocumentEditor';
@@ -36,6 +39,9 @@ import CountStepper from '@/components/money/CountStepper';
 const SOFT_GREEN = '#2A5A3C';
 const DANGER = '#8B2020';
 const INK_SOFT = '#5A5046';
+/** The drawer's small outline buttons (prompt 93): Refund, Mark unpaid, Mark this payment unpaid. */
+const SMALL_BTN: React.CSSProperties = { minHeight: 32, padding: '4px 12px', fontSize: 13 };
+const TICKET_KINDS = new Set(['pledge_spot', 'advisor_spot']);
 
 const AUDIT_WORDS: Record<string, string> = {
   payment_recorded: 'Payment recorded',
@@ -98,7 +104,7 @@ function waivedReason(i: PersonInvoice): string {
 type Sub =
   | { kind: 'paid'; ids: string[]; total: number; currency: string }
   | { kind: 'unpaid'; ids: string[]; label: string; title?: string; body?: string }
-  | { kind: 'refund'; items: RefundItem[]; currency: string; countable?: boolean }
+  | { kind: 'refund'; items: RefundItem[]; currency: string; countable?: boolean; startCount?: number }
   /** The invoice details form; once saved, the invoice for these items is made (prompt 76). */
   | { kind: 'details'; invoiceIds: string[] }
   | { kind: 'doc'; id: string };
@@ -209,6 +215,31 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
   const coveredLine = !leaderNames || leaderNames.length === 0 ? 'Covered by a delegation ticket'
     : leaderNames.length === 1 ? `Covered by ${leaderNames[0]}'s delegation ticket`
     : `Covered by ${p?.delegation?.trim() || 'their delegation'}'s delegation tickets`;
+  // Holds another role here (prompt 93): the same check Mark paid runs, read before anything is pressed.
+  const checkApp = p && notAcceptedYet(p.app_status) ? p.application_id : null;
+  const [holdsOther, setHoldsOther] = useState<{ app: string; holds: boolean } | null>(null);
+  useEffect(() => {
+    if (!checkApp) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const c = await getFreshAuthedClient();
+        if (!c) return;
+        const check = await checkRoleSwap(c, checkApp);
+        if (alive) setHoldsOther({ app: checkApp, holds: askFor(check) !== null });
+      } catch { /* unknown: Mark paid still refuses it with the same sentence */ }
+    })();
+    return () => { alive = false; };
+  }, [checkApp, attempt]);
+  const blockedRole = !!checkApp && holdsOther?.app === checkApp && holdsOther.holds;
+  // The Delegate and Advisor Tickets among some items, for the Mark unpaid line (prompt 93).
+  const unpaidCover = (ids: string[]): UnpaidCover | null => {
+    const kinds = ids.map(id => byId.get(id)?.kind ?? '');
+    const delegateTickets = kinds.filter(k => k === 'pledge_spot').length;
+    const advisorTickets = kinds.filter(k => k === 'advisor_spot').length;
+    if (!p?.society_id || delegateTickets + advisorTickets === 0) return null;
+    return { societyId: p.society_id, delegation: p.delegation?.trim() || 'the delegation', delegateTickets, advisorTickets };
+  };
   const currency = invoices[0]?.currency ?? detail?.payments[0]?.currency ?? 'USD';
   const aidLeft = aidLeftLabel(aidPool, (c, cur) => cents(c, cur || currency));
   // Tickets are never numbered (prompt 68): items with the same name, price and state are one row "{name} x {N}".
@@ -216,7 +247,8 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
   const outGroups = groupMoneyItems(outstanding, {
     labelOf: nameOf,
     amountOf: i => i.due_cents,
-    stateOf: i => i.in_review ? 'review' : i.in_started_payment ? 'started' : i.scheduled ? 'scheduled' : 'open',
+    // Price kept items keep their own row (prompt 93), so the tag sits only on them.
+    stateOf: i => `${i.in_review ? 'review' : i.in_started_payment ? 'started' : i.scheduled ? 'scheduled' : 'open'}${i.price_locked ? '|kept' : ''}`,
   });
   const waived = invoices.filter(i => i.status === 'waived' || i.aid_cents > 0).sort(compareMoneyItems);
   const waivedGroups = groupMoneyItems(waived, {
@@ -230,6 +262,8 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
   const returned = (detail?.payments ?? []).reduce((s, x) => s + (x.returned_cents || 0), 0);
   const refunded = (detail?.payments ?? []).reduce((s, x) => s + (x.refunded_cents || 0), 0);
   const paid = (detail?.payments ?? []).reduce((s, x) => s + x.total_cents, 0) - returned;
+  // A payment whose money was all marked unpaid leaves Paid (prompt 93); it stays in All Transactions and History.
+  const shownPayments = (detail?.payments ?? []).filter(x => !((x.undone_cents ?? 0) > 0 && (x.undone_cents ?? 0) >= x.total_cents));
   const tickedLines = outstanding.filter(i => ticked.has(i.invoice_id));
   const tickedTotal = tickedLines.reduce((s, i) => s + i.due_cents, 0);
 
@@ -301,6 +335,8 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
       <MarkUnpaidDialog
         inline
         invoiceIds={sub.ids}
+        cover={unpaidCover(sub.ids)}
+        payerName={p?.name ?? null}
         title={sub.title ?? 'Mark as Unpaid?'}
         body={sub.body ?? `${sub.label} goes back to owed, and the manual payment on it is taken off the record.`}
         onClose={back}
@@ -311,6 +347,9 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
         inline
         items={sub.items}
         countable={sub.countable}
+        startCount={sub.startCount}
+        ticketIds={sub.items.filter(x => TICKET_KINDS.has(byId.get(x.invoice_id)?.kind ?? '')).map(x => x.invoice_id)}
+        leaderName={p?.name ?? null}
         currency={sub.currency}
         conferenceId={conferenceId}
         onClose={back}
@@ -416,9 +455,10 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                           )}
                           <span className="gv-fd-row-label" style={{ flex: 1 }}>
                             <span style={{ fontWeight: 700 }}>{groupLabel(g)}</span>
-                            {g.items.some(x => x.price_locked) && (
-                              <span title="Price locked: a payment was made at this price" aria-label="Price locked" style={{ display: 'inline-flex', marginLeft: 6, verticalAlign: '-1px', color: '#8A7D6E' }}>
-                                <Lock size={12} strokeWidth={2.4} aria-hidden />
+                            {i.price_locked && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, verticalAlign: '1px', padding: '1px 8px', borderRadius: 999, background: 'rgba(27,56,40,0.07)', fontSize: 12, fontWeight: 600, color: INK_SOFT }}>
+                                Price kept
+                                <InfoHint label="About Price kept" text={`A payment was recorded at this price, so it stays at ${cents(i.amount_cents, i.currency)}.`} />
                               </span>
                             )}
                             {forName && <small>for {forName}</small>}
@@ -438,7 +478,7 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                   </div>
                   {!readOnly && (
                     <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 10 }}>
-                      <button type="button" className="gv-st-btn gv-st-forest" disabled={tickedLines.length === 0}
+                      <button type="button" className="gv-st-btn gv-st-forest" disabled={tickedLines.length === 0 || blockedRole}
                         onClick={() => setSub({ kind: 'paid', ids: tickedLines.map(i => i.invoice_id), total: tickedTotal, currency })}>
                         {tickedLines.length > 0 ? `Mark ${tickedLines.length} paid` : 'Mark paid'}
                       </button>
@@ -454,7 +494,10 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                       )}
                     </div>
                   )}
-                  {!readOnly && notAcceptedYet(p.app_status) && (
+                  {!readOnly && blockedRole && (
+                    <p className="gv-fd-warn" style={{ marginTop: 8 }}>Holds another role here. Accept them from Applications first.</p>
+                  )}
+                  {!readOnly && !blockedRole && notAcceptedYet(p.app_status) && (
                     <p className="gv-fd-note" style={{ marginTop: 8 }}>Not accepted yet. Marking paid accepts them.</p>
                   )}
                   {invErr && (
@@ -469,12 +512,14 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
               {/* Paid */}
               <section aria-labelledby="gv-pp-paid">
                 <p className="gv-fd-sect" id="gv-pp-paid">Paid</p>
-                {detail.payments.length === 0 ? (
+                {shownPayments.length === 0 ? (
                   <p className="gv-fd-note">No payments yet</p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {detail.payments.map(pay => {
+                    {shownPayments.map(pay => {
                       const isOpen = open === pay.key;
+                      // What the payment kept (prompt 93): total minus refunded minus marked unpaid.
+                      const kept = pay.total_cents - (pay.refunded_cents ?? 0) - (pay.undone_cents ?? 0);
                       return (
                         <div key={pay.key} style={{ borderRadius: 14, background: '#FFFFFF' }}>
                           <div className="flex items-center gap-3 flex-wrap" style={{ padding: '12px 14px' }}>
@@ -492,7 +537,7 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                               </span>
                             </button>
                             <span style={{ textAlign: 'right' }}>
-                              <span style={{ display: 'block', fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{cents(pay.total_cents, pay.currency)}</span>
+                              <span style={{ display: 'block', fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{cents(kept, pay.currency)}</span>
                               {(pay.refunded_cents ?? 0) > 0 && <span style={{ display: 'block', fontSize: 12.5, color: DANGER, fontVariantNumeric: 'tabular-nums' }}>{cents(pay.refunded_cents!, pay.currency)} refunded</span>}
                               {(pay.undone_cents ?? 0) > 0 && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>{cents(pay.undone_cents!, pay.currency)} marked unpaid</span>}
                             </span>
@@ -559,11 +604,11 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                                         </span>
                                       ) : !readOnly && inv ? (
                                         <>
-                                          <button type="button" className="gv-st-link" onClick={() => setSub({
-                                            kind: 'refund', currency: inv.currency, items: refundItems, countable: true,
+                                          <button type="button" className="gv-st-btn gv-st-outline" style={SMALL_BTN} onClick={() => setSub({
+                                            kind: 'refund', currency: inv.currency, items: refundItems, countable: true, startCount: k,
                                           })}>Refund</button>
                                           {!inv.paid_by_card && (
-                                            <button type="button" className="gv-st-link" onClick={() => setSub({
+                                            <button type="button" className="gv-st-btn gv-st-outline" style={SMALL_BTN} onClick={() => setSub({
                                               kind: 'unpaid', ids: firstK.map(x => x.invoice_id),
                                               label: firstK.length > 1 ? `${nameOf(it)} x ${firstK.length}` : nameOf(it),
                                               ...(firstK.length > 1 ? { body: `${firstK.length} items go back to owed, and the manual payment on them is taken off the record.` } : {}),
@@ -579,14 +624,18 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                                 <span className="gv-fd-row-label" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                                   Total
                                   {!readOnly && byHand && stillPaid.length > 0 && (
-                                    <button type="button" className="gv-st-link" style={{ fontWeight: 700 }} onClick={() => setSub({
+                                    <button type="button" className="gv-st-btn gv-st-outline" style={SMALL_BTN} onClick={() => setSub({
                                       kind: 'unpaid', ids: stillPaid.map(x => x.invoice_id), label: 'This payment',
                                       title: 'Mark This Payment Unpaid?',
                                       body: `${stillPaid.length} item${stillPaid.length === 1 ? '' : 's'} on this payment go${stillPaid.length === 1 ? 'es' : ''} back to owed, and the manual payment on ${stillPaid.length === 1 ? 'it is' : 'them is'} taken off the record.`,
                                     })}>Mark this payment unpaid</button>
                                   )}
                                 </span>
-                                <span className="gv-fd-row-amt">{cents(pay.total_cents, pay.currency)}</span>
+                                <span style={{ textAlign: 'right' }}>
+                                  <span className="gv-fd-row-amt" style={{ display: 'block' }}>{cents(kept, pay.currency)}</span>
+                                  {(pay.refunded_cents ?? 0) > 0 && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 400, color: DANGER, fontVariantNumeric: 'tabular-nums' }}>{cents(pay.refunded_cents!, pay.currency)} refunded</span>}
+                                  {(pay.undone_cents ?? 0) > 0 && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 400, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>{cents(pay.undone_cents!, pay.currency)} marked unpaid</span>}
+                                </span>
                               </div>
                               {!readOnly && tickedHere.length > 0 && (
                                 <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 10 }}>

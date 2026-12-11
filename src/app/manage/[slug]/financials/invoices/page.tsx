@@ -22,14 +22,14 @@ import { InfoHint } from '../../settings/applicationsUi';
 import { useFinancialsCurrency } from '../shared';
 import MarkPaidDialog from '../MarkPaidDialog';
 import MarkUnpaidDialog from '../MarkUnpaidDialog';
-import { notAcceptedYet, readCoverage, readPeople, type Coverage, type PersonRow } from './invoicesApi';
+import { itemName, notAcceptedYet, readCoverage, readInvoiceLines, readPeople, readRefundedPeople, type Coverage, type InvoiceLine, type PersonRow } from './invoicesApi';
+import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { FiltersBar, INV_CSS, PAGE_SIZE, PersonLine, filterPeople, type Filters, type StatusFilter, STATUS_OPTIONS } from './PeopleList';
-import { BulkBar, ConfirmMarkPaid } from './BulkBar';
+import { BulkBar } from './BulkBar';
 import PersonPopup from './PersonPopup';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 
 type Step =
-  | { kind: 'confirm-paid' }
   | { kind: 'paid' }
   | { kind: 'unpaid'; ids: string[]; cardOnly: number };
 
@@ -44,6 +44,8 @@ export default function FinancialsInvoicesPage() {
   const [head, setHead] = useState<FinancialsDashboard | null>(null);
   // Who a delegation ticket covers (prompt 76); empty until read, or when it cannot be.
   const [coverage, setCoverage] = useState<Map<string, Coverage>>(() => new Map());
+  // People with any refund, for the Refunded filter (prompt 93); empty until read.
+  const [refunded, setRefunded] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -61,6 +63,7 @@ export default function FinancialsInvoicesPage() {
     // The header is a nicety: if it cannot be read, the line is simply left out.
     readDashboard(conferenceId).then(d => { if (alive) setHead(d); }).catch(() => { if (alive) setHead(null); });
     void readCoverage(conferenceId).then(m => { if (alive) setCoverage(m); });
+    void readRefundedPeople(conferenceId).then(m => { if (alive) setRefunded(m); });
     return () => { alive = false; };
   }, [conferenceId, attempt]);
 
@@ -104,7 +107,7 @@ export default function FinancialsInvoicesPage() {
     const qs = next.toString();
     replaceUrlInPlace(qs ? `${pathname}?${qs}` : pathname);
   }, [people, typeParam, ticketNames, params, pathname]);
-  const filtered = filterPeople(all, filters);
+  const filtered = filterPeople(all, filters, refunded);
   const page = filtered.slice(0, shown);
 
   if (!conference) return null;
@@ -205,7 +208,7 @@ export default function FinancialsInvoicesPage() {
               canPaid={payIds.length > 0}
               canUnpaid={unpayable.length > 0}
               pageAllSelected={pageAllSelected}
-              onMarkPaid={() => setStep({ kind: 'confirm-paid' })}
+              onMarkPaid={() => setStep({ kind: 'paid' })}
               onMarkUnpaid={() => setStep({ kind: 'unpaid', ids: unpayable.flatMap(p => p.manual_paid_invoice_ids), cardOnly })}
               onSelectPage={() => setSelected(new Set([...selected, ...page.map(p => p.application_id)]))}
               onClear={() => setSelected(new Set())}
@@ -214,23 +217,19 @@ export default function FinancialsInvoicesPage() {
         </>
       )}
 
-      {step?.kind === 'confirm-paid' && (
-        <ConfirmMarkPaid
-          people={payable.length}
-          name={payable.length === 1 ? payable[0].name : null}
-          items={payIds.length}
-          totalLabel={cents(payTotal, currency)}
-          leftOut={chosen.length - payable.length - notAcceptedChosen}
-          notAccepted={notAcceptedChosen}
-          onClose={() => setStep(null)}
-          onContinue={() => setStep({ kind: 'paid' })}
-        />
-      )}
       {step?.kind === 'paid' && (
         <MarkPaidDialog
           conferenceId={conference.id}
           invoiceIds={payIds}
           totalLabel={cents(payTotal, currency)}
+          summary={
+            <BulkPaidSummary
+              people={payable}
+              totalLabel={cents(payTotal, currency)}
+              leftOut={chosen.length - payable.length - notAcceptedChosen}
+              notAccepted={notAcceptedChosen}
+            />
+          }
           onClose={() => setStep(null)}
           onDone={afterWrite}
         />
@@ -238,6 +237,7 @@ export default function FinancialsInvoicesPage() {
       {step?.kind === 'unpaid' && (
         <MarkUnpaidDialog
           invoiceIds={step.ids}
+          payerName={unpayable.length === 1 ? unpayable[0].name : null}
           title="Mark as Unpaid?"
           body={[
             `${step.ids.length} item${step.ids.length === 1 ? '' : 's'} that were marked paid go back to owed.`,
@@ -256,6 +256,66 @@ export default function FinancialsInvoicesPage() {
           onClose={() => setPersonId(null)}
           onChanged={reload}
         />
+      )}
+    </div>
+  );
+}
+
+/** The bulk Mark paid summary (prompt 93): who, the items grouped by name and price, and the total.
+ *  The items are read when it opens; while they are read (or if they cannot be) it shows the count. */
+function BulkPaidSummary({ people, totalLabel, leftOut, notAccepted }: {
+  people: PersonRow[];
+  totalLabel: string;
+  leftOut: number;
+  notAccepted: number;
+}) {
+  const ids = people.flatMap(p => p.open_invoice_ids);
+  const idsKey = ids.join(',');
+  const [lines, setLines] = useState<InvoiceLine[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void readInvoiceLines(idsKey ? idsKey.split(',') : []).then(l => { if (alive) setLines(l); });
+    return () => { alive = false; };
+  }, [idsKey]);
+  const roleOf = new Map<string, string>();
+  for (const p of people) for (const id of p.open_invoice_ids) roleOf.set(id, p.role);
+  const who = people.length === 1 ? people[0].name
+    : people.length <= 3 ? `${people.slice(0, -1).map(p => p.name).join(', ')} and ${people[people.length - 1].name}`
+    : `${people.length} people`;
+  const groups = lines
+    ? groupMoneyItems([...lines].sort(compareMoneyItems), {
+      labelOf: l => displayName(itemName(l.label, l.kind, roleOf.get(l.invoice_id) ?? '')),
+      amountOf: l => l.due_cents,
+    })
+    : null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.5, overflowWrap: 'anywhere' }}>For {who}</p>
+      <div className="gv-fd-rows">
+        {groups ? groups.map(g => (
+          <div key={g.key} className="gv-fd-row">
+            <span className="gv-fd-row-label" style={{ overflowWrap: 'anywhere' }}>{groupLabel(g)}</span>
+            <span className="gv-fd-row-amt">{cents(g.total, g.items[0]?.currency ?? 'USD')}</span>
+          </div>
+        )) : (
+          <div className="gv-fd-row">
+            <span className="gv-fd-row-label">{ids.length} item{ids.length === 1 ? '' : 's'}</span>
+          </div>
+        )}
+        <div className="gv-fd-row gv-fd-total">
+          <span className="gv-fd-row-label">Total</span>
+          <span className="gv-fd-row-amt">{totalLabel}</span>
+        </div>
+      </div>
+      {leftOut > 0 && (
+        <p className="gv-fd-note">
+          {leftOut} selected {leftOut === 1 ? 'person has' : 'people have'} nothing to mark paid right now (nothing owed, or a proof in review), so they are left out
+        </p>
+      )}
+      {notAccepted > 0 && (
+        <p className="gv-fd-note">
+          {notAccepted} selected {notAccepted === 1 ? 'person is' : 'people are'} not accepted yet, so they are left out. Open them one by one to accept and mark paid.
+        </p>
       )}
     </div>
   );

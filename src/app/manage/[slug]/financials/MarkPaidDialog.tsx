@@ -5,8 +5,9 @@
 // a manual payment is recorded the same way wherever it is marked: one
 // mark_invoices_paid call for every item, which writes a payment line per item
 // naming who did it and how, settles them, and emails each payer one itemized
-// receipt. How the money came in is required; a note and a proof are not, but
-// marking without a proof asks first.
+// receipt. How the money came in is required; a note and a proof are not.
+// The form's button is the one confirmation (prompt 93): without a proof (and
+// not Cash) it says so and reads "Mark paid without proof", never a second question.
 
 import { useRef, useState } from 'react';
 import { FileUp, X } from 'lucide-react';
@@ -25,7 +26,7 @@ const METHODS: { v: ManualMethod; label: string }[] = [
 ];
 const NOTE_MAX = 500;
 
-export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine, acceptFirst, inline = false }: {
+export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, onDone, onClose, extraLine, acceptFirst, summary, inline = false }: {
   conferenceId: string;
   invoiceIds: string[];
   /** The total already formatted in the right currency, e.g. "€240.00". */
@@ -37,13 +38,16 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
   extraLine?: string;
   /** The person is not accepted yet (prompt 72): confirming accepts them first, then marks paid. */
   acceptFirst?: AcceptFirst | null;
+  /** What is being marked (who, the items grouped, the total), drawn at the top of the form (prompt 93). */
+  summary?: React.ReactNode;
   /** Drawn inside another pop-up as a step with Back (prompt 76), never a pop-up of its own. */
   inline?: boolean;
 }) {
   const [method, setMethod] = useState<ManualMethod | null>(null);
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [askNoProof, setAskNoProof] = useState(false);
+  // Not accepted yet (prompt 93): an in-place notice first; Confirm shows the form.
+  const [acceptSeen, setAcceptSeen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [methodErr, setMethodErr] = useState('');
@@ -60,13 +64,11 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
     const problem = proofFileProblem(f);
     if (problem) { setErr(problem); return; }
     setFile(f);
-    setAskNoProof(false);
   };
 
-  const submit = async (anyway: boolean) => {
+  const submit = async () => {
     if (busyRef.current) return;
     if (!method) { setMethodErr('Choose how the money came in.'); return; }
-    if (!file && !anyway) { setAskNoProof(true); return; }
     busyRef.current = true;
     setBusy(true);
     setErr(''); setMethodErr(''); setNoteErr('');
@@ -80,7 +82,7 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
       let didAccept = accepted;
       if (acceptFirst && !didAccept) {
         const problem = await acceptBeforeMoney(conferenceId, acceptFirst);
-        if (problem) { setErr(problem); setAskNoProof(false); return; }
+        if (problem) { setErr(problem); return; }
         didAccept = true;
         setAccepted(true);
       }
@@ -89,7 +91,6 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
         if (r.field === 'method') setMethodErr(r.error);
         else if (r.field === 'note') setNoteErr(r.error);
         else setErr(didAccept && acceptFirst ? `${acceptFirst.name} is accepted, but the payment could not be recorded. Try again.` : r.error);
-        setAskNoProof(false);
         return;
       }
       const marked = typeof r.data.marked === 'number' ? r.data.marked : n;
@@ -102,7 +103,21 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
   };
 
   const close = () => { if (!busyRef.current) onClose(); };
-  const body = (
+  const noProof = !file && method !== 'cash';
+  const acceptNotice = !!acceptFirst && !accepted && !acceptSeen;
+  const body = acceptNotice && acceptFirst ? (
+        <div className="gv-fd-pop gv-st">
+          {inline && <StepBack onBack={close} />}
+          <h2 className="gv-fd-pop-title">Mark as Paid</h2>
+          <p className="gv-fd-warn" role="alert" style={{ margin: 0, overflowWrap: 'anywhere' }}>
+            {acceptFirst.name} has not been accepted to this conference. Marking the payment paid accepts them.
+          </p>
+          <div className="flex items-center gap-3 flex-wrap">
+            <button type="button" className="gv-st-btn gv-st-outline" onClick={close}>Back</button>
+            <button type="button" className="gv-st-btn gv-st-forest" onClick={() => setAcceptSeen(true)} autoFocus>Confirm</button>
+          </div>
+        </div>
+  ) : (
         <div className="gv-fd-pop gv-st">
           {inline && <StepBack onBack={close} disabled={busy} />}
           <div>
@@ -113,9 +128,7 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
             {extraLine && <p className="gv-fd-note" style={{ marginTop: 4 }}>{extraLine}</p>}
           </div>
 
-          {acceptFirst && !accepted && (
-            <p className="gv-fd-warn" style={{ margin: 0 }}>{acceptFirst.name} has not been accepted to this conference. Confirming the payment will accept them.</p>
-          )}
+          {summary}
 
           <div>
             <span className="gv-fd-label" id="gv-fd-mp-how">How did the money come in?</span>
@@ -156,23 +169,14 @@ export default function MarkPaidDialog({ conferenceId, invoiceIds, totalLabel, o
 
           {err && <p className="gv-st-err" role="alert">{err}</p>}
 
-          {askNoProof && !file ? (
-            <div className="gv-fd-warn" role="alertdialog" aria-label="No proof attached">
-              <p style={{ margin: '0 0 12px' }}>These have no proof uploaded. Mark them paid anyway?</p>
-              <div className="flex items-center gap-3 flex-wrap">
-                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void submit(true); }} disabled={busy} autoFocus>
-                  {acceptFirst && !accepted ? (busy ? 'Accepting' : 'Accept and mark paid anyway') : (busy ? 'Marking paid' : 'Mark paid anyway')}
-                </button>
-                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setAskNoProof(false)} disabled={busy}>Go back</button>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void submit(false); }} disabled={busy}>
-                {acceptFirst && !accepted ? (busy ? 'Accepting' : 'Accept and mark paid') : (busy ? 'Marking paid' : `Mark ${n} item${n === 1 ? '' : 's'} paid`)}
-              </button>
-            </div>
-          )}
+          {noProof && <p className="gv-fd-note" style={{ margin: 0 }}>No proof attached</p>}
+          <div>
+            <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void submit(); }} disabled={busy}>
+              {busy
+                ? (acceptFirst && !accepted ? 'Accepting' : 'Marking paid')
+                : noProof ? 'Mark paid without proof' : `Mark ${n} item${n === 1 ? '' : 's'} paid`}
+            </button>
+          </div>
         </div>
   );
 
