@@ -46,8 +46,19 @@ export function CurrencyChip({ code, width = 112, height, title }: {
 }
 
 /** "In {CODE}, your conference's currency. Change it in Payments". */
-export function ConferenceCurrencyLine({ code, slug, style }: { code: string; slug: string; style?: React.CSSProperties }) {
+export function ConferenceCurrencyLine({ code, slug, style, locked = false }: {
+  code: string; slug: string; style?: React.CSSProperties;
+  /** Money has moved, so the currency cannot change (prompt 97): no "Change it in Payments" link. */
+  locked?: boolean;
+}) {
   const c = (code || '').toUpperCase();
+  if (locked) {
+    return (
+      <p style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 13, color: '#5A5046', lineHeight: 1.45, ...style }}>
+        In {c}, your conference&apos;s currency.
+      </p>
+    );
+  }
   return (
     <p style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 13, color: '#5A5046', lineHeight: 1.45, ...style }}>
       In {c}, your conference&apos;s currency. Change it in{' '}

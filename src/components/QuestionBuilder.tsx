@@ -368,7 +368,7 @@ type MenuState =
   | { kind: 'more'; blockId: string; anchor: HTMLElement }
   | null;
 
-export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, conferenceId, feeQuestions, onFeeDeleteAsk }: {
+export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, labelledRail = false, conferenceId, feeQuestions, onFeeDeleteAsk }: {
   /** The host asks instead of the card (Settings' role pop-up, prompt 12): it
    *  replaces its own content with a "Delete This Question?" step. Absent: the
    *  strip in the question's card, as before. */
@@ -383,6 +383,9 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
    *  hides the blocks that belong to it (everything up to the next section).
    *  Off (the aid form): the old click-to-open cards. Writes are identical. */
   alwaysOpen?: boolean;
+  /** The desktop rail shows each action as its icon and word, stacked (the aid form, prompt 97).
+   *  Off: the icon-only rail, as before. */
+  labelledRail?: boolean;
   /** True when this role/form already has applications in the pipeline.
    *  Never locks anything — the builder is fully editable regardless — it
    *  only softens the copy shown while rewording an existing question and is
@@ -962,7 +965,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
         </div>
 
         {/* The rail tracks the selected card, so "add" always means "add here". */}
-        <div className="hidden md:block relative flex-shrink-0" style={{ width: '68px' }}>
+        <div className="hidden md:block relative flex-shrink-0" style={{ width: labelledRail ? 'auto' : '68px' }}>
           <div
             className="flex flex-col rounded-2xl"
             style={{
@@ -975,7 +978,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
             }}
           >
             {RAIL_ACTIONS.map(a => (
-              <RailButton key={a.key} icon={a.icon} label={a.label} hint={a.hint} horizontal={false} onClick={() => addBlock(a.key)} />
+              <RailButton key={a.key} icon={a.icon} label={a.label} hint={a.hint} horizontal={labelledRail} onClick={() => addBlock(a.key)} />
             ))}
           </div>
         </div>

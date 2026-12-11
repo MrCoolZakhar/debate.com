@@ -87,15 +87,33 @@ export default function AidFormEditor({ conferenceId, initialEnabled, initialInt
       .finally(() => setToggleSaving(false));
   }
 
-  async function handleSaveIntro() {
-    if (introSaving) return;
-    setIntroSaving(true);
-    const ok = await saveAidConfig({ aid_intro: intro.trim() || null });
-    setIntroSaving(false);
-    if (ok) {
+  // The intro saves by itself (prompt 97): 800 ms after typing stops and on blur, through the same
+  // verified write the Save button used. Saves run one after another; a value already saved is skipped.
+  // On a failure saveAidConfig shows the pill and the text stays in the box.
+  const introSavedRef = useRef<string | null>((initialIntro ?? '').trim() || null);
+  const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const introChainRef = useRef<Promise<void>>(Promise.resolve());
+  const introSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function saveIntroNow(value: string) {
+    if (introTimerRef.current) { clearTimeout(introTimerRef.current); introTimerRef.current = null; }
+    const next = value.trim() || null;
+    introChainRef.current = introChainRef.current.then(async () => {
+      if (next === introSavedRef.current) return;
+      setIntroSaving(true);
+      setIntroSaved(false);
+      const ok = await saveAidConfig({ aid_intro: next });
+      setIntroSaving(false);
+      if (!ok) return;
+      introSavedRef.current = next;
       setIntroSaved(true);
-      setTimeout(() => setIntroSaved(false), 2500);
-    }
+      if (introSavedTimerRef.current) clearTimeout(introSavedTimerRef.current);
+      introSavedTimerRef.current = setTimeout(() => setIntroSaved(false), 2500);
+    });
+  }
+  function handleIntroChange(value: string) {
+    setIntro(value);
+    if (introTimerRef.current) clearTimeout(introTimerRef.current);
+    introTimerRef.current = setTimeout(() => saveIntroNow(value), 800);
   }
 
   /** Patch local state at once so typing stays responsive, then debounce the
@@ -228,8 +246,8 @@ export default function AidFormEditor({ conferenceId, initialEnabled, initialInt
         <AidFormSheet
           onClose={() => setExpanded(false)}
           intro={intro}
-          onIntroChange={setIntro}
-          onSaveIntro={() => { void handleSaveIntro(); }}
+          onIntroChange={handleIntroChange}
+          onSaveIntro={() => saveIntroNow(intro)}
           introSaving={introSaving}
           introSaved={introSaved}
           blocks={blocks}

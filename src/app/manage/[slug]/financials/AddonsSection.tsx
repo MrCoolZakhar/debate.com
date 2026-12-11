@@ -20,6 +20,7 @@ import {
   NEU, NEU_GRADIENTS, OUTFIT, NeuCard, NeuButton, NeuIconDisc,
 } from '@/components/neu';
 import { inputStyle, fieldLabelStyle, formatMoney } from './shared';
+import { readCurrencyState } from './onboarding/paymentApi';
 
 const TARGET_OPTIONS = [
   { value: 'per_delegate', label: 'Everyone' },
@@ -78,6 +79,13 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
   const [editErr, setEditErr] = useState('');
   const [editBusy, setEditBusy] = useState(false);
 
+  // The currency is locked once money has moved (the chip's own read, prompt 97): the line drops its link.
+  const [currencyLocked, setCurrencyLocked] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void readCurrencyState(conference.id).then(st => { if (alive && !('error' in st)) setCurrencyLocked(!!st.locked); });
+    return () => { alive = false; };
+  }, [conference.id]);
   const [addons, setAddons] = useState<Addon[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -309,7 +317,7 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
               />
               <CurrencyChip code={conference.fee_currency} width={118} />
             </div>
-            <ConferenceCurrencyLine code={conference.fee_currency} slug={conference.slug} style={{ marginTop: 6 }} />
+            <ConferenceCurrencyLine code={conference.fee_currency} slug={conference.slug} locked={currencyLocked} style={{ marginTop: 6 }} />
           </div>
 
           <div className="lg:col-span-2">

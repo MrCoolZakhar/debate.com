@@ -42,28 +42,31 @@ export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onCl
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
   // Who the tickets cover, last ones in cover order first to go (delegation_cover). Null while read; '' when it failed.
-  const [coverNames, setCoverNames] = useState<string | null>(null);
+  // The names joined and how many there are (prompt 97: one name goes, several go).
+  const [coverNames, setCoverNames] = useState<{ text: string; count: number } | null>(null);
   const coverKey = cover ? `${cover.societyId}|${cover.delegateTickets}|${cover.advisorTickets}` : '';
   useEffect(() => {
     if (!cover) return;
     let alive = true;
     void readDelegationCover(cover.societyId).then(c => {
       if (!alive) return;
-      if (!c) { setCoverNames(''); return; }
+      if (!c) { setCoverNames({ text: '', count: 0 }); return; }
       const covered = c.members.filter(m => m.covered);
       const advisors = covered.filter(m => m.role === 'faculty-advisor');
       const delegates = covered.filter(m => m.role !== 'faculty-advisor');
       const pickLast = <T,>(list: T[], n: number) => (n > 0 ? list.slice(Math.max(0, list.length - n)) : []);
       const names = [...pickLast(delegates, cover.delegateTickets), ...pickLast(advisors, cover.advisorTickets)]
         .map(m => m.name || 'A delegate');
-      setCoverNames(nameList(names));
+      setCoverNames({ text: nameList(names), count: names.length });
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coverKey]);
   const coverLine = !cover ? null
     : coverNames === null ? null
-    : `${coverNames || 'The delegates these tickets cover'} go back to owed by ${cover.delegation}.`;
+    : coverNames.text
+      ? `${coverNames.text} ${coverNames.count === 1 ? 'goes' : 'go'} back to owed by ${cover.delegation}.`
+      : `The delegates these tickets cover go back to owed by ${cover.delegation}.`;
 
   const go = async () => {
     if (busyRef.current) return;

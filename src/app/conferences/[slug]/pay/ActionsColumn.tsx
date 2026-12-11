@@ -165,7 +165,7 @@ export default function ActionsColumn({
         </div>
       )}
       {showAddons && <Action icon={ShoppingBag} title="Buy Add-ons" line="Optional extras" onClick={() => setAddonsOpen(true)} />}
-      {showSpots && <Action icon={Users2} title="Add Delegation Tickets" line="Pay for more delegate places" onClick={() => setSpots(true)} />}
+      {showSpots && <Action icon={Users2} title="Add Delegate Tickets" line="Pay for more delegate places" onClick={() => setSpots(true)} />}
       {/* Prompt 83: never "Buy"; the same title as the pop-up it opens. */}
       {showAdvisors && (leader?.role === 'faculty-advisor'
         ? <Action icon={GraduationCap} title="Add Advisor Tickets" line="Your own ticket is already included" onClick={() => setAdvisors(true)} />
@@ -195,7 +195,7 @@ export default function ActionsColumn({
       />
       {leader && spots && (
         <PayActionPopup
-          title="Add Delegation Tickets"
+          title="Add Delegate Tickets"
           line="Pay for more places for your delegation. Each ticket is a delegate place"
           onClose={() => setSpots(false)}
           width={640}

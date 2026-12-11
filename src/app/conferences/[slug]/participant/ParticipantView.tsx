@@ -424,6 +424,9 @@ export default function ParticipantView({
   // URL, render the eventual default selection rather than flashing the
   // wrong role's content in the meantime.
   const selected = (holdsInitialRole ? myApplications.find(a => a.role === initialRole) : null) ?? pickDefault(myApplications);
+  // The role chooser lists live roles only (prompt 97); withdrawn ones are a line of links beneath it.
+  const liveApplications = myApplications.filter(a => a.status !== 'withdrawn');
+  const pastApplications = myApplications.filter(a => a.status === 'withdrawn');
   const roleConfig = roleConfigs.find(rc => rc.role === selected.role) ?? null;
   const paymentTiming = roleConfig?.payment_timing ?? 'anytime';
   // Locked only when the organiser turned on "Hide dashboard until payment"
@@ -692,14 +695,14 @@ export default function ParticipantView({
           one on screen ringed. One role at a time rather than every role's
           page stacked: each role has its own payment, papers and questions,
           and stacking them would repeat all three. From lg the pill row. */}
-      {myApplications.length > 1 && (
+      {liveApplications.length > 1 && (
         <>
         <div className="lg:hidden" role="group" aria-label="Your roles at this conference">
           <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#6B5F52', margin: '0 0 8px 0' }}>
-            You have {myApplications.length} roles here. Pick one to see its page.
+            You have {liveApplications.length} roles here. Pick one to see its page.
           </p>
           <div className="grid grid-cols-2 gap-3">
-            {myApplications.map(app => {
+            {liveApplications.map(app => {
               const active = app.id === selected.id;
               const st = appStatusMark(shownStatus(app));
               const StIcon = st.icon;
@@ -730,7 +733,7 @@ export default function ParticipantView({
           </div>
         </div>
         <div role="group" aria-label="Your roles at this conference" className="hidden lg:flex flex-wrap gap-2">
-          {myApplications.map(app => {
+          {liveApplications.map(app => {
             const active = app.id === selected.id;
             const st = appStatusMark(shownStatus(app));
             const StIcon = st.icon;
@@ -759,6 +762,26 @@ export default function ParticipantView({
           })}
         </div>
         </>
+      )}
+      {/* Withdrawn applications leave the chooser (prompt 97): one small line, each role a link to its page as before. */}
+      {pastApplications.length > 0 && (
+        <p style={{ fontFamily: OUTFIT, fontSize: 13, color: '#6B5F52', margin: 0, lineHeight: 1.5 }}>
+          Past applications:{' '}
+          {pastApplications.map((app, i) => (
+            <span key={app.id}>
+              {i > 0 && ', '}
+              <button
+                type="button"
+                onClick={() => selectApplication(app)}
+                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)] rounded"
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#1C1410', textDecoration: 'underline', textUnderlineOffset: 3 }}
+              >
+                {roleLabel(app.role)}
+              </button>
+              {' '}(withdrawn)
+            </span>
+          ))}
+        </p>
       )}
 
       {closed ? (

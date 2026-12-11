@@ -44,7 +44,7 @@ import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import SpecialFeesPopup, { readSpecialFees } from './SpecialFeesPopup';
 
 const TODO_WORDS: Record<'setup' | 'proof' | TodoKind, [string, string]> = {
-  proof: ['proof to review', 'proofs to review'],
+  proof: ['payment to review', 'payments to review'],
   refund_request: ['refund request', 'refund requests'],
   refund_not_received: ['refund not received', 'refunds not received'],
   stripe_refund_to_match: ['Stripe refund to match', 'Stripe refunds to match'],
