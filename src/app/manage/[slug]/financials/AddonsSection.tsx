@@ -22,7 +22,7 @@ import {
 import { inputStyle, fieldLabelStyle, formatMoney } from './shared';
 
 const TARGET_OPTIONS = [
-  { value: 'per_delegate', label: 'Every delegate' },
+  { value: 'per_delegate', label: 'Everyone' },
   { value: 'per_delegation', label: 'Every delegation (advisor/head del.)' },
   { value: 'delegate', label: 'Delegates only' },
   { value: 'head-delegate', label: 'Head delegates only' },
@@ -30,6 +30,19 @@ const TARGET_OPTIONS = [
   { value: 'faculty-advisor', label: 'Faculty advisors only' },
   { value: 'observer', label: 'Observers only' },
 ] as const;
+
+/** Field labels in Title Case, like the rest of Financials (no capitals, no letter spacing). */
+const labelStyle: React.CSSProperties = {
+  ...fieldLabelStyle, fontSize: 12.5, fontWeight: 700, letterSpacing: 0, textTransform: 'none', color: NEU.inkSoft,
+};
+
+/** The line under an add-on: "{n} paid, {m} ordered, not paid"; a part at 0 is left out. */
+export function addonSalesLine(paid: number, waiting: number): string {
+  const parts: string[] = [];
+  if (paid > 0) parts.push(`${paid} paid`);
+  if (waiting > 0) parts.push(`${waiting} ordered, not paid`);
+  return parts.length ? parts.join(', ') : 'Not bought yet';
+}
 
 function targetLabel(value: string): string {
   return TARGET_OPTIONS.find(t => t.value === value)?.label ?? value;
@@ -255,10 +268,10 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
 
       {/* ── Create card ── */}
       <NeuCard style={{ padding: '18px 20px' }}>
-        <p style={{ ...fieldLabelStyle, color: NEU.deepGold, marginBottom: 12 }}>New add-on</p>
+        <p style={{ ...labelStyle, fontSize: 14, fontWeight: 800, color: NEU.ink, marginBottom: 12 }}>New Add-on</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="lg:col-span-2">
-            <label htmlFor="addon-label" style={fieldLabelStyle}>Label</label>
+            <label htmlFor="addon-label" style={labelStyle}>Label</label>
             <input
               id="addon-label"
               type="text"
@@ -270,7 +283,7 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
           </div>
 
           <div className="lg:col-span-2">
-            <label htmlFor="addon-desc" style={fieldLabelStyle}>Description · optional</label>
+            <label htmlFor="addon-desc" style={labelStyle}>Description (Optional)</label>
             <input
               id="addon-desc"
               type="text"
@@ -282,7 +295,7 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
           </div>
 
           <div>
-            <label htmlFor="addon-amount" style={fieldLabelStyle}>Amount</label>
+            <label htmlFor="addon-amount" style={labelStyle}>Amount</label>
             <div className="flex items-stretch gap-2">
               <input
                 id="addon-amount"
@@ -300,7 +313,7 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
           </div>
 
           <div className="lg:col-span-2">
-            <label htmlFor="addon-target" style={fieldLabelStyle}>Offered to</label>
+            <label htmlFor="addon-target" style={labelStyle}>Offered To</label>
             <GSelect
               id="addon-target"
               value={appliesTo}
@@ -371,15 +384,15 @@ export default function AddonsSection({ conference, bare = false, renderStats, s
                   {editId === a.id && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ flexBasis: '100%' }}>
                       <div>
-                        <label htmlFor={`addon-edit-label-${a.id}`} style={fieldLabelStyle}>Label</label>
+                        <label htmlFor={`addon-edit-label-${a.id}`} style={labelStyle}>Label</label>
                         <input id={`addon-edit-label-${a.id}`} type="text" value={editLabel} onChange={e => setEditLabel(e.target.value)} style={inputStyle} />
                       </div>
                       <div>
-                        <label htmlFor={`addon-edit-desc-${a.id}`} style={fieldLabelStyle}>Description · optional</label>
+                        <label htmlFor={`addon-edit-desc-${a.id}`} style={labelStyle}>Description (Optional)</label>
                         <input id={`addon-edit-desc-${a.id}`} type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} style={inputStyle} />
                       </div>
                       <div className="sm:col-span-2">
-                        <label htmlFor={`addon-edit-amount-${a.id}`} style={fieldLabelStyle}>Amount</label>
+                        <label htmlFor={`addon-edit-amount-${a.id}`} style={labelStyle}>Amount</label>
                         <div className="flex items-stretch gap-2" style={{ maxWidth: 360 }}>
                           <input id={`addon-edit-amount-${a.id}`} type="number" min={0.01} step="0.01" value={editAmount} onChange={e => setEditAmount(e.target.value)} style={inputStyle} />
                           <CurrencyChip code={conference.fee_currency} width={118} />

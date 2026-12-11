@@ -17,7 +17,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { READ_ONLY_LINE } from '../dashboardKit';
 import { connectStart, sessionSet, uploadPaymentQr, welcomeMarkerKey, type BankDetails, type MethodKey } from './paymentApi';
 import {
-  WAY_KIND_LABEL, addCardFirst, readPaymentWays, removeFirstMethod, removePaymentWay, savePaymentWay,
+  WAY_KIND_LABEL, addCardFirst, readPaymentWays, removeFirstMethod, removePaymentWay, savePaymentWay, setMainMethodName,
   type PaymentWay, type WayKind, type WaysList,
 } from './paymentWaysApi';
 
@@ -193,6 +193,7 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
     const b = way?.bank ?? {};
     setBank({ account_name: b.account_name ?? '', account_number: b.account_number ?? '', swift: b.swift ?? '', bank_name: b.bank_name ?? '', reference: b.reference ?? '' });
     setErrs({}); setErr('');
+    setMainAsk(null); setMainAskErr('');
     setView({ v: 'form', kind, way });
   };
 
@@ -234,7 +235,13 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
     return e;
   };
 
-  const saveWay = (kind: WayKind, way: PaymentWay | null) => run(async () => {
+  // ── The first method has no name yet (payment_way_save code main_name) ──
+  // Asked in place inside this form: everything typed stays, and "Save both"
+  // names the first method (set_payment_method_name) then saves this one again.
+  const [mainAsk, setMainAsk] = useState<string | null>(null);
+  const [mainAskErr, setMainAskErr] = useState('');
+
+  const saveWayNow = async (kind: WayKind, way: PaymentWay | null) => {
     const local = localErrors(kind);
     if (Object.keys(local).length > 0) { setErrs(local); return; }
     setErrs({});
@@ -248,7 +255,12 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
     }
     const r = await savePaymentWay({ conferenceId: conference.id, wayId: way?.id ?? null, name, kind, url, note, qrPath: path, bank, phone });
     if (!r.ok) {
-      if (r.code === 'main_name' || r.code === 'no_main') { await load(); setView({ v: 'list' }); setErr(r.error); return; }
+      if (r.code === 'main_name') {
+        setMainAsk(mainKind ? WAY_KIND_LABEL[mainKind] : '');
+        setMainAskErr('');
+        return;
+      }
+      if (r.code === 'no_main') { await load(); setView({ v: 'list' }); setErr(r.error); return; }
       if (r.field && r.field in ({ name: 1, url: 1, qr: 1, phone: 1, note: 1, account_name: 1, account_number: 1, swift: 1, bank_name: 1, reference: 1, manual_kind: 1 } as Record<string, number>)) {
         setErrs({ [r.field]: r.error } as Errs);
       } else setErr(r.error);
@@ -257,6 +269,20 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
     await load();
     onChanged();
     setView({ v: 'list' });
+  };
+  const saveWay = (kind: WayKind, way: PaymentWay | null) => run(() => saveWayNow(kind, way));
+
+  const saveBoth = (kind: WayKind, way: PaymentWay | null) => run(async () => {
+    const n = (mainAsk ?? '').trim();
+    if (!n) { setMainAskErr(METHOD_NAME_MISSING); return; }
+    if (n.length > NAME_MAX) { setMainAskErr('Keep the name under 40 characters.'); return; }
+    setMainAskErr('');
+    const r = await setMainMethodName(conference.id, n);
+    if (!r.ok) { setMainAskErr(r.error); return; }
+    setMainAsk(null);
+    await load();
+    onChanged();
+    await saveWayNow(kind, way);
   });
 
   const fieldErr = (k: keyof Errs) => errs[k] ? <p className="gv-st-err" role="alert">{errs[k]}</p> : null;
@@ -429,6 +455,33 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
         {fieldErr(k)}
       </div>
     );
+    if (mainAsk !== null) {
+      title = 'Name Your First Payment Method';
+      body = (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>
+            With more than one payment method, payers pick one by its name. Your new method{name.trim() ? `, ${name.trim()},` : ''} is kept and saved right after.
+          </p>
+          <div>
+            <label className="gv-fd-label" htmlFor="gv-pw-main-name">Name of your first payment method</label>
+            <input id="gv-pw-main-name" className="gv-pf-input" value={mainAsk} maxLength={NAME_MAX} disabled={readOnly} required autoFocus
+              aria-invalid={!!mainAskErr}
+              onChange={e => { setMainAsk(e.target.value); setMainAskErr(''); }} />
+            {mainAskErr && <p className="gv-st-err" role="alert">{mainAskErr}</p>}
+          </div>
+        </div>
+      );
+      foot = (
+        <>
+          <button type="button" className="gv-st-btn gv-st-outline" disabled={busy} onClick={() => { setMainAsk(null); setMainAskErr(''); }}>
+            <ArrowLeft size={16} strokeWidth={2.4} aria-hidden /> Back
+          </button>
+          <button type="button" className="gv-st-btn gv-st-forest" disabled={readOnly || busy} onClick={() => { void saveBoth(kind, way); }}>
+            {busy ? 'Saving' : <><Check size={16} strokeWidth={2.6} aria-hidden /> Save both</>}
+          </button>
+        </>
+      );
+    } else {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
@@ -513,6 +566,7 @@ export default function PaymentWays({ conference, mainKind, readOnly, cardOk, co
         </button>
       </>
     );
+    }
   }
 
   return (

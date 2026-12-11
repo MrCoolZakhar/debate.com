@@ -21,6 +21,7 @@ import { type CustomAnswers, normalizeBlocks, questionsOf, displayAnswer } from 
 import { APPLICATION_UPLOADS_BUCKET } from '@/lib/applicationUploads';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, clearErr } from '@/lib/appNotify';
+import { moneyMapFrom, type MoneyRow } from '@/lib/applicationMoney';
 
 interface AidRequestRow {
   id: string;
@@ -111,6 +112,8 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
   const [requests, setRequests] = useState<AidRequestRow[]>([]);
   // The real fee per application (aid_review_fees); null when that read failed.
   const [aidFees, setAidFees] = useState<Map<string, AidFee> | null>(() => new Map());
+  // What each person still owes now, from their invoices (money_for_applications); null when that read failed.
+  const [owedMoney, setOwedMoney] = useState<Map<string, MoneyRow> | null>(() => new Map());
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | AidRequestRow['status']>('pending');
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -147,8 +150,17 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
         }
       } catch { fees = null; }
     }
+    // What each person owes now (the /pay total); a failure hides the Owes figure, never guesses it.
+    let owed: Map<string, MoneyRow> | null = new Map();
+    if (appIds.length > 0) {
+      try {
+        const { data, error } = await supabase.rpc('money_for_applications', { p_application_ids: appIds });
+        owed = error || !Array.isArray(data) ? null : moneyMapFrom(data);
+      } catch { owed = null; }
+    }
     setRequests(rows);
     setAidFees(fees);
+    setOwedMoney(owed);
     setLoading(false);
   }, [conferenceId, session]);
 
@@ -161,6 +173,12 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
     const f = aidFees?.get(r.application_id) ?? null;
     const cents = f ? (r.society_id ? f.ticket : f.own) : null;
     return { amount: cents != null && Number.isFinite(cents) ? cents / 100 : null, currency: currency || f?.currency || '' };
+  }
+
+  /** What the person still owes now in major units, null when unknown (read failed or no row). */
+  function owedFor(r: AidRequestRow): number | null {
+    const m = owedMoney?.get(r.application_id) ?? null;
+    return m ? m.owedCents / 100 : null;
   }
 
   const filtered = requests.filter(r => statusFilter === 'all' || r.status === statusFilter);
@@ -326,7 +344,8 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
             const name = isDelegation
               ? (r.societies?.name ?? 'Unknown delegation')
               : (r.applications?.profiles?.display_name ?? 'Unknown applicant');
-            const { amount: fee, currency } = feeFor(r);
+            const { currency } = feeFor(r);
+            const owes = owedFor(r);
             // The person behind the request: the applicant on an individual
             // request, the advisor who filed the pool on a delegation one.
             // Profile picture comes from public.profiles.avatar_url, joined in
@@ -397,7 +416,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <span className="text-xs" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
                       {[
-                        isDelegation ? 'Delegation pool' : fee != null ? `Fee ${formatFee(fee, currency)}` : null,
+                        isDelegation ? 'Delegation pool' : owes != null ? `Owes ${formatFee(owes, currency)}` : null,
                         r.requested_amount != null ? `Requested ${formatFee(r.requested_amount, currency)}` : null,
                         r.status === 'approved' && r.granted_amount != null ? `Granted ${formatFee(r.granted_amount, currency)}` : null,
                       ].filter(Boolean).join(' · ')}
@@ -444,7 +463,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
               {reviewing.society_id ? (
                 <>Delegation · {reviewing.societies?.name ?? 'Unknown delegation'}</>
               ) : (
-                <>{roleLabel(reviewing.applications?.role ?? '')}{feeFor(reviewing).amount != null ? ` · Fee ${formatFee(feeFor(reviewing).amount ?? 0, feeFor(reviewing).currency)}` : ''}</>
+                <>{roleLabel(reviewing.applications?.role ?? '')}{owedFor(reviewing) != null ? ` · Owes ${formatFee(owedFor(reviewing) ?? 0, feeFor(reviewing).currency)}` : ''}</>
               )}
               {reviewing.requested_amount != null && ` · Requested ${formatFee(reviewing.requested_amount, feeFor(reviewing).currency)}`}
             </p>
@@ -516,7 +535,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
                   <p className="text-[11px] mt-1.5" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>
                     {reviewing.society_id
                       ? "This amount is a pool applied across the delegation's spots at checkout."
-                      : 'Granting the full fee amount also waives their remaining balance automatically.'}
+                      : 'Aid comes off everything they owe. Granting what they owe in full clears their balance.'}
                   </p>
                 </div>
 

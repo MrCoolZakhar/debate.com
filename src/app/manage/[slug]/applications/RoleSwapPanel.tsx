@@ -115,7 +115,12 @@ export default function RoleSwapPanel({ ask, busy, error, onConfirm, onCancel, t
     )}` : null;
     return (
       <div className="flex flex-col gap-3 w-full" role="alert" style={{ minWidth: 0, fontFamily: OUTFIT }}>
-        <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: INK }}>{ask.message}</p>
+        {/* Prompt 94: once the tickets are read, the first line counts them the way the list under it does. */}
+        <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: INK }}>
+          {hold
+            ? `${name} holds ${hold.tickets.length} ${hold.tickets.length === 1 ? 'ticket' : 'tickets'} for ${hold.delegation ?? 'their delegation'}`
+            : ask.message}
+        </p>
 
         {tickets?.state === 'loading' && (
           <div className="flex items-center gap-2" role="status" style={{ fontSize: 13.5, color: NEU.inkSoft }}>

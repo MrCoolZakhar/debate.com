@@ -76,13 +76,21 @@ function formatExpiry(iso: string): string {
 /** Voucher chip label, flat amounts re-display in the chosen currency
  *  (≈-prefixed) when it differs from the voucher's own currency. */
 function discountLabel(v: Voucher, displayCurrency?: string): string {
-  if (v.kind === 'percent') return `${formatFeeAmount(v.amount)}% OFF`;
+  if (v.kind === 'percent') return `${formatFeeAmount(v.amount)}% off`;
   const vCur = v.currency ?? '';
   if (displayCurrency && vCur && displayCurrency.toUpperCase() !== vCur.toUpperCase()) {
     const conv = convertApprox(v.amount, vCur, displayCurrency);
-    if (conv !== null) return `≈\u00A0${formatMoney(conv, displayCurrency)} OFF`;
+    if (conv !== null) return `≈\u00A0${formatMoney(conv, displayCurrency)} off`;
   }
-  return `${formatMoney(v.amount, vCur || 'USD')} OFF`;
+  return `${formatMoney(v.amount, vCur || 'USD')} off`;
+}
+
+/** The use count in words. redeemed_count is kept by the database (redeem_voucher). */
+function usesLabel(v: Voucher): string {
+  const n = v.redeemed_count;
+  if (v.max_redemptions !== null) return `Used ${n} of ${v.max_redemptions} ${v.max_redemptions === 1 ? 'time' : 'times'}`;
+  if (n === 0) return 'Not used yet';
+  return `Used ${n} ${n === 1 ? 'time' : 'times'}`;
 }
 
 // Neumorphic input well, pressed-in, transparent field inside.
@@ -107,8 +115,8 @@ const vLink: React.CSSProperties = {
 };
 
 const fieldLabelStyle: React.CSSProperties = {
-  fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.12em',
-  color: NEU.muted, textTransform: 'uppercase', display: 'block', marginBottom: 6,
+  fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700,
+  color: NEU.inkSoft, display: 'block', marginBottom: 6,
 };
 
 // ── Section ────────────────────────────────────────────────────────────────
@@ -400,7 +408,7 @@ export default function VouchersSection({
 
       {/* ── Create card ── */}
       <NeuCard style={{ padding: '18px 20px' }}>
-        <p style={{ ...fieldLabelStyle, color: NEU.deepGold, marginBottom: 12 }}>New voucher</p>
+        <p style={{ ...fieldLabelStyle, fontSize: 14, fontWeight: 800, color: NEU.ink, marginBottom: 12 }}>New Voucher</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Code + generate */}
@@ -419,7 +427,7 @@ export default function VouchersSection({
               <button
                 type="button"
                 onClick={() => setCode(generateCode())}
-                title="Generate a random code"
+                aria-label="Generate a random code"
                 className="inline-flex items-center gap-1.5 flex-shrink-0 focus:outline-none"
                 style={{
                   padding: '8px 14px', minHeight: 36, borderRadius: 999, border: 'none', cursor: 'pointer',
@@ -430,7 +438,7 @@ export default function VouchersSection({
                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
               >
-                <Dices size={15} strokeWidth={2.4} />
+                <Dices size={15} strokeWidth={1.5} aria-hidden="true" />
                 Generate
               </button>
             </div>
@@ -438,7 +446,7 @@ export default function VouchersSection({
 
           {/* Kind toggle */}
           <div>
-            <span style={fieldLabelStyle}>Code type</span>
+            <span style={fieldLabelStyle}>Code Type</span>
             <div className="flex items-center gap-2 flex-wrap" style={{ paddingTop: 3 }}>
               <NeuPill active={kind === 'percent'} gradient={NEU_GRADIENTS.forest} onClick={() => setKind('percent')}>
                 Percent
@@ -477,7 +485,7 @@ export default function VouchersSection({
 
           {/* Max redemptions */}
           <div>
-            <label htmlFor="voucher-max" style={fieldLabelStyle}>Max redemptions · optional</label>
+            <label htmlFor="voucher-max" style={fieldLabelStyle}>Max Uses (Optional)</label>
             <input
               id="voucher-max"
               type="number"
@@ -492,7 +500,7 @@ export default function VouchersSection({
 
           {/* Expiry */}
           <div>
-            <label htmlFor="voucher-expiry" style={fieldLabelStyle}>Expiry date · optional</label>
+            <label htmlFor="voucher-expiry" style={fieldLabelStyle}>Expiry Date (Optional)</label>
             <DatePicker
               futureOnly
               value={expiry}
@@ -589,15 +597,15 @@ export default function VouchersSection({
                       {v.code}
                     </span>
 
-                    {/* Kind/amount chip */}
-                    <NeuPill gradient={NEU_GRADIENTS.gold} active>
+                    {/* The discount, plain text */}
+                    <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
                       {discountLabel(v, displayCurrency)}
-                    </NeuPill>
+                    </span>
 
                     {/* Redemptions */}
                     <span className="inline-flex items-center gap-2" style={{ minWidth: 120 }}>
-                      <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
-                        {v.redeemed_count}/{v.max_redemptions ?? '∞'}
+                      <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>
+                        {usesLabel(v)}
                       </span>
                       {v.max_redemptions !== null && (
                         <NeuProgress
@@ -610,7 +618,7 @@ export default function VouchersSection({
                       )}
                       {exhausted && (
                         <span className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: '#9A6B2F' }}>
-                          <Ban size={14} strokeWidth={2.4} aria-hidden="true" />
+                          <Ban size={14} strokeWidth={1.5} aria-hidden="true" />
                           Full
                         </span>
                       )}
@@ -670,11 +678,11 @@ export default function VouchersSection({
                         </p>
                       )}
                       <div>
-                        <label htmlFor={`v-edit-max-${v.id}`} style={fieldLabelStyle}>Limit · optional</label>
+                        <label htmlFor={`v-edit-max-${v.id}`} style={fieldLabelStyle}>Max Uses (Optional)</label>
                         <input id={`v-edit-max-${v.id}`} type="number" min={1} step={1} value={eMax} onChange={e => setEMax(e.target.value)} placeholder="No limit" style={inputStyle} />
                       </div>
                       <div>
-                        <span style={fieldLabelStyle}>Expiry · optional</span>
+                        <span style={fieldLabelStyle}>Expiry Date (Optional)</span>
                         <DatePicker futureOnly value={eExpiry} onChange={setEExpiry} min={new Date().toISOString().slice(0, 10)} placeholder="No expiry" />
                       </div>
                       {eErr && <p role="alert" className="sm:col-span-2" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: '#8B2020', margin: 0 }}>{eErr}</p>}
@@ -707,7 +715,7 @@ export default function VouchersSection({
 
       {/* Footnote */}
       <p className="mt-3" style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.inkSoft, lineHeight: 1.6 }}>
-        Discounts apply at signup.
+        Payers enter the code when they pay.
       </p>
 
     </section>

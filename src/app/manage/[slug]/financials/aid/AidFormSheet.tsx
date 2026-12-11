@@ -127,9 +127,6 @@ export default function AidFormSheet({
               <h2 id="aid-sheet-title" style={{ fontFamily: F, fontSize: 'clamp(19px, 2.4vw, 24px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>
                 Financial Aid Application
               </h2>
-              <p className="mt-0.5" style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>
-                Questions save by themselves
-              </p>
             </div>
             <button
               ref={closeRef}
