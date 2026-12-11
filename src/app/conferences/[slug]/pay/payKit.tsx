@@ -19,7 +19,7 @@ export const GREEN = 'var(--gv-main-mid)';
 export const PAY_CSS = `
 .gv-pay{font-family:${OUTFIT};color:${INK}}
 .gv-pay-card{position:relative;background:#FFFFFF;border-radius:20px;padding:20px 20px 18px;box-shadow:0 1px 0 color-mix(in srgb, var(--gv-main) 8%, transparent),0 18px 40px -32px color-mix(in srgb, var(--gv-main) 35%, transparent)}
-.gv-pay-sect{margin:0 0 10px;font-size:13px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:${INK_SOFT}}
+.gv-pay-sect{margin:0 0 10px;font-size:19px;font-weight:800;line-height:1.25;color:${INK}}
 .gv-pay-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:14.5px;font-weight:700;text-decoration:none;transition:background-color 140ms ease,transform 120ms ease,opacity 140ms ease}
 .gv-pay-btn:active{transform:scale(0.985)}
 .gv-pay-btn:disabled{opacity:0.55;cursor:default;transform:none}
@@ -39,7 +39,10 @@ export const PAY_CSS = `
 .gv-pay-err{margin:0;font-size:13.5px;line-height:1.5;color:${DANGER}}
 
 /* Balance */
-.gv-pay-bal{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:flex-start}
+.gv-pay-bal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px 36px;align-items:start}
+.gv-pay-bal > div{min-width:0;container-type:inline-size}
+.gv-pay-bal .gv-pay-big{white-space:nowrap;font-size:min(34px,14cqi)}
+@media (max-width:639px){.gv-pay-bal{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}}
 .gv-pay-big{display:block;font-size:34px;font-weight:900;letter-spacing:-0.03em;line-height:1.05;font-variant-numeric:tabular-nums}
 .gv-pay-big-cap{display:block;margin-top:4px;font-size:13px;font-weight:600;color:${INK_SOFT}}
 .gv-pay-break{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}

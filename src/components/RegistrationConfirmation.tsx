@@ -16,7 +16,7 @@
 // `prefers-reduced-motion`.
 //
 // THREE STATES, and the difference is only ever what the DATA says:
-//   'paid'      — gold seal, "Paid" row, CTA "Go to my conference"
+//   'paid'      — gold seal, "Paid" row, CTA "Go to conference page"
 //   'due'       — no seal, amber "Due" row, CTA "Pay <amount>" with a card icon
 //   'in_review' — a proof of payment waits for the organizers (prompt 11,
 //                 1 Dec 2026): "Proof sent" pill, "Being checked" row, no Pay
@@ -80,7 +80,7 @@ export interface RegistrationConfirmationProps {
   /** The webhook has not landed yet. Shows the reassurance line and holds the
    *  Pay CTA back, because a charge is already on its way. */
   processing?: boolean;
-  /** Where "Go to my conference" goes. Omit to render it as a button and
+  /** Where "Go to conference page" goes. Omit to render it as a button and
    *  handle it with `onContinue` instead (used when the moment is already
    *  sitting on the conference page). */
   continueHref?: string;
@@ -183,7 +183,9 @@ export default function RegistrationConfirmation({
   // A conference with no fee still gets the moment, but never a word about
   // money: no "Payment due" pill, no fee sentence, no Pay button.
   const owesMoney = !paid && !inReview && !!money;
-  const pillLabel = paid && nextPayment ? '1 of 2 paid' : paid ? 'Paid' : inReview ? 'Proof sent' : owesMoney ? 'Payment due' : 'Registered';
+  // No Pay button because payment waits for acceptance (prompt 90): the pill says Registered, never Payment due.
+  const waitsForAcceptance = owesMoney && !showPay && !processing && !nextPayment && (paymentTiming === 'after_acceptance' || !payHref);
+  const pillLabel = paid && nextPayment ? '1 of 2 paid' : paid ? 'Paid' : inReview ? 'Proof sent' : owesMoney && !waitsForAcceptance ? 'Payment due' : 'Registered';
 
   const headline = !accepted
     ? 'Application Sent'
@@ -221,7 +223,7 @@ export default function RegistrationConfirmation({
   const ctaInner = (
     <>
       {showPay && <CreditCard size={17} strokeWidth={2.2} style={{ flexShrink: 0 }} />}
-      <span>{showPay ? `Pay ${money}` : 'Go to my conference'}</span>
+      <span>{showPay ? `Pay ${money}` : 'Go to conference page'}</span>
     </>
   );
   const ctaStyle: React.CSSProperties = {
@@ -235,6 +237,12 @@ export default function RegistrationConfirmation({
   };
 
   const ctaHref = showPay ? (payHref as string) : continueHref;
+  // "Go to conference page" is always on the pass (prompt 90): beside Pay as an outline button of the same height.
+  const outlineStyle: React.CSSProperties = {
+    ...ctaStyle,
+    padding: '13.5px 26.5px', background: 'transparent', color: NEU.forest,
+    border: `1.5px solid ${NEU.forest}`, boxShadow: 'none',
+  };
   // Applications never wait for payments; paying does (prompt 108).
   const paymentsReady = useConferencePaymentsReady(showPay ? conferenceId : null);
   const payLocked = showPay && paymentsReady === false;
@@ -538,6 +546,11 @@ export default function RegistrationConfirmation({
                 {ctaInner}
               </button>
             )}
+            {showPay && (continueHref ? (
+              <Link href={continueHref} className="rc-cta focus:outline-none" style={outlineStyle}>Go to conference page</Link>
+            ) : onContinue ? (
+              <button type="button" onClick={onContinue} className="rc-cta focus:outline-none" style={outlineStyle}>Go to conference page</button>
+            ) : null)}
 
             {calendarHref && (
               <a

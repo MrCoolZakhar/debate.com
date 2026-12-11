@@ -1407,7 +1407,7 @@ function ConferenceApplyInner() {
   // 400 ms after any of them change. The last answer stays while a read runs;
   // a failed read keeps the normal fee.
   // instalments (prompt 65): 2 for a two-part fee (special_fee_quote), else 1.
-  const [feeQuote, setFeeQuote] = useState<(SpecialFeeInfo & { instalments?: number }) | null>(null);
+  const [feeQuote, setFeeQuote] = useState<(SpecialFeeInfo & { instalments?: number; label?: string | null }) | null>(null);
   const quoteConfId = conference?.id ?? null;
   const quoteAppId = existingApp?.id ?? null;
   const quoteCommittees = preferences.map(p => p.committeeId).join(',');
@@ -1429,10 +1429,12 @@ function ConferenceApplyInner() {
             p_application_id: quoteAppId,
           });
           if (cancelled || error) return;
-          const d = (data ?? null) as { ok?: boolean; instalments?: unknown } | null;
+          const d = (data ?? null) as { ok?: boolean; instalments?: unknown; label?: unknown } | null;
           if (d?.ok) {
             const info = toSpecialFeeInfo(d);
-            setFeeQuote(info ? { ...info, instalments: Number(d.instalments ?? 1) || 1 } : null);
+            // The special fee's own name, as the organiser typed it (prompt 90).
+            const label = typeof d.label === 'string' && d.label.trim() ? d.label.trim() : null;
+            setFeeQuote(info ? { ...info, instalments: Number(d.instalments ?? 1) || 1, label } : null);
           }
         } catch { /* keep the normal fee */ }
       })();
@@ -3834,7 +3836,7 @@ function ConferenceApplyInner() {
         {/* Fee line, names the active fee phase when one applies */}
         <div style={{ ...summaryRow, marginBottom: 10 }}>
           <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 75%, transparent)' }}>
-            {mergeInto ? `${ownName}s x ${mergeInto.length + 1}` : special ? `Special ${ticketNameFor(role)}` : ticketNameFor(role)}
+            {mergeInto ? `${ownName}s x ${mergeInto.length + 1}` : special ? (special.label || ticketNameFor(role)) : ticketNameFor(role)}
             {special && (
               <SpecialFeeInfoButton
                 text={specialFeeSentence(special, conference?.acronym || conference?.full_name || '', (n, cur) => formatFee(n, cur))}
@@ -3947,7 +3949,7 @@ function ConferenceApplyInner() {
               ? `Paid by card in two parts: ${formatFee(firstPart, breakdown.currency)} now and ${formatFee(secondPart, breakdown.currency)} about 30 days later.`
               : payWithApplication ? 'Paid now, as the last step of applying.'
               : rc.payment_timing === 'anytime' ? 'You can pay now or after you are accepted.'
-              : <>Paid to the conference after you&apos;re accepted.</>}
+              : 'Paid to the conference.'}
           </p>
         </div>
       </NeuInset>

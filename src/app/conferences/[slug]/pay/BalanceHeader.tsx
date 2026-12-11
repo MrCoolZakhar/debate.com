@@ -28,9 +28,10 @@ export function itemsCurrency(o: PayOverview): string | null {
   return best;
 }
 
-export default function BalanceHeader({ o, cover, special }: {
+export default function BalanceHeader({ o, cover }: {
   o: PayOverview;
-  /** Tickets at a special price (special_fee_items, the item list's map), by invoice id: their line reads "Special {name}" (prompt 88). */
+  /** Tickets at a special price (special_fee_items), by invoice id. Kept for callers: since prompt 90 a special
+   *  fee's item already carries the organiser's own name, so the line is its label like any other. */
   special?: Map<string, unknown>;
   /** Leaders only: delegation_cover's members and the delegation's name. Omitted when unread. */
   cover?: { members: DelegationCoverMember[]; delegation: string | null } | null;
@@ -47,8 +48,8 @@ export default function BalanceHeader({ o, cover, special }: {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
     const base = displayName(it.label);
     const ticket = isTicketItem(it.kind, base);
-    const isSpecial = ticket && !!special?.has(it.invoice_id);
-    const name = isSpecial ? `Special ${base}` : base;
+    // A special fee is shown under the organiser's own name (prompt 90), never "Special {name}".
+    const name = base;
     const key = ticket ? `t:${name}` : `k:${it.kind}`;
     const line = byLine.get(key) ?? { label: ticket ? name : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };
     line.cents += it.due_cents;
@@ -78,7 +79,7 @@ export default function BalanceHeader({ o, cover, special }: {
   return (
     <section className="gv-pay-card" aria-label="Your balance">
       <div className="gv-pay-bal">
-        <div style={{ minWidth: 180 }}>
+        <div>
           <span className="gv-pay-big" style={{ color: INK }}>{money(t.owed_cents, cur)}</span>
           <span className="gv-pay-big-cap">To pay</span>
           {lines.length > 0 && (
@@ -106,13 +107,14 @@ export default function BalanceHeader({ o, cover, special }: {
             <span className="gv-pay-big-cap">Waiting for review</span>
           </div>
         )}
-        {coverLine && (
-          <div>
-            <span className="gv-pay-big" style={{ color: INK }}>{coverLine.n}</span>
-            <span className="gv-pay-big-cap">{coverLine.caption}</span>
-          </div>
-        )}
       </div>
+      {/* The delegates line has its own row under the money (prompt 90, screen 32). */}
+      {coverLine && (
+        <div style={{ marginTop: 18 }}>
+          <span className="gv-pay-big" style={{ color: INK }}>{coverLine.n}</span>
+          <span className="gv-pay-big-cap">{coverLine.caption}</span>
+        </div>
+      )}
     </section>
   );
 }

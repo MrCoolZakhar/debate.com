@@ -62,9 +62,9 @@ function TicketsRequested({ d, kind }: { d: PayDelegation | null; kind: 'delegat
           {rows.length > 0 && (
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column' }}>
               {rows.map((r, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderTop: `1px solid ${LINE}`, fontSize: 14 }}>
-                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{r.name}</span>
-                  <b style={{ fontVariantNumeric: 'tabular-nums' }}>{r.n}</b>
+                // Who asked for the tickets (prompt 90, screen 30): "{name} requested {N}", never a count of advisors.
+                <div key={i} style={{ padding: '6px 0', borderTop: `1px solid ${LINE}`, fontSize: 14, overflowWrap: 'anywhere' }}>
+                  {r.name} requested <b style={{ fontVariantNumeric: 'tabular-nums' }}>{r.n}</b>
                 </div>
               ))}
             </div>

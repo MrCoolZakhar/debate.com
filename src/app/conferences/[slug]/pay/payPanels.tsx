@@ -481,15 +481,26 @@ export function AddSpotsPanel({
  * Tickets exactly): a heading with its icon, one line, the number field and its button, a green note
  * once added. It stays open after an add so more can be added; the page re-reads through onAdded.
  */
+/** The pay flow's stepper look (gv-pf-step, prompt 90): a -, the number, a +, in the conference's main colour. */
+const TICKET_STEP_CSS = `
+.gv-tp-step{display:inline-flex;align-items:center;gap:2px;flex-shrink:0}
+.gv-tp-step button{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:999px;background:none;color:var(--gv-main);cursor:pointer}
+.gv-tp-step button:focus{outline:none}
+.gv-tp-step button:focus-visible{box-shadow:0 0 0 2px var(--gv-main)}
+.gv-tp-step output{min-width:28px;text-align:center;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.gv-tp-step .gv-tp-gap{display:inline-block;width:40px;height:40px;visibility:hidden}
+`;
+
 function AddTicketsPanel({
-  rpc, applicationId, accessToken, onAdded, icon, gradient, heading, hint, button, inputLabel, added, failed,
+  rpc, applicationId, accessToken, onAdded, icon: Icon, heading, hint, button, inputLabel, added, failed,
 }: {
   rpc: 'add_pledged_spots' | 'add_pledged_advisor_spots';
   applicationId: string;
   accessToken: string | undefined;
   onAdded: () => void;
   icon: typeof Users2;
-  gradient: NeuGradient;
+  /** No longer drawn (prompt 90: a bare icon, no tile); kept so callers need not change. */
+  gradient?: NeuGradient;
   heading: string;
   hint: React.ReactNode;
   button: string;
@@ -497,12 +508,8 @@ function AddTicketsPanel({
   added: (n: number) => string;
   failed: string;
 }) {
-  // Held as '' while the field is momentarily empty. Clamping to 1 on every
-  // keystroke meant backspace-then-type produced "15" when the delegate meant
-  // "5": they cleared the field, it snapped back to 1, and their digit landed
-  // after it. Normalised on blur instead.
-  const [count, setCount] = useState<number | ''>(1);
-  const countNum = count === '' ? 0 : count;
+  // A stepper (prompt 90): never below 1, no upper limit.
+  const [countNum, setCount] = useState(1);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState<number | null>(null);
@@ -530,29 +537,27 @@ function AddTicketsPanel({
 
   return (
     <NeuCard style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="flex items-center gap-3">
-        <NeuIconDisc gradient={gradient} icon={icon} size={36} />
+      <style>{TICKET_STEP_CSS}</style>
+      {/* A bare line icon in the conference's colour before the heading, like the other /pay cards (prompt 90). */}
+      <div className="flex items-center gap-2.5">
+        <Icon size={22} strokeWidth={1.5} aria-hidden style={{ color: 'var(--gv-main)', flexShrink: 0 }} />
         <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: NEU.ink, margin: 0 }}>{heading}</p>
       </div>
       <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: NEU.muted, margin: 0, lineHeight: 1.5 }}>
         {hint}
       </p>
       <div className="flex items-center gap-2">
-        <input
-          type="number"
-          min={1}
-          value={count}
-          onChange={e => {
-            const raw = e.target.value;
-            if (raw === '') { setCount(''); return; }
-            const n = parseInt(raw, 10);
-            setCount(Number.isNaN(n) ? '' : Math.max(1, n));
-          }}
-          onBlur={() => { if (count === '') setCount(1); }}
-          aria-label={inputLabel}
-          className="rounded-xl text-base sm:text-sm text-center focus:outline-none"
-          style={{ width: 64, height: 44, border: 'none', backgroundColor: NEU.base, boxShadow: NEU.inSm, color: NEU.ink, fontFamily: OUTFIT, fontWeight: 700 }}
-        />
+        <span className="gv-tp-step" role="group" aria-label={inputLabel}>
+          {countNum <= 1 ? <span className="gv-tp-gap" aria-hidden /> : (
+            <button type="button" aria-label="One fewer" onClick={() => setCount(n => Math.max(1, n - 1))}>
+              <Minus size={16} strokeWidth={2.4} aria-hidden />
+            </button>
+          )}
+          <output aria-live="polite">{countNum}</output>
+          <button type="button" aria-label="One more" onClick={() => setCount(n => n + 1)}>
+            <Plus size={16} strokeWidth={2.4} aria-hidden />
+          </button>
+        </span>
         <button
           type="button"
           onClick={handleAdd}
@@ -560,8 +565,8 @@ function AddTicketsPanel({
           className="flex-1 rounded-xl text-xs font-bold focus:outline-none"
           style={{
             border: 'none', minHeight: 44,
-            backgroundColor: adding || countNum < 1 ? 'var(--gv-border)' : NEU.forest,
-            color: adding || countNum < 1 ? 'var(--gv-muted)' : NEU.gold,
+            backgroundColor: adding || countNum < 1 ? 'var(--gv-border)' : 'var(--gv-main)',
+            color: adding || countNum < 1 ? 'var(--gv-muted)' : 'var(--gv-on-main)',
             fontFamily: OUTFIT, cursor: adding || countNum < 1 ? 'default' : 'pointer',
           }}
         >
