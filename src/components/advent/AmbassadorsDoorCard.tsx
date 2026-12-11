@@ -1,7 +1,7 @@
 'use client';
 
-// Gift 15 of the advent calendar (Christian, 6 Dec 2026): Gavelling Ambassador applications, open until
-// 00:00 UTC 16 Jan 2027 (advent_special_doors 15, kind 'ambassadors'). The card sends the person to
+// Gift 12 of the advent calendar (Christian, 6 Dec 2026; moved from door 15 on 11 Dec 2026): Gavelling Ambassador applications, open until
+// 00:00 UTC 16 Jan 2027 (advent_special_doors 12, kind 'ambassadors'). The card sends the person to
 // /ambassadors/apply. Design canvas "Advent Gifts 8 to 20", board Gift15: the wine background with gold
 // sparkles, the /about gold dot world map with a pin on every country we have an ambassador in today
 // (src/app/about/ambassadors.ts, the same projection as /about). Never odds, limits or counts.
@@ -80,7 +80,7 @@ export default function AmbassadorsDoorCard({ onClose }: { draw: AdventDraw; onC
       <GiftFrame
         background="radial-gradient(90% 85% at 29% 60%, #C2413F 0%, #9E2A2B 45%, #4E1314 100%)"
         ink="#FFF8EE"
-        eyebrow="GIFT 15 · AMBASSADORS"
+        eyebrow="GIFT 12 · AMBASSADORS"
         eyebrowColor={GOLD}
         title="Become an"
         accent="Ambassador"

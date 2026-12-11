@@ -57,13 +57,13 @@ export interface AdventDraw {
   giftCredit?: GiftCreditDoor | null;
   /** Gifts 10 and 18 only. */
   window?: GiftWindow | null;
-  /** Gift 15 only: when ambassador applications close. */
+  /** Gift 12 only: when ambassador applications close. */
   closesAt?: string | null;
   preview?: boolean;
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 14: 'MARKETING', 15: 'AMBASSADORS', 18: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 18: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -76,8 +76,8 @@ export const SPONSORED_DOOR = 10;
 export const FREE_GUIDES_DOOR = 18;
 /** Gift 14: 75% off one marketing order per conference (marketing days). */
 export const MARKETING_SALE_DOOR = 14;
-/** Gift 15: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC). */
-export const AMBASSADORS_DOOR = 15;
+/** Gift 12: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC; moved from door 15 on 11 Dec 2026). */
+export const AMBASSADORS_DOOR = 12;
 export const AMBASSADORS_CLOSES_FALLBACK = '2027-01-16T00:00:00Z';
 
 function parseGiftCredit(raw: unknown): GiftCreditDoor {
@@ -408,9 +408,9 @@ export function windowPreviewDraw(day: 10 | 18): AdventDraw {
   };
 }
 
-/** `?advent_preview=ambassadors`: the gift 15 card, nothing written. */
+/** `?advent_preview=ambassadors`: the gift 12 card, nothing written. */
 export function ambassadorsPreviewDraw(): AdventDraw {
-  return { day: 15, prize: 'none', cells: [], gavelName: null, kind: 'ambassadors', special: null, preview: true, closesAt: AMBASSADORS_CLOSES_FALLBACK };
+  return { day: AMBASSADORS_DOOR, prize: 'none', cells: [], gavelName: null, kind: 'ambassadors', special: null, preview: true, closesAt: AMBASSADORS_CLOSES_FALLBACK };
 }
 
 /** `?advent_preview=marketing`: gift 14 with its real window (ends 06:00 UTC 25 Dec), nothing written. */

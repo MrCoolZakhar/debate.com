@@ -1,6 +1,6 @@
 'use client';
 
-// /ambassadors/apply: the Gavelling Ambassador application (gift 15, Christian, 6 Dec 2026; design canvas
+// /ambassadors/apply: the Gavelling Ambassador application (gift 12, Christian, 6 Dec 2026; design canvas
 // "Advent Gifts 8 to 20", boards Amb1Role to Amb5Sent). Built like a conference application: WizardShell
 // with the named rail, big centred titles, white cards, Back and Continue, on Gavelling's own colours.
 //   1 The role   what the role is; signed out, Continue opens the sign-up pop-up and carries on after

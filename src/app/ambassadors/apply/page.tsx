@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import AmbassadorApplyClient from './AmbassadorApplyClient';
 
-// /ambassadors/apply: the Gavelling Ambassador application (gift 15, 6 Dec 2026). A four-step flow built
+// /ambassadors/apply: the Gavelling Ambassador application (gift 12, 6 Dec 2026). A four-step flow built
 // like a conference application; the answers go to submit_ambassador_application.
 
 export const metadata: Metadata = pageMetadata({

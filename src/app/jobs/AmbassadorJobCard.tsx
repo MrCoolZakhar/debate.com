@@ -1,6 +1,6 @@
 'use client';
 
-// The Ambassador applications card pinned first on the Job Board (gift 15, 6 Dec 2026), for everyone while
+// The Ambassador applications card pinned first on the Job Board (gift 12, 6 Dec 2026), for everyone while
 // ambassador_program().open: it obeys no filter and is not a job_listings row. Read once per page (anon).
 
 import { useEffect, useState } from 'react';
