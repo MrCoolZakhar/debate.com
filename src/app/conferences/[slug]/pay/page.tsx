@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { PAYMENT_WAY_KIND_WORD } from '@/lib/paymentWayKind';
 import { ArrowLeft, CircleCheck } from 'lucide-react';
 import AuthLink from '@/components/auth/AuthLink';
 import SiteNav from '@/components/SiteNav';
@@ -65,7 +66,9 @@ import { DocViewPopup, DocumentsSection, MakeDocPopup, PAYDOCS_CSS, downloadById
 // What the Outstanding tab holds (prompt 101). Paid items are shown only as
 // their receipts on Completed (prompt 102).
 // 'scheduled' (prompt 64): payment 2 of a two-part ticket is booked; it stays in the list, untickable.
-const OUTSTANDING_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started', 'in_review', 'scheduled']);
+// 'in_review' is not here (prompt 92, screen 74): an item whose payment waits for review shows only in its
+// Ongoing Payments card, and comes back here once that payment is denied, cancelled or expires.
+const OUTSTANDING_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started', 'scheduled']);
 
 const INVOICE_SELECT = 'id, conference_id, kind, label, amount_cents, amount_paid_cents, currency, status, gates_acceptance, payable_before_acceptance, application_id, society_id, config_id, aid_applied_cents, quantity, created_at';
 
@@ -705,6 +708,12 @@ export default function PayPage() {
                   } : undefined}
                   onViewProof={(path) => { void viewProof(path); }}
                   onChanged={reload}
+                  methodName={(p) => {
+                    const w = wayById(p.payment_way_id);
+                    if (w) return w.name?.trim() || PAYMENT_WAY_KIND_WORD[w.manual_kind] || null;
+                    if (p.payment_way_id) return p.payment_way_name ?? null;
+                    return c.main_name?.trim() || (p.payment_way_kind ? PAYMENT_WAY_KIND_WORD[p.payment_way_kind] : null) || (c.manual_kind ? PAYMENT_WAY_KIND_WORD[c.manual_kind] : null) || null;
+                  }}
                   onReplace={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'replace', noProofYet: !p.proof_path, wayId: p.payment_way_id ?? null })}
                   inPerson={kind === 'in_person'}
                   onRestart={(p) => setManualPop({

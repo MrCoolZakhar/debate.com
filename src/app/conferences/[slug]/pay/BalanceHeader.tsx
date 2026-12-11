@@ -28,12 +28,12 @@ export function itemsCurrency(o: PayOverview): string | null {
   return best;
 }
 
-export default function BalanceHeader({ o, cover }: {
+export default function BalanceHeader({ o }: {
   o: PayOverview;
   /** Tickets at a special price (special_fee_items), by invoice id. Kept for callers: since prompt 90 a special
    *  fee's item already carries the organiser's own name, so the line is its label like any other. */
   special?: Map<string, unknown>;
-  /** Leaders only: delegation_cover's members and the delegation's name. Omitted when unread. */
+  /** Leaders only: delegation_cover's members and the delegation's name. No longer drawn (prompt 92: the delegates line is gone); kept for callers. */
   cover?: { members: DelegationCoverMember[]; delegation: string | null } | null;
 }) {
   // The items' own currency wins over the conference's (OAKMUN, 14 Oct 2026:
@@ -64,17 +64,6 @@ export default function BalanceHeader({ o, cover }: {
     label: key.startsWith('t:') && l.count > 1 && /Ticket$/.test(l.label) ? `${l.label}s` : l.label,
     cents: l.cents,
   }));
-
-  // The delegation's tickets in plain words (owner, 9 Dec 2026: "2 of 2 Delegates covered confused me").
-  const who = cover?.delegation?.trim() || 'your delegation';
-  const covered = (cover?.members ?? []).filter(m => m.covered);
-  const owe = covered.filter(m => !m.paid_by_delegation).length;
-  const paidFor = covered.length - owe;
-  const coverLine = !cover ? null
-    // One is singular (prompt 82, screen 90: "1 Delegates").
-    : owe > 0 ? { n: owe, caption: owe === 1 ? `Delegate of ${who} you owe a ticket for` : `Delegates of ${who} you owe tickets for` }
-    : paidFor > 0 ? { n: paidFor, caption: paidFor === 1 ? `Delegate of ${who} you paid for` : `Delegates of ${who} you paid for` }
-    : null;
 
   return (
     <section className="gv-pay-card" aria-label="Your balance">
@@ -108,13 +97,6 @@ export default function BalanceHeader({ o, cover }: {
           </div>
         )}
       </div>
-      {/* The delegates line has its own row under the money (prompt 90, screen 32). */}
-      {coverLine && (
-        <div style={{ marginTop: 18 }}>
-          <span className="gv-pay-big" style={{ color: INK }}>{coverLine.n}</span>
-          <span className="gv-pay-big-cap">{coverLine.caption}</span>
-        </div>
-      )}
     </section>
   );
 }

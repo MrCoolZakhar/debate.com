@@ -21,6 +21,7 @@
 // Names wrap, never cut; the conference's own colours (var(--gv-main)).
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Compass, CreditCard, ExternalLink, Hourglass } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import ProfileLink from '@/components/ProfileLink';
@@ -29,6 +30,8 @@ import { useNow } from '@/lib/useNow';
 import { useSeatCrest } from '../../AllocationCard';
 import LockedPayButton from '../../PaymentsLocked';
 import { money } from '../../../pay/payApi';
+import { readStarted } from '../../../pay/manualApi';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { coveredWords, inReviewWords, ownFeeOwed, owedWords, type RoleMoney } from '../../roleMoney';
 import { useAllocationPartner } from '../../shared';
 import type { ParticipantAllocation, ParticipantCommittee } from '../../types';
@@ -201,7 +204,35 @@ function GuideTile({ committeeId }: { committeeId: string | null }) {
  *  with nothing to pay and no Pay now. "Nothing to pay yet" only when nothing
  *  is owed, nothing is in review and nothing was paid. Drawn in the seat card,
  *  on its own for an advisor, in the Payment section and on the member card. */
-export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false, inDelegation = false }: {
+/**
+ * True when every payment waiting for review on these items was sent without a proof (an in-person
+ * payment, prompt 92): read from my_started_payments, the same read /pay makes. Null until known.
+ */
+function useReviewWithoutProof(slug: string, invoiceIds: string[] | null): boolean | null {
+  const key = invoiceIds ? invoiceIds.slice().sort().join(',') : '';
+  const [answer, setAnswer] = useState<{ key: string; v: boolean } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const c = await getFreshAuthedClient();
+        if (!c) return;
+        const { data } = await c.from('conferences').select('id').eq('slug', slug).maybeSingle();
+        const confId = (data as { id?: string } | null)?.id;
+        if (!confId) return;
+        const info = await readStarted(confId);
+        const ids = new Set(key.split(','));
+        const mine = info.payments.filter(p => p.status === 'pending' && p.items.some(i => ids.has(i.invoice_id)));
+        if (alive && mine.length > 0) setAnswer({ key, v: mine.every(p => !p.proof_path) });
+      } catch { /* keep the proof wording */ }
+    })();
+    return () => { alive = false; };
+  }, [slug, key]);
+  return answer && answer.key === key ? answer.v : null;
+}
+
+export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false, inDelegation = false, paymentsLink = true }: {
   /** useRoleMoney's answer; null draws a skeleton. */
   money: RoleMoney | null;
   /** The role charges no fee today. */
@@ -211,7 +242,11 @@ export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false
   afterAcceptance?: boolean;
   /** A member of a delegation: says so when the delegation does not cover their own ticket. */
   inDelegation?: boolean;
+  /** The quiet "Payments" link; off where the card already shows "Open payments" (prompt 92). */
+  paymentsLink?: boolean;
 }) {
+  const reviewIds = m && m.inReviewCents > 0 ? m.items.filter(i => i.state === 'in_review').map(i => i.invoice_id) : [];
+  const noProof = useReviewWithoutProof(slug, reviewIds.length > 0 ? reviewIds : null);
   const today = todayStart();
   const icon = <CreditCard size={22} strokeWidth={STROKE} aria-hidden style={{ color: INK, flexShrink: 0, marginTop: 1 }} />;
   if (m === null) {
@@ -249,7 +284,7 @@ export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false
         <Hourglass size={22} strokeWidth={STROKE} aria-hidden style={{ color: IN_REVIEW, flexShrink: 0, marginTop: 1 }} />
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>{review}</span>
-          {sub('They check your proof and let you know.')}
+          {sub(noProof ? 'They confirm they received it and let you know.' : 'They check your proof and let you know.')}
         </div>
       </div>,
     );
@@ -307,7 +342,7 @@ export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false
           <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: settled ? OK_GREEN : INK, fontVariantNumeric: 'tabular-nums' }}>{word}</span>
           {sub(paid ? 'Receipts are on your payments page.' : 'Anything you owe shows here.')}
         </div>
-        <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>
+        {paymentsLink && <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>}
       </div>,
     );
   } else if (!owed && m.paidCents > 0) {
@@ -317,7 +352,7 @@ export function PaymentsBlock({ money: m, feeFree, slug, afterAcceptance = false
         <span className="flex-1 min-w-0" style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: OK_GREEN, fontVariantNumeric: 'tabular-nums' }}>
           {money(m.paidCents, m.currency)} paid
         </span>
-        <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>
+        {paymentsLink && <Link href={`/conferences/${slug}/pay`} className={BTN_CLASS} style={linkStyle}>Payments</Link>}
       </div>,
     );
   }
