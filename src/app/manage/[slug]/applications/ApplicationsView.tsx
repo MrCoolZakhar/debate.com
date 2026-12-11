@@ -132,7 +132,7 @@ interface Application {
   assigned_country_name: string | null;
   assigned_committee: { name: string; abbreviation: string | null; topics: string[] | null; logo_url: string | null } | null;
   profiles: { display_name: string; email: string; avatar_url: string | null; nationality: string | null; date_of_birth: string | null; mun_experience_level: string | null } | null;
-  societies: { name: string; city: string | null; country_code: string | null; logo_url: string | null } | null;
+  societies: { name: string; city: string | null; country_code: string | null; logo_url: string | null; expected_size: number | null } | null;
   application_preferences: AppPreference[];
   self_paid: boolean;
   attending: boolean;

@@ -117,7 +117,7 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
   const userId = user?.id ?? null;
   const ownMembers = !applications;
 
-  const [societies, setSocieties] = useState<(SocietyLite & { created_by?: string | null })[] | null>(null);
+  const [societies, setSocieties] = useState<(SocietyLite & { created_by?: string | null; expected_size?: number | null })[] | null>(null);
   const [loadedMembers, setLoadedMembers] = useState<M[]>([]);
   const [advisorsPledged, setAdvisorsPledged] = useState<Map<string, number>>(new Map());
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
@@ -155,7 +155,7 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
       if (!supabase) return;
       const [socRes, advRes, invRes, payRes, comRes, memRes] = await Promise.all([
         supabase.from('societies')
-          .select('id, name, spots_purchased, advisor_spots_purchased, created_at, city, country_code, logo_url, created_by')
+          .select('id, name, spots_purchased, advisor_spots_purchased, created_at, city, country_code, logo_url, created_by, expected_size')
           .eq('conference_id', conferenceId)
           .order('name', { ascending: true }),
         supabase.from('applications')
@@ -204,7 +204,7 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
         return;
       }
       setLoadFailed(false);
-      const nextSocieties = (socRes.data ?? []) as (SocietyLite & { created_by?: string | null })[];
+      const nextSocieties = (socRes.data ?? []) as (SocietyLite & { created_by?: string | null; expected_size?: number | null })[];
       setSocieties(prev => keepIfSame(prev, nextSocieties));
       if (ownMembers) setLoadedMembers(prev => keepIfSame(prev, memRes.data as M[]));
       if (!(quiet && advRes.error)) {
@@ -332,20 +332,22 @@ export function useDelegationsData<M extends DelegationMemberLite>(args: {
     );
     const creatorOf = new Map(societies.map(s => [s.id, s.created_by ?? null] as const));
     const createdAtOf = new Map(societies.map(s => [s.id, s.created_at ?? null] as const));
+    const storedSizeOf = new Map(societies.map(s => [s.id, typeof s.expected_size === 'number' ? s.expected_size : null] as const));
     return base.map(r => {
       const paid = paidBySociety.get(r.id) ?? 0;
       const ids = new Set(r.members.map(m => m.id));
       const { given, filled } = committees ? societySeatCounts(committees, r.id, ids) : { given: 0, filled: 0 };
-      // Expected size (owner, 8 Dec 2026, src/lib/delegationExpected.ts): the
-      // delegates besides the leaders, the biggest of delegate spots paid,
-      // delegates who joined (role delegate, never a head delegate or an
-      // advisor) and the leaders' pledged DELEGATE tickets; the same rule as the
-      // leader's card. The seat target adds the live head delegates back,
+      // Expected size (prompt 102): the delegation's own number, societies.expected_size,
+      // set by its leaders and never counting them; the same number the leader's card shows.
+      // Only a delegation with no stored size falls back to delegationExpected
+      // (src/lib/delegationExpected.ts): the biggest of delegate spots paid, delegates who
+      // joined and the leaders' pledged DELEGATE tickets. The seat target adds the live head delegates back,
       // because head delegates sit in committees; advisors are never added.
       const live = r.members.filter(m => !GONE.has(m.status));
       const pledged = live.reduce((n, m) => n + (m.pledge_type === 'delegation' ? Math.max(0, m.spots_pledged ?? 0) : 0), 0);
       const joined = live.filter(m => m.role === 'delegate' && !m.is_head_delegate).length;
-      const expected = delegationExpected({ paidDelegateSpots: paid, joinedDelegates: joined, pledged });
+      const stored = storedSizeOf.get(r.id) ?? null;
+      const expected = stored ?? delegationExpected({ paidDelegateSpots: paid, joinedDelegates: joined, pledged });
       const heads = live.filter(m => m.is_head_delegate || m.role === 'head-delegate').length;
       const target = expected + heads;
       return {
