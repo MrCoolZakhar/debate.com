@@ -12,7 +12,7 @@ export const APPLICATIONS_LIST_SELECT = `
           traffic_source, traffic_detail,
           assigned_committee:conference_committees!assigned_committee_id (name, abbreviation, topics, logo_url),
           profiles (display_name, email, avatar_url, nationality, date_of_birth, mun_experience_level),
-          societies (name, city, country_code, logo_url),
+          societies (name, city, country_code, logo_url, expected_size),
           application_preferences (
             preference_order, conference_committee_id, country_code, country_name,
             conference_committees (name, abbreviation, logo_url)

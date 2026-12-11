@@ -186,8 +186,9 @@ export interface DelegationSummary {
   logoUrl: string | null;
   city: string | null;
   countryCode: string | null;
-  /** The expected size (delegationExpected): the bigger of the live pledges'
-   *  delegate tickets and the delegates who joined, or null when both are 0. */
+  /** The expected size: the delegation's own `societies.expected_size` (set by its
+   *  leaders, never counting them); when that is null, delegationExpected (the bigger of
+   *  the live pledges' delegate tickets and the delegates who joined). Null when 0. */
   expected: number | null;
 }
 
@@ -199,7 +200,7 @@ interface SummaryApp {
   society_id: string | null;
   pledge_type?: 'delegation' | null;
   spots_pledged?: number | null;
-  societies: { name: string; city?: string | null; country_code?: string | null; logo_url?: string | null } | null;
+  societies: { name: string; city?: string | null; country_code?: string | null; logo_url?: string | null; expected_size?: number | null } | null;
   invited_name: string | null;
   invited_email: string | null;
   profiles: { display_name: string; nationality: string | null } | null;
@@ -233,13 +234,13 @@ export function useDelegationSummaries(apps: SummaryApp[]): Map<string, Delegati
       const nameOf = (a: SummaryApp) => a.profiles?.display_name || a.invited_name || a.invited_email || 'Unknown';
       const soc = g.find(a => a.societies?.name)?.societies ?? null;
       const pledged = g.reduce((n, a) => n + (a.pledge_type === 'delegation' ? Math.max(0, a.spots_pledged ?? 0) : 0), 0);
-      // Expected size (src/lib/delegationExpected.ts, owner 8 Dec 2026): the
-      // bigger of the pledged delegate tickets and the delegates who joined,
-      // never counting head delegates or advisors (the leaders). Paid spots
-      // need the ledger, which this page-wide pass does not read; the
-      // Delegations tab and pop-up add them.
+      // Expected size (prompt 102): the delegation's own number, societies.expected_size,
+      // set by its leaders and never counting them. Only a delegation with no stored size
+      // falls back to delegationExpected (src/lib/delegationExpected.ts): the bigger of the
+      // pledged delegate tickets and the delegates who joined.
       const joined = g.filter(a => a.role === 'delegate' && !a.is_head_delegate).length;
-      const expected = delegationExpected({ pledged, joinedDelegates: joined });
+      const stored = g.find(a => typeof a.societies?.expected_size === 'number')?.societies?.expected_size;
+      const expected = typeof stored === 'number' ? stored : delegationExpected({ pledged, joinedDelegates: joined });
       out.set(id, {
         name: soc?.name ?? 'Delegation',
         logoUrl: soc?.logo_url ?? null,

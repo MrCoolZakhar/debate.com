@@ -365,7 +365,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
           <div className="flex flex-col" style={{ gap: 8, fontFamily: FONT, fontSize: 14 }}>
             {[
               ['Expected', totals.expected],
-              ['Delegate spots paid', totals.paid],
+              ['Tickets paid', totals.paid],
               ['Allocations given', totals.given],
               ['Allocations filled by a person', totals.filled],
             ].map(([label, n]) => (
