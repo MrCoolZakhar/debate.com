@@ -63,7 +63,7 @@ import { money, removePledgedTicket, type PayOverview } from '../../pay/payApi';
 import { itemsCurrency } from '../../pay/BalanceHeader';
 import { roleFeeToday } from '@/lib/freeRegistration';
 import { DELEGATIONS_V2_DB } from './v2';
-import { DelegationCoverContext, setDelegationCover, type Cover, type CoverCtx, type CoverMode } from './coverApi';
+import { DelegationCoverContext, setDelegationCover, setDelegationExpectedSize, takeOverDelegationTickets, type Cover, type CoverCtx, type CoverMode, type CoverResult } from './coverApi';
 import { useLeaderData } from './useLeaderData';
 import PeopleTable, { type PayTone, type PersonRow } from './PeopleTable';
 import FinancialsCard from './FinancialsCard';
@@ -103,6 +103,40 @@ function paperWord(status: string | undefined, role: RosterMember['role'], seate
 }
 
 type TicketKind = 'delegate' | 'advisor';
+
+/** A stepper over an absolute number the server keeps (prompt 99: Expected size, You pay for). Taps move the
+ *  target at once; one call at a time sends the latest target until the server holds it. A refusal shows the
+ *  server's sentence and puts the server's number back. Null target = show the server's number. */
+function useAbsoluteSaver(send: (n: number) => Promise<CoverResult>, onLanded: (c: Cover) => void, onSettled: () => void) {
+  const [target, setTarget] = useState<number | null>(null);
+  const targetRef = useRef<number | null>(null);
+  const busy = useRef(false);
+  const move = useCallback((next: number) => {
+    targetRef.current = next;
+    setTarget(next);
+    if (busy.current) return;
+    busy.current = true;
+    void (async () => {
+      let landed = false;
+      try {
+        while (targetRef.current !== null) {
+          const t = targetRef.current;
+          const r = await send(t);
+          if (!r.ok) { notifyErr(r.error); break; }
+          landed = true;
+          onLanded(r.cover);
+          if (targetRef.current === t) break;
+        }
+      } finally {
+        busy.current = false;
+        targetRef.current = null;
+        setTarget(null);
+        if (landed) onSettled();
+      }
+    })();
+  }, [send, onLanded, onSettled]);
+  return { target, move };
+}
 
 /** Whether faculty advisors pay a fee at this conference today (its faculty-advisor role,
  *  the conference page's public read); null until read, false when it cannot be read. */
@@ -235,14 +269,9 @@ export default function LeaderCard({
   const membersOwing = rows.filter(r => !r.is_me && r.pay?.tone === 'owe' && !coveredIds.has(r.application_id)).length;
 
   // The delegate tickets, every leader's together (the sum of spots_pledged).
-  // This is what the stepper moves and what Expected size shows (prompt 92).
   const myDelegation = pay?.delegation?.find(d => d.society_id === societyId) ?? null;
   const tickets = myDelegation?.delegate_tickets ?? null;
   const myLeaderApp = pay?.me.find(m => m.society_id === societyId && m.is_leader) ?? null;
-  const removableCount = useMemo(
-    () => (pay?.items ?? []).filter(i => i.kind === 'pledge_spot' && i.owner_is_me && i.removable).length,
-    [pay],
-  );
   const leaderAppId = myLeaderApp?.application_id ?? null;
   const ticketsNow = (tickets ?? 0) + pendingTickets;
   // Expected Faculty Advisors (prompt 84, note 30): the advisor tickets THIS leader pays for,
@@ -256,16 +285,13 @@ export default function LeaderCard({
   const lowerableAdvisors = removableAdvisors + pendingAdvisors;
   // The stepper shows only where advisors pay a fee (add_pledged_advisor_spots refuses otherwise).
   const advisorFee = useAdvisorFee(conferenceId);
-  // Expected size IS the Delegate Tickets (spots_pledged, prompt 92), never how many joined: the + and - move it.
-  const shown = ticketsNow;
+  // Expected size is ONE number per delegation (prompt 99, societies.expected_size); every leader sees and
+  // moves the same one. While the server does not send it, today's ticket count stands in.
+  const expectedBase = cover?.expectedSize ?? ticketsNow;
   // The floor: the delegates (never the leaders) who are not withdrawn or turned down.
   const floor = useMemo(() => members.filter(m =>
     m.role === 'delegate' && m.status !== 'withdrawn' && m.status !== 'rejected',
   ).length, [members]);
-  const floorHint = `You have ${floor} ${floor === 1 ? 'delegate' : 'delegates'}, so you need at least ${floor} ${floor === 1 ? 'ticket' : 'tickets'}`;
-  // Spots this leader could still take off: the unpaid ones they added, plus
-  // the ones queued on top that the server has not drawn yet.
-  const lowerable = removableCount + pendingTickets;
 
   // Re-reads everything in place after a row action (a role change, a move):
   // DelegationPanel's own re-read keeps the card mounted, never a loader.
@@ -273,6 +299,36 @@ export default function LeaderCard({
     await Promise.all([onChanged(), reloadPay(), reloadV2(), reloadCover()]);
     announceDelegationChanged();
   }, [onChanged, reloadPay, reloadV2, reloadCover]);
+
+  // Expected size and, under Some, how many the leader pays for (prompt 99): absolute numbers the
+  // server keeps in step with the tickets, so pay and the members are read again once the taps settle.
+  const afterNumbers = useCallback(() => {
+    announceDelegationChanged();
+    void Promise.all([reloadPay(), reloadV2(), onChanged()]);
+  }, [reloadPay, reloadV2, onChanged]);
+  const sendExpected = useCallback((n: number) => setDelegationExpectedSize(societyId, n), [societyId]);
+  const sendCount = useCallback((n: number) => setDelegationCover(societyId, 'some', null, n), [societyId]);
+  const expectedSaver = useAbsoluteSaver(sendExpected, setCover, afterNumbers);
+  const countSaver = useAbsoluteSaver(sendCount, setCover, afterNumbers);
+  const shown = expectedSaver.target ?? expectedBase;
+  const coverMode = pendingMode ?? cover?.mode ?? 'all';
+  const payFor = countSaver.target ?? cover?.coverCount ?? cover?.covered ?? 0;
+  const pickedCount = (cover?.members ?? []).filter(m => m.picked).length;
+  const expectedFloorHint = `You have ${floor} ${floor === 1 ? 'delegate' : 'delegates'}, so the expected size cannot be lower than ${floor}.`;
+  // Take over the unpaid tickets (prompt 99): asked in place, then one call and a re-read.
+  const [askTakeOver, setAskTakeOver] = useState(false);
+  const [takingOver, setTakingOver] = useState(false);
+  const takeOverBusy = useRef(false);
+  const takeOver = useCallback(async () => {
+    if (takeOverBusy.current) return;
+    takeOverBusy.current = true; setTakingOver(true);
+    const r = await takeOverDelegationTickets(societyId);
+    takeOverBusy.current = false; setTakingOver(false);
+    if (!r.ok) { notifyErr(r.error); return; }
+    setAskTakeOver(false);
+    notifyOk(r.moved === 1 ? '1 ticket moved to you' : `${r.moved} tickets moved to you`);
+    await refresh();
+  }, [societyId, refresh]);
 
   /** One queued tap against the server. Null when it landed, else the sentence to show. */
   const sendStep = useCallback(async (kind: TicketKind, dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
@@ -340,13 +396,6 @@ export default function LeaderCard({
     }
   }, [sendStep, reloadPay]);
 
-  const step = useCallback((dir: 1 | -1) => {
-    if (dir > 0 ? !leaderAppId : lowerable <= 0 || ticketsNow <= 0 || ticketsNow <= floor) return;
-    stepQueue.current.push({ kind: 'delegate', dir });
-    setPendingTickets(prev => prev + dir);
-    void drain();
-  }, [leaderAppId, lowerable, ticketsNow, floor, drain]);
-
   const stepAdvisors = useCallback((dir: 1 | -1) => {
     if (dir > 0 ? !leaderAppId : lowerableAdvisors <= 0 || advisorsNow <= 0) return;
     stepQueue.current.push({ kind: 'advisor', dir });
@@ -359,15 +408,29 @@ export default function LeaderCard({
   const place = [home?.city?.trim() || null, countryName].filter(Boolean).join(', ');
   const crestName = home?.name ?? societyName;
 
-  const stepBtn = (dir: 1 | -1) => {
-    const atFloor = dir < 0 && floor > 0 && ticketsNow <= floor;
-    const off = dir > 0 ? !leaderAppId : lowerable <= 0 || ticketsNow <= 0 || atFloor;
+  // Expected size's - and + (prompt 99): the minus stops at the joined delegates only under All.
+  const expectedBtn = (dir: 1 | -1) => {
+    const atFloor = dir < 0 && coverMode === 'all' && shown <= floor;
+    const off = dir < 0 ? shown <= 0 || atFloor : false;
     return stepButton({
       off,
-      onPress: () => step(dir),
+      onPress: () => { if (!off) expectedSaver.move(shown + dir); },
       dir,
-      label: dir > 0 ? 'Buy another ticket' : atFloor ? `Lower expected size. ${floorHint}` : 'Lower expected size',
-      title: dir > 0 ? 'Buy another ticket' : atFloor ? floorHint : off ? 'Only a spot you added and have not paid can be removed here' : undefined,
+      label: dir > 0 ? 'Raise expected size' : atFloor ? `Lower expected size. ${expectedFloorHint}` : 'Lower expected size',
+      title: dir < 0 && atFloor ? expectedFloorHint : undefined,
+    });
+  };
+  // You pay for (Some, prompt 99): the plus stops at Expected size, the minus at the people ticked.
+  const payForBtn = (dir: 1 | -1) => {
+    const off = dir > 0 ? payFor >= shown : payFor <= Math.max(pickedCount, 0) || payFor <= 0;
+    const hint = dir > 0 ? `You cannot pay for more than your expected size of ${shown}`
+      : `You picked ${pickedCount} ${pickedCount === 1 ? 'delegate' : 'delegates'} to pay for. Untick someone first.`;
+    return stepButton({
+      off,
+      onPress: () => { if (!off) countSaver.move(payFor + dir); },
+      dir,
+      label: dir > 0 ? (off ? `Pay for one more. ${hint}` : 'Pay for one more') : (off ? `Pay for one fewer. ${hint}` : 'Pay for one fewer'),
+      title: off ? hint : undefined,
     });
   };
 
@@ -469,8 +532,15 @@ export default function LeaderCard({
             label: 'Expected size',
             note: '(excluding you and other leaders)',
             value: shown,
-            minus: stepBtn(-1),
-            plus: stepBtn(1),
+            minus: expectedBtn(-1),
+            plus: expectedBtn(1),
+          })}
+          {cover && coverMode === 'some' && expectedRow({
+            label: 'You pay for',
+            note: '(delegates whose ticket you buy)',
+            value: payFor,
+            minus: payForBtn(-1),
+            plus: payForBtn(1),
           })}
           {advisorFee && expectedRow({
             label: 'Expected Faculty Advisors',
@@ -479,6 +549,28 @@ export default function LeaderCard({
             minus: advisorStepBtn(-1),
             plus: advisorStepBtn(1),
           })}
+          {/* Another leader holds the delegation's Delegate Tickets (prompt 99): say who, and offer to take them over. */}
+          {cover && cover.holderIsMe === false && cover.holderName && (
+            <div className="@[640px]:col-span-2 flex flex-col gap-2 min-w-0" style={{ fontFamily: FONT }}>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <p className="[overflow-wrap:anywhere]" style={{ fontSize: 14, color: INK, margin: 0 }}>Tickets bought by {cover.holderName}</p>
+                {!askTakeOver && (
+                  <button type="button" onClick={() => setAskTakeOver(true)} className={BTN_CLASS} style={{ ...secondaryBtn, minHeight: 36, padding: '0 14px', fontSize: 13.5 }}>
+                    Take over the unpaid tickets
+                  </button>
+                )}
+              </div>
+              {askTakeOver && (
+                <div role="alertdialog" aria-label="Move the unpaid tickets to you?" className="flex items-center justify-between gap-3 flex-wrap w-full" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
+                  <p className="[overflow-wrap:anywhere]" style={{ fontSize: 14, color: INK, margin: 0 }}>Move the unpaid Delegate Tickets to you? You pay for them from now on.</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button type="button" onClick={() => setAskTakeOver(false)} disabled={takingOver} className={BTN_CLASS} style={secondaryBtn}>Keep</button>
+                    <button type="button" onClick={() => { void takeOver(); }} disabled={takingOver} className={BTN_CLASS} style={primaryBtn}>{takingOver ? 'Moving' : 'Move'}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {/* Money waiting for the organisers (prompt 84, note 23): one line, never Unpaid. */}
           {(pay?.totals.in_review_cents ?? 0) > 0 && pay && (
             <p className="@[640px]:col-span-2 [overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
