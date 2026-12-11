@@ -6,7 +6,7 @@
 // payment and upload the proof, we don't hold that for you. You just backed out"):
 // the pay flow cancels it when the person backs out and the server drops any left.
 //   pending   Waiting for the organizer to review, View proof, Replace proof
-//   rejected  Proof not accepted with the organizer's reason, Upload a new proof
+//   rejected  Proof not accepted (Payment not confirmed when there was no proof) with the organizer's reason, Upload a new proof
 // `highlight` scrolls one into view and rings it (from an item's lock).
 // Prompt 82: the organizer's reason shows only here (never under each item), the items are grouped
 // ("Delegate Ticket x 2", "Special …" with its i), the date reads "Started 9 Dec 2026", and a payment
@@ -104,7 +104,7 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
                     <p className="gv-pay-state" style={{ margin: 0, color: DEEP_GOLD }}><Hourglass size={15} strokeWidth={2.4} aria-hidden /> {inPersonHere && !p.proof_path ? 'Waiting for the organizers to confirm. No proof uploaded' : 'Waiting for the organizer to review'}</p>
                   )}
                   {p.status === 'rejected' && (
-                    <p className="gv-pay-state" style={{ margin: 0, color: DANGER }}><XCircle size={15} strokeWidth={2.4} aria-hidden /> Proof not accepted</p>
+                    <p className="gv-pay-state" style={{ margin: 0, color: DANGER }}><XCircle size={15} strokeWidth={2.4} aria-hidden /> {p.proof_path ? 'Proof not accepted' : 'Payment not confirmed'}</p>
                   )}
                   <p style={{ margin: '4px 0 0', fontSize: 13, color: INK_SOFT }}>Started {startedOn(p.created_at)}</p>
                 </div>

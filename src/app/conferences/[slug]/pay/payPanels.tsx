@@ -516,13 +516,11 @@ function AddTicketsPanel({
   const [countNum, setCount] = useState(1);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [justAdded, setJustAdded] = useState<number | null>(null);
 
   async function handleAdd() {
     if (adding || !accessToken || countNum < 1) return;
     setAdding(true);
     setError(null);
-    setJustAdded(null);
     const supabase = getAuthedClient(accessToken);
     const { data, error: rpcError } = await supabase.rpc(rpc, {
       p_application_id: applicationId,
@@ -534,7 +532,8 @@ function AddTicketsPanel({
       setError((result?.error ? plainOrFallback(result.error, failed) : friendlyError(rpcError, failed)));
       return;
     }
-    setJustAdded(countNum);
+    // The bottom pill (style rule 13), never a note in the card (prompt 97).
+    notifyOk(added(countNum));
     setCount(1);
     onAdded();
   }
@@ -577,9 +576,6 @@ function AddTicketsPanel({
           {adding ? 'Adding…' : button}
         </button>
       </div>
-      {justAdded && !error && (
-        <Note tone="green">{added(justAdded)}</Note>
-      )}
       {error && <Note tone="red">{error}</Note>}
     </NeuCard>
   );
@@ -645,7 +641,7 @@ export function AdvisorTicketsModal({
         icon={GraduationCap}
         gradient={NEU_GRADIENTS.forest}
         heading="Add Advisor Tickets"
-        hint={`Raise your Expected Faculty Advisors. Each new ticket becomes a payable item above.${price}`}
+        hint={`Raise your Expected Faculty Advisors. Each new ticket is added to what you owe.${price}`}
         button="Add advisor tickets"
         inputLabel="Number of advisor tickets to add"
         added={n => `Added ${n} advisor ticket${n === 1 ? '' : 's'}. Check the items above.`}

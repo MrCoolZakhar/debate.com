@@ -150,21 +150,15 @@ export default function AidFormSheet({
                   rows={3}
                   value={intro}
                   onChange={(e) => onIntroChange(e.target.value)}
+                  onBlur={onSaveIntro}
                   placeholder="Shown at the top of the aid form"
                   aria-label="Intro message"
                   className="gva-intro"
                 />
-                <div className="flex justify-end mt-2">
-                  <button
-                    type="button"
-                    onClick={onSaveIntro}
-                    disabled={introSaving || introSaved}
-                    className="gv-st-btn gv-st-forest inline-flex items-center gap-2"
-                    style={{ opacity: introSaving ? 0.75 : 1, cursor: introSaving ? 'wait' : 'pointer' }}
-                  >
-                    {introSaving ? 'Saving' : introSaved ? 'Saved' : 'Save'}
-                  </button>
-                </div>
+                {/* Saves by itself on blur and after typing stops (prompt 97); no Save button. */}
+                <p aria-live="polite" style={{ margin: '6px 0 0', minHeight: 18, fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>
+                  {introSaving ? 'Saving' : introSaved ? 'Saved' : ''}
+                </p>
               </SheetSection>
 
               <SheetSection id="aid-questions" icon={ListChecks} title="Questions">
@@ -178,11 +172,11 @@ export default function AidFormSheet({
                   </p>
                 )}
                 {/* No conferenceId: question documents are not shown on the aid form, as before. */}
-                <QuestionBuilder alwaysOpen value={blocks} onChange={onBlocksChange} />
+                <QuestionBuilder alwaysOpen labelledRail value={blocks} onChange={onBlocksChange} />
               </SheetSection>
 
               <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                <span style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>Questions save by themselves</span>
+                <span style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>Everything saves by itself</span>
                 <button type="button" onClick={onClose} className="gv-st-btn gv-st-forest">Done</button>
               </div>
             </div>

@@ -159,7 +159,8 @@ export function buildRecap(d: DelegationOverviewData, today: number, balances: P
   for (const r of rows) r.committees.sort((a, b) => collator.compare(shortOf(a), shortOf(b)));
 
   return {
-    delegateCount: seatable.length,
+    // Delegates only, never the leaders (prompt 97), like the Delegation tab's "joined".
+    delegateCount: live.filter(m => m.role === 'delegate').length,
     leaders,
     committeesBrief,
     papersIn, papersOf, papersKnown: !!d.papers, papersMissing,
