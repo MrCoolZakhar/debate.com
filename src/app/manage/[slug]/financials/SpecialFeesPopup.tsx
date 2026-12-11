@@ -75,8 +75,10 @@ const priceSetUp = (r: RoleRow) => Number(r.fee_amount ?? 0) > 0 || (Array.isArr
 
 const SAVE_FALLBACK = 'The special fee could not be saved. Try again.';
 
-export default function SpecialFeesPopup({ conference, readOnly, onClose, startEditFeeId }: {
+export default function SpecialFeesPopup({ conference, readOnly, onClose, startEditFeeId, onChanged }: {
   conference: Conference; readOnly: boolean; onClose: () => void;
+  /** Called after every landed save or removal, so the card behind updates while this stays open (prompt 91). */
+  onChanged?: () => void;
   /** Things to do's "Move to a new question" (prompt 63): opens this fee's edit with its broken rules left out. */
   startEditFeeId?: string;
 }) {
@@ -280,6 +282,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
         return;
       }
       notifyOk('Special fee saved');
+      onChanged?.();
       await load();
       if (offerFits(draft)) {
         setOffer({ name: draft.name.trim(), amount, targets: draft.targets });
@@ -312,6 +315,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
       const d = (data ?? {}) as { ok?: boolean; error?: string };
       if (d.ok !== true) { setOfferErr(plainOrFallback(d.error, SAVE_FALLBACK)); return; }
       notifyOk('Special fee added for Head Delegates');
+      onChanged?.();
       await load();
       setOffer(null);
       setStep('list');
@@ -336,6 +340,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
       const d = (data ?? {}) as { ok?: boolean; error?: string };
       if (error || d.ok !== true) { setRemoveErr(error ? friendlyError(error, fallback) : plainOrFallback(d.error, fallback)); return; }
       notifyOk('Special fee removed');
+      onChanged?.();
       await load();
       setRemoveId(null);
       setStep('list');

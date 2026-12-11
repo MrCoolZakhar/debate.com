@@ -358,7 +358,7 @@ export default function FinancialsDashboardPage() {
       {setting === 'fee' && <FeePopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
       {setting === 'addons' && <AddonsPopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
       {setting === 'vouchers' && <VouchersPopup conference={conference} readOnly={financialsReadOnly} onClose={() => { setSetting(null); afterChange(); }} />}
-      {setting === 'special' && <SpecialFeesPopup conference={conference} readOnly={financialsReadOnly} startEditFeeId={specialEditId ?? undefined} onClose={() => { setSetting(null); setSpecialEditId(null); setSpecialVersion(v => v + 1); afterChange(); }} />}
+      {setting === 'special' && <SpecialFeesPopup conference={conference} readOnly={financialsReadOnly} startEditFeeId={specialEditId ?? undefined} onChanged={() => setSpecialVersion(v => v + 1)} onClose={() => { setSetting(null); setSpecialEditId(null); setSpecialVersion(v => v + 1); afterChange(); }} />}
       {popup === 'todo' && (
         <ThingsToDoPopup
           conferenceId={conference.id}

@@ -5,7 +5,8 @@
 // leader), in financials_people's own order: something to do first, then what
 // they owe, then name. Filters are pure; the page keeps them in the URL.
 
-import { Search } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { OUTFIT } from '@/components/neu';
 import { INK, INK_SOFT, FOREST, DEEP_GOLD, LINE } from '../dashboardKit';
@@ -78,9 +79,44 @@ export const INV_CSS = `
   .gv-inv-nums{grid-column:2;justify-content:flex-start;text-align:left}
   .gv-inv-num{min-width:0}
 }
+.gv-inv-more{display:contents}
+.gv-inv-ftoggle,.gv-inv-fclear{display:none}
+@media (max-width:639px){
+  .gv-inv-filters .gv-inv-search{flex:1 1 0;min-width:0;max-width:none}
+  .gv-inv-ftoggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.2);background:#FFFFFF;font-family:${OUTFIT};font-size:14px;font-weight:600;color:${INK};cursor:pointer;flex-shrink:0}
+  .gv-inv-ftoggle:focus{outline:none}
+  .gv-inv-ftoggle:focus-visible{border-color:${FOREST};box-shadow:0 0 0 3px rgba(27,56,40,0.12)}
+  .gv-inv-more{display:none}
+  .gv-inv-more[data-open]{display:flex;flex-direction:column;gap:10px;flex-basis:100%;width:100%}
+  .gv-inv-more[data-open] .gv-inv-select{width:100%}
+  .gv-inv-fclear{display:inline-flex;align-self:flex-start;min-height:40px;align-items:center;padding:0;border:none;background:none;font-family:${OUTFIT};font-size:14px;font-weight:700;color:${INK};text-decoration:underline;cursor:pointer}
+  .gv-inv-fclear:focus{outline:none}
+  .gv-inv-fclear:focus-visible{box-shadow:0 0 0 2px ${FOREST}}
+}
 .gv-inv-bulk{position:sticky;bottom:16px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0 0;padding:12px 16px;border-radius:16px;background:#FFFFFF;box-shadow:0 2px 0 rgba(27,56,40,0.06),0 18px 40px -18px rgba(27,56,40,0.45)}
 .gv-inv-bulk-count{font-size:15px;font-weight:800;color:${INK};margin-right:auto}
 `;
+
+/**
+ * The selects of a filter bar (prompt 91, screen 28). From 640 px they sit in the bar as before;
+ * below it a "Filters" button beside the search opens them in place, stacked full width, with
+ * "Clear filters" under them. Used by the Invoices and Receipts filter bars.
+ */
+export function FilterSelects({ active, onClear, children }: { active: number; onClear: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="gv-inv-ftoggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden />
+        {active > 0 ? `Filters (${active})` : 'Filters'}
+      </button>
+      <div className="gv-inv-more" data-open={open || undefined}>
+        {children}
+        <button type="button" className="gv-inv-fclear" onClick={onClear}>Clear filters</button>
+      </div>
+    </>
+  );
+}
 
 export function FiltersBar({ f, delegations, ticketNames, onChange }: {
   f: Filters;
@@ -96,12 +132,17 @@ export function FiltersBar({ f, delegations, ticketNames, onChange }: {
         <input type="search" value={f.q} placeholder="Name, email or delegation" aria-label="Search people"
           onChange={e => onChange({ q: e.target.value })} />
       </label>
+      <FilterSelects
+        active={(f.delegation ? 1 : 0) + (f.status !== 'all' ? 1 : 0) + (f.type ? 1 : 0)}
+        onClear={() => onChange({ delegation: '', status: 'all', type: '' })}
+      >
       <GSelect className="gv-inv-select" aria-label="Delegation" value={f.delegation} onChange={v => onChange({ delegation: v })}
         options={[{ value: '', label: 'All delegations' }, ...delegations.map(d => ({ value: d, label: d })), { value: INDEPENDENTS, label: 'Independents' }]} />
       <GSelect<StatusFilter> className="gv-inv-select" aria-label="Status" value={f.status} onChange={v => onChange({ status: v })}
         options={STATUS_OPTIONS.map(o => ({ value: o.v, label: o.v === 'all' ? 'All statuses' : o.label }))} />
       <GSelect className="gv-inv-select" aria-label="Ticket type" value={f.type} onChange={v => onChange({ type: v })}
         options={[{ value: '', label: 'All tickets' }, ...ticketNames.map(n => ({ value: n, label: n }))]} />
+      </FilterSelects>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { FOREST, INK_SOFT, formatDate } from '../dashboardKit';
 import { cents } from '../financialsApi';
 import type { DocumentRow, MoneyPayment } from './documentsApi';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
+import { FilterSelects } from '../invoices/PeopleList';
 
 export type How = '' | 'card' | 'proof' | 'marked';
 export type ReceiptState = '' | 'refunds' | 'none';
@@ -103,10 +104,12 @@ export function ReceiptsFiltersBar({ f, onChange }: { f: ReceiptFilters; onChang
         <input type="search" value={f.q} placeholder="Name, delegation or number" aria-label="Search people"
           onChange={e => onChange({ q: e.target.value })} />
       </label>
+      <FilterSelects active={(f.how ? 1 : 0) + (f.state ? 1 : 0)} onClear={() => onChange({ how: '', state: '' })}>
       <GSelect<How> className="gv-inv-select" aria-label="How it was paid" value={f.how} onChange={v => onChange({ how: v })}
         options={[{ value: '', label: 'Every way of paying' }, { value: 'card', label: 'Card' }, { value: 'proof', label: 'Proof approved' }, { value: 'marked', label: 'Marked paid' }]} />
       <GSelect<ReceiptState> className="gv-inv-select" aria-label="Receipts" value={f.state} onChange={v => onChange({ state: v })}
         options={[{ value: '', label: 'Everyone' }, { value: 'refunds', label: 'Has refunds' }, { value: 'none', label: 'No receipt yet' }]} />
+      </FilterSelects>
     </div>
   );
 }
