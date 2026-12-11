@@ -120,6 +120,8 @@ interface Raw {
   token?: string | null; committee?: string | null; title?: string | null; role?: string | null;
   committee_name?: string | null; committee_abbr?: string | null; committee_logo?: string | null;
   due_cents?: number | null; currency?: string | null; subject?: string | null;
+  /** proof_rejected (prompt 98): false when the denied payment had no proof. */
+  has_proof?: boolean | null;
   country_name?: string | null; country_code?: string | null; count?: number | null; new_count?: number | null;
   request_id?: string | null;
   document_id?: string | null; due_at?: string | null; required?: boolean | null; note?: string | null;
@@ -179,8 +181,12 @@ function shape(r: Raw): ActivityItem | null {
       return { ...base, kind: 'import_invite', title: `${conf} added you`,
         detail: `Claim your place as ${roleWord(r.role)}.`, href: `/invites/import/${r.token}` };
     case 'proof_rejected':
-      return { ...base, kind: 'proof_rejected', title: 'Payment proof not accepted',
-        detail: `${conf}. Upload a new one or pay online.`, href: `/conferences/${slug}/pay` };
+      // A denied payment with no proof (prompt 98) was not confirmed; there is no proof to replace.
+      return r.has_proof === false
+        ? { ...base, kind: 'proof_rejected', title: 'Payment not confirmed',
+          detail: `${conf}. Finish without proof or pay again.`, href: `/conferences/${slug}/pay` }
+        : { ...base, kind: 'proof_rejected', title: 'Payment proof not accepted',
+          detail: `${conf}. Upload a new one or pay online.`, href: `/conferences/${slug}/pay` };
     case 'payment_due': {
       const amount = r.due_cents && r.currency ? centsToFee(Number(r.due_cents), r.currency) : null;
       return { ...base, kind: 'payment_due', title: `Payment due for ${conf}`,

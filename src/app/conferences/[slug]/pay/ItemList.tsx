@@ -32,6 +32,13 @@ export function canTick(it: PayItem, locked?: Record<string, unknown>): boolean 
   return it.payable && PAYABLE_STATES.has(it.state) && it.due_cents > 0 && !(locked && locked[it.invoice_id]);
 }
 
+/** "Refund (cash)", "Refund", "cash": a refund note that only names the method. */
+function repeatsMethod(note: string): boolean {
+  const t = note.trim().toLowerCase().replace(/_/g, ' ');
+  return /^(refund\s*)?(\(\s*(cash|bank transfer|card|stripe|other)?\s*\))?$/.test(t)
+    || /^(refund\s*(via|by)?\s*)?(cash|bank transfer|card|stripe|other)$/.test(t);
+}
+
 export function refundVia(method: string | null | undefined): string {
   if (!method || method === 'stripe' || method === 'card') return 'card';
   if (method === 'bank_transfer') return 'bank transfer';
@@ -309,7 +316,8 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
           ))}
           {(it.state === 'refunded' || it.state === 'refund_closed') && it.refund && (
             <>
-              {it.refund.note && <p className="gv-pay-sub">{it.refund.note}</p>}
+              {/* A note that only repeats the method ("Refund (cash)") says nothing the line above does not (prompt 98). */}
+              {it.refund.note && !repeatsMethod(it.refund.note) && <p className="gv-pay-sub">{it.refund.note}</p>}
               <p className="gv-pay-sub" style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                 {it.refund.proof_path && onViewProof && (
                   <button type="button" className="gv-pay-link" style={{ fontSize: 13 }} onClick={() => onViewProof(it.refund!.proof_path!)}>
@@ -360,12 +368,23 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
               )}
             </>
           )}
-          {canRemove && (
-            <button type="button" className="gv-pay-x" aria-label={`Remove ${name}`} title="Remove"
-              onClick={() => { setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
-              <X size={18} strokeWidth={2.4} />
-            </button>
-          )}
+          {canRemove && (() => {
+            // The same floor as a grouped row and the delegation card's minus (prompt 98):
+            // never fewer Delegate Tickets than delegates.
+            const atFloor = !!ticketFloor && it.kind === 'pledge_spot' && ticketFloor.tickets <= ticketFloor.delegates;
+            const floorN = ticketFloor?.delegates ?? 0;
+            const floorHint = `You have ${floorN} ${floorN === 1 ? 'delegate' : 'delegates'}, so you need at least ${floorN} ${floorN === 1 ? 'ticket' : 'tickets'}`;
+            return (
+              <HoverHint text={atFloor ? floorHint : 'Remove'}>
+                <button type="button" className="gv-pay-x" aria-label={atFloor ? `Remove ${name}. ${floorHint}` : `Remove ${name}`}
+                  aria-disabled={atFloor || undefined}
+                  style={atFloor ? { opacity: 0.4, cursor: 'default' } : undefined}
+                  onClick={() => { if (atFloor) return; setErr(''); setConfirming(isConfirming ? null : it.invoice_id); }}>
+                  <X size={18} strokeWidth={2.4} />
+                </button>
+              </HoverHint>
+            );
+          })()}
         </span>
         {isConfirming && (
           <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${name}`}>

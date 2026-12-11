@@ -797,6 +797,7 @@ export default function PayPage() {
             onAidSubmitted={reload}
             delegation={overview.delegation}
             moneyKey={overview}
+            owesSomething={items.some(i => i.owner_is_me && i.payable && i.due_cents > 0)}
           />
           </div>
         )}
