@@ -14,7 +14,7 @@
 // In-person payment (prompt 114): a pending payment sent without a proof says
 // so, has no View proof, and offers "Add a proof" (replace_proof) instead.
 
-import { paymentWayLabel } from '@/lib/paymentWayKind';
+import { PAYMENT_WAY_KIND_WORD } from '@/lib/paymentWayKind';
 import { useEffect, useRef, useState } from 'react';
 import { Hourglass, XCircle } from 'lucide-react';
 import { DANGER, DEEP_GOLD, INK_SOFT } from './payKit';
@@ -30,7 +30,7 @@ function startedOn(iso: string | null | undefined): string {
   return moneyDate(iso);
 }
 
-export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, onChanged, inPerson, wayFor, special, conferenceName }: {
+export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, onChanged, inPerson, wayFor, special, conferenceName, methodName }: {
   payments: StartedPayment[];
   /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i. */
   special?: Map<string, SpecialFeeInfo>;
@@ -41,6 +41,8 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
   onRestart: (p: StartedPayment) => void;
   /** Re-reads the page after a denied in-person payment is sent again without a proof (prompt 90). */
   onChanged?: () => void;
+  /** The method the payer picked, by its own name (the main method's or the extra way's); null when it has none (prompt 92). */
+  methodName?: (p: StartedPayment) => string | null;
   /** The conference takes in-person payment (prompt 114). */
   inPerson?: boolean;
   /** Several payment methods (prompt 31): a payment started through an extra
@@ -95,8 +97,9 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
               className="gv-pay-card"
               style={{ padding: '16px 18px', boxShadow: lit ? '0 0 0 3px var(--gv-accent-light), 0 0 0 4px color-mix(in srgb, var(--gv-accent) 50%, transparent), 0 18px 40px -26px color-mix(in srgb, var(--gv-accent) 60%, transparent)' : undefined, transition: 'box-shadow 300ms ease' }}
             >
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div style={{ minWidth: 0 }}>
+              {/* The amount stays at the top right, on a phone too (prompt 92, screen 101). */}
+              <div className="flex items-start justify-between gap-4">
+                <div style={{ minWidth: 0, flex: '1 1 auto' }}>
                   {p.status === 'pending' && (
                     <p className="gv-pay-state" style={{ margin: 0, color: DEEP_GOLD }}><Hourglass size={15} strokeWidth={2.4} aria-hidden /> {inPersonHere && !p.proof_path ? 'Waiting for the organizers to confirm. No proof uploaded' : 'Waiting for the organizer to review'}</p>
                   )}
@@ -105,11 +108,14 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
                   )}
                   <p style={{ margin: '4px 0 0', fontSize: 13, color: INK_SOFT }}>Started {startedOn(p.created_at)}</p>
                 </div>
-                <span style={{ textAlign: 'right' }}>
+                <span style={{ textAlign: 'right', flexShrink: 0, maxWidth: '50%' }}>
                   <span style={{ display: 'block', fontSize: 18, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{money(p.total_cents, p.currency)}</span>
-                  {paymentWayLabel(p.payment_way_kind, p.payment_way_name) && (
-                    <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, color: INK_SOFT, overflowWrap: 'anywhere' }}>Paying through {paymentWayLabel(p.payment_way_kind, p.payment_way_name)}</span>
-                  )}
+                  {(() => {
+                    // The method's own name; only a method with no name shows its type ("In person").
+                    const kindWord = p.payment_way_kind ? PAYMENT_WAY_KIND_WORD[p.payment_way_kind] : undefined;
+                    const via = (methodName?.(p) ?? p.payment_way_name)?.trim() || kindWord || null;
+                    return via ? <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, color: INK_SOFT, overflowWrap: 'anywhere' }}>Paying through {via}</span> : null;
+                  })()}
                 </span>
               </div>
 

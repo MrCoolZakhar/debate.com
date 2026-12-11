@@ -6,7 +6,10 @@
 // form + submit — the caller still owns fetching/displaying the resulting
 // aid request status (see AidRequestModalProps.onSubmitted).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { notifyOk } from '@/lib/appNotify';
+import { money, readPayOverview } from '../pay/payApi';
+import { itemsCurrency } from '../pay/BalanceHeader';
 import { TriangleAlert } from 'lucide-react';
 import PayActionPopup from './PayActionPopup';
 import { useAuth } from '@/components/AuthProvider';
@@ -51,6 +54,16 @@ export default function AidRequestModal({
   // to page 0 on open is a state-adjustment-on-prop-change done during render
   // (React's documented alternative to an effect for this exact case) rather
   // than a useEffect, which would fire a render late and cascade.
+  // What the person still owes (prompt 92): my_pay_overview's To pay, the same total /pay shows. Read on open.
+  const [owed, setOwed] = useState<{ cents: number; currency: string } | null>(null);
+  useEffect(() => {
+    if (!open || preview) return;
+    let alive = true;
+    readPayOverview(conferenceId)
+      .then(o => { if (alive) setOwed({ cents: o.totals.owed_cents, currency: itemsCurrency(o) ?? o.conference.currency }); })
+      .catch(() => { /* the line is left out */ });
+    return () => { alive = false; };
+  }, [open, preview, conferenceId]);
   const [page, setPage] = useState(0);
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -116,6 +129,7 @@ export default function AidRequestModal({
     setRequestedAmount('');
     setCustomAnswers({});
     setMissingIds([]);
+    notifyOk('Request sent');
     onSubmitted();
     onClose();
   }
@@ -171,6 +185,11 @@ export default function AidRequestModal({
 
         {isLast && (
           <div>
+            {owed && (
+              <p className="text-sm mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
+                You owe: <b style={{ fontVariantNumeric: 'tabular-nums' }}>{money(owed.cents, owed.currency)}</b>
+              </p>
+            )}
             <label className="block font-semibold text-xs mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
               Amount you are requesting <span className="font-normal" style={{ color: '#9A8A78' }}>(optional)</span>
             </label>

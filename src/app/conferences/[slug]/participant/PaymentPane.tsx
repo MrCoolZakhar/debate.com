@@ -70,6 +70,7 @@ export default function PaymentPane({ application, conferenceId, conferenceSlug,
           feeFree={free}
           slug={conferenceSlug}
           afterAcceptance={afterAcceptance}
+          paymentsLink={false}
           inDelegation={!!application.society_id && application.role === 'delegate'}
         />
         {line && <p style={{ fontFamily: OUTFIT, fontSize: 14, color: INK, margin: 0, lineHeight: 1.5 }}>{line}</p>}

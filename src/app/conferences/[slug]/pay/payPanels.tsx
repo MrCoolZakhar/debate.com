@@ -20,6 +20,7 @@ import { type ConferenceTheme } from '@/lib/theme';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import PayActionPopup from '../participant/PayActionPopup';
 import { safeStorageKey } from '@/lib/storageKey';
+import { notifyOk } from '@/lib/appNotify';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -301,6 +302,7 @@ export function AddonsModal({
       setError((result?.error ? plainOrFallback(result.error, 'Could not save your add-ons. Please try again.') : friendlyError(rpcError, 'Could not save your add-ons. Please try again.')));
       return;
     }
+    notifyOk('Saved');
     onSaved();
     onClose();
   }
@@ -308,7 +310,7 @@ export function AddonsModal({
   return (
     <PayActionPopup
       title="Buy Add-ons"
-      line="Optional extras this conference offers. They are added to what you pay."
+      line="Add-ons you pick here are for you."
       onClose={() => { if (!saving) onClose(); }}
       testId="pay-addons"
     >
@@ -368,8 +370,10 @@ export function AddonsModal({
                         <p className="mt-2 inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, color: 'var(--gv-main-mid)' }}>
                           Purchased ✓
                         </p>
-                      ) : sel.checked && (
-                        <div className="mt-2.5 flex items-center gap-2.5">
+                      ) : (
+                        // The stepper's space is kept from the start (prompt 92), so ticking never moves Save.
+                        <div className="mt-2.5 flex items-center gap-2.5" aria-hidden={!sel.checked || undefined}
+                          style={sel.checked ? undefined : { visibility: 'hidden' }}>
                           <span style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, color: 'var(--gv-muted)', letterSpacing: '0.06em' }}>
                             QTY
                           </span>
@@ -466,12 +470,12 @@ export function AddSpotsPanel({
       onAdded={onAdded}
       icon={Users2}
       gradient={NEU_GRADIENTS.forest}
-      heading="Add Delegation Spots"
-      hint={<>Raise your delegation&apos;s expected size. Each new spot becomes a payable invoice above.</>}
-      button="Add"
-      inputLabel="Number of spots to add to your expected size"
-      added={n => `Added ${n} spot${n === 1 ? '' : 's'}. Check the invoices above.`}
-      failed="Could not add spots. Please try again."
+      heading="Add Delegate Tickets"
+      hint="Raise your Expected size. Each ticket is added to what you owe."
+      button="Add tickets"
+      inputLabel="Number of Delegate Tickets to add"
+      added={n => `Added ${n} ${n === 1 ? 'ticket' : 'tickets'}.`}
+      failed="Could not add tickets. Please try again."
     />
   );
 }

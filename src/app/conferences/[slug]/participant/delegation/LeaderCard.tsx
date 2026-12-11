@@ -44,8 +44,9 @@
 //                 reshuffle line (both DELEGATIONS_V2_DB only)
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Minus, Plus, UserPlus } from 'lucide-react';
-import { HoverHint, InfoHint } from '@/components/HoverHint';
+import { InfoHint } from '@/components/HoverHint';
 import { CircleFlag } from '@/components/CircleFlag';
 import DelegationCrest from '@/components/DelegationCrest';
 import { getCountryByCode } from '@/lib/countries';
@@ -61,7 +62,6 @@ import type { RosterMember } from '../DelegationPanel';
 import { money, removePledgedTicket, type PayOverview } from '../../pay/payApi';
 import { itemsCurrency } from '../../pay/BalanceHeader';
 import { roleFeeToday } from '@/lib/freeRegistration';
-import { delegationExpected } from '@/lib/delegationExpected';
 import { DELEGATIONS_V2_DB } from './v2';
 import { DelegationCoverContext, setDelegationCover, type Cover, type CoverCtx, type CoverMode } from './coverApi';
 import { useLeaderData } from './useLeaderData';
@@ -171,8 +171,9 @@ export default function LeaderCard({
     setCover(r.cover);
     notifyOk('Saved');
     announceDelegationChanged();
-    void reloadPay();
-  }, [societyId, setCover, reloadPay]);
+    // None removes the unpaid Delegate Tickets in the database (prompt 92): Expected size is read again.
+    void Promise.all([reloadPay(), reloadV2(), onChanged()]);
+  }, [societyId, setCover, reloadPay, reloadV2, onChanged]);
   // Tickets queued or in flight on top of the server's number (0 = none).
   // Taps wait in stepQueue and one drain sends them in order, so the shown
   // number and the server agree.
@@ -234,11 +235,7 @@ export default function LeaderCard({
   const membersOwing = rows.filter(r => !r.is_me && r.pay?.tone === 'owe' && !coveredIds.has(r.application_id)).length;
 
   // The delegate tickets, every leader's together (the sum of spots_pledged).
-  // This is what the stepper moves; the number SHOWN is delegationExpected
-  // (owner, 22 Oct 2026): the biggest of the paid delegate spots, the
-  // delegates and head delegates in the delegation, and these tickets. Nothing
-  // is added per head delegate here (the database's _society_expected_size
-  // adds one per head delegate on top of spots_pledged; the screen never does).
+  // This is what the stepper moves and what Expected size shows (prompt 92).
   const myDelegation = pay?.delegation?.find(d => d.society_id === societyId) ?? null;
   const tickets = myDelegation?.delegate_tickets ?? null;
   const myLeaderApp = pay?.me.find(m => m.society_id === societyId && m.is_leader) ?? null;
@@ -259,27 +256,8 @@ export default function LeaderCard({
   const lowerableAdvisors = removableAdvisors + pendingAdvisors;
   // The stepper shows only where advisors pay a fee (add_pledged_advisor_spots refuses otherwise).
   const advisorFee = useAdvisorFee(conferenceId);
-  // Expected size is the delegates OTHER than the leaders (owner, 8 Dec 2026): head delegates and
-  // faculty advisors hold their own ticket and are never counted here.
-  // Delegates still in it (not turned down or withdrawn).
-  const joinedDelegates = useMemo(() => members.filter(m =>
-    m.role === 'delegate' && m.status !== 'withdrawn' && m.status !== 'rejected',
-  ).length, [members]);
-  // Paid delegate spots as far as this leader can see them: the delegate
-  // tickets they paid for, plus every delegate whose own fee is paid by
-  // themselves or waived (leaders never counted). Other leaders' paid tickets
-  // are inside their pledge, which the helper counts anyway.
-  const paidDelegateSpots = useMemo(() => {
-    const ownPaidTickets = (pay?.items ?? []).filter(i => i.kind === 'pledge_spot' && i.owner_is_me && i.state === 'paid').length;
-    const selfPaid = members.filter(m => {
-      if (m.role !== 'delegate') return false;
-      if (m.status === 'withdrawn' || m.status === 'rejected') return false;
-      if (m.payment_status === 'waived') return true;
-      return m.payment_status === 'paid' && poolById.get(m.application_id)?.self_paid !== false;
-    }).length;
-    return ownPaidTickets + selfPaid;
-  }, [pay, members, poolById]);
-  const shown = delegationExpected({ paidDelegateSpots, joinedDelegates, pledged: ticketsNow });
+  // Expected size IS the Delegate Tickets (spots_pledged, prompt 92), never how many joined: the + and - move it.
+  const shown = ticketsNow;
   // The floor: the delegates (never the leaders) who are not withdrawn or turned down.
   const floor = useMemo(() => members.filter(m =>
     m.role === 'delegate' && m.status !== 'withdrawn' && m.status !== 'rejected',
@@ -519,45 +497,61 @@ export default function LeaderCard({
             if (coverBusy.current) return;
             if (m === 'some') { setAskNone(false); setPickOpen(true); return; }
             if (m === mode) return;
-            if (m === 'none' && cover.covered > 0) { setAskNone(true); return; }
+            if (m === 'none') { setAskNone(true); return; }
             void saveMode(m);
           };
           const n = cover.covered;
+          // The people an unpaid Delegate Ticket covers now: they pay their own once None lands.
+          const losing = cover.members
+            .filter(m => m.covered && (m as { paid_by_delegation?: boolean }).paid_by_delegation !== true)
+            .map(m => m.name || 'A delegate');
+          const names = losing.length <= 1 ? (losing[0] ?? '')
+            : `${losing.slice(0, -1).join(', ')} and ${losing[losing.length - 1]}`;
+          const editBtn: React.CSSProperties = { padding: '2px 4px', border: 'none', background: 'none', fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' };
+          const countLine = (num: number, word: string, edit: React.ReactNode) => (
+            <span className="flex items-baseline gap-2 flex-wrap">
+              <b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{num}</b>
+              <span style={{ fontSize: 14, color: INK_SOFT }}>{word}</span>
+              {edit}
+            </span>
+          );
           return (
-            // "Who you pay for" reads as one control (prompt 74): the label, the choice under it, what it means, the counts.
-            <div className="col-span-3 flex flex-col items-start gap-2.5 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0', fontFamily: FONT }}>
-              <span style={{ fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
-              <div role="radiogroup" aria-label="Who you pay for" className="inline-flex" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
-                {(['all', 'some', 'none'] as const).map(m => {
-                  const on = m === mode;
-                  return (
-                    <HoverHint key={m} text={MEANING[m]}>
-                      <button type="button" role="radio" aria-checked={on} onClick={() => pick(m)} disabled={pendingMode !== null}
-                        className={BTN_CLASS}
-                        style={{ minHeight: 38, minWidth: 64, padding: '0 14px', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: pendingMode !== null ? 'default' : 'pointer', background: on ? 'var(--gv-main)' : 'transparent', color: on ? 'var(--gv-on-main)' : INK }}>
-                        {m === 'all' ? 'All' : m === 'some' ? 'Some' : 'None'}
-                      </button>
-                    </HoverHint>
-                  );
-                })}
+            // "Who you pay for" is one row (prompt 92): the choice with an i on each option, the counts on the right.
+            <div className="col-span-3 flex flex-col gap-2.5 min-w-0 px-4 @[640px]:px-6 pt-3 mt-2 @[900px]:mt-4" style={{ borderTop: '1px solid #EFEAE0', fontFamily: FONT }}>
+              <div className="flex items-start justify-between gap-x-6 gap-y-3 flex-wrap">
+                <div className="flex flex-col items-start gap-2.5 min-w-0">
+                  <span style={{ fontSize: 15, color: INK_SOFT }}>Who you pay for</span>
+                  <div role="radiogroup" aria-label="Who you pay for" className="inline-flex flex-wrap" style={{ borderRadius: 10, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', background: '#FFFFFF', padding: 3, gap: 3 }}>
+                    {(['all', 'some', 'none'] as const).map(m => {
+                      const on = m === mode;
+                      const word = m === 'all' ? 'All' : m === 'some' ? 'Some' : 'None';
+                      return (
+                        <span key={m} className="inline-flex items-center" style={{ gap: 2, paddingRight: 6, borderRadius: 8, background: on ? 'var(--gv-main)' : 'transparent', color: on ? 'var(--gv-on-main)' : INK }}>
+                          <button type="button" role="radio" aria-checked={on} onClick={() => pick(m)} disabled={pendingMode !== null}
+                            className={BTN_CLASS}
+                            style={{ minHeight: 38, padding: '0 4px 0 14px', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: pendingMode !== null ? 'default' : 'pointer', background: 'transparent', color: 'inherit' }}>
+                            {word}
+                          </button>
+                          <InfoHint text={MEANING[m]} label={`About ${word}`} />
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1 min-w-0">
+                  {countLine(n, n === 1 ? 'delegate you pay for' : 'delegates you pay for', mode === 'some' ? (
+                    <button type="button" onClick={() => setPickOpen(true)} className={BTN_CLASS} disabled={pendingMode !== null} style={editBtn}>Edit</button>
+                  ) : null)}
+                  {advisorFee && countLine(myAdvisorTickets, myAdvisorTickets === 1 ? 'advisor you pay for' : 'advisors you pay for', (
+                    <Link href={`/conferences/${conferenceSlug}/pay?open=advisors`} className={BTN_CLASS} style={editBtn}>Edit</Link>
+                  ))}
+                  {cover.unassigned > 0 && countLine(cover.unassigned, cover.unassigned === 1 ? 'ticket not given yet' : 'tickets not given yet', null)}
+                </div>
               </div>
-              <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: INK }}>{MEANING[mode]}</p>
-              <span className="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
-                <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{n}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>{n === 1 ? 'delegate' : 'delegates'} you pay for</span></span>
-                {cover.unassigned > 0 && (
-                  <span><b style={{ fontSize: 20, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{cover.unassigned}</b> <span style={{ fontSize: 14, color: INK_SOFT }}>{cover.unassigned === 1 ? 'ticket' : 'tickets'} not given yet</span></span>
-                )}
-              </span>
-              {mode === 'some' && (
-                <button type="button" onClick={() => setPickOpen(true)} className={BTN_CLASS} disabled={pendingMode !== null}
-                  style={{ padding: 0, border: 'none', background: 'none', fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>
-                  Change who you pay for
-                </button>
-              )}
               {askNone && (
                 <div role="alertdialog" aria-label="Switch to None?" className="flex items-center justify-between gap-3 flex-wrap w-full" style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--gv-main) 5%, transparent)' }}>
                   <p className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: 0 }}>
-                    Your {n} {n === 1 ? 'delegate' : 'delegates'} will pay their own ticket
+                    Your unpaid Delegate Tickets are removed. Tickets you already paid stay.{names ? ` ${names} will pay their own ticket.` : ''}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <button type="button" onClick={() => setAskNone(false)} className={BTN_CLASS} style={secondaryBtn}>Keep paying</button>

@@ -106,7 +106,7 @@ function NotChargedLine({ it, label, cents }: { it: PayItem; label?: string; cen
         onMouseLeave={() => setOpen(false)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        style={{ gridColumn: '1 / -1', position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '6px 12px 6px 50px', border: 'none', background: 'none', cursor: 'default', fontFamily: 'inherit', color: 'inherit', textAlign: 'left' }}
+        style={{ gridColumn: '1 / -1', position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '6px 12px 6px 0', border: 'none', background: 'none', cursor: 'default', fontFamily: 'inherit', color: 'inherit', textAlign: 'left' }}
       >
         <span style={{ flex: 1, minWidth: 0, opacity: 0.45, fontSize: 15.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{label ?? nc.label}</span>
         <span style={{ opacity: 0.45, fontSize: 16, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(cents ?? nc.cents, it.currency)}</span>
@@ -139,6 +139,44 @@ function PlanLine({ plan }: { plan: MyPlan | undefined }) {
     return <p className="gv-pay-sub" style={{ color: DANGER, fontWeight: 600 }}>Your second payment did not go through. Pay the rest now.</p>;
   }
   return null;
+}
+
+const ITEM_ROW_CSS = `
+.gv-pay-items > .gv-pay-item{grid-template-columns:minmax(0,1fr) auto 44px;padding-left:20px}
+.gv-pay-items > .gv-pay-item > .gv-pay-confirm{grid-column:1 / -1}
+`;
+
+/** Delegate and Advisor Tickets a payer may take off: removable, nothing paid on them, never their own ticket (prompt 92). */
+function ticketRemovable(it: PayItem): boolean {
+  if (!it.removable || it.state === 'scheduled') return false;
+  if (it.kind === 'role_fee') return false;
+  if (it.kind === 'pledge_spot' || it.kind === 'advisor_spot') return it.paid_cents === 0;
+  return it.paid_cents === 0;
+}
+
+/** Groups that differ only by the financial aid on their items become one row; its unit is the price before aid. */
+function mergeAidSplit(groups: PayGroup[]): PayGroup[] {
+  const out = new Map<string, PayGroup>();
+  for (const g of groups) {
+    const before = g.items.map(i => i.due_cents + (i.aid_cents || 0));
+    const unit = before.every(v => v === before[0]) ? before[0] : g.unitCents;
+    const key = `${isTicketItem(g.kind, g.base) ? 'ticket' : g.kind}|${g.base}|${unit}|${(g.currency || '').toUpperCase()}`;
+    const m = out.get(key);
+    if (!m) { out.set(key, { ...g, key, unitCents: unit, items: [...g.items] }); continue; }
+    m.items.push(...g.items);
+    m.count += g.count;
+    m.totalCents += g.totalCents;
+  }
+  return [...out.values()];
+}
+
+/** The in-place remove question (prompt 92): a ticket says its aid goes back to what is owed. */
+function removeQuestion(it: PayItem, name: string): string {
+  if (it.kind === 'pledge_spot' || it.kind === 'advisor_spot') {
+    const word = displayName(it.label) || (it.kind === 'advisor_spot' ? 'Advisor Ticket' : 'Delegate Ticket');
+    return `Remove this ${word}? Any financial aid on it goes back to what you owe.`;
+  }
+  return `Remove ${name}? You can add it again later`;
 }
 
 export default function ItemList({ items, groups, grouped, plans, ticketFloor, onReceipt, onRemove, below, locked, onLock, onRequestRefund, onNotReceived, onViewProof, discounts, special, conferenceName }: {
@@ -243,10 +281,9 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
     const isTicketKind = it.kind === 'role_fee' || it.kind === 'pledge_spot' || it.kind === 'advisor_spot';
     const name = g ? groupLabel(g) : isTicketKind ? displayName(it.label) : it.label;
     // Remove acts on one item, so a row of several offers none (prompt 68).
-    const canRemove = it.removable && it.state !== 'scheduled' && !(g && g.count > 1);
+    const canRemove = ticketRemovable(it) && !(g && g.count > 1);
     return (
       <div key={g?.key ?? it.invoice_id} className="gv-pay-item" role="listitem">
-        <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
             {name}
@@ -332,7 +369,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
         </span>
         {isConfirming && (
           <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={`Remove ${name}`}>
-            <p style={{ margin: 0, fontSize: 14.5 }}>Remove {name}? You can add it again later</p>
+            <p style={{ margin: 0, fontSize: 14.5 }}>{removeQuestion(it, name)}</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" className="gv-pay-btn" style={{ minHeight: 40, ...REMOVE_BTN }} disabled={busy} onClick={() => { void remove(it); }}>
@@ -348,8 +385,11 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
 
   /** One row for several of the same item: the total, the price each, and a minus for tickets the payer added. */
   const groupRow = (g: PayGroup) => {
-    const removable = g.items.filter(i => i.removable);
-    const last = removable[removable.length - 1] ?? null;
+    const removable = g.items.filter(ticketRemovable);
+    // Prefer a ticket with no aid on it; one with aid can go too (its aid goes back to what is owed).
+    const noAid = removable.filter(i => !(i.aid_cents > 0));
+    const last = noAid[noAid.length - 1] ?? removable[removable.length - 1] ?? null;
+    const aidTotal = g.items.reduce((sum, i) => sum + (i.aid_cents || 0), 0);
     const isConfirming = !!last && confirming === last.invoice_id;
     const first = g.items[0];
     const isSpecial = !!first && !!special?.has(first.invoice_id);
@@ -363,7 +403,6 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
     const floorHint = `You have ${floorN} ${floorN === 1 ? 'delegate' : 'delegates'}, so you need at least ${floorN} ${floorN === 1 ? 'ticket' : 'tickets'}`;
     return (
       <div key={g.key} className="gv-pay-item" role="listitem">
-        <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
             {groupTitle(g)}
@@ -372,6 +411,11 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
             )}
           </p>
           <p className="gv-pay-sub">{money(g.unitCents, g.currency)} each</p>
+          {aidTotal > 0 && (
+            <p className="gv-pay-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <HandCoins size={14} strokeWidth={2.2} aria-hidden /> Financial aid {money(aidTotal, g.currency)} applied
+            </p>
+          )}
           {g.items.map(i => <PlanLine key={i.invoice_id} plan={plans?.get(i.invoice_id)} />)}
           {/* The own ticket's voucher discount stays when it sits inside a grouped row (prompt 65). */}
           {g.items.map(i => <span key={`below-${i.invoice_id}`} style={{ display: 'contents' }}>{below?.(i)}</span>)}
@@ -391,7 +435,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
         </span>
         {isConfirming && last && (
           <div ref={scrollConfirmIn} className="gv-pay-confirm" role="alertdialog" aria-label={removeWords}>
-            <p style={{ margin: 0, fontSize: 14.5 }}>{removeWords}? You can add it again later</p>
+            <p style={{ margin: 0, fontSize: 14.5 }}>{isTicket && last.kind !== 'role_fee' ? removeQuestion(last, removeWords) : `${removeWords}? You can add it again later`}</p>
             {err && <p className="gv-pay-err" role="alert">{err}</p>}
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" className="gv-pay-btn" style={{ minHeight: 40, ...REMOVE_BTN }} disabled={busy} onClick={() => { void remove(last); }}>
@@ -406,11 +450,15 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
   };
 
   // Grouped mode: the groups first (a group of one is its ordinary row), then everything else in order.
+  // Financial aid never splits a group (prompt 92): tickets with the same name and price before aid are one row.
+  const shownGroups = mergeAidSplit(groups ?? []);
   const inGroups = new Set((groups ?? []).flatMap(g => g.items.map(i => i.invoice_id)));
   const rest = [...items].filter(it => !inGroups.has(it.invoice_id)).sort(compareMoneyItems);
   return (
     <div className="gv-pay-items" role="list" aria-label="Your items">
-      {groups?.map(g => (g.count === 1 ? row(g.items[0]) : groupRow(g)))}
+      {/* Nothing is drawn at the left of an item here, so no empty column: names line up with the cards above (prompt 92). */}
+      <style>{ITEM_ROW_CSS}</style>
+      {shownGroups.map(g => (g.count === 1 ? row(g.items[0]) : groupRow(g)))}
       {grouped
         // Same name, price and state as one row "{name} x {N}" (prompt 68).
         ? groupMoneyItems(rest, {

@@ -314,8 +314,15 @@ export function MakeDocPopup({ conferenceId, payments, openItems, billing, sugge
                     <input type="checkbox" checked={keys.has(p.key)} onChange={e => setKeys(flip(keys, p.key, e.target.checked))} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700 }}>{howWords(p.how)} · {shortDate(p.at)}</span>
-                      <span style={{ display: 'block', fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>{/* "Delegate Ticket x 8, Registration Fee" (prompt 68) */}
-                        {groupMoneyItems([...p.items].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(groupLabel).join(', ')}</span>
+                      {/* What it paid, one row per group ("Delegate Ticket x 2   USD 90.00"), like its Ongoing Payments card (prompt 92). */}
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>
+                        {groupMoneyItems([...p.items].sort(compareMoneyItems), { amountOf: i => i.amount_cents }).map(g => (
+                          <span key={g.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: INK_SOFT }}>
+                            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{groupLabel(g)}</span>
+                            <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(g.total, p.currency)}</span>
+                          </span>
+                        ))}
+                      </span>
                     </span>
                     <b style={{ fontVariantNumeric: 'tabular-nums' }}>{money(p.total_cents, p.currency)}</b>
                   </label>
