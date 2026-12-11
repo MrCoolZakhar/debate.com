@@ -4,7 +4,8 @@
 // the leader card's Who you pay for control, or by "Change who you pay for"
 // while the mode is already Some. One tick row per delegate who joined; a
 // delegate who paid their own ticket is shown unticked and cannot be picked. At
-// most as many ticks as the delegation has tickets. Save is one verified write
+// most as many ticks as the Expected size (prompt 99: ticking more than the leader
+// pays for adds a ticket for them, sent as p_count). Save is one verified write
 // (set_delegation_cover with mode 'some' and the ticked ids); Cancel closes and
 // the mode stays what it was.
 
@@ -42,12 +43,15 @@ export default function CoverPickPopup({ societyId, cover, onSaved, onClose }: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
-  const max = cover.tickets;
+  // Prompt 99: tickets follow who you pay for, so ticks may go past today's tickets up to the Expected size.
+  const max = Math.max(cover.tickets, cover.expectedSize ?? 0);
+  const payingFor = cover.coverCount ?? cover.covered;
 
   const save = async () => {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setErr('');
-    const r = await setDelegationCover(societyId, 'some', [...ticked]);
+    // More ticked than they pay for: the count follows (a ticket is added); fewer never lowers it.
+    const r = await setDelegationCover(societyId, 'some', [...ticked], ticked.size > payingFor ? ticked.size : null);
     busyRef.current = false; setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onSaved(r.cover);

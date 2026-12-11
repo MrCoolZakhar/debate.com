@@ -26,7 +26,9 @@ import {
   AddSpotsPanel, AddonsModal, AdvisorTicketsModal,
   type ActiveAddon, type AidRequestRow, type PayConference, type PayRoleConfig,
 } from './payPanels';
-import { money, type PayDelegation } from './payApi';
+import { money, readDelegationCover, type PayDelegation } from './payApi';
+import { takeOverDelegationTickets } from '../participant/delegation/coverApi';
+import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { GREEN, INK, INK_SOFT, LINE } from './payKit';
 
 function Action({ icon: Icon, title, line, onClick }: { icon: LucideIcon; title: string; line: string; onClick: () => void }) {
@@ -44,7 +46,7 @@ function Action({ icon: Icon, title, line, onClick }: { icon: LucideIcon; title:
  * leader who requested any (the caller as "You"), and how many are in the
  * delegation now. Names wrap; never cut off.
  */
-function TicketsRequested({ d, kind }: { d: PayDelegation | null; kind: 'delegate' | 'advisor' }) {
+function TicketsRequested({ d, kind, mode = null }: { d: PayDelegation | null; kind: 'delegate' | 'advisor'; mode?: 'all' | 'some' | 'none' | null }) {
   if (!d) return null;
   const total = kind === 'delegate' ? d.delegate_tickets : d.advisor_tickets;
   const people = kind === 'delegate' ? d.delegates : d.advisors;
@@ -73,9 +75,51 @@ function TicketsRequested({ d, kind }: { d: PayDelegation | null; kind: 'delegat
       ) : (
         <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: INK }}>No tickets requested yet</p>
       )}
+      {/* Prompt 99: the delegation's one Expected size, and under Some how many the caller pays for. */}
+      {kind === 'delegate' && d.expected_size != null && (
+        <p style={{ margin: '8px 0 0', fontSize: 14, color: INK, fontVariantNumeric: 'tabular-nums' }}>
+          Expected size <b>{d.expected_size}</b>
+          {mode === 'some' && d.cover_count != null && <> · You pay for <b>{d.cover_count}</b></>}
+        </p>
+      )}
       <p style={{ margin: '8px 0 0', fontSize: 13.5, color: INK_SOFT }}>
         {people} {kind === 'delegate' ? (people === 1 ? 'delegate' : 'delegates') : (people === 1 ? 'advisor' : 'advisors')} in your delegation so far
       </p>
+    </div>
+  );
+}
+
+/** Another leader holds the delegation's Delegate Tickets (prompt 99): who, and the take-over asked in place. */
+function TicketHolder({ societyId, holderName, onMoved }: { societyId: string; holderName: string; onMoved: () => void }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const move = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true);
+    const r = await takeOverDelegationTickets(societyId);
+    busyRef.current = false; setBusy(false);
+    if (!r.ok) { notifyErr(r.error); return; }
+    setAsk(false);
+    notifyOk(r.moved === 1 ? '1 ticket moved to you' : `${r.moved} tickets moved to you`);
+    onMoved();
+  };
+  const outline: React.CSSProperties = { minHeight: 40, padding: '0 14px', borderRadius: 10, border: `1px solid ${LINE}`, background: '#FFFFFF', color: INK, fontSize: 14, fontWeight: 600, cursor: busy ? 'default' : 'pointer' };
+  const main: React.CSSProperties = { ...outline, border: 'none', background: 'var(--gv-main)', color: 'var(--gv-on-main)' };
+  return (
+    <div className="gv-pay-card" style={{ padding: '14px 16px', boxShadow: `inset 0 0 0 1px ${LINE}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <p style={{ margin: 0, fontSize: 14.5, color: INK, overflowWrap: 'anywhere' }}>Tickets bought by {holderName}</p>
+      {!ask ? (
+        <div><button type="button" className="focus:outline-none" style={outline} onClick={() => setAsk(true)}>Take over the unpaid tickets</button></div>
+      ) : (
+        <div role="alertdialog" aria-label="Move the unpaid tickets to you?" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 14, color: INK }}>Move the unpaid Delegate Tickets to you? You pay for them from now on.</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="focus:outline-none" style={main} disabled={busy} onClick={() => { void move(); }}>{busy ? 'Moving' : 'Move'}</button>
+            <button type="button" className="focus:outline-none" style={outline} disabled={busy} onClick={() => setAsk(false)}>Keep</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -125,6 +169,16 @@ export default function ActionsColumn({
   const showSpots = !!leader && delegateOpen;
   const showAdvisors = !!leader && advisorOpen;
   const myDelegation = (leader && delegation?.find(d => d.society_id === leader.society_id)) || null;
+  // The cover mode, read when the ticket pop-up opens (prompt 99): my_pay_overview does not carry it,
+  // and only under Some does the pop-up say how many the caller pays for.
+  const [spotsMode, setSpotsMode] = useState<'all' | 'some' | 'none' | null>(null);
+  const spotsSociety = spots && leader ? leader.society_id : null;
+  useEffect(() => {
+    if (!spotsSociety) return;
+    let alive = true;
+    void readDelegationCover(spotsSociety).then(c => { if (alive) setSpotsMode(c?.mode ?? null); });
+    return () => { alive = false; };
+  }, [spotsSociety, moneyKey]);
 
   // ?open=aid|addons|spots|advisors|credits opens that pop-up on load, then leaves the URL.
   const openedFromUrl = useRef(false);
@@ -205,8 +259,10 @@ export default function ActionsColumn({
           width={640}
           testId="pay-spots"
         >
-          <TicketsRequested d={myDelegation} kind="delegate" />
-          <AddSpotsPanel applicationId={leader.id} accessToken={session?.access_token} onAdded={onChanged} />
+          <TicketsRequested d={myDelegation} kind="delegate" mode={spotsMode} />
+          {myDelegation?.holder_is_me === false && myDelegation.holder_name
+            ? <TicketHolder societyId={leader.society_id} holderName={myDelegation.holder_name} onMoved={onChanged} />
+            : <AddSpotsPanel applicationId={leader.id} accessToken={session?.access_token} onAdded={onChanged} societyId={leader.society_id} />}
           <PledgeInvoicingCard
             applicationId={leader.id}
             societyId={leader.society_id}

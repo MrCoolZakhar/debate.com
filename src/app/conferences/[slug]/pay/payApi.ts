@@ -79,6 +79,11 @@ export interface PayDelegation {
   delegates: number;
   advisors: number;
   leaders: { name: string | null; role: string; is_me: boolean; delegate_tickets: number; advisor_tickets: number }[];
+  /** Prompt 99: the delegation's one Expected size, how many the caller pays for under Some, and who holds the tickets. */
+  expected_size?: number | null;
+  cover_count?: number | null;
+  holder_name?: string | null;
+  holder_is_me?: boolean | null;
 }
 
 /** An extra payment method payers can pick (prompt 31). Its phone number is read on its own (payment_way_phone). */
@@ -314,7 +319,11 @@ export interface DelegationCoverMember {
   /** The delegation's ticket covering them is paid (prompt 73); a missing value reads as false. */
   paid_by_delegation: boolean;
 }
-export interface DelegationCover { mode: 'all' | 'some' | 'none'; tickets: number; covered: number; unassigned: number; members: DelegationCoverMember[] }
+export interface DelegationCover {
+  mode: 'all' | 'some' | 'none'; tickets: number; covered: number; unassigned: number; members: DelegationCoverMember[];
+  /** Prompt 99: the delegation's Expected size and, under Some, how many the leader pays for; null when not sent. */
+  expected_size: number | null; cover_count: number | null;
+}
 
 function coverFrom(a: Record<string, unknown>): DelegationCover {
   const n = (v: unknown) => { const x = Number(v ?? 0); return Number.isFinite(x) ? x : 0; };
@@ -327,6 +336,8 @@ function coverFrom(a: Record<string, unknown>): DelegationCover {
     members: Array.isArray(a.members)
       ? (a.members as DelegationCoverMember[]).map(m => ({ ...m, paid_by_delegation: m.paid_by_delegation === true }))
       : [],
+    expected_size: a.expected_size === null || a.expected_size === undefined ? null : n(a.expected_size),
+    cover_count: a.cover_count === null || a.cover_count === undefined ? null : n(a.cover_count),
   };
 }
 
@@ -345,12 +356,12 @@ export async function readDelegationCover(societyId: string): Promise<Delegation
 }
 
 /** set_delegation_cover: re-covers the delegation (sends nothing). A refusal carries its sentence. */
-export async function setDelegationCover(societyId: string, mode: 'all' | 'some' | 'none', picks: string[] | null): Promise<{ ok: true; data: DelegationCover } | { ok: false; error: string }> {
+export async function setDelegationCover(societyId: string, mode: 'all' | 'some' | 'none', picks: string[] | null, count: number | null = null): Promise<{ ok: true; data: DelegationCover } | { ok: false; error: string }> {
   const fallback = 'Who the tickets cover could not be saved. Try again in a moment.';
   try {
     const c = await getFreshAuthedClient();
     if (!c) return { ok: false, error: 'Your session has expired. Please sign in again.' };
-    const { data, error } = await c.rpc('set_delegation_cover', { p_society_id: societyId, p_mode: mode, p_picks: picks });
+    const { data, error } = await c.rpc('set_delegation_cover', { p_society_id: societyId, p_mode: mode, p_picks: picks, p_count: count });
     if (error) return { ok: false, error: friendlyError(error, fallback) };
     const a = (data ?? null) as Record<string, unknown> | null;
     if (!a || a.ok !== true) return { ok: false, error: plainOrFallback(a?.error, fallback) };

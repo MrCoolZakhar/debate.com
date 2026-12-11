@@ -221,7 +221,8 @@ export default function PayFlowPopup({
   const dueTotal = planOn ? planFirstTotal(chosen, planQuotes) : payTotal;
 
   const ticked = ticks ?? new Set((cover?.members ?? []).filter(m => m.picked && !m.pays_own).map(m => m.application_id));
-  const maxTicks = cover?.tickets ?? 0;
+  // Prompt 99: ticking past the tickets (up to the Expected size) adds a ticket for them.
+  const maxTicks = Math.max(cover?.tickets ?? 0, cover?.expected_size ?? 0);
 
   const go = (n: number) => { setErr(''); setIndex(n); };
 
@@ -312,7 +313,9 @@ export default function PayFlowPopup({
     if (busyRef.current || busy) return;
     if (ticks !== null && leaderSocietyId) {
       busyRef.current = true; setCoverBusy(true); setErr('');
-      const r = await setDelegationCover(leaderSocietyId, 'some', [...ticked]);
+      // More ticked than they pay for: the count follows (prompt 99); fewer never lowers it.
+      const payingFor = cover?.cover_count ?? cover?.covered ?? 0;
+      const r = await setDelegationCover(leaderSocietyId, 'some', [...ticked], ticked.size > payingFor ? ticked.size : null);
       busyRef.current = false; setCoverBusy(false);
       if (!r.ok) { setErr(r.error); return; }
       onCoverSaved(r.data);

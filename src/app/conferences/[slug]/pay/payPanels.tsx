@@ -21,6 +21,8 @@ import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import PayActionPopup from '../participant/PayActionPopup';
 import { safeStorageKey } from '@/lib/storageKey';
 import { notifyOk } from '@/lib/appNotify';
+import { setDelegationExpectedSize, setDelegationCover as setCoverCount } from '../participant/delegation/coverApi';
+import { readDelegationCover } from './payApi';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -456,14 +458,28 @@ export function AddonsModal({
 // once onAdded triggers a refetch.
 
 export function AddSpotsPanel({
-  applicationId, accessToken, onAdded,
+  applicationId, accessToken, onAdded, societyId,
 }: {
   applicationId: string;
   accessToken: string | undefined;
   onAdded: () => void;
+  /** Prompt 99: tickets follow the delegation's numbers, so with a society the tickets are added
+   *  through it (All: Expected size + n; Some: You pay for + n), never add_pledged_spots. */
+  societyId?: string | null;
 }) {
+  const addCount = societyId ? async (n: number): Promise<string | null> => {
+    const fallback = 'Could not add tickets. Please try again.';
+    // Read at press time, so the new number is built on what the server holds now.
+    const cover = await readDelegationCover(societyId);
+    if (!cover) return fallback;
+    const r = cover.mode === 'some'
+      ? await setCoverCount(societyId, 'some', null, (cover.cover_count ?? cover.covered) + n)
+      : await setDelegationExpectedSize(societyId, (cover.expected_size ?? cover.tickets) + n);
+    return r.ok ? null : r.error;
+  } : undefined;
   return (
     <AddTicketsPanel
+      addCount={addCount}
       rpc="add_pledged_spots"
       applicationId={applicationId}
       accessToken={accessToken}
@@ -496,8 +512,10 @@ const TICKET_STEP_CSS = `
 `;
 
 function AddTicketsPanel({
-  rpc, applicationId, accessToken, onAdded, icon: Icon, heading, hint, button, inputLabel, added, failed,
+  addCount, rpc, applicationId, accessToken, onAdded, icon: Icon, heading, hint, button, inputLabel, added, failed,
 }: {
+  /** When given, adds the tickets itself (null = landed, else the sentence) instead of calling rpc. */
+  addCount?: (n: number) => Promise<string | null>;
   rpc: 'add_pledged_spots' | 'add_pledged_advisor_spots';
   applicationId: string;
   accessToken: string | undefined;
@@ -521,6 +539,15 @@ function AddTicketsPanel({
     if (adding || !accessToken || countNum < 1) return;
     setAdding(true);
     setError(null);
+    if (addCount) {
+      const err = await addCount(countNum).catch(e => friendlyError(e, failed));
+      setAdding(false);
+      if (err) { setError(err); return; }
+      notifyOk(added(countNum));
+      setCount(1);
+      onAdded();
+      return;
+    }
     const supabase = getAuthedClient(accessToken);
     const { data, error: rpcError } = await supabase.rpc(rpc, {
       p_application_id: applicationId,

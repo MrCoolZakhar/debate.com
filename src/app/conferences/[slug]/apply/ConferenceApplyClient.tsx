@@ -72,7 +72,7 @@ import {
   GraduationCap, Trophy, Crown, Sparkles,
   MapPin, Landmark, Check, X, Plus, ArrowRight, CalendarClock,
   Ticket, Infinity as InfinityIcon, Globe, Lock, ChevronUp, ChevronDown,
-  Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck,
+  Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck, Minus,
 } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { readDelegationCover, setDelegationCover, type CoverMode } from '../participant/delegation/coverApi';
@@ -1028,6 +1028,10 @@ function ConferenceApplyInner() {
   // pick; willPledgeSpots stays the pledge (true for all and some) so every pledge rule is unchanged.
   const [coverMode, setCoverMode] = useState<CoverMode | null>(null);
   const [spotsPledged, setSpotsPledged] = useState<number | ''>('');
+  // Under Some (prompt 99): how many of the Expected size the leader pays for; null = all of them.
+  const [payForCount, setPayForCount] = useState<number | null>(null);
+  const expectedTyped = Number(spotsPledged) || 0;
+  const payFor = Math.max(1, Math.min(payForCount ?? expectedTyped, expectedTyped || 1));
   // Parallel question, same step: paying for advisor tickets for the
   // delegation, priced and materialized server-side exactly like delegate
   // spots (see add_pledged_advisor_spots).
@@ -1376,13 +1380,13 @@ function ConferenceApplyInner() {
   // A head delegate or faculty advisor picking a delegation that already has
   // a leader JOINS it (owner, 1 Oct 2026): no ticket step, no pledge. Their
   // own ticket follows the delegate rules (a free ticket of their pool covers
-  // them at acceptance, otherwise they pay their own). Never for the
-  // delegation they were invited to, and never for the one their own
-  // edited application bought tickets for. selectedSocietyId is the
+  // them at acceptance, otherwise they pay their own). Invited or not
+  // (prompt 99: a second leader never adds tickets); never for the one their
+  // own edited application bought tickets for. selectedSocietyId is the
   // delegation by the time the ticket step would come (Continue on the
   // society step turns a matched name into the selection).
   const joiningLedDelegation = isInvoicingRole && !isIndependent && !!selectedSocietyId
-    && ledSocietyIds.has(selectedSocietyId) && selectedSocietyId !== invitedSocietyId
+    && ledSocietyIds.has(selectedSocietyId)
     && selectedSocietyId !== ownPledgedSocietyId;
   const stepSequence: StepKindName[] = [
     ...(showSocietyStep ? (['society'] as const) : []),
@@ -3460,7 +3464,8 @@ function ConferenceApplyInner() {
       // A failure never blocks the application.
       if (isInvoicingRole && societyId && !joiningLedDelegation && (coverMode === 'some' || coverMode === 'none')) {
         try {
-          const r = await setDelegationCover(societyId, coverMode, null);
+          // Under Some the tickets follow how many they pay for (prompt 99); the insert sent the Expected size.
+          const r = await setDelegationCover(societyId, coverMode, null, coverMode === 'some' ? payFor : null);
           if (!r.ok) notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
         } catch {
           notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
@@ -4523,9 +4528,7 @@ function ConferenceApplyInner() {
         {showSpots && (
           <div className="mb-6">
             <label className="block font-semibold text-sm mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
-              {coverMode === 'some'
-                ? 'How many delegates will you pay for?'
-                : role === 'head-delegate' ? 'How many delegates will your delegation have, besides you?' : 'How many delegates will your delegation have?'}
+              {role === 'head-delegate' ? 'How many delegates will your delegation have, besides you?' : 'How many delegates will your delegation have?'}
             </label>
             <input
               type="number"
@@ -4542,6 +4545,28 @@ function ConferenceApplyInner() {
               onFocus={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--gv-main)'; }}
               onBlur={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--gv-border)'; }}
             />
+            {coverMode === 'some' && expectedTyped > 0 && (
+              <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
+                <span className="font-semibold text-sm" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
+                  How many delegates will you pay for?
+                </span>
+                <span className="inline-flex items-center gap-1" role="group" aria-label="How many delegates will you pay for">
+                  <button type="button" aria-label="One fewer" aria-disabled={payFor <= 1}
+                    onClick={() => { if (payFor > 1) setPayForCount(payFor - 1); }}
+                    className="inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
+                    style={{ width: 40, height: 40, borderRadius: 999, border: 'none', background: 'none', color: 'var(--gv-main)', cursor: payFor <= 1 ? 'default' : 'pointer', opacity: payFor <= 1 ? 0.4 : 1 }}>
+                    <Minus size={16} strokeWidth={2.4} aria-hidden />
+                  </button>
+                  <output aria-live="polite" style={{ minWidth: 28, textAlign: 'center', fontSize: 16, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>{payFor}</output>
+                  <button type="button" aria-label="One more" aria-disabled={payFor >= expectedTyped}
+                    onClick={() => { if (payFor < expectedTyped) setPayForCount(payFor + 1); }}
+                    className="inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
+                    style={{ width: 40, height: 40, borderRadius: 999, border: 'none', background: 'none', color: 'var(--gv-main)', cursor: payFor >= expectedTyped ? 'default' : 'pointer', opacity: payFor >= expectedTyped ? 0.4 : 1 }}>
+                    <Plus size={16} strokeWidth={2.4} aria-hidden />
+                  </button>
+                </span>
+              </div>
+            )}
             <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
               {coverMode === 'some'
                 ? 'You choose who these tickets cover once your delegates join. Everyone else pays their own fee.'

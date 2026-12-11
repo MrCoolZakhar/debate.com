@@ -226,7 +226,10 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
   const coverChange = useCallback((on: boolean) => run(async () => {
     if (!coverCtx?.cover) return { ok: false, error: 'Who your delegation pays for could not be read. Refresh the page.' };
     const picked = coverCtx.cover.members.filter(m => m.picked).map(m => m.application_id).filter(id => id !== member.application_id);
-    const r = await setDelegationCover(coverCtx.societyId, 'some', on ? [...picked, member.application_id] : picked);
+    const next = on ? [...picked, member.application_id] : picked;
+    // Prompt 99: covering one more than the leader pays for raises the count (a ticket is added); uncovering never lowers it.
+    const payingFor = coverCtx.cover.coverCount ?? coverCtx.cover.covered;
+    const r = await setDelegationCover(coverCtx.societyId, 'some', next, next.length > payingFor ? next.length : null);
     if (!r.ok) return { ok: false, error: r.error };
     coverCtx.onCoverChanged(r.cover);
     return { ok: true };
@@ -292,7 +295,9 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
     if (coverRow.picked) {
       items.push({ key: 'uncover', icon: TicketX, label: 'Stop covering', onPress: () => setStep({ confirm: { kind: 'uncover' } }) });
     } else if (!coverRow.covered) {
+      // A spare ticket, or room under the Expected size for one more (prompt 99: a ticket is added for them).
       items.push((coverCtx?.cover?.unassigned ?? 0) > 0
+        || (coverCtx?.cover?.coverCount ?? coverCtx?.cover?.covered ?? 0) < (coverCtx?.cover?.expectedSize ?? 0)
         ? { key: 'cover', icon: Ticket, label: 'Cover with a delegation ticket', onPress: () => { void coverChange(true); } }
         : { key: 'cover', icon: Ticket, label: 'Cover with a delegation ticket', onPress: noop, off: 'No spare tickets. Raise your Expected size first' });
     }
