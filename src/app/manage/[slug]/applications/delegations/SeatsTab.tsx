@@ -350,7 +350,7 @@ export default function SeatsTab<M extends DelegationMemberLite>({ conference, r
     ? null
     : limit === 'expected'
       ? 'The conference limit is their expected size.'
-      : `The conference limit is the ${cap ?? 0} delegate ${cap === 1 ? 'spot' : 'spots'} paid for. ${Math.max(0, (cap ?? 0) - given) === 0 ? 'No more can be given.' : `${Math.max(0, (cap ?? 0) - given)} more can be given.`}`;
+      : `The conference limit is the ${cap ?? 0} ${cap === 1 ? 'ticket' : 'tickets'} paid for. ${Math.max(0, (cap ?? 0) - given) === 0 ? 'No more can be given.' : `${Math.max(0, (cap ?? 0) - given)} more can be given.`}`;
 
   return (
     <div ref={splitRef} className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden"
