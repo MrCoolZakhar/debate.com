@@ -1,6 +1,7 @@
 // A special fee is never hidden (owner, 12 Nov 2026): wherever a person sees a
-// ticket at a special price, it is named "Special {ticket name}" with an i that
-// says the normal fee and why. One sentence, built here; the amounts go through
+// ticket at a special price, it is shown under the organiser's own name for it
+// ("Partner School Rate", prompt 90) with an i that says the normal fee and why;
+// its name may not repeat another fee name at the conference (the database refuses). One sentence, built here; the amounts go through
 // the caller's own money formatter. The shape is what the database returns
 // from special_fee_quote, special_fee_reason and special_fee_items.
 

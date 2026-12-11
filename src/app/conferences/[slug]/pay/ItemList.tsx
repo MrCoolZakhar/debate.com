@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { notifyOk } from '@/lib/appNotify';
 import {
-  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X, XCircle,
+  Ban, CircleCheck, Clock, ExternalLink, Gift, HandCoins, Hourglass, Minus, MoreHorizontal, RotateCcw, ShieldAlert, Undo2, X,
 } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
 import { groupTitle, isTicketItem, type PayGroup } from './payGroups';
@@ -45,7 +45,8 @@ function stateLine(it: PayItem): { icon: LucideIcon; text: string; color: string
     case 'started': return { icon: Hourglass, text: 'In a started payment', color: DEEP_GOLD };
     case 'in_review': return { icon: Hourglass, text: 'Waiting for the organizer to review', color: DEEP_GOLD };
     case 'paid': return { icon: CircleCheck, text: 'Paid', color: GREEN };
-    case 'rejected': return { icon: XCircle, text: 'Proof not accepted', color: DANGER };
+    // A denied payment's items read like owed items; its payment card says what happened (prompt 90, screen 42).
+    case 'rejected': return null;
     case 'refunded':
     case 'refund_closed':
       return { icon: Undo2, text: it.refund?.at ? `Refunded on ${shortDate(it.refund.at)} via ${refundVia(it.refund.method)}` : 'Refunded', color: INK_SOFT };
@@ -248,7 +249,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
         <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
-            {special?.has(it.invoice_id) ? `Special ${name}` : name}
+            {name}
             {special?.has(it.invoice_id) && (
               <SpecialFeeInfoButton text={specialFeeSentence(special.get(it.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
             )}
@@ -365,7 +366,7 @@ export default function ItemList({ items, groups, grouped, plans, ticketFloor, o
         <span className="gv-pay-tick" aria-hidden />
         <div style={{ minWidth: 0 }}>
           <p className="gv-pay-name">
-            {isSpecial ? `Special ${groupTitle(g)}` : groupTitle(g)}
+            {groupTitle(g)}
             {isSpecial && (
               <SpecialFeeInfoButton text={specialFeeSentence(special!.get(first.invoice_id)!, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />
             )}

@@ -15,11 +15,11 @@
 // so, has no View proof, and offers "Add a proof" (replace_proof) instead.
 
 import { paymentWayLabel } from '@/lib/paymentWayKind';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Hourglass, XCircle } from 'lucide-react';
 import { DANGER, DEEP_GOLD, INK_SOFT } from './payKit';
 import { money } from './payApi';
-import type { StartedPayment } from './manualApi';
+import { finishWithoutProof, type StartedPayment } from './manualApi';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import { specialFeeSentence, type SpecialFeeInfo } from '@/lib/specialFeeReason';
 import SpecialFeeInfoButton from '@/components/SpecialFeeInfoButton';
@@ -30,7 +30,7 @@ function startedOn(iso: string | null | undefined): string {
   return moneyDate(iso);
 }
 
-export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, inPerson, wayFor, special, conferenceName }: {
+export default function StartedPayments({ payments: all, highlight, onViewProof, onReplace, onRestart, onChanged, inPerson, wayFor, special, conferenceName }: {
   payments: StartedPayment[];
   /** Tickets at a special price (special_fee_items), by invoice id: named "Special …" with an i. */
   special?: Map<string, SpecialFeeInfo>;
@@ -39,6 +39,8 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
   onViewProof: (path: string) => void;
   onReplace: (p: StartedPayment) => void;
   onRestart: (p: StartedPayment) => void;
+  /** Re-reads the page after a denied in-person payment is sent again without a proof (prompt 90). */
+  onChanged?: () => void;
   /** The conference takes in-person payment (prompt 114). */
   inPerson?: boolean;
   /** Several payment methods (prompt 31): a payment started through an extra
@@ -49,6 +51,27 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
   // expired payment is never listed (prompt 82).
   const payments = all.filter(p => p.status === 'pending' || p.status === 'rejected');
   const refs = useRef(new Map<string, HTMLDivElement>());
+  // Finish without proof on a denied in-person payment (prompt 90): asked in place, in the card.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [sendErr, setSendErr] = useState<{ batchId: string; text: string; changed: boolean } | null>(null);
+  const sendingRef = useRef(false);
+
+  async function sendAgain(p: StartedPayment) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(p.batch_id);
+    setSendErr(null);
+    const r = await finishWithoutProof(p.batch_id);
+    sendingRef.current = false;
+    setSending(null);
+    if (!r.ok) {
+      setSendErr({ batchId: p.batch_id, text: r.error, changed: r.code === 'items_changed' });
+      return;
+    }
+    setAsking(null);
+    onChanged?.();
+  }
 
   useEffect(() => {
     if (!highlight) return;
@@ -97,7 +120,7 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
                   return (
                     <div key={g.key} className="gv-pay-row">
                       <span style={{ overflowWrap: 'anywhere' }}>
-                        {info ? `Special ${groupLabel(g)}` : groupLabel(g)}
+                        {groupLabel(g)}
                         {info && <SpecialFeeInfoButton text={specialFeeSentence(info, conferenceName ?? '', (n, cur) => money(Math.round(n * 100), cur))} />}
                       </span>
                       <b>{money(g.total, p.currency)}</b>
@@ -106,8 +129,8 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
                 })}
               </div>
 
-              {p.status === 'rejected' && p.review_note && (
-                <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{p.review_note}</p>
+              {p.status === 'rejected' && p.review_note?.trim() && (
+                <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}><b>Reason:</b> {p.review_note}</p>
               )}
 
               <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 14 }}>
@@ -117,10 +140,38 @@ export default function StartedPayments({ payments: all, highlight, onViewProof,
                     <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => onReplace(p)}>{p.proof_path ? 'Replace proof' : 'Add a proof'}</button>
                   </>
                 )}
-                {p.status === 'rejected' && (
+                {p.status === 'rejected' && !inPersonHere && (
                   <button type="button" className="gv-pay-btn gv-pay-forest" onClick={() => onRestart(p)}>Upload a new proof</button>
                 )}
+                {/* A denied in-person payment (prompt 90): send it again without a proof, or pay again. */}
+                {p.status === 'rejected' && inPersonHere && asking !== p.batch_id && (
+                  <>
+                    <button type="button" className="gv-pay-btn gv-pay-forest" onClick={() => { setSendErr(null); setAsking(p.batch_id); }}>Finish without proof</button>
+                    <button type="button" className="gv-pay-btn gv-pay-outline" onClick={() => onRestart(p)}>Pay again</button>
+                  </>
+                )}
               </div>
+              {p.status === 'rejected' && inPersonHere && asking === p.batch_id && (
+                <div style={{ marginTop: 12 }}>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>
+                    Send this payment to the organizers again without a proof? They check they received {money(p.total_cents, p.currency)} from you before it counts.
+                  </p>
+                  <div className="flex items-center gap-3 flex-wrap" style={{ marginTop: 10 }}>
+                    <button type="button" className="gv-pay-btn gv-pay-forest" disabled={sending === p.batch_id} onClick={() => { void sendAgain(p); }}>
+                      {sending === p.batch_id ? 'Sending' : 'Send it'}
+                    </button>
+                    <button type="button" className="gv-pay-btn gv-pay-outline" disabled={sending === p.batch_id} onClick={() => { setAsking(null); setSendErr(null); }}>Cancel</button>
+                  </div>
+                </div>
+              )}
+              {sendErr?.batchId === p.batch_id && (
+                <div role="alert" style={{ marginTop: 10 }}>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: DANGER, overflowWrap: 'anywhere' }}>{sendErr.text}</p>
+                  {sendErr.changed && (
+                    <button type="button" className="gv-pay-btn gv-pay-outline" style={{ marginTop: 10 }} onClick={() => { setSendErr(null); setAsking(null); onRestart(p); }}>Pay again</button>
+                  )}
+                </div>
+              )}
 
             </div>
           );

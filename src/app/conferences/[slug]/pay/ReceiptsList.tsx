@@ -132,7 +132,7 @@ export function ReceiptPopup({ payment, conferenceName, onClose, pdf, itemsById,
               return (
                 <div key={g.key} className="gv-pay-row" style={{ flexWrap: 'wrap' }}>
                   <span style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-                    {info ? `Special ${groupLabel(g)}` : groupLabel(g)}
+                    {groupLabel(g)}
                     {info && <SpecialFeeInfoButton text={specialFeeSentence(info, specialConferenceName ?? conferenceName, (v, cur) => money(Math.round(v * 100), cur))} />}
                     {it?.state === 'refunded' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refunded</span>}
                     {it?.state === 'refund_requested' && <span style={{ display: 'block', fontSize: 12.5, color: INK_SOFT }}>Refund requested</span>}

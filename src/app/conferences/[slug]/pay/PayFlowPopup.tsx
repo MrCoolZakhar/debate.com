@@ -19,9 +19,8 @@
 // parts, with "Payment 1 of 2" lines under them.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Lock, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
-import { HoverHint } from '@/components/HoverHint';
 import { DANGER, INK, INK_SOFT } from './payKit';
 import { cancelDiscount, money, planDate, quoteDiscount, readPlanQuotes, setDelegationCover, type DelegationCover, type DiscountQuote, type PayOverview, type PayWay, type PlanQuote } from './payApi';
 import { cancelStartedPayment } from './manualApi';
@@ -99,9 +98,7 @@ const FLOW_CSS = `
 .gv-pf-step button:focus{outline:none}
 .gv-pf-step button:focus-visible{box-shadow:0 0 0 2px var(--gv-main)}
 .gv-pf-step output{min-width:28px;text-align:center;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-.gv-pf-lock{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:${INK_SOFT};border-radius:999px}
-.gv-pf-lock:focus{outline:none}
-.gv-pf-lock:focus-visible{box-shadow:0 0 0 2px var(--gv-main)}
+.gv-pf-step .gv-pf-gap{display:inline-block;width:40px;height:40px;visibility:hidden}
 .gv-pf-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid color-mix(in srgb, var(--gv-main) 12%, transparent);font-size:15px;font-weight:700}
 .gv-pf-total b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 .gv-pf-err{margin:0;font-size:13.5px;line-height:1.45;color:${DANGER}}
@@ -368,7 +365,7 @@ export default function PayFlowPopup({
                   const n = countOf(g);
                   const info = special?.get(g.items[0]?.invoice_id ?? '');
                   const plain = g.count > 1 ? groupPlural(g) : (g.items[0]?.label ?? g.base);
-                  const name = info ? `Special ${plain}` : plain;
+                  const name = plain;
                   return (
                     <div key={g.key} className="gv-pf-row" data-off={n === 0 || undefined}>
                       <span className="gv-pf-name">
@@ -376,19 +373,19 @@ export default function PayFlowPopup({
                         <small>{n === 0 ? 'Not now' : `${money(g.unitCents, g.currency)}${g.count > 1 ? ' each' : ''}`}</small>
                       </span>
                       <span className="gv-pf-step">
-                        <button type="button" aria-label={`One fewer ${name}`} disabled={n === 0}
-                          onClick={() => { setErr(''); setCounts(c => ({ ...c, [g.key]: Math.max(0, n - 1) })); }}>
-                          <Minus size={16} strokeWidth={2.4} aria-hidden />
-                        </button>
+                        {/* At an end the button is gone (prompt 90, screen 19); a same-size gap keeps the number still. */}
+                        {n === 0 ? <span className="gv-pf-gap" aria-hidden /> : (
+                          <button type="button" aria-label={`One fewer ${name}`}
+                            onClick={() => { setErr(''); setCounts(c => ({ ...c, [g.key]: Math.max(0, n - 1) })); }}>
+                            <Minus size={16} strokeWidth={2.4} aria-hidden />
+                          </button>
+                        )}
                         <output aria-live="polite" aria-label={`${n} ${name}`}>{n}</output>
-                        <button type="button" aria-label={`One more ${name}`} disabled={n >= g.count}
-                          onClick={() => { setErr(''); setCounts(c => ({ ...c, [g.key]: Math.min(g.count, n + 1) })); }}>
-                          <Plus size={16} strokeWidth={2.4} aria-hidden />
-                        </button>
-                        {n >= g.count && (
-                          <HoverHint text="That's all of them">
-                            <span className="gv-pf-lock" tabIndex={0} aria-label="That's all of them"><Lock size={14} strokeWidth={2.2} aria-hidden /></span>
-                          </HoverHint>
+                        {n >= g.count ? <span className="gv-pf-gap" aria-hidden /> : (
+                          <button type="button" aria-label={`One more ${name}`}
+                            onClick={() => { setErr(''); setCounts(c => ({ ...c, [g.key]: Math.min(g.count, n + 1) })); }}>
+                            <Plus size={16} strokeWidth={2.4} aria-hidden />
+                          </button>
                         )}
                       </span>
                     </div>
@@ -483,7 +480,9 @@ export default function PayFlowPopup({
               <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>{ticked.size} of {maxTicks} {maxTicks === 1 ? 'ticket' : 'tickets'} given</p>
               {ticked.size < maxTicks && (
                 <p className="gv-pf-line" style={{ margin: 0, fontSize: 13.5 }}>
-                  {maxTicks - ticked.size} spare {maxTicks - ticked.size === 1 ? 'ticket stays' : 'tickets stay'} Unassigned until someone joins your delegation
+                  {maxTicks - ticked.size === 1
+                    ? '1 spare ticket. You can hand it out later from your delegation card.'
+                    : `${maxTicks - ticked.size} spare tickets. You can hand them out later from your delegation card.`}
                 </p>
               )}
               {planBlock}

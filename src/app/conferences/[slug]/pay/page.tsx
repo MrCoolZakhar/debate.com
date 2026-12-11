@@ -704,6 +704,7 @@ export default function PayPage() {
                     return p.payment_way_id ? { label: null, inPerson: false } : null;
                   } : undefined}
                   onViewProof={(path) => { void viewProof(path); }}
+                  onChanged={reload}
                   onReplace={(p) => setManualPop({ batchId: p.batch_id, totalCents: p.total_cents, currency: p.currency, mode: 'replace', noProofYet: !p.proof_path, wayId: p.payment_way_id ?? null })}
                   inPerson={kind === 'in_person'}
                   onRestart={(p) => setManualPop({
