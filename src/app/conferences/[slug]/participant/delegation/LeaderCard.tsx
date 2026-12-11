@@ -12,9 +12,9 @@
 //                 itself, always shown with Copy (owner, 20 Oct 2026), and
 //                 Import delegates. The page's next step lives in Overview now.
 //   Stats         joined, seats given, paid, and Expected size with a stepper
-//                 (the plus is "Buy another ticket": add_pledged_spots +1, which
-//                 raises the size and makes the ticket; remove_pledged_spot_invoice on one of
-//                 this leader's unpaid spots). The number moves on the tap;
+//                 (prompt 99: set_delegation_expected_size, one number per delegation;
+//                 the advisor stepper keeps add_pledged_advisor_spots and
+//                 remove_pledged_spot_invoice). The number moves on the tap;
 //                 taps queue and are sent one at a time, each re-reading
 //                 my_pay_overview in place, and a refusal puts the server's
 //                 number back. Nothing here ever shows a loader. The minus
@@ -101,8 +101,6 @@ function paperWord(status: string | undefined, role: RosterMember['role'], seate
   if (status === 'rejected' || status === 'needs_revision' || status === 'returned') return { word: 'Sent back', tone: 'owe' };
   return { word: status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' '), tone: 'soft' };
 }
-
-type TicketKind = 'delegate' | 'advisor';
 
 /** A stepper over an absolute number the server keeps (prompt 99: Expected size, You pay for). Taps move the
  *  target at once; one call at a time sends the latest target until the server holds it. A refusal shows the
@@ -208,13 +206,10 @@ export default function LeaderCard({
     // None removes the unpaid Delegate Tickets in the database (prompt 92): Expected size is read again.
     void Promise.all([reloadPay(), reloadV2(), onChanged()]);
   }, [societyId, setCover, reloadPay, reloadV2, onChanged]);
-  // Tickets queued or in flight on top of the server's number (0 = none).
-  // Taps wait in stepQueue and one drain sends them in order, so the shown
-  // number and the server agree.
-  const [pendingTickets, setPendingTickets] = useState(0);
-  // The same for Expected Faculty Advisors (prompt 84): advisor tickets queued on top of the server's number.
+  // Expected Faculty Advisors (prompt 84): advisor tickets queued or in flight on top of the server's
+  // number. Taps wait in stepQueue and one drain sends them in order, so the shown number and the server agree.
   const [pendingAdvisors, setPendingAdvisors] = useState(0);
-  const stepQueue = useRef<Array<{ kind: TicketKind; dir: 1 | -1 }>>([]);
+  const stepQueue = useRef<Array<1 | -1>>([]);
   const draining = useRef(false);
   const payRef = useRef<PayOverview | null>(pay);
   useEffect(() => { payRef.current = pay; }, [pay]);
@@ -273,7 +268,7 @@ export default function LeaderCard({
   const tickets = myDelegation?.delegate_tickets ?? null;
   const myLeaderApp = pay?.me.find(m => m.society_id === societyId && m.is_leader) ?? null;
   const leaderAppId = myLeaderApp?.application_id ?? null;
-  const ticketsNow = (tickets ?? 0) + pendingTickets;
+  const ticketsNow = tickets ?? 0;
   // Expected Faculty Advisors (prompt 84, note 30): the advisor tickets THIS leader pays for,
   // never their own ticket (advisors_pledged on their application, my_pay_overview's leaders row).
   const myAdvisorTickets = myDelegation?.leaders.find(l => l.is_me)?.advisor_tickets ?? 0;
@@ -331,26 +326,21 @@ export default function LeaderCard({
   }, [societyId, refresh]);
 
   /** One queued tap against the server. Null when it landed, else the sentence to show. */
-  const sendStep = useCallback(async (kind: TicketKind, dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
+  const sendStep = useCallback(async (dir: 1 | -1, current: PayOverview | null): Promise<string | null> => {
     if (dir > 0) {
-      const fallback = kind === 'advisor' ? 'The advisor tickets could not be added. Try again.' : 'The expected size could not be raised. Try again.';
+      const fallback = 'The advisor tickets could not be added. Try again.';
       if (!leaderAppId) return fallback;
       const c = await getFreshAuthedClient();
       if (!c) return 'Your session has expired. Refresh the page and sign in again.';
-      const { data: out, error } = kind === 'advisor'
-        ? await c.rpc('add_pledged_advisor_spots', { p_application_id: leaderAppId, p_count: 1 })
-        : await c.rpc('add_pledged_spots', { p_application_id: leaderAppId, p_count: 1 });
+      const { data: out, error } = await c.rpc('add_pledged_advisor_spots', { p_application_id: leaderAppId, p_count: 1 });
       const r = out as { ok?: boolean; error?: string } | null;
       if (error) return friendlyError(error, fallback);
       if (!r?.ok) return plainOrFallback(r?.error, fallback);
       return null;
     }
-    // The same call for both kinds: remove_pledged_spot_invoice takes Delegate and Advisor Tickets.
-    const own = (current?.items ?? []).filter(i => i.kind === (kind === 'advisor' ? 'advisor_spot' : 'pledge_spot') && i.owner_is_me && i.removable);
+    const own = (current?.items ?? []).filter(i => i.kind === 'advisor_spot' && i.owner_is_me && i.removable);
     const spot = own.length > 0 ? own[own.length - 1] : null;
-    if (!spot) return kind === 'advisor'
-      ? 'Only an advisor ticket you added and have not paid can be removed here.'
-      : 'Only a spot you added and have not paid can be removed here.';
+    if (!spot) return 'Only an advisor ticket you added and have not paid can be removed here.';
     const r = await removePledgedTicket(spot.invoice_id);
     return r.ok ? null : r.error;
   }, [leaderAppId]);
@@ -364,16 +354,15 @@ export default function LeaderCard({
     if (draining.current) return;
     draining.current = true;
     let current = payRef.current;
-    let raised = 0;
     let raisedAdvisors = 0;
     let failed: string | null = null;
     try {
       while (stepQueue.current.length > 0) {
-        const { kind, dir } = stepQueue.current[0];
-        const err = await sendStep(kind, dir, current);
+        const dir = stepQueue.current[0];
+        const err = await sendStep(dir, current);
         if (err) { failed = err; break; }
         stepQueue.current.shift();
-        if (dir > 0) { if (kind === 'advisor') raisedAdvisors += 1; else raised += 1; }
+        if (dir > 0) raisedAdvisors += 1;
         current = (await reloadPay()) ?? current;
       }
     } catch (e) {
@@ -385,20 +374,19 @@ export default function LeaderCard({
         // A tap made while the number was being put back is dropped with it.
         stepQueue.current = [];
         notifyErr(failed);
-      } else if (raised || raisedAdvisors) {
-        notifyOk(raised + raisedAdvisors === 1
-          ? `${raised ? 'Expected size' : 'Advisor tickets'} saved. Your new ticket is on your Payments page.`
-          : `${raised && raisedAdvisors ? 'Tickets' : raised ? 'Expected size' : 'Advisor tickets'} saved. Your new tickets are on your Payments page.`);
+      } else if (raisedAdvisors) {
+        notifyOk(raisedAdvisors === 1
+          ? 'Advisor tickets saved. Your new ticket is on your Payments page.'
+          : 'Advisor tickets saved. Your new tickets are on your Payments page.');
       }
       draining.current = false;
-      setPendingTickets(0);
       setPendingAdvisors(0);
     }
   }, [sendStep, reloadPay]);
 
   const stepAdvisors = useCallback((dir: 1 | -1) => {
     if (dir > 0 ? !leaderAppId : lowerableAdvisors <= 0 || advisorsNow <= 0) return;
-    stepQueue.current.push({ kind: 'advisor', dir });
+    stepQueue.current.push(dir);
     setPendingAdvisors(prev => prev + dir);
     void drain();
   }, [leaderAppId, lowerableAdvisors, advisorsNow, drain]);

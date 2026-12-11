@@ -75,7 +75,7 @@ import {
   Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck, Minus,
 } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
-import { readDelegationCover, setDelegationCover, type CoverMode } from '../participant/delegation/coverApi';
+import { readDelegationCover, setDelegationCover, setDelegationExpectedSize, type CoverMode } from '../participant/delegation/coverApi';
 import CvImportPopup from '@/components/cv/CvImportPopup';
 import { draftToInsert, type CvDraft } from '@/lib/cvImport';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -1454,7 +1454,8 @@ function ConferenceApplyInner() {
   // a null or failed answer draws the own ticket only, as before.
   const [invoiceQuote, setInvoiceQuote] = useState<{ kind: string; label: string; amount_cents: number; currency: string }[] | null>(null);
   const quoteNewDelegation = isInvoicingRole && !isIndependent && !selectedSocietyId;
-  const quoteSpots = willPledgeSpots && !joiningLedDelegation ? (Number(spotsPledged) || 0) : 0;
+  // Under Some the leader owes only the tickets they pay for (prompt 100).
+  const quoteSpots = willPledgeSpots && !joiningLedDelegation ? (coverMode === 'some' ? payFor : (Number(spotsPledged) || 0)) : 0;
   const quoteAdvisors = willPledgeAdvisors && !joiningLedDelegation ? (Number(advisorsPledged) || 0) : 0;
   const quoteSociety = !isIndependent ? (selectedSocietyId || null) : null;
   useEffect(() => {
@@ -3378,7 +3379,8 @@ function ConferenceApplyInner() {
         // Joining a led delegation carries no pledge (and a resumed draft's
         // old answers never reach the row).
         insertPayload.pledge_type = !joiningLedDelegation && willPledgeSpots ? 'delegation' : null;
-        insertPayload.spots_pledged = !joiningLedDelegation && willPledgeSpots ? (spotsPledged || 0) : 0;
+        // Under Some only the tickets they pay for are bought (prompt 100); Expected size is set after.
+        insertPayload.spots_pledged = !joiningLedDelegation && willPledgeSpots ? (coverMode === 'some' ? payFor : (spotsPledged || 0)) : 0;
         insertPayload.advisors_pledged = !joiningLedDelegation && willPledgeAdvisors ? (advisorsPledged || 0) : 0;
       }
       if (showMunExperienceStep) {
@@ -3464,11 +3466,20 @@ function ConferenceApplyInner() {
       // A failure never blocks the application.
       if (isInvoicingRole && societyId && !joiningLedDelegation && (coverMode === 'some' || coverMode === 'none')) {
         try {
-          // Under Some the tickets follow how many they pay for (prompt 99); the insert sent the Expected size.
+          // Under Some the tickets follow how many they pay for (prompts 99 and 100); the insert bought exactly those.
           const r = await setDelegationCover(societyId, coverMode, null, coverMode === 'some' ? payFor : null);
           if (!r.ok) notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
         } catch {
           notifyErr('Your choice of who you pay for was not saved. You can set it on your delegation card.');
+        }
+        // Then the delegation's Expected size, which the insert no longer carries under Some (prompt 100).
+        if (coverMode === 'some') {
+          try {
+            const r = await setDelegationExpectedSize(societyId, Number(spotsPledged) || payFor);
+            if (!r.ok) notifyErr('Your expected size was not saved. You can set it on your delegation card.');
+          } catch {
+            notifyErr('Your expected size was not saved. You can set it on your delegation card.');
+          }
         }
       }
 
@@ -3636,7 +3647,7 @@ function ConferenceApplyInner() {
       };
       if (isInvoicingRole) {
         updates.pledge_type = !joiningLedDelegation && willPledgeSpots ? 'delegation' : null;
-        updates.spots_pledged = !joiningLedDelegation && willPledgeSpots ? (spotsPledged || 0) : 0;
+        updates.spots_pledged = !joiningLedDelegation && willPledgeSpots ? (coverMode === 'some' ? payFor : (spotsPledged || 0)) : 0;
         updates.advisors_pledged = !joiningLedDelegation && willPledgeAdvisors ? (advisorsPledged || 0) : 0;
       }
       if (showMunExperienceStep) {
