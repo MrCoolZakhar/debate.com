@@ -21,6 +21,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { InfoHint } from '@/components/HoverHint';
 import { askFor, checkRoleSwap } from '../../applications/roleSwap';
+import { otherLiveApplications, type PersonApp } from '../../applications/alsoApplied';
 import { aidLeftLabel, useAidPool } from '@/lib/aidPool';
 import { cents, signedProofUrl, type RefundItem } from '../financialsApi';
 import { READ_ONLY_LINE, formatDate } from '../dashboardKit';
@@ -232,6 +233,33 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
     return () => { alive = false; };
   }, [checkApp, attempt]);
   const blockedRole = !!checkApp && holdsOther?.app === checkApp && holdsOther.holds;
+  // Their other applications still under review here (prompt 98): marking paid accepts this one and
+  // withdraws those, so the line names them, the same way the Applications page's alsoApplied does.
+  const [withdraws, setWithdraws] = useState<{ app: string; roles: string[] } | null>(null);
+  useEffect(() => {
+    if (!checkApp) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const c = await getFreshAuthedClient();
+        if (!c) return;
+        const cols = 'id, user_id, invited_email, role, status';
+        const me = await c.from('applications').select(cols).eq('id', checkApp).maybeSingle();
+        if (me.error || !me.data) return;
+        const all = await c.from('applications').select(cols).eq('conference_id', conferenceId);
+        if (all.error || !all.data) return;
+        const roles = otherLiveApplications(me.data as PersonApp, all.data as PersonApp[])
+          .filter(o => o.status === 'submitted' || o.status === 'payment_pending')
+          .map(o => o.role.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
+        if (alive) setWithdraws({ app: checkApp, roles });
+      } catch { /* unknown: the plain line shows */ }
+    })();
+    return () => { alive = false; };
+  }, [checkApp, conferenceId, attempt]);
+  const withdrawRoles = withdraws && withdraws.app === checkApp ? withdraws.roles : [];
+  const withdrawWords = withdrawRoles.length === 0 ? ''
+    : ` and withdraws their ${withdrawRoles.length === 1 ? withdrawRoles[0]
+      : `${withdrawRoles.slice(0, -1).join(', ')} and ${withdrawRoles[withdrawRoles.length - 1]}`} application${withdrawRoles.length === 1 ? '' : 's'}`;
   // The Delegate and Advisor Tickets among some items, for the Mark unpaid line (prompt 93).
   const unpaidCover = (ids: string[]): UnpaidCover | null => {
     const kinds = ids.map(id => byId.get(id)?.kind ?? '');
@@ -498,7 +526,7 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                     <p className="gv-fd-warn" style={{ marginTop: 8 }}>Holds another role here. Accept them from Applications first.</p>
                   )}
                   {!readOnly && !blockedRole && notAcceptedYet(p.app_status) && (
-                    <p className="gv-fd-note" style={{ marginTop: 8 }}>Not accepted yet. Marking paid accepts them.</p>
+                    <p className="gv-fd-note" style={{ marginTop: 8 }}>Not accepted yet. Marking paid accepts them{withdrawWords}.</p>
                   )}
                   {invErr && (
                     <p className="gv-st-err" role="alert" style={{ marginTop: 8 }}>

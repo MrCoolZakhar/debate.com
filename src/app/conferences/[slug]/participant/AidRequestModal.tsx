@@ -191,7 +191,7 @@ export default function AidRequestModal({
               </p>
             )}
             <label className="block font-semibold text-xs mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              Amount you are requesting <span className="font-normal" style={{ color: '#9A8A78' }}>(optional)</span>
+              Amount you are requesting
             </label>
             <div className="flex items-center gap-2">
               <span style={{ color: '#6E5F4E', fontFamily: OUTFIT, fontWeight: 700 }}>{currencySymbol(currency)}</span>

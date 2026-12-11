@@ -82,7 +82,7 @@ function TicketsRequested({ d, kind }: { d: PayDelegation | null; kind: 'delegat
 
 export default function ActionsColumn({
   conference, aidOpen, primaryAppId, leader, addons, addonInvoices, delegateConfig, advisorConfig,
-  delegateOpen, advisorOpen, aidRequest, currency, onChanged, onAidSubmitted, delegation, moneyKey,
+  delegateOpen, advisorOpen, aidRequest, currency, onChanged, onAidSubmitted, delegation, moneyKey, owesSomething = true,
 }: {
   conference: PayConference;
   aidOpen: boolean;
@@ -103,6 +103,8 @@ export default function ActionsColumn({
   delegation: PayDelegation[] | null;
   /** Changes whenever the page re-reads its money (my_pay_overview), so the aid pool is read again. */
   moneyKey?: unknown;
+  /** The caller owes something of their own on this page (prompt 98): aid is offered only then. */
+  owesSomething?: boolean;
 }) {
   const { session } = useAuth();
   const aidBlocks: FormBlock[] = normalizeBlocks(conference.aid_questions);
@@ -112,7 +114,9 @@ export default function ActionsColumn({
   const [advisors, setAdvisors] = useState(false);
   const [credits, setCredits] = useState(false);
 
-  const showAid = aidOpen && !aidRequest;
+  // Aid only for someone who owes something themselves (prompt 98): a delegate whose delegation pays
+  // their ticket owes nothing. An existing request's card still shows.
+  const showAid = aidOpen && !aidRequest && owesSomething;
   // One pool of aid per person (prompt 127): what is not used yet is spent by
   // itself on the next ticket or add-on, so it is shown, never hidden.
   const aidPool = useAidPool(aidRequest?.status === 'approved' ? primaryAppId : null, moneyKey);

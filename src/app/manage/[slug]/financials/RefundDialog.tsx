@@ -6,8 +6,8 @@
 // Two paths, decided per item by how it was paid:
 //   card   -> refund-items (Stripe sends the money back; Stripe keeps its fee)
 //   manual -> the organizer sends the money back themselves, then records it
-//             here with record_manual_refund (method required, proof optional
-//             but confirmed when missing).
+//             here with record_manual_refund (method required, proof optional;
+//             with none the button reads Record without proof).
 // A mixed selection shows both sections, each with its own button. Whole items
 // only: there is never an amount field. When every section has landed the
 // dialog closes, toasts, and calls onDone; closing after only one of two
@@ -85,7 +85,6 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
   const [method, setMethod] = useState<Method | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState('');
-  const [confirmNoProof, setConfirmNoProof] = useState(false);
   const [manualBusy, setManualBusy] = useState(false);
   const [manualErr, setManualErr] = useState('');
   const manualBusyRef = useRef(false);
@@ -128,7 +127,6 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
   const runManual = async () => {
     if (manualBusyRef.current || manualDone) return;
     if (!method) { setManualErr('Choose how you sent the money back.'); return; }
-    if (!file && !confirmNoProof) { setConfirmNoProof(true); setManualErr(''); return; }
     manualBusyRef.current = true;
     setManualBusy(true);
     setManualErr('');
@@ -157,7 +155,6 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
     if (!ok) { setManualErr('Attach an image or a PDF.'); return; }
     if (f.size > MAX_PROOF_BYTES) { setManualErr('That file is over 10 MB. Attach a smaller one.'); return; }
     setFile(f);
-    setConfirmNoProof(false);
   };
 
   const nothingLanded = !cardLanded && !manualLanded;
@@ -248,13 +245,11 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
                   <label className="gv-fd-label" htmlFor="gv-fd-refund-note">Note (optional)</label>
                   <textarea id="gv-fd-refund-note" className="gv-fd-text max-sm:text-[16px]!" style={{ minHeight: 72 }} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
                 </div>
-                {confirmNoProof && !file && (
-                  <p className="gv-fd-warn" role="alert">No proof attached. Record the refund anyway?</p>
-                )}
                 {manualErr && <p className="gv-st-err" role="alert">{manualErr}</p>}
                 <div>
                   <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void runManual(); }} disabled={manualBusy}>
-                    {manualBusy ? 'Recording' : confirmNoProof && !file ? 'Record without proof' : 'Record refund'}
+                    {/* One press (prompt 98): with no file the button already says so, like Mark paid. */}
+                    {manualBusy ? 'Recording' : !file ? 'Record without proof' : 'Record refund'}
                   </button>
                 </div>
               </>
