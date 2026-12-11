@@ -3,12 +3,30 @@
 // The small i beside a "Special {ticket}" line (owner, 12 Nov 2026): its
 // sentence opens on hover and on tap, through Portal at fixed coordinates
 // (flipped and kept inside the screen), and closes on an outside tap or Escape.
+// Prompt 101: the room below ends at a sticky bar under it (/pay's pay bar,
+// .gv-pay-bar), so the bubble flips upward instead of opening behind the bar,
+// and it is placed again once its real height is known.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import Portal from '@/components/Portal';
 
 const W = 280;
+
+/** Where the bubble goes: under the button, or above it when the room below (to the screen's edge, or to the
+ *  top of a sticky bar under the button) is too small. */
+function placeFor(btn: HTMLElement | null, h: number): { top: number; left: number } | null {
+  const r = btn?.getBoundingClientRect();
+  if (!r) return null;
+  const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
+  let floor = window.innerHeight;
+  document.querySelectorAll<HTMLElement>('.gv-pay-bar').forEach(bar => {
+    const b = bar.getBoundingClientRect();
+    if (b.height > 0 && b.top > r.bottom && b.top < floor) floor = b.top;
+  });
+  const below = r.bottom + 8;
+  return { top: below + h + 8 > floor ? Math.max(8, r.top - h - 8) : below, left };
+}
 
 export default function SpecialFeeInfoButton({ text }: { text: string }) {
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -18,14 +36,17 @@ export default function SpecialFeeInfoButton({ text }: { text: string }) {
   const closeTimer = useRef<number | null>(null);
 
   const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
-    const h = popRef.current?.offsetHeight ?? 90;
-    const below = r.bottom + 8;
-    const top = below + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 8) : below;
-    setPos({ top, left });
+    const p = placeFor(btnRef.current, popRef.current?.offsetHeight ?? 90);
+    if (p) setPos(p);
   }, []);
+  // Once drawn, move it with its real height (the first placement guessed 90px): written to the node, no state.
+  const shown = !!pos;
+  useLayoutEffect(() => {
+    const node = popRef.current;
+    if (!shown || !node) return;
+    const p = placeFor(btnRef.current, node.offsetHeight);
+    if (p) node.style.top = `${p.top}px`;
+  }, [shown]);
 
   const open = () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); place(); };
   const closeSoon = () => {

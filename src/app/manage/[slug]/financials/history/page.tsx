@@ -29,7 +29,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { invoiceLabel } from '@/lib/invoices';
 import { NEU, OUTFIT, NeuCard, NeuInset } from '@/components/neu';
-import { mutedCaption, chipStyle, formatRowDate, roleLabel, formatCents } from '../shared';
+import { mutedCaption, chipStyle, formatRowDate, roleLabelFull, formatCents } from '../shared';
 
 interface PaymentInvoice {
   id: string;
@@ -268,7 +268,7 @@ export default function FinancialsHistoryPage() {
                     </span>
                     <span style={{ display: 'block', fontFamily: OUTFIT, fontSize: 12, color: NEU.inkSoft }}>
                       {summary}
-                      {!many && app?.role ? ` · ${roleLabel(app.role)}` : ''}
+                      {!many && app?.role ? ` · ${roleLabelFull(app.role)}` : ''}
                     </span>
                   </span>
 
@@ -310,7 +310,7 @@ export default function FinancialsHistoryPage() {
                         <div key={r.id} className="flex items-baseline gap-3 py-1" style={{ fontFamily: OUTFIT, fontSize: 12.5 }}>
                           <span className="[overflow-wrap:anywhere]" style={{ flex: '1 1 auto', minWidth: 0, color: NEU.ink }}>
                             {itemLabel(r)}
-                            {rApp?.role && <span style={{ color: NEU.inkSoft }}> · {roleLabel(rApp.role)}</span>}
+                            {rApp?.role && <span style={{ color: NEU.inkSoft }}> · {roleLabelFull(rApp.role)}</span>}
                           </span>
                           <span style={{ fontWeight: 700, color: ra.color, fontVariantNumeric: 'tabular-nums', marginRight: 30 }}>{ra.text}</span>
                         </div>
