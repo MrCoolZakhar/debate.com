@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Bell, CheckCircle2, FilePlus2, PiggyBank, ReceiptText } from 'lucide-react';
+import { Bell, CheckCircle2, PiggyBank, ReceiptText } from 'lucide-react';
 import { Emoji3D } from '@/components/neu';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { OUTFIT, NEU } from '@/components/neu';
@@ -301,18 +301,18 @@ export default function FinancialsDashboardPage() {
             </DashCard>
 
             <DashCard
-              title="Generate Invoices"
-              icon={{ emoji: 'Page facing up', lucide: FilePlus2, tint: TINT_GOLD }}
+              title="Receipts"
+              icon={{ emoji: 'Page facing up', lucide: ReceiptText, tint: TINT_GOLD }}
               hang="center"
-              line="Make an invoice or receipt for any payment, in your conference's name"
-              hint="Schools and sponsors often need a formal invoice or receipt. This makes one under your conference's name, ready to send."
+              line="Make a receipt for any payment, in your conference's name"
+              hint="Schools and sponsors often ask for a formal receipt. Pick a person, tick their payments and make one under your conference's name. Invoices for what someone still owes are made from Invoices."
             >
               <div className="gv-fd-foot">
                 {GENERATE_INVOICES_READY ? (
-                  <Link href={`/manage/${slug}/financials/documents`} className="gv-st-btn gv-st-outline">Generate invoices</Link>
+                  <Link href={`/manage/${slug}/financials/receipts`} className="gv-st-btn gv-st-outline">Open receipts</Link>
                 ) : (
                   <>
-                    <button type="button" className="gv-st-btn gv-st-outline" disabled>Generate invoices</button>
+                    <button type="button" className="gv-st-btn gv-st-outline" disabled>Open receipts</button>
                     <span className="gv-st-quiet">Available soon</span>
                   </>
                 )}

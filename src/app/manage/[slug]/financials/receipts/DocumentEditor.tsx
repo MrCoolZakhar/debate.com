@@ -1,6 +1,7 @@
 'use client';
 
-// DocumentEditor — one invoice or receipt (prompt 98), in the manner of the
+// DocumentEditor — one invoice or receipt (prompt 98; opened from the Receipts
+// page and the Invoices pop-up since prompt 89), in the manner of the
 // Email Builder: the words on the left, the document on the right, saved by
 // itself a moment after typing stops ("Saving" / "Saved"). Only the words and
 // the billed-to block can change (update_money_document); there is no amount

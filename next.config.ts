@@ -111,6 +111,8 @@ const nextConfig: NextConfig = {
       // Financial aid moved inside Financials (9 Oct 2026). The query is kept;
       // the old page file still redirects too, as a fallback.
       { source: '/manage/:slug/financial-aid', destination: '/manage/:slug/financials/aid', permanent: true },
+      // Invoices and Receipts became Receipts (prompt 89, 10 Dec 2026); the query (?doc=) carries over.
+      { source: '/manage/:slug/financials/documents', destination: '/manage/:slug/financials/receipts', permanent: true },
       // Team (owner, 14 Nov 2026): the Job Board and the organizing team moved
       // into /manage/<slug>/team. The query string is carried over (?promote=,
       // ?highlight=<organizer id>); the Team page reads its tab from any tab value.
