@@ -31,6 +31,7 @@ import type { EmailBlock } from '@/lib/emailBlocks';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { useConfirmModal } from '@/components/ConfirmModal';
+import { AlsoAppliedLine, otherLiveApplications, withdrawLines } from './alsoApplied';
 import { FlagImg } from '@/components/FlagImg';
 import { DatePicker } from '@/components/DatePicker';
 import { LogoDisc } from '@/components/LogoDisc';
@@ -543,8 +544,10 @@ function ReviewMoreMenu({ items, disabled }: {
 }
 
 function PaymentMenu({
-  disabled, onRemind, align = 'left', live = null, onReviewProof, money, financialsHref,
+  disabled, onRemind, align = 'left', live = null, onReviewProof, money, financialsHref, paymentStatus = null,
 }: {
+  /** The application's payment_status: a covered member reads as their delegation owing or having paid (prompt 94). */
+  paymentStatus?: string | null;
   /** A proof waiting or a payment started with no proof (prompt 138). */
   live?: LivePay | null;
   /** Opens Things to Do in Financials. */
@@ -595,11 +598,12 @@ function PaymentMenu({
   }, [open, place]);
 
   // The invoices decide (owner, 15 Nov 2026): never applications.payment_status.
-  const state = moneyState(money, live);
-  const paid = state === 'paid';
+  const state = moneyState(money, live, paymentStatus);
+  const paid = state === 'paid' || state === 'delegation_paid';
   const proofWaiting = state === 'review';
   const started = state === 'started';
-  const owing = moneyOwing(state);
+  // A covered member owes nothing themselves: their delegation does, so no reminder to them.
+  const owing = moneyOwing(state) && state !== 'delegation_owes';
   const label = moneyLabel(state);
 
   const item = (
@@ -1221,7 +1225,7 @@ const PAYMENT_URL_ALIASES: Record<string, string> = { waived: 'none' };
 /** Does a money state match one payment filter value? */
 function paymentFilterMatches(value: string, state: MoneyState): boolean {
   switch (value) {
-    case 'paid': return state === 'paid';
+    case 'paid': return state === 'paid' || state === 'delegation_paid';
     case 'unpaid': return moneyOwing(state);
     case 'part': return state === 'part';
     case 'proof': return state === 'review';
@@ -2715,9 +2719,16 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     const app = applications.find(a => a.id === appId);
     if (!app) return;
     const name = app.profiles?.display_name?.trim() || app.invited_name?.trim() || 'this applicant';
+    // Prompt 94: every other application of theirs still under review is withdrawn by the database.
+    const withdrawn = withdrawLines(app, applications, name === 'this applicant' ? 'this person' : name);
     const { confirmed } = await confirm({
       title: `Accept ${name}?`,
-      body: 'They get the acceptance email straight away.',
+      body: withdrawn.length === 0 ? 'They get the acceptance email straight away.' : (
+        <>
+          <span style={{ display: 'block' }}>They get the acceptance email straight away.</span>
+          {withdrawn.map(line => <span key={line} style={{ display: 'block', marginTop: 6 }}>{line}</span>)}
+        </>
+      ),
       confirmLabel: 'Accept',
     });
     if (!confirmed) return;
@@ -2911,6 +2922,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
 
     return primary
       .then(async () => {
+        // Prompt 94: the accept landed, so the person's other applications under review are gone
+        // (withdrawn or deleted by the database). Take their Accept and Reject away at once and
+        // re-read in place, before the slower follow-ups below.
+        for (const other of otherLiveApplications(prevRow, applications)) {
+          if (other.status === 'submitted' || other.status === 'payment_pending') applyRow(other.id, { status: 'withdrawn' });
+        }
+        void loadApplications({ silent: true });
         // Secondary effects, a failure here must NOT roll back the accept.
         // The same steps the team accept and the role swap run (teamDecisions.ts).
         const followUpFailed = await acceptFollowUps(supabase, {
@@ -3898,7 +3916,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         labels: {
           role: roleLabel,
           status: (st) => STATUS_PILL[st]?.label ?? st,
-          payment: (row) => moneyLabel(moneyState(row.id ? money.get(row.id) : undefined, row.id ? livePays.get(row.id) : null)),
+          payment: (row) => moneyLabel(moneyState(row.id ? money.get(row.id) : undefined, row.id ? livePays.get(row.id) : null, (row as { payment_status?: string | null }).payment_status ?? null)),
           date: formatDate,
           age: (dob) => ageAt(dob) ?? null,
         },
@@ -3981,7 +3999,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     }
     if (filters.payment.size > 0) {
       // The invoices decide (src/lib/applicationMoney.ts), never payment_status.
-      const st = moneyState(money.get(a.id), livePays.get(a.id));
+      const st = moneyState(money.get(a.id), livePays.get(a.id), a.payment_status);
       const match = [...filters.payment].some(v => paymentFilterMatches(v, st));
       if (!match) return false;
     }
@@ -4076,7 +4094,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   // today", so the controls do not blink out between fee phases.
   const roleChargesFee = (role: string) => roleHasFee(roleConfigs.find(rc => rc.role === role));
   /** The ONE money state of a row (src/lib/applicationMoney.ts). */
-  const stateOf = (a: Application) => moneyState(money.get(a.id), livePays.get(a.id));
+  const stateOf = (a: Application) => moneyState(money.get(a.id), livePays.get(a.id), a.payment_status);
   /** This person on the Financials Invoices page: its search filter (?q=), by email, else name. */
   const financialsHrefFor = (a: Application) => {
     const q = (a.profiles?.email || a.invited_email || a.profiles?.display_name || a.invited_name || '').trim();
@@ -4154,7 +4172,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       && !(NON_DELEGATE_ROLES.has(a.role) && !filters.role.has(a.role))
     ).length,
     checkedIn: statScope.filter(a => a.status === 'checked-in').length,
-    paid: statScope.filter(a => roleChargesFee(a.role) && stateOf(a) === 'paid').length,
+    paid: statScope.filter(a => roleChargesFee(a.role) && (stateOf(a) === 'paid' || stateOf(a) === 'delegation_paid')).length,
     // Unpaid only counts roles this conference actually charges for — a free
     // role can never be in arrears.
     unpaid: statScope.filter(a => { const st = stateOf(a); return roleChargesFee(a.role) && (moneyOwing(st) || st === 'review'); }).length,
@@ -4616,6 +4634,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                         </ProfileLink>
                         {!app.user_id && <NotRegisteredChip />}
                       </div>
+                      {/* Prompt 94: this person's other live applications here. */}
+                      <AlsoAppliedLine app={app} all={applications} />
                       {/* Team Applications: the first Job Board pick under the name. */}
                       {scope === 'team' && (() => {
                         const first = [...(jobExtras.picksByApp.get(app.id) ?? [])].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))[0];
@@ -5007,12 +5027,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                               onRemind={() => handleRemindPay(app)}
                               live={livePays.get(app.id) ?? null}
                               money={money.get(app.id)}
+                              paymentStatus={app.payment_status}
                               financialsHref={financialsHrefFor(app)}
                               onReviewProof={() => router.push(`/manage/${conference.slug}/financials?open=todo`)}
                             />
                           </span>
                         ) : isInvitedChair ? (
-                          <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id)))} />
+                          <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id), app.payment_status))} />
                         ) : null}
                         {!app.user_id && (
                           <span style={notAttendingLock}>
@@ -5591,12 +5612,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
               onRemind={() => handleRemindPay(app)}
               live={livePays.get(app.id) ?? null}
               money={money.get(app.id)}
+              paymentStatus={app.payment_status}
               financialsHref={financialsHrefFor(app)}
               onReviewProof={() => router.push(`/manage/${conference.slug}/financials?open=todo`)}
             />
           </span>
         ) : (app.role === 'chair' && app.fee_waiver_source === 'chair_invite') ? (
-          <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id)))} />
+          <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id), app.payment_status))} />
         ) : null;
 
         const rejectControls = renderRejectControls(app, !app.attending);

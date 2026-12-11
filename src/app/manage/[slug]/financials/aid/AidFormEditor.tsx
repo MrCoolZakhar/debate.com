@@ -200,7 +200,7 @@ export default function AidFormEditor({ conferenceId, initialEnabled, initialInt
         <PillToggle value={enabled} onChange={toggleSaving ? () => {} : handleToggle} size="md" />
       </div>
       <p className="text-sm mb-4" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
-        Delegates can request financial aid from the payment panel once accepted. Review each request below and grant a discount, applied automatically at checkout.
+        Delegates can request financial aid from the payment panel once accepted. Review each request below and grant a discount. Approved aid comes off what they owe.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

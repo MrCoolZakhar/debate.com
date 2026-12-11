@@ -223,6 +223,24 @@ function ReasonField({ id, label, value, onChange, error }: {
   );
 }
 
+/** Every action that changes something asks once, in place inside the card (prompt 9 of the
+ *  Things to Do pass): "{question}? {line}", Confirm runs the action, Back returns unchanged. */
+function ConfirmInPlace({ question, line, busy, busyLabel, onConfirm, onBack, confirmDisabled, focus = true, danger }: {
+  question: string; line: React.ReactNode; busy: boolean; busyLabel: string; onConfirm: () => void; onBack: () => void;
+  confirmDisabled?: boolean; focus?: boolean; danger?: boolean;
+}) {
+  return (
+    <div role="alertdialog" aria-label={`${question}?`} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18 }}>
+      <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}><strong>{question}?</strong> {line}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" className={danger ? 'gv-st-btn' : 'gv-st-btn gv-st-forest'} style={danger ? DELETE_BTN : undefined}
+          disabled={busy || confirmDisabled} onClick={onConfirm} autoFocus={focus}>{busy ? busyLabel : 'Confirm'}</button>
+        <button type="button" className="gv-st-btn gv-st-outline" disabled={busy} onClick={onBack}>Back</button>
+      </div>
+    </div>
+  );
+}
+
 function useBusy() {
   const ref = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -310,14 +328,11 @@ function FeeFixStep({ f, readOnly, onDone, onSkip, onFix }: {
       <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, overflowWrap: 'anywhere' }}>{feeFixLine(f)}</p>
       <p className="gv-fd-note">Unpaid items are back at the normal price. Paid items stay as they are.</p>
       {asking && !readOnly ? (
-        <div role="alertdialog" aria-label={`Delete ${f.fee_name}?`} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
-          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>Delete {f.fee_name}? This cannot be undone</p>
+        <>
           {err && <p className="gv-st-err" role="alert">{err}</p>}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <button type="button" className="gv-st-btn" style={DELETE_BTN} disabled={busy} onClick={() => { void remove(); }}>{busy ? 'Deleting' : 'Delete'}</button>
-            <button type="button" className="gv-st-link" disabled={busy} onClick={() => { setAsking(false); setErr(''); }}>Keep</button>
-          </div>
-        </div>
+          <ConfirmInPlace danger question="Delete this fee" line={`${f.fee_name} is deleted for good. This cannot be undone.`}
+            busy={busy} busyLabel="Deleting" onConfirm={() => { void remove(); }} onBack={() => { setAsking(false); setErr(''); }} />
+        </>
       ) : (
         <Actions readOnly={readOnly} onSkip={onSkip}>
           <button type="button" className="gv-st-btn" style={DELETE_BTN} onClick={() => setAsking(true)}>Delete fee</button>
@@ -355,6 +370,7 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
   const [urlFailed, setUrlFailed] = useState(false);
   const [zoom, setZoom] = useState<PdfZoom>('fit');
   const [denying, setDenying] = useState(false);
+  const [askAccept, setAskAccept] = useState(false);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
   const [fieldErr, setFieldErr] = useState('');
@@ -502,19 +518,24 @@ function ProofStep({ p, conferenceId, readOnly, onDone, onSkip, onReviewed }: {
           )}
           {err && <p className="gv-st-err" role="alert">{err}</p>}
 
-          <Actions readOnly={readOnly} onSkip={onSkip}>
-            {denying ? (
-              <>
-                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void deny(); }} disabled={busy || !reason.trim()}>{busy ? 'Denying' : noFile ? 'Deny payment' : 'Deny proof'}</button>
-                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(false); setFieldErr(''); }} disabled={busy}>Back</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void accept(); }} disabled={busy}>{busy ? 'Accepting' : acceptPayer && acceptedFor !== p.batch_id ? 'Accept payment and applicant' : 'Accept'}</button>
-                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(true); setErr(''); }} disabled={busy}>{noFile ? 'Deny payment' : 'Deny'}</button>
-              </>
-            )}
-          </Actions>
+          {denying && !readOnly ? (
+            <ConfirmInPlace
+              question={noFile ? 'Deny this payment' : 'Deny this proof'}
+              line={noFile ? `${payerName} is told why and can pay again.` : `${payerName} is told why and can upload a new proof or pay again.`}
+              busy={busy} busyLabel="Denying" confirmDisabled={!reason.trim()} focus={false}
+              onConfirm={() => { void deny(); }} onBack={() => { setDenying(false); setFieldErr(''); }} />
+          ) : askAccept && !readOnly ? (
+            <ConfirmInPlace
+              question={acceptPayer && acceptedFor !== p.batch_id ? 'Accept this payment and applicant' : 'Accept this payment'}
+              line={`You received ${cents(p.total_cents, p.currency)} from ${p.payer_name || 'the payer'}.${acceptPayer && acceptedFor !== p.batch_id ? ` ${payerName} is accepted to this conference too.` : ''}`}
+              busy={busy} busyLabel="Accepting"
+              onConfirm={() => { void accept(); }} onBack={() => { setAskAccept(false); setErr(''); }} />
+          ) : (
+            <Actions readOnly={readOnly} onSkip={onSkip}>
+              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { setAskAccept(true); setErr(''); }} disabled={busy}>{acceptPayer && acceptedFor !== p.batch_id ? 'Accept payment and applicant' : 'Accept'}</button>
+              <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setDenying(true); setErr(''); }} disabled={busy}>{noFile ? 'Deny payment' : 'Deny'}</button>
+            </Actions>
+          )}
         </div>
       </div>
     </div>
@@ -549,7 +570,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
   t: TodoThing; conferenceId: string; readOnly: boolean; onDone: () => void; onSkip: () => void; onRefund: (items: RefundItem[]) => void;
 }) {
   const cur = t.currency ?? 'USD';
-  const [mode, setMode] = useState<'none' | 'decline' | 'sorted'>('none');
+  const [mode, setMode] = useState<'none' | 'decline' | 'sorted' | 'match'>('none');
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
@@ -597,10 +618,8 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
 
   const sortedButton = (
     mode === 'sorted' ? (
-      <>
-        <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void close('done'); }} disabled={busy}>{busy ? 'Saving' : 'Mark as sorted'}</button>
-        <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setMode('none')} disabled={busy}>Back</button>
-      </>
+      <ConfirmInPlace question="Mark this as sorted" line="It leaves your things to do. No money moves and nobody is emailed."
+        busy={busy} busyLabel="Saving" focus={false} onConfirm={() => { void close('done'); }} onBack={() => { setMode('none'); setErr(''); }} />
     ) : (
       <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setMode('sorted'); setText(''); }}>Mark as sorted</button>
     )
@@ -619,19 +638,16 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
               <ReasonField id={`gv-fd-decline-${t.id}`} label="Tell them why. They receive this by email" value={text} onChange={v => { setText(v); setErr(''); }} />
             )}
             {err && <p className="gv-st-err" role="alert">{err}</p>}
-            <Actions readOnly={readOnly} onSkip={onSkip}>
-              {mode === 'decline' ? (
-                <>
-                  <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void close('dismissed'); }} disabled={busy || !text.trim()}>{busy ? 'Declining' : 'Decline refund'}</button>
-                  <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setMode('none')} disabled={busy}>Back</button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="gv-st-btn gv-st-forest" onClick={() => onRefund(refundable)} disabled={refundable.length === 0}>Refund</button>
-                  <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setMode('decline'); setText(''); }}>Decline</button>
-                </>
-              )}
-            </Actions>
+            {mode === 'decline' && !readOnly ? (
+              <ConfirmInPlace question="Decline this refund" line={`${t.person_name || 'The payer'} is emailed your reason and no money is sent back.`}
+                busy={busy} busyLabel="Declining" confirmDisabled={!text.trim()} focus={false}
+                onConfirm={() => { void close('dismissed'); }} onBack={() => { setMode('none'); setErr(''); }} />
+            ) : (
+              <Actions readOnly={readOnly} onSkip={onSkip}>
+                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => onRefund(refundable)} disabled={refundable.length === 0}>Refund</button>
+                <button type="button" className="gv-st-btn gv-st-outline" onClick={() => { setMode('decline'); setText(''); setErr(''); }}>Decline</button>
+              </Actions>
+            )}
           </>
         );
 
@@ -647,7 +663,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
               <ReasonField id={`gv-fd-sorted-${t.id}`} label="Note (optional)" value={text} onChange={setText} />
             )}
             {err && <p className="gv-st-err" role="alert">{err}</p>}
-            <Actions readOnly={readOnly} onSkip={onSkip}>{sortedButton}</Actions>
+            {mode === 'sorted' && !readOnly ? sortedButton : <Actions readOnly={readOnly} onSkip={onSkip}>{sortedButton}</Actions>}
           </>
         );
 
@@ -685,10 +701,10 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
                     <input
                       type="checkbox"
                       checked={anyTicked}
-                      disabled={readOnly || busy}
+                      disabled={readOnly || busy || mode === 'match'}
                       onChange={e => tickFirst(e.target.checked ? k : 0)}
                     />
-                    {!readOnly && g.count > 1 && (
+                    {!readOnly && mode !== 'match' && g.count > 1 && (
                       <CountStepper value={k} max={g.count} label={`How many ${g.name} to tick`}
                         onChange={n => { setCounts(c => ({ ...c, [g.key]: n })); if (anyTicked) tickFirst(n); }} />
                     )}
@@ -708,9 +724,17 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
                 : `Ticked ${cents(tickedTotal, cur)} of ${cents(target, cur)}`}
             </p>
             {err && <p className="gv-st-err" role="alert">{err}</p>}
-            <Actions readOnly={readOnly} onSkip={onSkip}>
-              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { void match(); }} disabled={busy || !canMatch}>{busy ? 'Matching' : 'Match'}</button>
-            </Actions>
+            {mode === 'match' && !readOnly && canMatch ? (
+              <ConfirmInPlace question="Match this refund"
+                line={partial
+                  ? `${cents(target, cur)} is recorded as a partial refund of the item you ticked, and the rest stays paid.`
+                  : `${cents(target, cur)} is recorded as refunded for the items you ticked.`}
+                busy={busy} busyLabel="Matching" onConfirm={() => { void match(); }} onBack={() => { setMode('none'); setErr(''); }} />
+            ) : (
+              <Actions readOnly={readOnly} onSkip={onSkip}>
+                <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { setMode('match'); setErr(''); }} disabled={busy || !canMatch}>Match</button>
+              </Actions>
+            )}
           </>
         );
       }
@@ -764,7 +788,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
               <ReasonField id={`gv-fd-due-${t.id}`} label="Note (optional)" value={text} onChange={setText} />
             )}
             {err && <p className="gv-st-err" role="alert">{err}</p>}
-            <Actions readOnly={readOnly} onSkip={onSkip}>{sortedButton}</Actions>
+            {mode === 'sorted' && !readOnly ? sortedButton : <Actions readOnly={readOnly} onSkip={onSkip}>{sortedButton}</Actions>}
           </>
         );
     }
@@ -793,13 +817,14 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
   const [method, setMethod] = useState<ManualMethod | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState('');
-  const [askNoProof, setAskNoProof] = useState(false);
+  // The manual form's last press asks in place first (it also says when no proof is attached).
+  const [confirming, setConfirming] = useState(false);
   const [err, setErr] = useState('');
   const [methodErr, setMethodErr] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const { busy, run } = useBusy();
 
-  const go = (anyway: boolean) => run(async () => {
+  const go = () => run(async () => {
     setErr('');
     if (byCard) {
       const r = await refundDifferenceByCard(todoId);
@@ -808,8 +833,7 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
       onDone();
       return;
     }
-    if (!method) { setMethodErr('Choose how you sent the money back.'); return; }
-    if (!file && !anyway) { setAskNoProof(true); return; }
+    if (!method) { setMethodErr('Choose how you sent the money back.'); setConfirming(false); return; }
     let path: string | null = null;
     if (file) {
       const up = await uploadRefundProof(conferenceId, file);
@@ -819,7 +843,7 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
     const r = await recordRefundDifference(todoId, method, path, note);
     if (!r.ok) {
       if (r.field === 'method') setMethodErr(r.error); else setErr(r.error);
-      setAskNoProof(false);
+      setConfirming(false);
       return;
     }
     notifyOk(`Refund of ${amountLabel} recorded`, 'financials');
@@ -838,9 +862,7 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
 
   return (
     <div style={{ marginTop: 16, padding: 16, borderRadius: 14, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {byCard ? (
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>This sends {amountLabel} back to their card through Stripe</p>
-      ) : (
+      {!byCard && (
         <>
           <p className="gv-fd-note">Send {amountLabel} back yourself first, then record it here</p>
           <div>
@@ -861,7 +883,7 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
                 if (!f) { setFile(null); return; }
                 const problem = proofFileProblem(f);
                 if (problem) { setErr(problem); return; }
-                setErr(''); setFile(f); setAskNoProof(false);
+                setErr(''); setFile(f);
               }} />
             {file ? (
               <div className="flex items-center gap-2 flex-wrap" style={{ fontSize: 14 }}>
@@ -876,18 +898,25 @@ function RefundDifference({ todoId, conferenceId, amountLabel, byCard, onDone }:
             <label className="gv-fd-label" htmlFor={`gv-rd-note-${todoId}`}>Note (optional)</label>
             <textarea id={`gv-rd-note-${todoId}`} className="gv-fd-text" style={{ minHeight: 64 }} maxLength={500} value={note} disabled={busy} onChange={e => setNote(e.target.value)} />
           </div>
-          {askNoProof && !file && (
-            <p className="gv-fd-warn" role="alert">No proof attached. Record the refund anyway?</p>
-          )}
         </>
       )}
       {err && <p className="gv-st-err" role="alert">{err}</p>}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" className="gv-st-btn gv-st-forest" disabled={busy} onClick={() => { void go(askNoProof); }}>
-          {busy ? 'Refunding' : byCard ? `Refund ${amountLabel}` : askNoProof && !file ? 'Record without proof' : 'Record refund'}
-        </button>
-        <button type="button" className="gv-st-btn gv-st-outline" disabled={busy} onClick={() => { setOpen(false); setAskNoProof(false); setErr(''); }}>Back</button>
-      </div>
+      {byCard ? (
+        <ConfirmInPlace question="Refund the difference" line={`${amountLabel} goes back to their card through Stripe.`}
+          busy={busy} busyLabel="Refunding" onConfirm={() => { void go(); }} onBack={() => { setOpen(false); setErr(''); }} />
+      ) : confirming && method ? (
+        <ConfirmInPlace question="Record this refund"
+          line={`You sent ${amountLabel} back ${method === 'other' ? 'another way' : `by ${method === 'cash' ? 'cash' : 'bank transfer'}`}${file ? '' : ', with no proof attached'}.`}
+          busy={busy} busyLabel="Recording" onConfirm={() => { void go(); }} onBack={() => { setConfirming(false); setErr(''); }} />
+      ) : (
+        <div className="flex items-center gap-3 flex-wrap">
+          <button type="button" className="gv-st-btn gv-st-forest" disabled={busy}
+            onClick={() => { setErr(''); if (!method) { setMethodErr('Choose how you sent the money back.'); return; } setConfirming(true); }}>
+            Record refund
+          </button>
+          <button type="button" className="gv-st-btn gv-st-outline" disabled={busy} onClick={() => { setOpen(false); setConfirming(false); setErr(''); }}>Back</button>
+        </div>
+      )}
     </div>
   );
 }

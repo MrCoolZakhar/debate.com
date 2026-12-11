@@ -19,6 +19,8 @@ export interface MoneyRow {
   owedCents: number;
   paidCents: number;
   inReviewCents: number;
+  /** Their own ticket is covered by their delegation's ticket (a 'covered' line on their own application; prompt 94). */
+  covered?: boolean;
 }
 
 /** A live manual payment (prompt 138): a proof waiting or a payment started with no proof. */
@@ -26,7 +28,9 @@ export interface LivePay { kind: 'proof' | 'started'; createdAt: string | null; 
   /** The payment batch (Applications' Not paid view opens its proof in Things to do). */
   batchId?: string }
 
-export type MoneyState = 'paid' | 'review' | 'started' | 'part' | 'owes' | 'none';
+export type MoneyState = 'paid' | 'review' | 'started' | 'part' | 'owes' | 'none'
+  /** Covered is not paid (prompt 94): the delegation still owes their ticket, or has paid it. */
+  | 'delegation_owes' | 'delegation_paid';
 
 const num = (v: unknown): number => {
   const n = typeof v === 'number' ? v : Number(v ?? 0);
@@ -41,7 +45,9 @@ export function moneyMapFrom(data: unknown): Map<string, MoneyRow> {
     const r = (raw ?? {}) as Record<string, unknown>;
     const id = typeof r.application_id === 'string' ? r.application_id : null;
     if (!id) continue;
+    const lines = Array.isArray(r.lines) ? r.lines as Record<string, unknown>[] : [];
     out.set(id, {
+      covered: lines.some(l => l && l.application_id === id && l.state === 'covered'),
       currency: typeof r.currency === 'string' && r.currency ? r.currency : 'USD',
       owedCents: num(r.owed_cents),
       paidCents: num(r.paid_cents),
@@ -92,9 +98,14 @@ export function useConferenceMoney(conferenceId: string | null | undefined): {
   return { money, loaded, error, reload };
 }
 
-/** The ONE money state. The checks run in this order. */
-export function moneyState(row: MoneyRow | undefined, live?: LivePay | null): MoneyState {
+/** The ONE money state. The checks run in this order. With `paymentStatus` (the application's own
+ *  payment_status, prompt 94), a person whose ticket a delegation ticket covers and who owes nothing
+ *  of their own reads as the delegation owing it until that status is paid. */
+export function moneyState(row: MoneyRow | undefined, live?: LivePay | null, paymentStatus?: string | null): MoneyState {
   if (!row) return 'none';
+  if (paymentStatus !== undefined && row.covered && row.owedCents <= 0 && row.inReviewCents <= 0) {
+    return paymentStatus === 'paid' ? 'delegation_paid' : 'delegation_owes';
+  }
   if (row.owedCents <= 0 && row.paidCents > 0) return 'paid';
   if (row.inReviewCents > 0) return 'review';
   if (row.owedCents > 0 && live?.kind === 'started') return 'started';
@@ -110,16 +121,18 @@ export function moneyLabel(state: MoneyState): string {
     case 'started': return 'Payment started';
     case 'part': return 'Part paid';
     case 'owes': return 'Unpaid';
+    case 'delegation_owes': return 'Owed by delegation';
+    case 'delegation_paid': return 'Paid by delegation';
     default: return 'Nothing owed';
   }
 }
 
 /** Assignment's Paid filter: paid, or nothing owed. */
 export function moneySettled(state: MoneyState): boolean {
-  return state === 'paid' || state === 'none';
+  return state === 'paid' || state === 'none' || state === 'delegation_paid';
 }
 
 /** Still owes something (the Unpaid filter and tile). */
 export function moneyOwing(state: MoneyState): boolean {
-  return state === 'owes' || state === 'part' || state === 'started';
+  return state === 'owes' || state === 'part' || state === 'started' || state === 'delegation_owes';
 }

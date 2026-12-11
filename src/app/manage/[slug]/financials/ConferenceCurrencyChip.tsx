@@ -7,7 +7,7 @@
 // currency through set_conference_currency:
 //   - no prices yet: saved at once;
 //   - prices exist: a confirm first ("Change your currency to {CODE}?");
-//   - payments already made (locked): the chip is fixed, with an "i".
+//   - money has moved (locked): the chip is fixed, with a lock and its hint.
 // Every save is verified (the state is read again) and then the conference is
 // refreshed, so every figure, the Settings Payments row and the role prices
 // show the new code without a reload.
@@ -21,7 +21,8 @@ import { OUTFIT } from '@/components/neu';
 import { findCurrency } from '@/lib/currencies';
 import { loadFxRates } from '@/lib/fxRates';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { InfoHint } from '../settings/applicationsUi';
+import { Lock } from 'lucide-react';
+import { HoverHint } from '@/components/HoverHint';
 import { readCurrencyState, setConferenceCurrency, type CurrencyState } from './onboarding/paymentApi';
 
 export default function ConferenceCurrencyChip({ onChanged }: {
@@ -92,10 +93,14 @@ export default function ConferenceCurrencyChip({ onChanged }: {
         style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.02em', color: '#1C1410', background: '#F0EBDD', borderRadius: 999, padding: '8px 14px',
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5), 0 1px 2px rgba(27,56,40,0.12), 0 3px 7px -2px rgba(27,56,40,0.17)' }}>
         {cur?.country && <CircleFlag code={cur.country} size={18} decorative />}
-        <span>{current}{cur ? <span style={{ color: '#5B4F42', fontWeight: 600 }}> · {cur.name}</span> : null}</span>
         {state?.locked && (
-          <InfoHint label="About your currency" text={`Payments have already been made in ${current}, so ${current} stays your conference's currency`} size={15} />
+          <HoverHint text="Money has moved in this currency, so it can no longer change.">
+            <span tabIndex={0} aria-label="Currency locked" className="inline-flex items-center focus:outline-none" style={{ lineHeight: 0 }}>
+              <Lock size={14} strokeWidth={1.5} aria-hidden />
+            </span>
+          </HoverHint>
         )}
+        <span>{current}{cur ? <span style={{ color: '#5B4F42', fontWeight: 600 }}> · {cur.name}</span> : null}</span>
       </span>
     );
   }
