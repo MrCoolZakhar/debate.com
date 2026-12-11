@@ -326,7 +326,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                         (owner, 22 Oct 2026). Advisor tickets never count here. */}
                     <span className="inline-flex items-baseline" title="Delegate tickets paid (advisor tickets not counted)" style={{ gap: 5, fontFamily: FONT, fontVariantNumeric: 'tabular-nums' }}>
                       <span style={{ fontSize: 17, fontWeight: 600, color: INK, lineHeight: 1.1 }}>{r.paid}</span>
-                      <span style={{ fontSize: 12.5, color: INK_SOFT }}>delegate {r.paid === 1 ? 'spot' : 'spots'} paid</span>
+                      <span style={{ fontSize: 12.5, color: INK_SOFT }}>{r.paid === 1 ? 'ticket' : 'tickets'} paid</span>
                     </span>
                     <SeatMeter given={r.seatsGiven} filled={r.seatsFilled} target={r.target} height={6} />
                     <span style={{ fontFamily: FONT, fontSize: 12.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
