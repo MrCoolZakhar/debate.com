@@ -16,20 +16,22 @@ import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 export const INDEPENDENTS = '__independent';
 export const PAGE_SIZE = 50;
 
-export type StatusFilter = 'all' | 'owes' | 'not_accepted' | 'review' | 'paid' | 'unclaimed' | 'closed';
+export type StatusFilter = 'all' | 'owes' | 'not_accepted' | 'review' | 'paid' | 'refunded' | 'unclaimed' | 'closed';
 export const STATUS_OPTIONS: { v: StatusFilter; label: string }[] = [
   { v: 'all', label: 'All' },
   { v: 'owes', label: 'Owes money' },
   { v: 'not_accepted', label: 'Not accepted yet' },
   { v: 'review', label: 'In review' },
   { v: 'paid', label: 'Paid in full' },
+  { v: 'refunded', label: 'Refunded' },
   { v: 'unclaimed', label: 'Not claimed yet' },
   { v: 'closed', label: 'Closed' },
 ];
 
 export interface Filters { q: string; delegation: string; status: StatusFilter; type: string }
 
-export function filterPeople(people: PersonRow[], f: Filters): PersonRow[] {
+/** refunded: the people with any refund (prompt 93), read beside the list; empty until read. */
+export function filterPeople(people: PersonRow[], f: Filters, refunded: Set<string> = new Set()): PersonRow[] {
   const q = f.q.trim().toLowerCase();
   return people.filter(p => {
     if (q && ![p.name, p.email ?? '', p.delegation ?? ''].some(s => s.toLowerCase().includes(q))) return false;
@@ -40,6 +42,7 @@ export function filterPeople(people: PersonRow[], f: Filters): PersonRow[] {
       case 'not_accepted': if (!notAcceptedYet(p.app_status, p.closed)) return false; break;
       case 'review': if (!(p.in_review_cents > 0)) return false; break;
       case 'paid': if (!(p.owed_cents === 0 && p.paid_cents > 0 && !p.closed)) return false; break;
+      case 'refunded': if (!refunded.has(p.application_id)) return false; break;
       case 'unclaimed': if (p.claimed) return false; break;
       case 'closed': if (!p.closed) return false; break;
     }
@@ -207,7 +210,6 @@ export function PersonLine({ p, selected, onToggle, onOpen, money, readOnly, cov
         <div className="gv-inv-num">
           <b style={{ color: FOREST }}>{money(p.paid_cents, p.currency)}</b>
           <span>Paid</span>
-          {p.in_review_cents > 0 && <span>in review: {money(p.in_review_cents, p.currency)}</span>}
         </div>
       </div>
     </div>

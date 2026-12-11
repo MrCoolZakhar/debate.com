@@ -6,20 +6,32 @@
 // coverage undo themselves on the server. Card-paid items are refused by the
 // server ("... Refund it instead"); callers leave them out first.
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
 import { STORE_CSS } from '../store/storeKit';
 import { DASH_CSS } from './dashboardKit';
-import { markInvoicesUnpaid } from './financialsApi';
+import { markInvoicesUnpaid, readDelegationCover } from './financialsApi';
 import StepBack from './StepBack';
 
 const NOTE_MAX = 500;
 
-export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onClose, inline = false }: {
+/** Delegation tickets in what is marked unpaid (prompt 93): who they cover goes back to owed by the delegation. */
+export interface UnpaidCover { societyId: string; delegation: string; delegateTickets: number; advisorTickets: number }
+
+function nameList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onClose, inline = false, cover = null, payerName = null }: {
   invoiceIds: string[];
   title: string;
   body?: string;
+  /** The Delegate and Advisor Tickets among these items, to name the people they cover. */
+  cover?: UnpaidCover | null;
+  /** The payer, for "{payer} already got a receipt for this payment". */
+  payerName?: string | null;
   onDone: () => void;
   onClose: () => void;
   /** Drawn inside another pop-up as a step with Back (prompt 76), never a pop-up of its own. */
@@ -29,6 +41,29 @@ export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onCl
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
+  // Who the tickets cover, last ones in cover order first to go (delegation_cover). Null while read; '' when it failed.
+  const [coverNames, setCoverNames] = useState<string | null>(null);
+  const coverKey = cover ? `${cover.societyId}|${cover.delegateTickets}|${cover.advisorTickets}` : '';
+  useEffect(() => {
+    if (!cover) return;
+    let alive = true;
+    void readDelegationCover(cover.societyId).then(c => {
+      if (!alive) return;
+      if (!c) { setCoverNames(''); return; }
+      const covered = c.members.filter(m => m.covered);
+      const advisors = covered.filter(m => m.role === 'faculty-advisor');
+      const delegates = covered.filter(m => m.role !== 'faculty-advisor');
+      const pickLast = <T,>(list: T[], n: number) => (n > 0 ? list.slice(Math.max(0, list.length - n)) : []);
+      const names = [...pickLast(delegates, cover.delegateTickets), ...pickLast(advisors, cover.advisorTickets)]
+        .map(m => m.name || 'A delegate');
+      setCoverNames(nameList(names));
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coverKey]);
+  const coverLine = !cover ? null
+    : coverNames === null ? null
+    : `${coverNames || 'The delegates these tickets cover'} go back to owed by ${cover.delegation}.`;
 
   const go = async () => {
     if (busyRef.current) return;
@@ -54,6 +89,13 @@ export default function MarkUnpaidDialog({ invoiceIds, title, body, onDone, onCl
           <div>
             <h2 className="gv-fd-pop-title">{title}</h2>
             {body && <p className="gv-fd-note" style={{ marginTop: 6 }}>{body}</p>}
+            {coverLine && <p className="gv-fd-note" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{coverLine}</p>}
+            {/* No email is sent for a Mark unpaid (prompt 93). */}
+            <p className="gv-fd-note" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>
+              {payerName
+                ? `${payerName} already got a receipt for this payment. They are not emailed about it.`
+                : 'They already got a receipt for these payments. They are not emailed about it.'}
+            </p>
           </div>
           <div>
             <label className="gv-fd-label" htmlFor="gv-fd-mu-note">Why? Only your team sees this</label>

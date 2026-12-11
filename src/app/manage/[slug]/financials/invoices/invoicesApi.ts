@@ -264,3 +264,50 @@ export function chargeWhen(iso: string | null | undefined): string {
     - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86_400_000);
   return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }
+
+/** The items a bulk Mark paid covers (prompt 93), for its summary: name and what is still due.
+ *  Plain organiser reads of the conference's own invoices; null when a read fails. */
+export interface InvoiceLine { invoice_id: string; label: string | null; kind: string; due_cents: number; currency: string }
+export async function readInvoiceLines(invoiceIds: string[]): Promise<InvoiceLine[] | null> {
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return null;
+    const out: InvoiceLine[] = [];
+    for (let i = 0; i < invoiceIds.length; i += 200) {
+      const { data, error } = await c.from('invoices')
+        .select('id, label, kind, amount_cents, amount_paid_cents, aid_applied_cents, currency')
+        .in('id', invoiceIds.slice(i, i + 200));
+      if (error || !data) return null;
+      for (const r of data as { id: string; label: string | null; kind: string; amount_cents: number; amount_paid_cents: number; aid_applied_cents: number | null; currency: string }[]) {
+        out.push({ invoice_id: r.id, label: r.label, kind: r.kind, due_cents: Math.max(0, (r.amount_cents ?? 0) - (r.amount_paid_cents ?? 0) - (r.aid_applied_cents ?? 0)), currency: r.currency });
+      }
+    }
+    return out;
+  } catch { return null; }
+}
+
+/** The people with any refund at this conference (prompt 93, the Refunded filter): the application on
+ *  each refunded item. Plain organiser reads; an empty set when a read fails. */
+export async function readRefundedPeople(conferenceId: string): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const c = await getFreshAuthedClient();
+    if (!c) return out;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await c.from('payments')
+        .select('id, invoice:invoices!inner (conference_id, application_id)')
+        .eq('invoice.conference_id', conferenceId)
+        .eq('type', 'refund')
+        .eq('status', 'succeeded')
+        .order('id')
+        .range(from, from + 999);
+      if (error || !data) return new Set();
+      for (const r of data as unknown as { invoice: { application_id: string | null } | { application_id: string | null }[] | null }[]) {
+        const inv = Array.isArray(r.invoice) ? r.invoice[0] : r.invoice;
+        if (inv?.application_id) out.add(inv.application_id);
+      }
+      if (data.length < 1000) break;
+    }
+  } catch { return new Set(); }
+  return out;
+}
