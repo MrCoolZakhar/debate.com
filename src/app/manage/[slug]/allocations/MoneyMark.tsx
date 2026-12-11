@@ -8,9 +8,10 @@ import { CircleCheck, Clock, FileSearch, MinusCircle, Wallet } from 'lucide-reac
 import { OUTFIT } from '@/components/neu';
 import { moneyLabel, type MoneyState } from '@/lib/applicationMoney';
 
-const ICON = { paid: CircleCheck, review: FileSearch, started: Clock, part: Wallet, owes: Wallet, none: MinusCircle } as const;
+const ICON = { paid: CircleCheck, review: FileSearch, started: Clock, part: Wallet, owes: Wallet, none: MinusCircle, delegation_owes: Wallet, delegation_paid: CircleCheck } as const;
 const TONE: Record<MoneyState, string> = {
   paid: '#2A5A3C', review: '#7A5A10', started: '#5A4E42', part: '#8A6614', owes: '#8A6614', none: '#5A4E42',
+  delegation_owes: '#8A6614', delegation_paid: '#2A5A3C',
 };
 
 export default function MoneyMark({ state, hideNone = false, color, size = 12 }: {
