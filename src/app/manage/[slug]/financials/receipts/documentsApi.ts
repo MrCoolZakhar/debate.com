@@ -1,5 +1,6 @@
-// documentsApi.ts — Invoices and Receipts (prompt 98): the organizer's reads
-// and writes of invoice details and money documents. Every write is verified:
+// documentsApi.ts — money documents (prompt 98; under Receipts since prompt 89):
+// the organizer's reads and writes of invoice details and money documents, used
+// by the Receipts page and by the Invoices page's person pop-up (Make an invoice). Every write is verified:
 // ok:false is shown as the server's sentence, under its field when it names one.
 // Documents are snapshots of the ledger; nothing here can change an amount.
 

@@ -26,7 +26,7 @@ import ConferenceCurrencyChip from './ConferenceCurrencyChip';
 const SUB_PAGES: Record<string, { title: string; caption?: string; emoji: string; lucide: LucideIcon; tint: string; noCurrency?: boolean }> = {
   invoices: { title: 'Invoices', emoji: 'Receipt', lucide: ReceiptText, tint: TINT_GOLD },
   history: { title: 'Transactions', caption: 'Every payment, refund and correction, newest first', emoji: 'Chart increasing', lucide: ArrowLeftRight, tint: TINT_GREEN },
-  documents: { title: 'Invoices and Receipts', caption: 'Formal invoices and receipts in your conference\'s name', emoji: 'Page facing up', lucide: FileText, tint: TINT_GOLD },
+  receipts: { title: 'Receipts', caption: 'Formal receipts in your conference\'s name for payments already made', emoji: 'Page facing up', lucide: FileText, tint: TINT_GOLD },
   aid: { title: 'Financial Aid', caption: 'Who can ask for help paying, and the requests waiting on you', emoji: 'Heart with ribbon', lucide: HeartHandshake, tint: TINT_GREEN, noCurrency: true },
 };
 

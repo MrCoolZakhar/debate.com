@@ -1,6 +1,7 @@
 'use client';
 
-// InvoiceDetailsPopup — "Your Invoice Details" (prompt 98): who issues the
+// InvoiceDetailsPopup — "Your Invoice Details" (prompt 98; on the Receipts page
+// and inside the Invoices and Receipts pop-ups since prompt 89): who issues the
 // conference's invoices and receipts, the number prefix, the default tax note
 // and the colour, with a sample document on the right that follows every
 // keystroke. The first time it is a two-step walkthrough (who issues them,

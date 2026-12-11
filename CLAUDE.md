@@ -154,7 +154,7 @@ src/app/
   (sessions)    create, join, chair/[code], delegate/[code], advisor (the board; advisor/[code] redirects to it), voting/[code]
   (public)      /, sessions, about, contact, store, store/credits, blog/*, guides/*, [slug] (vanity), conferences/{explore,all,in,roles,new,[slug]/*}
   (participant) conferences/[slug]/{apply,pay,role/[role],papers,awards,press}, drafts/[token], invites/*, r/[token]/[key]
-  (organiser)   manage/[slug]/{committees,applications,allocations,documents,communications,financials (financials/aid, /invoices, /documents, /history),settings,store,team (Team Applications, Job Board in jobs/JobBoardPanel.tsx, Team Members),import,live,scoreboard}; /jobs redirects to team?tab=jobs
+  (organiser)   manage/[slug]/{committees,applications,allocations,documents,communications,financials (financials/aid, /invoices, /receipts, /history),settings,store,team (Team Applications, Job Board in jobs/JobBoardPanel.tsx, Team Members),import,live,scoreboard}; /jobs redirects to team?tab=jobs
   (account)     account/{profile,cv,conferences,manage/{credits,subscription,promo}}, auth/*, cv/[id]
   redirects     /account, /account/unlimited, /account/calendar, /my-conferences, /pricing/* (to store/credits), /conferences/map, manage/[slug]/{awards,financial-aid}
   api/          ambassador, conference-view, contact, emails, geo, gifs, guides, indexnow, og, site-view
@@ -285,7 +285,7 @@ Client constants:
 | `DELEGATIONS_V2_DB` | `conferences/[slug]/participant/delegation/v2.ts` and `manage/[slug]/applications/delegations/v2.ts` | true (part 1 live since 20 Oct 2026: sections 1 to 14 applied through a chat, 15 and 16 from Claude Code with Peter's one-off approval, migration `delegations_part1_short_invites_and_member_details`) |
 | `DELEGATIONS_MONEY_DB` | the same two `v2.ts` files | true (20 Oct 2026: Christian's chat shipped `delegation_remove_member` and `organiser_set_member_role`, which also does delegate <-> head delegate for organisers; contract in his project doc `peter-delegation-functions-live.md`) |
 | `DELEGATION_ALLOCATION_EMAIL_DB` | `src/lib/emailEvents.ts` | true (25 Oct 2026: Communications lists Delegation allocations; opt-in per conference, a missing template row is off, the server sends only with an enabled row) |
-| `REFUND_WORDS_EDITABLE` | `financials/documents/DocumentEditor.tsx` | true |
+| `REFUND_WORDS_EDITABLE` | `financials/receipts/DocumentEditor.tsx` | true |
 
 ---
 

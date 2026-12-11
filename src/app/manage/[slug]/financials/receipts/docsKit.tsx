@@ -1,6 +1,7 @@
 'use client';
 
-// docsKit.tsx — the look of Invoices and Receipts (prompt 98): a "studio"
+// docsKit.tsx — the look of money documents (prompt 98; under Receipts since
+// prompt 89, shared with the Invoices pop-up): a "studio"
 // pop-up with the words on the left and the paper on the right (like the
 // Email Builder), and the fields inside it. Built on the purchase pop-up
 // shell and the Financials dashboard kit.

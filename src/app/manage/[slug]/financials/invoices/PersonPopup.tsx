@@ -14,7 +14,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown, ChevronRight, Clock, CreditCard, ExternalLink, Hourglass, Landmark, Lock, Undo2,
 } from 'lucide-react';
+import Link from 'next/link';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
+import { useManage } from '@/app/manage/[slug]/layout';
 import { friendlyError } from '@/lib/friendlyError';
 import { aidLeftLabel, useAidPool } from '@/lib/aidPool';
 import { cents, signedProofUrl, type RefundItem } from '../financialsApi';
@@ -23,10 +25,10 @@ import MarkPaidDialog from '../MarkPaidDialog';
 import MarkUnpaidDialog from '../MarkUnpaidDialog';
 import RefundDialog from '../RefundDialog';
 import StepBack from '../StepBack';
-import DocumentEditor from '../documents/DocumentEditor';
-import { DOCS_CSS } from '../documents/docsKit';
-import InvoiceDetailsPopup from '../documents/InvoiceDetailsPopup';
-import { createDocument, readDocuments, readInvoiceSettings, type DocumentRow, type InvoiceSettings } from '../documents/documentsApi';
+import DocumentEditor from '../receipts/DocumentEditor';
+import { DOCS_CSS } from '../receipts/docsKit';
+import InvoiceDetailsPopup from '../receipts/InvoiceDetailsPopup';
+import { createDocument, readDocuments, readInvoiceSettings, type DocumentRow, type InvoiceSettings } from '../receipts/documentsApi';
 import { chargeDate, chargeWhen, isCoveredItem, itemName, notAcceptedYet, readCoveringLeaders, readPerson, roleWord, type AuditRow, type PersonDetail, type PersonInvoice, type PersonPayment } from './invoicesApi';
 import { compareMoneyItems, displayName, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import CountStepper from '@/components/money/CountStepper';
@@ -145,6 +147,11 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
   const [invSettings, setInvSettings] = useState<InvoiceSettings | null>(null);
   const [invSettingsErr, setInvSettingsErr] = useState('');
   const [auditShown, setAuditShown] = useState(AUDIT_STEP);
+  // Receipts live on their own page (prompt 89); this drawer lists invoices only.
+  const { conference } = useManage();
+  const receiptsHref = `/manage/${conference?.slug ?? ''}/financials/receipts`;
+  const invoiceDocs = (docs ?? []).filter(d => d.kind === 'invoice');
+  const hasReceipts = (docs ?? []).some(d => d.kind === 'receipt' || d.kind === 'refund');
   // One pool of aid per person (prompt 127), read again after every re-read of
   // this person. Shown in the aid's own (conference) currency, like every
   // amount on this card: the display-currency picker never converts it.
@@ -627,23 +634,29 @@ export default function PersonPopup({ applicationId, conferenceId, readOnly, onC
                 </section>
               )}
 
-              {/* Documents (prompt 76): this person's invoices and receipts, opened inside the drawer. */}
-              {docs && docs.length > 0 && (
+              {/* Invoices made (prompt 89): this person's invoices, opened inside the drawer. Receipts are on the Receipts page. */}
+              {(invoiceDocs.length > 0 || hasReceipts) && (
                 <section aria-labelledby="gv-pp-docs">
-                  <p className="gv-fd-sect" id="gv-pp-docs">Documents</p>
+                  <p className="gv-fd-sect" id="gv-pp-docs">Invoices Made</p>
+                  {invoiceDocs.length === 0 && <p className="gv-fd-note">No invoices made yet</p>}
                   <div className="gv-fd-rows">
-                    {docs.map(d => (
+                    {invoiceDocs.map(d => (
                       <button key={d.document_id} type="button" className="gv-fd-row focus:outline-none"
                         onClick={() => setSub({ kind: 'doc', id: d.document_id })}
                         style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'inherit' }}>
                         <span className="gv-fd-row-label">
-                          {d.kind === 'refund' ? 'Refund receipt' : d.kind === 'receipt' ? 'Receipt' : 'Invoice'} {d.number}
+                          Invoice {d.number}
                           <small>{formatDate(d.created_at)}{d.sent_to_payer_at ? ' · Sent to them' : ''}</small>
                         </span>
                         <span className="gv-fd-row-amt">{cents(d.subtotal_cents, d.currency)}</span>
                       </button>
                     ))}
                   </div>
+                  {hasReceipts && (
+                    <p className="gv-fd-note" style={{ marginTop: 8 }}>
+                      Receipts are on the <Link href={receiptsHref} style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3, color: 'inherit' }}>Receipts page</Link>
+                    </p>
+                  )}
                 </section>
               )}
 
