@@ -307,7 +307,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={16} id="ambassadors" title="Ambassadors (Gift 15)">
+      <LegalSection n={16} id="ambassadors" title="Ambassadors (Gift 12)">
         <ul className={UL}>
           <li>Applications to be a Gavelling Ambassador are open to everyone until 23:59 UTC on 15 January 2027.</li>
           <li>Applying does not guarantee a place. Gavelling picks ambassadors at its own discretion.</li>

@@ -28,7 +28,7 @@ export interface DoorWrap {
   light?: boolean;
 }
 
-/** Regular doors (2, 3, 7, 9, 11, 13, 15, 17, 19, 20, 21), by day % 3: face, inside, number. */
+/** Regular doors (2, 3, 7, 9, 11, 12, 13, 17, 19, 20, 21), by day % 3: face, inside, number. */
 export const REGULAR: Record<number, [string, string, string]> = {
   0: ['#9E2A2B', '#6E1C1D', '#FBF7EC'],
   1: ['#1B3828', '#10241A', '#EED98A'],
@@ -58,13 +58,14 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
     bg: 'linear-gradient(160deg, transparent calc(50% - .5px), #D9D0BE calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), linear-gradient(20deg, transparent calc(50% - .5px), #D9D0BE calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), #F3EEDF',
     inside: '#CFC6AE', ribbons: [], extras: ['waxSeal'], num: '#9E2A2B', light: true,
   },
-  12: {
-    bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',
-    inside: PATTERN_INSIDE, ribbons: ['tv', 'th'], ribbon: '#F3E2C0', bow: { shape: 'bow', a: '#F3E2C0', b: '#C9A36B' }, num: '#3A2512', light: true,
-  },
   14: {
     bg: 'repeating-linear-gradient(0deg, rgba(238,217,138,.18) 0 4px, transparent 4px 20px), repeating-linear-gradient(90deg, rgba(158,42,43,.45) 0 6px, transparent 6px 20px), #1E5A3A',
     inside: PATTERN_INSIDE, ribbons: ['v'], ribbon: '#FFF8EE', bow: { shape: 'bow', a: '#FFF8EE', b: '#D9D0BE' }, num: '#FFF8EE',
+  },
+  // Door 15 (the Archive): the kraft-paper wrap, moved from door 12 on 11 Dec 2026.
+  15: {
+    bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',
+    inside: PATTERN_INSIDE, ribbons: ['tv', 'th'], ribbon: '#F3E2C0', bow: { shape: 'bow', a: '#F3E2C0', b: '#C9A36B' }, num: '#3A2512', light: true,
   },
   16: {
     bg: 'linear-gradient(180deg, #F08A3C, #C2401C)',

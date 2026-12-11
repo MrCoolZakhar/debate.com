@@ -135,7 +135,7 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
   footer?: React.ReactNode;
 }) {
   const { user, loading: authLoading } = useAuth();
-  // Gift 15: the Ambassador applications card, pinned first on All roles while applications are open.
+  // Gift 12: the Ambassador applications card, pinned first on All roles while applications are open.
   const ambassadorOpen = useAmbassadorProgramOpen();
   const userId = user?.id ?? null;
   const wide = useIsWide();

@@ -1,6 +1,6 @@
 'use client';
 
-// Gavelling Ambassador applications (gift 15, 6 Dec 2026; migration ambassador_program_applications).
+// Gavelling Ambassador applications (gift 12, 6 Dec 2026; migration ambassador_program_applications).
 // ambassador_program() says whether the round is open (anyone); submit_ambassador_application(p_answers)
 // saves or updates the caller's one application for the round and snapshots their MUN CV;
 // my_ambassador_application() reads it back; /admin reviews through admin_ambassador_applications and
