@@ -1,8 +1,8 @@
 'use client';
 
 // BalanceHeader — what this person owes, paid and has waiting (prompt 95).
-// "To pay" is never a bare total: its lines are summed underneath, tickets by
-// name like the list's rows ("Delegate Tickets", prompt 65), the rest by kind.
+// "To pay" is never a bare total: its lines are summed underneath, each under the
+// name the list's row uses ("Delegate Ticket x 2", "Partner Advisor Rate"; prompt 101).
 // A leader also sees their delegation's tickets in words (delegation_cover, prompt 73): the delegates
 // they owe tickets for, else the delegates they paid for; nothing when nobody is covered.
 // The three figures (To pay, Paid, Waiting for review) are my_pay_overview's totals and nothing else;
@@ -10,8 +10,7 @@
 
 import { DEEP_GOLD, FOREST, INK, INK_SOFT } from './payKit';
 import { KIND_GROUP, KIND_ORDER, money, planDate, type DelegationCoverMember, type PayOverview } from './payApi';
-import { isTicketItem } from './payGroups';
-import { displayName } from '@/lib/moneyItemOrder';
+import { displayName, groupLabel } from '@/lib/moneyItemOrder';
 
 const OWED_STATES = new Set(['unpaid', 'rejected', 'refunded', 'started']);
 
@@ -41,17 +40,16 @@ export default function BalanceHeader({ o }: {
   // lines). Invoices carry the currency the person is really charged in.
   const cur = itemsCurrency(o) ?? o.conference.currency;
   const t = o.totals;
-  // One line per ticket name (the own ticket and bought tickets together), one per other kind.
+  // One line per item name, the name the list row uses (prompt 101: "Partner Advisor Rate", never a bare "Tickets"),
+  // with its count as the list writes it ("Delegate Ticket x 2").
   const rank = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? 99 : i; };
   const byLine = new Map<string, { label: string; cents: number; count: number }>();
   for (const it of [...o.items].sort((a, b) => rank(a.kind) - rank(b.kind))) {
     if (!OWED_STATES.has(it.state) || it.due_cents <= 0) continue;
-    const base = displayName(it.label);
-    const ticket = isTicketItem(it.kind, base);
     // A special fee is shown under the organiser's own name (prompt 90), never "Special {name}".
-    const name = base;
-    const key = ticket ? `t:${name}` : `k:${it.kind}`;
-    const line = byLine.get(key) ?? { label: ticket ? name : (KIND_GROUP[it.kind] ?? 'Other'), cents: 0, count: 0 };
+    const name = displayName(it.label) || (KIND_GROUP[it.kind] ?? 'Other');
+    const key = `n:${name}`;
+    const line = byLine.get(key) ?? { label: name, cents: 0, count: 0 };
     line.cents += it.due_cents;
     line.count += 1;
     byLine.set(key, line);
@@ -61,7 +59,7 @@ export default function BalanceHeader({ o }: {
   const nextOn = o.items.map(i => i.scheduled?.on).filter((d): d is string => !!d).sort()[0] ?? null;
   const lines = [...byLine.entries()].map(([key, l]) => ({
     key,
-    label: key.startsWith('t:') && l.count > 1 && /Ticket$/.test(l.label) ? `${l.label}s` : l.label,
+    label: groupLabel({ name: l.label, count: l.count }),
     cents: l.cents,
   }));
 

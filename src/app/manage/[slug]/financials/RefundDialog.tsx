@@ -180,7 +180,7 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
 
         {card.length > 0 && (
           <section aria-label="Card refund" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {manual.length > 0 && <p className="gv-fd-sect">Paid by card</p>}
+            {manual.length > 0 && <p className="gv-fd-sect">Paid by Card</p>}
             <div className="gv-fd-rows">
               {rowsOf(card)}
             </div>
@@ -206,7 +206,7 @@ export default function RefundDialog({ items: allItems, countable, startCount, t
 
         {manual.length > 0 && (
           <section aria-label="Manual refund" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {card.length > 0 && <p className="gv-fd-sect">Paid manually</p>}
+            {card.length > 0 && <p className="gv-fd-sect">Paid Manually</p>}
             <div className="gv-fd-rows">
               {rowsOf(manual)}
             </div>

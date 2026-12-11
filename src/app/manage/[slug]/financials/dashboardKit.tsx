@@ -139,7 +139,7 @@ export const DASH_CSS = `
 @media (max-width:743px){.gv-buy-panel.gv-fd-small{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
 .gv-fd-pop{flex:1 1 auto;min-width:0;width:100%;padding:30px 28px 26px;display:flex;flex-direction:column;gap:18px}
 .gv-fd-pop-title{margin:0;padding-right:40px;font-size:28px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;color:${INK}}
-.gv-fd-sect{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${INK_SOFT}}
+.gv-fd-sect{margin:0 0 6px;font-size:12px;font-weight:800;color:${INK_SOFT}}
 .gv-fd-rows{display:flex;flex-direction:column;border-radius:14px;background:#FFFFFF;padding:4px 14px}
 .gv-fd-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;font-size:14px;color:${INK}}
 .gv-fd-row + .gv-fd-row{border-top:1px solid ${LINE}}

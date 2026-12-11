@@ -46,10 +46,11 @@ function Action({ icon: Icon, title, line, onClick }: { icon: LucideIcon; title:
  * leader who requested any (the caller as "You"), and how many are in the
  * delegation now. Names wrap; never cut off.
  */
-function TicketsRequested({ d, kind, mode = null }: { d: PayDelegation | null; kind: 'delegate' | 'advisor'; mode?: 'all' | 'some' | 'none' | null }) {
+function TicketsRequested({ d, kind, mode = null, selfIsAdvisor = false }: { d: PayDelegation | null; kind: 'delegate' | 'advisor'; mode?: 'all' | 'some' | 'none' | null; selfIsAdvisor?: boolean }) {
   if (!d) return null;
   const total = kind === 'delegate' ? d.delegate_tickets : d.advisor_tickets;
-  const people = kind === 'delegate' ? d.delegates : d.advisors;
+  // The advisor pop-up says "not counting you" (prompt 101): a faculty advisor looking at it is left out.
+  const people = kind === 'delegate' ? d.delegates : Math.max(0, d.advisors - (selfIsAdvisor ? 1 : 0));
   const rows = d.leaders
     .map(l => ({ name: l.is_me ? 'You' : (l.name || 'A leader'), n: kind === 'delegate' ? l.delegate_tickets : l.advisor_tickets }))
     .filter(r => r.n > 0);
@@ -283,7 +284,7 @@ export default function ActionsColumn({
           advisorRoleConfig={advisorConfig}
           currency={currency}
           onAdded={onChanged}
-          summary={<TicketsRequested d={myDelegation} kind="advisor" />}
+          summary={<TicketsRequested d={myDelegation} kind="advisor" selfIsAdvisor={leader?.role === 'faculty-advisor' && leader.society_id === myDelegation?.society_id} />}
         />
       )}
       {leader && credits && (

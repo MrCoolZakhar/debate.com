@@ -76,7 +76,7 @@ export default function MoneyPopup({ d, slug, conferenceId, counts, onClose }: {
           </div>
           {receivedKinds.length > 0 && (
             <>
-              <p className="gv-fd-sect" style={{ marginTop: 14 }}>Received by type</p>
+              <p className="gv-fd-sect" style={{ marginTop: 14 }}>Received by Type</p>
               <div className="gv-fd-rows">{receivedKinds}</div>
             </>
           )}
@@ -102,7 +102,7 @@ export default function MoneyPopup({ d, slug, conferenceId, counts, onClose }: {
 
         {notCharged.length > 0 && (
           <div>
-            <p className="gv-fd-sect">Not charged</p>
+            <p className="gv-fd-sect">Not Charged</p>
             <div className="gv-fd-rows">{notCharged}</div>
           </div>
         )}

@@ -630,7 +630,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
       case 'refund_request':
         return (
           <>
-            <p className="gv-fd-sect">Refund request</p>
+            <p className="gv-fd-sect">Refund Request</p>
             <Who name={t.person_name} email={t.person_email} />
             {t.note && <p style={{ margin: '12px 0 0', fontSize: 17, lineHeight: 1.55, overflowWrap: 'anywhere' }}>&ldquo;{t.note}&rdquo;</p>}
             <div className="gv-fd-rows" style={{ marginTop: 14 }}>{itemRowsWithPay}</div>
@@ -654,7 +654,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
       case 'refund_not_received':
         return (
           <>
-            <p className="gv-fd-sect">Refund not received</p>
+            <p className="gv-fd-sect">Refund Not Received</p>
             <Who name={t.person_name} email={t.person_email} />
             <p className="gv-fd-note" style={{ marginTop: 10 }}>They say a refund you recorded has not reached them</p>
             {t.note && <p style={{ margin: '10px 0 0', fontSize: 15, lineHeight: 1.55, overflowWrap: 'anywhere' }}>&ldquo;{t.note}&rdquo;</p>}
@@ -676,7 +676,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
         const canMatch = exact || partial;
         return (
           <>
-            <p className="gv-fd-sect">Refund to match</p>
+            <p className="gv-fd-sect">Refund to Match</p>
             <p style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.35 }}>
               A refund of {cents(target, cur)} was made in your Stripe dashboard. Tick the items it was for
             </p>
@@ -754,7 +754,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
             </div>
             {cardRows.length > 0 && (
               <>
-                <p className="gv-fd-sect" style={{ marginTop: 14 }}>The payment covered</p>
+                <p className="gv-fd-sect" style={{ marginTop: 14 }}>The Payment Covered</p>
                 <div className="gv-fd-rows">{cardRows}</div>
               </>
             )}
@@ -768,7 +768,7 @@ function TodoStep({ t, conferenceId, readOnly, onDone, onSkip, onRefund }: {
       default:
         return (
           <>
-            <p className="gv-fd-sect">Refund due</p>
+            <p className="gv-fd-sect">Refund Due</p>
             <Who name={t.person_name} email={t.person_email} />
             <p style={{ margin: '12px 0 0', fontSize: 16, fontWeight: 700 }}>
               They moved to a cheaper ticket. {cents(Math.abs(t.amount_cents ?? 0), cur)} is due back to them
