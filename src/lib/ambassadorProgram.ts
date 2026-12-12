@@ -18,7 +18,7 @@ export type AmbassadorStatus = 'submitted' | 'shortlisted' | 'accepted' | 'decli
 
 export interface AmbassadorProgram {
   round: string;
-  /** When applications open (ambassador_program().opens_at; 15 Dec 2026 06:00 UTC for this round). */
+  /** When applications open (ambassador_program().opens_at; 12 Dec 2026 06:00 UTC for this round, door 12). */
   opensAt: string;
   closesAt: string;
   open: boolean;
@@ -68,9 +68,9 @@ const SESSION = 'Your session has expired. Refresh the page and sign in again.';
 // Open only between opening and closing (prompt 72: the old fallback said open before 15 December).
 const PROGRAM_FALLBACK: AmbassadorProgram = {
   round: '2026-12',
-  opensAt: '2026-12-15T06:00:00Z',
+  opensAt: '2026-12-12T06:00:00Z',
   closesAt: '2027-01-16T00:00:00Z',
-  open: Date.now() >= Date.parse('2026-12-15T06:00:00Z') && Date.now() < Date.parse('2027-01-16T00:00:00Z'),
+  open: Date.now() >= Date.parse('2026-12-12T06:00:00Z') && Date.now() < Date.parse('2027-01-16T00:00:00Z'),
 };
 
 async function authed() {
