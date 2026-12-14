@@ -25,6 +25,7 @@ import {
   addThirdParty, clearMapDraftVersioned, crisisError, editThirdParty, loadMap, loadMapDraftVersioned, removeThirdParty, saveCharacter, saveMapDraftVersioned, saveUnit, uploadCrisisImage,
 } from '@/lib/crisis/api';
 import { customTypeOf, unitPictureOf } from '@/lib/crisis/unitTypes';
+import type { UnitPreset } from '@/lib/crisis/unitPresets';
 import { UserFacingError } from '@/lib/friendlyError';
 import { deleteUnitChecked } from '@/lib/crisis/mapApi';
 import {
@@ -379,6 +380,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const baseMapKey = JSON.stringify(settings.baseMap);
   const baseMap = useMemo(() => JSON.parse(baseMapKey) as BaseMap, [baseMapKey]);
   const baseFile = baseMapFile(baseMap);
+  const startViewKey = settings.mapStartView ? settings.mapStartView.join(',') : '';
   const baseFileRef = useRef(baseFile);
   const loadedFileRef = useRef(baseFile);
   useEffect(() => { baseFileRef.current = baseFile; });
@@ -564,6 +566,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const [addKind, setAddKind] = useState<UnitKind | null>(null);
   /** The custom troop type being placed (a key into the crisis settings); only read while addKind is 'custom'. */
   const [addCustomKey, setAddCustomKey] = useState<string | null>(null);
+  /** The unit preset (name, kind, starting amount) a new unit starts from; only read while its kind is the one being placed. */
+  const [addPreset, setAddPreset] = useState<UnitPreset | null>(null);
   const addCustom = addKind === 'custom' && addCustomKey ? customTypes.find((t) => t.key === addCustomKey) ?? null : null;
   const [newUnit, setNewUnit] = useState<{ lng: number; lat: number } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -1954,13 +1958,18 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     for (const c of core.characters) {
       if (typeof c.location_lng === 'number' && typeof c.location_lat === 'number') pts.push([c.location_lng, c.location_lat]);
     }
-    if (!pts.length) { map.fitBounds([[-168, -48], [178, 76]], { padding: 24, duration: 0 }); return; }
+    if (!pts.length) {
+      // Nothing on the map yet: open on the start view a map preset chose (setting mapStartView), else the whole world.
+      const sv = startViewKey ? startViewKey.split(',').map(Number) : null;
+      map.fitBounds(sv ? [[sv[0], sv[1]], [sv[2], sv[3]]] : [[-168, -48], [178, 76]], { padding: sv ? 6 : 24, duration: 0 });
+      return;
+    }
     let minX = 180; let minY = 90; let maxX = -180; let maxY = -90;
     for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
     // Everything inside one region (several points within about 2 degrees): zoom in as far as the map goes, otherwise stay at country level.
     const city = pts.length > 1 && maxX - minX < 2 && maxY - minY < 2;
     map.fitBounds([[minX, minY], [maxX, maxY]], { padding: compact || isStage ? 50 : 110, maxZoom: city ? (oldMapOn ? 13.5 : 13) : 5.5, duration: 0 });
-  }, [shownUnits, core.characters, compact, isStage, oldMapOn]);
+  }, [shownUnits, core.characters, compact, isStage, oldMapOn, startViewKey]);
 
   /** The outline point under the pointer, if it is within reach of the selected territory's outline. */
   const edgeAt = useCallback((map: MLMap, multi: Multi, point: { x: number; y: number }, ll: { lng: number; lat: number }): EdgeHit | null => {
@@ -3722,17 +3731,17 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
             key="new-unit" isNew busy={busy} cabinets={ownerChoices}
             customTypes={customTypes} onUploadPicture={(f) => uploadCrisisImage(ref, f)}
             initial={{
-              name: addCustom?.name ?? '', kind: addKind, strength: 1, owner: defaultOwner, note: '', revealed: defaultKnownTo(ownerChoices, defaultOwner, addKind),
-              sight: typeof addCustom?.sight_km === 'number' ? addCustom.sight_km : null,
+              name: addPreset?.name ?? addCustom?.name ?? '', kind: addKind, strength: addPreset?.strength ?? 1, owner: defaultOwner, note: addPreset?.note ?? '', revealed: defaultKnownTo(ownerChoices, defaultOwner, addKind),
+              sight: typeof addPreset?.sight === 'number' ? addPreset.sight : typeof addCustom?.sight_km === 'number' ? addCustom.sight_km : null,
               customType: addCustom?.key ?? null, picture: null, details: '',
             }}
             onSubmit={(d) => { void submitUnit(d, null); }} onClose={() => changeTool('select')}
           />
         );
       } else if (addKind) {
-        panel = <PlaceUnitPanel kind={addKind} custom={addCustom} onBack={() => setAddKind(null)} onClose={() => changeTool('select')} />;
+        panel = <PlaceUnitPanel kind={addKind} custom={addCustom} preset={addPreset} onBack={() => setAddKind(null)} onClose={() => changeTool('select')} />;
       } else {
-        panel = <KindPicker customTypes={customTypes} onPick={(k, t) => { setNewUnit(null); setAddCustomKey(t?.key ?? null); setAddKind(k); }} onClose={() => changeTool('select')} />;
+        panel = <KindPicker customTypes={customTypes} onPick={(k, t, pr) => { setNewUnit(null); setAddCustomKey(t?.key ?? null); setAddPreset(pr ?? null); setAddKind(k); }} onClose={() => changeTool('select')} />;
       }
     } else if (selUnitRow) {
       const u = selUnitRow;
@@ -3788,7 +3797,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   }, [zonesOn, zones, zoneTypes]);
 
   const hint = compact ? null
-    : tool === 'unit' && addKind && !newUnit ? `Click the map to place the ${(addCustom ? addCustom.name : KIND_META[addKind].label).toLowerCase()}.`
+    : tool === 'unit' && addKind && !newUnit ? `Click the map to place the ${(addPreset ? addPreset.name : addCustom ? addCustom.name : KIND_META[addKind].label).toLowerCase()}.`
       : draft ? null
       : sightUnit && canUnits && tool === 'select' ? 'Press anywhere on the dashed ring and drag, or drag its round handle, to change how far it sees.'
         : canEditTerr && selTerr && selValid ? (selDetailed ? 'Press on the red outline and drag to bend the border, then save.' : 'Drag a corner or a small dot on a side to reshape it, then save.') + (selTerr.kind === 'area' ? ' Drag the Move handle, or the territory itself, to carry all of it.' : '')

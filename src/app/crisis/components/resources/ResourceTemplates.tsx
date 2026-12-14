@@ -4,7 +4,7 @@
 // returns). A type that already exists by name is never made twice: it is only added to cabinets that do not have it yet.
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Banknote, Eye, LayoutTemplate, Landmark, Plus, Rocket, Swords, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, Banknote, Building2, Castle, Crown, Eye, Flag, Flame, HeartPulse, LayoutTemplate, Landmark, Plus, Rocket, Shield, Sparkles, Swords, ThumbsUp } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
@@ -19,6 +19,16 @@ const TEMPLATE_ICON: Record<string, React.ReactNode> = {
   politics: <ThumbsUp size={20} strokeWidth={1.5} aria-hidden />,
   intelligence: <Eye size={20} strokeWidth={1.5} aria-hidden />,
   'cold-war-1962': <Rocket size={20} strokeWidth={1.5} aria-hidden />,
+  'cold-war-superpower': <Flag size={20} strokeWidth={1.5} aria-hidden />,
+  napoleonic: <Crown size={20} strokeWidth={1.5} aria-hidden />,
+  'ww2-theatre': <Shield size={20} strokeWidth={1.5} aria-hidden />,
+  revolution: <Flame size={20} strokeWidth={1.5} aria-hidden />,
+  'space-race': <Rocket size={20} strokeWidth={1.5} aria-hidden />,
+  fantasy: <Sparkles size={20} strokeWidth={1.5} aria-hidden />,
+  boardroom: <Building2 size={20} strokeWidth={1.5} aria-hidden />,
+  'modern-state': <Landmark size={20} strokeWidth={1.5} aria-hidden />,
+  'medieval-realm': <Castle size={20} strokeWidth={1.5} aria-hidden />,
+  pandemic: <HeartPulse size={20} strokeWidth={1.5} aria-hidden />,
 };
 
 interface LineState { on: boolean; name: string; unit: string; amount: string; scope: TemplateScope }
@@ -75,7 +85,8 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
         <CardTitle icon={<LayoutTemplate size={17} strokeWidth={1.5} aria-hidden />} sub="One click gives a cabinet a ready set of resources. You see everything before it is added." right={<Btn tone="ghost" size="sm" onClick={onClose}>Close</Btn>}>
           Add From a Template
         </CardTitle>
-        <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
+        {/* The list scrolls inside the card, so a long list of templates never grows the page. */}
+        <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', maxHeight: 'calc(100dvh - 330px)', minHeight: 260, overflowY: 'auto', padding: 2 }}>
           {RESOURCE_TEMPLATES.map((t) => (
             <button
               key={t.id}
@@ -89,6 +100,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
               </span>
               <b style={{ fontSize: 15, fontWeight: 800 }}>{t.name}</b>
               <span style={{ fontSize: 12.5, color: CK.inkSoft }}>{t.blurb}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: CK.inkSoft }}>{t.lines.length} resources</span>
               <span style={{ fontSize: 12, color: CK.muted, overflowWrap: 'anywhere' }}>{t.lines.map((l) => l.name).join(', ')}</span>
             </button>
           ))}

@@ -9,6 +9,7 @@ import type { Map as MLMap, MapMouseEvent } from 'maplibre-gl';
 import { Check, ImageUp, TriangleAlert } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, loadMap, patchSettings, uploadCrisisFile } from '@/lib/crisis/api';
+import { MAP_PRESETS, WORLD_BOUNDS, type MapPreset, type ViewBounds } from '@/lib/crisis/mapPresets';
 import { readBaseMap, type BaseMap } from '@/lib/crisis/types';
 import { Btn, CK, Segmented } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -28,7 +29,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const L_FILL = 'prev-fill';
 const L_LINE = 'prev-line';
 const L_HI = 'prev-hi';
-const WORLD_VIEW: [[number, number], [number, number]] = [[-170, -58], [180, 80]];
+const toView = (b: ViewBounds): [[number, number], [number, number]] => [[b[0], b[1]], [b[2], b[3]]];
 
 /** The years the data step made (public/crisis/basemaps/index.json), plus today. A missing or empty file leaves only today. */
 async function loadYears(): Promise<YearEntry[]> {
@@ -61,6 +62,8 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
   const [ratio, setRatio] = useState<number>(1.6);
   const [placed, setPlaced] = useState<Bounds | null>(saved.kind === 'custom' ? saved.bounds : null);
   const [opacity, setOpacity] = useState<number>(saved.kind === 'custom' ? saved.opacity ?? 0.9 : 0.9);
+  // Where the map opens (set by a preset; null = the whole world).
+  const [view, setView] = useState<ViewBounds | null>(settings.mapStartView);
   const [saving, setSaving] = useState(false);
   const [owned, setOwned] = useState<number | null>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -88,6 +91,14 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
     return { kind: 'custom', imageUrl: uploaded, bounds: placed, opacity };
   }, [mode, entry, uploaded, placed, opacity]);
   const differs = !!choice && JSON.stringify(choice) !== JSON.stringify(saved);
+  // A picture has its own frame, so only a year or today's world keeps a start view.
+  const viewChoice: ViewBounds | null = mode === 'year' ? view : null;
+  const viewDiffers = JSON.stringify(viewChoice) !== JSON.stringify(settings.mapStartView);
+
+  // Presets whose year has a border file (today's world always does). While the years load only today's presets show.
+  const presets = useMemo(() => MAP_PRESETS.filter((p) => p.year === null || (years ?? []).some((e) => e.year === p.year)), [years]);
+  const activePreset = mode === 'year' && view ? presets.find((p) => (p.year ?? MODERN_YEAR) === entry.year && JSON.stringify(p.bounds) === JSON.stringify(view))?.id ?? null : null;
+  const applyPreset = (p: MapPreset) => { setMode('year'); setYear(p.year ?? MODERN_YEAR); setView(p.bounds); };
 
   // Countries already given to cabinets would not match another map: read them once, only when the choice changes.
   useEffect(() => {
@@ -134,7 +145,9 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
     try {
       // The step counts as done once a baseMap is stored, so a crisis that never had one stores its choice even when it is today's world.
       const stored = (core.crisis.settings as { baseMap?: unknown }).baseMap;
-      if (differs || !stored) await patchSettings(ref, { baseMap: readBaseMap(choice) });
+      if (differs || !stored || viewDiffers) {
+        await patchSettings(ref, { ...(differs || !stored ? { baseMap: readBaseMap(choice) } : {}), ...(viewDiffers ? { mapStartView: viewChoice } : {}) });
+      }
       await reloadCore();
       onContinue();
     } catch (e) {
@@ -161,6 +174,8 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
           options={[{ value: 'year', label: 'World by year' }, { value: 'custom', label: 'Use a custom map' }]}
         />
       </div>
+
+      <PresetRow presets={presets} active={activePreset} onPick={applyPreset} />
 
       {mode === 'year' && (
         hasYears
@@ -202,6 +217,7 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
         hover={mode === 'year'}
         custom={mode === 'custom' && localUrl ? { url: localUrl, ratio, opacity, bounds: placed } : null}
         attribution={mode === 'year' ? entry.attribution : ''}
+        view={viewChoice}
         mapRef={mapRef}
       />
 
@@ -213,6 +229,28 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
 }
 
 function round(n: number): number { return Math.round(n * 1e4) / 1e4; }
+
+// ─────────── Presets: a base map and where it opens, in one click ───────────
+
+function PresetRow({ presets, active, onPick }: { presets: MapPreset[]; active: string | null; onPick: (p: MapPreset) => void }) {
+  return (
+    <div role="group" aria-label="Map presets" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 2 }}>
+      <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft, flex: 'none' }}>Quick start</span>
+      {presets.map((p) => {
+        const on = p.id === active;
+        return (
+          <button
+            key={p.id} type="button" onClick={() => onPick(p)} aria-pressed={on}
+            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
+            style={{ flex: 'none', border: 0, cursor: 'pointer', borderRadius: 999, padding: '6px 13px', fontFamily: CK.font, fontSize: 13, fontWeight: on ? 800 : 600, background: on ? CK.forest : CK.well, color: on ? '#fff' : CK.ink, whiteSpace: 'nowrap' }}
+          >
+            {p.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // ─────────── The year slider ───────────
 
@@ -278,8 +316,8 @@ function YearSlider({ years, year, onChange }: { years: YearEntry[]; year: numbe
 
 interface CustomPreview { url: string; ratio: number; opacity: number; bounds: Bounds | null }
 
-function PreviewMap({ file, hover, custom, attribution, mapRef }: {
-  file: string; hover: boolean; custom: CustomPreview | null; attribution: string; mapRef: React.MutableRefObject<MLMap | null>;
+function PreviewMap({ file, hover, custom, attribution, view, mapRef }: {
+  file: string; hover: boolean; custom: CustomPreview | null; attribution: string; view: ViewBounds | null; mapRef: React.MutableRefObject<MLMap | null>;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -291,7 +329,8 @@ function PreviewMap({ file, hover, custom, attribution, mapRef }: {
   const hoverRef = useRef(hover);
   const loadedFile = useRef<string | null>(null);
   const fileRef = useRef(file);
-  useEffect(() => { hoverRef.current = hover; fileRef.current = file; });
+  const viewRef = useRef(view);
+  useEffect(() => { hoverRef.current = hover; fileRef.current = file; viewRef.current = view; });
 
   // The map's box: all the room there is, or, while a picture is framed, the picture's own shape so it is never stretched.
   useEffect(() => {
@@ -322,7 +361,7 @@ function PreviewMap({ file, hover, custom, attribution, mapRef }: {
         if (cancelled || !host.current) return;
         ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         map = new ml.Map({
-          container: host.current, style: BLANK_STYLE, bounds: WORLD_VIEW, fitBoundsOptions: { padding: 6 },
+          container: host.current, style: BLANK_STYLE, bounds: toView(viewRef.current ?? WORLD_BOUNDS), fitBoundsOptions: { padding: 6 },
           minZoom: 0, maxZoom: 8, renderWorldCopies: false, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxPitch: 0,
         });
         map.touchZoomRotate.disableRotation();
@@ -387,14 +426,16 @@ function PreviewMap({ file, hover, custom, attribution, mapRef }: {
     } catch { /* the next change runs it again */ }
   }, [ready, boundsKey, custom?.url, custom?.opacity]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Back to the whole world when the choice changes between a year and a picture.
+  // Back to the start view (the whole world unless a preset chose one) when the choice changes between a year and a picture,
+  // and whenever a preset picks another view.
   const isCustom = !!custom;
+  const viewKey = view ? view.join(',') : '';
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
     m.resize();
-    m.fitBounds(WORLD_VIEW, { padding: 6, animate: false });
-  }, [ready, isCustom, mapRef]);
+    m.fitBounds(toView(!isCustom && viewRef.current ? viewRef.current : WORLD_BOUNDS), { padding: 6, animate: false });
+  }, [ready, isCustom, viewKey, mapRef]);
 
   return (
     <div ref={wrap} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

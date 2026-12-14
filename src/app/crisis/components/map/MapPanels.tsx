@@ -5,7 +5,7 @@
 // Each panel keeps its own form state; the caller gives it a `key` so a new subject starts clean.
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Eye, ImagePlus, Pencil, Plus, RotateCcw, Trash2, X, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Eye, ImagePlus, Pencil, Plus, RotateCcw, Trash2, X, Undo2 } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { crisisError } from '@/lib/crisis/api';
 import { amount as fmtAmount } from '@/lib/crisis/format';
@@ -13,6 +13,7 @@ import { Btn, CK, FieldLabel, fieldStyle } from '../../crisisKit';
 import type { Character, MapShape, MapUnit, UnitKind } from '@/lib/crisis/types';
 import { ZONE_COLORS, ZONE_NAME_MAX, ZONE_NO_TYPE_COLOR, type ZoneType } from '@/lib/crisis/zones';
 import { CUSTOM_UNIT_DETAILS_MAX, safePictureUrl, unitDetailsOf, unitPictureOf, type CustomUnitType } from '@/lib/crisis/unitTypes';
+import { UNIT_PRESET_ERAS, presetsByEra, type UnitPreset } from '@/lib/crisis/unitPresets';
 import { KIND_META, KIND_ORDER } from './mapData';
 import { glyphSvg } from './glyphs';
 import { OwnerMenu, PartyInline, useParty, type PartyMode } from './partyKit';
@@ -301,7 +302,38 @@ export function OwnerPicker({ value, cabinets, withNobody, disabled, ariaLabel, 
 }
 
 /** Step 1 of adding a unit: choose what kind it is. */
-export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?: CustomUnitType[]; onPick: (k: UnitKind, custom?: CustomUnitType) => void; onClose: () => void }) {
+export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?: CustomUnitType[]; onPick: (k: UnitKind, custom?: CustomUnitType, preset?: UnitPreset) => void; onClose: () => void }) {
+  const [presets, setPresets] = useState(false);
+  const [era, setEra] = useState<string>(UNIT_PRESET_ERAS[0]);
+  // Step 1b: a ready unit (name, kind and starting amount) from an era. Replaces the kinds; Back returns.
+  if (presets) {
+    return (
+      <Shell title="Start From a Preset" onClose={onClose}>
+        <Btn size="sm" tone="ghost" icon={<ArrowLeft size={14} strokeWidth={1.5} aria-hidden />} onClick={() => setPresets(false)}>All kinds</Btn>
+        <div style={{ margin: '10px 0 8px' }}>
+          <GSelect value={era} onChange={setEra} options={UNIT_PRESET_ERAS.map((e) => ({ value: e, label: e }))} aria-label="Era" />
+        </div>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 280, overflowY: 'auto' }}>
+          {presetsByEra(era).map((p) => (
+            <li key={p.id}>
+              <button
+                type="button" onClick={() => onPick(p.kind, undefined, p)}
+                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] flex items-center w-full text-left active:scale-[0.98] transition-transform"
+                style={{ gap: 10, border: 0, borderRadius: 11, padding: '7px 8px', background: 'transparent', cursor: 'pointer', fontFamily: CK.font, color: CK.ink }}
+              >
+                <KindGlyph kind={p.kind} size={22} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ display: 'block', fontSize: 13, fontWeight: 700, overflowWrap: 'anywhere' }}>{p.name}</b>
+                  <span style={{ display: 'block', fontSize: 11.5, color: CK.inkSoft }}>{KIND_META[p.kind].label}</span>
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: CK.inkSoft, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{fmtAmount(p.strength)} {p.counts}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Shell>
+    );
+  }
   return (
     <Shell title="Add a Unit" onClose={onClose}>
       <p style={{ margin: '0 0 10px', fontSize: 13, color: CK.inkSoft }}>Choose what kind of unit, then click the map to place it.</p>
@@ -316,6 +348,9 @@ export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?
             <span style={{ overflowWrap: 'anywhere', textAlign: 'center', lineHeight: 1.15 }}>{KIND_META[k].label}</span>
           </button>
         ))}
+      </div>
+      <div style={{ marginTop: 10 }}>
+        <Btn size="sm" tone="ghost" onClick={() => setPresets(true)}>Start from a preset</Btn>
       </div>
       {customTypes.length > 0 && (
         <>
@@ -339,12 +374,12 @@ export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?
 }
 
 /** Step 2 of adding a unit: the kind is chosen, now the map is clicked. */
-export function PlaceUnitPanel({ kind, custom, onBack, onClose }: { kind: UnitKind; custom?: CustomUnitType | null; onBack: () => void; onClose: () => void }) {
+export function PlaceUnitPanel({ kind, custom, preset, onBack, onClose }: { kind: UnitKind; custom?: CustomUnitType | null; preset?: UnitPreset | null; onBack: () => void; onClose: () => void }) {
   return (
     <Shell title="Place the Unit" onClose={onClose}>
       <div className="flex items-center" style={{ gap: 8, marginBottom: 10 }}>
         {custom ? <PictureDisc src={custom.picture_url ?? null} size={26} /> : <KindGlyph kind={kind} size={22} />}
-        <b style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{custom ? custom.name : KIND_META[kind].label}</b>
+        <b style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{custom ? custom.name : preset ? preset.name : KIND_META[kind].label}</b>
       </div>
       <p style={{ margin: '0 0 10px', fontSize: 13, color: CK.inkSoft }}>Click the map where it should go.</p>
       <Btn size="sm" tone="ghost" onClick={onBack}>Change kind</Btn>

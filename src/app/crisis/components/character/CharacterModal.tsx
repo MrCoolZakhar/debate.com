@@ -761,7 +761,7 @@ function DirectiveView({ d }: { d: Directive }) {
       <div className="flex items-center flex-wrap" style={{ gap: '4px 12px', fontSize: 12.5, color: CK.inkSoft }}>
         <span className="inline-flex items-center" style={{ gap: 5, fontWeight: 700 }}><K size={14} strokeWidth={1.5} aria-hidden />{KIND_LABEL[d.kind]}</span>
         <span title={dateTitle(d.created_at)}>Sent {dateLabel(d.created_at)}</span>
-        {d.covert && <span style={{ fontWeight: 700, color: CK.red }}>Covert</span>}
+        {d.covert && d.kind !== 'committee' && <span style={{ fontWeight: 700, color: CK.red }}>Covert</span>}
       </div>
       <h3 style={{ margin: '6px 0 8px', fontSize: 22, lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</h3>
       {d.themes.length > 0 && <div className="flex flex-wrap" style={{ gap: 6, marginBottom: 10 }}>{d.themes.map((t) => <ThemeTag key={t} theme={t} size="md" />)}</div>}

@@ -2,6 +2,7 @@
 
 import { readZoneTypes, type ZoneType } from './zones';
 import { readCustomUnitTypes, type CustomUnitType } from './unitTypes';
+import { readStartView } from './mapPresets';
 
 export type CrisisRole = 'director' | 'assistant_director' | 'backroomer' | 'chair' | 'press' | 'delegate' | 'organiser';
 
@@ -65,6 +66,8 @@ export interface CrisisSettings {
   mapMarkerSize: 'small' | 'normal' | 'large';
   /** The map the crisis is played on (owner, 14 Dec 2026). Missing = the modern world. */
   baseMap: BaseMap;
+  /** Where the map opens while nothing is on it yet: [west, south, east, north]. Set by a map preset (14 Dec 2026). null = the whole world. */
+  mapStartView: [number, number, number, number] | null;
 }
 
 /** The base map. year: a per-year TopoJSON file under /crisis/basemaps (public/crisis/basemaps/index.json lists them);
@@ -149,6 +152,7 @@ export const DEFAULT_SETTINGS: CrisisSettings = {
   directiveVoting: 'decide',
   mapMarkerSize: 'normal',
   baseMap: { kind: 'modern' },
+  mapStartView: null,
 };
 
 export function readSettings(raw: unknown): CrisisSettings {
@@ -174,6 +178,7 @@ export function readSettings(raw: unknown): CrisisSettings {
     directiveVoting: s.directiveVoting === 'vote' ? 'vote' : 'decide',
     mapMarkerSize: s.mapMarkerSize === 'small' || s.mapMarkerSize === 'large' ? s.mapMarkerSize : 'normal',
     baseMap: readBaseMap((s as { baseMap?: unknown }).baseMap),
+    mapStartView: readStartView((s as { mapStartView?: unknown }).mapStartView),
   };
 }
 
@@ -427,6 +432,8 @@ export interface MapShape {
 export interface ResolvedCrisis {
   found: boolean;
   allowed?: boolean;
+  /** True for an archived crisis (docs/crisis/sql/061): staff still get in, everyone else is refused with allowed false. */
+  archived?: boolean;
   crisis_id?: string;
   role?: CrisisRole;
   member_id?: string | null;
