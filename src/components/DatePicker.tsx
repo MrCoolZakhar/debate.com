@@ -63,7 +63,7 @@ function startOfDay(d: Date): Date {
 export function DatePicker({
   value, onChange, min, max, placeholder = 'Select a date', disabled, initialView,
   id, describedBy, invalid = false, variant = 'default',
-  withTime = false, clearable = false, zoneNote, futureOnly = false, anyYear = false,
+  withTime = false, clearable = false, zoneNote, futureOnly = false, anyYear = false, yearsBack = 100,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -115,6 +115,8 @@ export function DatePicker({
    * Pass it without min, max or futureOnly.
    */
   anyYear?: boolean;
+  /** With `anyYear`: how many years back the list reaches (default 100). A crisis's in-world date can be centuries ago. */
+  yearsBack?: number;
 }) {
   const [open, setOpen] = useState(false);
   const selected = useMemo(() => parseISO(value), [value]);
@@ -174,7 +176,7 @@ export function DatePicker({
     const nowYear = new Date().getFullYear();
     if (anyYear) {
       const hi = Math.max(nowYear + 20, viewYear);
-      const lo = Math.min(nowYear - 100, viewYear);
+      const lo = Math.min(nowYear - yearsBack, viewYear);
       return Array.from({ length: hi - lo + 1 }, (_, i) => hi - i);
     }
     const pastOnly = !futureOnly && !!maxDate && !minDate && maxDate.getFullYear() <= nowYear;
@@ -186,7 +188,7 @@ export function DatePicker({
     const lo = Math.min(nowYear, viewYear);
     const hi = Math.max(maxDate ? maxDate.getFullYear() : nowYear + 20, viewYear, nowYear);
     return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  }, [view, minDate, maxDate, futureOnly, anyYear]);
+  }, [view, minDate, maxDate, futureOnly, anyYear, yearsBack]);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; compact: boolean } | null>(null);

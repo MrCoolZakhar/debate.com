@@ -7,6 +7,7 @@
 // dismiss it (remembered in this browser, per crisis).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Check, Circle, ListChecks, X } from 'lucide-react';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { CrisisCore, CrisisRef } from '@/lib/crisis/api';
@@ -33,6 +34,8 @@ export interface SetupState {
   allDone: boolean;
   dismissed: boolean;
   dismiss: () => void;
+  /** The step-by-step set-up flow of this crisis. */
+  setupHref: string;
 }
 
 /** Works out the steps. `resources` is what Command already loaded (null = not loaded yet). */
@@ -68,6 +71,7 @@ export function useSetupSteps(ref: CrisisRef, base: string, core: CrisisCore, re
   const steps = useMemo<SetupStep[]>(() => {
     const members = core.members;
     return [
+      { key: 'director', label: 'Name a Crisis Director', done: members.some((m) => m.role === 'director'), href: `${base}/setup?step=team`, button: 'Name one' },
       { key: 'characters', label: 'Add your characters', done: core.characters.some((c) => c.status !== 'spare'), href: `${base}/characters`, button: 'Characters' },
       { key: 'staff', label: 'Invite a backroomer to answer directives', done: members.some((m) => m.role === 'backroomer' || m.role === 'assistant_director'), href: `${base}/staff`, button: 'Staff' },
       { key: 'delegates', label: 'Put delegates on their characters', done: members.some((m) => m.role === 'delegate' && !!m.character_id), href: `${base}/staff`, button: 'Staff' },
@@ -78,7 +82,7 @@ export function useSetupSteps(ref: CrisisRef, base: string, core: CrisisCore, re
   }, [core.characters, core.members, core.crisis.scenario_at, resources, landOwned, base]);
 
   const ready = resources !== null && landOwned !== null;
-  return { steps, ready, allDone: steps.every((s) => s.done), dismissed, dismiss };
+  return { steps, ready, allDone: steps.every((s) => s.done), dismissed, dismiss, setupHref: `${base}/setup` };
 }
 
 export function SetupChecklist({ state, onSetDate }: { state: SetupState; onSetDate: () => void }) {
@@ -122,6 +126,9 @@ export function SetupChecklist({ state, onSetDate }: { state: SetupState; onSetD
           </li>
         ))}
       </ul>
+      <p style={{ margin: '6px 0 0', flex: 'none' }}>
+        <Link href={state.setupHref} style={{ fontSize: 12.5, fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Set up step by step</Link>
+      </p>
     </div>
   );
 }

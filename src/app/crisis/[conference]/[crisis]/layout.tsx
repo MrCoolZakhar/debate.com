@@ -32,7 +32,7 @@ import { useBackroomMessages } from '../../components/messages/useBackroomMessag
 
 interface NavItem { href: string; label: string; icon: React.ReactNode; section?: string; external?: boolean }
 
-function navFor(role: CrisisRole, base: string, confSlug: string): NavItem[] {
+function navFor(role: CrisisRole, base: string): NavItem[] {
   // The whole sidebar for every role, even pages still being built (Peter, 26 Oct 2026).
   const ic = (I: typeof Home) => <I size={19} strokeWidth={1.6} />;
   const map: NavItem = { href: `${base}/map`, label: 'Map', icon: ic(MapIcon) };
@@ -67,8 +67,8 @@ function navFor(role: CrisisRole, base: string, confSlug: string): NavItem[] {
     return [{ href: base, label: 'Front room', icon: ic(Presentation) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters()];
   }
   if (role === 'press') {
-    // The press writes its releases on the conference Press Desk (a new tab); the crisis staff approve them on the News page.
-    return [{ href: base, label: 'News', icon: ic(Newspaper) }, map, characters(), { href: `/conferences/${confSlug}/press`, label: 'Press Desk', icon: ic(Megaphone), external: true }];
+    // The press desk lives on the press home: write a release, see its answer, read the published news.
+    return [{ href: base, label: 'Press desk', icon: ic(Megaphone) }, map, characters()];
   }
   // Delegates: "Cabinet" (Peter, 26 Oct 2026). History is a tab inside the Map page for everybody (27 Oct 2026).
   return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, messages(), map, news(), meetings(), characters(undefined, 'Cabinet')];
@@ -309,7 +309,7 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   const identityKey = `${loading ? 'loading' : user?.id ?? 'anon'}:${typeof window !== 'undefined' && readCrisisToken(conf, crisisSlug) ? 'code' : ''}`;
   const { gate, retry } = useCrisisGate(conf, crisisSlug, identityKey);
   const value = gate.state === 'ready' ? gate.value : null;
-  const items = useMemo(() => (value ? navFor(value.role, crisisBase(value.ref), value.conference.slug) : []), [value]);
+  const items = useMemo(() => (value ? navFor(value.role, crisisBase(value.ref)) : []), [value]);
 
   if (gate.state === 'loading' || loading) {
     return (

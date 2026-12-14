@@ -61,6 +61,31 @@ export interface CrisisSettings {
   coauthorsMustAccept: boolean;
   /** How big units and characters are drawn on the map, for everyone (owner, 4 Dec 2026). They also grow a little as you zoom in. */
   mapMarkerSize: 'small' | 'normal' | 'large';
+  /** The map the crisis is played on (owner, 14 Dec 2026). Missing = the modern world. */
+  baseMap: BaseMap;
+}
+
+/** The base map. year: a per-year TopoJSON file under /crisis/basemaps (public/crisis/basemaps/index.json lists them);
+ *  custom: an uploaded picture laid over `bounds` = [west, south, east, north]. */
+export type BaseMap =
+  | { kind: 'modern' }
+  | { kind: 'year'; year: number; file: string; attribution?: string }
+  | { kind: 'custom'; imageUrl: string; bounds: [number, number, number, number]; opacity?: number };
+
+export function readBaseMap(raw: unknown): BaseMap {
+  if (!raw || typeof raw !== 'object') return { kind: 'modern' };
+  const o = raw as Record<string, unknown>;
+  if (o.kind === 'year' && typeof o.year === 'number' && Number.isFinite(o.year) && typeof o.file === 'string' && /^\/crisis\/basemaps\/[A-Za-z0-9._-]+\.json$/.test(o.file)) {
+    return { kind: 'year', year: o.year, file: o.file, ...(typeof o.attribution === 'string' && o.attribution ? { attribution: o.attribution.slice(0, 200) } : {}) };
+  }
+  if (o.kind === 'custom' && typeof o.imageUrl === 'string' && /^https?:\/\//.test(o.imageUrl) && Array.isArray(o.bounds) && o.bounds.length === 4) {
+    const b = o.bounds.map(Number);
+    if (b.every((n) => Number.isFinite(n)) && b[0] < b[2] && b[1] < b[3] && b[1] >= -85.06 && b[3] <= 85.06) {
+      const op = typeof o.opacity === 'number' && Number.isFinite(o.opacity) ? Math.min(1, Math.max(0.05, o.opacity)) : undefined;
+      return { kind: 'custom', imageUrl: o.imageUrl, bounds: [b[0], b[1], b[2], b[3]], ...(op !== undefined ? { opacity: op } : {}) };
+    }
+  }
+  return { kind: 'modern' };
 }
 
 /** A named place on the map. */
@@ -120,6 +145,7 @@ export const DEFAULT_SETTINGS: CrisisSettings = {
   publicPrivateDirectives: false,
   coauthorsMustAccept: true,
   mapMarkerSize: 'normal',
+  baseMap: { kind: 'modern' },
 };
 
 export function readSettings(raw: unknown): CrisisSettings {
@@ -143,6 +169,7 @@ export function readSettings(raw: unknown): CrisisSettings {
     publicPrivateDirectives: s.publicPrivateDirectives === true,
     coauthorsMustAccept: s.coauthorsMustAccept !== false,
     mapMarkerSize: s.mapMarkerSize === 'small' || s.mapMarkerSize === 'large' ? s.mapMarkerSize : 'normal',
+    baseMap: readBaseMap((s as { baseMap?: unknown }).baseMap),
   };
 }
 
@@ -300,7 +327,7 @@ export interface News {
   source_label: string | null;
   image_url: string | null;
   audience_cabinet_id: string | null;  // null = every room
-  status: 'draft' | 'published';
+  status: 'draft' | 'published' | 'rejected'; // 'rejected' is only a press release a director turned down
   author_member_id: string | null;
   published_by: string | null;
   published_at: string | null;
@@ -310,6 +337,17 @@ export interface News {
   attachment_url: string | null;    // one file to download
   attachment_name: string | null;
   created_at: string;
+}
+
+/** One of the signed-in press member's own releases (crisis_my_press_releases): draft = waiting for approval. */
+export interface PressRelease {
+  id: string;
+  title: string;
+  body: string;
+  banner_url: string | null;
+  status: 'draft' | 'published' | 'rejected';
+  created_at: string;
+  published_at: string | null;
 }
 
 export interface ResourceType {
