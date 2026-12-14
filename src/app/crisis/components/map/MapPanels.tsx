@@ -746,6 +746,28 @@ export function TerritoryCard({
   );
 }
 
+/** A state or province picked while the Regions layer is on: who holds it, and (with the map power) a way to hand it over. */
+export function RegionCard({ name, owner, cabinets, editable, busy, onOwner, onClose }: {
+  name: string; owner: string | null; cabinets: PanelCabinet[]; editable: boolean; busy: boolean; onOwner: (id: string | null) => void; onClose: () => void;
+}) {
+  const holder = cabinets.find((c) => c.id === owner);
+  return (
+    <Shell title={name} onClose={onClose}>
+      <p style={{ margin: '-6px 0 10px', fontSize: 12.5, fontWeight: 600, color: CK.muted }}>State or province</p>
+      {editable ? (
+        <Field label="Held by">
+          <OwnerPicker value={owner} cabinets={cabinets} withNobody disabled={busy} ariaLabel="Who holds this region" onChange={onOwner} />
+        </Field>
+      ) : (
+        <p className="flex items-center" style={{ margin: 0, gap: 6, fontSize: 13.5, color: CK.ink, overflowWrap: 'anywhere' }}>
+          <span style={{ color: CK.muted }}>Held by</span>
+          {holder ? (<><Dot color={holder.color} /><b>{holder.name}</b></>) : <b>Nobody</b>}
+        </p>
+      )}
+    </Shell>
+  );
+}
+
 /** Borders tool: a new territory being drawn on the map, then who holds it. */
 export function NewTerritoryPanel({
   phase, owner, ownerHint, canSave, pointCount, minPoints, cabinets, busy, canUndo, onOwner, onUndo, onFinish, onSave, onClose,

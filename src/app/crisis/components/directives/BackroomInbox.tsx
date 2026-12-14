@@ -70,12 +70,12 @@ function FilterBox({ icon, width, children }: { icon: LucideIcon; width: number;
 }
 
 export default function BackroomInbox() {
-  const { ref, staff, director, memberId, core, settings } = useCrisis();
+  const { ref, staff, memberId, core, settings } = useCrisis();
   const names = useMemo(() => buildNames(core.cabinets, core.characters, core.members), [core]);
 
   const [directives, setDirectives] = useState<Directive[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [lane, setLane] = useState<Lane>(director ? 'open' : 'mine');
+  const [lane, setLane] = useState<Lane>('mine') // always opens on Mine, even when it is empty (owner, 14 Dec 2026);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [order, setOrder] = useState<QueueOrder>(settings.queueOrder);
   /** The directive in front of the reader, and whether its pop-up is open. */

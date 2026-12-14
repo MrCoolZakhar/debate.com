@@ -41,9 +41,7 @@ export function RebalanceRow({ cref, tip, onChanged }: { cref: CrisisRef; tip: R
 
   return (
     <div className="flex items-center" style={{ gap: 10, padding: '8px 0' }}>
-      <span aria-hidden style={{ width: 30, height: 30, flex: 'none', display: 'grid', placeItems: 'center', color: CK.goldDeep, background: 'rgba(182,135,31,0.14)', borderRadius: 10 }}>
-        <Scale size={17} strokeWidth={1.5} />
-      </span>
+      <span aria-hidden style={{ flex: 'none', lineHeight: 0, color: CK.goldDeep }}><Scale size={19} strokeWidth={1.5} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ margin: 0, fontSize: 13, color: CK.ink, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
           <b>{from}</b> has {tip.from.open.length} open. Move the {n === 1 ? 'oldest' : `${n} oldest`} to <b>{to}</b>?

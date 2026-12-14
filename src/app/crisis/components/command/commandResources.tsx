@@ -17,6 +17,7 @@ import { EmptyLine, LinkBtn } from './commandParts';
 
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
+const PER_CABINET_TWO = 6;
 
 function Chip({ name, unit, value, change, color, onOpen }: {
   name: string; unit?: string | null; value: number; change?: number; color: string; onOpen: () => void;
@@ -45,16 +46,19 @@ function Chip({ name, unit, value, change, color, onOpen }: {
   );
 }
 
-export function ResourcesStrip({ cabinets, types, resources, changes, loaded, resourcesHref }: {
+export function ResourcesStrip({ cabinets, types, resources, changes, loaded, resourcesHref, columns = 1 }: {
   cabinets: Cabinet[]; types: ResourceType[]; resources: Resource[]; changes: Map<string, number>; loaded: boolean;
   /** The Resources page, where cabinet resources are added: offered when there are none yet. */
   resourcesHref?: string;
+  /** 2: the cabinets sit in two columns (Command's right column, review round 1); each band stacks its name over its chips. */
+  columns?: 1 | 2;
 }) {
   const [view, setView] = useState<{ kind: 'all' } | { kind: 'one'; id: string } | null>(null);
   const typeById = useMemo(() => new Map(types.map((t) => [t.id, t])), [types]);
   const byCab = useMemo(() => groupResourcesByCabinet(resources), [resources]);
   const cabinetRows = (cabId: string) => (byCab.get(cabId) ?? []).filter((r) => typeById.get(r.type_id)?.scope === 'cabinet')
     .sort((a, b) => (typeById.get(a.type_id)?.sort ?? 0) - (typeById.get(b.type_id)?.sort ?? 0));
+  const two = columns === 2;
   const withRes = cabinets.filter((c) => cabinetRows(c.id).length > 0);
   const one = view?.kind === 'one' ? resources.find((r) => r.id === view.id) ?? null : null;
   const oneType = one ? typeById.get(one.type_id) : undefined;
@@ -78,15 +82,15 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
           </div>
         )
         : (
-          <div className="flex flex-col" style={{ gap: 5, flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
+          <div className={two ? 'grid' : 'flex flex-col'} style={{ gap: 5, flex: '0 1 auto', minHeight: 0, overflowY: 'auto', ...(two ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignContent: 'start' } : {}) }}>
             {withRes.map((cab) => {
               const rows = cabinetRows(cab.id);
-              const shown = rows.slice(0, PER_CABINET);
+              const shown = rows.slice(0, two ? PER_CABINET_TWO : PER_CABINET);
               return (
                 // One tinted band per cabinet: the logo and name, then the chips packed close in rows. The card is as tall as its
                 // bands, so nothing is left empty.
-                <div key={cab.id} className="flex items-center" style={{ gap: 10, minWidth: 0, padding: '5px 8px', borderRadius: 14, background: cabinetTint(cab.color, 0.07) }}>
-                  <span className="flex items-center" style={{ gap: 6, flex: 'none', width: 96, minWidth: 0 }}>
+                <div key={cab.id} className={two ? 'flex flex-col' : 'flex items-center'} style={{ gap: two ? 6 : 10, minWidth: 0, padding: '5px 8px', borderRadius: 14, background: cabinetTint(cab.color, 0.07) }}>
+                  <span className="flex items-center" style={{ gap: 6, flex: 'none', ...(two ? {} : { width: 96 }), minWidth: 0 }}>
                     <CabinetLogo cabinet={cab} size={22} />
                     <b style={{ fontSize: 12.5, color: cab.color, overflowWrap: 'anywhere', lineHeight: 1.2 }}>{cab.short_name || cab.name}</b>
                   </span>

@@ -4,12 +4,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CopyPlus, History, LayoutTemplate, Plus, Ruler } from 'lucide-react';
+import { HoverHint } from '@/components/HoverHint';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, loadResourceLastChanges, loadResources } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
-import { Btn, Card, CardTitle, CK, Skeleton, cabinetTint, waitLabel } from '../../crisisKit';
+import { Avatar, Btn, Card, CardTitle, CK, Skeleton, cabinetTint, waitLabel } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import AddResourceType from './AddResourceType';
 import CopyCabinetResources from './CopyCabinetResources';
@@ -96,31 +97,23 @@ export default function ResourcesPage() {
 
   // A delegate sees only the cabinets the database let through; staff see all.
   const visibleCabinets = core.cabinets.filter((cab) => staff || data.resources.some((r) => r.cabinet_id === cab.id) || core.characters.some((ch) => ch.cabinet_id === cab.id && data.resources.some((r) => r.character_id === ch.id)));
+  const hasAnyType = cabinetTypes.length > 0 || characterTypes.length > 0;
+  // One screen: the columns and the log scroll inside their own cards, never the page.
+  const colMax = 'calc(100dvh - 170px)';
+  const realLog = log.filter((l) => l.reason !== STARTING);
 
   return (
-    <div style={{ paddingBottom: 40 }}>
-      <div className="flex items-start justify-between gap-3 flex-wrap" style={{ margin: '8px 0 14px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: CK.ink }}>Resources</h1>
-          <p style={{ margin: '3px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{staff ? 'Every change needs a reason, and the log keeps it.' : 'What your cabinet and you hold.'}</p>
-        </div>
+    <div style={{ paddingBottom: 24, fontFamily: CK.font }}>
+      <div className="flex items-center justify-between gap-3 flex-wrap" style={{ margin: '8px 0 12px' }}>
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: CK.ink }}>Resources</h1>
         {canEdit && !mode && (
           <div className="flex items-center gap-2 flex-wrap">
-            <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(null); setMode('templates'); }}>Add from a template</Btn>
+            <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(null); setMode('templates'); }}>Add a resource</Btn>
             {cabinetTypes.length > 0 && core.cabinets.length > 1 && <Btn tone="ghost" icon={<CopyPlus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('copy')}>Copy a cabinet</Btn>}
-            <Btn tone="ghost" icon={<Plus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('add')}>Add a resource type</Btn>
             {data.types.length > 0 && <Btn tone="ghost" icon={<Ruler size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('edit')}>Names and measures</Btn>}
           </div>
         )}
       </div>
-
-      {staff && data.types.length > 0 && (
-        <div className="flex items-center flex-wrap" style={{ gap: '6px 26px', margin: '0 0 16px' }}>
-          <span className="inline-flex items-baseline gap-2"><b style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.red }}>{data.types.length}</b><span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{data.types.length === 1 ? 'resource type' : 'resource types'}</span></span>
-          <span className="inline-flex items-baseline gap-2"><b style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.red }}>{data.resources.length}</b><span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{data.resources.length === 1 ? 'amount held' : 'amounts held'}</span></span>
-          <span className="inline-flex items-baseline gap-2"><b style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.red }}>{core.cabinets.length}</b><span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{core.cabinets.length === 1 ? 'cabinet' : 'cabinets'}</span></span>
-        </div>
-      )}
 
       {mode === 'add' && <AddResourceType refx={ref} onClose={() => { setMode(null); refresh(); }} />}
       {mode === 'edit' && <EditResourceTypes refx={ref} types={data.types} resources={data.resources} onClose={() => setMode(null)} onChanged={refresh} />}
@@ -141,83 +134,84 @@ export default function ResourcesPage() {
             <span aria-hidden style={{ width: 46, height: 46, borderRadius: '50%', display: 'grid', placeItems: 'center', color: CK.red, background: cabinetTint(CK.red, 0.1), flex: 'none' }}><LayoutTemplate size={22} strokeWidth={1.5} /></span>
             <div style={{ flex: '1 1 240px', minWidth: 0 }}>
               <b style={{ display: 'block', fontSize: 16, fontWeight: 800, color: CK.ink }}>{canEdit ? 'No resources yet' : 'Nothing here yet'}</b>
-              <p style={{ margin: '2px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{canEdit ? 'Start from a template, such as Military or Economy, or add your own type.' : 'No resources have been set up yet.'}</p>
+              <p style={{ margin: '2px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{canEdit ? 'Add troops, money or standing, or make your own.' : 'No resources have been set up yet.'}</p>
             </div>
-            {canEdit && <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(null); setMode('templates'); }}>Add from a template</Btn>}
+            {canEdit && <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(null); setMode('templates'); }}>Add a resource</Btn>}
           </div>
         </Card>
       )}
 
-      <div className="flex flex-col" style={{ gap: 18 }}>
-        {visibleCabinets.map((cab) => {
-          const chars = core.characters.filter((c) => c.cabinet_id === cab.id && c.status !== 'spare');
-          const hasAny = cabinetTypes.length > 0 || characterTypes.length > 0;
-          if (!hasAny) return null;
-          const charIds = new Set(chars.map((ch) => ch.id));
-          const held = data.resources.filter((r) => r.cabinet_id === cab.id || (r.character_id !== null && charIds.has(r.character_id))).length;
-          return (
-            <Card key={cab.id}>
-              <div className="flex items-center gap-3 flex-wrap" style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 16, background: cabinetTint(cab.color, 0.08) }}>
-                {cab.logo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={cab.logo_url} alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#FDFCF9', boxShadow: '0 2px 8px rgba(27,56,40,0.18)' }} />
-                ) : <span aria-hidden style={{ width: 40, height: 40, borderRadius: '50%', background: cab.color, boxShadow: '0 2px 8px rgba(27,56,40,0.18)', flex: 'none' }} />}
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', flex: '1 1 160px', minWidth: 0 }}>{cab.name}</h2>
-                <span className="inline-flex items-baseline gap-1.5">
-                  <b style={{ fontSize: 24, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: cab.color }}>{held}</b>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{held === 1 ? 'amount' : 'amounts'}</span>
-                </span>
-                {canEdit && !mode && (
-                  <Btn tone="ghost" size="sm" icon={<LayoutTemplate size={13} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(cab.id); setMode('templates'); }}>Add from a template</Btn>
-                )}
-              </div>
-              {cabinetTypes.length > 0 && (
-                <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
-                  {cabinetTypes.map((t) => {
-                    const r = byKey.get(`${t.id}:${cab.id}:`) ?? null;
-                    if (!r && !canEdit) return null;
-                    return <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit} />;
-                  })}
-                </div>
-              )}
-              {characterTypes.map((t) => {
-                const tiles = chars.map((ch) => ({ ch, r: byKey.get(`${t.id}::${ch.id}`) ?? null })).filter((x) => x.r || canEdit);
-                if (!tiles.length) return null;
-                return (
-                  <div key={t.id} style={{ marginTop: 16 }}>
-                    <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 800, color: CK.inkSoft }}>{t.name} per character</p>
-                    <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>
-                      {tiles.map(({ ch, r }) => (
-                        <ResourceTile key={ch.id} refx={ref} type={t} resource={r} target={{ character_id: ch.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit}
-                          who={{ name: ch.name, picture_url: ch.picture_url, color: cab.color }} />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </Card>
-          );
-        })}
-      </div>
-
-      {staff && (
-        <Card style={{ marginTop: 18 }}>
-          <CardTitle icon={<History size={17} strokeWidth={1.5} aria-hidden />} right={<span><b style={{ fontSize: 22, fontVariantNumeric: 'tabular-nums' }}>{log.filter((l) => l.reason !== STARTING).length}</b> <span style={{ fontSize: 13, color: CK.inkSoft, fontWeight: 600 }}>changes</span></span>}>Change Log</CardTitle>
-          {!log.length && <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No changes yet.</p>}
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {log.map((l) => {
-              const who = core.members.find((m) => m.id === l.member_id)?.display_name ?? 'The system';
+      {hasAnyType && (
+        <div className="flex flex-wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
+          <div className="grid" style={{ flex: '1 1 520px', minWidth: 0, gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', alignItems: 'start' }}>
+            {visibleCabinets.map((cab) => {
+              const chars = core.characters.filter((c) => c.cabinet_id === cab.id && c.status !== 'spare');
               return (
-                <li key={l.id} className="flex items-baseline gap-3 flex-wrap" style={{ padding: '8px 0', borderTop: `1px solid ${CK.hair}` }}>
-                  <span style={{ width: 70, fontSize: 12, color: CK.muted, fontWeight: 600 }}>{waitLabel(l.created_at, now)}</span>
-                  <b style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums', color: Number(l.delta) < 0 ? CK.danger : CK.ok, minWidth: 48 }}>{signed(Number(l.delta))}</b>
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{describe(resById.get(l.resource_id))}</span>
-                  <span style={{ fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere', flex: '1 1 200px' }}>{l.reason ?? 'No reason given'} · {who}</span>
-                </li>
+                <Card key={cab.id} style={{ padding: 0, maxHeight: colMax, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderTop: `4px solid ${cab.color}` }}>
+                  <div className="flex items-center" style={{ gap: 10, padding: '10px 12px 8px', background: cabinetTint(cab.color, 0.08) }}>
+                    <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={38} color={cab.color} />
+                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', flex: 1, minWidth: 0 }}>{cab.name}</h2>
+                    {canEdit && !mode && (
+                      <HoverHint text="Add a resource to this cabinet">
+                        <button
+                          type="button"
+                          aria-label={`Add a resource to ${cab.name}`}
+                          onClick={() => { setTemplateCabinet(cab.id); setMode('templates'); }}
+                          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform"
+                          style={{ border: 0, cursor: 'pointer', width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', background: CK.card, color: CK.forest, boxShadow: CK.shadowSm }}
+                        >
+                          <Plus size={16} strokeWidth={1.5} aria-hidden />
+                        </button>
+                      </HoverHint>
+                    )}
+                  </div>
+                  <div className="flex flex-col" style={{ gap: 10, padding: 12, overflowY: 'auto', minHeight: 0 }}>
+                    {cabinetTypes.map((t) => {
+                      const r = byKey.get(`${t.id}:${cab.id}:`) ?? null;
+                      if (!r && !canEdit) return null;
+                      return <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit} />;
+                    })}
+                    {characterTypes.map((t) => {
+                      const tiles = chars.map((ch) => ({ ch, r: byKey.get(`${t.id}::${ch.id}`) ?? null })).filter((x) => x.r || canEdit);
+                      if (!tiles.length) return null;
+                      return (
+                        <div key={t.id} className="flex flex-col" style={{ gap: 10 }}>
+                          <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 800, color: CK.inkSoft }}>{t.name} per character</p>
+                          {tiles.map(({ ch, r }) => (
+                            <ResourceTile key={ch.id} refx={ref} type={t} resource={r} target={{ character_id: ch.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit}
+                              who={{ name: ch.name, picture_url: ch.picture_url, color: cab.color }} />
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
               );
             })}
-          </ul>
-        </Card>
+          </div>
+
+          {staff && (
+            <Card style={{ flex: '0 1 300px', minWidth: 260, maxHeight: colMax, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '12px 14px' }}>
+              <CardTitle icon={<History size={17} strokeWidth={1.5} aria-hidden />} right={<b style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{realLog.length}</b>}>Change Log</CardTitle>
+              {!realLog.length && <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No changes yet.</p>}
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, overflowY: 'auto', minHeight: 0 }}>
+                {realLog.map((l) => {
+                  const who = core.members.find((m) => m.id === l.member_id)?.display_name ?? 'The system';
+                  return (
+                    <li key={l.id} style={{ padding: '7px 0', borderTop: `1px solid ${CK.hair}` }}>
+                      <p className="flex items-baseline" style={{ margin: 0, gap: 8 }}>
+                        <b style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums', color: Number(l.delta) < 0 ? CK.danger : CK.ok }}>{signed(Number(l.delta))}</b>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere', flex: 1, minWidth: 0 }}>{describe(resById.get(l.resource_id))}</span>
+                        <span style={{ fontSize: 11.5, color: CK.muted, fontWeight: 600, whiteSpace: 'nowrap' }}>{waitLabel(l.created_at, now)}</span>
+                      </p>
+                      <p style={{ margin: '1px 0 0', fontSize: 12.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{l.reason ?? 'No reason given'} · {who}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   );

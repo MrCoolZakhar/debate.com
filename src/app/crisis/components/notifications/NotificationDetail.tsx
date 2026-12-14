@@ -38,7 +38,7 @@ export function mapNoticeOf(n: CrisisNotification): { stamp: number; since: bool
 export const changesStampOf = (n: CrisisNotification): number | null => mapNoticeOf(n)?.stamp ?? null;
 export const hasMapDetail = (n: CrisisNotification) => changesStampOf(n) === null && MAP_KINDS.includes(n.kind) && !!(n.ref_key || n.ref_id);
 
-export default function NotificationDetail({ n, kindLabel, onClose }: { n: CrisisNotification; kindLabel: string; onClose: () => void }) {
+export default function NotificationDetail({ n, onClose }: { n: CrisisNotification; onClose: () => void }) {
   const { ref } = useCrisis();
   const router = useRouter();
   const ctx = useChangeCtx();
@@ -71,7 +71,7 @@ export default function NotificationDetail({ n, kindLabel, onClose }: { n: Crisi
   };
 
   return (
-    <CrisisDialog title={heading?.title ?? n.title} eyebrow={kindLabel} onClose={onClose} width={660}>
+    <CrisisDialog title={heading?.title ?? n.title} onClose={onClose} width={660}>
       {!ready ? (
         <div className="flex flex-col" style={{ gap: 12 }}><Skeleton h={300} r={18} /><Skeleton h={22} w={260} /><Skeleton h={18} w={180} /></div>
       ) : ready.change ? (

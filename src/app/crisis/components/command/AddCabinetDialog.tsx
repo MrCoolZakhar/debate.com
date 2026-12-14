@@ -59,7 +59,7 @@ export default function AddCabinetDialog({ onClose }: { onClose: () => void }) {
 
   const committeesHref = `/manage/${conference.slug}/committees`;
   return (
-    <CrisisDialog title="Add a Cabinet" eyebrow={conference.acronym} onClose={onClose} width={520}>
+    <CrisisDialog title="Add a Cabinet" onClose={onClose} width={520}>
       <div className="flex flex-col" style={{ gap: 12, fontFamily: CK.font }}>
         <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>A cabinet is one committee of your conference. Pick the committee to add.</p>
         {rows === null && !failed && <div className="flex flex-col" style={{ gap: 8 }}><Skeleton h={46} /><Skeleton h={46} /></div>}

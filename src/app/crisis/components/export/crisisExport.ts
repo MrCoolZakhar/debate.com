@@ -21,6 +21,8 @@ export interface ExportInput {
   /** Whether this crisis asks delegates to mark directives Public or Private. */
   usesVisibility: boolean;
   forDelegates: boolean;
+  /** More sheets for the crisis team's file (map changes, resources, meetings), built by the Export page. Never in the delegates' file. */
+  extraSheets?: ExportSheet[];
 }
 
 const STATUS_LABEL: Record<DirectiveStatus, string> = {
@@ -103,10 +105,11 @@ export function buildCrisisExport(input: ExportInput): ExportSheet[] {
   return [
     { name: 'Directives', header: dHeader, rows: dRows, widths: dWidths },
     { name: 'Crisis Updates', header: ['Number', 'Headline', 'Source', 'Text', 'Audience', 'Published at'], rows: nRows, widths: [16, 36, 24, 70, 20, 17] },
+    ...(forDelegates ? [] : input.extraSheets ?? []),
   ];
 }
 
 export function exportFileName(crisisName: string, forDelegates: boolean): string {
   const safe = crisisName.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Crisis';
-  return `${safe} directives and updates${forDelegates ? ' for delegates' : ''}.xlsx`;
+  return forDelegates ? `${safe} directives and updates for delegates.xlsx` : `${safe} full record.xlsx`;
 }

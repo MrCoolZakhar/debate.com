@@ -628,6 +628,24 @@ export async function directiveStatuses(ref: CrisisRef, ids: string[]): Promise<
   return new Map(((res.data ?? []) as Array<{ id: string; status: string }>).map((r) => [r.id, r.status]));
 }
 
+/** Who wrote some directives, by directive id: the author's character first, then the accepted co-authors' (the bell shows their pictures). A failed read is empty. */
+export async function directiveAuthors(ref: CrisisRef, ids: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!ids.length) return out;
+  const client = await c(ref);
+  const [d, co] = await Promise.all([
+    client.from('crisis_directives').select('id, author_character_id').in('id', ids),
+    client.from('crisis_directive_coauthors').select('directive_id, character_id, status').in('directive_id', ids),
+  ]);
+  for (const r of (d.data ?? []) as Array<{ id: string; author_character_id: string | null }>) out.set(r.id, r.author_character_id ? [r.author_character_id] : []);
+  for (const r of (co.data ?? []) as Array<{ directive_id: string; character_id: string; status: string }>) {
+    if (r.status === 'pending') continue;
+    const cur = out.get(r.directive_id) ?? [];
+    if (!cur.includes(r.character_id)) out.set(r.directive_id, [...cur, r.character_id]);
+  }
+  return out;
+}
+
 export async function answerDirective(ref: CrisisRef, directiveId: string, outcome: DirectiveOutcome, reply: string, effects: AnswerEffects & { request_id?: string; edit?: boolean } = {}): Promise<AnswerResult> {
   forgetSharedReads(ref.id);
   const client = await c(ref);

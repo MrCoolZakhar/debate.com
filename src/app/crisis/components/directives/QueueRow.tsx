@@ -63,7 +63,8 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
     const seal = compact ? 40 : SEAL_ROW;
     const padX = compact ? 12 : 14;
     // Tight: the seal hangs only a quarter of its height above the card, so the card needs that much room above it, not half.
-    const above = tight ? Math.round(seal / 4) : Math.round(seal / 2);
+    const hang = tight || compact; // small gaps between cards (review round 1): the seal hangs a quarter above the card, not half
+    const above = hang ? Math.round(seal / 4) : Math.round(seal / 2);
     const excerpt = tight ? d.body.replace(/\s+/g, ' ').trim() : '';
     return (
       <div
@@ -73,7 +74,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
         }}
       >
         {/* The seal, the number and the small stamp sit ON the card's top border; the submitter is not shown on the card. */}
-        <CabinetCrest cabinet={cab} sealSize={seal} left={padX} stamp={compact ? 'xs' : 'row'} sealTop={tight ? -above : undefined} />
+        <CabinetCrest cabinet={cab} sealSize={seal} left={padX} stamp={compact ? 'xs' : 'row'} sealTop={hang ? -above : undefined} />
         <button
           type="button"
           onClick={onOpen}
@@ -129,7 +130,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
     <div
       style={{
         position: 'relative', overflow: 'visible', background: CK.card, borderRadius: compact ? 14 : 18, border: '1px solid rgba(27,56,40,0.14)', minWidth: 0,
-        marginTop: 14, boxShadow: shadow, opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
+        marginTop: compact ? 12 : 14, boxShadow: shadow, opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
       }}
     >
       <CabinetBadge cabinet={cab} color={color} style={{ position: 'absolute', zIndex: 2, top: -10, left: 12 }} />

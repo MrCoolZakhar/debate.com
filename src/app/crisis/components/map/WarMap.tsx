@@ -17,7 +17,6 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { Building2, Cloud, Droplets, Eye, Flag, Landmark as LandmarkIcon, Layers, Send, Shield, SquareDashed, UserRound, Users } from 'lucide-react';
 import { glyphSvg } from './glyphs';
 import { useSearchParams } from 'next/navigation';
-import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { amount as fmtAmount } from '@/lib/crisis/format';
 import { readMapFocus, type MapFocus } from '@/lib/crisis/mapFocus';
@@ -38,10 +37,12 @@ import {
   applyLocal, diffData, emptySet, isEmptySet, ownersInSet, parseSet, saveSet, sendSet, setSize, tidySet,
   type CharMove, type EditSet, type MapData, type ShapeInfo, type StageOptions, type UnitChange,
 } from './mapEdits';
-import type { BaseMap, MapShape, MapUnit, ThirdParty, UnitKind } from '@/lib/crisis/types';
+import type { BaseMap, Cabinet, MapShape, MapUnit, ThirdParty, UnitKind } from '@/lib/crisis/types';
 import { ZONE_NO_TYPE_COLOR, type ZoneType } from '@/lib/crisis/zones';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { Btn, CK, Segmented, cabinetTint } from '../../crisisKit';
+import { Btn, CK, cabinetTint } from '../../crisisKit';
+import { CabinetSeal } from '../directives/cabinetStamp';
+import { HoverHint } from '@/components/HoverHint';
 import { mayEditCharacters } from '../character/characterStatus';
 import { distToRingPx, drawFog, sightRingPx, type FogHoles } from './fog';
 import { createMapAnimator, diffMapData, mixHex, prefersReducedMotion, pulseToken, type GrowItem, type PendingAnim } from './mapAnimate';
@@ -78,7 +79,7 @@ import MapToolbar, { TOOLBAR_CSS, type Tool } from './MapToolbar';
 import { PartyContext, type PartyApi } from './partyKit';
 import { loadProvinces, provinceAt, type Province } from './provinces';
 import {
-  CharacterCard, KindPicker, NewTerritoryPanel, PlaceUnitPanel, TerritoryCard, UnitEditor, UnitViewer, ZoneEditor, ZoneInfoCard, ZonesPanel,
+  CharacterCard, KindPicker, NewTerritoryPanel, PlaceUnitPanel, RegionCard, TerritoryCard, UnitEditor, UnitViewer, ZoneEditor, ZoneInfoCard, ZonesPanel,
   panelEditState, redoPanelEdit, subscribePanelEdits, undoPanelEdit, zoneColorOf, zoneFormOf, zoneVisibility, defaultKnownTo, type PanelCabinet, type TerritoryInfo, type UnitDraft, type ZoneForm,
 } from './MapPanels';
 import {
@@ -563,8 +564,11 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const [tool, setTool] = useState<Tool>('select');
   const [selUnit, setSelUnit] = useState<string | null>(null);
   const [selTerr, setSelTerr] = useState<TerrRef | null>(null);
+  // A state or province picked while the Regions layer is on (a click selects the whole country otherwise).
+  const [selRegion, setSelRegion] = useState<{ id: string; name: string; multi: Multi; at: [number, number] } | null>(null);
   const [selChar, setSelChar] = useState<string | null>(null);
   const [selZone, setSelZone] = useState<string | null>(null);
+  useEffect(() => { if (selUnit || selTerr || selChar || selZone) setSelRegion(null); }, [selUnit, selTerr, selChar, selZone]);
   const selZoneRow = selZone ? zones.find((z) => z.id === selZone) ?? null : null;
   const stageUnitId = stage?.unitId ?? null;
   useEffect(() => { if (stageKind === 'unit') setSelUnit(stageUnitId); }, [stageKind, stageUnitId]);
@@ -590,15 +594,15 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const arrowSvg = useRef<SVGSVGElement>(null);
   const dragTip = useRef<HTMLDivElement>(null);
 
-  // New units go to the cabinet being viewed, else the first cabinet. New territory never defaults to the first
-  // cabinet: it takes the cabinet it touches, or asks.
-  const defaultOwner = viewer ?? cabinets[0]?.id ?? null;
+  // New units go to the cabinet being viewed, else to nobody. New territory never defaults to a cabinet:
+  // it takes the cabinet it touches, or asks.
+  const defaultOwner = viewer ?? null;
   const draftColor = draft?.kind === 'zone' ? zoneColor : draft && draft.owner ? cabById.get(draft.owner)?.color ?? null : null;
 
-  // The owner chip: the one cabinet Give land, Paint, Draw area and zone control work for (null is Nobody). Until someone
-  // picks, it is the cabinet being viewed, else the first cabinet.
+  // The owner chip: the one owner Paint works for (null is No owner). It starts empty: nothing is given to anybody until someone picks
+  // (owner, 14 Dec 2026).
   const [chipPick, setChipOwner] = useState<string | null | undefined>(undefined);
-  const chipOwner: string | null = chipPick === undefined ? defaultOwner : chipPick === null || cabById.has(chipPick) ? chipPick : defaultOwner;
+  const chipOwner: string | null = chipPick === undefined ? null : chipPick === null || cabById.has(chipPick) ? chipPick : null;
   const chipColor = chipOwner ? cabById.get(chipOwner)?.color ?? null : null;
   // Who can be picked as an owner: every cabinet, and the third parties that own something on the map or in the unsent changes
   // (or were added on this screen, or are the one in use right now). One that owns nothing is not offered.
@@ -659,11 +663,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // The brush: its size in km. The first time a brush is picked the size suits how far the map is zoomed.
   const [brushKm, setBrushKm] = useState(BRUSH_DEFAULT_KM);
   const brushTouched = useRef(false);
-  // The states and provinces for Give land, fetched the first time that tool is picked. The Regions layer is switched on
-  // for the tool and back off when it ends, unless the person switched it themselves meanwhile.
+  // The states and provinces, fetched the first time the Regions layer is switched on. With it on, a click on the map selects
+  // a state or province instead of the whole country (the country is what a click selects by default).
   const provincesRef = useRef<Province[] | null>(null);
-  const [provincesReady, setProvincesReady] = useState(false);
-  const regionsAuto = useRef(false);
   const regionsOnRef = useRef(false);
 
   const setPending = useCallback((p: PendingMove | null) => {
@@ -681,7 +683,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     setPending(null);
   }, [setPending]);
 
-  const clearSelection = useCallback(() => { setSelUnit(null); setSelTerr(null); setSelChar(null); setSelZone(null); setTerrEdit(null); }, []);
+  const clearSelection = useCallback(() => { setSelUnit(null); setSelTerr(null); setSelChar(null); setSelZone(null); setSelRegion(null); setTerrEdit(null); }, []);
 
   const changeTool = useCallback((t: Tool) => {
     cancelMove();
@@ -689,8 +691,6 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     clearSelection();
     setNewUnit(null); setAddKind(null); setDraft(null);
     if (t === 'zones') setZonesOn(true);
-    if (t === 'give' && !regionsOnRef.current) { regionsAuto.current = true; setRegionsOn(true); }
-    else if (t !== 'give' && regionsAuto.current) { regionsAuto.current = false; setRegionsOn(false); }
     const map = mapRef.current;
     if ((t === 'paint' || t === 'erase') && !brushTouched.current && map) {
       const c = map.getCenter();
@@ -700,15 +700,14 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
 
   useEffect(() => { regionsOnRef.current = regionsOn; });
   useEffect(() => {
-    if (tool !== 'give' || provincesRef.current) return;
+    if (!regionsOn || provincesRef.current) return;
     let dead = false;
     loadProvinces().then((list) => {
       if (dead) return;
       provincesRef.current = list;
-      setProvincesReady(true);
-    }).catch(() => { if (!dead) notifyErr('The states and provinces could not be loaded. Give land still works for countries and territories.', 'crisis-map'); });
+    }).catch(() => { if (!dead) notifyErr('The states and provinces could not be loaded. Clicking still selects whole countries.', 'crisis-map'); });
     return () => { dead = true; };
-  }, [tool]);
+  }, [regionsOn]);
 
   // Looking through another cabinet's eyes starts again from Select.
   const changeView = useCallback((val: string) => { setViewAs(val); changeTool('select'); }, [changeTool]);
@@ -717,7 +716,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const editable = stage ? stage.kind === 'border' : staff && !compact;
   const canEditTerr = editable && canMap && tool === 'select' && !draft;
   // The pen shows only where a click or drag would add to an outline.
-  const penOn = editable && canMap && ((tool === 'draw' && (!draft || draft.phase === 'draw')) || (tool === 'zones' && draft?.phase === 'draw'));
+  const penOn = editable && canMap && (tool === 'zones' && draft?.phase === 'draw');
   // Zones: drawn and reshaped on the main map by staff with map power (never inside a directive's reply).
   const canZones = editable && canMap && !isStage && !compact;
   // Units can be edited, added and removed on the main map; a directive reply only plans moves (nothing is saved before it is sent).
@@ -1533,50 +1532,33 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     void applyEdits(set, text, () => back, null, { fail: 'Could not change who controls the zone.' });
   }, [cabById, applyEdits]);
 
-  /** A click with Give land: a zone, a province, a drawn area or a country goes to the cabinet in the chip (again: back to nobody). */
-  const giveClick = useCallback((map: MLMap, e: MapMouseEvent) => {
+  /** Who holds a state or province now: the drawn area on it, else the country it lies in. */
+  const regionHolderOf = useCallback((r: { at: [number, number] }, d: MapData | null): string | null => {
+    if (!d) return null;
+    const areaHere = areaTerrs(d).find((a) => a.multi.length > 0 && pointIn(r.at, a.multi)) ?? null;
+    if (areaHere) return areaHere.owner;
+    const f = mapRef.current?.queryRenderedFeatures(mapRef.current.project(r.at), { layers: [L_LAND] })[0];
+    const countryKey = f?.properties?.key as string | undefined;
+    return countryKey ? d.regions.find((x) => x.region_key === countryKey)?.owner_cabinet_id ?? null : null;
+  }, [areaTerrs]);
+
+  /** A state or province is given to an owner (or taken away from whoever holds it): its exact polygon joins the owner's land. */
+  const pickRegionOwner = useCallback((r: { name: string; multi: Multi; at: [number, number] }, owner: string | null) => {
     const d = dataRef.current;
     if (!d) return;
-    const owner = chipOwner;
-    const toggle = (cur: string | null): string | null => (owner === null || cur === owner ? null : owner);
+    const holder = regionHolderOf(r, d);
+    if (holder === owner) return;
     const who = owner ? cabById.get(owner)?.name ?? 'someone else' : 'nobody';
-    // A zone sits over the land: a click on one gives its control. Alt goes through zones and provinces to the area or country under them.
-    const through = (e.originalEvent as MouseEvent).altKey;
-    if (zonesOn && !through) {
-      const zid = zoneAt(map, e.point);
-      const z = zid ? d.shapes.find((x) => x.id === zid && x.kind === 'zone') : null;
-      if (z) { setZoneController(z.id, toggle(z.owner_cabinet_id ?? null)); return; }
+    if (owner === null) {
+      eraseLand(
+        r.multi, `You took ${r.name} away from ${cabById.get(holder as string)?.name ?? 'whoever held it'}`, holder,
+        `${r.name} is part of a whole country. Turn the Regions layer off, select the country and choose No owner.`,
+        TIDY_KM,
+      );
+    } else {
+      paintLand(r.multi, owner, r.name, `You gave ${r.name} to ${who}`, TIDY_KM);
     }
-    const here: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-    const f = map.queryRenderedFeatures(e.point, { layers: [L_LAND] })[0] ?? map.queryRenderedFeatures(e.point, { layers: [L_BASE_FILL] })[0];
-    const countryKey = f?.properties?.key as string | undefined;
-    const areas = areaTerrs(d);
-    const areaHere = areas.find((a) => a.multi.length > 0 && pointIn(here, a.multi)) ?? null;
-    // A state or province (when that layer is on and loaded): its exact polygon joins the cabinet's land.
-    const provinces = provincesRef.current;
-    const pv = !through && regionsOn && provinces ? provinceAt(provinces, here[0], here[1]) : null;
-    if (pv) {
-      const holder = areaHere ? areaHere.owner : countryKey ? d.regions.find((r) => r.region_key === countryKey)?.owner_cabinet_id ?? null : null;
-      if (owner === null || holder === owner) {
-        eraseLand(
-          pv.multi, owner ? `You gave ${pv.name} back to nobody` : `You took ${pv.name} away from whoever held it`, owner,
-          owner ? `${who} holds ${pv.name} as part of a whole country. Turn the Regions layer off and click the country to give it back.`
-            : `${pv.name} is not drawn land. To take a whole country away, turn the Regions layer off and click the country.`,
-          TIDY_KM,
-        );
-      } else {
-        paintLand(pv.multi, owner, pv.name, `You gave ${pv.name} to ${who}`, TIDY_KM);
-      }
-      return;
-    }
-    const sid = map.queryRenderedFeatures(e.point, { layers: [L_SHAPE_FILL] })[0]?.properties?.id as string | undefined;
-    const area = sid ? d.shapes.find((x) => x.id === sid && x.kind === 'area') : null;
-    if (area) { pickOwner({ kind: 'area', id: area.id }, toggle(area.owner_cabinet_id)); return; }
-    if (countryKey && world?.byKey.has(countryKey)) {
-      const cur = d.regions.find((r) => r.region_key === countryKey)?.owner_cabinet_id ?? null;
-      pickOwner({ kind: 'country', key: countryKey }, toggle(cur));
-    }
-  }, [chipOwner, cabById, zonesOn, regionsOn, world, zoneAt, areaTerrs, eraseLand, paintLand, setZoneController, pickOwner]);
+  }, [cabById, regionHolderOf, eraseLand, paintLand]);
 
   /** Undo in the editor: one step back through the corners just changed (or, while drawing, the last point). */
   const undoDraft = useCallback(() => {
@@ -1838,7 +1820,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
             draftBase.current = null; draftVersion.current = 0;
             adoptDraftRef.current(now);
           }
-        } catch { notifyErr('Sent, but the unsent copy could not be cleared. Press Back to what delegates see.', 'crisis-map'); return; }
+        } catch { notifyErr('Sent, but the unsent copy could not be cleared. Press Undo all changes.', 'crisis-map'); return; }
         if (fresh.chars?.length) {
           try { await v.reloadCore(); } finally { for (const c of fresh.chars) charOverride.current.delete(c.id); }
         }
@@ -1865,7 +1847,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       try {
         await persistDraft();
         const teamLeft = draftRef.current && !isEmptySet(draftRef.current);
-        notifyOk(teamLeft ? 'Your changes are thrown away. Changes the team added meanwhile are still unsent' : 'Back to what delegates see', 'crisis-map');
+        notifyOk(teamLeft ? 'Your changes are thrown away. Changes the team added meanwhile are still unsent' : 'All unsent changes undone', 'crisis-map');
         if (!prev || isEmptySet(prev)) return;
         const n = setSize(prev);
         pushHistory({
@@ -2173,11 +2155,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           return;
         }
         if (tool === 'paint' || tool === 'erase') return;   // a stroke is made on release
-        if (tool === 'give') {
-          if (editable && canMap) giveClick(map, e);
-          return;
-        }
-        if ((tool === 'draw' || tool === 'zones') && draft) {
+        if (tool === 'zones' && draft) {
           if (draft.phase !== 'draw') return;
           const pts = draft.points;
           const lastPt = pts[pts.length - 1];
@@ -2190,14 +2168,6 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
             if (Math.hypot(fp.x - e.point.x, fp.y - e.point.y) < 12) { setDraft(toRefine(draft)); return; }
           }
           setDraft(withPoints(draft, [...pts, [round5(clampLng(e.lngLat.lng)), round5(clampLat(e.lngLat.lat))]]));
-          return;
-        }
-        // Draw: a click starts a new outline, whatever is under it (land it covers is taken from its holder).
-        if (tool === 'draw') {
-          if (editable && canMap) {
-            setSelTerr(null); setSelUnit(null); setSelChar(null);
-            setDraft({ sid: new Date().getTime(), kind: 'area', phase: 'draw', points: [[round5(clampLng(e.lngLat.lng)), round5(clampLat(e.lngLat.lat))]], owner: chipOwner, ownerChosen: true, trail: [] });
-          }
           return;
         }
         // Zones: a click picks a zone (to reshape it, for staff); the sea and the land under it are left alone.
@@ -2219,6 +2189,14 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           setSelUnit(null); setSelChar(null); setSelZone(null); setSelTerr({ kind: 'area', id: sid });
           return;
         }
+        // With the Regions layer on, a click picks the state or province under it.
+        const provinces = provincesRef.current;
+        const pv = regionsOn && provinces ? provinceAt(provinces, e.lngLat.lng, e.lngLat.lat) : null;
+        if (pv) {
+          setSelUnit(null); setSelChar(null); setSelZone(null); setSelTerr(null);
+          setSelRegion({ id: pv.id, name: pv.name, multi: pv.multi, at: [e.lngLat.lng, e.lngLat.lat] });
+          return;
+        }
         // The real outline under a changed border counts as the country too (so a country that lost all its land
         // can still be picked and put back).
         const f = map.queryRenderedFeatures(e.point, { layers: [L_LAND] })[0] ?? map.queryRenderedFeatures(e.point, { layers: [L_BASE_FILL] })[0];
@@ -2228,7 +2206,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           return;
         }
         // Open sea: let go of what is selected.
-        if (selTerr || selUnit || selChar || selZone) clearSelection();
+        if (selTerr || selUnit || selChar || selZone || selRegion) clearSelection();
       },
       onMapDblClick: (e) => {
         if (draft && draft.phase === 'draw' && draft.points.length >= MIN_POINTS) {
@@ -2244,7 +2222,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         if (map && editable && canMap && !dragRef.current && !freeRef.current && mover.press(e)) return;
         // Draw: press and drag draws an outline freehand (hold Shift to move the map instead).
         if (map && editable && canMap && !dragRef.current && !freeRef.current
-          && (tool === 'draw' || (tool === 'zones' && draft?.phase === 'draw')) && (!draft || draft.phase === 'draw')) {
+          && tool === 'zones' && draft?.phase === 'draw') {
           const oe = e.originalEvent as MouseEvent;
           const tg = e.originalEvent.target as HTMLElement | null;
           if (oe.shiftKey || oe.button > 0 || tg?.closest('.wm-marker')) return;
@@ -2340,8 +2318,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         map.getCanvasContainer().style.cursor = near ? 'grab'
           : onRing ? 'ew-resize'
           : penOn && !overMarker ? PEN_CURSOR
-          : tool === 'paint' || tool === 'erase' || (tool === 'unit' && addKind) ? 'crosshair'
-            : tool === 'give' ? 'pointer' : '';
+          : tool === 'paint' || tool === 'erase' || (tool === 'unit' && addKind) ? 'crosshair' : '';
       },
       onRelease: () => {
         if (sightCtl.current?.active) { suppressClickUntil.current = performance.now() + 400; sightCtl.current.end(); return; }
@@ -2457,7 +2434,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           else changeTool('select');
           return true;
         }
-        const had = !!(selTerr || selUnit || selChar || selZone) && stageKind !== 'unit';
+        const had = !!(selTerr || selUnit || selChar || selZone || selRegion) && stageKind !== 'unit';
         if (stageKind !== 'unit') clearSelection();
         // Nothing left to back out of: a tool other than Select goes back to Select.
         if (!had && tool !== 'select' && stageKind !== 'unit') { changeTool('select'); return true; }
@@ -2609,9 +2586,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
               const ev = lastMove;
               if (!ev || cancelled) return;
               liveRef.current?.onPointerMove(ev);
-              // The country under the pointer lights up while Give land waits for a click.
+              // The country under the pointer lights up while Select waits for a click.
               const el = m.getCanvasContainer();
-              const want = el.dataset.tool === 'give' && !el.dataset.busy && !dragRef.current;
+              const want = el.dataset.tool === 'select' && !el.dataset.busy && !dragRef.current && !el.dataset.region;
               const f = want ? m.queryRenderedFeatures(ev.point, { layers: [L_LAND] })[0] : undefined;
               const key = (f?.properties?.key as string | undefined) ?? null;
               if (key === hover) return;
@@ -2699,7 +2676,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const lmOpen = landmarks.find((l) => l.id === lmSel) ?? null;
   const closeLandmark = useCallback(() => setLmSel(null), []);
 
-  // The Give land hover reads the tool from the map element (the handler is made once).
+  // The country hover reads the tool from the map element (the handler is made once).
   useEffect(() => {
     const map = mapRef.current;
     if (!world || !map) return;
@@ -2707,14 +2684,15 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     el.dataset.tool = canMap && editable ? tool : '';
     if (hostRef.current) hostRef.current.dataset.lmtool = tool === 'select' ? 'on' : 'off';
     if (draft) el.dataset.busy = '1'; else delete el.dataset.busy;
-    el.style.cursor = penOn ? PEN_CURSOR : tool === 'paint' || tool === 'erase' || (tool === 'unit' && addKind) ? 'crosshair' : tool === 'give' ? 'pointer' : '';
-    if (draft || tool === 'draw' || tool === 'paint' || tool === 'erase') map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
-    if (tool !== 'give' || draft) {
+    if (regionsOn) el.dataset.region = '1'; else delete el.dataset.region;
+    el.style.cursor = penOn ? PEN_CURSOR : tool === 'paint' || tool === 'erase' || (tool === 'unit' && addKind) ? 'crosshair' : '';
+    if (draft || tool === 'paint' || tool === 'erase') map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+    if (tool !== 'select' || draft || regionsOn) {
       whenStyleReady(map, () => {
         for (const key of world.byKey.keys()) map.setFeatureState({ source: SRC_COUNTRIES, id: key }, { hi: false });
       });
     }
-  }, [tool, world, addKind, draft, canMap, editable, penOn]);
+  }, [tool, world, addKind, draft, canMap, editable, penOn, regionsOn]);
 
   // Escape backs out of whatever is open.
   useEffect(() => {
@@ -2878,9 +2856,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const selZoneMulti = useMemo<Multi>(() => (selZoneRow ? toMulti(selZoneRow.geometry) : []), [selZoneRow]);
   useEffect(() => {
     if (!world) return;
-    setSource(SRC_SEL, multiFc(compact ? [] : selZoneMulti.length ? selZoneMulti : selMulti));
+    setSource(SRC_SEL, multiFc(compact ? [] : selRegion ? selRegion.multi : selZoneMulti.length ? selZoneMulti : selMulti));
     if (!selMulti.length || !canEditTerr) setSource(SRC_HOVER, emptyFc);
-  }, [world, selMulti, selZoneMulti, compact, canEditTerr, setSource]);
+  }, [world, selMulti, selZoneMulti, selRegion, compact, canEditTerr, setSource]);
 
   // An outline changed on the map and not saved yet stays drawn in its holder's colour until Save or Cancel.
   useEffect(() => {
@@ -3769,6 +3747,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           cabinet={selCharRow.cabinet_id ? cabById.get(selCharRow.cabinet_id) ?? null : null} onClose={() => setSelChar(null)}
         />
       );
+    } else if (selRegion) {
+      panel = (
+        <RegionCard
+          key={selRegion.id} name={selRegion.name} owner={regionHolderOf(selRegion, data)} cabinets={ownerChoices}
+          editable={editable && canMap} busy={busy} onOwner={(id) => pickRegionOwner(selRegion, id)} onClose={() => setSelRegion(null)}
+        />
+      );
     } else if (selTerr && selValid) {
       const t = selTerr;
       const isCountry = t.kind === 'country';
@@ -3791,7 +3776,6 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   }
 
   // ── controls ──
-  const viewOptions = [{ value: 'all', label: 'Crisis team' }, ...cabinets.map((c) => ({ value: c.id, label: c.short }))];
   const viewerCabinet = viewer ? cabById.get(viewer) : null;
 
   // The zone types that have a zone on the map right now (while Zones is on).
@@ -3814,16 +3798,23 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     ? `${selUnitRow.name} · ${customTypeOf(selUnitRow, customTypes)?.name ?? KIND_META[selUnitRow.kind].label} · ${fmtAmount(selUnitRow.strength)}`
     : null;
 
+  // "See the map as": icons, not names (owner, 14 Dec 2026). The backroom sees everything; a cabinet is its emblem in its colour.
+  const viewPicks = [{ id: 'all', name: 'Backroom (sees everything)', color: CK.forest, cab: null as Cabinet | null }, ...cabinets.map((c) => ({ id: c.id, name: c.name, color: c.color, cab: core.cabinets.find((x) => x.id === c.id) ?? null }))];
   const viewControl = staff && !isStage ? (
-    <span className="wm-see">
-      <span>See the map as</span>
-      {cabinets.length <= (compact ? 3 : 4) ? (
-        <Segmented value={staffViewer ?? 'all'} options={viewOptions} onChange={changeView} ariaLabel="See the map as" />
-      ) : (
-        <div style={{ minWidth: compact ? 160 : 200 }}>
-          <GSelect size="sm" value={staffViewer ?? 'all'} options={viewOptions} onChange={changeView} aria-label="See the map as" />
-        </div>
-      )}
+    <span className="wm-see" role="radiogroup" aria-label="See the map as">
+      {viewPicks.map((o) => {
+        const on = (staffViewer ?? 'all') === o.id;
+        return (
+          <HoverHint key={o.id} text={o.name} side="bottom">
+            <button
+              type="button" role="radio" aria-checked={on} aria-label={o.name} className="wm-see-btn" data-on={on ? '1' : undefined}
+              style={{ ['--wm-see' as string]: o.color }} onClick={() => changeView(o.id)}
+            >
+              {o.cab ? <CabinetSeal cabinet={o.cab} size={compact ? 24 : 28} style={{ filter: 'none', boxShadow: 'none' }} /> : <Users size={compact ? 16 : 18} strokeWidth={1.5} aria-hidden />}
+            </button>
+          </HoverHint>
+        );
+      })}
     </span>
   ) : viewerCabinet ? (
     <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>Viewing as {viewerCabinet.name}</span>
@@ -3899,7 +3890,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         <button type="button" className="wm-tool" aria-pressed={waterOn} onClick={() => setWaterOn((w) => !w)} title="Show or hide rivers, lakes and the names of seas and oceans">
           <Droplets size={17} strokeWidth={1.5} /><span>Water</span>
         </button>
-        <button type="button" className="wm-tool" aria-pressed={regionsOn} onClick={() => { regionsAuto.current = false; setRegionsOn((r) => !r); }} title="Show or hide states and provinces (United States, Canada, Brazil and Australia)">
+        <button type="button" className="wm-tool" aria-pressed={regionsOn} onClick={() => setRegionsOn((r) => !r)} title="Show or hide states and provinces (United States, Canada, Brazil and Australia). With it on, a click selects a state or province instead of the whole country.">
           <SquareDashed size={17} strokeWidth={1.5} /><span>Regions</span>
         </button>
         </div>
@@ -3942,22 +3933,24 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   );
 
   // The unsent changes: in the header, outside the map, so they never cover it.
-  const draftBar = draftCount > 0 && staff && !isStage ? (
+  // Not drawn in the small map on Command and the backroom home: the full Map page is where changes are made or undone.
+  const draftBar = draftCount > 0 && staff && !isStage && !compact ? (
     <div className="wm-draftbar" role="status" style={{ fontFamily: CK.font }}>
-      <span><b key={draftCount}>{draftCount} {draftCount === 1 ? 'change' : 'changes'}</b> not sent yet</span>
-      {draftNoteShown && <span key={draftNoteShown.by} className="wm-draftby"><Users size={14} strokeWidth={1.5} aria-hidden />{draftNoteShown.by} changed the unsent map</span>}
-      {compact ? null : confirmDiscard ? (
-        <>
-          <span>Throw away these changes?</span>
-          <div className="wm-draftbar-row">
-            <Btn size="sm" tone="red" disabled={busy} onClick={() => { void discardDraft(); }}>Yes, throw them away</Btn>
-            <Btn size="sm" tone="ghost" onClick={() => setConfirmDiscard(false)}>Keep them</Btn>
-          </div>
-        </>
+      <span><b key={draftCount}>{draftCount}</b> {draftCount === 1 ? 'change' : 'changes'}</span>
+      {draftNoteShown && (
+        <HoverHint text={`${draftNoteShown.by} changed the unsent map`} side="bottom">
+          <span key={draftNoteShown.by} className="wm-draftby"><Users size={14} strokeWidth={1.5} aria-label={`${draftNoteShown.by} changed the unsent map`} /></span>
+        </HoverHint>
+      )}
+      {confirmDiscard ? (
+        <div className="wm-draftbar-row">
+          <Btn size="sm" tone="red" disabled={busy} onClick={() => { void discardDraft(); }}>Yes, undo all</Btn>
+          <Btn size="sm" tone="ghost" onClick={() => setConfirmDiscard(false)}>Keep them</Btn>
+        </div>
       ) : (
         <div className="wm-draftbar-row">
-          <Btn size="sm" disabled={busy || sending} icon={<Send size={14} strokeWidth={1.5} />} onClick={() => { void sendDraft(); }}>Send to delegates</Btn>
-          <Btn size="sm" tone="ghost" disabled={busy || sending} onClick={() => setConfirmDiscard(true)}>Back to what delegates see</Btn>
+          <Btn size="sm" disabled={busy || sending} icon={<Send size={14} strokeWidth={1.5} />} onClick={() => { void sendDraft(); }}>Make changes</Btn>
+          <Btn size="sm" tone="ghost" disabled={busy || sending} onClick={() => setConfirmDiscard(true)}>Undo all changes</Btn>
         </div>
       )}
     </div>
@@ -3991,13 +3984,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           )}
           <MapToolbar
             tool={tool} onTool={changeTool}
-            allowed={{ give: editable && canMap, paint: editable && canMap, erase: editable && canMap, draw: editable && canMap, zones: canZones, unit: unitEditing }}
+            allowed={{ paint: editable && canMap, erase: editable && canMap, zones: canZones, unit: unitEditing }}
             cabinets={ownerChoices} owner={chipOwner} onOwner={setChipOwner}
             brushKm={brushKm} onBrushKm={(km) => { brushTouched.current = true; setBrushKm(km); }}
             history={editable && (canMap || canUnits || canChars)} canUndo={panelCanUndo || (draftOn && draftCanUndo) || !!terrEdit || historyN > 0} canRedo={panelCanRedo || (draftOn ? draftCanRedo : redoN > 0)} busy={busy}
             undoLabel={undoLabel} redoLabel={redoLabel} undoInFields={draftOn && !!draft && draft.phase === 'draw' && draft.points.length > 0}
             onUndo={mapUndo} onRedo={mapRedo} fullscreen={fs.active} onFullscreen={toggleFullscreen}
-            viewTools={viewTools} editable={editable && (canMap || canUnits)} provincesReady={provincesReady}
+            viewTools={viewTools}
           />
         </>
       )}

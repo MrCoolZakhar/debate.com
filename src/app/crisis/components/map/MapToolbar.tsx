@@ -1,13 +1,14 @@
 'use client';
-// Gavelling Crisis map: the toolbar. One row of fixed buttons, each an icon with a word and its key: Select (V), Give land (G),
-// Paint (B), Erase (E), Draw area (D), Zones (Z), Units (U). Next to them the owner chip ("Painting as ExComm"), the one
-// place a cabinet is picked for Give land, Paint, Draw area and zone control; the brush size when a brush is in hand;
-// and Undo and Redo, big and always there. One hint line says what the tool in hand does. The map's show-and-hide
+// Gavelling Crisis map: the toolbar. One row of fixed buttons, each an icon with a word and its key: Select (V), Paint (B),
+// Erase (E), Zones (Z), Units (U). One way to do each thing (owner, 14 Dec 2026): a click in Select picks a whole country,
+// and the Regions switch makes it pick a state or province; Give land and Draw area are gone. Next to the tools the owner
+// chip ("Painting as ExComm"), which starts empty ("No owner"); the brush size when a brush is in hand;
+// and Undo and Redo, big and always there. The map's show-and-hide
 // switches (fog, sight ranges, characters, cities, zones, water, regions) are tucked behind "Show on the map" so the
 // main row stays plain. Single-key shortcuts work when no text field has the focus.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Eraser, Flag, Hexagon, Maximize2, Minimize2, MousePointer2, Paintbrush, Pencil, Redo2, Shield, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { ChevronDown, Eraser, Hexagon, Maximize2, Minimize2, MousePointer2, Paintbrush, Redo2, Shield, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { CK } from '../../crisisKit';
 import { BRUSH_MAX_KM, BRUSH_MIN_KM, kmFromSlider, sliderFromKm } from './brush';
 import type { PanelCabinet } from './MapPanels';
@@ -15,23 +16,21 @@ import { OwnerMenu } from './partyKit';
 import { kmText } from './sight';
 import { safeColor } from './tokens';
 
-export type Tool = 'select' | 'give' | 'paint' | 'erase' | 'draw' | 'zones' | 'unit';
+export type Tool = 'select' | 'paint' | 'erase' | 'zones' | 'unit';
 
-const TOOLS: Array<{ tool: Tool; label: string; key: string; Icon: typeof Flag; title: string }> = [
-  { tool: 'select', label: 'Select', key: 'V', Icon: MousePointer2, title: 'Select a unit, a country, a territory or a zone' },
-  { tool: 'give', label: 'Give land', key: 'G', Icon: Flag, title: 'Click a country, province, territory or zone to give it to the owner in the chip' },
+const TOOLS: Array<{ tool: Tool; label: string; key: string; Icon: typeof MousePointer2; title: string }> = [
+  { tool: 'select', label: 'Select', key: 'V', Icon: MousePointer2, title: 'Select a unit, a country, a territory or a zone. Click a country to pick it, then choose who holds it' },
   { tool: 'paint', label: 'Paint', key: 'B', Icon: Paintbrush, title: 'Paint land for the owner in the chip with a round brush' },
   { tool: 'erase', label: 'Erase', key: 'E', Icon: Eraser, title: 'Erase land held by an owner with a round brush' },
-  { tool: 'draw', label: 'Draw area', key: 'D', Icon: Pencil, title: 'Draw a new territory by dragging, or by clicking points' },
   { tool: 'zones', label: 'Zones', key: 'Z', Icon: Hexagon, title: 'Draw and reshape zones: blockade lines, no-fly zones and other areas that are not territory' },
   { tool: 'unit', label: 'Units', key: 'U', Icon: Shield, title: 'Add a unit to the map' },
 ];
 
-const KEY_TOOL: Record<string, Tool> = { v: 'select', g: 'give', b: 'paint', e: 'erase', d: 'draw', z: 'zones', u: 'unit' };
+const KEY_TOOL: Record<string, Tool> = { v: 'select', b: 'paint', e: 'erase', z: 'zones', u: 'unit' };
 
 /** The word in front of the chip's owner name (a cabinet or a third party) for each tool. */
 const VERB: Record<Tool, string> = {
-  select: 'Owner', give: 'Giving land to', paint: 'Painting as', erase: 'Owner', draw: 'Drawing for', zones: 'Owner', unit: 'Owner',
+  select: 'Owner', paint: 'Painting as', erase: 'Owner', zones: 'Owner', unit: 'Owner',
 };
 
 export interface MapToolbarProps {
@@ -40,7 +39,7 @@ export interface MapToolbarProps {
   /** The tools this person may use besides Select. */
   allowed: Partial<Record<Tool, boolean>>;
   cabinets: PanelCabinet[];
-  /** The cabinet in the chip; null is Nobody. */
+  /** The owner in the chip; null is No owner (where it starts). */
   owner: string | null;
   onOwner: (id: string | null) => void;
   brushKm: number;
@@ -62,26 +61,23 @@ export interface MapToolbarProps {
   onFullscreen: () => void;
   /** The map's show-and-hide switches, drawn behind "Show on the map". */
   viewTools: ReactNode;
-  /** True when this person can change the map (otherwise the hint is the viewer's). */
-  editable: boolean;
-  /** The provinces layer is ready (Give land can hand one over). */
-  provincesReady: boolean;
   /** Something is open that should take the keys (a pop-up over the map is handled here; this is for the map's own forms). */
   keysOff?: boolean;
 }
 
 export const TOOLBAR_CSS = `
-.wm-tb-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;min-width:0}
+.wm-tb-wrap{position:relative;z-index:6;display:flex;flex-direction:column;gap:8px;margin-bottom:-16px;min-width:0;pointer-events:none}
+.wm-tb-wrap>*{pointer-events:auto}
 .wm-tb-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 12px}
 .wm-tb-group{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:16px;background:rgba(255,255,255,0.78);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 0 0 1px rgba(27,56,40,0.07),0 2px 6px rgba(27,56,40,0.08)}
-.wm-tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:68px;padding:7px 9px 6px;border:0;border-radius:12px;background:transparent;color:#4E463C;font:700 12px/1.15 var(--font-brand),Inter,system-ui,sans-serif;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out,transform 120ms ease-out}
+.wm-tb{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;padding:5px 8px 5px;white-space:nowrap;border:0;border-radius:12px;background:transparent;color:#4E463C;font:700 12px/1.15 var(--font-brand),Inter,system-ui,sans-serif;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out,transform 120ms ease-out}
 .wm-tb:hover:not(:disabled){background:rgba(142,36,36,0.06);color:#1C1410}
 .wm-tb:active:not(:disabled){transform:scale(0.97)}
 .wm-tb[aria-pressed="true"]{background:#1B3828;color:#EED98A}
 .wm-tb:disabled{opacity:.45;cursor:not-allowed}
 .wm-tb:focus{outline:none}
 .wm-tb:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
-.wm-tb-name{text-align:center;overflow-wrap:anywhere}
+.wm-tb-name{text-align:center;white-space:nowrap}
 .wm-tb-key{position:absolute;top:3px;right:4px;font:700 9px/1 var(--font-brand),Inter,sans-serif;opacity:.6;border:1px solid currentColor;border-radius:4px;padding:1.5px 3px}
 .wm-tb-ur{min-width:74px;background:#fff;color:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 0 0 1px rgba(27,56,40,0.12),0 2px 6px rgba(27,56,40,0.1);padding-top:8px;padding-bottom:7px}
 .wm-tb-ur:hover:not(:disabled){background:#F6F0E6;color:#1B3828}
@@ -97,33 +93,8 @@ export const TOOLBAR_CSS = `
 .wm-tb-brush b{min-width:66px;font-variant-numeric:tabular-nums;color:#1C1410}
 .wm-tb-viewgroup{position:relative}
 .wm-tb-views{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex;flex-direction:column;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 48px));padding:14px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(27,56,40,0.08),0 12px 32px -6px rgba(27,56,40,0.28)}
-.wm-tb-hint{margin:0;font-size:12.5px;line-height:1.4;color:#4E463C}
 @media (prefers-reduced-motion:reduce){.wm-tb,.wm-tb-view svg:last-child{transition:none}.wm-tb:active:not(:disabled){transform:none}}
 `;
-
-function hintFor(p: MapToolbarProps, ownerName: string): string {
-  if (!p.editable) return 'Click a unit, a country or a territory to see it.';
-  switch (p.tool) {
-    case 'give':
-      return p.owner
-        ? `Click a country, ${p.provincesReady ? 'a state or province, ' : ''}a territory or a zone to give it to ${ownerName}. Click land ${ownerName} already holds to give it back to nobody. Hold Alt to click through a zone${p.provincesReady ? ' or a province' : ''}.`
-        : 'Click a country, a territory or a zone to take it away from whoever holds it, because Nobody is picked. Pick an owner in the chip to give land.';
-    case 'paint':
-      return p.owner
-        ? `Press and drag to paint land for ${ownerName}. Land of another owner under the brush is taken from it. [ and ] change the brush size; hold Shift and drag to move the map.`
-        : 'Pick an owner in the chip to paint with. To take land away, use Erase.';
-    case 'erase':
-      return 'Press and drag to erase land a cabinet holds: painted and drawn land, and countries a cabinet holds. What is left of a country becomes that cabinet\'s drawn land. Countries nobody holds stay as they are. [ and ] change the brush size.';
-    case 'draw':
-      return `Press and drag to draw an outline: it stays open while you draw and letting go closes it. Or click points one by one. The land is ${p.owner ? `${ownerName}'s` : 'nobody\'s'} unless you change it before saving.`;
-    case 'zones':
-      return 'Click a zone to see its description, then drag its corners or the Move handle to reshape it, or press Edit zone to change its details. Or press Draw a new zone, then press and drag to draw it freehand. A zone never changes who holds the land.';
-    case 'unit':
-      return 'Choose a kind of unit, then click the map where it should go.';
-    default:
-      return 'Click a unit, a country, a territory or a zone to see it. Drag a unit to move it.';
-  }
-}
 
 export default function MapToolbar(p: MapToolbarProps) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -139,13 +110,13 @@ export default function MapToolbar(p: MapToolbarProps) {
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
   }, [viewOpen]);
   const owner = p.owner ? p.cabinets.find((c) => c.id === p.owner) ?? null : null;
-  const ownerName = owner ? owner.short : 'Nobody';
+  const ownerName = owner ? owner.short : 'No owner';
   const ownerColor = owner ? safeColor(owner.color) : '#6B6256';
   const live = useRef(p);
   useEffect(() => { live.current = p; });
 
   const usable = (t: Tool): boolean => t === 'select' || !!p.allowed[t];
-  const showChip = !!(p.allowed.give || p.allowed.paint || p.allowed.draw);
+  const showChip = !!p.allowed.paint && p.tool === 'paint';
   const brush = p.tool === 'paint' || p.tool === 'erase';
 
   // Single keys pick a tool when no text field has the focus; Cmd or Ctrl with Z undoes, with Shift redoes; [ and ] size the brush.
@@ -203,7 +174,7 @@ export default function MapToolbar(p: MapToolbarProps) {
           <OwnerMenu
             value={p.owner} choices={p.cabinets} onChange={p.onOwner} panelMinWidth={250}
             ariaLabel={`${VERB[p.tool]} ${ownerName}. Choose another owner`}
-            title="The owner that Give land, Paint, Draw area and zone control work for"
+            title="The owner that Paint works for. It starts empty: nothing gets an owner until you pick one"
             triggerStyle={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit' }}
             trigger={(
               <span className="wm-chip" style={{ borderColor: ownerColor, background: owner ? `${ownerColor}14` : '#fff' }}>
@@ -256,8 +227,6 @@ export default function MapToolbar(p: MapToolbarProps) {
           {viewOpen && <div className="wm-tb-views" role="group" aria-label="Show on the map">{p.viewTools}</div>}
         </div>
       </div>
-
-      <p className="wm-tb-hint" role="status">{hintFor(p, ownerName)}</p>
     </div>
   );
 }

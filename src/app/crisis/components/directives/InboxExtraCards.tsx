@@ -14,12 +14,13 @@ import { CalendarClock, Check, ChevronDown, Clock, Hourglass, Timer, UserRoundPl
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError } from '@/lib/crisis/api';
 import type { Character } from '@/lib/crisis/types';
-import { Avatar, Btn, CK, fieldStyle, agoLabel, waitLabel, waitSeverity } from '../../crisisKit';
+import { Btn, CK, fieldStyle, agoLabel, waitLabel, waitSeverity } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { decideMeetingChecked, MEETING_ALREADY_DECIDED } from '../meetings/decide';
 import { AnswerList, AvatarStack, dueClock, hasWhen, requesterName, usePeople, whenText, type MeetingX, type Person } from '../meetings/meetingKit';
 import { useMeetingResponses } from '../meetings/useMeetingResponses';
 import SpareOffer from '../character/SpareOffer';
+import { GonePicture, SpareSuggestions } from './GonePicture';
 import { CharacterName } from '../character/CharacterProfileHost';
 import { cabinetWash } from './cabinetStamp';
 import { NavControls, FrontShell } from './readerParts';
@@ -194,17 +195,18 @@ function SpareFront({ item, index, total, onPrev, onNext, onChanged }: FrontProp
         <p style={metaRow}>
           <span className="inline-flex items-center" style={{ gap: 6, color: CK.danger }}><UserRoundPlus size={15} strokeWidth={1.5} aria-hidden />Needs a new character</span>
         </p>
-        <h2 style={{ margin: '8px 0 0', fontSize: 28, lineHeight: 1.18, fontWeight: 800, overflowWrap: 'anywhere' }}>Give {member.display_name} a new character</h2>
-        <div className="flex items-center" style={{ gap: 14, marginTop: 14 }}>
-          <span style={{ lineHeight: 0, opacity: 0.6, filter: 'grayscale(0.9)' }}><Avatar name={char.name} src={char.picture_url} size={58} color={cab?.color ?? CK.red} /></span>
+        <div className="flex items-center" style={{ gap: 18, marginTop: 12 }}>
+          <GonePicture char={char} size={112} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <p style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{char.name}</p>
-            <p style={{ margin: '2px 0 0', fontSize: 13, fontWeight: 800, color: CK.danger }}>{goneWord(char)}{cab ? <span style={{ color: CK.muted, fontWeight: 600 }}> · {cab.name}</span> : null}</p>
+            <h2 style={{ margin: 0, fontSize: 28, lineHeight: 1.18, fontWeight: 800, overflowWrap: 'anywhere' }}>{member.display_name}</h2>
+            <p style={{ margin: '6px 0 0', fontSize: 15, fontWeight: 800, color: CK.danger, overflowWrap: 'anywhere' }}>
+              {char.name}, {goneWord(char).toLowerCase()}{cab ? <span style={{ color: CK.muted, fontWeight: 600 }}> · {cab.name}</span> : null}
+            </p>
           </div>
         </div>
       </div>
-      <div className="rd-scroll" data-no-open style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 26px 12px 30px' }}>
-        <SpareOffer delegate={member} char={char} framed={false} onDone={onChanged} />
+      <div className="rd-scroll" data-no-open style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 26px 12px 30px' }}>
+        <SpareSuggestions delegate={member} char={char} onDone={onChanged} />
       </div>
       <div className="flex items-center justify-end" data-no-open style={{ flex: 'none', padding: '12px 20px 14px 30px', boxShadow: `0 -1px 0 ${CK.hair}`, borderRadius: '0 0 24px 24px', background: CK.card }}>
         <NavControls index={index} total={total} onPrev={onPrev} onNext={onNext} />
@@ -213,7 +215,6 @@ function SpareFront({ item, index, total, onPrev, onNext, onChanged }: FrontProp
   );
 }
 
-/** The front card of an extra. */
 export function ExtraFront({ item, ...rest }: FrontProps & { item: MeetingItem | SpareItem }) {
   return item.extra === 'meeting' ? <MeetingFront item={item} {...rest} /> : <SpareFront item={item} {...rest} />;
 }
@@ -230,7 +231,7 @@ export function ExtraNextBody({ item, now }: { item: MeetingItem | SpareItem; no
         <span className="inline-flex items-center" style={{ flex: 'none', gap: 5, fontSize: 12, fontWeight: 800, color: CK.danger }}><UserRoundPlus size={14} strokeWidth={1.5} aria-hidden />Needs a new character</span>
         <span style={{ display: 'block', flex: 'none', marginTop: 6, fontSize: 18, fontWeight: 800, lineHeight: 1.22, overflowWrap: 'anywhere' }}>Give {member.display_name} a new character</span>
         <span className="flex items-center" style={{ flex: 'none', gap: 9, marginTop: 11 }}>
-          <span style={{ lineHeight: 0, opacity: 0.6, filter: 'grayscale(0.9)' }}><Avatar name={char.name} src={char.picture_url} size={38} color={cab?.color ?? CK.red} /></span>
+          <GonePicture char={char} size={46} color={cab?.color} />
           <span style={{ minWidth: 0, flex: 1 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: CK.inkSoft, lineHeight: 1.2, overflowWrap: 'anywhere' }}>{char.name}</span>
             <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: CK.danger, lineHeight: 1.25 }}>{goneWord(char)}</span>
@@ -286,7 +287,7 @@ export function SpareTopRow({ item, onChanged }: { item: SpareItem; onChanged?: 
         className="flex items-center w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
         style={{ gap: 10, padding: '8px 10px', border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 14, fontFamily: CK.font, color: CK.ink }}
       >
-        <span style={{ lineHeight: 0, opacity: 0.6, filter: 'grayscale(0.9)', flex: 'none' }}><Avatar name={char.name} src={char.picture_url} size={34} color={cab?.color ?? CK.red} /></span>
+        <GonePicture char={char} size={40} color={cab?.color} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <span className="flex items-center" style={{ gap: 5, fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
             <UserRoundPlus size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: CK.danger }} />
@@ -308,9 +309,9 @@ export function SpareTopRow({ item, onChanged }: { item: SpareItem; onChanged?: 
 }
 
 /**
- * The dashboards' dead, arrested or missing characters (owner, 3 Dec 2026): small tiles, up to three on a line (greyed portrait, the
- * delegate, the character and its state) each with a "Give a character" button that drops the spare picker (SpareOffer) down under the
- * tiles. Only SpareOffer writes.
+ * The dashboards' dead, arrested or missing characters (review rule 8, 14 Dec 2026): the character's picture, slightly bigger, with its
+ * status icon over it, the delegate beneath. Hovering says "Assign a character"; pressing the picture drops the spare picker (SpareOffer)
+ * down under the tiles. Only SpareOffer writes.
  */
 export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?: () => void }) {
   const { core } = useCrisis();
@@ -351,22 +352,16 @@ export function SpareGrid({ items, onChanged }: { items: SpareItem[]; onChanged?
   if (items.length === 0) return null;
   return (
     <div style={{ flex: 'none', margin: '0 0 6px' }}>
-      <div ref={gridRef} className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+      <div ref={gridRef} className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 6 }}>
         {items.map((x) => {
           const cab = core.cabinets.find((c) => c.id === x.char.cabinet_id);
           const on = x.id === openId;
           return (
             <div key={x.id} className="flex flex-col items-center text-center"
-              style={{ gap: 3, padding: '7px 6px 6px', borderRadius: 12, background: 'rgba(163,65,47,0.07)', boxShadow: `inset 0 0 0 ${on ? 2 : 1}px rgba(163,65,47,${on ? 0.5 : 0.22})`, minWidth: 0 }}>
-              <span style={{ lineHeight: 0, opacity: 0.6, filter: 'grayscale(0.9)' }}><Avatar name={x.char.name} src={x.char.picture_url} size={26} color={cab?.color ?? CK.red} /></span>
-              <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.2, color: CK.ink, overflowWrap: 'anywhere' }}>{x.member.display_name}</span>
-              <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: 1.2, color: CK.danger, overflowWrap: 'anywhere' }}>{x.char.name}, {goneWord(x.char).toLowerCase()}</span>
-              <button type="button" onClick={() => setOpenId(on ? null : x.id)} aria-expanded={on}
-                className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                style={{ marginTop: 2, gap: 3, border: 0, borderRadius: 9, padding: '3px 8px', fontSize: 11, fontWeight: 800, cursor: 'pointer', background: CK.card, color: CK.forest, boxShadow: CK.shadowSm, fontFamily: CK.font, whiteSpace: 'nowrap' }}>
-                <UserRoundPlus size={12} strokeWidth={1.5} aria-hidden />Give a character
-                <ChevronDown size={12} strokeWidth={1.5} aria-hidden style={{ transform: on ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
-              </button>
+              style={{ gap: 3, padding: '8px 4px 7px', borderRadius: 14, background: 'rgba(163,65,47,0.07)', boxShadow: `inset 0 0 0 ${on ? 2 : 1}px rgba(163,65,47,${on ? 0.5 : 0.22})`, minWidth: 0 }}>
+              <GonePicture char={x.char} size={52} color={cab?.color} expanded={on} onClick={() => setOpenId(on ? null : x.id)} />
+              <span style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.2, color: CK.ink, overflowWrap: 'anywhere', maxWidth: '100%' }}>{x.member.display_name}</span>
+              <span style={{ fontSize: 11, fontWeight: 800, lineHeight: 1.2, color: CK.danger, overflowWrap: 'anywhere', maxWidth: '100%' }}>{x.char.name}</span>
             </div>
           );
         })}

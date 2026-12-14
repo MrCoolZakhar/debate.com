@@ -29,16 +29,10 @@ export default function PressReleasesCard() {
 
   if (!v.staff) return null;
 
-  const title = <CardTitle icon={<Megaphone size={17} strokeWidth={1.5} />} sub="Written by the press on the Press Desk. The press chair sees the same list there.">Press Releases</CardTitle>;
+  const title = <CardTitle icon={<Megaphone size={17} strokeWidth={1.5} />}>Press Releases</CardTitle>;
 
-  if (!signedIn) {
-    return (
-      <Card>
-        {title}
-        <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>Approving press releases needs a Gavelling account. Sign in with yours to review them.</p>
-      </Card>
-    );
-  }
+  // Everyone here has a Gavelling account; without a session there is nothing to review, so the card stays out of the way.
+  if (!signedIn) return null;
   if (state === 'loading') return <Card>{title}<Skeleton h={64} /></Card>;
   if (state !== 'ok' || !board) {
     return (

@@ -1,33 +1,39 @@
 'use client';
-// Gavelling Crisis: change a resource type's name or measure (the unit it is counted in), or remove it. One row per type; Save checks
-// the row landed. Remove asks in place first and says what goes with it.
+// Gavelling Crisis: "Names and measures", one tidy board of the resource types: icon, name and measure edited in place (a change saves when
+// you leave the box or press Enter, and the row checks it landed), who holds it, and a remove with an in-place confirm that says what goes.
 
 import { useState } from 'react';
-import { Ruler, Trash2 } from 'lucide-react';
+import { Trash2, Ruler } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, saveResourceType, type CrisisRef } from '@/lib/crisis/api';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
-import { Btn, Card, CardTitle, CK, fieldStyle } from '../../crisisKit';
+import { Btn, Card, CardTitle, CK, cabinetTint, resourceIcon } from '../../crisisKit';
 import { ConfirmInline } from '../command/setupKit';
 import { deleteResourceType } from './resourceApi';
-import { UnitChips } from './UnitChips';
+
+const plain = {
+  border: 0, background: 'transparent', fontFamily: CK.font, color: CK.ink, borderRadius: 8, padding: '5px 8px', width: '100%', minWidth: 0,
+} as const;
 
 function TypeRow({ refx, type, amounts, onChanged }: { refx: CrisisRef; type: ResourceType; amounts: number; onChanged: () => void }) {
   const [name, setName] = useState(type.name);
   const [unit, setUnit] = useState(type.unit ?? '');
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
-  const changed = name.trim() !== type.name || unit.trim() !== (type.unit ?? '');
 
   const save = async () => {
-    if (!name.trim()) { notifyErr('Give the resource a name.', 'crisis-resource'); return; }
+    const n = name.trim();
+    const u = unit.trim();
+    if (n === type.name && u === (type.unit ?? '')) return;
+    if (!n) { notifyErr('Give the resource a name.', 'crisis-resource'); setName(type.name); return; }
     setBusy(true);
     try {
-      await saveResourceType(refx, type.id, { name: name.trim(), unit: unit.trim() || null });
-      notifyOk(`${name.trim()} saved`, 'crisis-resource');
+      await saveResourceType(refx, type.id, { name: n, unit: u || null });
+      notifyOk(`${n} saved`, 'crisis-resource');
       onChanged();
     } catch (e) {
       notifyErr(crisisError(e, 'Could not save the resource.'), 'crisis-resource');
+      setName(type.name); setUnit(type.unit ?? '');
     } finally { setBusy(false); }
   };
 
@@ -43,24 +49,46 @@ function TypeRow({ refx, type, amounts, onChanged }: { refx: CrisisRef; type: Re
     }
   };
 
+  const commitKey = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); };
+
   return (
-    <div style={{ padding: '10px 0', borderTop: `1px solid ${CK.hair}` }}>
-      <div className="grid" style={{ gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', alignItems: 'start' }}>
-        <label style={{ display: 'block' }}>
-          <span style={{ display: 'block', margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: CK.inkSoft }}>Name ({type.scope === 'cabinet' ? 'each cabinet' : 'each character'})</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} style={fieldStyle} />
-        </label>
-        <div>
-          <label style={{ display: 'block' }}>
-            <span style={{ display: 'block', margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: CK.inkSoft }}>Measure</span>
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={20} style={fieldStyle} placeholder="For example: ships, tonnes, $bn" />
-          </label>
-          <UnitChips value={unit} onPick={setUnit} />
+    <li style={{ background: CK.card, borderRadius: 16, boxShadow: CK.shadowSm, padding: '8px 10px', opacity: busy ? 0.7 : 1 }}>
+      <div className="flex items-center" style={{ gap: 10 }}>
+        <span aria-hidden style={{ width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center', flex: 'none', color: CK.red, background: cabinetTint(CK.red, 0.1) }}>{resourceIcon(name || type.name, 19)}</span>
+        <div className="grid" style={{ gap: 8, gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', flex: 1, minWidth: 0 }}>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => { void save(); }}
+            onKeyDown={commitKey}
+            maxLength={60}
+            aria-label={`Name of ${type.name}`}
+            className="focus:outline-none focus:ring-2 focus:ring-[#1B3828]/40"
+            style={{ ...plain, fontSize: 14.5, fontWeight: 800, background: CK.well }}
+          />
+          <input
+            value={unit}
+            onChange={(e) => setUnit(e.target.value)}
+            onBlur={() => { void save(); }}
+            onKeyDown={commitKey}
+            maxLength={20}
+            placeholder="Measure"
+            aria-label={`Measure of ${type.name}`}
+            className="focus:outline-none focus:ring-2 focus:ring-[#1B3828]/40"
+            style={{ ...plain, fontSize: 13.5, fontWeight: 600, background: CK.well }}
+          />
         </div>
-      </div>
-      <div className="flex items-center flex-wrap gap-2" style={{ marginTop: 8 }}>
-        <Btn tone="green" size="sm" disabled={busy || !changed} onClick={save}>Save</Btn>
-        <Btn tone="danger" size="sm" icon={<Trash2 size={13} strokeWidth={1.5} aria-hidden />} disabled={busy || ask} onClick={() => setAsk(true)}>Remove</Btn>
+        <span style={{ flex: 'none', fontSize: 12, fontWeight: 600, color: CK.inkSoft, whiteSpace: 'nowrap' }}>{type.scope === 'cabinet' ? 'Each cabinet' : 'Each character'}</span>
+        <button
+          type="button"
+          onClick={() => setAsk(true)}
+          disabled={busy || ask}
+          aria-label={`Remove ${type.name}`}
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform disabled:opacity-50"
+          style={{ border: 0, cursor: 'pointer', width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', flex: 'none', background: 'transparent', color: CK.danger }}
+        >
+          <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+        </button>
       </div>
       {ask && (
         <ConfirmInline
@@ -75,7 +103,7 @@ function TypeRow({ refx, type, amounts, onChanged }: { refx: CrisisRef; type: Re
           onCancel={() => setAsk(false)}
         />
       )}
-    </div>
+    </li>
   );
 }
 
@@ -83,10 +111,13 @@ export default function EditResourceTypes({ refx, types, resources, onClose, onC
   refx: CrisisRef; types: ResourceType[]; resources: Resource[]; onClose: () => void; onChanged: () => void;
 }) {
   return (
-    <Card warm style={{ marginBottom: 16 }}>
+    <Card warm style={{ marginBottom: 14 }}>
       <CardTitle icon={<Ruler size={17} strokeWidth={1.5} aria-hidden />} right={<Btn tone="ghost" size="sm" onClick={onClose}>Done</Btn>}>Names and Measures</CardTitle>
-      {types.length === 0 ? <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resource types yet.</p>
-        : types.map((t) => <TypeRow key={`${t.id}:${t.name}:${t.unit ?? ''}`} refx={refx} type={t} amounts={resources.filter((r) => r.type_id === t.id).length} onChanged={onChanged} />)}
+      {types.length === 0 ? <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resource types yet.</p> : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(440px, 1fr))', maxHeight: 'calc(100dvh - 240px)', overflowY: 'auto' }}>
+          {types.map((t) => <TypeRow key={`${t.id}:${t.name}:${t.unit ?? ''}`} refx={refx} type={t} amounts={resources.filter((r) => r.type_id === t.id).length} onChanged={onChanged} />)}
+        </ul>
+      )}
     </Card>
   );
 }

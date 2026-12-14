@@ -24,7 +24,6 @@ import BatchEntry, { EntryGuard } from './BatchEntry';
 import ChangeDialog from './ChangeDialog';
 import { parseAnyChange, type AnyChange, type AnyFilter } from './charChange';
 import { useChangeCtx } from './changeKit';
-import ExportButtons from '../export/ExportButtons';
 
 /** A drawn area carries its whole outline, so the rows are heavy: a few at a time. */
 const PAGE = 60;
@@ -157,7 +156,6 @@ export default function HistoryPage({ embedded = false }: { embedded?: boolean }
           </p>
         </div>
         <div className="flex items-center flex-wrap" style={{ gap: 10 }}>
-          <ExportButtons />
           <Segmented<Filter> ariaLabel="Show" value={filter} onChange={setFilter} options={[
             { value: 'all', label: 'All' }, { value: 'troops', label: 'Troops' }, { value: 'borders', label: 'Borders' }, { value: 'areas', label: 'Areas' },
             ...(hasChars || filter === 'characters' ? [{ value: 'characters' as const, label: 'Characters' }] : []),
@@ -185,7 +183,7 @@ export default function HistoryPage({ embedded = false }: { embedded?: boolean }
         </Card>
       ) : (
         <>
-          <div className="grid items-start" style={{ gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))' }}>
+          <div className="flex flex-col" style={{ gap: 16 }}>
             {days.map((day) => (
               <Card key={day.key} style={{ padding: '14px 12px 8px' }}>
                 <h2 style={{ margin: '0 6px 6px', fontSize: 15, fontWeight: 800, color: CK.ink }}>{day.label}</h2>

@@ -1,8 +1,10 @@
 'use client';
 // Gavelling Crisis, set-up step 3: the characters. The roles already added as committee roles are brought in on the first
 // visit (crisis_sync_roster, only when a committee has a role not brought in yet). Each character is a card that opens the
-// existing character pop-up (picture, title, bio, powers, secret goals, staff notes); "Add a character" and "Add a cabinet"
-// are the existing dialogs. Every edit saves in those pop-ups, so nothing here needs saving.
+// existing character pop-up (picture, title, bio, powers, secret goals, staff notes); "Add a character" is the existing dialog.
+// The cabinets shown are exactly the crisis's cabinets, each one a committee of the conference (crisis_cabinets.conference_committee_id);
+// a crisis has one cabinet or several. "Add a committee" makes a new crisis committee as a cabinet, or adds one the conference already
+// has (AddCommitteeDialog). Every edit saves in those pop-ups, so nothing here needs saving.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -15,13 +17,13 @@ import { Avatar, Btn, CK, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CharacterModal from '../character/CharacterModal';
 import NewCharacterDialog from '../character/NewCharacterDialog';
-import AddCabinetDialog from '../command/AddCabinetDialog';
 import { isGoneStatus } from '../character/SpareOffer';
+import AddCommitteeDialog, { loadFreeCrisisCommittees, type ConferenceCrisisCommittee } from './AddCommitteeDialog';
 import { FactLine, NudgeChip, StepHeading } from './setupFlowKit';
 
 const KEY = 'crisis-setup';
 
-type Open = { kind: 'char'; id: string } | { kind: 'new'; cabinetId: string } | { kind: 'cabinet' } | null;
+type Open = { kind: 'char'; id: string } | { kind: 'new'; cabinetId: string } | { kind: 'committee' } | null;
 
 export default function StepCharacters() {
   const { ref, core, conference, reloadCore } = useCrisis();
@@ -29,6 +31,18 @@ export default function StepCharacters() {
   const [secrets, setSecrets] = useState<Map<string, CharacterSecret> | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const ran = useRef(false);
+  const [free, setFree] = useState<ConferenceCrisisCommittee[] | null>(null);
+
+  // The conference's crisis committees that are not in this crisis yet (re-read whenever the cabinets change).
+  const cabinetKey = core.cabinets.map((c) => c.conference_committee_id ?? '').join(',');
+  useEffect(() => {
+    let cancelled = false;
+    const taken = new Set(cabinetKey.split(',').filter(Boolean));
+    loadFreeCrisisCommittees(ref.conf, ref.crisis, conference.id, taken)
+      .then((rows) => { if (!cancelled) setFree(rows); })
+      .catch(() => { if (!cancelled) setFree([]); });
+    return () => { cancelled = true; };
+  }, [ref.conf, ref.crisis, conference.id, cabinetKey]);
 
   // First visit: bring in the committee roles that are not characters yet. Idempotent in the database.
   useEffect(() => {
@@ -68,7 +82,7 @@ export default function StepCharacters() {
       <StepHeading
         title="Characters"
         line="These are the people your delegates will play. Open a card to add a picture, a bio and secrets."
-        right={<Btn tone="ghost" icon={<Plus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setOpen({ kind: 'cabinet' })}>Add a cabinet</Btn>}
+        right={<Btn tone="ghost" icon={<Plus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setOpen({ kind: 'committee' })}>Add a committee</Btn>}
       />
 
       {syncing && (
@@ -84,6 +98,11 @@ export default function StepCharacters() {
               {shown.length} {shown.length === 1 ? 'character' : 'characters'}
               {shown.length > 0 && noBio > 0 ? `, ${noBio} without a bio` : ''}
             </FactLine>
+            {free && free.length > 0 && (
+              <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 600, color: CK.red }}>
+                {free.length === 1 ? '1 crisis committee of your conference is' : `${free.length} crisis committees of your conference are`} not in this crisis yet.
+              </p>
+            )}
           </div>
 
           {core.cabinets.map((cab) => {
@@ -92,7 +111,7 @@ export default function StepCharacters() {
               <section key={cab.id} style={{ marginBottom: 22 }}>
                 <div className="flex items-center justify-between flex-wrap" style={{ gap: 8, marginBottom: 10 }}>
                   <h2 className="flex items-center" style={{ gap: 9, margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>
-                    <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: cab.color, flex: 'none' }} />
+                    <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={30} color={cab.color} />
                     {cab.name}
                     <span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{list.length}</span>
                   </h2>
@@ -143,7 +162,7 @@ export default function StepCharacters() {
 
       {open?.kind === 'char' && <CharacterModal characterId={open.id} onClose={closeModal} />}
       {open?.kind === 'new' && <NewCharacterDialog cabinetId={open.cabinetId} onClose={closeModal} />}
-      {open?.kind === 'cabinet' && <AddCabinetDialog onClose={closeModal} />}
+      {open?.kind === 'committee' && <AddCommitteeDialog free={free} onClose={closeModal} />}
     </div>
   );
 }

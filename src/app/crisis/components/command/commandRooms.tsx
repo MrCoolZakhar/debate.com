@@ -4,10 +4,9 @@
 // nothing scrolls. A click opens the room pop-up (the organiser's live status for that room).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Presentation } from 'lucide-react';
 import type { CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet } from '@/lib/crisis/types';
-import { Card, CardTitle } from '../../crisisKit';
+import { Card } from '../../crisisKit';
 import { loadRoomStates, type RoomState } from './commandData';
 import { EmptyLine } from './commandParts';
 import CommandRoomDialog from './commandRoomDialog';
@@ -59,7 +58,8 @@ export function FrontRoomsCard({ cabinets, conferenceId, rooms, failed }: {
   return (
     <Card warm className="cmd-card cmd-rooms" style={{ display: 'flex', flexDirection: 'column' }}>
       <style>{ROOM_CARD_CSS}</style>
-      <CardTitle icon={<Presentation size={17} strokeWidth={1.5} />}>Committee Rooms</CardTitle>
+      {/* No header (review round 1): the cards are the cabinets' own rooms and say so. */}
+      <h2 className="sr-only">Committee Rooms</h2>
       {cabinets.length === 0 ? <EmptyLine>No cabinets yet.</EmptyLine> : (
         <div className="cmd-rooms-list flex flex-col" style={{ gap: 0 }}>
           {cabinets.map((cab, i) => {

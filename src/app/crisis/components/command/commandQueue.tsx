@@ -85,7 +85,6 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
             !mine && writing === 0 && (directives ?? []).length === 0 ? (
               <>
                 <EmptyLine><b style={{ color: CK.ink }}>No directives yet</b></EmptyLine>
-                <EmptyLine>Delegates send them from their own page once directives are open. They show up here.</EmptyLine>
               </>
             ) : <EmptyLine>{writing > 0 ? 'Everything open is being written.' : mine ? 'Nothing assigned to you is waiting.' : 'Every directive has an answer.'}</EmptyLine>
           ) : (
@@ -96,9 +95,9 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
                 <div key={d.id} style={{ position: 'relative' }}>
                   <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} tight={big} />
                   {/* Change the backroomer right here. Other directives: hangs on the top edge, opposite the number badge. A cabinet directive: the
-                      assignee's avatar hangs over the card's top right border, half outside (the card starts 24px down, the room its seal needs
-                      above it, so the 30px avatar's centre is at 24). */}
-                  <span style={{ position: 'absolute', zIndex: 3, top: isCabinetDirective(d) ? (big ? -1 : 9) : 3, right: isCabinetDirective(d) ? 16 : 10, lineHeight: 0 }}>
+                      assignee's avatar hangs over the card's top right border, half outside (the card starts 12px down, the room its seal needs above it,
+                      so the 30px avatar's centre is on the border). */}
+                  <span style={{ position: 'absolute', zIndex: 3, top: isCabinetDirective(d) ? -1 : (big ? 3 : 1), right: isCabinetDirective(d) ? 16 : 10, lineHeight: 0 }}>
                     <AssignControl cref={ref} directive={d} staff={staff} openCounts={counts} onChanged={() => onChanged?.()} hanging={isCabinetDirective(d)} />
                   </span>
                 </div>
