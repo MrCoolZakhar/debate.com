@@ -25,6 +25,7 @@ import { loadVoteStates } from '@/lib/voteState';
 import { TranslationKey } from '@/lib/translations';
 import { getCountryDisplayName, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
+import CrisisDocumentsTabs, { CrisisTabButtons, type CrisisDocsTab, type CrisisRoomDocs } from '@/components/crisisRoom/CrisisDocumentsTabs';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import Loader from '@/components/Loader';
 import { supabase } from '@/lib/supabase';
@@ -682,8 +683,10 @@ function DocCard({ doc, committee, onRemove, onStartPresentation, requireApprova
  *  (17 Sep 2026). The chair page lifts that bar above the introduction while one is open. */
 const CHAIR_TOP_BAR_H = 44;
 
-export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, isViewOnly = false, chairName = '', onIntroChange, feedbackVersion }: {
+export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, isViewOnly = false, chairName = '', onIntroChange, feedbackVersion, crisisRoom }: {
   committee: Committee; onClose: () => void;
+  /** A crisis cabinet's room (14 Dec 2026): adds the Directives and Crisis Updates tabs first and hides the voting part. */
+  crisisRoom?: CrisisRoomDocs;
   /** The chair page's counter of `feedback` realtime events, so the sponsor notes pick up
    *  another chair's note at once. Optional: the notes view also re-reads every 15 s. */
   feedbackVersion?: number;
@@ -704,6 +707,8 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
   // D-10: read from the committee row, so another chair's toggle applies on this device.
   const requireDocApproval = readRequireDocApproval(committee);
   const [tab, setTab] = useState<DocTab>('working-paper');
+  const [crisisTabPicked, setCrisisTab] = useState<CrisisDocsTab | null>('directives');
+  const crisisTab = crisisRoom ? crisisTabPicked : null;
   const [showForm, setShowForm] = useState(false);
 
   // Fullscreen presentation state. The doc itself is re-read from the committee by id so a
@@ -1184,11 +1189,12 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
 
         {!showForm && (
           <div role="tablist" className="flex gap-1 mx-7 mt-4 p-1 rounded-2xl shrink-0" style={{ backgroundColor: 'rgba(27,56,40,0.07)' }}>
+            {crisisRoom && <CrisisTabButtons docs={crisisRoom} active={crisisTab} onPick={setCrisisTab} />}
             {(['working-paper', 'draft-resolution'] as const).map((tabItem) => {
               const count = (committee.documents ?? []).filter((d) => d.type === tabItem && (d.status === 'submitted' || d.status === 'on-floor')).length;
-              const on = tab === tabItem;
+              const on = !crisisTab && tab === tabItem;
               return (
-                <button key={tabItem} type="button" role="tab" aria-selected={on} onClick={() => setTab(tabItem)}
+                <button key={tabItem} type="button" role="tab" aria-selected={on} onClick={() => { setCrisisTab(null); setTab(tabItem); }}
                   className="flex-1 py-2.5 px-2 rounded-xl text-sm transition-colors relative focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] inline-flex items-center justify-center gap-1.5"
                   style={on
                     ? { backgroundColor: '#FFFFFF', color: '#1C1410', fontWeight: 700, boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 4px 10px -4px rgba(27,56,40,0.22)' }
@@ -1204,6 +1210,8 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
         <div className="overflow-y-auto flex-1 min-h-0 pt-4">
           {showForm ? (
             <SubmitForm committee={committee} type={tab} onDone={() => setShowForm(false)} onDocumentAdded={handleDocumentAdded} />
+          ) : crisisRoom && crisisTab ? (
+            <CrisisDocumentsTabs docs={crisisRoom} view={crisisTab} />
           ) : (
             <div className="px-7 pb-7 space-y-3">
               {flowErrorBanner}
@@ -1230,7 +1238,7 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
                     className="flex-1 min-w-0 bg-[#EDE7D8] hover:bg-[#DDD4C0] border border-[#DDD4C0] hover:border-[#1B3828] text-[#1C1410] py-3.5 rounded-2xl font-bold transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] text-center focus:outline-none gv-lift" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
                     + {t('documents_submit_new_doc', { doc: tabSingularName })}
                   </button>
-                  {/* Vote: big icon, small word beneath (CLAUDE.md section 8). Opens the voting
+                  {!crisisRoom && (<>{/* Vote: big icon, small word beneath (CLAUDE.md section 8). Opens the voting
                       page, which picks the draft resolution and runs the roll call, or, with no
                       draft resolution to vote on, a small note above the button. Carries
                       ?chairName=. Moderator only (UI gate, RULE 15). */}
@@ -1247,9 +1255,10 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
                     <Vote size={22} strokeWidth={2.1} aria-hidden />
                     <span className="text-[11px] font-semibold leading-none">{t('documents_vote_btn')}</span>
                   </button>
+                  </>)}
                 </div>
               )}
-              {voteTip && (
+              {voteTip && !crisisRoom && (
                 <Portal>
                   <div ref={voteTipRef} id="documents-no-dr-tip" role="status"
                     className="fixed z-[70] rounded-2xl px-4 py-3 bg-[#1B3828]"

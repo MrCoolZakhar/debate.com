@@ -59,6 +59,8 @@ export interface CrisisSettings {
   publicPrivateDirectives: boolean;
   /** A joint directive waits until every co-author accepts it (docs/crisis/sql/054). Default on. */
   coauthorsMustAccept: boolean;
+  /** How the cabinet chair decides a cabinet directive in the live room: 'decide' = Introduce, Approve or Reject; 'vote' = the room votes one delegation at a time. Default 'decide'. */
+  directiveVoting: 'decide' | 'vote';
   /** How big units and characters are drawn on the map, for everyone (owner, 4 Dec 2026). They also grow a little as you zoom in. */
   mapMarkerSize: 'small' | 'normal' | 'large';
   /** The map the crisis is played on (owner, 14 Dec 2026). Missing = the modern world. */
@@ -144,6 +146,7 @@ export const DEFAULT_SETTINGS: CrisisSettings = {
   landmarks: [],
   publicPrivateDirectives: false,
   coauthorsMustAccept: true,
+  directiveVoting: 'decide',
   mapMarkerSize: 'normal',
   baseMap: { kind: 'modern' },
 };
@@ -168,6 +171,7 @@ export function readSettings(raw: unknown): CrisisSettings {
     landmarks: readLandmarks(s),
     publicPrivateDirectives: s.publicPrivateDirectives === true,
     coauthorsMustAccept: s.coauthorsMustAccept !== false,
+    directiveVoting: s.directiveVoting === 'vote' ? 'vote' : 'decide',
     mapMarkerSize: s.mapMarkerSize === 'small' || s.mapMarkerSize === 'large' ? s.mapMarkerSize : 'normal',
     baseMap: readBaseMap((s as { baseMap?: unknown }).baseMap),
   };
