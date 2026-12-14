@@ -1,5 +1,5 @@
 -- 058_directives_in_the_room.sql
--- 14 Dec 2026. NOT APPLIED (drafted and tested rolled back only; the chat's Supabase work applies it).
+-- 14 Dec 2026. APPLIED (migration crisis_directives_in_the_room, owner: "Yes, apply 058"), after a rolled-back test.
 --
 -- Why: a cabinet's chair sits in the live session room (/chair/[code]) and is not a crisis member there; they are proven
 -- by the session headers (is_session_chair: x-chair-suffix against committees.settings->>'chairJoinSuffix'). This lets the
