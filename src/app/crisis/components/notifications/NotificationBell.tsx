@@ -199,7 +199,9 @@ export default function NotificationBell() {
     if (notice) { router.push(`${base}/map?${notice.since ? 'since' : 'changes'}=${notice.stamp}`); return; }
     // A map change opens a picture of what changed first; "Open the map" is a button inside it.
     if (hasMapDetail(n)) { setDetail(n); return; }
-    const link = (n.link ?? '').trim().replace(/^\/+/, '');
+    let link = (n.link ?? '').trim().replace(/^\/+/, '');
+    // A resource notice has no link: staff open the Resources page, everyone else the home page at its resources block.
+    if (!link && n.kind === 'resource') link = v.staff ? 'resources' : '?resources=1';
     const to = link === '' ? base : link.startsWith('?') ? `${base}${link}` : `${base}/${link}`;
     router.push(to);
   };

@@ -107,12 +107,14 @@ function Popover({ anchor, onClose, width = 320, label, children }: { anchor: DO
   );
 }
 
-export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinets = [], now, onChanged, extra, backroom = false }: {
+export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinets = [], now, onChanged, extra, backroom = false, openDateTick = 0 }: {
   crisis: Crisis; cref: CrisisRef; acronym: string; logoUrl: string | null; members: Member[]; cabinets?: Cabinet[]; now: number; onChanged: () => void;
   /** The backroomer's dashboard: the same strip, read only (no date edit, no pause or open, no Try as). */
   backroom?: boolean;
   /** Buttons after the status strip (Statistics). */
   extra?: ReactNode;
+  /** Command's set-up checklist: each time this number goes up the in-world date pop-over opens. */
+  openDateTick?: number;
 }) {
   const [pop, setPop] = useState<{ kind: 'date' | 'pause'; rect: DOMRect } | null>(null);
   const [draftAt, setDraftAt] = useState('');
@@ -136,6 +138,15 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
   const lead = words.length > 1 ? words.slice(0, -1).join(' ') : crisis.name;
   const eyebrow = `${acronym.toUpperCase()} · ${crisis.kind === 'joint' ? 'JOINT CRISIS' : 'SINGLE CABINET'} · ${backroom ? 'BACKROOM' : 'COMMAND'}`;
 
+  const dateBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!openDateTick) return;
+    const t = window.setTimeout(() => {
+      const el = dateBtn.current;
+      if (el) { setDraftAt((crisis.scenario_at ?? '').slice(0, 16)); setPop({ kind: 'date', rect: el.getBoundingClientRect() }); }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [openDateTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const openDate = (el: HTMLElement) => { setDraftAt((crisis.scenario_at ?? '').slice(0, 16)); setPop({ kind: 'date', rect: el.getBoundingClientRect() }); };
   const openPause = (el: HTMLElement) => { setNote(''); setScope('all'); setCabId(openCabs[0]?.id ?? ''); setPop({ kind: 'pause', rect: el.getBoundingClientRect() }); };
 
@@ -207,7 +218,7 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
         <StripCell icon={<CalendarClock size={13} strokeWidth={1.5} />} label="In-world date">
           <span style={{ fontSize: 14.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
             <span>{scenarioLabel(crisis.scenario_at)}</span>
-            {!backroom && <button type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'date'} onClick={(e) => (pop?.kind === 'date' ? setPop(null) : openDate(e.currentTarget))}>
+            {!backroom && <button ref={dateBtn} type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'date'} onClick={(e) => (pop?.kind === 'date' ? setPop(null) : openDate(e.currentTarget))}>
               <Pencil size={11} strokeWidth={1.6} aria-hidden />Edit
             </button>}
           </span>

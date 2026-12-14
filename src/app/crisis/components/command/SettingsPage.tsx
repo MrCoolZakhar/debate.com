@@ -256,7 +256,7 @@ const POINT_ROWS: Array<{ key: keyof PointsConfig; title: string; hint?: string 
   { key: 'cabinetDirective', title: 'Cabinet directive', hint: 'Extra for a directive sent in the name of the cabinet.' },
   { key: 'jointDirective', title: 'Joint directive co-written', hint: 'Each co-author of a joint directive.' },
   { key: 'meetingHeld', title: 'Meeting held', hint: 'Each meeting the character took part in that was held.' },
-  { key: 'manual', title: 'Staff adjustment', hint: 'Reserved for a later release. Not counted yet.' },
+  // 'manual' (Staff adjustment) is reserved for a later release and not counted yet: no row until it is.
 ];
 
 function PointsFields({ points, onSave }: { points: PointsConfig; onSave: (next: PointsConfig) => void }) {

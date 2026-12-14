@@ -4,8 +4,9 @@
 // the character pop-up (profile, directives, performance). Editing follows the pop-up's rule: directors,
 // and backroomers when "Edit characters" is on in Settings.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Camera, Check, Plus, RefreshCw, Settings, UserRound, UserRoundPlus, UsersRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { BookOpen, Camera, Check, Info, Landmark, Plus, RefreshCw, Settings, UserRound, UserRoundPlus, UsersRound } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { crisisError, saveCabinet, syncRoster, uploadCrisisFile } from '@/lib/crisis/api';
@@ -19,6 +20,7 @@ import CrisisDialog from '../delegate/CrisisDialog';
 import { STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from '../character/characterStatus';
 import { delegateLabel } from '../character/delegateName';
 import { PageHeading } from './setupKit';
+import AddCabinetDialog from './AddCabinetDialog';
 
 const SWATCHES = [
   { hex: '#8E2424', name: 'Crimson' }, { hex: '#C26A2A', name: 'Orange' }, { hex: '#B6871F', name: 'Gold' }, { hex: '#7A8F2A', name: 'Olive' },
@@ -98,6 +100,9 @@ export default function CharactersPage() {
   const canEdit = mayEditCharacters(v.role, v.settings);
   const [openId, setOpenId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  // The cabinet pop-up, and the plain note after "Bring in seats and delegates" found nothing to bring in.
+  const [addingCabinet, setAddingCabinet] = useState(false);
+  const [syncNote, setSyncNote] = useState<ReactNode>(null);
   // The id of the cabinet a new character is being added to ('' = no cabinet); null = the pop-up is closed.
   const [adding, setAdding] = useState<string | null>(null);
   // ?new=<cabinet id> (or ?new=) opens the add pop-up on arrival: "Add a new character" in the Give a character drop-down sends staff here.
@@ -127,7 +132,20 @@ export default function CharactersPage() {
     setSyncing(true);
     try {
       const r = await syncRoster(ref);
-      notifyOk(`Added ${r.characters_added} characters and ${r.members_added} delegates`, 'crisis-characters');
+      if (r.characters_added === 0 && r.members_added === 0) {
+        // Nothing to bring in: say why in plain words instead of reporting zeros.
+        const manage = <Link href={`/manage/${v.conference.slug}/committees`} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>;
+        setSyncNote(
+          core.cabinets.every((c) => !c.conference_committee_id)
+            ? <>No cabinet is linked to a committee yet, so there is nothing to bring in. Add a cabinet from a committee first.</>
+            : core.characters.length === 0
+              ? <>This committee has no roles yet. Add its countries and seats in {manage}, then come back and press this again.</>
+              : <>Everything from the committee room is already here. To add more seats or countries, use {manage}.</>,
+        );
+      } else {
+        setSyncNote(null);
+        notifyOk(`Added ${r.characters_added} ${r.characters_added === 1 ? 'character' : 'characters'} and ${r.members_added} ${r.members_added === 1 ? 'delegate' : 'delegates'}`, 'crisis-characters');
+      }
       await reloadCore();
     } catch (e) { notifyErr(crisisError(e, 'Could not bring in the seats and delegates.'), 'crisis-characters'); }
     finally { setSyncing(false); }
@@ -141,11 +159,20 @@ export default function CharactersPage() {
         eyebrow="WORLD"
         title="Characters"
         right={v.director ? (
-          <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
-            Bring in seats and delegates
-          </Btn>
+          <span className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
+            <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>
+            <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
+              Bring in seats and delegates
+            </Btn>
+          </span>
         ) : undefined}
       />
+      {syncNote && (
+        <p role="status" className="flex items-start gap-2" style={{ margin: '-4px 0 14px', fontSize: 13.5, color: CK.inkSoft }}>
+          <Info size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none', marginTop: 2 }} />
+          <span>{syncNote}</span>
+        </p>
+      )}
       {v.staff && (
         <p className="flex items-center gap-2" style={{ margin: '-4px 0 14px', fontSize: 13.5, color: CK.inkSoft }}>
           <UserRoundPlus size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
@@ -169,10 +196,16 @@ export default function CharactersPage() {
         {unassigned.length > 0 && (
           <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} onOpen={setOpenId} onAdd={() => setAdding('')} />
         )}
-        {core.cabinets.length === 0 && <Card><p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinets yet.</p></Card>}
+        {core.cabinets.length === 0 && (
+          <Card>
+            <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinets yet.{v.director ? ' A cabinet is one committee of your conference. Add one to start adding characters.' : ''}</p>
+            {v.director && <div style={{ marginTop: 10 }}><Btn icon={<Plus size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn></div>}
+          </Card>
+        )}
       </div>
 
       {openId && <CharacterModal key={openId} characterId={openId} onClose={() => setOpenId(null)} />}
+      {addingCabinet && v.director && <AddCabinetDialog onClose={() => setAddingCabinet(false)} />}
       {adding !== null && <NewCharacterDialog cabinetId={adding || null} onClose={() => setAdding(null)} />}
     </div>
   );

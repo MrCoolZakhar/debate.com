@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  crisisError, listDirectives, loadMyGoals, loadResources, loadWorld, type CrisisRef,
+  crisisError, listCabinetDirectives, listDirectives, loadMyGoals, loadResources, loadWorld, type CrisisRef,
 } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, News, Resource, ResourceType } from '@/lib/crisis/types';
@@ -51,6 +51,8 @@ export default function DelegateHome() {
   const [directives, setDirectives] = useState<Directive[] | null>(null);
   const [notes, setNotes] = useState<DirectiveNote[]>([]);
   const [coauthors, setCoauthors] = useState<Array<{ directive_id: string; character_id: string }>>([]);
+  // Every directive of my cabinet, read in the same pass as my own (crisis_cabinet_directives); shown read-only beneath mine.
+  const [cabinetDirs, setCabinetDirs] = useState<Directive[] | null>(null);
   const [res, setRes] = useState<{ types: ResourceType[]; resources: Resource[] } | null>(null);
   const [goalsRead, setGoalsRead] = useState<{ forCharacter: string | null; text: string } | null>(null);
   const [world, setWorld] = useState<WorldCharacter[]>([]);
@@ -76,9 +78,9 @@ export default function DelegateHome() {
   }, []);
 
   const readDirectives = useCallback((r: CrisisRef) => slice('directives', async () => {
-    const [d, n, c] = await Promise.all([listDirectives(r), listAllNotes(r), listCoauthors(r)]);
-    return { d, n, c };
-  }, ({ d, n, c }) => { setDirectives(d); setNotes(n); setCoauthors(c); }), [slice]);
+    const [d, n, c, cd] = await Promise.all([listDirectives(r), listAllNotes(r), listCoauthors(r), listCabinetDirectives(r).catch(() => null)]);
+    return { d, n, c, cd };
+  }, ({ d, n, c, cd }) => { setDirectives(d); setNotes(n); setCoauthors(c); if (cd) setCabinetDirs(cd); }), [slice]);
   const readResources = useCallback((r: CrisisRef) => slice('resources', () => loadResources(r), setRes), [slice]);
   // The delegate's own goals only (crisis_my_goals); the answer remembers which character it was read for.
   const readGoals = useCallback((r: CrisisRef, forCharacter: string | null) => slice('goals', () => loadMyGoals(r), (text) => setGoalsRead({ forCharacter, text: text ?? '' })), [slice]);
@@ -249,6 +251,7 @@ export default function DelegateHome() {
             <MyDirectives
               cref={ref}
               directives={directives}
+              cabinetDirectives={cabinetDirs}
               notes={notes}
               coauthors={coauthors}
               personOf={personOf}
