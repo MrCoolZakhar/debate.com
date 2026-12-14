@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileSignature, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, listDirectives, respondCoauthor } from '@/lib/crisis/api';
+import { crisisError, forgetSharedReads, listDirectives, respondCoauthor } from '@/lib/crisis/api';
 import { dirNumber } from '@/lib/crisis/format';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive } from '@/lib/crisis/types';
@@ -42,7 +42,11 @@ export default function CoauthorInvitePrompt() {
     } catch { /* the next ping retries; a prompt never shows an error */ }
   }, [enabled, ref, characterId]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
-  useCrisisLive(enabled ? ref.id : null, ['crisis_directives'], () => { void load(); });
+  // A co-author added or answering (crisis_directive_coauthors) arrives after the directive's own ping, so its read is never the kept one.
+  useCrisisLive(enabled ? ref.id : null, ['crisis_directives', 'crisis_directive_coauthors'], (changed) => {
+    if (changed?.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
+    void load();
+  });
 
   useEffect(() => {
     if (!enabled) return undefined;

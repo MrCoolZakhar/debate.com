@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listMeetings, type CrisisRef } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
-import { useSingleFlight } from '@/lib/crisis/live';
+import { useCrisisLive, useSingleFlight } from '@/lib/crisis/live';
 import { blendPerformance, loadPlayWindows, loadRoomBoards, mergeSlices, personRoomSlices, playedCheck, type Blend, type PlayWindow, type RoomBoard } from '@/lib/crisis/performance';
 import { coauthorsByCharacter, personCharacterIds, personPoints, readPoints, type PointsDirective } from '@/lib/crisis/points';
 import type { Cabinet, Character, Meeting, Member } from '@/lib/crisis/types';
@@ -76,6 +76,8 @@ export function useDelegateBlends(
     }
   }, [ref]);
   const load = useSingleFlight(read);
+  // A co-author added or answering changes the points (the 60 s poll below stays the safety net).
+  useCrisisLive(enabled ? ref.id : null, ['crisis_directive_coauthors'], (changed) => { if (changed) void load(); });
 
   useEffect(() => {
     if (!enabled) return;

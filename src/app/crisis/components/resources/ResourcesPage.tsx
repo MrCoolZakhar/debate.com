@@ -7,7 +7,7 @@ import { CopyPlus, History, LayoutTemplate, Plus, Ruler } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, loadResourceLastChanges, loadResources } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
-import { useCrisisLive } from '@/lib/crisis/live';
+import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, Skeleton, cabinetTint, waitLabel } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -61,8 +61,13 @@ export default function ResourcesPage() {
     read().then((r) => { if (!cancelled) apply(r); }).catch((e) => { if (!cancelled) setError(crisisError(e, 'Could not load the resources.')); });
     return () => { cancelled = true; };
   }, [read, apply]);
-  useCrisisLive(ref.id, ['crisis_resources', 'crisis_resource_types'], () => {
+  // The resource log (staff) is written beside the amount, so its ping re-reads too; one re-read a second at most.
+  const liveRead = useThrottledRead(() => {
     read().then(apply).catch((e) => notifyErr(crisisError(e, 'Could not refresh the resources.'), 'crisis-resources-refresh'));
+  });
+  useCrisisLive(ref.id, staff ? ['crisis_resources', 'crisis_resource_types', 'crisis_resource_log'] : ['crisis_resources', 'crisis_resource_types'], (changed) => {
+    if (changed === null) { read().then(apply).catch((e) => notifyErr(crisisError(e, 'Could not refresh the resources.'), 'crisis-resources-refresh')); return; }
+    liveRead();
   });
 
   const refresh = useCallback(() => { read().then(apply).catch((e) => notifyErr(crisisError(e, 'Could not refresh the resources.'), 'crisis-resources-refresh')); }, [read, apply]);

@@ -33,7 +33,7 @@ import {
   planClaim, pointIn, tentRegion, toGeometry, toMulti, vertexCount, withCornerAdded, withCornerMoved, withCornerRemoved,
   type Bbox, type ClaimPlan, type ClaimTerr, type EdgeHit, type Multi, type Pt, type ScreenPt,
 } from '@/lib/crisis/geo';
-import { useCrisisLive } from '@/lib/crisis/live';
+import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
 import {
   applyLocal, diffData, emptySet, isEmptySet, ownersInSet, parseSet, saveSet, sendSet, setSize, tidySet,
   type CharMove, type EditSet, type MapData, type ShapeInfo, type StageOptions, type UnitChange,
@@ -446,6 +446,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
 
   useEffect(() => { void reload(); }, [reload]);
 
+  // One re-read a second at most, never while the tab is hidden: the staff's unsent map pings on every save.
+  const liveReload = useThrottledRead(() => { void reload(); });
   useCrisisLive(isStage ? null : ref.id, ['crisis_map_regions', 'crisis_map_drafts', 'crisis_units', 'crisis_shapes', 'crisis_cabinets'], (changed, pings) => {
     const p = pings[pings.length - 1];
     if (p) {
@@ -458,7 +460,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       else if (p.t === 'crisis_map_drafts') text = 'The team changed the unsent map';
       if (text) setLast({ at: new Date().getTime(), text });
     }
-    if (changed === null || changed.size) void reload();
+    if (changed === null) { void reload(); return; }
+    // Delegates cannot read the unsent map, so a ping about it alone is nothing for them to re-read.
+    if (!staff && [...changed].every((t) => t === 'crisis_map_drafts')) return;
+    if (changed.size) liveReload();
   });
 
   /** Runs a save while holding back live re-reads, then re-reads so the screen shows the database. */

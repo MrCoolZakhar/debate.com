@@ -14,7 +14,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { crisisError, loadMap, loadMapDraftVersioned, saveMapDraftVersioned } from '@/lib/crisis/api';
 import { crisisHistory, groupBatches, type HistoryBatch } from '@/lib/crisis/history';
-import { useCrisisLive } from '@/lib/crisis/live';
+import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
 import { Btn, Card, CK, Segmented, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { mayEditCharacters } from '../character/characterStatus';
@@ -75,7 +75,11 @@ export default function HistoryPage({ embedded = false }: { embedded?: boolean }
     }
   }, [ref, limit]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
-  useCrisisLive(ref.id, ['crisis_units', 'crisis_map_regions', 'crisis_shapes'], () => { void load(); });
+  // The log row of a map change (crisis_map_log) can land after the change itself, so its ping re-reads too; one re-read a second at most.
+  const liveLoad = useThrottledRead(() => { void load(); });
+  useCrisisLive(ref.id, ['crisis_units', 'crisis_map_regions', 'crisis_shapes', 'crisis_map_log'], (changed) => {
+    if (changed === null) void load(); else liveLoad();
+  });
 
   // Everything sent together is one entry; the filters then keep the changes that match.
   const entries = useMemo<Entry[]>(
