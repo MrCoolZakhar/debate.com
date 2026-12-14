@@ -15,6 +15,7 @@ import type { PanelCabinet } from './MapPanels';
 import { OwnerMenu } from './partyKit';
 import { kmText } from './sight';
 import { safeColor } from './tokens';
+import { HoverHint } from '@/components/HoverHint';
 
 export type Tool = 'select' | 'paint' | 'erase' | 'zones' | 'unit';
 
@@ -159,14 +160,13 @@ export default function MapToolbar(p: MapToolbarProps) {
       <div className="wm-tb-row">
         <div className="wm-tb-group" role="group" aria-label="Map tools">
           {TOOLS.filter((t) => usable(t.tool)).map(({ tool, label, key, Icon, title }) => (
-            <button
-              key={tool} type="button" className="wm-tb" aria-pressed={p.tool === tool} title={`${title} (${key})`}
+            <HoverHint key={tool} text={`${title} (${key})`}><button type="button" className="wm-tb" aria-pressed={p.tool === tool}
               onClick={() => { if (p.tool !== tool) p.onTool(tool); }}
             >
               <Icon size={20} strokeWidth={1.5} aria-hidden />
               <span className="wm-tb-name">{label}</span>
               <kbd className="wm-tb-key" aria-hidden>{key}</kbd>
-            </button>
+            </button></HoverHint>
           ))}
         </div>
 
@@ -203,26 +203,25 @@ export default function MapToolbar(p: MapToolbarProps) {
 
         {p.history && (
         <div className="wm-tb-group" role="group" aria-label="Undo and redo" style={{ marginLeft: 'auto' }}>
-          <button type="button" className="wm-tb wm-tb-ur" disabled={!p.canUndo || p.busy} onClick={p.onUndo} title={p.canUndo ? `${p.undoLabel ?? 'Undo the last thing you did'} (Ctrl or Cmd with Z). Press again to go back further.` : 'Nothing to undo yet'}>
+          <HoverHint text={p.canUndo ? `${p.undoLabel ?? 'Undo the last thing you did'} (Ctrl or Cmd with Z). Press again to go back further.` : 'Nothing to undo yet'}><button type="button" className="wm-tb wm-tb-ur" disabled={!p.canUndo || p.busy} onClick={p.onUndo}>
             <Undo2 size={20} strokeWidth={1.5} aria-hidden /><span className="wm-tb-name">Undo</span>
-          </button>
-          <button type="button" className="wm-tb wm-tb-ur" disabled={!p.canRedo || p.busy} onClick={p.onRedo} title={p.canRedo ? `${p.redoLabel ?? 'Do again what you just undid'} (Shift with Ctrl or Cmd with Z)` : 'Nothing to redo'}>
+          </button></HoverHint>
+          <HoverHint text={p.canRedo ? `${p.redoLabel ?? 'Do again what you just undid'} (Shift with Ctrl or Cmd with Z)` : 'Nothing to redo'}><button type="button" className="wm-tb wm-tb-ur" disabled={!p.canRedo || p.busy} onClick={p.onRedo}>
             <Redo2 size={20} strokeWidth={1.5} aria-hidden /><span className="wm-tb-name">Redo</span>
-          </button>
+          </button></HoverHint>
         </div>
         )}
 
         <div ref={viewRef} className="wm-tb-group wm-tb-viewgroup" role="group" aria-label="View" style={p.history ? undefined : { marginLeft: 'auto' }}>
-          <button type="button" className="wm-tb wm-tb-view" aria-expanded={viewOpen} onClick={() => setViewOpen((v) => !v)} title="Choose what the map shows: land, units, characters and more, which sides, and which kinds of unit">
+          <HoverHint text="Choose what the map shows: land, units, characters and more, which sides, and which kinds of unit"><button type="button" className="wm-tb wm-tb-view" aria-expanded={viewOpen} onClick={() => setViewOpen((v) => !v)}>
             <SlidersHorizontal size={17} strokeWidth={1.5} aria-hidden /><span className="wm-tb-name">Show on the map</span><ChevronDown size={15} strokeWidth={1.5} aria-hidden />
-          </button>
-          <button
+          </button></HoverHint>
+          <HoverHint text={p.fullscreen ? 'Leave full screen (Esc)' : 'Show the map, its tools and its panels full screen'}><button
             type="button" className="wm-tb wm-tb-view" onClick={p.onFullscreen}
-            title={p.fullscreen ? 'Leave full screen (Esc)' : 'Show the map, its tools and its panels full screen'}
           >
             {p.fullscreen ? <Minimize2 size={17} strokeWidth={1.5} aria-hidden /> : <Maximize2 size={17} strokeWidth={1.5} aria-hidden />}
             <span className="wm-tb-name">{p.fullscreen ? 'Exit full screen' : 'Full screen'}</span>
-          </button>
+          </button></HoverHint>
           {/* Drops down over the map, never pushing it (owner, 3 Dec 2026). */}
           {viewOpen && <div className="wm-tb-views" role="group" aria-label="Show on the map">{p.viewTools}</div>}
         </div>

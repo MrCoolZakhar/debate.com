@@ -10,6 +10,7 @@ import {
   Ship, Plane, Rocket, Shield, Fuel, ThumbsUp, Users, Package, Banknote, Radio, Wheat, Factory, Flame,
 } from 'lucide-react';
 import { CRISIS_MOTION_CSS } from './motion';
+import { HoverHint } from '@/components/HoverHint';
 
 export const CK = {
   page: '#EFE3DA',
@@ -345,9 +346,9 @@ export function ThemeTag({ theme, size = 'sm', iconOnly = false }: { theme: stri
   if (iconOnly) {
     const box = size === 'sm' ? 22 : 26;
     return (
-      <span role="img" aria-label={theme} title={theme} className="inline-flex items-center justify-center" style={{ width: box, height: box, flex: 'none', color: t.color, background: cabinetTint(t.color, 0.1), borderRadius: 8 }}>
+      <HoverHint text={theme}><span role="img" aria-label={theme} className="inline-flex items-center justify-center" style={{ width: box, height: box, flex: 'none', color: t.color, background: cabinetTint(t.color, 0.1), borderRadius: 8 }}>
         <I size={size === 'sm' ? 13 : 15} strokeWidth={1.6} aria-hidden />
-      </span>
+      </span></HoverHint>
     );
   }
   return (

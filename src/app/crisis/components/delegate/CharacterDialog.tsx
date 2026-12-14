@@ -11,6 +11,7 @@ import { Btn, CK, OverhangCard, Skeleton } from '../../crisisKit';
 import CrisisDialog from './CrisisDialog';
 import { STATUS_WORD } from '../character/characterStatus';
 import CharacterSpotSnippet from '../character/CharacterSpotSnippet';
+import { HoverHint } from '@/components/HoverHint';
 
 function Fact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
@@ -37,16 +38,16 @@ export default function CharacterDialog({ me, color, goals, goalsLoaded, onClose
         <OverhangCard name={me.name} src={me.picture_url} color={color} size={84} warm>
           <style>{'.crisis-guide-chip { position: absolute; top: 10px; right: 12px; } .crisis-guide-pad { padding-right: 150px; } @media (max-width: 600px) { .crisis-guide-chip { position: static; margin-bottom: 6px; } .crisis-guide-pad { padding-right: 0; } }'}</style>
           {guide && (
-            <a
+            <HoverHint text={me.guide_name ? `Open ${me.guide_name}` : 'Open my character guide'}><a
               href={guide}
               target="_blank"
               rel="noopener noreferrer"
-              title={me.guide_name ? `Open ${me.guide_name}` : 'Open my character guide'}
+             
               className="crisis-guide-chip inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
               style={{ gap: 6, textDecoration: 'none', background: CK.greenBtn, color: '#FFFFFF', borderRadius: 99, boxShadow: CK.shadowSm, padding: '5px 11px', fontSize: 12.5, fontWeight: 700, fontFamily: CK.font }}
             >
               <BookOpenText size={14} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} />Character guide<ExternalLink size={12} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0, opacity: 0.8 }} />
-            </a>
+            </a></HoverHint>
           )}
           <div className={`min-w-0 ${guide ? 'crisis-guide-pad' : ''}`}>
             <b style={{ display: 'block', fontSize: 22, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{me.name}</b>

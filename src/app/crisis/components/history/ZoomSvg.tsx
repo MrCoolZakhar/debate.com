@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import { CK } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export interface Zoom { k: number; tx: number; ty: number }
 export const NO_ZOOM: Zoom = { k: 1, tx: 0, ty: 0 };
@@ -124,9 +125,9 @@ export default function ZoomSvg({ w, h, label, style, children }: {
         {children(z)}
       </svg>
       <div className="flex flex-col" style={{ position: 'absolute', top: 8, right: 8, gap: 5 }}>
-        <button type="button" aria-label="Zoom in" title="Zoom in" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={btn} onClick={() => { const c = center(); zoomAt(1.6, c.x, c.y); }}><Plus size={15} strokeWidth={1.5} /></button>
-        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={z.k <= 1.0001} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={{ ...btn, opacity: z.k <= 1.0001 ? 0.5 : 1, cursor: z.k <= 1.0001 ? 'default' : 'pointer' }} onClick={() => { const c = center(); zoomAt(1 / 1.6, c.x, c.y); }}><Minus size={15} strokeWidth={1.5} /></button>
-        {moved && <button type="button" aria-label="Fit the changes" title="Fit the changes" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={btn} onClick={() => apply(NO_ZOOM)}><Maximize2 size={14} strokeWidth={1.5} /></button>}
+        <HoverHint text="Zoom in"><button type="button" aria-label="Zoom in" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={btn} onClick={() => { const c = center(); zoomAt(1.6, c.x, c.y); }}><Plus size={15} strokeWidth={1.5} /></button></HoverHint>
+        <HoverHint text="Zoom out"><button type="button" aria-label="Zoom out" disabled={z.k <= 1.0001} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={{ ...btn, opacity: z.k <= 1.0001 ? 0.5 : 1, cursor: z.k <= 1.0001 ? 'default' : 'pointer' }} onClick={() => { const c = center(); zoomAt(1 / 1.6, c.x, c.y); }}><Minus size={15} strokeWidth={1.5} /></button></HoverHint>
+        {moved && <HoverHint text="Fit the changes"><button type="button" aria-label="Fit the changes" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]" style={btn} onClick={() => apply(NO_ZOOM)}><Maximize2 size={14} strokeWidth={1.5} /></button></HoverHint>}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
 import { Lock, Megaphone } from 'lucide-react';
 import type { Directive } from '@/lib/crisis/types';
 import { CK } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export type DirectiveVisibility = 'public' | 'private';
 
@@ -23,14 +24,14 @@ export function VisibilityMark({ v, size = 'md', iconOnly = false }: { v: Direct
   const Icon = pub ? Megaphone : Lock;
   if (iconOnly) {
     return (
-      <span role="img" aria-label={`${word} directive`} title={`${word} directive`} className="inline-flex" style={{ color, flex: 'none' }}>
+      <HoverHint text={`${word} directive`}><span role="img" aria-label={`${word} directive`} className="inline-flex" style={{ color, flex: 'none' }}>
         <Icon size={px + 2} strokeWidth={1.6} aria-hidden />
-      </span>
+      </span></HoverHint>
     );
   }
   return (
-    <span className="inline-flex items-center" title={`${word} directive`} style={{ gap: 4, fontSize: size === 'sm' ? 11.5 : 12.5, fontWeight: 800, color, flex: 'none' }}>
+    <HoverHint text={`${word} directive`}><span className="inline-flex items-center" style={{ gap: 4, fontSize: size === 'sm' ? 11.5 : 12.5, fontWeight: 800, color, flex: 'none' }}>
       <Icon size={px} strokeWidth={1.6} aria-hidden />{word}
-    </span>
+    </span></HoverHint>
   );
 }

@@ -21,6 +21,7 @@ import {
 import { CARD_BORDER_COLOR, CARD_SHADOW, CARD_SHADOW_HOVER } from '@/app/manage/[slug]/live/tokens';
 import { SeatPortrait, useRoomNow } from './commandRoomLive';
 import { useChangeGen } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export const ROOM_LOGO = 44;
 /** How far the emblem hangs over the card's top edge. The slot reserves this above the card. */
@@ -109,29 +110,29 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
         <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: meta?.color ?? CARD_BORDER_COLOR }} />
 
         <div className="flex items-start justify-between" style={{ gap: 8, padding: '7px 12px 0 16px', marginInlineStart: ROOM_LOGO + 6, flex: 'none' }}>
-          <b title={cab.name} style={{ fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.015em', color: NEU.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{title}</b>
+          <HoverHint text={cab.name}><b style={{ fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.015em', color: NEU.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{title}</b></HoverHint>
           <span className="inline-flex items-center" style={{ gap: 8, flex: 'none' }}>
             {meta && (
-              <span className="inline-flex items-center" style={{ gap: 6, paddingTop: 2 }} title="Whether this room has shown a sign of life recently">
+              <HoverHint text="Whether this room has shown a sign of life recently"><span className="inline-flex items-center" style={{ gap: 6, paddingTop: 2 }}>
                 <span className="relative inline-flex" style={{ width: 8, height: 8, color: meta.color }}>
                   {floorGen > 0 && <span key={floorGen} aria-hidden className="cm-ping" />}
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color, boxShadow: status === 'not-started' ? `inset 0 0 0 1px ${meta.color}` : undefined }} />
                 </span>
                 <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: meta.ink }}>{meta.label}</span>
-              </span>
+              </span></HoverHint>
             )}
             {onChat && (
-              <button
+              <HoverHint text="Chat in this room as the Crisis Team"><button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onChat(); }}
                 onKeyDown={(e) => e.stopPropagation()}
                 aria-label={`Open the ${cab.name} room chat`}
-                title="Chat in this room as the Crisis Team"
+               
                 className="rm-chat inline-flex items-center focus:outline-none"
                 style={{ border: 0, cursor: 'pointer', borderRadius: 9, padding: '3px 6px', background: 'rgba(27,56,40,0.07)', color: NEU.forest, lineHeight: 0 }}
               >
                 <MessageCircle size={15} strokeWidth={1.5} aria-hidden />
-              </button>
+              </button></HoverHint>
             )}
           </span>
         </div>
@@ -183,10 +184,10 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
                   <p style={{ ...label, margin: '0 0 3px', fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', lineHeight: 1.3 }}>{np.next.label}</p>
                   <div className="flex flex-wrap items-center" style={{ gap: 4 }}>
                     {np.next.all.slice(0, FLAGS_SHOWN).map((n, i) => (
-                      <span key={`${n}-${i}`} style={{ lineHeight: 0 }} title={`${n}, ${i === 0 ? 'next to speak' : `number ${i + 1} in the queue`}`}><Mark country={n} size={18} cabinetId={cab.id} /></span>
+                      <HoverHint key={`${n}-${i}`} text={`${n}, ${i === 0 ? 'next to speak' : `number ${i + 1} in the queue`}`}><span style={{ lineHeight: 0 }}><Mark country={n} size={18} cabinetId={cab.id} /></span></HoverHint>
                     ))}
                     {np.next.all.length > FLAGS_SHOWN && (
-                      <b style={{ ...label, fontSize: 11, fontVariantNumeric: 'tabular-nums' }} title={np.next.all.slice(FLAGS_SHOWN).join(', ')}>+{np.next.all.length - FLAGS_SHOWN}</b>
+                      <HoverHint text={np.next.all.slice(FLAGS_SHOWN).join(', ')}><b style={{ ...label, fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>+{np.next.all.length - FLAGS_SHOWN}</b></HoverHint>
                     )}
                   </div>
                 </div>
@@ -199,10 +200,10 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
         <div className="rm-foot flex items-center flex-wrap" style={{ flex: 'none', gap: '2px 14px', padding: '6px 14px 7px 16px', fontSize: 12, fontWeight: 700, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
           {facts ? (
             <>
-              <span className="inline-flex items-center" style={{ gap: 5 }} title={`${facts.present} of ${facts.total} delegations present`}><Users size={12} strokeWidth={1.5} style={{ color: NEU.forest }} aria-hidden /><b style={{ color: NEU.ink }}>{facts.present}</b>/{facts.total}</span>
-              <span className="inline-flex items-center" style={{ gap: 5 }} title="Working papers"><FileText size={12} strokeWidth={1.5} style={{ color: NEU.forest }} aria-hidden /><b style={{ color: facts.wps ? NEU.ink : SOFT }}>{facts.wps}</b> WP</span>
-              <span className="inline-flex items-center" style={{ gap: 5 }} title="Draft resolutions"><ScrollText size={12} strokeWidth={1.5} style={{ color: facts.drsPassed ? GREEN_INK : NEU.forest }} aria-hidden /><b style={{ color: facts.drs ? NEU.ink : SOFT }}>{facts.drs}</b> DR</span>
-              <span style={{ overflowWrap: 'anywhere', minWidth: 0 }} title="Chairs in the room">{chairs.length ? `Chair: ${chairs.join(', ')}` : 'No chair yet'}</span>
+              <HoverHint text={`${facts.present} of ${facts.total} delegations present`}><span className="inline-flex items-center" style={{ gap: 5 }}><Users size={12} strokeWidth={1.5} style={{ color: NEU.forest }} aria-hidden /><b style={{ color: NEU.ink }}>{facts.present}</b>/{facts.total}</span></HoverHint>
+              <HoverHint text="Working papers"><span className="inline-flex items-center" style={{ gap: 5 }}><FileText size={12} strokeWidth={1.5} style={{ color: NEU.forest }} aria-hidden /><b style={{ color: facts.wps ? NEU.ink : SOFT }}>{facts.wps}</b> WP</span></HoverHint>
+              <HoverHint text="Draft resolutions"><span className="inline-flex items-center" style={{ gap: 5 }}><ScrollText size={12} strokeWidth={1.5} style={{ color: facts.drsPassed ? GREEN_INK : NEU.forest }} aria-hidden /><b style={{ color: facts.drs ? NEU.ink : SOFT }}>{facts.drs}</b> DR</span></HoverHint>
+              <HoverHint text="Chairs in the room"><span style={{ overflowWrap: 'anywhere', minWidth: 0 }}>{chairs.length ? `Chair: ${chairs.join(', ')}` : 'No chair yet'}</span></HoverHint>
             </>
           ) : <span>No room yet</span>}
         </div>

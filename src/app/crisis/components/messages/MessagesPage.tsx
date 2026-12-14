@@ -5,6 +5,7 @@
 // their one thread with the backroom is the Backroom tab of their Chat (delegate/BackroomChat.tsx, DelegateBackroom.tsx).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { HoverHint } from '@/components/HoverHint';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Eye } from 'lucide-react';
 import GSelect from '@/components/GSelect';
@@ -188,8 +189,12 @@ function ThreadRow({ t, ch, color, active, onClick }: { t: BackroomThread; ch: C
           <span style={{ marginLeft: 'auto', fontSize: 11.5, color: CK.muted, flex: 'none' }}>{agoLabel(t.last.created_at, serverNow())}</span>
         </span>
         <span className="flex items-center" style={{ gap: 6, marginTop: 2 }}>
-          <span title={t.last.body} style={{ flex: 1, minWidth: 0, fontSize: 13, color: unread ? CK.ink : CK.inkSoft, fontWeight: unread ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {t.last.from_staff ? 'You: ' : ''}{t.last.body}
+          <span style={{ flex: 1, minWidth: 0, display: 'flex' }}>
+            <HoverHint text={t.last.body}>
+              <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: unread ? CK.ink : CK.inkSoft, fontWeight: unread ? 600 : 400, overflowWrap: 'anywhere', textAlign: 'left' }}>
+                {t.last.from_staff ? 'You: ' : ''}{t.last.body}
+              </span>
+            </HoverHint>
           </span>
           {unread && (
             <span aria-label={`${t.unread} unread`} style={{ flex: 'none', minWidth: 20, height: 20, borderRadius: 10, padding: '0 6px', background: CK.red, color: '#FFF4E6', fontSize: 11.5, fontWeight: 800, display: 'grid', placeItems: 'center' }}>{t.unread}</span>

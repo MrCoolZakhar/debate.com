@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Btn, CK, fieldStyle } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 import {
   SUGGESTED_ZONE_TYPES, ZONE_COLORS, ZONE_NAME_MAX, ZONE_TYPE_DESCRIPTION_MAX, ZONE_TYPE_MAX, newZoneTypeId, type ZoneType,
 } from '@/lib/crisis/zones';
@@ -60,24 +61,24 @@ export default function ZoneTypesEditor({ types, onSave }: { types: ZoneType[]; 
       {rows.map((t) => (
         <div key={t.id} style={{ padding: '10px 0', borderTop: `1px solid ${CK.hair}` }}>
           <div className="flex items-center" style={{ gap: 8 }}>
-            <button
-              type="button" aria-label={`Colour of ${t.name || 'this type'}`} aria-expanded={openColor === t.id} title="Change the colour"
+            <HoverHint text="Change the colour"><button
+              type="button" aria-label={`Colour of ${t.name || 'this type'}`} aria-expanded={openColor === t.id}
               onClick={() => setOpenColor(openColor === t.id ? null : t.id)}
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
               style={{ width: 30, height: 30, borderRadius: 9, border: `2px dashed ${t.color}`, background: `${t.color}33`, cursor: 'pointer', flex: 'none', padding: 0 }}
-            />
+            /></HoverHint>
             <input
               style={{ ...fieldStyle, padding: '6px 10px' }} value={t.name} maxLength={ZONE_NAME_MAX} placeholder="Name, such as No-fly zone" aria-label="Zone type name"
               onChange={(e) => change(t.id, { name: e.target.value }, false)} onBlur={() => leaveName(t)}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
             />
-            <button
-              type="button" aria-label={`Remove ${t.name || 'this type'}`} title="Remove this type" onClick={() => remove(t.id)}
+            <HoverHint text="Remove this type"><button
+              type="button" aria-label={`Remove ${t.name || 'this type'}`} onClick={() => remove(t.id)}
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
               style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.danger, lineHeight: 0, padding: 6, borderRadius: 8, flex: 'none' }}
             >
               <Trash2 size={16} strokeWidth={1.5} />
-            </button>
+            </button></HoverHint>
           </div>
           <input
             style={{ ...fieldStyle, padding: '6px 10px', marginTop: 6 }} value={t.description} maxLength={ZONE_TYPE_DESCRIPTION_MAX}
@@ -90,12 +91,11 @@ export default function ZoneTypesEditor({ types, onSave }: { types: ZoneType[]; 
               {ZONE_COLORS.map((c) => {
                 const on = c.toLowerCase() === t.color.toLowerCase();
                 return (
-                  <button
-                    key={c} type="button" role="radio" aria-checked={on} aria-label={c} title={c}
+                  <HoverHint key={c} text={c}><button type="button" role="radio" aria-checked={on} aria-label={c}
                     onClick={() => { change(t.id, { color: c }, true); setOpenColor(null); }}
                     className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
                     style={{ width: 24, height: 24, borderRadius: 7, border: 0, cursor: 'pointer', background: c, boxShadow: on ? `0 0 0 2px #fff, 0 0 0 4px ${CK.ink}` : 'none' }}
-                  />
+                  /></HoverHint>
                 );
               })}
             </div>

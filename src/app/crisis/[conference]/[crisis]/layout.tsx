@@ -28,6 +28,7 @@ import MeetingInvitePrompt from '../../components/meetings/MeetingInvitePrompt';
 import GiftPrompt from '../../components/delegate/GiftPrompt';
 import ViewingAsBanner from '../../components/command/ViewingAsBanner';
 import NotificationBell from '../../components/notifications/NotificationBell';
+import { HoverHint } from '@/components/HoverHint';
 import { CharacterProfileProvider } from '../../components/character/CharacterProfileHost';
 import { useBackroomMessages } from '../../components/messages/useBackroomMessages';
 
@@ -164,27 +165,27 @@ function Rail({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; b
           const header = it.section && it.section !== items[i - 1]?.section ? it.section : null;
           return (
             <div key={it.href}>
-              {header && (
-                <p style={{ margin: '9px 0 0', borderTop: '1px solid rgba(255,255,255,0.1)', height: 28, padding: '9px 10px 3px', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', color: CK.gold, opacity: open ? 1 : 0, transition: 'opacity 200ms ease 60ms', boxSizing: 'border-box' }}>
-                  {header}
-                </p>
-              )}
-              <Link
-                href={it.href}
-                target={it.external ? '_blank' : undefined}
-                rel={it.external ? 'noopener noreferrer' : undefined}
-                data-rail-active={active ? 'true' : undefined}
-                onClick={() => setOpen(false)}
-                title={open ? undefined : it.label}
-                className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
-                style={{
-                  position: 'relative', zIndex: 1, gap: 12, height: 42, padding: '0 11px', margin: '2px 0', borderRadius: 12, textDecoration: 'none', fontWeight: 600, fontSize: 14.5,
-                  background: 'transparent', color: active ? CK.red2 : 'rgba(255,232,214,0.78)', transition: 'color 200ms ease',
-                }}
-              >
-                <span className="flex-shrink-0" style={{ lineHeight: 0, position: 'relative' }}>{it.icon}<NavBadge n={badges[it.href]} /></span>
-                <span style={{ whiteSpace: 'nowrap', opacity: open ? 1 : 0, transition: 'opacity 200ms ease 60ms' }}>{it.label}</span>
-              </Link>
+              {header && <div aria-hidden style={{ margin: '9px 0 7px', borderTop: '1px solid rgba(255,255,255,0.1)' }} />}
+              {(() => {
+                const link = (
+                  <Link
+                    href={it.href}
+                    target={it.external ? '_blank' : undefined}
+                    rel={it.external ? 'noopener noreferrer' : undefined}
+                    data-rail-active={active ? 'true' : undefined}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
+                    style={{
+                      position: 'relative', zIndex: 1, gap: 12, height: 42, padding: '0 11px', margin: '2px 0', borderRadius: 12, textDecoration: 'none', fontWeight: 600, fontSize: 14.5,
+                      background: 'transparent', color: active ? CK.red2 : 'rgba(255,232,214,0.78)', transition: 'color 200ms ease',
+                    }}
+                  >
+                    <span className="flex-shrink-0" style={{ lineHeight: 0, position: 'relative' }}>{it.icon}<NavBadge n={badges[it.href]} /></span>
+                    <span style={{ whiteSpace: 'nowrap', opacity: open ? 1 : 0, transition: 'opacity 200ms ease 60ms' }}>{it.label}</span>
+                  </Link>
+                );
+                return open ? link : <HoverHint text={it.label} side="bottom">{link}</HoverHint>;
+              })()}
             </div>
           );
         })}

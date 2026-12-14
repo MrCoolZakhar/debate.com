@@ -13,6 +13,7 @@ import type { Cabinet, Crisis, Member, News } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, scenarioLabel, Segmented, Skeleton, agoLabel } from '../../crisisKit';
 import NewsComposerDialog from './NewsComposerDialog';
 import { TryAsButton } from './TryAsPanel';
+import { HoverHint } from '@/components/HoverHint';
 
 // ─────────── Shared bits ───────────
 
@@ -26,9 +27,8 @@ export function LinkBtn({ href, tone = 'ghost', icon, children, newTab, style, t
   const color: Record<LinkTone, string> = { ghost: CK.forest, red: '#FFF4E6', green: '#FFFFFF' };
   const ring = tone === 'ghost' ? `inset 0 0 0 1px ${CK.hair}` : CK.shadowSm;
   return (
-    <Link
+    <HoverHint text={title ?? ''}><Link
       href={href}
-      title={title}
       {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
       style={{
@@ -38,7 +38,7 @@ export function LinkBtn({ href, tone = 'ghost', icon, children, newTab, style, t
     >
       {icon}
       {children}
-    </Link>
+    </Link></HoverHint>
   );
 }
 

@@ -21,6 +21,7 @@ import { KIND_ICON, authorName, titleWithNo, writerOf, writingAge, writtenByOthe
 import { CARD_GAP_BELOW, CabinetCrest, CabinetFoot, CabinetName, SEAL_ROW, cabinetColorOf, cabinetRing, cabinetWash, crestIndent, isCabinetDirective } from './cabinetStamp';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useNow } from './useNow';
+import { HoverHint } from '@/components/HoverHint';
 
 export const WAIT_COLOR = { ok: CK.ink, late: CK.goldDeep, very: CK.danger } as const;
 
@@ -87,7 +88,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
           <CabinetName cabinet={cab} size={compact ? 12.5 : 13.5} indent={crestIndent(seal)} style={{ paddingRight: compact ? 40 : 0 }} />
           <span style={{ display: 'block', marginTop: compact ? 5 : 7, fontSize: compact ? 15.5 : 18, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</span>
           {excerpt && (
-            <span title={excerpt} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginTop: 4, fontSize: 13.5, lineHeight: 1.45, fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{excerpt}</span>
+            <HoverHint text={excerpt}><span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginTop: 4, fontSize: 13.5, lineHeight: 1.45, fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{excerpt}</span></HoverHint>
           )}
           {/* The bottom line: the icons and the wait. */}
           <CabinetFoot marginTop={compact ? 6 : 8}>
@@ -172,9 +173,9 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
               <Clock size={12} strokeWidth={1.6} aria-hidden />{whenLabel}
             </span>
             {!compact && (
-              <span title="Responsible" style={{ fontSize: 11.5, fontWeight: 700, color: backroomer ? CK.inkSoft : CK.muted, overflowWrap: 'anywhere' }}>
+              <HoverHint text="Responsible"><span style={{ fontSize: 11.5, fontWeight: 700, color: backroomer ? CK.inkSoft : CK.muted, overflowWrap: 'anywhere' }}>
                 {backroomer ? backroomer.display_name : 'Unassigned'}
-              </span>
+              </span></HoverHint>
             )}
           </span>
         </span>

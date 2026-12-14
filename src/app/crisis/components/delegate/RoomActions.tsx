@@ -16,6 +16,7 @@ import { readDelegateAllowance, recordDelegateAllowance, type DelegateAllowance 
 import type { Committee, Delegate } from '@/lib/types';
 import { Btn, CK } from '../../crisisKit';
 import { sameSeat, type CrisisRoom } from './useCrisisRoom';
+import { HoverHint } from '@/components/HoverHint';
 
 // Request to speak: the same two clocks and key as src/app/delegate/[code]/page.tsx
 // (that page does not export them; keep the numbers in step with GSL_RETRY_MS / GSL_DENIED_MS there).
@@ -223,14 +224,14 @@ export default function RoomActions({ room, onChat, extraUnread = 0, hasBackroom
       {ready ? (
         <RequestToSpeak key={room.committee!.id + room.seat!.id} committee={room.committee!} seat={room.seat!} />
       ) : (
-        <Btn tone="ghost" icon={<Hand size={16} strokeWidth={1.5} aria-hidden />} disabled title={chatReason ?? undefined} aria-disabled style={SMALL}>Request to speak</Btn>
+        <HoverHint text={chatReason ?? ''}><Btn tone="ghost" icon={<Hand size={16} strokeWidth={1.5} aria-hidden />} disabled aria-disabled style={SMALL}>Request to speak</Btn></HoverHint>
       )}
-      <Btn tone="ghost" icon={<MessagesSquare size={16} strokeWidth={1.5} aria-hidden />} disabled={!chatOpen} title={chatOpen ? undefined : chatReason ?? undefined} onClick={onChat} style={SMALL} aria-label={unread > 0 ? `Chat, ${unread} unread` : 'Chat'}>
+      <HoverHint text={chatOpen ? '' : chatReason ?? ''}><Btn tone="ghost" icon={<MessagesSquare size={16} strokeWidth={1.5} aria-hidden />} disabled={!chatOpen} onClick={onChat} style={SMALL} aria-label={unread > 0 ? `Chat, ${unread} unread` : 'Chat'}>
         <span className="inline-flex items-baseline" style={{ gap: 5 }}>
           Chat
           {unread > 0 && <b aria-hidden style={{ color: CK.red, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>{unread}</b>}
         </span>
-      </Btn>
+      </Btn></HoverHint>
       {!ready && chatReason && <span style={{ ...FULL_ROW, fontSize: 12.5, color: CK.inkSoft }}>{chatReason}</span>}
       {room.status === 'failed' && (
         <span style={FULL_ROW}><Btn tone="ghost" size="sm" onClick={room.retry}>Try again</Btn></span>

@@ -10,6 +10,7 @@ import { CK, Card, Skeleton } from '../../crisisKit';
 import NewsDetailDialog from './NewsDetailDialog';
 import { AttachmentTag } from './AttachmentView';
 import { ZoomableImage } from './ImageLightbox';
+import { HoverHint } from '@/components/HoverHint';
 
 /** "12 min ago": never a calendar date (the crisis has its own in-world date). */
 export function newsTime(iso: string | null | undefined): string {
@@ -105,9 +106,9 @@ export function NewsMeta({ n, cabinets, size = 14 }: { n: News; cabinets: Cabine
         {n.source_label ? <Radio size={size} strokeWidth={1.5} aria-hidden /> : <Newspaper size={size} strokeWidth={1.5} aria-hidden />}
         {n.source_label || 'Crisis update'}
       </span>
-      <span className="inline-flex items-center gap-1.5" title={newsTimeTitle(n.published_at ?? n.created_at)} style={{ color: CK.muted, fontWeight: 600 }}>
+      <HoverHint text={newsTimeTitle(n.published_at ?? n.created_at) ?? ''}><span className="inline-flex items-center gap-1.5" style={{ color: CK.muted, fontWeight: 600 }}>
         <Clock size={size - 1} strokeWidth={1.5} aria-hidden />{newsTime(n.published_at ?? n.created_at)}
-      </span>
+      </span></HoverHint>
       {v.staff && (
         <span className="inline-flex items-center gap-1.5" style={{ color: CK.muted, fontWeight: 600, overflowWrap: 'anywhere' }}>
           <AudIcon size={size - 1} strokeWidth={1.5} aria-hidden />{audienceLabel(n, cabinets)}

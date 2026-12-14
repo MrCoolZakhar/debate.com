@@ -1,7 +1,7 @@
 'use client';
 // Gavelling Crisis: the backroom's "to reply" lanes hold more than directives (owner, 1 Nov 2026). Beside the directives, in the same
 // lanes and the same order, they hold
-//   - meeting requests waiting for a staff yes or no ('pending'), and the ones still asking the others ('awaiting_delegates', greyed),
+//   - meeting requests waiting for a staff yes or no ('pending') (a request the delegates are still answering ('awaiting_delegates') stays out of staff's inbox until it moves on to 'pending'),
 //   - a delegate whose character died, was arrested or went missing and who needs a new one (at the very TOP, it blocks the delegate).
 // Since review round 2 (14 Dec 2026) it also holds a delegate's message to the backroom that nobody has answered yet (the latest message of
 // its thread is the delegate's). Order: dead characters, meeting requests, unanswered messages, cabinet directives, the rest.
@@ -29,14 +29,14 @@ export type ReaderItem = Directive | InboxExtra;
 export const isExtra = (x: ReaderItem): x is InboxExtra => 'extra' in x;
 export const isDirectiveItem = (x: ReaderItem): x is Directive => !('extra' in x);
 
-/** The meetings the lanes list: waiting for approval, and still asking the others. Live. null while the first read runs. */
+/** The meetings the lanes list: waiting for a staff decision. Live. null while the first read runs. */
 export function useInboxMeetings(ref: CrisisRef, enabled: boolean): { meetings: Meeting[] | null; reload: () => Promise<void> } {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const reload = useCallback(async () => {
     if (!enabled) return;
     try {
       const all = await listMeetings(ref);
-      setMeetings(all.filter((m) => m.status === 'pending' || m.status === 'awaiting_delegates'));
+      setMeetings(all.filter((m) => m.status === 'pending'));
     } catch {
       // A failed re-read keeps what is on screen; the next ping tries again.
     }

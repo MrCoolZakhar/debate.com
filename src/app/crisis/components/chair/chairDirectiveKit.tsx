@@ -14,6 +14,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { outcomeColor, outcomeIcon, statusColor, statusIcon, whenLabel, whenTitle } from '../delegate/directiveUi';
 import { ThemeIcons } from '../directives/directiveParts';
 import { CARD_GAP_BELOW, CabinetCrest, CabinetFoot, CabinetName, cabinetColorOf, cabinetRing, cabinetWash, crestIndent, isCabinetDirective } from '../directives/cabinetStamp';
+import { HoverHint } from '@/components/HoverHint';
 
 // ───────────── the store ─────────────
 
@@ -119,12 +120,12 @@ export function ChairDirectiveRow({ d, variant = 'list', muted = false }: { d: D
           </span>
         )}
         <b style={{ display: 'block', marginTop: 6, fontSize: card ? 17 : 16, lineHeight: 1.25, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</b>
-        <span className="block" title={whenTitle(d.created_at)}>
+        <HoverHint block text={whenTitle(d.created_at) ?? ''}><span className="block">
           <CabinetFoot marginTop={6}>
             {themes.length > 0 && <ThemeIcons themes={themes} />}
             <span style={{ fontSize: 12, fontWeight: 600, color: CK.muted }}>{`Sent ${whenLabel(d.created_at)}`}</span>
           </CabinetFoot>
-        </span>
+        </span></HoverHint>
       </button>
     );
   }
@@ -153,7 +154,7 @@ export function ChairDirectiveRow({ d, variant = 'list', muted = false }: { d: D
           </span>
           <span className="flex items-center flex-wrap" style={{ gap: '2px 8px', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: CK.muted, overflowWrap: 'anywhere' }}>
             {card && <span>{a.name}</span>}
-            <span title={whenTitle(d.created_at)}>Sent {whenLabel(d.created_at)}</span>
+            <HoverHint text={whenTitle(d.created_at) ?? ''}><span>Sent {whenLabel(d.created_at)}</span></HoverHint>
             {themes.length > 0 && <ThemeIcons themes={themes} />}
           </span>
         </span>

@@ -19,6 +19,7 @@ import { CabinetLogo } from './directiveParts';
 import NewsMediaPicker from './NewsMediaPicker';
 import type { ReplyPowers } from './ReplyActions';
 import { STAGEABLE_STATUSES, type EffectCard, type EffectsDraft, type UnitStage } from './replyDraft';
+import { HoverHint } from '@/components/HoverHint';
 
 export interface StageData { types: ResourceType[]; resources: Resource[]; units: MapUnit[]; regions: MapRegion[]; shapes: MapShape[]; countries: CountryOption[] }
 
@@ -158,8 +159,8 @@ function StepNumber({ value, onChange, step, min, label, color }: {
   } as const;
   return (
     <span className="inline-flex items-center" style={{ gap: 4 }}>
-      <button type="button" aria-label={`${label}: take away ${fmtAmount(step)}`} title={`Take away ${fmtAmount(step)}`} onClick={() => onChange(round2(clamp(value - step)))}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform" style={btn}><Minus size={15} strokeWidth={1.8} /></button>
+      <HoverHint text={`Take away ${fmtAmount(step)}`}><button type="button" aria-label={`${label}: take away ${fmtAmount(step)}`} onClick={() => onChange(round2(clamp(value - step)))}
+        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform" style={btn}><Minus size={15} strokeWidth={1.8} /></button></HoverHint>
       <input
         type="text" inputMode="decimal" aria-label={label} value={text ?? fmtAmount(value)}
         onFocus={() => setText(String(value))} onBlur={() => setText(null)}
@@ -170,8 +171,8 @@ function StepNumber({ value, onChange, step, min, label, color }: {
         }}
         style={{ ...fieldStyle, width: 88, padding: '6px 8px', textAlign: 'center', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: color ?? CK.ink }}
       />
-      <button type="button" aria-label={`${label}: add ${fmtAmount(step)}`} title={`Add ${fmtAmount(step)}`} onClick={() => onChange(round2(value + step))}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform" style={btn}><Plus size={15} strokeWidth={1.8} /></button>
+      <HoverHint text={`Add ${fmtAmount(step)}`}><button type="button" aria-label={`${label}: add ${fmtAmount(step)}`} onClick={() => onChange(round2(value + step))}
+        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform" style={btn}><Plus size={15} strokeWidth={1.8} /></button></HoverHint>
     </span>
   );
 }
@@ -185,11 +186,11 @@ function CardShell({ kind, onRemove, children }: { kind: EffectCard['kind']; onR
       <div className="flex items-center" style={{ gap: 7 }}>
         <Icon size={18} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
         <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h3>
-        <button type="button" onClick={onRemove} aria-label={`Remove: ${title}`} title="Remove this card"
+        <HoverHint text="Remove this card"><button type="button" onClick={onRemove} aria-label={`Remove: ${title}`}
           className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
           style={{ width: 28, height: 28, borderRadius: 9, border: 0, background: CK.well, color: CK.ink, cursor: 'pointer', flex: 'none' }}>
           <X size={15} strokeWidth={1.8} />
-        </button>
+        </button></HoverHint>
       </div>
       {children}
     </section>

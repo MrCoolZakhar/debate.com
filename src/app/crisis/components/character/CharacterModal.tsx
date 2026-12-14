@@ -860,7 +860,7 @@ function MiniDirective({ d, onOpen }: { d: Directive; onOpen: () => void }) {
       <b style={{ fontSize: 13.5, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>{d.title}</b>
       <span className="flex items-center justify-between" style={{ gap: 8, marginTop: 'auto' }}>
         <HoverHint text={p.word}><span style={{ display: 'inline-flex', color: p.color }}>{p.icon}</span></HoverHint>
-        <span title={dateTitle(d.created_at)} style={{ fontSize: 12, color: CK.muted, whiteSpace: 'nowrap' }}>{dateLabel(d.created_at)}</span>
+        <HoverHint text={dateTitle(d.created_at)}><span style={{ fontSize: 12, color: CK.muted, whiteSpace: 'nowrap' }}>{dateLabel(d.created_at)}</span></HoverHint>
       </span>
     </button>
   );
@@ -885,8 +885,8 @@ function DirectiveRow({ d, wrote, onOpen }: { d: Directive; wrote: boolean; onOp
         <b style={{ display: 'block', fontSize: 17, lineHeight: 1.28, fontWeight: 800, overflowWrap: 'anywhere' }}>{d.title}</b>
         <span className="flex items-center flex-wrap" style={{ gap: '3px 14px', marginTop: 6 }}>
           <OutcomeMark d={d} />
-          <span title={dateTitle(d.created_at)} style={{ fontSize: 12, color: CK.muted }}>Sent {dateLabel(d.created_at)}</span>
-          {d.answered_at && <span title={dateTitle(d.answered_at)} style={{ fontSize: 12, color: CK.muted }}>Answered {dateLabel(d.answered_at)}</span>}
+          <HoverHint text={dateTitle(d.created_at)}><span style={{ fontSize: 12, color: CK.muted }}>Sent {dateLabel(d.created_at)}</span></HoverHint>
+          {d.answered_at && <HoverHint text={dateTitle(d.answered_at)}><span style={{ fontSize: 12, color: CK.muted }}>Answered {dateLabel(d.answered_at)}</span></HoverHint>}
           <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12, color: CK.muted }}>
             <K size={13} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />{KIND_LABEL[d.kind]}
           </span>
@@ -894,9 +894,9 @@ function DirectiveRow({ d, wrote, onOpen }: { d: Directive; wrote: boolean; onOp
         </span>
         {reply && (
           // A free-text preview: shortened with the full reply as its title.
-          <span title={reply} style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5, color: CK.inkSoft, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          <HoverHint text={reply}><span style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5, color: CK.inkSoft, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {reply}
-          </span>
+          </span></HoverHint>
         )}
       </span>
       <ChevronRight size={18} strokeWidth={1.5} aria-hidden style={{ color: CK.muted, flex: 'none', marginTop: 2 }} />
@@ -920,7 +920,7 @@ function DirectiveView({ d }: { d: Directive }) {
     <article>
       <div className="flex items-center flex-wrap" style={{ gap: '4px 12px', fontSize: 12.5, color: CK.inkSoft }}>
         <span className="inline-flex items-center" style={{ gap: 5, fontWeight: 700 }}><K size={14} strokeWidth={1.5} aria-hidden />{KIND_LABEL[d.kind]}</span>
-        <span title={dateTitle(d.created_at)}>Sent {dateLabel(d.created_at)}</span>
+        <HoverHint text={dateTitle(d.created_at)}><span>Sent {dateLabel(d.created_at)}</span></HoverHint>
         {d.covert && d.kind !== 'committee' && <span style={{ fontWeight: 700, color: CK.red }}>Covert</span>}
       </div>
       <h3 style={{ margin: '6px 0 8px', fontSize: 22, lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</h3>
@@ -937,7 +937,7 @@ function DirectiveView({ d }: { d: Directive }) {
         ) : (
           <p style={{ margin: '6px 0 0', fontSize: 13.5, color: CK.inkSoft }}>No reply yet.</p>
         )}
-        {d.answered_at && <p title={dateTitle(d.answered_at)} style={{ margin: '6px 0 0', fontSize: 12, color: CK.muted }}>Answered {dateLabel(d.answered_at)}</p>}
+        {d.answered_at && <HoverHint block text={dateTitle(d.answered_at)}><p style={{ margin: '6px 0 0', fontSize: 12, color: CK.muted }}>Answered {dateLabel(d.answered_at)}</p></HoverHint>}
       </div>
     </article>
   );

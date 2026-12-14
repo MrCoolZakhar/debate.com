@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Eye, RefreshCw, UsersRound } from 'lucide-react';
+import { HoverHint } from '@/components/HoverHint';
 import { anonClient } from '@/lib/crisis/client';
 import { GROUP_DEF_RECIPIENT, GROUP_KEY_PREFIX, parseChatGroups } from '@/lib/chatConversations';
 import { serverNow } from '@/lib/serverClock';
@@ -94,7 +95,6 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
   return (
     <div style={{ fontFamily: CK.font }}>
       <PageHeading
-        eyebrow="RUN"
         title="Delegate Chats"
         right={(
           <span className="flex items-center flex-wrap" style={{ gap: 8 }}>
@@ -139,9 +139,10 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
                     <span style={{ marginLeft: 'auto', fontSize: 11.5, color: CK.muted, flex: 'none' }}>{agoLabel(t.last.timestamp.toISOString(), serverNow())}</span>
                   </span>
                   {t.kind === 'group' && <span style={{ display: 'block', fontSize: 11.5, color: CK.muted }}>{t.members.length} members</span>}
-                  <span title={t.last.content} style={{ display: 'block', marginTop: 2, fontSize: 13, color: CK.inkSoft, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {t.last.sender}: {t.last.content}
-                  </span>
+                  <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 700, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{t.last.sender}</span>
+                  <HoverHint text={t.last.content}>
+                    <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere', textAlign: 'left' }}>{t.last.content}</span>
+                  </HoverHint>
                 </span>
               </button>
             );

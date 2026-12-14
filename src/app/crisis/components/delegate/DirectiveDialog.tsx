@@ -25,6 +25,7 @@ import { AttachBar, useImageAttach } from './ImageAttach';
 import { DirectiveBody, splitAttached, withAttached } from '../directives/attachedImage';
 import { countWords } from './DirectiveForm';
 import { bigField, KIND_WORD, kindIcon, verdictOf, whenLabel, whenTitle } from './directiveUi';
+import { HoverHint } from '@/components/HoverHint';
 
 interface Bubble { key: string; mine: boolean; who: string; at: string | null; body: string; sort: number; edited?: boolean }
 
@@ -36,7 +37,7 @@ function BubbleView({ b, lead, onEdit, editor }: { b: Bubble; lead?: string; onE
         background: b.mine ? cabinetTint(CK.forest, 0.13) : CK.card, boxShadow: b.mine ? 'none' : CK.shadowSm,
       }}>
         <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: b.mine ? CK.forest : CK.red, overflowWrap: 'anywhere' }}>
-          {lead ? `${lead}, ` : ''}{b.who}{b.at ? <span title={whenTitle(b.at)}>{`, ${whenTitle(b.at) ?? ''} (${whenLabel(b.at)})`}</span> : ''}
+          {lead ? `${lead}, ` : ''}{b.who}{b.at ? <HoverHint text={whenTitle(b.at) ?? ''}><span>{`, ${whenTitle(b.at) ?? ''} (${whenLabel(b.at)})`}</span></HoverHint> : ''}
           {b.edited && <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 600, color: CK.muted }}>edited</span>}
           {onEdit && !editor && (
             <button type="button" onClick={onEdit} className="focus:outline-none inline-flex items-center" style={{ marginLeft: 8, gap: 3, fontSize: 11.5, fontWeight: 700, color: CK.forest, background: 'none', border: 0, padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>
@@ -333,7 +334,7 @@ export default function DirectiveDialog({
             </div>
           ) : (
             <div className="flex flex-wrap items-center" style={{ gap: '4px 10px' }}>
-              <span title={KIND_WORD[d.kind]} role="img" aria-label={KIND_WORD[d.kind]} className="inline-flex" style={{ color: CK.red, flex: 'none' }}>{kindIcon(d.kind, 17)}</span>
+              <HoverHint text={KIND_WORD[d.kind]}><span role="img" aria-label={KIND_WORD[d.kind]} className="inline-flex" style={{ color: CK.red, flex: 'none' }}>{kindIcon(d.kind, 17)}</span></HoverHint>
               <h3 style={{ margin: 0, flex: '1 1 220px', minWidth: 0, fontSize: 18, lineHeight: 1.25, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</h3>
             </div>
           )}
@@ -384,9 +385,9 @@ export default function DirectiveDialog({
               <span aria-hidden className="grid place-items-center" style={{ width: 46, height: 46, borderRadius: '50%', background: tone, color: '#fff', flexShrink: 0, boxShadow: '0 4px 12px rgba(27,56,40,0.2)' }}>{verdictIcon}</span>
               <div className="min-w-0">
                 <b style={{ display: 'block', fontSize: 22, lineHeight: 1.15, fontWeight: 800, color: tone, overflowWrap: 'anywhere' }}>{verdict}</b>
-                <span title={whenTitle(replyAt ?? d.created_at)} style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>
+                <HoverHint text={whenTitle(replyAt ?? d.created_at) ?? ''}><span style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>
                   {replyB ? `${replyB.who}, ${sentBack ? 'sent back' : 'replied'} ${whenLabel(replyB.at)}` : `Sent ${whenLabel(d.created_at)}`}
-                </span>
+                </span></HoverHint>
               </div>
             </div>
             <div style={{ padding: '14px 20px 18px' }}>

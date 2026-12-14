@@ -6,6 +6,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { amount as fmtAmount } from '@/lib/crisis/format';
 import { cabinetTint, CK, resourceIcon } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export default function ResourceDisc({ name, unit, value, change, color, onOpen, size = 'md' }: {
   name: string;
@@ -21,10 +22,9 @@ export default function ResourceDisc({ name, unit, value, change, color, onOpen,
   const disc = size === 'sm' ? 38 : 46;
   const up = (change ?? 0) > 0;
   return (
-    <button
+    <HoverHint text={`${name}: see how it changed`}><button
       type="button"
       onClick={onOpen}
-      title={`${name}: see how it changed`}
       aria-label={`${name}, ${fmtAmount(value)}${unit ? ` ${unit}` : ''}${change ? `, last change ${up ? 'up' : 'down'} ${fmtAmount(Math.abs(change))}` : ''}. See how it changed`}
       className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform hover:-translate-y-px active:scale-[0.97]"
       style={{
@@ -53,6 +53,6 @@ export default function ResourceDisc({ name, unit, value, change, color, onOpen,
       <span style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.2, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
         {name}{unit ? <span style={{ color: CK.muted }}> ({unit})</span> : null}
       </span>
-    </button>
+    </button></HoverHint>
   );
 }

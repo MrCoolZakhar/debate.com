@@ -10,6 +10,7 @@ import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { Btn, CK } from '../../crisisKit';
 import type { PanelCabinet } from './MapPanels';
+import { HoverHint } from '@/components/HoverHint';
 
 export const PARTY_NAME_MAX = 60;
 /** Eight colours that read on the pale land and sea and apart from each other. */
@@ -204,14 +205,14 @@ export function OwnerMenu({ value, choices, ariaLabel, title, disabled, onChange
 
   return (
     <>
-      <button
-        ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel} title={title} disabled={disabled}
+      <HoverHint text={title}><button
+        ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel} disabled={disabled}
         onClick={() => { if (open) close(false); else { setMode(null); setOpen(true); } }}
         className={`focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] ${triggerClassName ?? ''}`}
         style={triggerStyle}
       >
         {trigger}
-      </button>
+      </button></HoverHint>
       {shown && (
         <Portal>
           <div
@@ -244,12 +245,12 @@ export function OwnerMenu({ value, choices, ariaLabel, title, disabled, onChange
                     {row(p.id, p.name, p.color)}
                     {api && (
                       <>
-                        <button type="button" aria-label={`Change ${p.name}`} title="Rename or recolour" onClick={() => setMode({ kind: 'edit', id: p.id })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={smallIcon}>
+                        <HoverHint text="Rename or recolour"><button type="button" aria-label={`Change ${p.name}`} onClick={() => setMode({ kind: 'edit', id: p.id })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={smallIcon}>
                           <Pencil size={14} strokeWidth={1.5} aria-hidden />
-                        </button>
-                        <button type="button" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => setMode({ kind: 'remove', id: p.id })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={smallIcon}>
+                        </button></HoverHint>
+                        <HoverHint text="Remove"><button type="button" aria-label={`Remove ${p.name}`} onClick={() => setMode({ kind: 'remove', id: p.id })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={smallIcon}>
                           <Trash2 size={14} strokeWidth={1.5} aria-hidden />
-                        </button>
+                        </button></HoverHint>
                       </>
                     )}
                   </div>

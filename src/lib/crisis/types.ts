@@ -348,17 +348,6 @@ export interface News {
   created_at: string;
 }
 
-/** One of the signed-in press member's own releases (crisis_my_press_releases): draft = waiting for approval. */
-export interface PressRelease {
-  id: string;
-  title: string;
-  body: string;
-  banner_url: string | null;
-  status: 'draft' | 'published' | 'rejected';
-  created_at: string;
-  published_at: string | null;
-}
-
 export interface ResourceType {
   id: string;
   crisis_id: string;

@@ -17,6 +17,7 @@ import { UNIT_PRESET_ERAS, presetsByEra, type UnitPreset } from '@/lib/crisis/un
 import { KIND_META, KIND_ORDER } from './mapData';
 import { glyphSvg } from './glyphs';
 import { OwnerMenu, PartyInline, useParty, type PartyMode } from './partyKit';
+import { HoverHint } from '@/components/HoverHint';
 
 /** A cabinet, or (party) a third party that owns things on the map; both are listed as owners. */
 export interface PanelCabinet { id: string; name: string; short: string; color: string; party?: boolean }
@@ -250,8 +251,8 @@ export function OwnerPicker({ value, cabinets, withNobody, disabled, ariaLabel, 
           const on = o.id === value;
           return (
             <span key={o.id ?? 'nobody'} className="inline-flex items-center" style={{ background: on ? CK.card : 'transparent', borderRadius: 8, boxShadow: on ? CK.shadowSm : 'none' }}>
-              <button
-                type="button" role="radio" aria-checked={on} title={o.title} disabled={disabled}
+              <HoverHint text={o.title}><button
+                type="button" role="radio" aria-checked={on} disabled={disabled}
                 onClick={() => onChange(o.id)}
                 className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] inline-flex items-center"
                 style={{
@@ -261,15 +262,15 @@ export function OwnerPicker({ value, cabinets, withNobody, disabled, ariaLabel, 
               >
                 <Dot color={o.color} dashed={o.dashed} />
                 <span style={{ overflowWrap: 'anywhere', textAlign: 'left' }}>{o.label}</span>
-              </button>
+              </button></HoverHint>
               {o.party && api && o.id && (
                 <>
-                  <button type="button" aria-label={`Change ${o.title}`} title="Rename or recolour" disabled={disabled} onClick={() => setMode({ kind: 'edit', id: o.id as string })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.inkSoft, lineHeight: 0, padding: '5px 3px', borderRadius: 7 }}>
+                  <HoverHint text="Rename or recolour"><button type="button" aria-label={`Change ${o.title}`} disabled={disabled} onClick={() => setMode({ kind: 'edit', id: o.id as string })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.inkSoft, lineHeight: 0, padding: '5px 3px', borderRadius: 7 }}>
                     <Pencil size={12} strokeWidth={1.5} aria-hidden />
-                  </button>
-                  <button type="button" aria-label={`Remove ${o.title}`} title="Remove" disabled={disabled} onClick={() => setMode({ kind: 'remove', id: o.id as string })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.inkSoft, lineHeight: 0, padding: '5px 6px 5px 3px', borderRadius: 7 }}>
+                  </button></HoverHint>
+                  <HoverHint text="Remove"><button type="button" aria-label={`Remove ${o.title}`} disabled={disabled} onClick={() => setMode({ kind: 'remove', id: o.id as string })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.inkSoft, lineHeight: 0, padding: '5px 6px 5px 3px', borderRadius: 7 }}>
                     <Trash2 size={12} strokeWidth={1.5} aria-hidden />
-                  </button>
+                  </button></HoverHint>
                 </>
               )}
             </span>
@@ -339,14 +340,13 @@ export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?
       <p style={{ margin: '0 0 10px', fontSize: 13, color: CK.inkSoft }}>Choose what kind of unit, then click the map to place it.</p>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
         {KIND_ORDER.map((k) => (
-          <button
-            key={k} type="button" onClick={() => onPick(k)} title={KIND_META[k].label}
+          <HoverHint key={k} text={KIND_META[k].label}><button type="button" onClick={() => onPick(k)}
             className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] flex flex-col items-center justify-center active:scale-[0.97] transition-transform"
             style={{ gap: 4, border: 0, borderRadius: 12, padding: '10px 2px 7px', background: CK.well, color: CK.ink, cursor: 'pointer', fontFamily: CK.font, fontSize: 11, fontWeight: 700, minWidth: 0 }}
           >
             <KindGlyph kind={k} size={24} />
             <span style={{ overflowWrap: 'anywhere', textAlign: 'center', lineHeight: 1.15 }}>{KIND_META[k].label}</span>
-          </button>
+          </button></HoverHint>
         ))}
       </div>
       <div style={{ marginTop: 10 }}>
@@ -357,14 +357,13 @@ export function KindPicker({ customTypes = [], onPick, onClose }: { customTypes?
           <p style={{ margin: '12px 0 6px', fontSize: 12, fontWeight: 700, color: CK.inkSoft }}>Your custom troops</p>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
             {customTypes.map((t) => (
-              <button
-                key={t.key} type="button" onClick={() => onPick('custom', t)} title={t.name}
+              <HoverHint key={t.key} text={t.name}><button type="button" onClick={() => onPick('custom', t)}
                 className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] flex flex-col items-center justify-center active:scale-[0.97] transition-transform"
                 style={{ gap: 4, border: 0, borderRadius: 12, padding: '10px 4px 7px', background: CK.well, color: CK.ink, cursor: 'pointer', fontFamily: CK.font, fontSize: 11, fontWeight: 700, minWidth: 0 }}
               >
                 <TypeDisc type={t} size={26} />
                 <span style={{ overflowWrap: 'anywhere', textAlign: 'center', lineHeight: 1.15 }}>{t.name}</span>
-              </button>
+              </button></HoverHint>
             ))}
           </div>
         </>
@@ -856,14 +855,13 @@ function Palette({ value, onChange }: { value: string; onChange: (c: string) => 
   return (
     <div role="radiogroup" aria-label="Zone colour" className="flex flex-wrap" style={{ gap: 6 }}>
       {ZONE_COLORS.map((c) => (
-        <button
-          key={c} type="button" role="radio" aria-checked={c.toLowerCase() === value.toLowerCase()} aria-label={c} title={c} onClick={() => onChange(c)}
+        <HoverHint key={c} text={c}><button type="button" role="radio" aria-checked={c.toLowerCase() === value.toLowerCase()} aria-label={c} onClick={() => onChange(c)}
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
           style={{
             width: 22, height: 22, borderRadius: 7, border: 0, cursor: 'pointer', background: c, flex: 'none',
             boxShadow: c.toLowerCase() === value.toLowerCase() ? `0 0 0 2px #fff, 0 0 0 4px ${CK.ink}` : 'none',
           }}
-        />
+        /></HoverHint>
       ))}
     </div>
   );

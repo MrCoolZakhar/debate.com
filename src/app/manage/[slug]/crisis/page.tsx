@@ -12,6 +12,8 @@ import { Check, ShieldAlert } from 'lucide-react';
 import { GoldWord } from '@/components/BrandHeading';
 import { NEU, NeuCard, OUTFIT } from '@/components/neu';
 import { notifyErr } from '@/lib/appNotify';
+import { crisisPriceLines, useCrisisPrice } from '@/lib/crisis/price';
+import PriceNote from '@/app/crisis/components/PriceNote';
 import { crisisCanCreate, crisisError, enableCrisis, setCrisisArchived } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { SETUP_STEPS, computeSetup, setupHref, type SetupProgress } from '@/app/crisis/components/setup/setupSteps';
@@ -135,6 +137,8 @@ export default function ManageCrisisPage() {
     }
   };
 
+  const price = useCrisisPrice();
+  const priceLines = price ? crisisPriceLines(price) : null;
   if (!conference) return null;
   const slug = conference.slug;
 
@@ -142,7 +146,6 @@ export default function ManageCrisisPage() {
     <div className="px-6 md:px-10 py-8">
       <style>{CSS}</style>
       <header>
-        <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: NEU.inkSoft, letterSpacing: '0.06em', marginBottom: 6 }}>{conference.acronym} / Crisis</p>
         <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: '#1C1410', margin: 0 }}>
           Crisis <GoldWord>Set-Up</GoldWord>
         </h1>
@@ -225,6 +228,7 @@ export default function ManageCrisisPage() {
                 ) : (
                   <div style={{ marginTop: 'auto' }}>
                     <p style={{ margin: '0 0 12px', fontSize: 14.5, color: NEU.inkSoft }}>Set up the characters, the map, the resources and your team in a few short steps.</p>
+                    {priceLines && <div style={{ margin: '0 0 12px' }}><PriceNote was={priceLines.was} now={priceLines.now} /></div>}
                     <button type="button" className="gv-crisis-btn gv-crisis-primary" disabled={canCreate === null || busyId !== null} onClick={() => { void setUp(row); }}>
                       {busyId === row.id ? 'Getting ready' : 'Set up the crisis'}
                     </button>

@@ -30,8 +30,9 @@ const NOINDEX_ROUTES = [
   '/conferences/:slug/role/:path*',
   '/conferences/:slug/papers', '/conferences/:slug/papers/:path*',
   '/conferences/:slug/press',
-  // Gavelling Crisis: private workspaces (docs/crisis).
-  '/crisis', '/crisis/:path*',
+  // Gavelling Crisis: the private workspaces (docs/crisis). /crisis itself is the public landing page (14 Dec 2026), so this is
+  // `:path+` (one or more segments): `:path*` would also match /crisis.
+  '/crisis/:path+',
 ];
 
 // ── Memory caps for local machines only (21 Oct 2026) ────────────────────────

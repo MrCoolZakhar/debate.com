@@ -12,7 +12,7 @@ import { Btn, CK, fieldStyle } from '../../crisisKit';
 import { NameList, STATUS_LOOK, type Person } from './meetingKit';
 import { decideMeetingChecked, MEETING_ALREADY_DECIDED } from './decide';
 
-const WORD: Record<MeetingStatus, string> = { awaiting_delegates: 'Asking the others', pending: 'Waiting', approved: 'Approved', held: 'Held', declined: 'Declined', cancelled: 'Cancelled' };
+const WORD: Record<MeetingStatus, string> = { awaiting_delegates: 'Waiting', pending: 'Waiting', approved: 'Approved', held: 'Held', declined: 'Declined', cancelled: 'Cancelled' };
 
 function stamp(iso: string | null | undefined): string {
   if (!iso) return '';

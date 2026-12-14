@@ -22,6 +22,7 @@ import { StaffPic, ThemeIcons } from './directiveParts';
 import { authorName, isBeingWritten, memberName, type Names } from './directiveKit';
 import { useNow } from './useNow';
 import { VisibilityMark, visibilityOf } from './visibilityMark';
+import { HoverHint } from '@/components/HoverHint';
 
 const SEV_COLOR = { ok: CK.ink, late: CK.goldDeep, very: CK.danger } as const;
 
@@ -183,10 +184,10 @@ export default function DirectiveFacts({ d, names, editing, onChanged, compact =
       <Fact icon={<UserRound size={13} strokeWidth={1.6} />} label="Responsible for this directive">
         {responsibleBody}
         {!confirmTo && ownerId && ownerId !== d.assigned_member_id && d.kind !== 'committee' && (
-          <span className="inline-flex items-center" title="The backroomer for this character" style={{ gap: 6, marginTop: 4, fontSize: 12, fontWeight: 600, color: CK.inkSoft }}>
+          <HoverHint text="The backroomer for this character"><span className="inline-flex items-center" style={{ gap: 6, marginTop: 4, fontSize: 12, fontWeight: 600, color: CK.inkSoft }}>
             <StaffPic member={names.members.get(ownerId)} size={18} />
             Usually {memberName(ownerId, names)}
-          </span>
+          </span></HoverHint>
         )}
       </Fact>
       {writer && !confirmTo && (
@@ -275,13 +276,13 @@ export function SecretGoalsChip({ goals }: { goals: string }) {
 
   return (
     <>
-      <button ref={chip} type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-haspopup="dialog" title="Only staff see this"
+      <HoverHint text="Only staff see this"><button ref={chip} type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-haspopup="dialog"
         className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
         style={{ gap: 5, border: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 12, fontWeight: 700, color: CK.goldDeep, background: cabinetTint(CK.gold, 0.45), borderRadius: 9, padding: '3px 9px', boxShadow: `inset 0 0 0 1px ${cabinetTint(CK.goldDeep, 0.25)}`, flex: 'none' }}>
         <Lock size={12} strokeWidth={1.8} aria-hidden />
         Secret goals
         <ChevronDown size={13} strokeWidth={1.8} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
-      </button>
+      </button></HoverHint>
       {open && pos && (
         <Portal>
           <div

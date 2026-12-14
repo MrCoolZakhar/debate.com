@@ -14,6 +14,7 @@ import { useNow } from '@/lib/useNow';
 import { committeeShort } from '../participant/dashboardKit';
 import PressRoomCard from './PressRoomCard';
 import PressDocViewer from './PressDocViewer';
+import PressCrisisUpdates from './PressCrisisUpdates';
 import PressReleaseComposer, { pressClosedLine, type PressDates, type PressTargetRoom } from './PressReleaseComposer';
 import { MyReleasesCard, PressReviewCard } from './PressReleasesPanel';
 import { CARD_SHADOW, INK, INK_SOFT, useReleasesBoard, usePressDesk } from './pressKit';
@@ -50,7 +51,7 @@ function Note({ title, line, action }: { title: string; line?: string; action?: 
   );
 }
 
-export default function PressDesk({ conferenceId, dates }: { conferenceId: string; dates: PressDates }) {
+export default function PressDesk({ conferenceId, dates, userId = null }: { conferenceId: string; dates: PressDates; userId?: string | null }) {
   const { state, reload, patchDesk } = usePressDesk(conferenceId);
   // The release history and approval queue: for the press, and for organisers who are not
   // on the desk themselves (they can still approve and flip the switch).
@@ -133,6 +134,8 @@ export default function PressDesk({ conferenceId, dates }: { conferenceId: strin
           ))}
         </div>
       )}
+
+      <PressCrisisUpdates conferenceId={conferenceId} userId={userId} />
 
       {reading && <PressDocViewer room={reading.room} doc={reading.doc} onClose={closeReading} />}
     </div>

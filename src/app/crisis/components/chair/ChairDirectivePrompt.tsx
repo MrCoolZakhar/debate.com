@@ -29,6 +29,7 @@ import PopBanner from '../directives/PopBanner';
 import { ThemeTags } from '../directives/directiveParts';
 import ChairClarify from './ChairClarify';
 import { chairGroup, chairVerdict, closeChairDirective, directiveAuthor, isOwnClarify, isOwnWaiting, useRequestedChairDirective, type DirectiveAuthor } from './chairDirectiveKit';
+import { HoverHint } from '@/components/HoverHint';
 
 const WATCH_MS = 1500;
 const KEEP_HANDLED = 300;
@@ -157,9 +158,9 @@ export function ChairDirectiveCard({ d, author, cabinet, cref, readOnly = false,
             {!readOnly && (
               <CabinetFoot marginTop={12}>
                 <>
-                  <Btn tone="green" icon={<Check size={16} strokeWidth={1.6} aria-hidden />} disabled={!!busy} onClick={() => run('approve')} title="Sends it to the backroom">
+                  <HoverHint text="Sends it to the backroom"><Btn tone="green" icon={<Check size={16} strokeWidth={1.6} aria-hidden />} disabled={!!busy} onClick={() => run('approve')}>
                     {busy === 'approve' ? 'Approving' : 'Approve'}
-                  </Btn>
+                  </Btn></HoverHint>
                   <Btn tone="ghost" icon={<PencilLine size={16} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => setMode('changes')}>Request changes</Btn>
                   <Btn tone="danger" icon={<XCircle size={16} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => setMode('reject')}>Reject</Btn>
                 </>
@@ -349,9 +350,9 @@ export default function ChairDirectivePrompt() {
           </button>
         </>
       )}
-      <button type="button" onClick={() => close(d)} aria-label={readOnly ? 'Close' : 'Close, it stays in your list'} title={readOnly ? 'Close' : 'Close, it stays in your list'} className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
+      <HoverHint text={readOnly ? 'Close' : 'Close, it stays in your list'}><button type="button" onClick={() => close(d)} aria-label={readOnly ? 'Close' : 'Close, it stays in your list'} className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
         <X size={16} strokeWidth={1.5} aria-hidden />
-      </button>
+      </button></HoverHint>
     </div>
   );
 

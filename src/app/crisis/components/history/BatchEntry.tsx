@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp, Info, Layers, RotateCcw } from 'lucide-react';
 import { Btn, CK } from '../../crisisKit';
 import type { AnyChange } from './charChange';
 import { ChangeDisc, PieceLine, describe, type ChangeCtx } from './changeKit';
+import { HoverHint } from '@/components/HoverHint';
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
@@ -24,9 +25,9 @@ export function ChangeRow({ c, ctx, staff, onOpen, flat }: { c: AnyChange; ctx: 
       <span className="min-w-0 flex-1">
         <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{d.title}</b>
         {d.lines.map((l, i) => <span key={i} style={{ display: 'block', marginTop: 3 }}><PieceLine pieces={l} ctx={ctx} /></span>)}
-        <span style={{ display: 'block', marginTop: 3, fontSize: 12.5, fontWeight: 600, color: CK.muted }} title={new Date(c.at).toLocaleString()}>
+        <HoverHint block text={new Date(c.at).toLocaleString()}><span style={{ display: 'block', marginTop: 3, fontSize: 12.5, fontWeight: 600, color: CK.muted }}>
           {timeOf(c.at)}{staff && c.by ? <> · by <b style={{ color: CK.inkSoft }}>{c.by}</b></> : null}
-        </span>
+        </span></HoverHint>
       </span>
     </button>
   );
@@ -110,9 +111,9 @@ export default function BatchEntry({ changes, at, by, ctx, staff, canRestore, wh
             <span className="min-w-0 flex-1">
               <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: CK.ink }}>{changes.length} changes together</b>
               <span style={{ display: 'block', marginTop: 3, fontSize: 13.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{summary(changes)}</span>
-              <span style={{ display: 'block', marginTop: 3, fontSize: 12.5, fontWeight: 600, color: CK.muted }} title={new Date(at).toLocaleString()}>
+              <HoverHint block text={new Date(at).toLocaleString()}><span style={{ display: 'block', marginTop: 3, fontSize: 12.5, fontWeight: 600, color: CK.muted }}>
                 {timeOf(at)}{staff && by ? <> · by <b style={{ color: CK.inkSoft }}>{by}</b></> : null}
-              </span>
+              </span></HoverHint>
             </span>
           </button>
         ) : (

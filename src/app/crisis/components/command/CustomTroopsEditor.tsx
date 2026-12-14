@@ -13,6 +13,7 @@ import {
 } from '@/lib/crisis/unitTypes';
 import { Btn, CK, FieldLabel, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import { HoverHint } from '@/components/HoverHint';
 
 export default function CustomTroopsEditor({ types, onSave }: { types: CustomUnitType[]; onSave: (next: CustomUnitType[]) => void }) {
   const { ref } = useCrisis();
@@ -76,9 +77,9 @@ export default function CustomTroopsEditor({ types, onSave }: { types: CustomUni
         return (
           <div key={t.key} style={{ padding: '12px 0', borderTop: `1px solid ${CK.hair}` }}>
             <div className="flex items-center" style={{ gap: 10 }}>
-              <button
+              <HoverHint text={pic ? 'Change the picture' : 'Add a picture'}><button
                 type="button" aria-label={pic ? `Change the picture of ${t.name || 'this troop'}` : `Add a picture for ${t.name || 'this troop'}`}
-                title={pic ? 'Change the picture' : 'Add a picture'} disabled={uploading === t.key}
+                disabled={uploading === t.key}
                 onClick={() => { fileFor.current = t.key; fileInput.current?.click(); }}
                 className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] grid place-items-center"
                 style={{
@@ -90,19 +91,19 @@ export default function CustomTroopsEditor({ types, onSave }: { types: CustomUni
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={pic} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   : <ImagePlus size={20} strokeWidth={1.5} />}
-              </button>
+              </button></HoverHint>
               <input
                 style={{ ...fieldStyle, padding: '9px 12px' }} value={t.name} maxLength={CUSTOM_UNIT_NAME_MAX} placeholder="Name, such as Partisans" aria-label="Troop name"
                 onChange={(e) => change(t.key, { name: e.target.value }, false)} onBlur={() => leaveName(t)}
                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
               />
-              <button
-                type="button" aria-label={`Remove ${t.name || 'this troop'}`} title="Remove this troop" onClick={() => remove(t.key)}
+              <HoverHint text="Remove this troop"><button
+                type="button" aria-label={`Remove ${t.name || 'this troop'}`} onClick={() => remove(t.key)}
                 className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
                 style={{ border: 0, background: 'transparent', cursor: 'pointer', color: CK.danger, lineHeight: 0, padding: 6, borderRadius: 8, flex: 'none' }}
               >
                 <Trash2 size={16} strokeWidth={1.5} />
-              </button>
+              </button></HoverHint>
             </div>
             {pic && (
               <button

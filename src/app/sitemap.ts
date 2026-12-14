@@ -29,6 +29,8 @@ const url = (path: string) => (path === '/' ? SITE_URL : `${SITE_URL}${path}`);
 // Content dates of the static pages. Bump when the page's text changes.
 const STATIC_PAGES: { path: string; lastModified: string; changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; priority: number }[] = [
   { path: '/sessions',          lastModified: '2026-08-13', changeFrequency: 'monthly', priority: 0.9 },
+  // Gavelling Crisis's public page (the workspaces under it are noindex).
+  { path: '/crisis',            lastModified: '2026-12-14', changeFrequency: 'monthly', priority: 0.8 },
   // /create is the chooser (a committee or a conference) since 25 Sep 2026; the
   // session creator moved to /create/sessions, reached from it by a plain link.
   { path: '/create',            lastModified: '2026-09-25', changeFrequency: 'monthly', priority: 0.8 },

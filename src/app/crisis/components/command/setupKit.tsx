@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Info, Lock, X } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { Btn, Card, CK, Eyebrow, useScrollLock } from '../../crisisKit';
+import { Btn, Card, CK, useScrollLock } from '../../crisisKit';
 import type { Member } from '@/lib/crisis/types';
 
 // ─────────── Who may change things ───────────
@@ -23,12 +23,11 @@ export function DirectorOnlyCard({ title }: { title: string }) {
   );
 }
 
-export function PageHeading({ eyebrow, title, right }: { eyebrow: string; title: string; right?: ReactNode }) {
+export function PageHeading({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between flex-wrap" style={{ gap: '10px 16px', margin: '4px 0 14px' }}>
       <div style={{ minWidth: 0 }}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 style={{ margin: '2px 0 0', fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h1>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h1>
       </div>
       {right}
     </div>

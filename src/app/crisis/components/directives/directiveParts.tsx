@@ -8,6 +8,7 @@ import { UserRound } from 'lucide-react';
 import type { Cabinet, Member } from '@/lib/crisis/types';
 import { Avatar, CK, ThemeTag, initialsOf } from '../../crisisKit';
 import { CharacterName } from '../character/CharacterProfileHost';
+import { HoverHint } from '@/components/HoverHint';
 
 /** A cabinet's logo in a round near-white disc; with no logo, a disc in the cabinet colour with the short name's initials. */
 export function CabinetLogo({ cabinet, size = 20, style }: { cabinet?: Pick<Cabinet, 'name' | 'short_name' | 'color' | 'logo_url'> | null; size?: number; style?: CSSProperties }) {
@@ -56,8 +57,7 @@ export function StaffPic({ member, size = 22 }: { member?: Pick<Member, 'display
 /** A small tag: an icon and a few words (the details row in the character bar). */
 export function Tag({ icon, children, color = CK.inkSoft, title, style }: { icon?: ReactNode; children: ReactNode; color?: string; title?: string; style?: CSSProperties }) {
   return (
-    <span
-      title={title}
+    <HoverHint text={title}><span
       className="inline-flex items-center"
       style={{
         gap: 5, maxWidth: '100%', fontSize: 12, fontWeight: 700, color, background: CK.card, borderRadius: 9, padding: '3px 9px',
@@ -66,7 +66,7 @@ export function Tag({ icon, children, color = CK.inkSoft, title, style }: { icon
     >
       {icon && <span aria-hidden style={{ lineHeight: 0, flex: 'none' }}>{icon}</span>}
       <span style={{ minWidth: 0 }}>{children}</span>
-    </span>
+    </span></HoverHint>
   );
 }
 

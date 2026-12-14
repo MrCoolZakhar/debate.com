@@ -105,6 +105,11 @@ export default function FooterLegal({
           For organisers
         </Link>
         <span aria-hidden="true" style={{ color: t.text, opacity: 0.5 }}>·</span>
+        {/* Gavelling Crisis's public page (14 Dec 2026): its plain crawl path from every public footer. */}
+        <Link href="/crisis" className={hubLink}>
+          Crisis committees
+        </Link>
+        <span aria-hidden="true" style={{ color: t.text, opacity: 0.5 }}>·</span>
         {/* The Store and the help center are public, indexable pages; this is
             their plain server-rendered crawl path from every public footer. */}
         <Link href="/store" className={hubLink}>

@@ -33,6 +33,7 @@ import type { MapRequest } from './effectCards';
 import { countChanges } from './replyDraft';
 import { useDirectiveReply } from './useDirectiveReply';
 import { useEffectsEnv } from './useEffectsEnv';
+import { HoverHint } from '@/components/HoverHint';
 
 export interface DirectivePopupProps {
   directive: Directive;
@@ -276,11 +277,11 @@ function PopupBody({ directive: d, onClose, onChanged, notesVersion = 0, nav, on
     >
       <div className="flex items-center" style={{ flex: 'none', gap: 10, padding: '14px 16px', background: CK.card, boxShadow: `0 1px 0 ${CK.hair}` }}>
         {narrow && (
-          <button type="button" onClick={() => setStep('main')} aria-label="Back to the directive" title="Back to the directive"
+          <HoverHint text="Back to the directive"><button type="button" onClick={() => setStep('main')} aria-label="Back to the directive"
             className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
             style={{ width: 36, height: 36, border: 0, borderRadius: 10, background: CK.card, boxShadow: CK.shadowSm, color: CK.forest, cursor: 'pointer', flex: 'none' }}>
             <ArrowLeft size={18} strokeWidth={1.6} />
-          </button>
+          </button></HoverHint>
         )}
         <Zap size={19} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
         <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{showForm ? 'What Happens When You Send' : 'Internal Note'}</h2>

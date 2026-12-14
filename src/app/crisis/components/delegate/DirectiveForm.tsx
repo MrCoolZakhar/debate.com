@@ -17,6 +17,7 @@ import MultiSelect, { type MultiOption } from './MultiSelect';
 import { bigField, KIND_WORD, kindIcon, themeIcon } from './directiveUi';
 import { AttachBar, useImageAttach } from './ImageAttach';
 import { withAttached } from '../directives/attachedImage';
+import { HoverHint } from '@/components/HoverHint';
 import {
   announceDraftsChanged, draftLabel, draftListKey, draftOldKey, EMPTY, isEmptyDraft, newDraftId, onDraftsChanged, onOpenDraftRequest, readStore,
   takePendingOpenDraft, upsertDraft, type Draft, type DraftEntry, type FormKind,
@@ -526,9 +527,9 @@ export default function DirectiveForm({
                           <span style={{ lineHeight: 0 }}>{kindIcon(e.draft.kind, 12)}</span>{KIND_WORD[e.draft.kind]}, {on ? 'writing now' : timeAgo(new Date(e.at).toISOString())}{e.saved ? ', saved' : ''}
                         </span>
                       </button>
-                      <button type="button" onClick={() => setDeleting(e.id)} aria-label={`Delete draft ${draftLabel(e.draft)}`} title="Delete draft" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', padding: 6, lineHeight: 0, color: CK.muted }}>
+                      <HoverHint text="Delete draft"><button type="button" onClick={() => setDeleting(e.id)} aria-label={`Delete draft ${draftLabel(e.draft)}`} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', cursor: 'pointer', padding: 6, lineHeight: 0, color: CK.muted }}>
                         <Trash2 size={15} strokeWidth={1.5} aria-hidden />
-                      </button>
+                      </button></HoverHint>
                     </>
                   )}
                 </li>
@@ -563,7 +564,7 @@ export default function DirectiveForm({
 
       <div className="flex flex-col gap-2.5" style={{ flex: 1, minHeight: 0 }}>
         {/* ONE compact row: the kind, the themes (one small square) and, for a joint directive, the co-authors. */}
-        <div className="flex flex-wrap items-center" style={{ gap: 8, flex: 'none' }} title={isCab ? 'Sent in the name of the whole cabinet. Your chair may look at it first' : undefined}>
+        <HoverHint text={isCab ? 'Sent in the name of the whole cabinet. Your chair may look at it first' : ''}><div className="flex flex-wrap items-center" style={{ gap: 8, flex: 'none' }}>
           {editing ? (
             <span className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 800, color: CK.red, height: SQUARE }}>
               {changing ? <>{kindIcon(d.kind, 15)}{KIND_WORD[d.kind]}</> : <><Landmark size={15} strokeWidth={1.5} aria-hidden />Cabinet</>}
@@ -597,13 +598,12 @@ export default function DirectiveForm({
                 const on = vis === v;
                 const Icon = v === 'public' ? Megaphone : Lock;
                 return (
-                  <button
-                    key={v}
+                  <HoverHint key={v} text={v === 'public' ? 'Public: an open action everyone can know about' : 'Private: a secret action'}><button
                     type="button"
                     role="radio"
                     aria-checked={on}
                     onClick={() => { setProblem(null); setVis(v); }}
-                    title={v === 'public' ? 'Public: an open action everyone can know about' : 'Private: a secret action'}
+                   
                     className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
                     style={{
                       gap: 5, border: 0, padding: '5px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: CK.font,
@@ -612,7 +612,7 @@ export default function DirectiveForm({
                     }}
                   >
                     <Icon size={14} strokeWidth={1.6} aria-hidden />{v === 'public' ? 'Public' : 'Private'}
-                  </button>
+                  </button></HoverHint>
                 );
               })}
             </span>
@@ -632,7 +632,7 @@ export default function DirectiveForm({
               triggerTitle="Co-authors: anyone in the crisis, from any cabinet"
             />
           )}
-        </div>
+        </div></HoverHint>
 
         <div style={{ flex: 'none' }}>
           <FieldLabel htmlFor="dir-title">Title</FieldLabel>
@@ -666,9 +666,9 @@ export default function DirectiveForm({
             {sending ? (changing ? 'Saving' : 'Sending') : waitLeft > 0 && !editing ? `Wait ${clock(waitLeft)}` : changing ? 'Save changes' : editing ? 'Send again' : isCab ? 'Send cabinet directive' : 'Send directive'}
           </Btn>
           {!editing && (
-            <span title="Drafts stay on this device. They are not sent to anyone until you send them">
+            <HoverHint text="Drafts stay on this device. They are not sent to anyone until you send them"><span>
               <Btn tone="ghost" icon={<NotebookPen size={16} strokeWidth={1.5} />} disabled={!hasDraft || sending} onClick={saveAsDraft} style={isCab ? { padding: '10px 14px', fontSize: 14 } : undefined}>Save as draft</Btn>
-            </span>
+            </span></HoverHint>
           )}
           {waitLeft > 0 && !editing && <span style={{ fontSize: 13, color: CK.inkSoft }}>You can send again in {clock(waitLeft)}.</span>}
         </div>

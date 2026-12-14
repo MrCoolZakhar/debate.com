@@ -7,7 +7,6 @@
 //   typeName  string           the resource's name, "Public standing"
 //   unit      string | null    the unit, shown beside the amount
 //   color     string?          an accent (the cabinet colour); defaults to the crisis red
-//   eyebrow   string?          small line above the title, e.g. the cabinet's name
 //
 // ResourceHistoryDialog (default) is the whole pop-up: `onClose` closes it. Use it from a page that has no
 // other pop-up open. A pop-up never opens another on top of itself, so a screen that is already a pop-up
@@ -33,7 +32,6 @@ interface Props {
   typeName: string;
   unit?: string | null;
   color?: string;
-  eyebrow?: string;
 }
 
 const signedText = (n: number) => `${n > 0 ? '+' : n < 0 ? '-' : ''}${fmtAmount(Math.abs(n))}`;
@@ -215,9 +213,9 @@ export function ResourceHistoryBody({ resource, typeName, unit, color = CK.red }
 
 // ─────────── The pop-up ───────────
 
-export default function ResourceHistoryDialog({ resource, typeName, unit, color, eyebrow, onClose }: Props & { onClose: () => void }) {
+export default function ResourceHistoryDialog({ resource, typeName, unit, color, onClose }: Props & { onClose: () => void }) {
   return (
-    <CrisisDialog title={typeName} eyebrow={eyebrow ?? 'Resource history'} onClose={onClose} width={680}>
+    <CrisisDialog title={typeName} onClose={onClose} width={680}>
       <ResourceHistoryBody resource={resource} typeName={typeName} unit={unit} color={color} />
     </CrisisDialog>
   );

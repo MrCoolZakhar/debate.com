@@ -12,6 +12,7 @@ import { assignDirective, crisisError, type CrisisRef } from '@/lib/crisis/api';
 import type { Directive, Member } from '@/lib/crisis/types';
 import { Avatar, CK } from '../../crisisKit';
 import { StaffPic } from '../directives/directiveParts';
+import { HoverHint } from '@/components/HoverHint';
 
 const W = 252;
 
@@ -82,14 +83,13 @@ export default function AssignControl({ cref, directive, staff, openCounts, onCh
 
   return (
     <>
-      <button
+      <HoverHint text={current ? `With ${current.display_name}. Change` : 'Nobody has it. Pick someone'}><button
         ref={btn}
         type="button"
         onClick={() => (pos ? setPos(null) : place())}
         aria-haspopup="listbox"
         aria-expanded={!!pos}
         aria-label={`Change who has this directive. Now ${current ? current.display_name : 'nobody'}`}
-        title={current ? `With ${current.display_name}. Change` : 'Nobody has it. Pick someone'}
         className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.96] transition-transform"
         style={foot
           ? { gap: 7, maxWidth: '100%', border: 0, cursor: 'pointer', padding: '3px 9px 3px 3px', borderRadius: 999, background: CK.card, boxShadow: `${CK.shadowSm}, inset 0 0 0 1px ${CK.hair}`, color: CK.inkSoft, fontFamily: CK.font, textAlign: 'left' }
@@ -116,7 +116,7 @@ export default function AssignControl({ cref, directive, staff, openCounts, onCh
             <ChevronDown size={12} strokeWidth={1.8} aria-hidden />
           </>
         )}
-      </button>
+      </button></HoverHint>
       {pos && (
         <Portal>
           <div
