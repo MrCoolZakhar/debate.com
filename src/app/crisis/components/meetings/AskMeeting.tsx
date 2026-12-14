@@ -1,13 +1,16 @@
 'use client';
-// Gavelling Crisis: a delegate asks for a meeting (who, what about, how long, when).
+// Gavelling Crisis: a delegate asks for a meeting (who, what about, how long). Who is ONE dropdown with pictures (owner, 14 Dec 2026):
+// open it, tick as many characters as you like (searchable, own cabinet first, then the other cabinets), and the picked ones show
+// as overlapping pictures in the field.
 
 import { useMemo, useState } from 'react';
-import { Check, Minus, Plus, Send } from 'lucide-react';
+import { Minus, Plus, Send } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, requestMeeting, type CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, FieldLabel, fieldStyle } from '../../crisisKit';
-import { MEETING_DEFAULT, MEETING_MAX, MEETING_MIN, type Person, AvatarStack } from './meetingKit';
+import MultiSelect, { type MultiOption } from '../delegate/MultiSelect';
+import { MEETING_DEFAULT, MEETING_MAX, MEETING_MIN, type Person } from './meetingKit';
 
 const clampMinutes = (n: number) => Math.min(MEETING_MAX, Math.max(MEETING_MIN, Math.round(n)));
 
@@ -36,7 +39,15 @@ export default function AskMeeting({ refx, people, pickable, cabinets, myCharact
     return { out, loose };
   }, [people, pickable, cabinets, myCharacterId]);
 
-  const toggle = (id: string) => { setHint(null); setSentNote(null); setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
+  // The dropdown's options in order: own cabinet first, then the others, then anyone without a cabinet.
+  const options = useMemo<MultiOption[]>(() => {
+    const opt = (p: Person, group?: string): MultiOption => ({ value: p.id, label: p.name, group, person: { name: p.name, picture_url: p.picture_url } });
+    return [
+      ...groups.out.flatMap((g) => g.list.map((p) => opt(p, g.cab.name))),
+      ...groups.loose.map((p) => opt(p, groups.out.length ? 'Others' : undefined)),
+    ];
+  }, [groups]);
+  const onPick = (ids: string[]) => { setHint(null); setSentNote(null); setPicked(ids); };
 
   const send = async () => {
     if (!picked.length) { setHint('Pick at least one other character to meet.'); return; }
@@ -55,33 +66,22 @@ export default function AskMeeting({ refx, people, pickable, cabinets, myCharact
     } finally { setBusy(false); }
   };
 
-  const Chip = ({ p }: { p: Person }) => {
-    const on = picked.includes(p.id);
-    return (
-      <button type="button" onClick={() => toggle(p.id)} aria-pressed={on}
-        className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-        style={{ gap: 8, border: 0, cursor: 'pointer', borderRadius: 14, padding: '5px 12px 5px 6px', fontFamily: CK.font, textAlign: 'left',
-          background: on ? 'rgba(61,122,82,0.12)' : CK.card, boxShadow: on ? `inset 0 0 0 2px ${CK.ok}` : `inset 0 0 0 1px ${CK.hair}` }}>
-        <AvatarStack ids={[p.id]} people={people} cabinets={cabinets} size={32} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{p.name}</span>
-        {on && <Check size={15} strokeWidth={2} aria-hidden style={{ color: CK.ok, flex: 'none' }} />}
-      </button>
-    );
-  };
-
   return (
     <Card warm>
       <CardTitle>Ask for a Meeting</CardTitle>
-      <FieldLabel>Who do you want to meet</FieldLabel>
-      <div className="flex flex-col" style={{ gap: 12, marginBottom: 14 }}>
-        {groups.out.map((g) => (
-          <div key={g.cab.id}>
-            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, color: g.cab.color }}>{g.cab.name}</p>
-            <div className="flex flex-wrap" style={{ gap: 8 }}>{g.list.map((p) => <Chip key={p.id} p={p} />)}</div>
-          </div>
-        ))}
-        {groups.loose.length > 0 && <div className="flex flex-wrap" style={{ gap: 8 }}>{groups.loose.map((p) => <Chip key={p.id} p={p} />)}</div>}
-        {!groups.out.length && !groups.loose.length && <p style={{ margin: 0, fontSize: 13, color: CK.inkSoft }}>There is nobody else to meet yet.</p>}
+      <FieldLabel htmlFor="mt-who">Who do you want to meet</FieldLabel>
+      <div style={{ marginBottom: 14 }}>
+        <MultiSelect
+          id="mt-who"
+          ariaLabel="Who do you want to meet"
+          options={options}
+          value={picked}
+          onChange={onPick}
+          placeholder="Pick one or more characters"
+          searchable
+          emptyText="Nobody matches."
+        />
+        {!options.length && <p style={{ margin: '8px 0 0', fontSize: 13, color: CK.inkSoft }}>There is nobody else to meet yet.</p>}
       </div>
 
       <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>

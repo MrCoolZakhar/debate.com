@@ -3,25 +3,26 @@
 // editable in place by the Crisis Director). A character is its picture with no card; the numbers slide in beside it on hover;
 // gone characters live in the Cemetery. Everyone who may see a character can open it: a click opens
 // the character pop-up (profile, directives, performance). Editing follows the pop-up's rule: directors,
-// and backroomers when "Edit characters" is on in Settings.
+// and backroomers when "Edit characters" is on in Settings. Staff also see who plays each character (their name beneath) and, as a
+// small picture over the top right corner, the backroomer who answers for it (round 2, 14 Dec 2026). The roster syncs by itself
+// (SQL 061), so there is no refresh button. A delegate gets this same page with less: their own cabinet (names of the people
+// who play), the other cabinets as the Crisis Director allows in Settings, no backroomer, no numbers, nothing to edit.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
-import { Camera, Check, Info, Landmark, Plus, RefreshCw, Settings, Skull, UserRound, UsersRound } from 'lucide-react';
+import { Camera, Check, Landmark, Plus, Settings, Skull, UserRound } from 'lucide-react';
 import Portal from '@/components/Portal';
 import ProfileLink from '@/components/ProfileLink';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
-import { crisisError, saveCabinet, syncRoster, uploadCrisisFile } from '@/lib/crisis/api';
+import { crisisError, saveCabinet, uploadCrisisFile } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { Cabinet, Character, Member } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, cabinetTint, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CharacterModal from '../character/CharacterModal';
 import CharacterOwnerPicker from '../character/CharacterOwnerPicker';
-import { CharacterLink } from '../character/CharacterProfileHost';
 import NewCharacterDialog from '../character/NewCharacterDialog';
 import { isGoneStatus } from '../character/SpareOffer';
 import { useCharacterStats, type CharacterStats } from '../character/useCharacterStats';
@@ -107,14 +108,13 @@ interface HoverState { char: Character; rect: DOMRect; color: string }
 
 export default function CharactersPage() {
   const v = useCrisis();
-  const { core, reloadCore, ref } = v;
+  const { core, ref } = v;
   const canEdit = mayEditCharacters(v.role, v.settings);
+  // A delegate sees less: their own cabinet in full, the others as far as the Crisis Director allows, nothing to change.
+  const limited = v.role === 'delegate';
   const [openId, setOpenId] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  // The cabinet pop-up, and the plain note after "Refresh seats and delegates" found nothing to bring in.
   const [addingCabinet, setAddingCabinet] = useState(false);
   const [cemetery, setCemetery] = useState(false);
-  const [syncNote, setSyncNote] = useState<ReactNode>(null);
   // The id of the cabinet a new character is being added to ('' = no cabinet); null = the pop-up is closed.
   const [adding, setAdding] = useState<string | null>(null);
   // The character under the pointer: its numbers slide in beside it (staff only). Nothing is read until the first hover.
@@ -144,44 +144,29 @@ export default function CharactersPage() {
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // What a delegate may know of another cabinet: its people by name and picture, or (Settings) their profiles; whether they are gone stays hidden.
+  const others = v.settings.otherCabinets;
+  const foreign = useCallback((c: Character) => limited && c.cabinet_id !== v.cabinetId, [limited, v.cabinetId]);
+  const shownCabinets = useMemo(() => {
+    if (!limited) return core.cabinets;
+    const own = core.cabinets.filter((c) => c.id === v.cabinetId);
+    return others === 'hidden' ? own : [...own, ...core.cabinets.filter((c) => c.id !== v.cabinetId)];
+  }, [limited, core.cabinets, v.cabinetId, others]);
+
   // Gone characters (dead, missing, arrested) live in the cemetery, one place for the whole crisis, never in the live grid.
-  const gone = useMemo(() => core.characters.filter((c) => isGoneStatus(c.status)), [core.characters]);
+  const gone = useMemo(() => core.characters.filter((c) => isGoneStatus(c.status) && !foreign(c) && (!limited || shownCabinets.some((x) => x.id === c.cabinet_id))), [core.characters, foreign, limited, shownCabinets]);
   const byCabinet = useMemo(() => {
     const m = new Map<string | null, Character[]>();
     for (const c of core.characters) {
-      if (isGoneStatus(c.status)) continue;
+      if (isGoneStatus(c.status) && !foreign(c)) continue;
       if (!v.staff && c.status === 'spare') continue; // nobody plays a spare; only staff see them
       const k = c.cabinet_id && core.cabinets.some((x) => x.id === c.cabinet_id) ? c.cabinet_id : null;
       m.set(k, [...(m.get(k) ?? []), c]);
     }
     return m;
-  }, [core.characters, core.cabinets, v.staff]);
+  }, [core.characters, core.cabinets, v.staff, foreign]);
 
-  const sync = async () => {
-    if (syncing) return;
-    setSyncing(true);
-    try {
-      const r = await syncRoster(ref);
-      if (r.characters_added === 0 && r.members_added === 0) {
-        // Nothing to bring in: say why in plain words instead of reporting zeros.
-        const manage = <Link href={`/manage/${v.conference.slug}/committees`} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>;
-        setSyncNote(
-          core.cabinets.every((c) => !c.conference_committee_id)
-            ? <>No cabinet is linked to a committee yet, so there is nothing to bring in. Add a cabinet from a committee first.</>
-            : core.characters.length === 0
-              ? <>This committee has no roles yet. Add its countries and seats in {manage}. They come in by themselves.</>
-              : <>Everything from the committee room is already here. To add more seats or countries, use {manage}.</>,
-        );
-      } else {
-        setSyncNote(null);
-        notifyOk(`Added ${r.characters_added} ${r.characters_added === 1 ? 'character' : 'characters'} and ${r.members_added} ${r.members_added === 1 ? 'delegate' : 'delegates'}`, 'crisis-characters');
-      }
-      await reloadCore();
-    } catch (e) { notifyErr(crisisError(e, 'Could not refresh the seats and delegates.'), 'crisis-characters'); }
-    finally { setSyncing(false); }
-  };
-
-  const unassigned = byCabinet.get(null) ?? [];
+  const unassigned = limited ? [] : byCabinet.get(null) ?? [];
 
   return (
     <div style={{ fontFamily: CK.font }}>
@@ -192,23 +177,12 @@ export default function CharactersPage() {
           <span className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
             {gone.length > 0 && <Btn tone="ghost" icon={<Skull size={15} strokeWidth={1.5} />} onClick={() => setCemetery(true)}>Cemetery</Btn>}
             {v.director && <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>}
-            {v.director && (
-              <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
-                Refresh seats and delegates
-              </Btn>
-            )}
           </span>
         )}
       />
-      {syncNote && (
-        <p role="status" className="flex items-start gap-2" style={{ margin: '-2px 0 10px', fontSize: 13.5, color: CK.inkSoft }}>
-          <Info size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none', marginTop: 2 }} />
-          <span>{syncNote}</span>
-        </p>
-      )}
 
       <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', alignItems: 'start' }}>
-        {core.cabinets.map((cab) => (
+        {shownCabinets.filter((cab) => !limited || cab.id === v.cabinetId || (byCabinet.get(cab.id)?.length ?? 0) > 0).map((cab) => (
           <CabinetSection
             key={cab.id}
             cab={cab}
@@ -216,17 +190,20 @@ export default function CharactersPage() {
             members={core.members}
             canEditCabinet={v.director}
             canAdd={canEdit}
+            limited={limited}
+            own={limited && cab.id === v.cabinetId}
+            names={limited && others === 'names' && cab.id !== v.cabinetId}
             onOpen={setOpenId}
             onAdd={() => setAdding(cab.id)}
             onHover={onHover}
           />
         ))}
         {unassigned.length > 0 && (
-          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} onOpen={setOpenId} onAdd={() => setAdding('')} onHover={onHover} />
+          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} limited={false} own={false} names={false} onOpen={setOpenId} onAdd={() => setAdding('')} onHover={onHover} />
         )}
-        {core.cabinets.length === 0 && (
+        {shownCabinets.length === 0 && (
           <Card>
-            <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinets yet.</p>
+            <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>{limited ? 'You are not in a cabinet yet. Ask your Crisis Director.' : 'No cabinets yet.'}</p>
             {v.director && <div style={{ marginTop: 10 }}><Btn icon={<Plus size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn></div>}
           </Card>
         )}
@@ -332,11 +309,16 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
   );
 }
 
-function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOpen, onAdd, onHover }: {
-  cab: Cabinet | null; characters: Character[]; members: Member[]; canEditCabinet: boolean; canAdd: boolean; onOpen: (id: string) => void; onAdd: () => void;
+function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limited, own, names, onOpen, onAdd, onHover }: {
+  cab: Cabinet | null; characters: Character[]; members: Member[]; canEditCabinet: boolean; canAdd: boolean;
+  /** A delegate's view: no backroomer, no numbers. */
+  limited: boolean; own: boolean;
+  /** Another cabinet the director shows by name and picture only. */
+  names: boolean;
+  onOpen: (id: string) => void; onAdd: () => void;
   onHover: (h: HoverState | null) => void;
 }) {
-  const { ref, reloadCore, staff } = useCrisis();
+  const { ref, reloadCore, staff, characterId } = useCrisis();
   const color = cab?.color ?? CK.muted;
   const [editing, setEditing] = useState(false);
 
@@ -378,6 +360,7 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOp
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink }}>No Cabinet</h2>
         )}
         <span className="flex-1" />
+        {own && <span style={{ fontSize: 12.5, fontWeight: 800, color: CK.red, flexShrink: 0 }}>Your cabinet</span>}
         {canAdd && <Btn tone="ghost" size="sm" icon={<Plus size={14} strokeWidth={1.5} />} onClick={onAdd}>Add character</Btn>}
       </div>
       {cab && canEditCabinet && editing && (
@@ -388,7 +371,7 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOp
           <EmptyCast color={color} canAdd={canAdd} onAdd={onAdd} />
         ) : (
           <div style={{ display: 'grid', gap: '18px 8px', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))' }}>
-            {characters.map((c) => <CharacterFigure key={c.id} c={c} color={color} members={members} staff={staff} onOpen={() => onOpen(c.id)} onHover={onHover} />)}
+            {characters.map((c) => <CharacterFigure key={c.id} c={c} color={color} members={members} staff={staff} showPlayer={staff || own} showTitle={!names} isYou={limited && c.id === characterId} onOpen={() => onOpen(c.id)} onHover={onHover} />)}
           </div>
         )}
       </div>
@@ -433,9 +416,10 @@ function CabinetSettingsDialog({ cab, onSave, onClose }: {
 
 const PIC = 104;
 
-/** A character is its picture, big, with the name and role beneath and no card around it. Staff also see who answers (the backroomer) and who plays it. */
-function CharacterFigure({ c, color, members, staff, onOpen, onHover }: {
-  c: Character; color: string; members: Member[]; staff: boolean; onOpen: () => void; onHover: (h: HoverState | null) => void;
+/** A character is its picture, big, with the name and role beneath and no card around it. Staff see the backroomer who answers as a small picture
+ *  over the top right corner of the portrait, and under the role the name of the person who plays the character. */
+function CharacterFigure({ c, color, members, staff, showPlayer, showTitle, isYou, onOpen, onHover }: {
+  c: Character; color: string; members: Member[]; staff: boolean; showPlayer: boolean; showTitle: boolean; isYou: boolean; onOpen: () => void; onHover: (h: HoverState | null) => void;
 }) {
   const { director } = useCrisis();
   const pic = useRef<HTMLButtonElement>(null);
@@ -447,18 +431,25 @@ function CharacterFigure({ c, color, members, staff, onOpen, onHover }: {
   return (
     <div className="flex flex-col items-center" style={{ gap: 6, textAlign: 'center', minWidth: 0 }}>
       <div onMouseEnter={enter} onMouseLeave={leave} className="flex flex-col items-center" style={{ gap: 6, minWidth: 0 }}>
-        <button
-          ref={pic}
-          type="button"
-          onClick={onOpen}
-          onFocus={enter}
-          onBlur={leave}
-          aria-label={`Open ${c.name}`}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
-          style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0, opacity: spare ? 0.7 : 1, boxShadow: spare ? `0 0 0 2px ${CK.card}, 0 0 0 3px ${CK.muted}` : undefined }}
-        >
-          <Avatar name={c.name} src={c.picture_url} size={PIC} color={color} />
-        </button>
+        <div style={{ position: 'relative', lineHeight: 0 }}>
+          <button
+            ref={pic}
+            type="button"
+            onClick={onOpen}
+            onFocus={enter}
+            onBlur={leave}
+            aria-label={`Open ${c.name}`}
+            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
+            style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0, opacity: spare ? 0.7 : 1, boxShadow: spare ? `0 0 0 2px ${CK.card}, 0 0 0 3px ${CK.muted}` : undefined }}
+          >
+            <Avatar name={c.name} src={c.picture_url} size={PIC} color={color} />
+          </button>
+          {staff && (
+            <span style={{ position: 'absolute', top: -4, right: -6, lineHeight: 0, zIndex: 1 }}>
+              <CharacterOwnerPicker char={c} owner={owner} size={32} editable={director} />
+            </span>
+          )}
+        </div>
         <button
           type="button"
           onClick={onOpen}
@@ -467,44 +458,38 @@ function CharacterFigure({ c, color, members, staff, onOpen, onHover }: {
           style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: CK.font, color: CK.ink, minWidth: 0, maxWidth: '100%' }}
         >
           <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{c.name}</b>
-          {c.title && <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
+          {isYou && <span style={{ display: 'block', fontSize: 12, fontWeight: 800, color: CK.red }}>You</span>}
+          {showTitle && c.title && <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
           {spare && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: statusColor(c.status) }}>{STATUS_WORD[c.status]}</span>}
         </button>
       </div>
-      {staff && (
-        <div className="flex items-center justify-center" style={{ gap: 10 }}>
-          <CharacterOwnerPicker char={c} owner={owner} size={26} editable={director} />
-          <DelegateFaces delegates={delegates} c={c} />
-        </div>
-      )}
+      {showPlayer && !spare && <PlayerLine delegates={delegates} c={c} staff={staff} />}
     </div>
   );
 }
 
-/** Who plays the character, as small overlapping pictures (each opens that person's MUN CV when they have an account). */
-function DelegateFaces({ delegates, c }: { delegates: Member[]; c: Character }) {
+/** Who plays the character: their name (it opens their MUN CV when they have an account). Staff also see an empty seat. */
+function PlayerLine({ delegates, c, staff }: { delegates: Member[]; c: Character; staff: boolean }) {
   if (delegates.length === 0) {
+    if (!staff) return null;
     return (
       <HoverHint text="Nobody plays this character yet">
-        <span role="img" aria-label="Nobody plays this character yet" style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', border: `1px dashed ${CK.muted}`, color: CK.muted, background: CK.card }}>
-          <UsersRound size={13} strokeWidth={1.5} aria-hidden />
+        <span className="inline-flex items-center" style={{ gap: 4, fontSize: 12, fontWeight: 600, color: CK.muted }}>
+          <UserRound size={12} strokeWidth={1.5} aria-hidden />Nobody yet
         </span>
       </HoverHint>
     );
   }
   return (
-    <span className="inline-flex items-center" style={{ paddingLeft: 8 }}>
+    <span className="flex flex-col items-center" style={{ gap: 1, minWidth: 0, maxWidth: '100%' }}>
       {delegates.map((d) => {
         const who = delegateLabel(d, c);
-        const text = who ? `Delegate: ${who}` : 'Delegate: name not set';
         return (
-          <HoverHint key={d.id} text={text}>
-            <span style={{ marginLeft: -8, display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 2px #FFFFFF', lineHeight: 0 }}>
-              <ProfileLink userId={d.user_id} name={who} newTab>
-                <Avatar name={who ?? '?'} src={d.picture_url} size={26} color={CK.forest2} />
-              </ProfileLink>
+          <ProfileLink key={d.id} userId={d.user_id} name={who ?? undefined} newTab>
+            <span className="inline-flex items-center" style={{ gap: 4, fontSize: 12.5, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere', textAlign: 'center' }}>
+              <UserRound size={12} strokeWidth={1.5} aria-hidden style={{ flex: 'none' }} />{who ?? 'Name not set'}
             </span>
-          </HoverHint>
+          </ProfileLink>
         );
       })}
     </span>
@@ -513,9 +498,12 @@ function DelegateFaces({ delegates, c }: { delegates: Member[]; c: Character }) 
 
 // ─────────── The cemetery ───────────
 
-/** Every gone character of the crisis (dead, missing, arrested) in one place: the picture greyed with a skull over it. */
+/** Every gone character of the crisis (dead, missing, arrested) in one place: the picture greyed with a white icon over it, never red. A press opens the
+ *  same character pop-up in place of this one (a pop-up never opens another on top of itself), with everything from before they were gone. */
 function CemeteryDialog({ gone, onClose }: { gone: Character[]; onClose: () => void }) {
   const { core } = useCrisis();
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (openId) return <CharacterModal key={openId} characterId={openId} onClose={() => setOpenId(null)} />;
   const cabIndex = new Map(core.cabinets.map((c, i) => [c.id, i]));
   const sorted = [...gone].sort((a, b) => (cabIndex.get(a.cabinet_id ?? '') ?? 99) - (cabIndex.get(b.cabinet_id ?? '') ?? 99) || a.name.localeCompare(b.name));
   return (
@@ -525,18 +513,22 @@ function CemeteryDialog({ gone, onClose }: { gone: Character[]; onClose: () => v
           const cab = core.cabinets.find((x) => x.id === c.cabinet_id);
           return (
             <div key={c.id} className="flex flex-col items-center" style={{ gap: 6, textAlign: 'center', minWidth: 0 }}>
-              <CharacterLink id={c.id} name={c.name} label={`Open ${c.name}`} style={{ borderRadius: '50%', lineHeight: 0, position: 'relative', display: 'inline-block' }}>
+              <button
+                type="button"
+                onClick={() => setOpenId(c.id)}
+                aria-label={`Open ${c.name}`}
+                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
+                style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0 }}
+              >
                 <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
                   <span style={{ display: 'inline-block', filter: 'grayscale(1)', opacity: 0.55 }}><Avatar name={c.name} src={c.picture_url} size={108} color={cab?.color ?? CK.muted} /></span>
                   <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#FFFFFF' }}>
-                    <span style={{ width: 52, height: 52, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><Skull size={30} strokeWidth={1.5} /></span>
+                    <span style={{ width: 52, height: 52, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><StatusIcon status={c.status} size={28} /></span>
                   </span>
                 </span>
-              </CharacterLink>
+              </button>
               <b style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, color: CK.ink, overflowWrap: 'anywhere' }}>{c.name}</b>
-              <span className="flex items-center justify-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 700, color: statusColor(c.status) }}>
-                <StatusIcon status={c.status} size={14} />{STATUS_WORD[c.status]}
-              </span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>{STATUS_WORD[c.status]}</span>
               {c.title && <span style={{ fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
             </div>
           );

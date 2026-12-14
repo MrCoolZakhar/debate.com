@@ -1,12 +1,13 @@
 'use client';
 // Gavelling Crisis: the delegate's home, three columns on a wide screen and no bar at the top.
-//   Left (small, 320px): the character card (portrait over the top edge, opens My Character), the two
-//   buttons (Request to speak, Chat), the speakers list (half width) beside the quick glance (in-world
-//   date, directives open or paused, cooldown), then the resources, two per row.
-//   Middle: Send a Directive, sized to fit one screen at 1440x900.
-//   Right: the latest news (with this cabinet's big numbers), then My Directives.
-// On a phone it stacks: character and buttons, my directives (where replies arrive), send directive, speakers list, news, facts and resources.
-// The live room is loaded once (useCrisisRoom) and shared by the speakers list, the request and the chat.
+//   Left (small, 320px): the character card (portrait over the top edge, opens My Character), the two buttons (Request to speak,
+//   Chat), the clear "Send a directive" button (the form is a POP-UP, owner 14 Dec 2026: FormPopup.tsx) and the resources, which
+//   get the rest of the column.
+//   Middle: the speakers list in a row (bigger pictures), "In the crisis now" in a row under it, then the news.
+//   Right: My Directives.
+// On a phone it stacks: character and buttons, send directive, my directives (where replies arrive), speakers list, the glance, news, resources.
+// The live room is loaded once (useCrisisRoom) and shared by the speakers list, the request and the chat. The chat also holds the
+// delegate's conversation with the backroom (its second tab).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -15,15 +16,17 @@ import {
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, News, Resource, ResourceType } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { UserX } from 'lucide-react';
-import { Card, CK } from '../../crisisKit';
+import { Send, UserX } from 'lucide-react';
+import { Btn, Card, CK } from '../../crisisKit';
 import DirectiveForm, { inactiveBanner, type DirectivePrefill, type DirectiveResend, type WorldCharacter } from './DirectiveForm';
 import { splitAttached } from '../directives/attachedImage';
 import { dirNumber } from '@/lib/crisis/format';
 import MyDirectives, { type PersonRef } from './MyDirectives';
 import RoomActions from './RoomActions';
 import CharacterDialog from './CharacterDialog';
-import ChatDialog from './ChatDialog';
+import ChatDialog, { type ChatTab } from './ChatDialog';
+import FormPopup from './FormPopup';
+import { useBackroomMessages } from '../messages/useBackroomMessages';
 import NewsDialog from './NewsDialog';
 import ProfileCard from './ProfileCard';
 import FactsCard from './FactsCard';
@@ -58,12 +61,21 @@ export default function DelegateHome() {
   const [world, setWorld] = useState<WorldCharacter[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'character' | 'news' | 'chat' | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [chatTab, setChatTab] = useState<ChatTab>('room');
   const [story, setStory] = useState<News | null>(null);
   const [prefill, setPrefill] = useState<DirectivePrefill | null>(null);
   const [resend, setResend] = useState<DirectiveResend | null>(null);
   // When the cooldown before the next directive ends (told by the form), for the glance card.
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const news = useCrisisNews(ref);
+  // The delegate's one thread with the backroom: the second tab of the Chat.
+  const box = useBackroomMessages(ref, { enabled: !!characterId, staff: false, memberId });
+  const openChat = () => {
+    const roomReady = room.status === 'ready';
+    setChatTab(!roomReady || (room.unread === 0 && box.unreadTotal > 0) ? 'backroom' : 'room');
+    setDialog('chat');
+  };
   const seq = useRef<Record<string, number>>({});
 
   // Each slice keeps only the newest answer, and a failed re-read keeps what is on screen.
@@ -136,7 +148,7 @@ export default function DelegateHome() {
       token: Date.now(), kind: d.kind, title: d.title, body: text, image: image ?? null, themes: d.themes,
       coauthors: coauthors.filter((x) => x.directive_id === d.id).map((x) => x.character_id),
     });
-    document.getElementById('crisis-send-directive')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFormOpen(true);
   }, [coauthors]);
 
   // "Edit and send again" on a directive the chair asked changes for: the form opens it in edit mode.
@@ -146,7 +158,7 @@ export default function DelegateHome() {
       token: Date.now(), directiveId: d.id, label: String(dirNumber(d)), note: d.reply?.trim() || null, title: d.title, body: text, image: image ?? null,
       themes: d.themes, receiver: d.receiver, covert: d.covert,
     });
-    document.getElementById('crisis-send-directive')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFormOpen(true);
   }, []);
 
   const goalsFresh = goalsRead !== null && goalsRead.forCharacter === characterId;
@@ -188,59 +200,40 @@ export default function DelegateHome() {
       )}
 
       <div className="dh-grid flex flex-col gap-6 xl:grid xl:items-start xl:gap-5 xl:grid-cols-[320px_minmax(0,6fr)_minmax(0,5fr)]">
-        {/* Left: the character, the buttons, the speakers list; the facts and resources come last on a phone. */}
-        <div className="dh-col contents xl:flex xl:flex-col xl:gap-5 xl:min-w-0">
-          <div className="contents xl:flex xl:flex-col xl:gap-3 xl:min-w-0">
-            <div className="order-1 xl:order-none min-w-0 flex flex-col gap-3">
-              <section aria-label="My profile">
-                <ProfileCard me={me} cabinet={cabinet} color={myColor} onOpen={() => setDialog('character')} />
-              </section>
-              <section aria-label="Actions">
-                <RoomActions room={room} onChat={() => setDialog('chat')} />
-              </section>
-            </div>
-            {/* The speakers list at half its old width, with the quick glance beside it. */}
-            <div className="order-4 xl:order-none min-w-0 grid items-stretch" style={{ gridTemplateColumns: '140px minmax(0, 1fr)', gap: 10 }}>
-              <Card style={{ padding: '10px 10px 12px' }}>
-                <section aria-label="Speakers list">
-                  <h2 style={{ margin: '0 0 4px', fontSize: 13.5, fontWeight: 800, color: CK.ink }}>Speakers List</h2>
-                  <SpeakersList room={room} characters={everyone} />
-                </section>
-              </Card>
-              <GlanceCard scenarioAt={crisis.scenario_at} crisisOpen={crisis.directives_open} cabinetOpen={cabinet?.directives_open !== false} pausedNote={pausedNote} cooldownUntil={cooldownUntil} />
-            </div>
+        {/* Left: the character, the buttons, the send button; the resources take the rest (last on a phone). */}
+        <div className="dh-col contents xl:flex xl:flex-col xl:gap-4 xl:min-w-0">
+          <div className="order-1 xl:order-none min-w-0 flex flex-col gap-3">
+            <section aria-label="My profile">
+              <ProfileCard me={me} cabinet={cabinet} color={myColor} onOpen={() => setDialog('character')} />
+            </section>
+            <section aria-label="Actions">
+              <RoomActions room={room} onChat={openChat} extraUnread={box.unreadTotal} hasBackroom={!!characterId} />
+            </section>
           </div>
-          <div className="order-6 xl:order-none min-w-0">
+          <div className="order-2 xl:order-none min-w-0">
+            <Btn tone="red" onClick={() => setFormOpen(true)} icon={<Send size={18} strokeWidth={1.5} aria-hidden />} style={{ width: '100%', justifyContent: 'center', padding: '14px 16px', fontSize: 16, borderRadius: 14 }}>
+              Send a directive
+            </Btn>
+          </div>
+          <div className="order-7 xl:order-none min-w-0 xl:flex-1">
             <FactsCard types={res?.types ?? null} resources={myResources} characterId={characterId} color={myColor} />
           </div>
         </div>
 
-        {/* Middle: the most important thing on the page. */}
-        <div id="crisis-send-directive" className="dh-col order-3 xl:order-none min-w-0">
-          <DirectiveForm
-            cref={ref}
-            memberId={memberId}
-            characterId={characterId}
-            world={everyone}
-            ownCabinetId={cabinetId}
-            cabinetNames={cabinetNames}
-            wordLimit={settings.wordLimit}
-            askVisibility={settings.publicPrivateDirectives}
-            open={open}
-            pausedNote={pausedNote}
-            blockedReason={inactive ? inactive.title : null}
-            onSent={() => { void readDirectives(ref); }}
-            prefill={prefill}
-            cabinet={cabinet ? { name: cabinet.name, logo_url: cabinet.logo_url, color: cabinet.color } : null}
-            resend={resend}
-            onResendDone={() => setResend(null)}
-            onCooldown={setCooldownUntil}
-          />
-        </div>
-
-        {/* Right: the news, then my directives. */}
-        <div className="dh-col contents xl:flex xl:flex-col xl:gap-6 xl:min-w-0">
+        {/* Middle: the speakers list in a row, the glance in a row under it, then the news. */}
+        <div className="dh-col contents xl:flex xl:flex-col xl:gap-4 xl:min-w-0">
+          <div className="order-4 xl:order-none min-w-0">
+            <Card style={{ padding: '12px 16px 12px' }}>
+              <section aria-label="Speakers list">
+                <h2 style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 800, color: CK.ink }}>Speakers List</h2>
+                <SpeakersList room={room} characters={everyone} />
+              </section>
+            </Card>
+          </div>
           <div className="order-5 xl:order-none min-w-0">
+            <GlanceCard scenarioAt={crisis.scenario_at} crisisOpen={crisis.directives_open} cabinetOpen={cabinet?.directives_open !== false} pausedNote={pausedNote} cooldownUntil={cooldownUntil} />
+          </div>
+          <div className="order-6 xl:order-none min-w-0">
             <NewsPanel
               items={news.items}
               cabinetId={cabinetId}
@@ -248,29 +241,57 @@ export default function DelegateHome() {
               onAll={() => { setStory(null); setDialog('news'); }}
             />
           </div>
-          <div className="order-2 xl:order-none min-w-0">
-            <MyDirectives
-              cref={ref}
-              directives={directives}
-              cabinetDirectives={cabinetDirs}
-              notes={notes}
-              coauthors={coauthors}
-              personOf={personOf}
-              memberName={memberName}
-              myMemberId={memberId}
-              onChanged={() => { void readDirectives(ref); }}
-              onSendAgain={sendAgain}
-              onEditReturned={editReturned}
-            />
-          </div>
+        </div>
+
+        {/* Right: my directives. */}
+        <div className="dh-col order-3 xl:order-none min-w-0">
+          <MyDirectives
+            cref={ref}
+            directives={directives}
+            cabinetDirectives={cabinetDirs}
+            notes={notes}
+            coauthors={coauthors}
+            personOf={personOf}
+            memberName={memberName}
+            myMemberId={memberId}
+            onChanged={() => { void readDirectives(ref); }}
+            onSendAgain={sendAgain}
+            onEditReturned={editReturned}
+          />
         </div>
       </div>
+
+      {/* The form stays mounted while the pop-up is closed, so a draft, the autosave and the cooldown are never lost. */}
+      <FormPopup open={formOpen} onClose={() => setFormOpen(false)}>
+        <DirectiveForm
+          cref={ref}
+          memberId={memberId}
+          characterId={characterId}
+          world={everyone}
+          ownCabinetId={cabinetId}
+          cabinetNames={cabinetNames}
+          wordLimit={settings.wordLimit}
+          askVisibility={settings.publicPrivateDirectives}
+          open={open}
+          pausedNote={pausedNote}
+          blockedReason={inactive ? inactive.title : null}
+          onSent={() => { void readDirectives(ref); }}
+          onSentOk={() => setFormOpen(false)}
+          onClose={() => setFormOpen(false)}
+          onRequestOpen={() => setFormOpen(true)}
+          prefill={prefill}
+          cabinet={cabinet ? { name: cabinet.name, logo_url: cabinet.logo_url, color: cabinet.color } : null}
+          resend={resend}
+          onResendDone={() => setResend(null)}
+          onCooldown={setCooldownUntil}
+        />
+      </FormPopup>
 
       {dialog === 'character' && me && (
         <CharacterDialog me={me} color={myColor} goals={goals} goalsLoaded={goalsFresh} onClose={() => setDialog(null)} />
       )}
       {dialog === 'news' && <NewsDialog items={news.items} error={news.error} initial={story} onClose={() => setDialog(null)} />}
-      {dialog === 'chat' && <ChatDialog room={room} onClose={() => setDialog(null)} />}
+      {dialog === 'chat' && <ChatDialog room={room} box={characterId ? box : null} tab={chatTab} onTab={setChatTab} onClose={() => setDialog(null)} />}
     </div>
   );
 }

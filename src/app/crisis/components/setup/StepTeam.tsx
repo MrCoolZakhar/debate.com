@@ -1,29 +1,29 @@
 'use client';
-// Gavelling Crisis, set-up step 5: the team, in order of rank. A Crisis Director is the one thing required; assistant
-// directors and backroomers are optional, and chairs come from Manage, Committees, shown one group per cabinet with its emblem.
-// Press is not added here: it is the conference's own press committee (the database brings its seat holders and chairs into the
-// crisis, docs/crisis/sql/064), so this step only says where it comes from. "Make me the Crisis Director"
+// Gavelling Crisis, set-up step 5: the team, built like the Staff page (round 2, owner, 14 Dec 2026): the same pictures, the same
+// groups and the same person pop-up (the components come from command/StaffPage). A Crisis Director is the one thing required;
+// assistant directors and backroomers are optional, and each cabinet shows its chairs (they come from Manage, Committees) as small
+// pictures in its header. Press is not added here: it is the conference's own press committee (the database brings its seat holders
+// and chairs into the crisis, docs/crisis/sql/064), so this step only says where it comes from. "Make me the Crisis Director"
 // adds the signed-in account as a director (crisis_add_member); "Add person" is the existing Staff dialog (it adds
-// someone or sends an email invite). A pending invite shows as "Invite sent".
+// someone or sends an email invite). A pending invite shows as a dashed picture.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, Gavel, Inbox, Landmark, Mail, Newspaper, UserRoundPlus, UsersRound } from 'lucide-react';
+import { Gavel, Inbox, Landmark, Newspaper, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { addMember, crisisError, listStaffInvites, syncRoster, type StaffInviteRow } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive } from '@/lib/crisis/live';
+import { serverNow } from '@/lib/serverClock';
 import type { Member } from '@/lib/crisis/types';
-import { Avatar, Btn, CK } from '../../crisisKit';
-import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { AddPersonDialog } from '../command/StaffPage';
-import { Panel, StepHeading } from './setupFlowKit';
+import { Btn, CK } from '../../crisisKit';
+import { useCrisis, usePresencePoll } from '../../[conference]/[crisis]/CrisisContext';
+import { AddPersonDialog, CabinetHead, InviteTile, PendingDialog, PersonDialog, PersonTile, Section } from '../command/StaffPage';
+import { StepHeading } from './setupFlowKit';
 
 const KEY = 'crisis-setup';
 type MemberRole = Member['role'];
-
-interface Group { role: MemberRole; title: string; line: string; icon: ReactNode; optional: boolean; canAdd: boolean }
 
 /** Press committees of the conference: undefined while loading. */
 function usePressCommittees(conf: string, crisis: string, conferenceId: string): number | undefined {
@@ -42,31 +42,18 @@ function usePressCommittees(conf: string, crisis: string, conferenceId: string):
   return n;
 }
 
-const GROUPS: Group[] = [
-  { role: 'assistant_director', title: 'Assistant Directors', line: 'They share the director’s work.', icon: <Landmark size={17} strokeWidth={1.5} aria-hidden />, optional: true, canAdd: true },
-  { role: 'backroomer', title: 'Backroomers', line: 'They answer the delegates’ directives.', icon: <Inbox size={17} strokeWidth={1.5} aria-hidden />, optional: true, canAdd: true },
-];
-
-function PersonLine({ name, sub, picture, invited }: { name: string; sub?: string | null; picture?: string | null; invited?: boolean }) {
-  return (
-    <li className="flex items-center" style={{ gap: 10, padding: '7px 0' }}>
-      {invited
-        ? <span aria-hidden style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', background: CK.well, color: CK.red, flex: 'none' }}><Mail size={16} strokeWidth={1.5} /></span>
-        : <Avatar name={name} src={picture} size={34} color={CK.red} />}
-      <span style={{ minWidth: 0, flex: 1 }}>
-        <b style={{ display: 'block', fontSize: 14, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{name}</b>
-        {(sub || invited) && <span style={{ display: 'block', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{invited ? `Invite sent${sub ? ` to ${sub}` : ''}` : sub}</span>}
-      </span>
-    </li>
-  );
-}
-
 export default function StepTeam() {
-  const { ref, core, conference, role, displayName, reloadCore } = useCrisis();
+  const { ref, core, conference, role, displayName, memberId, reloadCore } = useCrisis();
   const { user, profile } = useAuth();
+  usePresencePoll();
   const [invites, setInvites] = useState<StaffInviteRow[]>([]);
   const [adding, setAdding] = useState<MemberRole | null>(null);
   const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => serverNow());
+  // The person (or pending invite) whose pop-up is open. Never two pop-ups at once.
+  const [person, setPerson] = useState<string | null>(null);
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  useEffect(() => { const t = window.setInterval(() => setNow(serverNow()), 30_000); return () => window.clearInterval(t); }, []);
 
   const loadInvites = useCallback(async () => {
     try { setInvites(await listStaffInvites(ref)); } catch { /* the people list still shows; invites just stay as they were */ }
@@ -96,14 +83,31 @@ export default function StepTeam() {
     for (const p of core.members) m.set(p.role, [...(m.get(p.role) ?? []), p]);
     return m;
   }, [core.members]);
-  const invitesFor = (r: MemberRole) => invites.filter((i) => i.role === r && !i.member_id);
+  const cabinetColor = useMemo(() => new Map(core.cabinets.map((c) => [c.id, c.color])), [core.cabinets]);
+  const charById = useMemo(() => new Map(core.characters.map((c) => [c.id, c])), [core.characters]);
+  const seatInvite = useMemo(() => new Map(invites.filter((i) => i.member_id).map((i) => [i.member_id as string, i])), [invites]);
+  const pending = invites.filter((i) => !i.member_id);
+
+  const tile = (m: Member) => (
+    <PersonTile
+      key={m.id}
+      m={m}
+      now={now}
+      isMe={m.id === memberId}
+      character={m.character_id ? charById.get(m.character_id) : undefined}
+      color={m.cabinet_id ? cabinetColor.get(m.cabinet_id) : undefined}
+      invite={seatInvite.get(m.id)}
+      onOpen={() => { setInviteId(null); setPerson(m.id); }}
+    />
+  );
 
   const chairs = byRole.get('chair') ?? [];
   const cabinetIds = new Set(core.cabinets.map((c) => c.id));
   const looseChairs = chairs.filter((m) => !m.cabinet_id || !cabinetIds.has(m.cabinet_id));
   const pressCount = (byRole.get('press') ?? []).length;
-  const directors = byRole.get('director') ?? [];
-  const directorInvites = invitesFor('director');
+  const directors = [...(byRole.get('director') ?? []), ...(byRole.get('assistant_director') ?? [])];
+  const backroomers = byRole.get('backroomer') ?? [];
+  const hasDirector = (byRole.get('director') ?? []).length > 0;
   const myEmail = user?.email ?? profile?.email ?? null;
   const myName = (profile?.display_name || displayName || (myEmail ? myEmail.split('@')[0] : '')).trim();
 
@@ -120,105 +124,59 @@ export default function StepTeam() {
   };
 
   const manageHref = `/manage/${conference.slug}/committees`;
+  const card = { background: CK.card, borderRadius: 22, boxShadow: CK.shadow, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as const;
+  const openChair = (id: string) => { setInviteId(null); setPerson(id); };
 
   return (
     <div>
       <StepHeading title="Your Team" line="Every crisis needs a Crisis Director. Everyone else is optional, and you can add them any time." />
 
-      <Panel style={{ marginBottom: 14, background: directors.length ? CK.card : CK.redWash }}>
-        <div className="flex items-start justify-between flex-wrap" style={{ gap: '10px 16px' }}>
-          <div style={{ minWidth: 0, flex: '1 1 280px' }}>
-            <h2 className="flex items-center flex-wrap" style={{ gap: 9, margin: 0, fontSize: 18, fontWeight: 800, color: CK.ink }}>
-              <span aria-hidden style={{ color: CK.red, lineHeight: 0 }}><Landmark size={19} strokeWidth={1.5} /></span>
-              Crisis Director
-              {directors.length > 0
-                ? <span className="inline-flex items-center" style={{ gap: 4, fontSize: 12.5, fontWeight: 700, color: CK.ok }}><Check size={14} strokeWidth={2} aria-hidden />Named</span>
-                : <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.red }}>Required</span>}
-            </h2>
-            {(directors.length > 0 || directorInvites.length > 0) && (
-              <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
-                {directors.map((m) => <PersonLine key={m.id} name={m.display_name} sub={m.email} picture={m.picture_url} />)}
-                {directorInvites.map((i) => <PersonLine key={i.id} name={i.invited_name || i.email} sub={i.invited_name ? i.email : null} invited />)}
-              </ul>
+      <div className="flex flex-wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ ...card, flex: '1 1 300px', maxWidth: 460, padding: '14px 16px', background: hasDirector ? CK.card : CK.redWash }}>
+          <div className="flex flex-col" style={{ gap: 18 }}>
+            <Section
+              icon={<Landmark size={16} strokeWidth={1.5} />}
+              title="Directors"
+              count={directors.length}
+              onAdd={() => setAdding(hasDirector ? 'assistant_director' : 'director')}
+              addHint={hasDirector ? 'Add an assistant director' : 'Invite the Crisis Director'}
+              empty={<span style={{ color: CK.red, fontWeight: 700 }}>A Crisis Director is required.</span>}
+            >
+              {directors.map(tile)}
+            </Section>
+            {!hasDirector && (
+              <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
+                {myEmail && myName && (
+                  <Btn tone="red" icon={<Gavel size={15} strokeWidth={1.5} aria-hidden />} disabled={busy} onClick={() => { void makeMe(); }}>
+                    {busy ? 'Adding you' : 'Make me the Crisis Director'}
+                  </Btn>
+                )}
+                {role === 'organiser' && <span style={{ fontSize: 13, color: CK.inkSoft }}>Until then you run the crisis as the organiser.</span>}
+              </div>
             )}
-          </div>
-          <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
-            {directors.length === 0 && myEmail && myName && (
-              <Btn tone="red" icon={<Gavel size={15} strokeWidth={1.5} aria-hidden />} disabled={busy} onClick={() => { void makeMe(); }}>
-                {busy ? 'Adding you' : 'Make me the Crisis Director'}
-              </Btn>
+            <Section icon={<Inbox size={16} strokeWidth={1.5} />} title="Backroomers" count={backroomers.length} onAdd={() => setAdding('backroomer')} addHint="Add a backroomer" empty="No backroomers yet. They answer the directives.">
+              {backroomers.map(tile)}
+            </Section>
+            {pending.length > 0 && (
+              <Section icon={<UserRoundPlus size={16} strokeWidth={1.5} />} title="Invited" count={pending.length}>
+                {pending.map((i) => <InviteTile key={i.id} invite={i} now={now} onOpen={() => { setPerson(null); setInviteId(i.id); }} />)}
+              </Section>
             )}
-            <Btn tone="ghost" icon={<UserRoundPlus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setAdding('director')}>
-              {directors.length > 0 ? 'Add another' : 'Invite someone'}
-            </Btn>
           </div>
         </div>
-        {directors.length === 0 && role === 'organiser' && (
-          <p style={{ margin: '10px 0 0', fontSize: 13, color: CK.inkSoft }}>Until then you run the crisis as the organiser.</p>
+
+        {core.cabinets.map((cab) => (
+          <div key={cab.id} style={{ ...card, flex: '1 1 300px', borderTop: `4px solid ${cab.color}` }}>
+            <CabinetHead cab={cab} chairs={chairs.filter((m) => m.cabinet_id === cab.id)} manageHref={manageHref} onOpenChair={openChair} />
+          </div>
+        ))}
+
+        {looseChairs.length > 0 && (
+          <div style={{ ...card, flex: '1 1 300px', padding: '14px 16px' }}>
+            <Section icon={<Gavel size={16} strokeWidth={1.5} />} title="Chairs, No Cabinet" count={looseChairs.length}>{looseChairs.map(tile)}</Section>
+          </div>
         )}
-      </Panel>
-
-      <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-        {GROUPS.map((g) => {
-          const people = byRole.get(g.role) ?? [];
-          const pending = invitesFor(g.role);
-          return (
-            <Panel key={g.role}>
-              <div className="flex items-start justify-between" style={{ gap: 10 }}>
-                <div style={{ minWidth: 0 }}>
-                  <h2 className="flex items-center" style={{ gap: 8, margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink }}>
-                    <span aria-hidden style={{ color: CK.red, lineHeight: 0 }}>{g.icon}</span>
-                    {g.title}
-                    <span style={{ fontSize: 12, fontWeight: 600, color: CK.muted }}>Optional</span>
-                  </h2>
-                </div>
-                {g.canAdd && <Btn size="sm" tone="ghost" icon={<UserRoundPlus size={14} strokeWidth={1.5} aria-hidden />} onClick={() => setAdding(g.role)}>Add person</Btn>}
-              </div>
-              {people.length === 0 && pending.length === 0 ? (
-                <p style={{ margin: '10px 0 0', fontSize: 13.5, color: CK.muted }}>{`No ${g.title.toLowerCase()} yet.`}</p>
-              ) : (
-                <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
-                  {people.map((m) => <PersonLine key={m.id} name={m.display_name} sub={m.email} picture={m.picture_url} />)}
-                  {pending.map((i) => <PersonLine key={i.id} name={i.invited_name || i.email} sub={i.invited_name ? i.email : null} invited />)}
-                </ul>
-              )}
-            </Panel>
-          );
-        })}
       </div>
-
-      <Panel style={{ marginTop: 14 }}>
-        <div className="flex items-start justify-between" style={{ gap: 10 }}>
-          <h2 className="flex items-center" style={{ gap: 8, margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink }}>
-            <span aria-hidden style={{ color: CK.red, lineHeight: 0 }}><Gavel size={17} strokeWidth={1.5} /></span>
-            Chairs
-            <span style={{ fontSize: 12, fontWeight: 600, color: CK.muted }}>Optional</span>
-          </h2>
-          {role === 'organiser' && <Link href={manageHref} style={{ fontSize: 13, fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>}
-        </div>
-        <div className="grid" style={{ gap: '10px 18px', marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-          {core.cabinets.map((cab) => {
-            const list = chairs.filter((m) => m.cabinet_id === cab.id);
-            return (
-              <div key={cab.id} style={{ minWidth: 0 }}>
-                <h3 className="flex items-center" style={{ gap: 8, margin: 0, fontSize: 14, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>
-                  <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={26} color={cab.color} />
-                  {cab.name}
-                </h3>
-                {list.length === 0
-                  ? <p style={{ margin: '4px 0 0 34px', fontSize: 13, color: CK.muted }}>No chair yet.</p>
-                  : <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: 0 }}>{list.map((m) => <PersonLine key={m.id} name={m.display_name} sub={m.email} picture={m.picture_url} />)}</ul>}
-              </div>
-            );
-          })}
-          {looseChairs.length > 0 && (
-            <div style={{ minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: CK.ink }}>No cabinet</h3>
-              <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: 0 }}>{looseChairs.map((m) => <PersonLine key={m.id} name={m.display_name} sub={m.email} picture={m.picture_url} />)}</ul>
-            </div>
-          )}
-        </div>
-      </Panel>
 
       <p className="flex items-center flex-wrap" style={{ gap: 7, margin: '14px 2px 0', fontSize: 13, color: CK.inkSoft }}>
         <Newspaper size={15} strokeWidth={1.5} aria-hidden />
@@ -232,6 +190,10 @@ export default function StepTeam() {
       </p>
 
       {adding && <AddPersonDialog initialRole={adding} onDone={() => setAdding(null)} onAdded={reloadCore} onInvited={loadInvites} />}
+      {person && <PersonDialog memberId={person} invite={seatInvite.get(person)} now={now} onInvited={loadInvites} onClose={() => setPerson(null)} />}
+      {inviteId && pending.some((i) => i.id === inviteId) && (
+        <PendingDialog invite={pending.find((i) => i.id === inviteId) as StaffInviteRow} now={now} onChanged={loadInvites} onClose={() => setInviteId(null)} />
+      )}
     </div>
   );
 }

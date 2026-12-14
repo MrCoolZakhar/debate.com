@@ -133,9 +133,11 @@ export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], n
     return { online: people.filter((m) => m.last_seen_at && now - new Date(m.last_seen_at).getTime() <= 3 * 60_000).length, canSignIn: people.length };
   }, [members, now]);
 
-  const words = crisis.name.trim().split(/\s+/);
+  // No year after the crisis name (owner, 14 Dec 2026): the in-world date beside it already says it.
+  const shownName = crisis.name.replace(/[\s,;:\-\u2013(]*\b(?:1[0-9]{3}|20[0-9]{2})\)?\s*$/, '').trim() || crisis.name.trim();
+  const words = shownName.split(/\s+/);
   const last = words.length > 1 ? words[words.length - 1] : '';
-  const lead = words.length > 1 ? words.slice(0, -1).join(' ') : crisis.name;
+  const lead = words.length > 1 ? words.slice(0, -1).join(' ') : shownName;
 
   const dateBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -155,7 +157,7 @@ export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], n
     try {
       await patchCrisis(cref, { scenario_at: draftAt });
       setPop(null);
-      notifyOk('In-world date saved', 'crisis-command');
+      notifyOk('Date saved', 'crisis-command');
       onChanged();
     } catch (e) { notifyErr(crisisError(e, 'Could not save the date.'), 'crisis-command'); }
     finally { setBusy(null); }
@@ -216,7 +218,7 @@ export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], n
         className="cmd-strip"
         style={{ display: 'flex', alignItems: 'stretch', flexWrap: 'wrap', background: CK.redGrad, color: '#FFF4E6', borderRadius: 16, boxShadow: CK.redShadow, minWidth: 0, maxWidth: '100%' }}
       >
-        <StripCell icon={<CalendarClock size={13} strokeWidth={1.5} />} label="In-world date">
+        <StripCell icon={<CalendarClock size={13} strokeWidth={1.5} />} label="Date">
           <span style={{ fontSize: 14.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
             <span>{scenarioLabel(crisis.scenario_at)}</span>
             {!backroom && <button ref={dateBtn} type="button" style={STRIP_BTN} aria-haspopup="dialog" aria-expanded={pop?.kind === 'date'} onClick={(e) => (pop?.kind === 'date' ? setPop(null) : openDate(e.currentTarget))}>
@@ -247,7 +249,7 @@ export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], n
 
       {pop?.kind === 'date' && (
         <Popover anchor={pop.rect} onClose={() => setPop(null)} width={340} label="Set the in-world date">
-          <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 800 }}>In-world date and time</p>
+          <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 800 }}>Date and time</p>
           <DatePicker value={draftAt} onChange={setDraftAt} withTime anyYear yearsBack={500} placeholder="Pick a date and time" />
           <div className="flex gap-2" style={{ marginTop: 12 }}>
             <Btn size="sm" onClick={saveDate} disabled={!draftAt || busy === 'date'}>Save</Btn>

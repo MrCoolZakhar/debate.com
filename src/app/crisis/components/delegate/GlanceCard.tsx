@@ -49,9 +49,9 @@ export default function GlanceCard({ scenarioAt, crisisOpen, cabinetOpen, paused
   const scope = !crisisOpen ? 'Paused for everyone' : 'Paused for your cabinet';
 
   return (
-    <Card style={{ padding: '10px 12px 12px', height: '100%' }}>
-      <section aria-label="At a glance" className="grid" style={{ gap: 10 }}>
-        <div>
+    <Card style={{ padding: '12px 16px 14px' }}>
+      <section aria-label="At a glance" className="flex flex-wrap" style={{ gap: '12px 28px' }}>
+        <div style={{ minWidth: 0, flex: '1 1 160px' }}>
           <p className="flex items-center" style={{ margin: 0, gap: 5, fontSize: 11.5, fontWeight: 700, color: CK.muted }}>
             <CalendarClock size={14} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />In the crisis now
           </p>
@@ -64,7 +64,7 @@ export default function GlanceCard({ scenarioAt, crisisOpen, cabinetOpen, paused
             <b style={{ display: 'block', marginTop: 1, fontSize: 16, fontWeight: 800, color: CK.inkSoft }}>Not set</b>
           )}
         </div>
-        <div style={{ paddingTop: 9, boxShadow: `inset 0 1px 0 ${CK.hair}` }}>
+        <div style={{ minWidth: 0, flex: '1 1 140px' }}>
           <p className="flex items-center" style={{ margin: 0, gap: 5, fontSize: 11.5, fontWeight: 700, color: CK.muted }}>Directives</p>
           <b className="flex items-center" style={{ marginTop: 1, gap: 6, fontSize: 21, lineHeight: 1.15, fontWeight: 800, color: open ? CK.ok : CK.goldDeep }}>
             {open ? <PlayCircle size={22} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} /> : <PauseCircle size={22} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} />}
@@ -74,7 +74,7 @@ export default function GlanceCard({ scenarioAt, crisisOpen, cabinetOpen, paused
           {!open && pausedNote && <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{pausedNote}</span>}
         </div>
         {left > 0 && (
-          <div style={{ paddingTop: 9, boxShadow: `inset 0 1px 0 ${CK.hair}` }}>
+          <div style={{ minWidth: 0, flex: '1 1 140px' }}>
             <p style={{ margin: 0, fontSize: 11.5, fontWeight: 700, color: CK.muted }}>Next directive in</p>
             <b className="flex items-center" style={{ marginTop: 1, gap: 6, fontSize: 21, lineHeight: 1.15, fontWeight: 800, color: CK.red, fontVariantNumeric: 'tabular-nums' }}>
               <Timer size={20} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} />{clock(left)}

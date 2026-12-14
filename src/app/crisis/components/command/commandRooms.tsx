@@ -66,7 +66,7 @@ export function FrontRoomsCard({ cabinets, conferenceId, rooms, failed }: {
             const r = byCab.get(cab.id);
             const linked = !!r?.live;
             return (
-              <div key={cab.id} className="rm-slot cm-rise" style={{ ['--i' as string]: i, flex: '1 1 236px', paddingTop: ROOM_OVERHANG + 6, maxHeight: 290 + ROOM_OVERHANG }}>
+              <div key={cab.id} className="rm-slot cm-rise" style={{ ['--i' as string]: i, flex: '1 1 152px', paddingTop: ROOM_OVERHANG + 6, maxHeight: 156 + ROOM_OVERHANG }}>
                 <CrisisRoomCard
                   cab={cab}
                   live={r?.live ?? null}

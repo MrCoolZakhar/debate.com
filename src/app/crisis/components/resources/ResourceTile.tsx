@@ -1,14 +1,17 @@
 'use client';
-// Gavelling Crisis: one resource tile. Staff with the power change it inline: a stepper and a reason.
+// Gavelling Crisis: one resource tile (round 2, 14 Dec 2026): the name and the amount, a small graph of how it changed, the last change,
+// and for staff with the power a pencil that opens the stepper and the reason in place (the tile then takes the whole row).
 
 import { useState } from 'react';
-import { Minus, Plus, TriangleAlert } from 'lucide-react';
+import { Minus, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { amount } from '@/lib/crisis/format';
 import { adjustResource, createResource, crisisError, type CrisisRef } from '@/lib/crisis/api';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Avatar, Btn, CK, fieldStyle, resourceIcon } from '../../crisisKit';
 import ResourceHistoryDialog from './ResourceHistoryDialog';
+import ResourceSpark, { type Series } from './ResourceSpark';
 
 export interface LastChange { delta: number; reason: string | null }
 
@@ -20,10 +23,12 @@ export function fmt(n: number): string {
 }
 export function signed(n: number): string { return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`; }
 
-export default function ResourceTile({ refx, type, resource, target, last, canEdit, who }: {
+export default function ResourceTile({ refx, type, resource, target, last, canEdit, who, series }: {
   refx: CrisisRef; type: ResourceType; resource: Resource | null;
   target: { cabinet_id?: string; character_id?: string };
   last: LastChange | null; canEdit: boolean;
+  /** The amounts over time for the small graph (undefined = still reading). */
+  series?: Series | null;
   who?: { name: string; picture_url: string | null; color: string };
 }) {
   const [open, setOpen] = useState(false);
@@ -63,19 +68,18 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
   const belowZero = !!resource && delta !== 0 && after < 0;
 
   return (
-    <div style={{ background: CK.card, borderRadius: 18, boxShadow: CK.shadow, padding: '12px 14px', minWidth: 0, border: '1px solid rgba(27,56,40,0.08)' }}>
+    <div style={{ position: 'relative', gridColumn: open ? '1 / -1' : undefined, background: CK.card, borderRadius: 16, boxShadow: CK.shadow, padding: '10px 12px', minWidth: 0, border: '1px solid rgba(27,56,40,0.08)' }}>
       {/* Clicking the name or the amount opens the history graph. */}
       <button
         type="button"
         disabled={!resource}
         onClick={() => setHistory(true)}
         aria-label={`${type.name}: see how it changed`}
-        title={resource ? 'See how it changed' : undefined}
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
         style={{ display: 'block', width: '100%', border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: resource ? 'pointer' : 'default', fontFamily: CK.font, color: 'inherit', borderRadius: 10 }}
       >
-      <span className="flex items-center gap-2" style={{ color: CK.red }}>
-        {who ? <Avatar name={who.name} src={who.picture_url} size={30} color={who.color} /> : resourceIcon(type.name, 20)}
+      <span className="flex items-center gap-2" style={{ color: CK.red, paddingRight: canEdit && resource && !open ? 30 : 0 }}>
+        {who ? <Avatar name={who.name} src={who.picture_url} size={26} color={who.color} /> : resourceIcon(type.name, 18)}
         <span style={{ minWidth: 0, display: 'block' }}>
           {who && <span style={{ display: 'block', margin: 0, fontSize: 12.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{who.name}</span>}
           <span className="flex items-center gap-1.5" style={{ margin: 0, fontSize: who ? 11.5 : 13, fontWeight: 700, color: who ? CK.inkSoft : CK.ink, overflowWrap: 'anywhere' }}>
@@ -83,20 +87,36 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
           </span>
         </span>
       </span>
-      <span style={{ display: 'block', margin: '8px 0 0', lineHeight: 1 }}>
+      <span style={{ display: 'block', margin: '6px 0 0', lineHeight: 1 }}>
         {resource ? (
-          <><b style={{ fontSize: 30, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(resource.amount)}</b><span style={{ fontSize: 13, fontWeight: 600, color: CK.inkSoft }}>{unit}</span></>
+          <><b style={{ fontSize: 26, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(resource.amount)}</b><span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{unit}</span></>
         ) : <span style={{ fontSize: 13, color: CK.muted, fontWeight: 600 }}>Not set</span>}
       </span>
+      {resource && <span style={{ display: 'block', marginTop: 6 }}><ResourceSpark values={series} /></span>}
       </button>
       {last && (
-        <p style={{ margin: '8px 0 0', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
+        <p style={{ margin: '4px 0 0', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
           <b style={{ color: last.delta < 0 ? CK.danger : CK.ok, fontVariantNumeric: 'tabular-nums' }}>{signed(last.delta)}</b>{last.reason ? `, ${last.reason}` : ''}
         </p>
       )}
-      {canEdit && !open && (
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="ghost" size="sm" onClick={() => setOpen(true)}>{resource ? 'Change' : 'Set amount'}</Btn>
+      {canEdit && !open && resource && (
+        <span style={{ position: 'absolute', top: 8, right: 8 }}>
+          <HoverHint text="Change">
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label={`Change ${type.name}`}
+              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform"
+              style={{ border: 0, cursor: 'pointer', width: 28, height: 28, borderRadius: 9, display: 'grid', placeItems: 'center', background: CK.well, color: CK.forest }}
+            >
+              <Pencil size={14} strokeWidth={1.5} aria-hidden />
+            </button>
+          </HoverHint>
+        </span>
+      )}
+      {canEdit && !open && !resource && (
+        <div style={{ marginTop: 8 }}>
+          <Btn tone="ghost" size="sm" onClick={() => setOpen(true)}>Set amount</Btn>
         </div>
       )}
       {canEdit && open && (

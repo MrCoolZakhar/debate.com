@@ -2,12 +2,13 @@
 // Gavelling Crisis shell: resolves the viewer, then draws the dark red rail and the top bar
 // around every page of one crisis. Pages read the shared state with useCrisis().
 
+import PressRedirect from '../../components/news/PressRedirect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, ScrollText, Map as MapIcon, Newspaper, ContactRound, UsersRound, Settings, Presentation,
-  Home, LogOut, KeyRound, CalendarClock, Boxes, Ellipsis, Megaphone, MessagesSquare,
+  Home, LogOut, KeyRound, CalendarClock, Boxes, Ellipsis, MessagesSquare, FileSpreadsheet,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import ProfileAvatarMenu from '@/components/ProfileAvatar';
@@ -51,6 +52,8 @@ function navFor(role: CrisisRole, base: string): NavItem[] {
       characters('WORLD'), resources('WORLD'),
       { href: `${base}/staff`, label: 'Staff and access', icon: ic(UsersRound), section: 'SET UP' },
       { href: `${base}/settings`, label: 'Settings', icon: ic(Settings), section: 'SET UP' },
+      // Export is its own page, for the director and the assistant director only (round 2, 14 Dec 2026).
+      ...(role === 'organiser' ? [] : [{ href: `${base}/export`, label: 'Export', icon: ic(FileSpreadsheet), section: 'SET UP' }]),
     ];
   }
   if (role === 'backroomer') {
@@ -67,11 +70,11 @@ function navFor(role: CrisisRole, base: string): NavItem[] {
     return [{ href: base, label: 'Front room', icon: ic(Presentation) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters()];
   }
   if (role === 'press') {
-    // The press desk lives on the press home: write a release, see its answer, read the published news.
-    return [{ href: base, label: 'Press desk', icon: ic(Megaphone) }, map, characters()];
+    // Crisis press is the conference's own Press Desk (owner, 14 Dec 2026): the layout sends a press member there, so no nav.
+    return [];
   }
   // Delegates: "Cabinet" (Peter, 26 Oct 2026). History is a tab inside the Map page for everybody (27 Oct 2026).
-  return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, messages(), map, news(), meetings(), characters(undefined, 'Cabinet')];
+  return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters(undefined, 'Characters')];
 }
 
 /** The red count on a rail or phone-bar icon (unread messages). */
@@ -345,6 +348,8 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   }
 
   const v = gate.value;
+  // A press member has no pages inside the crisis: the conference Press Desk acts for every committee (owner, 14 Dec 2026).
+  if (v.role === 'press') return <CrisisProvider value={v}><PressRedirect /></CrisisProvider>;
   return (
     <CrisisProvider value={v}>
       <CharacterProfileProvider>

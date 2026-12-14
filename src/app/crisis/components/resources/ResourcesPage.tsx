@@ -2,7 +2,7 @@
 // Gavelling Crisis: resources. Typed counters per cabinet and per character, a reason on every change.
 // Staff and chairs see everything; delegates see what the database lets them (their cabinet and themselves).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { CopyPlus, History, LayoutTemplate, Plus, Ruler } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr } from '@/lib/appNotify';
@@ -17,6 +17,7 @@ import CopyCabinetResources from './CopyCabinetResources';
 import EditResourceTypes from './EditResourceTypes';
 import ResourceTemplates from './ResourceTemplates';
 import ResourceTile, { signed, type LastChange } from './ResourceTile';
+import { useResourceSeries } from './ResourceSpark';
 import { serverNow } from '@/lib/serverClock';
 
 /** The reason the database writes on a resource's first log row. */
@@ -35,6 +36,8 @@ export default function ResourcesPage() {
   // A cabinet's own "Add from a template" button opens the templates already aimed at that cabinet.
   const [templateCabinet, setTemplateCabinet] = useState<string | null>(null);
   const [now, setNow] = useState(() => serverNow());
+  // The small graph of every resource (the same page for staff, chairs and delegates; delegates read only what they can see).
+  const series = useResourceSeries(ref, data?.resources ?? []);
   const canEdit = director || (role === 'backroomer' && settings.backroomPowers.resources);
 
   useEffect(() => { const t = window.setInterval(() => setNow(serverNow()), 30_000); return () => window.clearInterval(t); }, []);
@@ -143,14 +146,14 @@ export default function ResourcesPage() {
 
       {hasAnyType && (
         <div className="flex flex-wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
-          <div className="grid" style={{ flex: '1 1 520px', minWidth: 0, gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', alignItems: 'start' }}>
+          <div className="grid" style={{ flex: '1 1 520px', minWidth: 0, gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 430px), 1fr))', alignItems: 'start' }}>
             {visibleCabinets.map((cab) => {
               const chars = core.characters.filter((c) => c.cabinet_id === cab.id && c.status !== 'spare');
               return (
                 <Card key={cab.id} style={{ padding: 0, maxHeight: colMax, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderTop: `4px solid ${cab.color}` }}>
                   <div className="flex items-center" style={{ gap: 10, padding: '10px 12px 8px', background: cabinetTint(cab.color, 0.08) }}>
-                    <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={38} color={cab.color} />
-                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', flex: 1, minWidth: 0 }}>{cab.name}</h2>
+                    <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={60} color={cab.color} />
+                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', flex: 1, minWidth: 0 }}>{cab.name}</h2>
                     {canEdit && !mode && (
                       <HoverHint text="Add a resource to this cabinet">
                         <button
@@ -165,23 +168,24 @@ export default function ResourcesPage() {
                       </HoverHint>
                     )}
                   </div>
-                  <div className="flex flex-col" style={{ gap: 10, padding: 12, overflowY: 'auto', minHeight: 0 }}>
+                  <div style={{ display: 'grid', gap: 10, padding: 12, overflowY: 'auto', minHeight: 0, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))', alignContent: 'start' }}>
                     {cabinetTypes.map((t) => {
                       const r = byKey.get(`${t.id}:${cab.id}:`) ?? null;
                       if (!r && !canEdit) return null;
-                      return <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit} />;
+                      return <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit} series={r ? series.get(r.id) ?? null : null} />;
                     })}
                     {characterTypes.map((t) => {
                       const tiles = chars.map((ch) => ({ ch, r: byKey.get(`${t.id}::${ch.id}`) ?? null })).filter((x) => x.r || canEdit);
                       if (!tiles.length) return null;
                       return (
-                        <div key={t.id} className="flex flex-col" style={{ gap: 10 }}>
-                          <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 800, color: CK.inkSoft }}>{t.name} per character</p>
+                        <Fragment key={t.id}>
+                          <p style={{ gridColumn: '1 / -1', margin: '4px 0 0', fontSize: 13, fontWeight: 800, color: CK.inkSoft }}>{t.name} per character</p>
                           {tiles.map(({ ch, r }) => (
                             <ResourceTile key={ch.id} refx={ref} type={t} resource={r} target={{ character_id: ch.id }} last={r ? lastByResource.get(r.id) ?? null : null} canEdit={canEdit}
+                              series={r ? series.get(r.id) ?? null : null}
                               who={{ name: ch.name, picture_url: ch.picture_url, color: cab.color }} />
                           ))}
-                        </div>
+                        </Fragment>
                       );
                     })}
                   </div>

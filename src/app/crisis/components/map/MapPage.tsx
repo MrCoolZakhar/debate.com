@@ -1,27 +1,28 @@
 'use client';
-// Gavelling Crisis: the Map page, with tabs: the Map itself, its History (every move, border and territory change) and, for the
-// Crisis Director and the assistant director, Export. The tab is in the address (?tab=history, ?tab=export) so an old /history
-// link can land here. On a wide screen the map fills the window under the top bar; on a phone it takes a tall block and
+// Gavelling Crisis: the Map page, with tabs: the Map itself and its History (every move, border and territory change). Export is its
+// own page in the left menu (round 2, owner, 14 Dec 2026); an old ?tab=export link is sent there. The tab is in the address
+// (?tab=history) so an old /history link can land here. On a wide screen the map fills the window under the top bar; on a phone it takes a tall block and
 // the page scrolls to the legend and the panels underneath.
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Segmented } from '../../crisisKit';
-import ExportPage from '../export/ExportPage';
-import { useMayExport } from '../export/ExportButtons';
+import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import HistoryPage from '../history/HistoryPage';
 import MapChangesDialog, { readChangesStamp } from './MapChangesDialog';
 import type { FocusRequest } from './mapFocusFly';
 import WarMap from './WarMap';
 
-type Tab = 'map' | 'history' | 'export';
+type Tab = 'map' | 'history';
 
 export default function MapPage() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const mayExport = useMayExport();
+  const { ref } = useCrisis();
   const tabParam = params?.get('tab');
-  const tab: Tab = tabParam === 'history' ? 'history' : tabParam === 'export' && mayExport ? 'export' : 'map';
+  const tab: Tab = tabParam === 'history' ? 'history' : 'map';
+  // An old Export tab link lands on the Export page.
+  useEffect(() => { if (tabParam === 'export') router.replace(`${crisisBase(ref)}/export`); }, [tabParam, router, ref]);
 
   // "N changes to the map" (a notification's link carries the time of the send): a pop-up with the replay and the breakdown.
   // `?since=` is the one growing notice (every change since that moment); `?changes=` is a single send.
@@ -49,16 +50,16 @@ export default function MapPage() {
   }, [params, router, pathname]);
 
   const header = (
-    <Segmented<Tab> ariaLabel="Map, history or export" value={tab} onChange={setTab} options={[
-      { value: 'map', label: 'Map' }, { value: 'history', label: 'History' }, ...(mayExport ? [{ value: 'export' as const, label: 'Export' }] : []),
+    <Segmented<Tab> ariaLabel="Map or history" value={tab} onChange={setTab} options={[
+      { value: 'map', label: 'Map' }, { value: 'history', label: 'History' },
     ]} />
   );
 
-  if (tab === 'history' || tab === 'export') {
+  if (tab === 'history') {
     return (
       <div style={{ marginTop: 4 }}>
         <div style={{ marginBottom: 10 }}>{header}</div>
-        {tab === 'history' ? <HistoryPage embedded /> : <ExportPage />}
+        <HistoryPage embedded />
       </div>
     );
   }

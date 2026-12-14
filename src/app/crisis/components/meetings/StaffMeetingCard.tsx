@@ -8,17 +8,15 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet, MeetingStatus, Member } from '@/lib/crisis/types';
 import { Btn, CK, fieldStyle, agoLabel } from '../../crisisKit';
-import { AnswerList, AvatarStack, Fact, NameList, StatusLine, requesterName, hasWhen, whenText, type MeetingResponse, type MeetingX, type Person } from './meetingKit';
+import { AvatarStack, Fact, NameList, StatusLine, requesterName, hasWhen, whenText, type MeetingX, type Person } from './meetingKit';
 import { decideMeetingChecked, MEETING_ALREADY_DECIDED } from './decide';
 import { InTheRoom, MeetingClockControls, MeetingClockReadout } from './MeetingClock';
 import { meetingInProgress } from '@/lib/crisis/meetings';
 
-export default function StaffMeetingCard({ m, refx, people, cabinets, members, canAct, canClock = false, onChanged, now, responses }: {
+export default function StaffMeetingCard({ m, refx, people, cabinets, members, canAct, canClock = false, onChanged, now }: {
   m: MeetingX; refx: CrisisRef; people: Map<string, Person>; cabinets: Cabinet[]; members: Member[]; canAct: boolean; now: number;
   /** Staff and chairs may start and stop the meeting clock. */
   canClock?: boolean; onChanged?: () => void;
-  /** The invitation answers, drawn while the meeting is still asking the others. */
-  responses?: MeetingResponse[] | null;
 }) {
   const [form, setForm] = useState<null | 'decline' | 'held'>(null);
   const [note, setNote] = useState('');
@@ -44,7 +42,8 @@ export default function StaffMeetingCard({ m, refx, people, cabinets, members, c
         <AvatarStack ids={m.character_ids.slice(0, 5)} people={people} cabinets={cabinets} size={52} />
       </span>
       <div className="flex items-start justify-between gap-2 flex-wrap" style={{ marginBottom: 8 }}>
-        <StatusLine status={m.status} />
+        {/* Staff and chairs have no "asking the others" stage: such a request simply waits for a decision. */}
+        <StatusLine status={m.status === 'awaiting_delegates' ? 'pending' : m.status} />
         <span style={{ fontSize: 12, color: CK.muted, fontWeight: 600 }}>Asked {agoLabel(m.created_at, now)}</span>
       </div>
       <p style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}><NameList ids={m.character_ids} people={people} /></p>
@@ -54,7 +53,6 @@ export default function StaffMeetingCard({ m, refx, people, cabinets, members, c
         {hasWhen(m) && <Fact label="When">{whenText(m)}</Fact>}
         <Fact label="Asked by">{requesterName(m, people, members)}</Fact>
       </div>
-      {m.status === 'awaiting_delegates' && responses !== undefined && <AnswerList m={m} responses={responses} people={people} cabinets={cabinets} />}
       {m.started_at && (m.status === 'approved' || m.status === 'held') && (
         <div className="flex flex-col" style={{ gap: 10, marginTop: 12 }}>
           <MeetingClockReadout m={m} />
@@ -81,7 +79,7 @@ export default function StaffMeetingCard({ m, refx, people, cabinets, members, c
             </div>
           ) : (
             <div className="flex gap-2 flex-wrap">
-              {(m.status === 'pending' || m.status === 'awaiting_delegates') && <Btn tone="green" size="sm" icon={<Check size={14} strokeWidth={1.5} aria-hidden />} disabled={busy} onClick={() => act('approved', undefined, undefined, 'Meeting approved')}>{m.status === 'awaiting_delegates' ? 'Approve now' : 'Approve'}</Btn>}
+              {(m.status === 'pending' || m.status === 'awaiting_delegates') && <Btn tone="green" size="sm" icon={<Check size={14} strokeWidth={1.5} aria-hidden />} disabled={busy} onClick={() => act('approved', undefined, undefined, 'Meeting approved')}>Approve</Btn>}
               {m.status === 'approved' && <Btn tone="green" size="sm" icon={<ClipboardCheck size={14} strokeWidth={1.5} aria-hidden />} onClick={() => setForm('held')}>Mark as held</Btn>}
               <Btn tone="danger" size="sm" icon={<X size={14} strokeWidth={1.5} aria-hidden />} onClick={() => setForm('decline')}>{m.status === 'approved' ? 'Cancel meeting' : 'Decline'}</Btn>
             </div>

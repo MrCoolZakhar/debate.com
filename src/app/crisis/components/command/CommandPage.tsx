@@ -31,8 +31,8 @@ const WarMap = dynamic(() => import('../map/WarMap'), {
 // screen under the top bar and never scrolls: the page is a flex column (header strip, then the grid filling the rest).
 // Left: Waiting for a Reply (tall, its list scrolls inside) over Needs Your Approval. Middle: the Map card filling the
 // height, with Needs Attention (a short overview) directly under it. Right: Front Rooms (the organiser's Live Status cards,
-// smaller; they share the card's height and drop their small rows when short, no header) over Cabinet Resources in two
-// columns, which takes whatever is left (review round 1, 14 Dec 2026, the two cards swapped places). Every card is flex with min-height 0, so there are no empty bands. Below 1100px the cards stack
+// smaller and much shorter since round 2, 14 Dec 2026; they drop their small rows when short, no header) over Cabinet Resources in two
+// columns, which takes ALL the space left (review round 1, 14 Dec 2026, the two cards swapped places). Every card is flex with min-height 0, so there are no empty bands. Below 1100px the cards stack
 // and the page scrolls. Height maths: 56px top bar + 4px main top padding + 18px main bottom padding = 78px, plus 2px of slack.
 const GRID_CSS = `
 .cmd-page { display: flex; flex-direction: column; padding-top: 8px; }
@@ -56,7 +56,7 @@ const GRID_CSS = `
   .cmd-approval { flex: 0 1 auto; max-height: 42%; min-height: 96px; }
   .cmd-mapcard { flex: 1 1 0; min-height: 0; height: auto; overflow: hidden; }
   .cmd-col > .cmd-rooms { flex: 0 1 auto; overflow: hidden !important; }
-  .cmd-side > .cmd-res { flex: 1 0 auto; min-height: 120px; max-height: 52%; }
+  .cmd-side > .cmd-res { flex: 1 1 0; min-height: 200px; max-height: none; overflow: auto; }
   .cmd-mapcol > .cmd-attn { flex: 0 1 auto; min-height: 84px; max-height: 38%; }
 }
 /* The map's header: no "See the map as" label (the switch says it), a side's name never wraps, no "N changes not sent yet" box here,

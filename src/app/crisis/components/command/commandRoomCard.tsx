@@ -28,7 +28,7 @@ export const ROOM_OVERHANG = 15;
 
 /** CSS for the cards: rows disappear as the slot gets short (container query on the slot), so every room always fits. */
 export const ROOM_CARD_CSS = `
-.rm-slot { container-type: size; container-name: rm; min-height: 232px; }
+.rm-slot { container-type: size; container-name: rm; min-height: 150px; }
 @media (min-width: 1100px) { .rm-slot { min-height: 0; } .cmd-rooms-list { flex: 1 1 auto; min-height: 0; } }
 @container rm (max-height: 227px) { .rm-foot { display: none !important; } }
 @container rm (max-height: 168px) { .rm-next { display: none !important; } }

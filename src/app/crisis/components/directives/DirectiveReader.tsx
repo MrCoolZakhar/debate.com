@@ -20,7 +20,7 @@ import { CharacterLink } from '../character/CharacterProfileHost';
 import { CabinetBadge, CabinetLogo, NameStack, StaffPic, ThemeTags, shortName } from './directiveParts';
 import { KIND_ICON, authorName, isBeingWritten, isOpenStatus, memberName, outcomeView, titleWithNo, writingAge, writtenByOther, type Lane, type Names } from './directiveKit';
 import { CabinetCrest, CabinetFoot, CabinetName, cabinetColorOf, cabinetWash, crestIndent, isCabinetDirective } from './cabinetStamp';
-import { ExtraFront, ExtraNextBody, MEETING_BLUE, MeetingBadge } from './InboxExtraCards';
+import { ExtraFront, ExtraNextBody, MEETING_BLUE, MESSAGE_BLUE, MeetingBadge } from './InboxExtraCards';
 import { isExtra, type ReaderItem } from './inboxItems';
 import { FrontShell, HIDDEN, MAX_STACK, NavControls, NextShell, ResponsibleFoot, STRIP } from './readerParts';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -146,14 +146,15 @@ function DirectiveNext({ d, k, fw, names, lane, now, onPick, readOnly, openCount
 function NextCard({ item, k, fw, names, lane, now, onPick, readOnly, openCounts, onChanged }: { item: ReaderItem; k: number; fw: number; names: Names; lane: Lane; now: number; onPick: () => void; readOnly?: ReaderReadOnly; openCounts: Map<string, number>; onChanged: () => void }) {
   if (!isExtra(item)) return <DirectiveNext d={item} k={k} fw={fw} names={names} lane={lane} now={now} onPick={onPick} readOnly={readOnly} openCounts={openCounts} onChanged={onChanged} />;
   const meeting = item.extra === 'meeting';
+  const message = item.extra === 'message';
   const asking = meeting && item.m.status === 'awaiting_delegates';
   return (
     <NextShell
-      k={k} fw={fw} color={meeting ? MEETING_BLUE : CK.danger} onPick={onPick}
+      k={k} fw={fw} color={meeting ? MEETING_BLUE : message ? MESSAGE_BLUE : CK.danger} onPick={onPick}
       ring={meeting} tint={meeting ? cabinetWash(MEETING_BLUE) : undefined}
       badge={meeting ? <span style={{ position: 'absolute', zIndex: 2, top: -11, left: HIDDEN + 14 }}><MeetingBadge small grey={asking} /></span> : undefined}
       grey={asking}
-      label={meeting ? 'Read this meeting request' : `Give ${item.member.display_name} a new character`}
+      label={meeting ? 'Read this meeting request' : message ? 'Read this message' : `Give ${item.member.display_name} a new character`}
     >
       <ExtraNextBody item={item} now={now} />
     </NextShell>

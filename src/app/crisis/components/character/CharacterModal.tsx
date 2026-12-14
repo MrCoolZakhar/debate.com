@@ -1,17 +1,20 @@
 'use client';
 // Gavelling Crisis: the character pop-up. Opened from the Characters page, the backroom and Command.
-// A large centred pop-up about one character: the portrait overlapping the top edge (click it to change
-// it when you may edit), name and title, location, cabinet logo and name, status. Tabs: Profile (edit
-// when allowed, the character guide, secret goals for staff), Directives (everything they wrote, newest
-// first) and Performance (crisis points with the breakdown). A second step (the guide, the map, one
-// directive) replaces the content with a back button; a pop-up never opens another on top of itself.
+// Round 2 (owner, 14 Dec 2026): one big picture at the top left, the name and role beside it, the cabinet, the status and the few facts that
+// matter (who plays it, who answers for it, the guide); then the recent directives and the profile. Editors change the name and title right
+// in the header and have ONE row of actions at the bottom (picture, guide, exact spot, delete, close, save). A character who is gone
+// shows the greyed picture with a white icon and everything from before. Tabs: Profile, Directives (everything they wrote, newest
+// first) and Performance (crisis points with the breakdown). A second step (the guide, the map, one directive) replaces the content
+// with a back button; a pop-up never opens another on top of itself.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, BookOpen, Camera, ChevronRight, FileText, FileDown, MapPin, Trash2, Upload, X,
+  ArrowLeft, BookOpen, Camera, ChevronRight, FileText, FileDown, MapPin, Trash2, Upload, UserRound, X,
 } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import Portal from '@/components/Portal';
+import ProfileLink from '@/components/ProfileLink';
+import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import {
   crisisError, deleteCharacter, forgetSharedReads, listDirectives, listMeetings, saveCharacter, saveSecret, uploadCrisisFile,
@@ -37,6 +40,7 @@ import CharacterSpotSnippet from './CharacterSpotSnippet';
 import SpareOffer, { isGoneStatus } from './SpareOffer';
 import { STATUS_WORDS, statusColor as dirStatusColor, statusIcon } from '../delegate/directiveUi';
 import { STATUS_ORDER, STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from './characterStatus';
+import { delegateLabel } from './delegateName';
 import { DirectiveBody } from '../directives/attachedImage';
 
 export interface CharacterModalProps {
@@ -51,8 +55,7 @@ type Tab = 'profile' | 'directives' | 'performance';
 type Step = { kind: 'main' } | { kind: 'guide' } | { kind: 'map' } | { kind: 'directive'; id: string };
 
 const KEY = 'crisis-character';
-const AVATAR = 72;
-const OVERHANG = AVATAR / 3;
+const PIC = 120;
 const nul = (s: string): string | null => (s.trim() ? s.trim() : null);
 
 const isImage = (url: string) => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url);
@@ -323,20 +326,36 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     { value: 'profile', label: 'Profile' }, { value: 'directives', label: 'Directives' }, { value: 'performance', label: 'Performance' },
   ];
 
-  const avatar = (
-    <Avatar name={char.name} src={char.picture_url} size={AVATAR} color={color} style={{ filter: gone ? 'grayscale(1)' : undefined }} />
+  // The few facts that matter, under the name: who plays the character, who answers for it (staff), and the guide.
+  const showPlayers = !restricted || sameCabinet;
+  const owner = v.staff || v.role === 'chair' ? core.members.find((m) => m.id === char.owner_member_id) ?? null : null;
+  const recent = mine ? mine.slice(0, 3) : null;
+
+  const actionBtn = {
+    border: 0, background: CK.card, borderRadius: 10, width: 36, height: 36, cursor: 'pointer', color: CK.forest, boxShadow: CK.shadowSm,
+    display: 'grid', placeItems: 'center', flexShrink: 0,
+  } as const;
+
+  const portrait = (
+    <span style={{ position: 'relative', display: 'block', lineHeight: 0 }}>
+      <Avatar name={char.name} src={char.picture_url} size={PIC} color={color} style={{ filter: gone ? 'grayscale(1)' : undefined, opacity: gone ? 0.6 : 1 }} />
+      {gone && (
+        <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#FFFFFF' }}>
+          <span style={{ width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><StatusIcon status={char.status} size={30} /></span>
+        </span>
+      )}
+    </span>
   );
 
   return (
     <Portal>
       <div className="crisis-char-wrap" style={{ position: 'fixed', inset: 0, zIndex: 200, fontFamily: CK.font, display: 'grid', placeItems: 'center' }}>
         <style>{`
-          .crisis-char-panel { width: min(900px, calc(100vw - 24px)); height: min(820px, calc(100dvh - 96px)); }
+          .crisis-char-panel { width: min(900px, calc(100vw - 24px)); height: min(760px, calc(100dvh - 48px)); }
           @keyframes crisis-char-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
           .crisis-char-panel { animation: crisis-char-in 200ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .crisis-char-panel { animation: none; } }
-          .crisis-char-head { padding-left: ${AVATAR + 40}px; padding-top: 14px; }
-          @media (max-width: 520px) { .crisis-char-head { padding-left: 16px; padding-top: ${OVERHANG + AVATAR / 2 + 4}px; } }
+          @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; } }
         `}</style>
         <div aria-hidden onMouseDown={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
         <div
@@ -346,68 +365,94 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
           aria-label={char.name}
           tabIndex={-1}
           className="crisis-char-panel focus:outline-none"
-          style={{ position: 'relative', marginTop: OVERHANG, color: CK.ink }}
+          style={{ position: 'relative', color: CK.ink }}
         >
-          {/* The portrait: one third outside the top edge, like the Live Status committee card. Click to change it. */}
           {canEdit && (
-            <input ref={guideInput} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" aria-label="Upload the character guide"
-              onChange={(e) => { void changeGuide(e.target.files?.[0]); e.target.value = ''; }} />
+            <>
+              <input ref={guideInput} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" aria-label="Upload the character guide"
+                onChange={(e) => { void changeGuide(e.target.files?.[0]); e.target.value = ''; }} />
+              <input ref={picInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" aria-label="Choose a new picture"
+                onChange={(e) => { void changePicture(e.target.files?.[0]); e.target.value = ''; }} />
+            </>
           )}
-          <div style={{ position: 'absolute', zIndex: 3, top: -OVERHANG, left: 24 }}>
-            {canEdit ? (
-              <>
-                <input ref={picInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" aria-label="Choose a new picture"
-                  onChange={(e) => { void changePicture(e.target.files?.[0]); e.target.value = ''; }} />
-                <button
-                  type="button"
-                  onClick={() => picInput.current?.click()}
-                  disabled={uploading !== null}
-                  aria-label="Change the picture"
-                  title="Change the picture"
-                  className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] block"
-                  style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', opacity: uploading === 'picture' ? 0.6 : 1 }}
-                >
-                  {avatar}
-                  <span aria-hidden style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: '50%', display: 'grid', placeItems: 'center', background: CK.card, color: CK.red, boxShadow: CK.shadowSm }}>
-                    <Camera size={15} strokeWidth={1.5} />
-                  </span>
-                </button>
-              </>
-            ) : avatar}
-          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 26, background: CK.surface, boxShadow: '0 24px 60px rgba(58,14,15,0.35)' }}>
-            {/* Header */}
-            <div className="crisis-char-head flex items-start gap-3" style={{ paddingRight: 14, paddingBottom: 12, background: CK.card, borderBottom: `1px solid ${CK.hair}` }}>
+            {/* Header: the big picture, then the name and role, the cabinet and the status, and the few facts that matter. */}
+            <div className="crisis-char-headrow flex items-start" style={{ gap: 18, padding: '20px 16px 14px 20px', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
+              <div style={{ flex: 'none' }}>{portrait}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="flex items-baseline flex-wrap" style={{ gap: '2px 10px' }}>
-                  <h2 style={{ margin: 0, fontSize: 20, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{char.name}</h2>
-                  {char.title && <span style={{ fontSize: 14, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{char.title}</span>}
-                  {char.location && profileVisible && (
-                    <span className="inline-flex items-center" style={{ gap: 4, fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
-                      <MapPin size={14} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />{char.location}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center flex-wrap" style={{ gap: '6px 16px', marginTop: 6 }}>
+                {canEdit ? (
+                  <div className="flex flex-col" style={{ gap: 6 }}>
+                    <input aria-label="Name" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={120} placeholder="Name"
+                      style={{ ...fieldStyle, fontSize: 21, fontWeight: 800, padding: '6px 10px' }} />
+                    <input aria-label="Title" value={d.title} onChange={(e) => set('title', e.target.value)} maxLength={160} placeholder="Title"
+                      style={{ ...fieldStyle, fontSize: 14, fontWeight: 600, padding: '5px 10px' }} />
+                  </div>
+                ) : (
+                  <>
+                    <h2 style={{ margin: 0, fontSize: 24, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{char.name}</h2>
+                    {char.title && <p style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{char.title}</p>}
+                  </>
+                )}
+                <div className="flex items-center flex-wrap" style={{ gap: '8px 18px', marginTop: 10 }}>
                   <span className="inline-flex items-center" style={{ gap: 7, minWidth: 0 }}>
                     {cab?.logo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cab.logo_url} alt="" width={24} height={24} style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flex: 'none', border: '0.5px solid rgba(221,212,192,0.6)', background: '#FDFCF9' }} />
+                      <img src={cab.logo_url} alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', flex: 'none', border: '0.5px solid rgba(221,212,192,0.6)', background: '#FDFCF9' }} />
                     ) : (
                       <i aria-hidden style={{ width: 12, height: 12, borderRadius: 4, background: color, display: 'inline-block', flex: 'none' }} />
                     )}
-                    <b style={{ fontSize: 13.5, color: cab ? cab.color : CK.muted, overflowWrap: 'anywhere' }}>{cab?.name ?? 'No cabinet'}</b>
+                    <b style={{ fontSize: 14, color: cab ? cab.color : CK.muted, overflowWrap: 'anywhere' }}>{cab?.name ?? 'No cabinet'}</b>
                   </span>
                   {canEdit ? (
                     <span style={{ minWidth: 150 }}>
                       <GSelect size="sm" value={char.status} onChange={(s) => { void changeStatus(s as CharacterStatus); }} options={statusOptions} aria-label="Status" />
                     </span>
                   ) : restricted && !sameCabinet ? null : (
-                    <span className="inline-flex items-center" style={{ gap: 5, fontSize: 13, fontWeight: 700, color: statusColor(char.status) }}>
-                      <StatusIcon status={char.status} size={15} />{STATUS_WORD[char.status]}
-                      {char.status_note && <span style={{ fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{`· ${char.status_note}`}</span>}
+                    <span className="inline-flex items-center" style={{ gap: 5, fontSize: 13.5, fontWeight: 700, color: statusColor(char.status) }}>
+                      <StatusIcon status={char.status} size={16} />{STATUS_WORD[char.status]}
                     </span>
+                  )}
+                  {char.location && profileVisible && (
+                    <span className="inline-flex items-center" style={{ gap: 5, fontSize: 13.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
+                      <MapPin size={15} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />{char.location}
+                    </span>
+                  )}
+                </div>
+                {char.status_note && !canEdit && (!restricted || sameCabinet) && (
+                  <p style={{ margin: '8px 0 0', fontSize: 13.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{char.status_note}</p>
+                )}
+                <div className="flex items-center flex-wrap" style={{ gap: '8px 18px', marginTop: 10 }}>
+                  {showPlayers && (players.length > 0 ? players.map((m) => {
+                    const who = delegateLabel(m, char);
+                    return (
+                      <HoverHint key={m.id} text="Plays this character">
+                        <ProfileLink userId={m.user_id} name={who ?? undefined} newTab>
+                          <span className="inline-flex items-center" style={{ gap: 6, fontSize: 13.5, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere' }}>
+                            <Avatar name={m.display_name} src={m.picture_url} size={24} color={CK.forest2} />{who ?? 'Name not set'}
+                          </span>
+                        </ProfileLink>
+                      </HoverHint>
+                    );
+                  }) : v.staff ? (
+                    <span className="inline-flex items-center" style={{ gap: 6, fontSize: 13.5, color: CK.muted }}><UserRound size={15} strokeWidth={1.5} aria-hidden />Nobody plays this character</span>
+                  ) : null)}
+                  {owner && (
+                    <HoverHint text="Answers this character's directives">
+                      <span className="inline-flex items-center" style={{ gap: 6, fontSize: 13.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
+                        <StaffPic member={owner} size={24} />{owner.display_name}
+                      </span>
+                    </HoverHint>
+                  )}
+                  {!restricted && char.guide_url && (
+                    <button
+                      type="button"
+                      onClick={() => setStep({ kind: 'guide' })}
+                      className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
+                      style={{ gap: 6, border: 0, background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 13.5, fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}
+                    >
+                      <BookOpen size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.goldDeep }} />Guide
+                    </button>
                   )}
                 </div>
               </div>
@@ -418,7 +463,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
 
             {/* Tabs, or the step bar with its back button */}
             {step.kind === 'main' ? (restricted ? null : (
-              <div role="tablist" aria-label="Character" className="flex" style={{ gap: 4, padding: '8px 16px 0', background: CK.card, borderBottom: `1px solid ${CK.hair}` }}>
+              <div role="tablist" aria-label="Character" className="flex" style={{ gap: 4, padding: '6px 16px 0', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
                 {tabs.map((t) => {
                   const on = t.value === tab;
                   return (
@@ -439,7 +484,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                 })}
               </div>
             )) : (
-              <div className="flex items-center gap-3" style={{ padding: '8px 16px', background: CK.card, borderBottom: `1px solid ${CK.hair}` }}>
+              <div className="flex items-center gap-3" style={{ padding: '8px 16px', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
                 <button type="button" onClick={() => setStep({ kind: 'main' })} aria-label="Back" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
                   <ArrowLeft size={18} strokeWidth={1.6} />
                 </button>
@@ -448,7 +493,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
             )}
 
             {/* Body */}
-            <div key={step.kind === 'main' ? tab : `${step.kind}`} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 22px' }}>
+            <div key={step.kind === 'main' ? tab : `${step.kind}`} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 20px' }}>
               {step.kind === 'guide' && <GuideStep char={char} canEdit={canEdit} uploading={uploading === 'guide'} onReplace={() => guideInput.current?.click()} />}
               {step.kind === 'map' && <CharacterMapPicker name={char.name} picture={char.picture_url} color={cab?.color ?? null} lng={char.location_lng} lat={char.location_lat} label={d.location} busy={busy} onSave={(sp) => { void saveSpot(sp); }} onClear={() => { void clearSpot(); }} />}
               {step.kind === 'directive' && !restricted && (openStep ? <DirectiveView d={openStep} /> : <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>That directive is no longer here.</p>)}
@@ -462,100 +507,63 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
               )}
 
               {step.kind === 'main' && tab === 'profile' && (
-                <div className="flex flex-col" style={{ gap: 14 }}>
-                  {canEdit ? (
-                    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-                      <div>
-                        <FieldLabel htmlFor="cm-name">Name</FieldLabel>
-                        <input id="cm-name" value={d.name} onChange={(e) => set('name', e.target.value)} style={fieldStyle} maxLength={120} />
-                      </div>
-                      <div>
-                        <FieldLabel htmlFor="cm-title">Title</FieldLabel>
-                        <input id="cm-title" value={d.title} onChange={(e) => set('title', e.target.value)} style={fieldStyle} maxLength={160} />
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {profileVisible && <TextBlock label="Bio" editable={canEdit} value={d.bio} onChange={(x) => set('bio', x)} rows={5} empty="No bio yet." />}
-                  {!restricted && <TextBlock label="Powers" editable={canEdit} value={d.powers} onChange={(x) => set('powers', x)} rows={3} empty="No special powers." />}
-
-                  {profileVisible && <div>
-                    <FieldLabel htmlFor="cm-location">Location</FieldLabel>
-                    {canEdit ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <input id="cm-location" value={d.location} onChange={(e) => set('location', e.target.value)} style={{ ...fieldStyle, flex: '1 1 220px', width: 'auto' }} maxLength={160} />
-                        <Btn tone="ghost" icon={<MapPin size={15} strokeWidth={1.5} />} onClick={() => setStep({ kind: 'map' })}>{hasSpot ? 'Move the spot' : 'Pick the exact spot'}</Btn>
-                      </div>
-                    ) : (
-                      <p className="inline-flex items-center gap-1.5" style={{ margin: 0, fontSize: 14.5, color: char.location ? CK.ink : CK.muted, overflowWrap: 'anywhere' }}>
-                        {hasSpot && <MapPin size={15} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />}
-                        {char.location || 'Not set.'}
-                      </p>
-                    )}
-                    {hasSpot && (
-                      <div style={{ marginTop: 8 }}>
-                        <CharacterSpotSnippet picture={char.picture_url} lng={char.location_lng as number} lat={char.location_lat as number} />
-                      </div>
-                    )}
-                  </div>}
-
-                  {/* The character guide: one clickable tile. */}
-                  {restricted ? null : char.guide_url ? (
+                <div className="flex flex-col" style={{ gap: 16 }}>
+                  {/* The latest directives first: what this character has been doing. */}
+                  {!restricted && (
                     <div>
-                      <button
-                        type="button"
-                        onClick={() => setStep({ kind: 'guide' })}
-                        className="flex items-center gap-3 w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.99] transition-transform"
-                        style={{ border: 0, cursor: 'pointer', padding: '12px 14px', borderRadius: 16, background: cabinetTint(CK.gold, 0.28), boxShadow: CK.shadowSm, fontFamily: CK.font, color: CK.ink }}
-                      >
-                        <BookOpen size={22} strokeWidth={1.5} aria-hidden style={{ color: CK.goldDeep, flex: 'none' }} />
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <b style={{ display: 'block', fontSize: 14.5 }}>Character Guide</b>
-                          <span style={{ display: 'block', fontSize: 12.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{char.guide_name || 'Open the guide'}</span>
-                        </span>
-                        <ChevronRight size={18} strokeWidth={1.5} aria-hidden style={{ color: CK.goldDeep, flex: 'none' }} />
-                      </button>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => guideInput.current?.click()}
-                          disabled={uploading !== null}
-                          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                          style={{ border: 0, background: 'transparent', padding: '6px 2px 0', cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: CK.forest, textDecoration: 'underline', fontFamily: CK.font }}
-                        >
-                          {uploading === 'guide' ? 'Uploading' : 'Replace'}
-                        </button>
+                      <div className="flex items-center" style={{ gap: 8, marginBottom: 2 }}>
+                        <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: CK.inkSoft }}>Recent directives</p>
+                        <span className="flex-1" />
+                        {mine && mine.length > 3 && (
+                          <button type="button" onClick={() => setTab('directives')} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+                            style={{ border: 0, background: 'transparent', cursor: 'pointer', fontFamily: CK.font, fontSize: 12.5, fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>
+                            See all {mine.length}
+                          </button>
+                        )}
+                      </div>
+                      {recent === null ? (
+                        <div className="flex flex-col" style={{ gap: 6, marginTop: 8 }}><Skeleton h={38} /><Skeleton h={38} /></div>
+                      ) : recent.length === 0 ? (
+                        <p style={{ margin: '6px 0 0', fontSize: 13.5, color: CK.muted }}>{char.name} has not sent a directive yet.</p>
+                      ) : (
+                        <div className="flex flex-col" style={{ gap: 6, marginTop: 8 }}>
+                          {recent.map((x) => <MiniDirective key={x.id} d={x} onOpen={() => setStep({ kind: 'directive', id: x.id })} />)}
+                        </div>
                       )}
                     </div>
-                  ) : canEdit ? (
-                    <button
-                      type="button"
-                      onClick={() => guideInput.current?.click()}
-                      disabled={uploading !== null}
-                      className="flex items-center gap-3 w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.99] transition-transform"
-                      style={{ border: `1.5px dashed ${CK.goldMid}`, cursor: 'pointer', padding: '12px 14px', borderRadius: 16, background: cabinetTint(CK.gold, 0.14), fontFamily: CK.font, color: CK.ink }}
-                    >
-                      <Upload size={22} strokeWidth={1.5} aria-hidden style={{ color: CK.goldDeep, flex: 'none' }} />
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <b style={{ display: 'block', fontSize: 14.5 }}>{uploading === 'guide' ? 'Uploading' : 'Add the character guide'}</b>
-                        <span style={{ display: 'block', fontSize: 12.5, color: CK.inkSoft }}>PDF or Word, up to 20 MB</span>
-                      </span>
-                    </button>
-                  ) : (
-                    <p className="flex items-center gap-2" style={{ margin: 0, fontSize: 13.5, color: CK.muted }}>
-                      <BookOpen size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none' }} />No character guide yet.
-                    </p>
                   )}
 
-                  {canEdit && (
-                    <div>
-                      <FieldLabel htmlFor="cm-status-note">Status note</FieldLabel>
-                      <input id="cm-status-note" value={d.status_note} onChange={(e) => set('status_note', e.target.value)} style={fieldStyle} maxLength={200} />
+                  <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                    {profileVisible && <TextBlock label="Bio" editable={canEdit} value={d.bio} onChange={(x) => set('bio', x)} rows={4} empty="No bio yet." />}
+                    {!restricted && <TextBlock label="Powers" editable={canEdit} value={d.powers} onChange={(x) => set('powers', x)} rows={4} empty="No special powers." />}
+                  </div>
+
+                  {(profileVisible || canEdit) && (
+                    <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                      {profileVisible && (
+                        <div>
+                          {canEdit && <FieldLabel htmlFor="cm-location">Location</FieldLabel>}
+                          {canEdit ? (
+                            <input id="cm-location" value={d.location} onChange={(e) => set('location', e.target.value)} style={fieldStyle} maxLength={160} />
+                          ) : null}
+                          {hasSpot && (
+                            <div style={{ marginTop: canEdit ? 8 : 0 }}>
+                              <CharacterSpotSnippet picture={char.picture_url} lng={char.location_lng as number} lat={char.location_lat as number} />
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {canEdit && (
+                        <div>
+                          <FieldLabel htmlFor="cm-status-note">Status note</FieldLabel>
+                          <input id="cm-status-note" value={d.status_note} onChange={(e) => set('status_note', e.target.value)} style={fieldStyle} maxLength={200} />
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {v.director && (
-                    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                    <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                       <div>
                         <FieldLabel>Cabinet</FieldLabel>
                         <GSelect value={d.cabinet} onChange={(c) => set('cabinet', c)} options={cabinetOptions} placeholder="Pick a cabinet" aria-label="Cabinet" />
@@ -573,10 +581,10 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                       {secret === undefined ? (
                         <><Skeleton h={70} r={12} /><Skeleton h={70} r={12} /></>
                       ) : (
-                        <>
+                        <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                           <TextBlock label="Secret goals" editable={canEdit} value={goals ?? secret?.goals ?? ''} onChange={setGoals} rows={3} empty="No secret goals." />
                           <TextBlock label="Staff notes" editable={canEdit} value={notes ?? secret?.staff_notes ?? ''} onChange={setNotes} rows={3} empty="No staff notes." />
-                        </>
+                        </div>
                       )}
                     </div>
                   )}
@@ -606,9 +614,9 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
               )}
             </div>
 
-            {/* Footer: Save and Delete for editors on the Profile tab */}
+            {/* One row of actions for editors on the Profile tab: the picture, the guide and the exact spot on the left, Delete, Close and Save on the right. */}
             {step.kind === 'main' && tab === 'profile' && canEdit && (
-              <div className="flex items-center justify-between flex-wrap gap-2" style={{ padding: '12px 20px', borderTop: `1px solid ${CK.hair}`, background: CK.card }}>
+              <div className="flex items-center justify-between flex-wrap gap-2" style={{ padding: '10px 20px', borderTop: `1px solid ${CK.hair}`, background: CK.card, flex: 'none' }}>
                 {confirmDelete ? (
                   <ConfirmInline
                     style={{ flex: '1 1 100%' }}
@@ -619,13 +627,34 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                     onCancel={() => setConfirmDelete(false)}
                   />
                 ) : (<>
-                {v.director ? (
-                  <Btn tone="danger" size="sm" icon={<Trash2 size={14} strokeWidth={1.5} />} onClick={() => setConfirmDelete(true)} disabled={busy}>Delete</Btn>
-                ) : <span />}
-                <div className="flex gap-2">
-                  <Btn tone="ghost" onClick={onClose} disabled={busy}>Close</Btn>
-                  <Btn onClick={save} disabled={busy || !dirty || !d.name.trim()}>{busy ? 'Saving' : 'Save'}</Btn>
-                </div>
+                  <div className="flex items-center" style={{ gap: 8 }}>
+                    <HoverHint text={uploading === 'picture' ? 'Uploading' : 'Change the picture'}>
+                      <button type="button" onClick={() => picInput.current?.click()} disabled={uploading !== null} aria-label="Change the picture" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform" style={actionBtn}>
+                        <Camera size={17} strokeWidth={1.5} />
+                      </button>
+                    </HoverHint>
+                    <HoverHint text={uploading === 'guide' ? 'Uploading' : char.guide_url ? 'Replace the guide' : 'Add the guide (PDF or Word, up to 20 MB)'}>
+                      <button type="button" onClick={() => guideInput.current?.click()} disabled={uploading !== null} aria-label={char.guide_url ? 'Replace the guide' : 'Add the guide'} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform" style={actionBtn}>
+                        {char.guide_url ? <BookOpen size={17} strokeWidth={1.5} /> : <Upload size={17} strokeWidth={1.5} />}
+                      </button>
+                    </HoverHint>
+                    <HoverHint text={hasSpot ? 'Move the exact spot' : 'Pick the exact spot'}>
+                      <button type="button" onClick={() => setStep({ kind: 'map' })} aria-label={hasSpot ? 'Move the exact spot' : 'Pick the exact spot'} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform" style={actionBtn}>
+                        <MapPin size={17} strokeWidth={1.5} />
+                      </button>
+                    </HoverHint>
+                    {v.director && (
+                      <HoverHint text="Delete this character">
+                        <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy} aria-label="Delete this character" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform" style={{ ...actionBtn, color: CK.danger }}>
+                          <Trash2 size={17} strokeWidth={1.5} />
+                        </button>
+                      </HoverHint>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Btn tone="ghost" onClick={onClose} disabled={busy}>Close</Btn>
+                    <Btn onClick={save} disabled={busy || !dirty || !d.name.trim()}>{busy ? 'Saving' : 'Save'}</Btn>
+                  </div>
                 </>)}
               </div>
             )}
@@ -706,6 +735,26 @@ function OutcomeMark({ d }: { d: Directive }) {
     <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 800, color: o.color }}>
       <I size={15} strokeWidth={1.5} aria-hidden />{o.word}
     </span>
+  );
+}
+
+/** A directive in one short line for the Profile: its number, its title and how it ended. */
+function MiniDirective({ d, onOpen }: { d: Directive; onOpen: () => void }) {
+  const o = outcomeView(d);
+  const tone = o?.color ?? CK.muted;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Open directive No. ${dirNumber(d)}: ${d.title}`}
+      className="flex items-center gap-3 w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.995] transition-transform"
+      style={{ border: 0, cursor: 'pointer', padding: '9px 12px', borderRadius: 14, background: CK.card, boxShadow: `inset 3px 0 0 ${tone}, ${CK.shadowSm}`, fontFamily: CK.font, color: CK.ink }}
+    >
+      <NumberBadge n={dirNumber(d)} color={tone === CK.muted ? CK.red : tone} />
+      <b style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>{d.title}</b>
+      <OutcomeMark d={d} />
+      <span title={dateTitle(d.created_at)} style={{ fontSize: 12, color: CK.muted, whiteSpace: 'nowrap' }}>{dateLabel(d.created_at)}</span>
+    </button>
   );
 }
 

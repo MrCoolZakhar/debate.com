@@ -17,7 +17,7 @@ import { EmptyLine, LinkBtn } from './commandParts';
 
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
-const PER_CABINET_TWO = 6;
+const PER_CABINET_TWO = 10;
 
 function Chip({ name, unit, value, change, color, onOpen }: {
   name: string; unit?: string | null; value: number; change?: number; color: string; onOpen: () => void;

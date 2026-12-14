@@ -1,12 +1,13 @@
 'use client';
-// Gavelling Crisis: one directive, opened, as a conversation. The pop-up is for READING AND WRITING LONG DIRECTIVES (owner, 2 Nov 2026),
-// so nothing here takes room from the text: ONE slim header line (kind icon, number and title, ONE small status pill, when it was sent),
-// a tiny line under it (From, Signed with, the themes as icons, and Edit / Withdraw), then the thread as chat bubbles taking all the free
-// space (the directive on the right, the backroom on the left, oldest first, 13px text so a full 300-word directive fits without scrolling
-// on a laptop), and a compact note box that grows. There is no "To:" line. The author can always write a clarification (addNote). Edit exists
-// only while the backroom has NOT replied (awaiting the chair, changes asked for by the chair, queued, claimed); once it asked for detail
-// or answered, Edit is gone (the database refuses it too). A CABINET directive can be edited only while it waits for the chair or the chair
-// asked for changes. Withdraw is asked in place. The delegate may edit their own latest clarification until the backroom replies after it (crisis_edit_note, SQL part 36).
+// Gavelling Crisis: one directive, opened, as a story (owner, 14 Dec 2026, round 2). The pop-up is for READING AND WRITING LONG DIRECTIVES
+// (owner, 2 Nov 2026), so nothing takes room from the text. ONE slim header line (kind icon, number and title, when it was sent), a tiny
+// line under it (From, Signed with, the themes as icons, and Edit / Withdraw), then the scroller: the HERO first (the reply in large type
+// under a big status: the verdict icon and word, or where the directive stands while nobody has answered), then "Your directive" (the
+// text; the fields while it is edited in place), then the clarifications as chat bubbles, and a compact note box that grows. There is no
+// "To:" line. The author can always write a clarification (addNote). Edit exists only while the backroom has NOT replied (awaiting the
+// chair, changes asked for by the chair, queued, claimed); once it asked for detail or answered, Edit is gone (the database refuses it too).
+// A CABINET directive can be edited only while it waits for the chair or the chair asked for changes. Withdraw is asked in place. The
+// delegate may edit their own latest clarification until the backroom replies after it (crisis_edit_note, SQL part 36).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Pencil, Send, Undo2, X } from 'lucide-react';
@@ -14,7 +15,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { addNote, crisisError, editDirective, editNote, respondCoauthor, sendWithoutCoauthors, withdrawDirective, type CrisisRef } from '@/lib/crisis/api';
 import { CHAIR_SEND_BACK_WORD, dirNumber, isChairSendBack } from '@/lib/crisis/format';
 import type { Directive, DirectiveNote } from '@/lib/crisis/types';
-import { Btn, cabinetTint, CK, ThemeTag } from '../../crisisKit';
+import { Avatar, Btn, cabinetTint, CK, ThemeTag } from '../../crisisKit';
 import { isCabinetDirective } from '../directives/cabinetStamp';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { CharacterName } from '../character/CharacterProfileHost';
@@ -279,13 +280,13 @@ export default function DirectiveDialog({
     && (!d.answered_at || new Date(d.answered_at).getTime() < new Date(lastNote.created_at).getTime())
     ? lastNote.id : null;
 
-  // The conversation shows its newest message: on open, and whenever a new one arrives. Starting an edit goes back to the top, where the fields are.
+  // The pop-up opens on the reply; a new message that arrives scrolls down to it. Starting an edit goes back to the top, where the fields are.
   const count = thread.length;
   const seen = useRef(0);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (seen.current === 0) el.scrollTop = el.scrollHeight;
+    if (seen.current === 0) el.scrollTop = 0; // opens on the hero: the reply is the story
     else if (count > seen.current) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     seen.current = count;
   }, [count]);
@@ -293,10 +294,20 @@ export default function DirectiveDialog({
     if (showEdit) scroller.current?.scrollTo({ top: 0 });
   }, [showEdit]);
 
-  const { color: tone, word: verdict, icon: verdictIcon } = verdictOf(d, 13);
+  const { color: tone, word: verdict, icon: verdictIcon } = verdictOf(d, 26);
   const barStyle = { flex: 'none', background: CK.surface, boxShadow: `0 -1px 0 ${CK.hair}`, padding: '8px 18px 12px' } as const;
   const replyAt = d.answered_at;
-  const pillHint = d.status === 'awaiting_chair' ? 'Your chair reads it first. If they send it on, it goes to the backroom.' : verdict;
+  // Where it stands while nobody has answered (the hero says it in a sentence).
+  const standing = withdrawn ? 'You withdrew this directive. The crisis team will not answer it.'
+    : d.status === 'awaiting_coauthors' ? 'It waits for your co-authors to sign it.'
+    : d.status === 'awaiting_chair' ? 'Your chair reads it first. If they send it on, it goes to the backroom.'
+    : d.status === 'claimed' ? 'The backroom is writing the answer.'
+    : d.status === 'queued' ? 'The backroom has it and will answer soon.'
+    : d.status === 'changes_requested' ? 'Your chair asked for changes.'
+    : '';
+  const replyB = thread.find((b) => b.key === 'reply') ?? null;
+  const dirB = thread.find((b) => b.key === 'directive') ?? null;
+  const noteBs = thread.filter((b) => b.key !== 'reply' && b.key !== 'directive');
 
   return (
     <CrisisDialog title="Your Directive" onClose={onClose} width={980} flush>
@@ -324,16 +335,6 @@ export default function DirectiveDialog({
             <div className="flex flex-wrap items-center" style={{ gap: '4px 10px' }}>
               <span title={KIND_WORD[d.kind]} role="img" aria-label={KIND_WORD[d.kind]} className="inline-flex" style={{ color: CK.red, flex: 'none' }}>{kindIcon(d.kind, 17)}</span>
               <h3 style={{ margin: 0, flex: '1 1 220px', minWidth: 0, fontSize: 18, lineHeight: 1.25, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</h3>
-              <span
-                title={pillHint}
-                className="inline-flex items-center"
-                style={{ flex: 'none', gap: 5, height: 24, padding: '0 10px', borderRadius: 999, fontSize: 12, fontWeight: 800, color: tone, background: cabinetTint(tone, 0.13), whiteSpace: 'nowrap' }}
-              >
-                {verdictIcon}{verdict}
-              </span>
-              <span title={whenTitle(d.created_at)} style={{ flex: 'none', fontSize: 12, fontWeight: 600, color: CK.muted }}>
-                Sent {whenLabel(d.created_at)}{replyAt ? `, ${sentBack ? 'sent back' : 'reply'} ${whenLabel(replyAt)}` : ''}
-              </span>
             </div>
           )}
           {waitingCo && (
@@ -376,9 +377,40 @@ export default function DirectiveDialog({
           </div>
         </div>
 
-        <section ref={scroller} aria-label="Conversation with the backroom" className="grid gap-2 content-start" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 18px 12px' }}>
-          {thread.map((b) => (b.key === 'directive' && showEdit ? (
-            <div key="directive-edit" style={{ background: CK.card, borderRadius: 16, padding: '8px 12px 10px', boxShadow: `${CK.shadowSm}, inset 0 0 0 2px ${cabinetTint(CK.forest, 0.28)}` }}>
+        <section ref={scroller} aria-label="Conversation with the backroom" className="grid gap-3 content-start" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px 16px' }}>
+          {/* The hero: the status, big, and the reply under it in large type. */}
+          <div style={{ background: CK.card, borderRadius: 22, overflow: 'hidden', boxShadow: CK.shadow }}>
+            <div className="flex items-center" style={{ gap: 14, padding: '14px 18px', background: `color-mix(in srgb, ${tone} 12%, #fff)` }}>
+              <span aria-hidden className="grid place-items-center" style={{ width: 46, height: 46, borderRadius: '50%', background: tone, color: '#fff', flexShrink: 0, boxShadow: '0 4px 12px rgba(27,56,40,0.2)' }}>{verdictIcon}</span>
+              <div className="min-w-0">
+                <b style={{ display: 'block', fontSize: 22, lineHeight: 1.15, fontWeight: 800, color: tone, overflowWrap: 'anywhere' }}>{verdict}</b>
+                <span title={whenTitle(replyAt ?? d.created_at)} style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>
+                  {replyB ? `${replyB.who}, ${sentBack ? 'sent back' : 'replied'} ${whenLabel(replyB.at)}` : `Sent ${whenLabel(d.created_at)}`}
+                </span>
+              </div>
+            </div>
+            <div style={{ padding: '14px 20px 18px' }}>
+              {replyB ? (
+                <div style={{ borderLeft: `3px solid ${tone}`, paddingLeft: 14 }}>
+                  <DirectiveBody body={replyB.body} thumb={320} style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: CK.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
+                </div>
+              ) : (
+                <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: CK.inkSoft }}>{standing || 'The crisis team has not replied yet.'}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Your directive: the text as it was sent, or the fields while it is edited in place. */}
+          <div style={{ background: showEdit ? CK.card : CK.surface, borderRadius: 18, padding: '12px 16px 14px', boxShadow: showEdit ? `${CK.shadowSm}, inset 0 0 0 2px ${cabinetTint(CK.forest, 0.28)}` : `inset 0 0 0 1px ${CK.hair}` }}>
+            <div className="flex items-center" style={{ gap: 10, marginBottom: 8 }}>
+              <Avatar name={author.name} src={author.picture_url} size={32} color={author.color} />
+              <span className="min-w-0" style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
+                <b style={{ color: CK.ink }}>{isAuthor ? 'Your directive' : `Directive from ${author.name}`}</b>
+                {dirB?.at ? `, sent ${whenLabel(dirB.at)}` : ''}
+              </span>
+            </div>
+            {showEdit ? (
+            <div key="directive-edit">
               <div className="flex items-baseline justify-between gap-3">
                 <label htmlFor={`dd-body-${d.id}`} style={{ display: 'block', fontSize: 12.5, fontWeight: 800, color: CK.forest, margin: '0 0 4px' }}>What do you want to happen?</label>
                 <span aria-live="polite" style={{ fontSize: 12.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: over ? CK.danger : CK.muted, whiteSpace: 'nowrap' }}>
@@ -400,34 +432,40 @@ export default function DirectiveDialog({
               {problem && <p role="alert" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: CK.danger }}>{problem}</p>}
               {over && !problem && <p style={{ margin: '6px 0 0', fontSize: 13, color: CK.danger }}>That is {words - wordLimit} words over the limit.</p>}
             </div>
-          ) : (
-            <BubbleView
-              key={b.key}
-              b={b}
-              lead={b.key === 'directive' ? 'Directive' : b.key === 'reply' ? (sentBack ? CHAIR_SEND_BACK_WORD : 'Reply') : undefined}
-              onEdit={editableNoteId === b.key ? () => startNoteEdit(b.key, b.body) : undefined}
-              editor={editableNoteId === b.key && editingNote === b.key ? (
-                <div style={{ marginTop: 4, minWidth: 'min(70vw, 420px)' }}>
-                  <label htmlFor={`note-edit-${b.key}`} className="sr-only">Change your clarification</label>
-                  <textarea
-                    ref={noteEditBox}
-                    id={`note-edit-${b.key}`}
-                    value={noteDraft}
-                    onChange={(e) => { setNoteProblem(null); setNoteDraft(e.target.value); }}
-                    rows={3}
-                    style={{ ...bigField, fontSize: 14, lineHeight: 1.5, padding: '8px 12px', minHeight: 72, resize: 'none' }}
-                  />
-                  {noteProblem && <p role="alert" style={{ margin: '4px 0 0', fontSize: 12.5, fontWeight: 600, color: CK.danger }}>{noteProblem}</p>}
-                  <div className="flex items-center" style={{ gap: 8, marginTop: 6 }}>
-                    <Btn tone="green" size="sm" disabled={noteSaving} onClick={() => { void saveNote(b.key); }}>{noteSaving ? 'Saving' : 'Save'}</Btn>
-                    <Btn tone="ghost" size="sm" disabled={noteSaving} onClick={() => { setEditingNote(null); setNoteProblem(null); }}>Cancel</Btn>
-                  </div>
-                </div>
-              ) : undefined}
-            />
-          )))}
-          {!d.reply && !showEdit && withdrawn && (
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: CK.muted, textAlign: 'center' }}>This directive was withdrawn. The crisis team will not answer it.</p>
+            ) : (
+              <DirectiveBody body={d.body} thumb={260} style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: CK.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
+            )}
+          </div>
+
+          {noteBs.length > 0 && (
+            <div className="grid gap-2" style={{ marginTop: 4 }}>
+              {noteBs.map((b) => (
+                <BubbleView
+                  key={b.key}
+                  b={b}
+                  lead={b.key === 'directive' ? 'Directive' : b.key === 'reply' ? (sentBack ? CHAIR_SEND_BACK_WORD : 'Reply') : undefined}
+                  onEdit={editableNoteId === b.key ? () => startNoteEdit(b.key, b.body) : undefined}
+                  editor={editableNoteId === b.key && editingNote === b.key ? (
+                    <div style={{ marginTop: 4, minWidth: 'min(70vw, 420px)' }}>
+                      <label htmlFor={`note-edit-${b.key}`} className="sr-only">Change your clarification</label>
+                      <textarea
+                        ref={noteEditBox}
+                        id={`note-edit-${b.key}`}
+                        value={noteDraft}
+                        onChange={(e) => { setNoteProblem(null); setNoteDraft(e.target.value); }}
+                        rows={3}
+                        style={{ ...bigField, fontSize: 14, lineHeight: 1.5, padding: '8px 12px', minHeight: 72, resize: 'none' }}
+                      />
+                      {noteProblem && <p role="alert" style={{ margin: '4px 0 0', fontSize: 12.5, fontWeight: 600, color: CK.danger }}>{noteProblem}</p>}
+                      <div className="flex items-center" style={{ gap: 8, marginTop: 6 }}>
+                        <Btn tone="green" size="sm" disabled={noteSaving} onClick={() => { void saveNote(b.key); }}>{noteSaving ? 'Saving' : 'Save'}</Btn>
+                        <Btn tone="ghost" size="sm" disabled={noteSaving} onClick={() => { setEditingNote(null); setNoteProblem(null); }}>Cancel</Btn>
+                      </div>
+                    </div>
+                  ) : undefined}
+                />
+              ))}
+            </div>
           )}
         </section>
 

@@ -1151,3 +1151,56 @@ export async function activateGift(ref: CrisisRef): Promise<{ ok: boolean; until
   const res = await client.rpc('crisis_activate_gift', { p_crisis: ref.id });
   return must(res, 'Could not activate your voucher. Try again.') as { ok: boolean; until?: string; already?: boolean; message?: string };
 }
+
+// ─────────── Review round 2 (14 Dec 2026): the people in a meeting, and delegate messages nobody has answered ───────────
+
+/** The characters in some meetings, by meeting id: the one who asks first, then the ones asked (the bell shows their pictures). A failed read is empty. */
+export async function meetingCharacters(ref: CrisisRef, ids: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!ids.length) return out;
+  const client = await c(ref);
+  const res = await client.from('crisis_meetings').select('id, requested_by_character, character_ids').in('id', ids);
+  for (const r of (res.data ?? []) as Array<{ id: string; requested_by_character: string | null; character_ids: string[] | null }>) {
+    out.set(r.id, [...new Set([r.requested_by_character, ...(r.character_ids ?? [])].filter((x): x is string => !!x))]);
+  }
+  return out;
+}
+
+/** A delegate thread whose latest message is the delegate's own: nobody on the crisis team has answered yet. */
+export interface UnansweredBackroomThread {
+  character_id: string;
+  /** When the newest unanswered message was written, and its text. */
+  last_at: string;
+  /** When the oldest unanswered message was written (how long the delegate has waited). */
+  since: string;
+  body: string;
+  /** How many delegate messages came after the crisis team's last answer. */
+  count: number;
+  /** The crisis team members the unanswered messages were addressed to by name; `to_backroom` when any went to the whole backroom. */
+  to_members: string[];
+  to_backroom: boolean;
+}
+
+/** Read only (staff): every thread whose latest message is from the delegate. Reads the newest 2000 messages of the crisis. */
+export async function listUnansweredBackroomThreads(ref: CrisisRef): Promise<UnansweredBackroomThread[]> {
+  const client = await c(ref);
+  const res = await client.from('crisis_backroom_messages').select('character_id, from_staff, to_member_id, body, created_at')
+    .eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(2000);
+  const rows = must(res, 'Could not load the messages.') as Array<{ character_id: string; from_staff: boolean; to_member_id: string | null; body: string; created_at: string }>;
+  const stopped = new Set<string>();
+  const open = new Map<string, UnansweredBackroomThread>();
+  // Newest first: the delegate messages seen before a thread's first staff message are the unanswered ones; that staff message ends the count.
+  for (const r of rows) {
+    if (stopped.has(r.character_id)) continue;
+    if (r.from_staff) { stopped.add(r.character_id); continue; }
+    const t = open.get(r.character_id);
+    if (!t) {
+      open.set(r.character_id, { character_id: r.character_id, last_at: r.created_at, since: r.created_at, body: r.body, count: 1, to_members: r.to_member_id ? [r.to_member_id] : [], to_backroom: !r.to_member_id });
+    } else {
+      t.count += 1;
+      t.since = r.created_at;
+      if (r.to_member_id) { if (!t.to_members.includes(r.to_member_id)) t.to_members.push(r.to_member_id); } else t.to_backroom = true;
+    }
+  }
+  return [...open.values()];
+}

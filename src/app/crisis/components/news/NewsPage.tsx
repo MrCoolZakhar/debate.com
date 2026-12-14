@@ -10,7 +10,7 @@ import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Btn, Card, CardTitle, CK } from '../../crisisKit';
 import NewsComposer from './NewsComposer';
-import PressDesk from './PressDesk';
+import PressRedirect from './PressRedirect';
 import PressReleasesCard from './PressReleasesCard';
 import { audienceLabel, newsTime, newsTimeTitle, NewsHistory } from './NewsList';
 import { useCrisisNews } from './useCrisisNews';
@@ -23,7 +23,13 @@ function roomsText(rooms: number): string {
   return `Published to ${rooms} committee ${rooms === 1 ? 'room' : 'rooms'}`;
 }
 
+/** The crisis has no press desk of its own: a press member uses the conference Press Desk. */
 export default function NewsPage() {
+  const { role } = useCrisis();
+  return role === 'press' ? <PressRedirect /> : <NewsPageBody />;
+}
+
+function NewsPageBody() {
   const v = useCrisis();
   const { items: allItems, error, reload } = useCrisisNews(v.ref);
   const cabinets = v.core.cabinets;
@@ -171,15 +177,10 @@ export default function NewsPage() {
 
   return (
     <div style={{ paddingTop: 8 }}>
-      <h1 className="flex items-center gap-2" style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800, color: CK.ink }}><Newspaper size={24} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />{v.role === 'press' ? 'Press Desk' : 'News'}</h1>
+      <h1 className="flex items-center gap-2" style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800, color: CK.ink }}><Newspaper size={24} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />News</h1>
       {v.staff ? (
         <div className="grid gap-4 lg:grid-cols-2 items-start">
           <div className="grid gap-4"><PressReleasesCard />{composer}{draftList}</div>
-          {history}
-        </div>
-      ) : v.role === 'press' ? (
-        <div className="grid gap-4 lg:grid-cols-2 items-start">
-          <PressDesk />
           {history}
         </div>
       ) : (

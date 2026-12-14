@@ -138,12 +138,12 @@ export default function MyDirectivesPage() {
         ) : cabinetList.length === 0 ? (
           <Card><p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>Your cabinet has not sent a cabinet directive yet.</p></Card>
         ) : (
-          <div className="grid" style={{ gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', alignItems: 'start' }}>
+          <div className="grid" style={{ gap: '0 16px', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', alignItems: 'start' }}>
             {cabinetList.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
           </div>
         )
       ) : (<>
-      <div className="flex flex-wrap" role="group" aria-label="Filter directives" style={{ gap: 8, marginBottom: 18 }}>
+      <div className="flex flex-wrap" role="group" aria-label="Filter directives" style={{ gap: 4, marginBottom: 16 }}>
         {FILTERS.map((f) => {
           const on = filter === f.key;
           return (
@@ -152,13 +152,13 @@ export default function MyDirectivesPage() {
               type="button"
               onClick={() => setFilter(f.key)}
               aria-pressed={on}
-              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.97]"
+              className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.97]"
               style={{
-                height: 34, padding: '0 14px', borderRadius: 12, border: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 13.5, fontWeight: 800,
-                background: on ? CK.red : CK.card, color: on ? '#FFF' : CK.inkSoft, boxShadow: on ? 'none' : CK.shadowSm,
+                gap: 6, height: 34, padding: '0 12px', borderRadius: 10, border: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 13.5, fontWeight: 700,
+                background: on ? CK.well : 'transparent', color: on ? CK.red : CK.inkSoft,
               }}
             >
-              {f.label} <span style={{ fontVariantNumeric: 'tabular-nums', opacity: on ? 0.85 : 0.7 }}>{counts[f.key]}</span>
+              {f.label}<b style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 800, color: on ? CK.red : CK.muted }}>{counts[f.key]}</b>
             </button>
           );
         })}
@@ -169,9 +169,9 @@ export default function MyDirectivesPage() {
       ) : shown.length === 0 && shownDrafts.length === 0 ? (
         <Card><p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>{all.length === 0 && drafts.length === 0 ? 'You have not sent a directive yet.' : filter === 'drafts' ? 'No saved drafts. Press Save as draft when you write a directive to keep it here.' : 'No directives here.'}</p></Card>
       ) : (
-        <div className="grid" style={{ gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', alignItems: 'start' }}>
+        <div className="grid" style={{ gap: '0 16px', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', alignItems: 'start' }}>
           {shownDrafts.map((e) => (
-            <div key={e.id} style={{ marginTop: 6 }}><DraftCard entry={e} onOpen={() => openDraft(e.id)} onDelete={() => removeDraft(e.id)} /></div>
+            <div key={e.id} style={{ marginBottom: 12 }}><DraftCard entry={e} onOpen={() => openDraft(e.id)} onDelete={() => removeDraft(e.id)} /></div>
           ))}
           {shown.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
         </div>
