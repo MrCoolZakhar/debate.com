@@ -8,11 +8,11 @@ import {
   Bell, Swords, Ship, Eye, Flag, CheckCircle2, XCircle, HelpCircle, ScrollText, MessageCircle, Newspaper,
   CalendarClock, Skull, UserX, User, X, MessagesSquare, TrendingDown, TrendingUp } from 'lucide-react';
 import Portal from '@/components/Portal';
-import type { CrisisNotification } from '@/lib/crisis/types';
-import { crisisError, directiveStatuses, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
+import type { Character, CrisisNotification } from '@/lib/crisis/types';
+import { crisisError, directiveAuthors, directiveStatuses, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { CK } from '../../crisisKit';
+import { Avatar, CK } from '../../crisisKit';
 import NotificationDetail, { hasMapDetail, mapNoticeOf } from './NotificationDetail';
 import { serverNow } from '@/lib/serverClock';
 
@@ -71,14 +71,32 @@ const SEEN_KEY = (crisisId: string) => `gavelling-crisis-bell-seen:${crisisId}`;
 
 const firstLine = (s: string | null) => (s ?? '').split('\n').find((l) => l.trim())?.trim() ?? '';
 
-function IconDisc({ n }: { n: CrisisNotification }) {
+function IconDisc({ n, size = 36 }: { n: CrisisNotification; size?: number }) {
   const { icon, color } = kindLook(n);
-  return <span className="flex-shrink-0 grid place-items-center" aria-hidden style={{ width: 36, height: 36, borderRadius: '50%', background: color, color: '#fff', boxShadow: '0 2px 6px rgba(27,56,40,0.22)' }}>{icon}</span>;
+  return <span className="flex-shrink-0 grid place-items-center" aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: color, color: '#fff', boxShadow: '0 2px 6px rgba(27,56,40,0.22)' }}>{icon}</span>;
 }
 
 function KindLabel({ n }: { n: CrisisNotification }) {
   const { color, label } = kindLook(n);
-  return <span style={{ display: 'block', fontSize: 11, fontWeight: 800, color, lineHeight: 1.3 }}>{label}</span>;
+  return <span style={{ fontSize: 11, fontWeight: 800, color, lineHeight: 1.3, whiteSpace: 'nowrap' }}>{label}</span>;
+}
+
+/** The people a notice is about: their pictures overlap (the author first, then co-authors), with the kind's icon on the corner.
+ *  A notice nobody wrote (a map change, a resource) keeps its icon disc. */
+function Faces({ n, people }: { n: CrisisNotification; people: Character[] }) {
+  if (!people.length) return <IconDisc n={n} />;
+  const shown = people.slice(0, 3);
+  const SIZE = 34; const STEP = 20;
+  return (
+    <span className="flex-shrink-0" style={{ position: 'relative', width: SIZE + (shown.length - 1) * STEP, height: SIZE, display: 'block' }}>
+      {shown.map((c, i) => (
+        <span key={c.id} style={{ position: 'absolute', left: i * STEP, top: 0, lineHeight: 0, borderRadius: '50%', boxShadow: '0 0 0 2px #fff', zIndex: shown.length - i }}>
+          <Avatar name={c.name} src={c.picture_url} size={SIZE} />
+        </span>
+      ))}
+      <span style={{ position: 'absolute', right: -6, bottom: -6, zIndex: 5, lineHeight: 0, borderRadius: '50%', boxShadow: '0 0 0 2px #fff' }}><IconDisc n={n} size={20} /></span>
+    </span>
+  );
 }
 
 export default function NotificationBell() {
@@ -113,19 +131,33 @@ export default function NotificationBell() {
     } catch { /* keep what is shown; the next change tries again */ }
   }, [v.ref, v.staff]);
 
+  // Who wrote the directive a notice is about (their pictures show on it).
+  const [authors, setAuthors] = useState<Map<string, string[]>>(new Map());
+  const readAuthors = useCallback(async (rows: CrisisNotification[]) => {
+    const ids = [...new Set(rows.filter((r) => r.kind === 'directive_new').map(directiveIdOf).filter((x): x is string => !!x))];
+    if (!ids.length) return;
+    try { const m = await directiveAuthors(v.ref, ids); setAuthors((cur) => new Map([...cur, ...m])); } catch { /* the icon shows instead */ }
+  }, [v.ref]);
+  const facesOf = (n: CrisisNotification): Character[] => {
+    const id = directiveIdOf(n);
+    const ids = (id ? authors.get(id) : null) ?? [];
+    return ids.map((x) => v.core.characters.find((c) => c.id === x)).filter((c): c is Character => !!c);
+  };
+
   const load = useCallback(async () => {
     try {
       const rows = await listNotifications(v.ref);
       setError(null);
       setItems(rows);
       void readStatuses(rows);
+      void readAuthors(rows);
       if (seen.current === null) { seen.current = new Set(rows.map((r) => r.id)); return; }
       const fresh = rows.filter((r) => !seen.current!.has(r.id));
       fresh.forEach((r) => seen.current!.add(r.id));
       const unreadFresh = fresh.filter((r) => !r.read_at);
       if (unreadFresh.length) setPopups((p) => [...unreadFresh, ...p].slice(0, MAX_POPUPS));
     } catch (e) { setError(crisisError(e, 'Could not load notifications.')); }
-  }, [v.ref, readStatuses]);
+  }, [v.ref, readStatuses, readAuthors]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useCrisisLive(v.ref.id, ['crisis_notifications'], () => { void load(); });
@@ -255,14 +287,16 @@ export default function NotificationBell() {
                     className="cm-slide-in flex w-full text-left focus:outline-none focus-visible:bg-[rgba(142,36,36,0.1)]"
                     style={{ ['--i' as string]: Math.min(i, 8), gap: 12, padding: '12px 16px 12px 13px', border: 'none', borderLeft: `3px solid ${kindLook(n).color}`, borderBottom: `1px solid ${CK.hair}`, background: n.read_at ? 'transparent' : 'rgba(142,36,36,0.07)', cursor: 'pointer', font: 'inherit' }}
                   >
-                    <IconDisc n={n} />
+                    <Faces n={n} people={facesOf(n)} />
                     <span className="min-w-0 flex-1">
-                      <KindLabel n={n} />
-                      <b style={{ display: 'block', fontSize: 14, fontWeight: n.read_at ? 600 : 800, color: CK.ink, overflowWrap: 'anywhere' }}>{n.title}</b>
+                      <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
+                        <KindLabel n={n} />
+                        <span style={{ fontSize: 11.5, fontWeight: 600, color: CK.muted, whiteSpace: 'nowrap', flex: 'none' }}>{ago(n.created_at, now)}</span>
+                      </span>
+                      <b style={{ display: 'block', fontSize: 14, fontWeight: n.read_at ? 600 : 800, color: CK.ink, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{n.title}</b>
                       {firstLine(n.body) && (
-                        <span title={n.body ?? undefined} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{firstLine(n.body)}</span>
+                        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{firstLine(n.body)}</span>
                       )}
-                      <span title={new Date(n.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 600, color: CK.muted }}>{ago(n.created_at, now)}</span>
                     </span>
                   </button>
                 ))
@@ -278,11 +312,11 @@ export default function NotificationBell() {
             {popups.filter((n) => !(n.kind === 'directive_new' && closedDirectives.has(directiveIdOf(n) ?? ''))).map((n) => (
               <div key={n.id} className="crisis-bell-pop flex items-start" style={{ gap: 10, padding: '10px 10px 10px 12px', background: CK.card, borderRadius: 16, boxShadow: CK.shadow, animation: 'crisisBellIn 260ms cubic-bezier(0.22,1,0.36,1)' }}>
                 <button type="button" onClick={() => void go(n)} className="flex flex-1 min-w-0 text-left focus:outline-none" style={{ gap: 10, border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}>
-                  <IconDisc n={n} />
+                  <Faces n={n} people={facesOf(n)} />
                   <span className="min-w-0 flex-1">
-                    <KindLabel n={n} />
-                    <b style={{ display: 'block', fontSize: 14, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{n.title}</b>
-                    {firstLine(n.body) && <span title={n.body ?? undefined} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{firstLine(n.body)}</span>}
+                    <span style={{ display: 'block' }}><KindLabel n={n} /></span>
+                    <b style={{ display: 'block', fontSize: 14, fontWeight: 800, color: CK.ink, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{n.title}</b>
+                    {firstLine(n.body) && <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 13, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{firstLine(n.body)}</span>}
                   </span>
                 </button>
                 <button type="button" aria-label="Dismiss" onClick={() => setPopups((p) => p.filter((x) => x.id !== n.id))} className="focus:outline-none" style={{ border: 'none', background: 'none', padding: 2, color: CK.muted, cursor: 'pointer', lineHeight: 0 }}>
@@ -294,7 +328,7 @@ export default function NotificationBell() {
           </div>
         </Portal>
       )}
-      {detail && <NotificationDetail n={detail} kindLabel={kindLook(detail).label} onClose={() => setDetail(null)} />}
+      {detail && <NotificationDetail n={detail} onClose={() => setDetail(null)} />}
     </>
   );
 }

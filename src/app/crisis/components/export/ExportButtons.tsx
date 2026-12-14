@@ -7,7 +7,10 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError } from '@/lib/crisis/api';
 import { Btn } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import { parseAnyChange, type AnyChange } from '../history/charChange';
+import { describe, useChangeCtx } from '../history/changeKit';
 import { buildCrisisExport, exportFileName } from './crisisExport';
+import { buildExtraSheets } from './exportSheets';
 import { loadExportData } from './loadExportData';
 
 /** Only the director and assistant director see the export. */
@@ -19,6 +22,7 @@ export function useMayExport(): boolean {
 export default function ExportButtons({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   const { ref, core, settings } = useCrisis();
   const may = useMayExport();
+  const ctx = useChangeCtx();
   const [busy, setBusy] = useState<null | 'all' | 'delegates'>(null);
   if (!may) return null;
 
@@ -27,9 +31,12 @@ export default function ExportButtons({ size = 'sm' }: { size?: 'sm' | 'md' }) {
     setBusy(forDelegates ? 'delegates' : 'all');
     try {
       const data = await loadExportData(ref);
+      const changes = data.mapRows.map(parseAnyChange).filter((c): c is AnyChange => !!c);
+      const extraSheets = forDelegates ? [] : buildExtraSheets({ data, cabinets: ctx.cabinets, characters: core.characters, changes, describe: (c) => describe(c, ctx) });
       const sheets = buildCrisisExport({
-        crisisName: core.crisis.name, ...data, cabinets: core.cabinets, characters: core.characters, members: core.members,
-        usesVisibility: settings.publicPrivateDirectives, forDelegates,
+        crisisName: core.crisis.name, directives: data.directives, news: data.news, coauthors: data.coauthors,
+        cabinets: core.cabinets, characters: core.characters, members: core.members,
+        usesVisibility: settings.publicPrivateDirectives, forDelegates, extraSheets,
       });
       const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();
@@ -50,7 +57,7 @@ export default function ExportButtons({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   return (
     <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
       <Btn size={size} tone="green" icon={<Download size={15} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => void run(false)}>
-        {busy === 'all' ? 'Preparing' : 'Export'}
+        {busy === 'all' ? 'Preparing' : 'Export everything'}
       </Btn>
       <Btn size={size} tone="ghost" icon={<Download size={15} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => void run(true)}>
         {busy === 'delegates' ? 'Preparing' : 'Download for delegates'}

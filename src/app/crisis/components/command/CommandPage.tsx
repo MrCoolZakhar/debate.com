@@ -30,10 +30,9 @@ const WarMap = dynamic(() => import('../map/WarMap'), {
 // Layout (owner, 27 Oct 2026, asked three times: "it's not on one page anymore"). From 1100px wide the page is EXACTLY the
 // screen under the top bar and never scrolls: the page is a flex column (header strip, then the grid filling the rest).
 // Left: Waiting for a Reply (tall, its list scrolls inside) over Needs Your Approval. Middle: the Map card filling the
-// height, with Cabinet Resources directly under it, as tall as its tinted cabinet bands and no taller. Right: Front Rooms
-// (the organiser's Live Status cards, smaller; they share the card's height and drop their small rows when short) over
-// Needs Attention, which takes whatever is left (the rebalance suggestion, the oldest late directive,
-// a room with no chair). Every card is flex with min-height 0, so there are no empty bands. Below 1100px the cards stack
+// height, with Needs Attention (a short overview) directly under it. Right: Front Rooms (the organiser's Live Status cards,
+// smaller; they share the card's height and drop their small rows when short, no header) over Cabinet Resources in two
+// columns, which takes whatever is left (review round 1, 14 Dec 2026, the two cards swapped places). Every card is flex with min-height 0, so there are no empty bands. Below 1100px the cards stack
 // and the page scrolls. Height maths: 56px top bar + 4px main top padding + 18px main bottom padding = 78px, plus 2px of slack.
 const GRID_CSS = `
 .cmd-page { display: flex; flex-direction: column; padding-top: 8px; }
@@ -56,12 +55,14 @@ const GRID_CSS = `
   .cmd-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 3px 4px; margin: -8px -3px 0; }
   .cmd-approval { flex: 0 1 auto; max-height: 42%; min-height: 96px; }
   .cmd-mapcard { flex: 1 1 0; min-height: 0; height: auto; overflow: hidden; }
-  .cmd-col > .cmd-res { flex: 0 1 auto; max-height: 44%; }
   .cmd-col > .cmd-rooms { flex: 0 1 auto; overflow: hidden !important; }
-  .cmd-col > .cmd-attn { flex: 1 0 auto; min-height: 92px; max-height: 46%; }
+  .cmd-side > .cmd-res { flex: 1 0 auto; min-height: 120px; max-height: 52%; }
+  .cmd-mapcol > .cmd-attn { flex: 0 1 auto; min-height: 84px; max-height: 38%; }
 }
-/* The map's header: no "See the map as" label (the switch says it), and the title row sits a little higher. */
+/* The map's header: no "See the map as" label (the switch says it), a side's name never wraps, no "N changes not sent yet" box here,
+   and the title row sits a little higher. */
 .cmd-mapbox .wm-see > span:first-child { display: none; }
+.cmd-mapbox .wm-see button, .cmd-mapbox .wm-see [role="tab"], .cmd-mapbox .wm-see [role="radio"] { white-space: nowrap; }
 .cmd-mapcard { padding-top: 7px; }
 .cmd-mapbox .wm-root[data-compact] .wm-top { margin-top: -2px; margin-bottom: 5px; }
 `;
@@ -173,11 +174,6 @@ export default function CommandPage() {
               />
             </div>
           </Card>
-          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} resourcesHref={`${base}/resources`} />
-        </section>
-
-        <section className="cmd-col cmd-side">
-          <FrontRoomsCard cabinets={core.cabinets} conferenceId={v.conference.id} rooms={rooms} failed={roomsFailed} />
           <NeedsAttentionCard
             cref={ref}
             cabinets={core.cabinets}
@@ -188,6 +184,11 @@ export default function CommandPage() {
             onOpenDirective={(d) => setOpen(d.id)}
             onChanged={() => { void readDirectives(); }}
           />
+        </section>
+
+        <section className="cmd-col cmd-side">
+          <FrontRoomsCard cabinets={core.cabinets} conferenceId={v.conference.id} rooms={rooms} failed={roomsFailed} />
+          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} resourcesHref={`${base}/resources`} columns={2} />
         </section>
       </div>
 

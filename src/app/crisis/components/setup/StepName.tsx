@@ -1,27 +1,37 @@
 'use client';
-// Gavelling Crisis, set-up step 1: the crisis name and the in-world date and time. Saved when you leave the step
-// (Continue, Back, a click on the stepper, or "Save and finish later"), through patchCrisis.
+// Gavelling Crisis, set-up step 1: the crisis picture, name and the in-world date and time, in one centred column on a soft
+// backdrop card. The name and date are saved when you leave the step (Continue, Back, a click on the stepper, or "Save and
+// finish later"), through patchCrisis. The picture saves the moment it is picked: it is shrunk (shrinkImage), stored in the
+// crisis-media bucket under this crisis and kept in the crisis settings as `pictureUrl` (the conference logo shows until then).
 
-import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { DatePicker } from '@/components/DatePicker';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, patchCrisis } from '@/lib/crisis/api';
-import { Avatar, CK, FieldLabel, fieldStyle, scenarioLabel } from '../../crisisKit';
+import { crisisError, patchCrisis, patchSettings } from '@/lib/crisis/api';
+import { getCrisisClient } from '@/lib/crisis/client';
+import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { Avatar, CK, FieldLabel, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { Panel, StepHeading } from './setupFlowKit';
 import type { SaveRegistrar } from './SetupFlow';
 
 const NAME_MAX = 120;
 const KEY = 'crisis-setup';
+const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PICTURE_MAX_BYTES = 20 * 1024 * 1024;
 
 export default function StepName({ registerSave }: { registerSave: SaveRegistrar }) {
   const { ref, core, conference, reloadCore } = useCrisis();
   const crisis = core.crisis;
   const savedAt = (crisis.scenario_at ?? '').slice(0, 16);
+  const savedPicture = typeof (crisis.settings as { pictureUrl?: unknown } | null)?.pictureUrl === 'string'
+    ? ((crisis.settings as { pictureUrl: string }).pictureUrl)
+    : null;
   const [name, setName] = useState(crisis.name);
   const [at, setAt] = useState(savedAt);
   const [hint, setHint] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
 
   const save = useCallback(async (): Promise<boolean> => {
     const n = name.trim();
@@ -47,42 +57,73 @@ export default function StepName({ registerSave }: { registerSave: SaveRegistrar
     return () => registerSave(null);
   }, [save, registerSave]);
 
-  return (
-    <div>
-      <StepHeading title="Name and Date" line="Pick what your crisis is called and when your story begins." />
-      <div className="grid" style={{ gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', alignItems: 'start' }}>
-        <Panel>
-          <div style={{ marginBottom: 16 }}>
-            <FieldLabel htmlFor="setup-name">Crisis name</FieldLabel>
-            <input
-              id="setup-name"
-              value={name}
-              onChange={(e) => { setName(e.target.value); setHint(null); }}
-              maxLength={NAME_MAX}
-              placeholder="For example: The Cuban Missile Crisis"
-              style={{ ...fieldStyle, fontSize: 17, fontWeight: 700, padding: '12px 14px' }}
-              autoFocus
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="setup-date" hint="the day and time in your story">Starts on</FieldLabel>
-            <DatePicker id="setup-date" value={at} onChange={(v) => { setAt(v); setHint(null); }} withTime anyYear yearsBack={500} placeholder="Pick a date and time" />
-          </div>
-          {hint && <p role="alert" style={{ margin: '12px 0 0', fontSize: 13.5, fontWeight: 700, color: CK.red }}>{hint}</p>}
-        </Panel>
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!PICTURE_TYPES.includes(file.type)) { notifyErr('Use a JPG, PNG or WebP picture.', KEY); return; }
+    if (file.size > PICTURE_MAX_BYTES) { notifyErr('The picture is over 20 MB.', KEY); return; }
+    setUploading(true);
+    try {
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, square: true });
+      const client = await getCrisisClient(ref.conf, ref.crisis);
+      const path = `${ref.id}/cover/${Date.now()}.${shrunk.ext}`;
+      const up = await client.storage.from('crisis-media').upload(path, shrunk.blob, { contentType: shrunk.contentType, cacheControl: ONE_YEAR_CACHE, upsert: false });
+      if (up.error) throw up.error;
+      const url = client.storage.from('crisis-media').getPublicUrl(path).data.publicUrl;
+      await patchSettings(ref, { pictureUrl: url });
+      await reloadCore();
+      notifyOk('Picture saved', KEY);
+    } catch (e) {
+      notifyErr(crisisError(e, 'Could not upload the picture. Try again.'), KEY);
+    } finally {
+      setUploading(false);
+      if (input.current) input.current.value = '';
+    }
+  };
 
-        <Panel style={{ background: CK.redWash, display: 'flex', alignItems: 'center', gap: 16, minHeight: 150 }}>
-          <Avatar name={name || conference.acronym} src={conference.logo_url} size={64} color={CK.red} />
-          <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: CK.red }}>{conference.acronym}</p>
-            <p style={{ margin: '2px 0 6px', fontSize: 22, fontWeight: 800, lineHeight: 1.2, color: CK.ink, overflowWrap: 'anywhere' }}>{name.trim() || 'Your crisis'}</p>
-            <p className="flex items-center" style={{ margin: 0, gap: 6, fontSize: 14, fontWeight: 600, color: CK.inkSoft }}>
-              <CalendarClock size={16} strokeWidth={1.5} aria-hidden />
-              {scenarioLabel(at || null)}
-            </p>
-          </div>
-        </Panel>
-      </div>
+  return (
+    <div className="flex justify-center" style={{ paddingTop: 'clamp(4px, 2vh, 24px)' }}>
+      <section
+        aria-label="Name and date"
+        style={{ width: '100%', maxWidth: 520, borderRadius: 28, padding: 'clamp(20px, 3vh, 32px) clamp(18px, 3vw, 32px)', background: 'rgba(255,255,255,0.62)', boxShadow: CK.shadow, textAlign: 'center' }}
+      >
+        <h1 style={{ margin: '0 0 16px', fontSize: 'clamp(24px, 2.4vw, 34px)', fontWeight: 800, lineHeight: 1.1, color: CK.ink }}>Name and Date</h1>
+
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={uploading}
+          aria-label="Change the crisis picture"
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+          style={{ position: 'relative', display: 'inline-block', border: 0, background: 'transparent', padding: 0, cursor: uploading ? 'default' : 'pointer', borderRadius: '50%', opacity: uploading ? 0.6 : 1 }}
+        >
+          <Avatar name={name || conference.acronym} src={savedPicture ?? conference.logo_url} size={112} color={CK.red} />
+          <span
+            aria-hidden
+            style={{ position: 'absolute', right: 0, bottom: 2, width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', background: CK.card, color: CK.ink, boxShadow: CK.shadowSm }}
+          >
+            <Camera size={17} strokeWidth={1.5} />
+          </span>
+        </button>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); }} />
+
+        <div style={{ margin: '18px 0 14px', textAlign: 'left' }}>
+          <FieldLabel htmlFor="setup-name">Crisis name</FieldLabel>
+          <input
+            id="setup-name"
+            value={name}
+            onChange={(e) => { setName(e.target.value); setHint(null); }}
+            maxLength={NAME_MAX}
+            placeholder="For example: The Cuban Missile Crisis"
+            style={{ ...fieldStyle, fontSize: 17, fontWeight: 700, padding: '12px 14px' }}
+            autoFocus
+          />
+        </div>
+        <div style={{ textAlign: 'left' }}>
+          <FieldLabel htmlFor="setup-date" hint="the day and time in your story">Starts on</FieldLabel>
+          <DatePicker id="setup-date" value={at} onChange={(v) => { setAt(v); setHint(null); }} withTime anyYear yearsBack={500} placeholder="Pick a date and time" />
+        </div>
+        {hint && <p role="alert" style={{ margin: '12px 0 0', fontSize: 13.5, fontWeight: 700, color: CK.red }}>{hint}</p>}
+      </section>
     </div>
   );
 }

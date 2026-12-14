@@ -203,6 +203,13 @@ export const MAP_CSS = `
 .wm-group-end{margin-left:auto}
 .wm-see{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wm-see>span{font-size:12.5px;font-weight:700;color:#4E463C}
+.wm-see{gap:4px;flex-wrap:nowrap}
+.wm-see-btn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--wm-see,#1B3828);cursor:pointer;opacity:.62;transition:opacity 120ms ease-out,box-shadow 120ms ease-out}
+.wm-see-btn:hover{opacity:1}
+.wm-see-btn[data-on]{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--wm-see,#1B3828)}
+.wm-see-btn:focus{outline:none}
+.wm-see-btn:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
+.wm-root[data-compact] .wm-see-btn{width:30px;height:30px}
 .wm-tool[aria-pressed="true"] .wm-check{opacity:1}
 .wm-check{opacity:.0;width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;margin-right:2px}
 .wm-tool{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:#4E463C;padding:4px 8px;border-radius:10px;font-size:11px;font-weight:600;line-height:1.2;font-family:inherit;min-width:58px;cursor:pointer}
@@ -214,7 +221,7 @@ export const MAP_CSS = `
 .wm-tool-sep{width:1px;background:rgba(110,30,30,0.12);margin:4px 4px}
 .wm-root[data-compact] .wm-tool{flex-direction:row;min-width:0;padding:5px 8px;gap:5px}
 .wm-body{position:relative;flex:1;min-height:300px}
-.wm-stage{position:absolute;inset:0;border-radius:16px;overflow:hidden;background:#DCE4DA;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08)}
+.wm-stage{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#DCE4DA;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08)}
 .wm-map{position:absolute;inset:0;touch-action:none}
 .wm-drawer{position:absolute;top:12px;right:12px;z-index:5;max-height:calc(100% - 76px);display:flex}
 .wm-drawer[data-add]{top:88px;max-height:calc(100% - 152px)}
@@ -234,7 +241,7 @@ export const MAP_CSS = `
 .wm-topleft{position:absolute;left:12px;top:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(380px,calc(100% - 340px));pointer-events:none}
 .wm-topleft>*{pointer-events:auto}
 .wm-top-right{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 16px;margin-left:auto;min-width:0}
-.wm-draftbar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;box-sizing:border-box;max-width:100%;background:#fff;border-radius:14px;padding:5px 6px 5px 12px;box-shadow:0 0 0 1px rgba(142,36,36,0.22),0 2px 7px rgba(27,56,40,0.14);font-size:13px;color:#1C1410}
+.wm-draftbar{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:6px 12px;box-sizing:border-box;max-width:100%;background:#fff;border-radius:14px;padding:5px 6px 5px 12px;box-shadow:0 0 0 1px rgba(142,36,36,0.22),0 2px 7px rgba(27,56,40,0.14);font-size:13px;color:#1C1410}
 .wm-draftbar{animation:wmDraftIn 240ms cubic-bezier(0.22,1,0.36,1)}
 .wm-draftbar b{font-weight:800;display:inline-block;animation:wmCountPop 220ms cubic-bezier(0.22,1,0.36,1)}
 .wm-draftby{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#8E2424;animation:wmDraftBy 220ms ease-out}
@@ -242,7 +249,7 @@ export const MAP_CSS = `
 @keyframes wmCountPop{0%{transform:scale(0.7);opacity:0.4}60%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}
 @keyframes wmDraftBy{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.wm-draftbar,.wm-draftbar b,.wm-draftby{animation:none}}
-.wm-draftbar-row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.wm-draftbar-row{display:flex;flex-wrap:nowrap;gap:6px 8px;align-items:center}
 .wm-root[data-compact] .wm-draftbar{padding:3px 10px;font-size:12px;box-shadow:0 0 0 1px rgba(142,36,36,0.2)}
 .wm-toolhint{flex-basis:100%;margin:0;font-size:12px;color:#4E463C;line-height:1.35}
 .wm-clabel-orig{font-size:9.5px;letter-spacing:0.04em;text-transform:none;font-style:italic;font-weight:600;color:#5E5340}

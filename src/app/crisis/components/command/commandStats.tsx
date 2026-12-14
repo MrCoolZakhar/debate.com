@@ -178,7 +178,7 @@ export default function StatsDialog({ directives, members, characters, cabinets,
   const max = ranked?.reduce((m, r) => Math.max(m, r.b.total), 0) ?? 0;
 
   return (
-    <CrisisDialog title="Statistics" eyebrow="How everyone is doing" onClose={onClose} width={860} step={view}>
+    <CrisisDialog title="Statistics" onClose={onClose} width={860} step={view}>
       <div style={{ marginBottom: 6 }}>
         <Segmented<View> ariaLabel="Statistics view" value={view} onChange={setView} options={[{ value: 'backroom', label: 'Backroom' }, { value: 'delegates', label: 'Delegates' }]} />
       </div>

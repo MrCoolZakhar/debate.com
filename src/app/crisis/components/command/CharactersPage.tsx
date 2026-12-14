@@ -1,25 +1,34 @@
 'use client';
 // Gavelling Crisis: the Characters page. Characters grouped by cabinet (the cabinet's logo, name and colour
-// editable in place by the Crisis Director). Everyone who may see a character can open it: a click opens
+// editable in place by the Crisis Director). A character is its picture with no card; the numbers slide in beside it on hover;
+// gone characters live in the Cemetery. Everyone who may see a character can open it: a click opens
 // the character pop-up (profile, directives, performance). Editing follows the pop-up's rule: directors,
 // and backroomers when "Edit characters" is on in Settings.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { BookOpen, Camera, Check, Info, Landmark, Plus, RefreshCw, Settings, UserRound, UserRoundPlus, UsersRound } from 'lucide-react';
+import { Camera, Check, Info, Landmark, Plus, RefreshCw, Settings, Skull, UserRound, UsersRound } from 'lucide-react';
+import Portal from '@/components/Portal';
+import ProfileLink from '@/components/ProfileLink';
+import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
+import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
 import { crisisError, saveCabinet, syncRoster, uploadCrisisFile } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { Cabinet, Character, Member } from '@/lib/crisis/types';
-import { Avatar, Btn, Card, CK, OverhangCard, cabinetTint, fieldStyle } from '../../crisisKit';
+import { Avatar, Btn, Card, CK, cabinetTint, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CharacterModal from '../character/CharacterModal';
+import CharacterOwnerPicker from '../character/CharacterOwnerPicker';
+import { CharacterLink } from '../character/CharacterProfileHost';
 import NewCharacterDialog from '../character/NewCharacterDialog';
+import { isGoneStatus } from '../character/SpareOffer';
+import { useCharacterStats, type CharacterStats } from '../character/useCharacterStats';
 import CrisisDialog from '../delegate/CrisisDialog';
 import { STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from '../character/characterStatus';
 import { delegateLabel } from '../character/delegateName';
-import { PageHeading } from './setupKit';
+import PageTitle from './crisisPageTitle';
 import AddCabinetDialog from './AddCabinetDialog';
 
 const SWATCHES = [
@@ -94,6 +103,8 @@ function SwatchPicker({ value, onPick }: { value: string; onPick: (hex: string) 
 
 // ─────────── Page ───────────
 
+interface HoverState { char: Character; rect: DOMRect; color: string }
+
 export default function CharactersPage() {
   const v = useCrisis();
   const { core, reloadCore, ref } = v;
@@ -102,9 +113,25 @@ export default function CharactersPage() {
   const [syncing, setSyncing] = useState(false);
   // The cabinet pop-up, and the plain note after "Refresh seats and delegates" found nothing to bring in.
   const [addingCabinet, setAddingCabinet] = useState(false);
+  const [cemetery, setCemetery] = useState(false);
   const [syncNote, setSyncNote] = useState<ReactNode>(null);
   // The id of the cabinet a new character is being added to ('' = no cabinet); null = the pop-up is closed.
   const [adding, setAdding] = useState<string | null>(null);
+  // The character under the pointer: its numbers slide in beside it (staff only). Nothing is read until the first hover.
+  const [hover, setHover] = useState<HoverState | null>(null);
+  const [statsOn, setStatsOn] = useState(false);
+  const stats = useCharacterStats(ref, core.cabinets, v.staff && statsOn);
+  const onHover = useCallback((h: HoverState | null) => {
+    if (!v.staff) return;
+    if (h) setStatsOn(true);
+    setHover(h);
+  }, [v.staff]);
+  useEffect(() => {
+    if (!hover) return;
+    const off = () => setHover(null);
+    window.addEventListener('scroll', off, true);
+    return () => window.removeEventListener('scroll', off, true);
+  }, [hover]);
   // ?new=<cabinet id> (or ?new=) opens the add pop-up on arrival: "Add a new character" in the Give a character drop-down sends staff here.
   useEffect(() => {
     if (!canEdit) return;
@@ -117,9 +144,12 @@ export default function CharactersPage() {
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Gone characters (dead, missing, arrested) live in the cemetery, one place for the whole crisis, never in the live grid.
+  const gone = useMemo(() => core.characters.filter((c) => isGoneStatus(c.status)), [core.characters]);
   const byCabinet = useMemo(() => {
     const m = new Map<string | null, Character[]>();
     for (const c of core.characters) {
+      if (isGoneStatus(c.status)) continue;
       if (!v.staff && c.status === 'spare') continue; // nobody plays a spare; only staff see them
       const k = c.cabinet_id && core.cabinets.some((x) => x.id === c.cabinet_id) ? c.cabinet_id : null;
       m.set(k, [...(m.get(k) ?? []), c]);
@@ -155,32 +185,29 @@ export default function CharactersPage() {
 
   return (
     <div style={{ fontFamily: CK.font }}>
-      <PageHeading
-        eyebrow="WORLD"
+      <style>{FLY_CSS}</style>
+      <PageTitle
         title="Characters"
-        right={v.director ? (
+        right={(
           <span className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
-            <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>
-            <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
-              Refresh seats and delegates
-            </Btn>
+            {gone.length > 0 && <Btn tone="ghost" icon={<Skull size={15} strokeWidth={1.5} />} onClick={() => setCemetery(true)}>Cemetery</Btn>}
+            {v.director && <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>}
+            {v.director && (
+              <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
+                Refresh seats and delegates
+              </Btn>
+            )}
           </span>
-        ) : undefined}
+        )}
       />
       {syncNote && (
-        <p role="status" className="flex items-start gap-2" style={{ margin: '-4px 0 14px', fontSize: 13.5, color: CK.inkSoft }}>
+        <p role="status" className="flex items-start gap-2" style={{ margin: '-2px 0 10px', fontSize: 13.5, color: CK.inkSoft }}>
           <Info size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none', marginTop: 2 }} />
           <span>{syncNote}</span>
         </p>
       )}
-      {v.staff && (
-        <p className="flex items-center gap-2" style={{ margin: '-4px 0 14px', fontSize: 13.5, color: CK.inkSoft }}>
-          <UserRoundPlus size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
-          Spare characters are hidden from delegates. Use one to replace a character who dies or is arrested.
-        </p>
-      )}
 
-      <div className="flex flex-col" style={{ gap: 14 }}>
+      <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', alignItems: 'start' }}>
         {core.cabinets.map((cab) => (
           <CabinetSection
             key={cab.id}
@@ -191,23 +218,70 @@ export default function CharactersPage() {
             canAdd={canEdit}
             onOpen={setOpenId}
             onAdd={() => setAdding(cab.id)}
+            onHover={onHover}
           />
         ))}
         {unassigned.length > 0 && (
-          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} onOpen={setOpenId} onAdd={() => setAdding('')} />
+          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} onOpen={setOpenId} onAdd={() => setAdding('')} onHover={onHover} />
         )}
         {core.cabinets.length === 0 && (
           <Card>
-            <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinets yet.{v.director ? ' A cabinet is one committee of your conference. Add one to start adding characters.' : ''}</p>
+            <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinets yet.</p>
             {v.director && <div style={{ marginTop: 10 }}><Btn icon={<Plus size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn></div>}
           </Card>
         )}
       </div>
 
+      {hover && v.staff && <StatsFlyout hover={hover} stats={stats} />}
       {openId && <CharacterModal key={openId} characterId={openId} onClose={() => setOpenId(null)} />}
       {addingCabinet && v.director && <AddCabinetDialog onClose={() => setAddingCabinet(false)} />}
       {adding !== null && <NewCharacterDialog cabinetId={adding || null} onClose={() => setAdding(null)} />}
+      {cemetery && <CemeteryDialog gone={gone} onClose={() => setCemetery(false)} />}
     </div>
+  );
+}
+
+// ─────────── Numbers that slide in beside a character ───────────
+
+const FLY_CSS = `
+@keyframes ch-fly-in { from { opacity: 0; transform: translateX(var(--ch-fly-from, -10px)); } to { opacity: 1; transform: none; } }
+.ch-fly { animation: ch-fly-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .ch-fly { animation: none; } }
+`;
+const FLY_W = 188;
+
+function StatsFlyout({ hover, stats }: { hover: HoverState; stats: CharacterStats }) {
+  const { char, rect, color } = hover;
+  // Beside the picture: on its right, or on its left when there is no room.
+  const right = rect.right + 10 + FLY_W <= window.innerWidth - 8;
+  const left = right ? rect.right + 10 : Math.max(8, rect.left - 10 - FLY_W);
+  const top = Math.max(8, Math.min(rect.top + 6, window.innerHeight - 170));
+  const st = stats.of(char);
+  const row = (value: ReactNode, word: string) => (
+    <p className="flex items-baseline" style={{ margin: 0, gap: 6 }}>
+      <b style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{value}</b>
+      <span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{word}</span>
+    </p>
+  );
+  const wait = <span style={{ display: 'inline-block', width: 34, height: 18, borderRadius: 6, background: CK.well, verticalAlign: 'middle' }} />;
+  return (
+    <Portal>
+      <div
+        role="status"
+        aria-label={`${char.name}: numbers`}
+        className="ch-fly"
+        style={{
+          position: 'fixed', left, top, width: FLY_W, zIndex: 250, pointerEvents: 'none', fontFamily: CK.font,
+          ['--ch-fly-from' as string]: right ? '-10px' : '10px',
+          background: CK.card, borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8,
+          boxShadow: `0 14px 34px rgba(58,14,15,0.22), 0 0 0 1px ${CK.hair}, inset 3px 0 0 ${color}`,
+        }}
+      >
+        {row(stats.ready ? st.sent : wait, st.sent === 1 ? 'directive sent' : 'directives sent')}
+        {row(stats.ready ? (st.avgWords ?? '0') : wait, 'words on average')}
+        {row(!stats.ready ? wait : st.speakingSeconds === null ? '0s' : formatSpeakingTime(st.speakingSeconds), stats.ready && st.speakingSeconds === null ? (stats.roomsRead ? 'no seat in the room' : 'room not readable') : 'speaking in the room')}
+      </div>
+    </Portal>
   );
 }
 
@@ -258,8 +332,9 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
   );
 }
 
-function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOpen, onAdd }: {
+function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOpen, onAdd, onHover }: {
   cab: Cabinet | null; characters: Character[]; members: Member[]; canEditCabinet: boolean; canAdd: boolean; onOpen: (id: string) => void; onAdd: () => void;
+  onHover: (h: HoverState | null) => void;
 }) {
   const { ref, reloadCore, staff } = useCrisis();
   const color = cab?.color ?? CK.muted;
@@ -275,32 +350,28 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOp
   };
 
   return (
-    <Card style={{ padding: 0 }}>
+    <Card style={{ padding: 0, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 150px)', overflow: 'hidden' }}>
       <div
         className="flex items-center flex-wrap"
-        style={{ gap: '8px 12px', padding: '12px 16px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, borderRadius: '22px 22px 0 0' }}
+        style={{ gap: '6px 12px', padding: '10px 14px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, flex: 'none' }}
       >
         {cab ? (
           <>
-            <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={44} color={cab.color} />
-            <div className="min-w-0">
-              <h2 style={{ margin: 0, fontSize: 17, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{cab.name}</h2>
-              <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>
-                {cab.short_name ? `${cab.short_name} · ` : ''}{characters.length} {characters.length === 1 ? 'character' : 'characters'}
-              </span>
-            </div>
+            <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={40} color={cab.color} />
+            <h2 style={{ margin: 0, fontSize: 17, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{cab.name}</h2>
             {canEditCabinet && (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                aria-label="Cabinet settings"
-                aria-haspopup="dialog"
-                title="Cabinet settings"
-                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform"
-                style={{ border: 0, cursor: 'pointer', width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', background: 'transparent', color: CK.forest }}
-              >
-                <Settings size={18} strokeWidth={1.5} />
-              </button>
+              <HoverHint text="Cabinet settings">
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  aria-label="Cabinet settings"
+                  aria-haspopup="dialog"
+                  className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.95] transition-transform"
+                  style={{ border: 0, cursor: 'pointer', width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', background: 'transparent', color: CK.forest }}
+                >
+                  <Settings size={18} strokeWidth={1.5} />
+                </button>
+              </HoverHint>
             )}
           </>
         ) : (
@@ -312,12 +383,12 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, onOp
       {cab && canEditCabinet && editing && (
         <CabinetSettingsDialog cab={cab} onSave={save} onClose={() => setEditing(false)} />
       )}
-      <div style={{ padding: 14 }}>
+      <div style={{ padding: '14px 14px 16px', overflowY: 'auto', minHeight: 0 }}>
         {characters.length === 0 ? (
           <EmptyCast color={color} canAdd={canAdd} onAdd={onAdd} />
         ) : (
-          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', columnGap: 12 }}>
-            {characters.map((c) => <CharacterCard key={c.id} c={c} color={color} members={members} staff={staff} onOpen={() => onOpen(c.id)} />)}
+          <div style={{ display: 'grid', gap: '18px 8px', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))' }}>
+            {characters.map((c) => <CharacterFigure key={c.id} c={c} color={color} members={members} staff={staff} onOpen={() => onOpen(c.id)} onHover={onHover} />)}
           </div>
         )}
       </div>
@@ -360,62 +431,118 @@ function CabinetSettingsDialog({ cab, onSave, onClose }: {
   );
 }
 
-function CharacterCard({ c, color, members, staff, onOpen }: { c: Character; color: string; members: Member[]; staff: boolean; onOpen: () => void }) {
-  const owner = members.find((m) => m.id === c.owner_member_id);
-  const delegates = members.filter((m) => m.character_id === c.id);
-  const gone = c.status === 'dead' || c.status === 'arrested';
+const PIC = 104;
+
+/** A character is its picture, big, with the name and role beneath and no card around it. Staff also see who answers (the backroomer) and who plays it. */
+function CharacterFigure({ c, color, members, staff, onOpen, onHover }: {
+  c: Character; color: string; members: Member[]; staff: boolean; onOpen: () => void; onHover: (h: HoverState | null) => void;
+}) {
+  const { director } = useCrisis();
+  const pic = useRef<HTMLButtonElement>(null);
+  const owner = members.find((m) => m.id === c.owner_member_id) ?? null;
+  const delegates = members.filter((m) => m.character_id === c.id && m.role === 'delegate');
+  const spare = c.status === 'spare';
+  const enter = () => { const r = pic.current?.getBoundingClientRect(); if (r) onHover({ char: c, rect: r, color }); };
+  const leave = () => onHover(null);
   return (
-    <OverhangCard
-      name={c.name}
-      src={c.picture_url}
-      color={color}
-      size={60}
-      place="top"
-      onClick={onOpen}
-      style={{ background: gone ? CK.well : CK.card, boxShadow: `${CK.shadowSm}, inset 0 3px 0 ${color}`, textAlign: 'center', filter: gone ? 'grayscale(0.6)' : undefined }}
-    >
-      <span style={{ display: 'block', minWidth: 0 }}>
-        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{c.name}</b>
-        {c.title && <span style={{ display: 'block', fontSize: 12.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
-      </span>
-      <span className="flex items-center justify-center gap-1.5" style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, color: statusColor(c.status), flexWrap: 'wrap' }}>
-        <StatusIcon status={c.status} size={15} />
-        {STATUS_WORD[c.status]}
-        {c.status_note && <span style={{ fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{`· ${c.status_note}`}</span>}
-      </span>
-      <span className="flex flex-col" style={{ marginTop: 8, gap: 3, fontSize: 12.5, color: CK.inkSoft, lineHeight: 1.45, textAlign: 'left' }}>
-        {staff && (
-          <>
-          <span className="flex items-start gap-1.5" style={{ overflowWrap: 'anywhere' }}>
-            <UserRound size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: 2, color: CK.red }} />
-            <span>Backroomer: {owner ? <b style={{ color: CK.ink }}>{owner.display_name}</b> : <b style={{ color: CK.red }}>Not set</b>}</span>
-          </span>
-          <span className="flex items-start gap-1.5" style={{ overflowWrap: 'anywhere' }}>
-            <UsersRound size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: 2, color: CK.forest2 }} />
-            <span>
-              Delegate: {delegates.length
-                ? delegates.map((d, i) => {
-                  const who = delegateLabel(d, c);
-                  return (
-                    <span key={d.id}>
-                      {i > 0 && ', '}
-                      {who ? <b style={{ color: CK.ink }}>{who}</b> : <b style={{ color: CK.red }}>Name not set</b>}
-                    </span>
-                  );
-                })
-                : <b style={{ color: CK.red }}>Not assigned</b>}
+    <div className="flex flex-col items-center" style={{ gap: 6, textAlign: 'center', minWidth: 0 }}>
+      <div onMouseEnter={enter} onMouseLeave={leave} className="flex flex-col items-center" style={{ gap: 6, minWidth: 0 }}>
+        <button
+          ref={pic}
+          type="button"
+          onClick={onOpen}
+          onFocus={enter}
+          onBlur={leave}
+          aria-label={`Open ${c.name}`}
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
+          style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0, opacity: spare ? 0.7 : 1, boxShadow: spare ? `0 0 0 2px ${CK.card}, 0 0 0 3px ${CK.muted}` : undefined }}
+        >
+          <Avatar name={c.name} src={c.picture_url} size={PIC} color={color} />
+        </button>
+        <button
+          type="button"
+          onClick={onOpen}
+          tabIndex={-1}
+          aria-hidden
+          style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: CK.font, color: CK.ink, minWidth: 0, maxWidth: '100%' }}
+        >
+          <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{c.name}</b>
+          {c.title && <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
+          {spare && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: statusColor(c.status) }}>{STATUS_WORD[c.status]}</span>}
+        </button>
+      </div>
+      {staff && (
+        <div className="flex items-center justify-center" style={{ gap: 10 }}>
+          <CharacterOwnerPicker char={c} owner={owner} size={26} editable={director} />
+          <DelegateFaces delegates={delegates} c={c} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Who plays the character, as small overlapping pictures (each opens that person's MUN CV when they have an account). */
+function DelegateFaces({ delegates, c }: { delegates: Member[]; c: Character }) {
+  if (delegates.length === 0) {
+    return (
+      <HoverHint text="Nobody plays this character yet">
+        <span role="img" aria-label="Nobody plays this character yet" style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', border: `1px dashed ${CK.muted}`, color: CK.muted, background: CK.card }}>
+          <UsersRound size={13} strokeWidth={1.5} aria-hidden />
+        </span>
+      </HoverHint>
+    );
+  }
+  return (
+    <span className="inline-flex items-center" style={{ paddingLeft: 8 }}>
+      {delegates.map((d) => {
+        const who = delegateLabel(d, c);
+        const text = who ? `Delegate: ${who}` : 'Delegate: name not set';
+        return (
+          <HoverHint key={d.id} text={text}>
+            <span style={{ marginLeft: -8, display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 2px #FFFFFF', lineHeight: 0 }}>
+              <ProfileLink userId={d.user_id} name={who} newTab>
+                <Avatar name={who ?? '?'} src={d.picture_url} size={26} color={CK.forest2} />
+              </ProfileLink>
             </span>
-          </span>
-          </>
-        )}
-        {c.guide_url && (
-          <span className="flex items-start gap-1.5" style={{ overflowWrap: 'anywhere' }}>
-            <BookOpen size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: 2, color: CK.goldDeep }} />
-            <span>Guide: <b style={{ color: CK.ink }}>{c.guide_name || 'Attached'}</b></span>
-          </span>
-        )}
-      </span>
-    </OverhangCard>
+          </HoverHint>
+        );
+      })}
+    </span>
+  );
+}
+
+// ─────────── The cemetery ───────────
+
+/** Every gone character of the crisis (dead, missing, arrested) in one place: the picture greyed with a skull over it. */
+function CemeteryDialog({ gone, onClose }: { gone: Character[]; onClose: () => void }) {
+  const { core } = useCrisis();
+  const cabIndex = new Map(core.cabinets.map((c, i) => [c.id, i]));
+  const sorted = [...gone].sort((a, b) => (cabIndex.get(a.cabinet_id ?? '') ?? 99) - (cabIndex.get(b.cabinet_id ?? '') ?? 99) || a.name.localeCompare(b.name));
+  return (
+    <CrisisDialog title="Cemetery" onClose={onClose} width={820}>
+      <div style={{ display: 'grid', gap: '18px 10px', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))' }}>
+        {sorted.map((c) => {
+          const cab = core.cabinets.find((x) => x.id === c.cabinet_id);
+          return (
+            <div key={c.id} className="flex flex-col items-center" style={{ gap: 6, textAlign: 'center', minWidth: 0 }}>
+              <CharacterLink id={c.id} name={c.name} label={`Open ${c.name}`} style={{ borderRadius: '50%', lineHeight: 0, position: 'relative', display: 'inline-block' }}>
+                <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+                  <span style={{ display: 'inline-block', filter: 'grayscale(1)', opacity: 0.55 }}><Avatar name={c.name} src={c.picture_url} size={108} color={cab?.color ?? CK.muted} /></span>
+                  <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#FFFFFF' }}>
+                    <span style={{ width: 52, height: 52, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><Skull size={30} strokeWidth={1.5} /></span>
+                  </span>
+                </span>
+              </CharacterLink>
+              <b style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, color: CK.ink, overflowWrap: 'anywhere' }}>{c.name}</b>
+              <span className="flex items-center justify-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 700, color: statusColor(c.status) }}>
+                <StatusIcon status={c.status} size={14} />{STATUS_WORD[c.status]}
+              </span>
+              {c.title && <span style={{ fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
+            </div>
+          );
+        })}
+      </div>
+    </CrisisDialog>
   );
 }
 
@@ -434,9 +561,6 @@ function EmptyCast({ color, canAdd, onAdd }: { color: string; canAdd: boolean; o
         <span style={{ marginLeft: -14 }}>{ghost(44, 0.55)}</span>
       </div>
       <b style={{ fontSize: 15, color: CK.ink }}>Nobody sits here yet</b>
-      <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft, maxWidth: 420 }}>
-        {canAdd ? 'Add the first character. Seats and delegates from Manage come in by themselves; Refresh checks again.' : 'The Crisis Director has not added characters here.'}
-      </p>
       {canAdd && <Btn icon={<Plus size={15} strokeWidth={1.5} />} onClick={onAdd}>Add the first character</Btn>}
     </div>
   );

@@ -1,17 +1,17 @@
 'use client';
-// Gavelling Crisis set-up: "Choose Your Map" (owner, 14 Dec 2026). Either the world in a year (a slider over the years the
+// Gavelling Crisis set-up: "Choose Your Map" (owner, 14 Dec 2026). No quick starts: the year is the whole choice. Either the world in a year (a slider over the years the
 // data step has made, borders changing as it moves, a name on hover) or the organiser's own picture framed over the world.
 // Saves `settings.baseMap` through patchSettings; WarMap reads it (map/baseMap.ts). The preview is a small MapLibre map with
 // the crisis palette, so nothing here adds a heavy dependency.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MLMap, MapMouseEvent } from 'maplibre-gl';
-import { Check, ImageUp, TriangleAlert } from 'lucide-react';
+import { Check, Globe2, ImageUp, TriangleAlert } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, loadMap, patchSettings, uploadCrisisFile } from '@/lib/crisis/api';
-import { MAP_PRESETS, WORLD_BOUNDS, type MapPreset, type ViewBounds } from '@/lib/crisis/mapPresets';
+import { WORLD_BOUNDS, type ViewBounds } from '@/lib/crisis/mapPresets';
 import { readBaseMap, type BaseMap } from '@/lib/crisis/types';
-import { Btn, CK, Segmented } from '../../crisisKit';
+import { Btn, CK } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { SRC_COUNTRIES, BLANK_STYLE, FOREST, LAND, LAND_LINE } from '../map/mapStyle';
 import { MODERN_WORLD_FILE, loadWorldData } from '../map/mapData';
@@ -62,8 +62,8 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
   const [ratio, setRatio] = useState<number>(1.6);
   const [placed, setPlaced] = useState<Bounds | null>(saved.kind === 'custom' ? saved.bounds : null);
   const [opacity, setOpacity] = useState<number>(saved.kind === 'custom' ? saved.opacity ?? 0.9 : 0.9);
-  // Where the map opens (set by a preset; null = the whole world).
-  const [view, setView] = useState<ViewBounds | null>(settings.mapStartView);
+  // Where the map opens (kept as it was saved; null = the whole world).
+  const view: ViewBounds | null = settings.mapStartView;
   const [saving, setSaving] = useState(false);
   const [owned, setOwned] = useState<number | null>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -94,11 +94,6 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
   // A picture has its own frame, so only a year or today's world keeps a start view.
   const viewChoice: ViewBounds | null = mode === 'year' ? view : null;
   const viewDiffers = JSON.stringify(viewChoice) !== JSON.stringify(settings.mapStartView);
-
-  // Presets whose year has a border file (today's world always does). While the years load only today's presets show.
-  const presets = useMemo(() => MAP_PRESETS.filter((p) => p.year === null || (years ?? []).some((e) => e.year === p.year)), [years]);
-  const activePreset = mode === 'year' && view ? presets.find((p) => (p.year ?? MODERN_YEAR) === entry.year && JSON.stringify(p.bounds) === JSON.stringify(view))?.id ?? null : null;
-  const applyPreset = (p: MapPreset) => { setMode('year'); setYear(p.year ?? MODERN_YEAR); setView(p.bounds); };
 
   // Countries already given to cabinets would not match another map: read them once, only when the choice changes.
   useEffect(() => {
@@ -161,21 +156,14 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
   const framing = mode === 'custom' && !!localUrl && !placed;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: 'calc(100dvh - 150px)', minHeight: 470, fontFamily: CK.font, color: CK.ink }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 'clamp(26px, 2.4vw, 36px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1 }}>Choose Your Map</h1>
-          <p style={{ margin: '4px 0 0', fontSize: 14, color: CK.inkSoft }}>Pick the world your crisis is played on.</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: 'calc(100dvh - 220px)', minHeight: 430, fontFamily: CK.font, color: CK.ink }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(26px, 2.4vw, 36px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1 }}>Choose Your Map</h1>
+        <div role="radiogroup" aria-label="Map choice" style={{ display: 'flex', gap: 10 }}>
+          <ChoiceCard on={mode === 'year'} onPick={() => setMode('year')} Icon={Globe2} label="World by year" />
+          <ChoiceCard on={mode === 'custom'} onPick={() => setMode('custom')} Icon={ImageUp} label="Your own map" />
         </div>
-        <Segmented<Mode>
-          ariaLabel="Map choice"
-          value={mode}
-          onChange={setMode}
-          options={[{ value: 'year', label: 'World by year' }, { value: 'custom', label: 'Use a custom map' }]}
-        />
       </div>
-
-      <PresetRow presets={presets} active={activePreset} onPick={applyPreset} />
 
       {mode === 'year' && (
         hasYears
@@ -230,25 +218,21 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
 
 function round(n: number): number { return Math.round(n * 1e4) / 1e4; }
 
-// ─────────── Presets: a base map and where it opens, in one click ───────────
+// ─────────── The two ways to choose a map ───────────
 
-function PresetRow({ presets, active, onPick }: { presets: MapPreset[]; active: string | null; onPick: (p: MapPreset) => void }) {
+function ChoiceCard({ on, onPick, Icon, label }: { on: boolean; onPick: () => void; Icon: typeof Globe2; label: string }) {
   return (
-    <div role="group" aria-label="Map presets" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 2 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 700, color: CK.inkSoft, flex: 'none' }}>Quick start</span>
-      {presets.map((p) => {
-        const on = p.id === active;
-        return (
-          <button
-            key={p.id} type="button" onClick={() => onPick(p)} aria-pressed={on}
-            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
-            style={{ flex: 'none', border: 0, cursor: 'pointer', borderRadius: 999, padding: '6px 13px', fontFamily: CK.font, fontSize: 13, fontWeight: on ? 800 : 600, background: on ? CK.forest : CK.well, color: on ? '#fff' : CK.ink, whiteSpace: 'nowrap' }}
-          >
-            {p.name}
-          </button>
-        );
-      })}
-    </div>
+    <button
+      type="button" role="radio" aria-checked={on} onClick={onPick}
+      className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.98] transition-transform"
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: 10, border: 0, cursor: 'pointer', borderRadius: 16, padding: '11px 18px', fontFamily: CK.font,
+        fontSize: 14.5, fontWeight: 800, whiteSpace: 'nowrap', background: on ? CK.forest : CK.card, color: on ? '#fff' : CK.ink,
+        boxShadow: on ? CK.shadowSm : `inset 0 0 0 1.5px ${CK.hair}`,
+      }}
+    >
+      <Icon size={20} strokeWidth={1.5} aria-hidden />{label}
+    </button>
   );
 }
 

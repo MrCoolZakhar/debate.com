@@ -19,7 +19,7 @@ import StepCharacters from './StepCharacters';
 import StepName from './StepName';
 import StepResources, { type ResourceData } from './StepResources';
 import StepTeam from './StepTeam';
-import { Panel, StepHeading } from './setupFlowKit';
+import { Panel } from './setupFlowKit';
 import { SETUP_STEPS, computeSetup, type StepKey } from './setupSteps';
 
 /** A step that needs saving when you leave it registers its save here. It answers false to say "stay, something is missing". */
@@ -140,8 +140,7 @@ function FlowBody() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/gavelling-lockup.webp" alt="Gavelling" style={{ height: 30, width: 'auto', flex: 'none' }} />
           <span className="sf-top-name" style={{ borderLeft: `1px solid ${CK.hair}`, paddingLeft: 14, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: CK.red }}>CRISIS SET-UP</span>
-            <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{core.crisis.name}</span>
+            <span style={{ display: 'block', fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{core.crisis.name}</span>
           </span>
         </div>
         <Btn tone="ghost" disabled={navBusy} onClick={finishLater}>Save and finish later</Btn>
@@ -192,10 +191,7 @@ function FlowBody() {
         <div style={{ maxWidth: 1440, margin: '0 auto' }}>
           {step === 'name' && <StepName registerSave={registerSave} />}
           {step === 'map' && (
-            <div>
-              <StepHeading title="Map" line="Pick the map your crisis is played on." />
-              <MapStep onContinue={() => go('characters')} />
-            </div>
+            <MapStep onContinue={() => go('characters')} />
           )}
           {step === 'characters' && <StepCharacters />}
           {step === 'resources' && <StepResources data={res} reload={reloadRes} />}

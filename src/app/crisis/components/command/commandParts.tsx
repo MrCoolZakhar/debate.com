@@ -10,7 +10,7 @@ import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, patchCrisis, publishNews, rejectPressRelease, setCabinetDirectivesOpen, type CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet, Crisis, Member, News } from '@/lib/crisis/types';
-import { Btn, Card, CardTitle, CK, cabinetTint, Eyebrow, fieldStyle, scenarioLabel, Segmented, Skeleton, agoLabel } from '../../crisisKit';
+import { Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, scenarioLabel, Segmented, Skeleton, agoLabel } from '../../crisisKit';
 import NewsComposerDialog from './NewsComposerDialog';
 import { TryAsButton } from './TryAsPanel';
 
@@ -107,8 +107,8 @@ function Popover({ anchor, onClose, width = 320, label, children }: { anchor: DO
   );
 }
 
-export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinets = [], now, onChanged, extra, backroom = false, openDateTick = 0 }: {
-  crisis: Crisis; cref: CrisisRef; acronym: string; logoUrl: string | null; members: Member[]; cabinets?: Cabinet[]; now: number; onChanged: () => void;
+export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], now, onChanged, extra, backroom = false, openDateTick = 0 }: {
+  crisis: Crisis; cref: CrisisRef; /** No longer drawn (no eyebrow line above the name); callers may still pass it. */ acronym?: string; logoUrl: string | null; members: Member[]; cabinets?: Cabinet[]; now: number; onChanged: () => void;
   /** The backroomer's dashboard: the same strip, read only (no date edit, no pause or open, no Try as). */
   backroom?: boolean;
   /** Buttons after the status strip (Statistics). */
@@ -136,7 +136,6 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
   const words = crisis.name.trim().split(/\s+/);
   const last = words.length > 1 ? words[words.length - 1] : '';
   const lead = words.length > 1 ? words.slice(0, -1).join(' ') : crisis.name;
-  const eyebrow = `${acronym.toUpperCase()} · ${crisis.kind === 'joint' ? 'JOINT CRISIS' : 'SINGLE CABINET'} · ${backroom ? 'BACKROOM' : 'COMMAND'}`;
 
   const dateBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -196,19 +195,21 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
   };
 
   return (
-    <div className="flex items-center flex-wrap" style={{ gap: '6px 18px', marginBottom: 10, minHeight: 48 }}>
+    <div className="flex items-center flex-wrap" style={{ gap: '6px 18px', marginBottom: 10, minHeight: 52 }}>
       <div className="flex items-center" style={{ gap: 10, flex: '1 1 260px', minWidth: 0 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logoUrl || '/committee-emblems/crisis.svg'} alt="" width={34} height={34} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
+        <img src={logoUrl || '/committee-emblems/crisis.svg'} alt="" width={44} height={44} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
         <div style={{ minWidth: 0 }}>
-          <Eyebrow style={{ fontSize: 9.5 }}>{eyebrow}</Eyebrow>
-          <h1 style={{ margin: '1px 0 0', fontSize: 19, fontWeight: 800, lineHeight: 1.15, color: CK.ink, overflowWrap: 'anywhere', textWrap: 'balance' }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.12, color: CK.ink, overflowWrap: 'anywhere', textWrap: 'balance' }}>
             {lead}{last && ' '}
             {last && <em style={{ fontFamily: ACCENT_FONT, fontStyle: 'italic', fontWeight: 600, color: CK.goldMid }}>{last}</em>}
           </h1>
         </div>
       </div>
 
+      {extra}
+      {!backroom && <TryAsButton cref={cref} />}
+      {/* The status block sits at the far right; Statistics and Try as are just to its left (review round 1). */}
       <div
         role="group"
         aria-label="Crisis status"
@@ -242,8 +243,6 @@ export function CommandHeader({ crisis, cref, acronym, logoUrl, members, cabinet
           <span style={{ fontSize: 14.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{online} of {canSignIn}</span>
         </StripCell>
       </div>
-      {extra}
-      {!backroom && <TryAsButton cref={cref} />}
       <style>{'.cmd-strip .cmd-cell + .cmd-cell { border-left: 1px solid rgba(255,255,255,0.14); }'}</style>
 
       {pop?.kind === 'date' && (

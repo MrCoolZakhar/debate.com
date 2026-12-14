@@ -34,6 +34,7 @@ const GRID_CSS = `
 .cmd-mapbox .wm-root { flex: 1 1 0; height: auto; min-height: 0; }
 .cmd-mapbox .wm-body { min-height: 0; }
 .cmd-mapbox .wm-see > span:first-child { display: none; }
+.cmd-mapbox .wm-see button, .cmd-mapbox .wm-see [role="tab"], .cmd-mapbox .wm-see [role="radio"] { white-space: nowrap; }
 .cmd-mapbox .wm-root[data-compact] .wm-top { margin-top: -2px; margin-bottom: 5px; }
 .brh-grid .cmd-wait .cmd-scroll { gap: 8px !important; }
 @media (min-width: 1100px) {
