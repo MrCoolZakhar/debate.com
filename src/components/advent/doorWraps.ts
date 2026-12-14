@@ -62,16 +62,22 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
     bg: 'repeating-linear-gradient(0deg, rgba(238,217,138,.18) 0 4px, transparent 4px 20px), repeating-linear-gradient(90deg, rgba(158,42,43,.45) 0 6px, transparent 6px 20px), #1E5A3A',
     inside: PATTERN_INSIDE, ribbons: ['v'], ribbon: '#FFF8EE', bow: { shape: 'bow', a: '#FFF8EE', b: '#D9D0BE' }, num: '#FFF8EE',
   },
-  // Door 15 (the Archive): the kraft-paper wrap, moved from door 12 on 11 Dec 2026.
+  // Door 15, the Harvard WorldMUN wheel (prompt 108, 14 Dec 2026): WorldMUN's crimson with cream ribbons.
   15: {
-    bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',
-    inside: PATTERN_INSIDE, ribbons: ['tv', 'th'], ribbon: '#F3E2C0', bow: { shape: 'bow', a: '#F3E2C0', b: '#C9A36B' }, num: '#3A2512', light: true,
+    bg: 'repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 6px, transparent 6px 18px), linear-gradient(160deg, #CE2232, #6A0B14)',
+    inside: '#4A0810', ribbons: ['v', 'h'], ribbon: '#F6EEE3', bow: { shape: 'bow', a: '#F6EEE3', b: '#D9CBB8' }, num: '#F6EEE3',
   },
   16: {
     bg: 'linear-gradient(180deg, #F08A3C, #C2401C)',
     inside: '#7E2A12', ribbons: ['v'], ribbon: 'linear-gradient(180deg, #EED98A, #E0464F)', bow: { shape: 'bow', a: '#EED98A', b: '#E0464F' }, num: '#FFF6CF',
   },
+  // Door 18 (the Archive): the kraft-paper wrap, moved from door 15 on 14 Dec 2026.
   18: {
+    bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',
+    inside: PATTERN_INSIDE, ribbons: ['tv', 'th'], ribbon: '#F3E2C0', bow: { shape: 'bow', a: '#F3E2C0', b: '#C9A36B' }, num: '#3A2512', light: true,
+  },
+  // Door 20: the midnight infinity-bow wrap, moved from door 18 on 14 Dec 2026.
+  20: {
     bg: 'linear-gradient(135deg, #24364F, #141E2E)',
     inside: '#0D141F', ribbons: ['v', 'h'], ribbon: '#7FC8F8', bow: { shape: 'infinity', a: '#7FC8F8', b: '#FFF8EE' }, num: '#CFE9FB',
   },

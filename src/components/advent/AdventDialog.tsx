@@ -15,7 +15,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyUnlimitedChanged } from '@/lib/unlimitedStatus';
 import {
-  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, WHEEL_PCTS, ambassadorsPreviewDraw, competitivePreviewDraw, discountWheelPreviewDraw, giftCreditPreviewDraw, marketingSalePreviewDraw, wallpapersPreviewDraw, windowPreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
+  ADVENT_DAYS, ADVENT_TERMS_PATH, PRIZES, SPECIAL_DOOR_TAGS, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, FREE_GUIDES_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, WHEEL_PCTS, WORLDMUN_WHEEL_DOOR, worldmunWheelPreviewDraw, ambassadorsPreviewDraw, competitivePreviewDraw, discountWheelPreviewDraw, giftCreditPreviewDraw, marketingSalePreviewDraw, wallpapersPreviewDraw, windowPreviewDraw, openAdventDoor, prizeInfo, previewDraw, saveGavelName, todayDoor,
   type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 import PixelIcon from './PixelIcon';
@@ -25,6 +25,7 @@ import ScratchCard from './ScratchCard';
 import CompetitiveDoorCard from './CompetitiveDoorCard';
 import WallpapersDoorCard from './WallpapersDoorCard';
 import DiscountWheelDoorCard from './DiscountWheelDoorCard';
+import WorldmunWheelDoorCard from './WorldmunWheelDoorCard';
 import GiftCreditDoorCard from './GiftCreditDoorCard';
 import SponsoredDayDoorCard from './SponsoredDayDoorCard';
 import FreeGuidesDoorCard from './FreeGuidesDoorCard';
@@ -91,7 +92,7 @@ const WP_GROW_MS = 1150;
 /** Door 6's small wheel spins and DISCOUNT pops up before the card flies out (about door 5's total). */
 const WHEEL_OPEN_MS = 1100;
 /** The special gifts' kinds that take the full card stage. */
-const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors'];
+const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel'];
 /** Gifts 8, 10 and 18 play their moment inside the box while opening, then the card flies out (prompt 43). */
 const GIFT_BOX_MS = 1400;
 const BOX_MOMENT_DAYS = [GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR];
@@ -153,7 +154,7 @@ function GiftBoxMoment({ day }: { day: number }) {
   );
 }
 /** In a preview, these days always open their own preview card. */
-const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR];
+const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR, WORLDMUN_WHEEL_DOOR];
 
 /** The opened box face of gifts 8, 10 and 18 (and, popping in, their opening). */
 function NewGiftFace({ day, sent = false, pop = false }: { day: number; sent?: boolean; pop?: boolean }) {
@@ -644,6 +645,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
         : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(18)
         : day === MARKETING_SALE_DOOR ? marketingSalePreviewDraw()
         : day === AMBASSADORS_DOOR ? ambassadorsPreviewDraw()
+        : day === WORLDMUN_WHEEL_DOOR ? worldmunWheelPreviewDraw(preview.worldmun ?? 30)
         : discountWheelPreviewDraw(preview.wheel ?? 30);
       const [d] = await Promise.all([Promise.resolve(made), wait(BOX_MOMENT_DAYS.includes(day) && !reducedMotion() ? GIFT_BOX_MS : 900)]);
       if (d.kind === 'wallpapers' && !reducedMotion()) { setGrowing(day); await wait(WP_GROW_MS); setGrowing(null); }
@@ -768,7 +770,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 const tagPx = isToday ? 22 : 0;
                 const tag = SPECIAL_DOOR_TAGS[day] ?? (starter ? 'START HERE' : 'SCRATCH CARD');
                 const special = !!SPECIAL_DOOR_TAGS[day];
-                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.kind === 'gift_credit' ? 'opened, a credit to give' : d.kind === 'sponsored_day' ? 'opened, free applications day' : d.kind === 'free_guides' ? 'opened, free guides day' : d.kind === 'marketing_sale' ? 'opened, 75% off marketing' : d.kind === 'ambassadors' ? 'opened, ambassador applications' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.kind === 'gift_credit' ? 'opened, a credit to give' : d.kind === 'sponsored_day' ? 'opened, free applications day' : d.kind === 'free_guides' ? 'opened, free guides day' : d.kind === 'marketing_sale' ? 'opened, 75% off marketing' : d.kind === 'ambassadors' ? 'opened, ambassador applications' : d.kind === 'worldmun_wheel' ? `opened, ${d.wheel?.pct === 100 ? 'a free' : `${d.wheel?.pct ?? ''}% off`} Harvard WorldMUN ticket` : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
@@ -857,6 +859,8 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                   <WallpapersDoorCard />
                 ) : active.kind === 'discount_wheel' ? (
                   <DiscountWheelDoorCard draw={active} uid={uid} onClose={close} />
+                ) : active.kind === 'worldmun_wheel' ? (
+                  <WorldmunWheelDoorCard draw={active} uid={uid} onClose={close} />
                 ) : active.kind === 'gift_credit' ? (
                   <GiftCreditDoorCard draw={active} onClose={close} />
                 ) : active.kind === 'sponsored_day' ? (
