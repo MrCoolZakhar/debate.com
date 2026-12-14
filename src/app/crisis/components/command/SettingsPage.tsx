@@ -5,7 +5,7 @@
 // single-cabinet crisis) are hidden.
 
 import { useState } from 'react';
-import { Award, Hexagon, Map as MapIcon, Shield, Newspaper, Presentation, ScrollText, ShieldCheck, Siren, UsersRound } from 'lucide-react';
+import { Download, Award, Hexagon, Map as MapIcon, Shield, Newspaper, Presentation, ScrollText, ShieldCheck, Siren, UsersRound } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, patchCrisis, patchSettings } from '@/lib/crisis/api';
@@ -14,6 +14,7 @@ import { readSettings, type CrisisSettings } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, fieldStyle, Segmented } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { ChoiceRow, DirectorOnlyCard, Hint, PageHeading, ToggleRow } from './setupKit';
+import ExportButtons from '../export/ExportButtons';
 import ZoneTypesEditor from '../map/ZoneTypesEditor';
 import CustomTroopsEditor from './CustomTroopsEditor';
 
@@ -90,6 +91,16 @@ function SettingsBody() {
             <GSelect value={String(s.wordLimit)} onChange={(x) => save('wordLimit', Number(x))} options={WORD_LIMITS} aria-label="Word limit" style={{ minWidth: 170 }} />
           </ChoiceRow>
           <ToggleRow title="Cabinet directives go to the chair first" checked={s.chairApprovesCabinetDirectives} onChange={(on) => save('chairApprovesCabinetDirectives', on)} hint="The chair of the cabinet approves them before the backroom sees them. A cabinet with nobody in its chair seat skips this step." />
+          {s.chairApprovesCabinetDirectives && (
+            <ChoiceRow title="How the room decides cabinet directives" hint="Chair decides: the chair approves, rejects or introduces each one to the room. Committee votes: the chair introduces it and every delegation votes one by one; it goes to the backroom when more vote for than against.">
+              <Segmented
+                ariaLabel="How the room decides cabinet directives"
+                value={s.directiveVoting}
+                onChange={(x) => save('directiveVoting', x)}
+                options={[{ value: 'decide', label: 'Chair decides' }, { value: 'vote', label: 'Committee votes' }]}
+              />
+            </ChoiceRow>
+          )}
           <ToggleRow title="Cabinet directives go to the Crisis Director first" checked={s.cabinetDirectivesToDirector !== false} onChange={(on) => save('cabinetDirectivesToDirector', on)} hint="New cabinet directives land with you. You review them or hand them to a backroomer. Off: they go to the backroomer who owns the writer's character." />
           <ToggleRow title="Co-authors accept joint directives" checked={s.coauthorsMustAccept} onChange={(on) => save('coauthorsMustAccept', on)} hint="On: everyone named on a joint directive is asked to accept it, and it reaches the backroom once they all have. The writer can send it on without the ones who have not answered." />
           <ToggleRow title="Public and private directives" checked={s.publicPrivateDirectives} onChange={(on) => save('publicPrivateDirectives', on)} hint="On: delegates mark every directive Public or Private when they send it, and the crisis team sees the mark on it." />
@@ -204,11 +215,15 @@ function SettingsBody() {
         </Card>
 
         <Card>
+          <CardTitle icon={<Download size={16} strokeWidth={1.5} />}>Export</CardTitle>
+          <ChoiceRow title="Directives and crisis updates" hint="One Excel file with every directive and every published crisis update. Download for delegates leaves out covert and private directives, unanswered ones and all internal notes.">
+            <ExportButtons />
+          </ChoiceRow>
+        </Card>
+
+        <Card>
           <CardTitle icon={<Siren size={16} strokeWidth={1.5} />}>The Crisis</CardTitle>
           <CrisisName key={core.crisis.name} name={core.crisis.name} />
-          <ChoiceRow title="Package" hint="Your organiser chooses the package in Manage, under Committees.">
-            <b style={{ fontSize: 14, color: CK.ink }}>{full ? 'Full package' : 'Basic crisis'}</b>
-          </ChoiceRow>
         </Card>
       </div>
     </div>

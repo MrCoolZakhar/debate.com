@@ -24,6 +24,7 @@ import BatchEntry, { EntryGuard } from './BatchEntry';
 import ChangeDialog from './ChangeDialog';
 import { parseAnyChange, type AnyChange, type AnyFilter } from './charChange';
 import { useChangeCtx } from './changeKit';
+import ExportButtons from '../export/ExportButtons';
 
 /** A drawn area carries its whole outline, so the rows are heavy: a few at a time. */
 const PAGE = 60;
@@ -152,6 +153,7 @@ export default function HistoryPage({ embedded = false }: { embedded?: boolean }
           </p>
         </div>
         <div className="flex items-center flex-wrap" style={{ gap: 10 }}>
+          <ExportButtons />
           <Segmented<Filter> ariaLabel="Show" value={filter} onChange={setFilter} options={[
             { value: 'all', label: 'All' }, { value: 'troops', label: 'Troops' }, { value: 'borders', label: 'Borders' }, { value: 'areas', label: 'Areas' },
             ...(hasChars || filter === 'characters' ? [{ value: 'characters' as const, label: 'Characters' }] : []),

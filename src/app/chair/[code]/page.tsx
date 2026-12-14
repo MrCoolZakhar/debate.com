@@ -38,6 +38,8 @@ import MotionFlightNotice from '@/components/MotionFlightNotice';
 import { logFloorSpeech, logTimedSpeech, cowTurnKey, floorSpeechSeconds, creditRoomOrderTour, logYield, cowFloorStartOf, cowHolderSecondsOf, logCowHolder } from '@/lib/floorSpeech';
 import YieldPopover from '@/components/YieldPopover';
 import DocumentsModal from '@/components/DocumentsModal';
+import CrisisRoomCards from '@/components/crisisRoom/CrisisRoomCards';
+import { useCrisisRoom } from '@/components/crisisRoom/useCrisisRoom';
 import { getCountryByName, getCountryDisplayName, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
 import { SeatArtProvider } from '@/components/SeatFlag';
 import { NEU } from '@/components/neu';
@@ -3999,6 +4001,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // cards and the scheduled Pause / End), as a NEW array on every read like the dedicated
   // read it replaced.
   const broadcastHistory = useBroadcastHistory(committee?.id, broadcastVersion, true, (rows) => setBroadcasts(activeBroadcastsFrom(rows, serverNow())));
+  // A crisis cabinet's room (src/components/crisisRoom/): its directives and crisis news come up as cards from the bottom.
+  const crisisRoom = useCrisisRoom(committee?.code, committee?.dbChairJoinSuffix ?? undefined, catchUpTick);
   // Chat off: a chair still reads the Secretariat messages, in a conference room (organisers
   // can broadcast to it) or any room that has received one.
   const secretariatChatShown = committee?.sessionOrigin === 'conference' || broadcastHistory.length > 0;
@@ -4390,6 +4394,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     for (const b of broadcasts) {
       // Re-checked on the client: a row fetched while live can expire with the page open.
       if (b.expiresAt && new Date(b.expiresAt).getTime() <= now) continue;
+      if (crisisRoom.isCrisis && b.source === 'crisis') continue;   // crisis news comes up at the bottom (CrisisRoomCards)
       const key = notifyKey.broadcast(b.id);
       liveKeys.add(key);
       if (seen.has(b.id)) continue;                              // dismissed on this device
@@ -4428,7 +4433,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       raisedBroadcastKeysRef.current.delete(key);
       dismissNotification(key);
     }
-  }, [broadcasts, committeeCode, t]);
+  }, [broadcasts, committeeCode, t, crisisRoom.isCrisis]);
 
   // Arm the scheduled actions. Runs on every chair device — `runBroadcastEffect` is what
   // decides whether this one is the device that actually writes — so a gavel handover
@@ -4605,6 +4610,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   moderatorNameRef.current = moderatorNameOf(committee);
   const isCommenter = isViewOnly && !sessionEnded && !!myChairName && !deriveGavelRole(committee, myChairName, gavelDeviceId, null).nameHolds;
   const commenterLock: ControlLock | null = isCommenter ? { reason: t('commenter_only_hint'), onAttempt: notifyCommenter } : null;
+  const crisisRole = !isViewOnly ? 'moderator' : isCommenter ? 'commenter' : 'viewer';
 
   const present = committee.delegates.filter((d) => d.status !== 'absent' && !d.isObserver).length;
   const progress = committee.currentSpeaker ? (speakerTimeRemaining / committee.speakerTimeLimit) * 100 : 0;
@@ -6580,6 +6586,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           // Carried into /voting/[code] so its "Back to Session" can hand the identity
           // back here — ?chairName= is the only thing that identifies a chair.
           chairName={myChairName}
+          crisisRoom={crisisRoom.isCrisis ? { room: crisisRoom, history: broadcastHistory, role: crisisRole } : undefined}
         />
       )}
       {showSettings && (
@@ -6668,6 +6675,11 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         blocked={showMotions || showDocuments || showSettings || showScoreboard || showChat || showTutorial || !!codePresenterOrigin}
       />
       {settingsSync.notice}
+      {crisisRoom.isCrisis && !sessionEnded && (
+        <CrisisRoomCards room={crisisRoom} code={committee.code} history={broadcastHistory} role={crisisRole}
+          onCommenterAttempt={notifyCommenter} delegates={committee.delegates} onSeen={markBroadcastReadInChat}
+          onOpenDocuments={isPreSession ? undefined : () => setShowDocuments(true)} />
+      )}
       <NotificationStack extras={broadcastExtras} topPx={(topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX) + 14 + 8} />
       {showTutorial && committee && (
         <TutorialOverlay
