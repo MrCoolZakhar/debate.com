@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms',
 });
 
-const EFFECTIVE_DATE = 'September 24, 2026';
+const EFFECTIVE_DATE = 'December 14, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 
 const A = { color: '#1B3828', fontWeight: 700 } as const;
@@ -242,13 +242,17 @@ export default function TermsPage() {
           <li>Harass, bully, threaten, defame or discriminate against anyone.</li>
           <li>Post unlawful, hateful, sexual or violent material, or anything harmful to children.</li>
           <li>Impersonate another person, conference or institution.</li>
+          <li>Sign up under a name that isn&apos;t your own, such as a public figure&apos;s name.</li>
+          <li>Use crude or offensive language, or post joke, prank or fake conferences, listings or accounts.</li>
           <li>Break into, disrupt, overload, scrape or reverse engineer the platform, or get around access limits, credit limits or paywalls.</li>
           <li>Upload malware, or send spam.</li>
           <li>Collect other people&apos;s personal data for anything other than running your own conference.</li>
         </ul>
         <p>
-          We may remove content and suspend or close accounts that break these rules, and report serious matters where
-          the law requires it.
+          We may remove content, take a conference page down and suspend or close accounts that break these rules, and
+          report serious matters where the law requires it. This includes anything bought on Gavelling, such as a
+          Spotlight, a marketing order or a paid announcement: we can take it down at any time if the conference or its
+          content breaks these rules, and no credits or money are refunded when that happens.
         </p>
       </LegalSection>
 
@@ -258,6 +262,7 @@ export default function TermsPage() {
           <li>Payments are processed by <strong>Stripe</strong>. We don&apos;t receive or store full card details.</li>
           <li>Subscriptions renew automatically until cancelled. Cancel any time. It takes effect at the end of the current billing period.</li>
           <li>Credits are for use on the platform. They have no cash value and aren&apos;t transferable or refundable for money.</li>
+          <li>Spotlights, marketing orders and paid announcements can be taken down at any time if they break section 7, without a refund.</li>
           <li>Delegate fees charged by a conference belong to that organiser, not to us. See section 5.</li>
         </ul>
         <p>
