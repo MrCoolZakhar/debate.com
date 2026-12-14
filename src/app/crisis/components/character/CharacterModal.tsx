@@ -358,7 +358,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
           @media (prefers-reduced-motion: reduce) { .crisis-char-panel { animation: none; } }
           .crisis-char-recent { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
           @media (max-width: 640px) { .crisis-char-recent { grid-template-columns: 1fr; } }
-          @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; } }
+          @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; position: relative; } .crisis-char-close { position: absolute; top: 12px; right: 12px; width: 40px !important; height: 40px !important; } }
         `}</style>
         <div aria-hidden onMouseDown={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
         <div
@@ -451,7 +451,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                   )}
                 </div>
               </div>
-              <button type="button" onClick={onClose} aria-label="Close" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
+              <button type="button" onClick={onClose} aria-label="Close" className="crisis-char-close focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
                 <X size={18} strokeWidth={1.6} />
               </button>
             </div>

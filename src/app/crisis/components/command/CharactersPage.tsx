@@ -483,8 +483,8 @@ function PlayerLine({ delegates, c, staff }: { delegates: Member[]; c: Character
         const who = delegateLabel(d, c);
         return (
           <ProfileLink key={d.id} userId={d.user_id} name={who ?? undefined} newTab>
-            <span className="inline-flex items-center" style={{ gap: 4, fontSize: 12.5, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere', textAlign: 'center' }}>
-              <UserRound size={12} strokeWidth={1.5} aria-hidden style={{ flex: 'none' }} />{who ?? 'Name not set'}
+            <span className="inline-flex items-start" style={{ gap: 4, fontSize: 12.5, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere', textAlign: 'center' }}>
+              <UserRound size={12} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: 3 }} />{who ?? 'Name not set'}
             </span>
           </ProfileLink>
         );
