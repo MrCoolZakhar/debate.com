@@ -315,7 +315,19 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={17} title="Fair Play">
+      <LegalSection n={17} id="gift-15" title="Gift 15: Harvard WorldMUN Wheel">
+        <p>
+          Everyone who opens gift 15 wins a discount of 10%, 30%, 50% or 100% on their own Harvard WorldMUN 2027 ticket,
+          for any role. A limited number of larger discounts are released at random times between 15 and 17 December.
+          The discount applies only to the ticket for the person who opened the gift, never to tickets bought for a
+          delegation or to add-ons. It is added to an unpaid ticket automatically and must be paid by 23:59 UTC on 24
+          December; after that an unpaid ticket returns to its normal price. A ticket already paid is not refunded or
+          discounted. One discount per person; it can&apos;t be combined with another discount code, transferred or
+          exchanged for cash. Harvard WorldMUN covers the cost of the discount.
+        </p>
+      </LegalSection>
+
+      <LegalSection n={18} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
@@ -328,7 +340,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={18} title="Changes, Taxes and Your Data">
+      <LegalSection n={19} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.

@@ -29,7 +29,7 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors' | 'worldmun_wheel';
 
 /** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
 export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
@@ -43,6 +43,9 @@ export interface DiscountWheelDoor {
   endsAt: string | null;
 }
 export const WHEEL_PCTS = [10, 20, 30, 40, 50, 80] as const;
+/** Gift 15, the Harvard WorldMUN wheel (prompt 108): 100 is a free ticket. */
+export const WORLDMUN_WHEEL_PCTS = [10, 30, 50, 100] as const;
+export const WORLDMUN_WHEEL_DOOR = 15;
 
 export interface AdventDraw {
   day: number;
@@ -63,7 +66,7 @@ export interface AdventDraw {
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 18: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 18: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -104,9 +107,9 @@ export function announceCreditDiscountChanged(): void {
   try { window.dispatchEvent(new Event('gv-credit-discount-changed')); } catch { /* no window */ }
 }
 
-function parseWheel(raw: unknown): DiscountWheelDoor {
+function parseWheel(raw: unknown, allowed: readonly number[] = WHEEL_PCTS): DiscountWheelDoor {
   const o = (raw ?? {}) as Record<string, unknown>;
-  const pct = typeof o.pct === 'number' && (WHEEL_PCTS as readonly number[]).includes(o.pct) ? o.pct : null;
+  const pct = typeof o.pct === 'number' && allowed.includes(o.pct) ? o.pct : null;
   return { pct, endsAt: typeof o.ends_at === 'string' ? o.ends_at : null };
 }
 
@@ -189,13 +192,16 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors'];
+  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel'];
   const kind: AdventDoorKind = KINDS.includes(a.kind as AdventDoorKind) ? (a.kind as AdventDoorKind) : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
   // A special door's row is never rejected for its cells; only a scratch card needs six.
   if (kind === 'munillion_competitive') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: parseCompetitive(a.special) };
+  }
+  if (kind === 'worldmun_wheel') {
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, wheel: parseWheel(a.special, WORLDMUN_WHEEL_PCTS) };
   }
   if (kind === 'discount_wheel') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null, wheel: parseWheel(a.special) };
@@ -382,6 +388,8 @@ export function competitivePreviewDraw(): AdventDraw {
 
 export type AdventPreview = {
   on: boolean; force?: AdventPrize; competitive?: boolean; wallpapers?: boolean; wheel?: number;
+  /** Gift 15: the WorldMUN wheel's pct. */
+  worldmun?: number;
   /** Gift 8: ready, sent to "Maya", or sent to an email with no account. */
   gift8?: 'ready' | 'sent' | 'email';
   sponsored?: boolean;
@@ -429,6 +437,14 @@ export function discountWheelPreviewDraw(pct: number): AdventDraw {
   };
 }
 
+/** `?advent_preview=worldmun`: the gift 15 card landing on 30%, nothing written. */
+export function worldmunWheelPreviewDraw(pct: number): AdventDraw {
+  return {
+    day: WORLDMUN_WHEEL_DOOR, prize: 'none', cells: [], gavelName: null, kind: 'worldmun_wheel', special: null,
+    wheel: { pct, endsAt: '2026-12-24T23:59:59Z' }, preview: true,
+  };
+}
+
 /** `?advent_preview=wallpapers`: the door 5 wallpapers card, nothing written. */
 export function wallpapersPreviewDraw(): AdventDraw {
   return { day: 5, prize: 'none', cells: [], gavelName: null, kind: 'wallpapers', special: null, preview: true };
@@ -438,6 +454,7 @@ export function wallpapersPreviewDraw(): AdventDraw {
  *  `?advent_preview=competitive` (every pressed door opens the door 4 card) or
  *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
  *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
+ *  `?advent_preview=worldmun` (gift 15, the Harvard WorldMUN wheel landing on 30%), or
  *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 18). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
@@ -455,6 +472,7 @@ export function readAdventPreview(): AdventPreview {
   if (v === 'wallpapers') return { on: true, wallpapers: true };
   if (v === 'wheel') return { on: true, wheel: 30 };
   if (v === 'wheel80') return { on: true, wheel: 80 };
+  if (v === 'worldmun') return { on: true, worldmun: 30 };
   if (v === 'none' || isSymbol(v)) return { on: true, force: v as AdventPrize };
   return { on: true };
 }
