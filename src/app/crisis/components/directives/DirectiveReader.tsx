@@ -185,7 +185,7 @@ function FrontCard({ d, names, lane, now, index, total, onPrev, onNext, onRespon
   facts.push(<span key="w">{d.word_count} words</span>);
   if (d.receiver?.trim()) facts.push(<span key="t">To {d.receiver}</span>);
   if (visibilityOf(d)) facts.push(<VisibilityMark key="v" v={visibilityOf(d)} />);
-  if (d.covert) facts.push(<span key="c" style={{ color: CK.redDeep }}>Covert</span>);
+  if (d.covert && d.kind !== 'committee') facts.push(<span key="c" style={{ color: CK.redDeep }}>Covert</span>);
   // The backroom sees the responsible person on the card's bottom row (and can change it there); the chair's read-only reader keeps the sentence.
   if (!isCab && readOnly) facts.push(<span key="r">{responsible ? `Responsible for this directive: ${memberName(responsible, names)}` : 'Nobody responsible for this directive yet'}</span>);
 

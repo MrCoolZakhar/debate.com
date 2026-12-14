@@ -100,7 +100,7 @@ export default function CharactersPage() {
   const canEdit = mayEditCharacters(v.role, v.settings);
   const [openId, setOpenId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  // The cabinet pop-up, and the plain note after "Bring in seats and delegates" found nothing to bring in.
+  // The cabinet pop-up, and the plain note after "Refresh seats and delegates" found nothing to bring in.
   const [addingCabinet, setAddingCabinet] = useState(false);
   const [syncNote, setSyncNote] = useState<ReactNode>(null);
   // The id of the cabinet a new character is being added to ('' = no cabinet); null = the pop-up is closed.
@@ -139,7 +139,7 @@ export default function CharactersPage() {
           core.cabinets.every((c) => !c.conference_committee_id)
             ? <>No cabinet is linked to a committee yet, so there is nothing to bring in. Add a cabinet from a committee first.</>
             : core.characters.length === 0
-              ? <>This committee has no roles yet. Add its countries and seats in {manage}, then come back and press this again.</>
+              ? <>This committee has no roles yet. Add its countries and seats in {manage}. They come in by themselves.</>
               : <>Everything from the committee room is already here. To add more seats or countries, use {manage}.</>,
         );
       } else {
@@ -147,7 +147,7 @@ export default function CharactersPage() {
         notifyOk(`Added ${r.characters_added} ${r.characters_added === 1 ? 'character' : 'characters'} and ${r.members_added} ${r.members_added === 1 ? 'delegate' : 'delegates'}`, 'crisis-characters');
       }
       await reloadCore();
-    } catch (e) { notifyErr(crisisError(e, 'Could not bring in the seats and delegates.'), 'crisis-characters'); }
+    } catch (e) { notifyErr(crisisError(e, 'Could not refresh the seats and delegates.'), 'crisis-characters'); }
     finally { setSyncing(false); }
   };
 
@@ -162,7 +162,7 @@ export default function CharactersPage() {
           <span className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
             <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>
             <Btn tone="ghost" icon={<RefreshCw size={15} strokeWidth={1.5} className={syncing ? 'animate-spin' : undefined} />} onClick={sync} disabled={syncing}>
-              Bring in seats and delegates
+              Refresh seats and delegates
             </Btn>
           </span>
         ) : undefined}
@@ -435,7 +435,7 @@ function EmptyCast({ color, canAdd, onAdd }: { color: string; canAdd: boolean; o
       </div>
       <b style={{ fontSize: 15, color: CK.ink }}>Nobody sits here yet</b>
       <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft, maxWidth: 420 }}>
-        {canAdd ? 'Add the first character, or bring in the seats and delegates from the committee room.' : 'The Crisis Director has not added characters here.'}
+        {canAdd ? 'Add the first character. Seats and delegates from Manage come in by themselves; Refresh checks again.' : 'The Crisis Director has not added characters here.'}
       </p>
       {canAdd && <Btn icon={<Plus size={15} strokeWidth={1.5} />} onClick={onAdd}>Add the first character</Btn>}
     </div>

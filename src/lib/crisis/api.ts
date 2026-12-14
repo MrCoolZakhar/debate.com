@@ -159,6 +159,13 @@ export async function enableCrisis(conferenceCommitteeId: string, pkg: 'basic' |
   return must(res as { data: { crisis_id: string; slug: string; created: boolean } | null; error: unknown }, 'Could not switch on Gavelling Crisis.');
 }
 
+/** Organiser or Crisis Director: put a crisis away (archived) or bring it back. Nothing is deleted (docs/crisis/sql/061). */
+export async function setCrisisArchived(crisisId: string, archived: boolean): Promise<void> {
+  const client = await getCrisisClient('', '');
+  const res = await client.rpc('crisis_set_archived', { p_crisis: crisisId, p_archived: archived });
+  must(res, archived ? 'Could not archive the crisis.' : 'Could not restore the crisis.');
+}
+
 /** Whether this account may switch Gavelling Crisis on (part 47: Peter only for now). Asked once per page load; a failed read is "no". */
 let canCreateAsk: Promise<boolean> | null = null;
 export function crisisCanCreate(): Promise<boolean> {

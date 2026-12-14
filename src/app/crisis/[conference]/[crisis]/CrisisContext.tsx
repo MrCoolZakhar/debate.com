@@ -48,6 +48,7 @@ export type CrisisGate =
   | { state: 'not_found' }
   | { state: 'denied' }
   | { state: 'removed' }
+  | { state: 'archived' }
   | { state: 'error'; message: string }
   | { state: 'ready'; value: CrisisContextValue };
 
@@ -188,7 +189,7 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
   else if (error && !value) gate = { state: 'error', message: error };
   else if (!resolved) gate = { state: 'loading' };
   else if (!resolved.found) gate = { state: 'not_found' };
-  else if (!resolved.allowed) gate = { state: 'denied' };
+  else if (!resolved.allowed) gate = resolved.archived ? { state: 'archived' } : { state: 'denied' };
   else if (!value) gate = { state: 'loading' };
   else gate = { state: 'ready', value };
 

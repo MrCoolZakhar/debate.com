@@ -36,7 +36,7 @@ const date = (iso: string | null | undefined): Date | null => {
 
 /** Is this directive something delegates were allowed to read afterwards? */
 export function delegateVisibleDirective(d: Directive): boolean {
-  return !d.covert && d.visibility !== 'private' && d.status === 'answered';
+  return (d.kind === 'committee' || !d.covert) && d.visibility !== 'private' && d.status === 'answered';
 }
 
 export function buildCrisisExport(input: ExportInput): ExportSheet[] {
@@ -72,7 +72,7 @@ export function buildCrisisExport(input: ExportInput): ExportSheet[] {
     person(d.author_character_id, d.author_member_id),
     (input.coauthors.get(d.id) ?? []).map((id) => character.get(id)?.name ?? '').filter(Boolean).join(', '),
     ...(showVis ? [d.visibility === 'private' ? 'Private' : d.visibility === 'public' ? 'Public' : ''] : []),
-    ...(forDelegates ? [] : [d.covert ? 'Yes' : 'No']),
+    ...(forDelegates ? [] : [d.covert && d.kind !== 'committee' ? 'Yes' : 'No']),
     date(d.created_at), STATUS_LABEL[d.status] ?? d.status, d.outcome ? OUTCOME_LABEL[d.outcome] : '', d.reply ?? '', date(d.answered_at),
     ...(forDelegates ? [] : [d.answered_by ? member.get(d.answered_by)?.display_name ?? '' : '']),
   ]);

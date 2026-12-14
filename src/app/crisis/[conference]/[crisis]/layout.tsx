@@ -334,6 +334,9 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
       </GateScreen>
     );
   }
+  if (gate.state === 'archived') {
+    return <GateScreen title="This Crisis Is Archived" body="This crisis has ended and was put away by its organisers. Ask your Crisis Director if you need something from it."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
+  }
   if (gate.state === 'removed') {
     return <GateScreen title="You No Longer Have Access" body="You were taken off this crisis, or it was closed. Ask your Crisis Director if you think this is a mistake."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
   }

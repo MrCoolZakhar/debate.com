@@ -350,7 +350,7 @@ export default function DirectiveForm({
       const kind: DirectiveKind = d.kind;
       const draft = {
         kind, title: d.title.trim(), body: withAttached(d.body, attach.url), themes: d.themes,
-        covert: true, // a personal directive is always secret
+        covert: kind !== 'committee', // personal and joint directives are secret; a cabinet directive never is
         coauthors: kind === 'joint' ? d.coauthors : [],
         ...(askVisibility && vis ? { visibility: vis } : {}),
       };
