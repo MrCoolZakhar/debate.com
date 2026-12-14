@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { IdCard } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
+import { friendlyError } from '@/lib/friendlyError';
 import Portal from '@/components/Portal';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -30,6 +31,12 @@ import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@
 // the credits welcome, the set-up reminder and "Your room is live" stay closed
 // while it decides or is open. It also waits while any other modal is on
 // screen (a purchase pop-up, a page dialog). A failed read fails open.
+//
+// Terms mode (Prompt 107, 14 Dec 2026): when rpc my_name_allowed() says the
+// saved name breaks the database's rule (swear words, insults, famous people's
+// names), the gate opens as "Please Change Your Name", even while "Remind me
+// later" is active, and has no dismiss: saving a real name is the way out.
+// A failed or null answer fails open (treated as allowed).
 //
 // The save is a row-counted update of display_name ONLY (a client-writable
 // column, see CLAUDE.md "profiles column grants"); the live-name trigger
@@ -95,6 +102,7 @@ export default function NameGate() {
   const status = useNameGateStatus();
   const authOpen = useAuthModalOpen();
   const [current, setCurrent] = useState<string | null>(null);
+  const [mode, setMode] = useState<'problem' | 'terms'>('problem');
   const [otherModal, setOtherModal] = useState(true);
   // Per page load: the user already decided about (ok, saved, later, a failed read).
   const doneForRef = useRef<string | null>(null);
@@ -119,11 +127,6 @@ export default function NameGate() {
     }
     if (current !== null) return;
     if (inFlightRef.current === uid) return;
-    if (laterActive(uid)) {
-      doneForRef.current = uid;
-      setNameGateStatus('ok');
-      return;
-    }
     inFlightRef.current = uid;
     setNameGateStatus('checking');
     const supabase = getAuthedClient(session.access_token);
@@ -136,12 +139,33 @@ export default function NameGate() {
         else if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
       }
       if (inFlightRef.current !== uid) return;
-      inFlightRef.current = null;
-      if (!row || row.is_demo || nameProblem(row.display_name) === null) {
+      if (!row || row.is_demo) {
+        inFlightRef.current = null;
         doneForRef.current = uid;
         setNameGateStatus('ok');
         return;
       }
+      // The database's own rule. Anything but a clear false fails open.
+      let allowed = true;
+      try {
+        const res = await supabase.rpc('my_name_allowed');
+        if (!res.error && res.data === false) allowed = false;
+      } catch { /* fail open */ }
+      if (inFlightRef.current !== uid) return;
+      inFlightRef.current = null;
+      if (!allowed) {
+        setMode('terms');
+        setCurrent(tidyName(row.display_name));
+        setNameGateStatus('needed');
+        return;
+      }
+      // "Remind me later" only skips the nameProblem mode, never terms mode.
+      if (nameProblem(row.display_name) === null || laterActive(uid)) {
+        doneForRef.current = uid;
+        setNameGateStatus('ok');
+        return;
+      }
+      setMode('problem');
       setCurrent(tidyName(row.display_name));
       setNameGateStatus('needed');
     })();
@@ -171,6 +195,7 @@ export default function NameGate() {
     <NameModal
       key={user.id}
       current={current ?? ''}
+      terms={mode === 'terms'}
       userId={user.id}
       accessToken={session.access_token}
       onSaved={() => { void auth.refreshProfile?.(); close(user.id, false); }}
@@ -198,9 +223,10 @@ const GATE_CSS = `
 `;
 
 function NameModal({
-  current, userId, accessToken, onSaved, onLater, onEscape,
+  current, terms, userId, accessToken, onSaved, onLater, onEscape,
 }: {
   current: string;
+  terms: boolean;
   userId: string;
   accessToken: string;
   onSaved: () => void;
@@ -217,7 +243,8 @@ function NameModal({
 
   useScrollLock(true);
   // Escape closes for this visit only; "Remind me later" is the 7-day choice.
-  useModalEscape(onEscape, true);
+  // Terms mode has no dismiss: Escape does nothing there.
+  useModalEscape(onEscape, !terms);
 
   useEffect(() => {
     const t = window.setTimeout(() => panelRef.current?.querySelector<HTMLInputElement>('input')?.focus(), 60);
@@ -250,7 +277,7 @@ function NameModal({
     setSaving(true);
     if (!(await nameAllowed(full))) {
       setSaving(false);
-      setError({ text: NAME_NOT_ALLOWED_MESSAGE, first: true, last: !!tidyName(last) });
+      setError({ text: NAME_NOT_ALLOWED_MESSAGE, first: true, last: true });
       return;
     }
     // `.select('id')` is load-bearing: a refused or zero-row update resolves
@@ -261,7 +288,12 @@ function NameModal({
       .eq('id', userId)
       .select('id');
     setSaving(false);
-    if (saveError || !data || data.length === 0) {
+    if (saveError) {
+      // The database's own sentence (name_not_allowed) shows through friendlyError.
+      setError({ text: friendlyError(saveError, 'We could not save your name. Please try again.'), first: false, last: false });
+      return;
+    }
+    if (!data || data.length === 0) {
       setError({ text: 'We could not save your name. Please try again.', first: false, last: false });
       return;
     }
@@ -286,12 +318,28 @@ function NameModal({
           <div className="gv-name-disc" aria-hidden>
             <IdCard size={26} strokeWidth={2} fill="rgba(238,217,138,0.85)" style={{ color: '#1B3828' }} />
           </div>
-          <h2 id="gv-name-title" className="gv-name-title">What&apos;s Your Name?</h2>
+          <h2 id="gv-name-title" className="gv-name-title">{terms ? 'Please Change Your Name' : <>What&apos;s Your Name?</>}</h2>
           <p id="gv-name-now" className="gv-name-now">
             {current ? <>Your account shows <strong>&ldquo;{current}&rdquo;</strong></> : 'Your account has no name yet'}
           </p>
           <p id="gv-name-why" className="gv-name-why">
-            Organisers, chairs and certificates use it, so it should be you, not your society or role.
+            {terms ? (
+              <>
+                This name goes against our{' '}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] rounded"
+                  style={{ fontWeight: 700, textDecoration: 'underline', color: 'inherit' }}
+                >
+                  terms and conditions
+                </a>
+                . Use your own real name, the way you&apos;d sign a certificate.
+              </>
+            ) : (
+              'Organisers, chairs and certificates use it, so it should be you, not your society or role.'
+            )}
           </p>
 
           <div className="gv-auth-screen">
@@ -337,9 +385,11 @@ function NameModal({
               <GreenButton busy={saving} busyText="Saving…">Save</GreenButton>
             </div>
           </div>
-          <div className="gv-name-later">
-            <TextButton quiet onClick={onLater}>Remind me later</TextButton>
-          </div>
+          {!terms && (
+            <div className="gv-name-later">
+              <TextButton quiet onClick={onLater}>Remind me later</TextButton>
+            </div>
+          )}
         </form>
       </div>
     </Portal>
