@@ -268,7 +268,7 @@ function CabinetFromCharacter({ cabinet }: { cabinet: Cabinet | undefined }) {
 
 // ─────────── Add a person ───────────
 
-function AddPersonDialog({ initialRole = 'backroomer', onDone, onAdded, onInvited }: { initialRole?: MemberRole; onDone: () => void; onAdded: () => Promise<void>; onInvited: () => Promise<void> }) {
+export function AddPersonDialog({ initialRole = 'backroomer', onDone, onAdded, onInvited }: { initialRole?: MemberRole; onDone: () => void; onAdded: () => Promise<void>; onInvited: () => Promise<void> }) {
   const { ref, core } = useCrisis();
   const [name, setName] = useState('');
   const [role, setRole] = useState<MemberRole>(initialRole);

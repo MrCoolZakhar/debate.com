@@ -37,7 +37,7 @@ import {
   applyLocal, diffData, emptySet, isEmptySet, ownersInSet, parseSet, saveSet, sendSet, setSize, tidySet,
   type CharMove, type EditSet, type MapData, type ShapeInfo, type StageOptions, type UnitChange,
 } from './mapEdits';
-import type { MapShape, MapUnit, ThirdParty, UnitKind } from '@/lib/crisis/types';
+import type { BaseMap, MapShape, MapUnit, ThirdParty, UnitKind } from '@/lib/crisis/types';
 import { ZONE_NO_TYPE_COLOR, type ZoneType } from '@/lib/crisis/zones';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Btn, CK, Segmented, cabinetTint } from '../../crisisKit';
@@ -62,6 +62,7 @@ import {
 } from './cities';
 import { LANDMARK_CSS, LandmarkPopover, createLandmarkLayer, type LandmarkLayer } from './landmarks';
 import { MAX_ZOOM_DEEP, MAX_ZOOM_PLAIN, OLDMAP_ATTRIBUTION, OLDMAP_CSS, OLDMAP_ATTRIBUTION_ZOOM, setOldMap } from './oldMap';
+import { BASEMAP_CSS, baseMapAttribution, baseMapFile, setCustomMap } from './baseMap';
 import {
   KIND_META, KIND_ORDER, centroidOf, clampLat, clampLng, loadWorldData, shapePoints, type CountryLabel, type LngLat, type WorldData,
 } from './mapData';
@@ -374,6 +375,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // The old map of France underneath, and the places the crisis names (both are crisis settings).
   const oldMapOn = settings.historicalMap === 'etatmajor';
   const landmarks = settings.landmarks;
+  // The base map: today's world (the default), a year's borders, or the organiser's own picture (setting baseMap).
+  const baseMapKey = JSON.stringify(settings.baseMap);
+  const baseMap = useMemo(() => JSON.parse(baseMapKey) as BaseMap, [baseMapKey]);
+  const baseFile = baseMapFile(baseMap);
+  const baseFileRef = useRef(baseFile);
+  const loadedFileRef = useRef(baseFile);
+  useEffect(() => { baseFileRef.current = baseFile; });
   const draftModeRef = useRef(false);
   useEffect(() => { draftModeRef.current = draftMode; draftRef.current = draftSet; });
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -2486,7 +2494,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     window.addEventListener('touchcancel', release);
     (async () => {
       try {
-        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData()]);
+        const file = baseFileRef.current;
+        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData(file)]);
+        loadedFileRef.current = file;
         if (cancelled || !hostRef.current) return;
         // The worker script is served from our own origin (public/maplibre), never a CDN.
         ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
@@ -2654,6 +2664,19 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     map.once('idle', sync);
     return () => { map.off('zoom', sync); map.off('load', sync); setOldMapShown(false); };
   }, [world, oldMapOn, deepZoom]);
+
+  // ── the base map: another year's borders swap the countries in place; a custom picture is laid over the land ──
+  useEffect(() => {
+    if (!world || baseFile === loadedFileRef.current) return;
+    let off = false;
+    loadWorldData(baseFile).then((w) => { if (!off) { loadedFileRef.current = baseFile; setWorld(w); } }).catch(() => { /* the borders stay as they are */ });
+    return () => { off = true; };
+  }, [world, baseFile]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!world || !map) return;
+    whenStyleReady(map, () => setCustomMap(map, baseMap));
+  }, [world, baseMap]);
 
   // ── landmarks: pins from regional zoom, a card on a click ──
   useEffect(() => { landmarkCtl.current?.setLandmarks(landmarks); }, [world, landmarks]);
@@ -3932,7 +3955,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       ref={rootRef} className="wm-root" data-compact={compact ? '1' : undefined} data-stage={isStage ? '1' : undefined} data-fs={fs.active ? '1' : undefined}
       style={stage ? ({ '--wm-stage-h': `${stage.height}px` } as CSSProperties) : undefined}
     >
-      <style>{MAP_CSS + TOOLBAR_CSS + FULLSCREEN_CSS + LANDMARK_CSS + OLDMAP_CSS}</style>
+      <style>{MAP_CSS + TOOLBAR_CSS + FULLSCREEN_CSS + LANDMARK_CSS + OLDMAP_CSS + BASEMAP_CSS}</style>
 
       {compact ? (
         <div className="wm-top">
@@ -4004,6 +4027,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           </svg>
           <div ref={dragTip} className="wm-dragtip" aria-hidden />
           {oldMapOn && oldMapShown && <div className="wm-attrib">{OLDMAP_ATTRIBUTION}</div>}
+          {baseMapAttribution(baseMap) && <div className="wm-attrib-l">{baseMapAttribution(baseMap)}</div>}
           {hint && (
             <div className="wm-topleft">
               <div className="wm-hint">{hint}</div>

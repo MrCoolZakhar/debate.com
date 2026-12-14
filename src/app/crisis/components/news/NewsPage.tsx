@@ -3,13 +3,14 @@
 // Staff write news, save drafts and publish. Everyone reads the published history (RLS decides what they see).
 
 import { useMemo, useState } from 'react';
-import { ExternalLink, FileText, Megaphone, Newspaper, Pencil, Radio, Send } from 'lucide-react';
+import { FileText, Newspaper, Pencil, Radio, Send, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, publishNews, saveNews } from '@/lib/crisis/api';
+import { crisisError, publishNews, rejectPressRelease, saveNews } from '@/lib/crisis/api';
 import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Btn, Card, CardTitle, CK } from '../../crisisKit';
 import NewsComposer from './NewsComposer';
+import PressDesk from './PressDesk';
 import PressReleasesCard from './PressReleasesCard';
 import { audienceLabel, newsTime, newsTimeTitle, NewsHistory } from './NewsList';
 import { useCrisisNews } from './useCrisisNews';
@@ -37,6 +38,7 @@ export default function NewsPage() {
   const [busy, setBusy] = useState<null | 'save' | 'publish'>(null);
 
   const drafts = (items ?? []).filter((n) => n.status === 'draft');
+  const pressIds = useMemo(() => new Set(v.core.members.filter((m) => m.role === 'press').map((m) => m.id)), [v.core.members]);
 
   const edit = (n: News) => {
     draft.replace({
@@ -104,6 +106,20 @@ export default function NewsPage() {
     }
   };
 
+  const rejectDraft = async (n: News) => {
+    if (busy) return;
+    setBusy('publish');
+    try {
+      await rejectPressRelease(v.ref, n.id);
+      notifyOk('Rejected. The press member is told.');
+      await reload();
+    } catch (e) {
+      notifyErr(crisisError(e, 'Could not reject that.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const composer = (
     <NewsComposer
       form={form}
@@ -127,7 +143,7 @@ export default function NewsPage() {
             {n.banner_url && (
               <ZoomableImage src={n.banner_url} alt="Newsflash picture" style={{ width: '100%', maxWidth: 260, aspectRatio: '16 / 6', borderRadius: 10, marginBottom: 8 }} />
             )}
-            <b style={{ display: 'block', fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{n.title}</b>
+            <b style={{ display: 'block', fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Press release: ' : ''}{n.title}</b>
             <span style={{ fontSize: 12, color: CK.muted }}>
               {n.source_label ? `${n.source_label} · ` : ''}{audienceLabel(n, cabinets)} · <span title={newsTimeTitle(n.created_at)}>{newsTime(n.created_at)}</span>
             </span>
@@ -135,7 +151,8 @@ export default function NewsPage() {
             {n.attachment_url && <div style={{ margin: '0 0 8px' }}><AttachmentView url={n.attachment_url} name={n.attachment_name} /></div>}
             <div className="flex flex-wrap gap-2">
               <Btn size="sm" tone="ghost" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={() => edit(n)}>Edit</Btn>
-              {canPublish && <Btn size="sm" tone="green" icon={<Send size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => publishDraft(n)}>Publish</Btn>}
+              {canPublish && <Btn size="sm" tone="green" icon={<Send size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => publishDraft(n)}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Approve and send' : 'Publish'}</Btn>}
+              {v.director && n.author_member_id && pressIds.has(n.author_member_id) && <Btn size="sm" tone="danger" icon={<X size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => rejectDraft(n)}>Reject</Btn>}
             </div>
           </div>
         ))}
@@ -154,32 +171,19 @@ export default function NewsPage() {
 
   return (
     <div style={{ paddingTop: 8 }}>
-      <h1 className="flex items-center gap-2" style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800, color: CK.ink }}><Newspaper size={24} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />News</h1>
+      <h1 className="flex items-center gap-2" style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800, color: CK.ink }}><Newspaper size={24} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />{v.role === 'press' ? 'Press Desk' : 'News'}</h1>
       {v.staff ? (
         <div className="grid gap-4 lg:grid-cols-2 items-start">
           <div className="grid gap-4"><PressReleasesCard />{composer}{draftList}</div>
           {history}
         </div>
+      ) : v.role === 'press' ? (
+        <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <PressDesk />
+          {history}
+        </div>
       ) : (
         <div className="grid gap-4">
-          {v.role === 'press' && (
-            <Card lift>
-              <a
-                href={`/conferences/${v.conference.slug}/press`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                style={{ gap: 12, textDecoration: 'none', color: CK.ink, borderRadius: 14 }}
-              >
-                <Megaphone size={26} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
-                <span style={{ minWidth: 0, flex: 1 }}>
-                  <b style={{ display: 'block', fontSize: 15 }}>Write press releases on the Press Desk</b>
-                  <span style={{ fontSize: 13, color: CK.inkSoft }}>The crisis staff approve them before they go out.</span>
-                </span>
-                <ExternalLink size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.muted, flex: 'none' }} />
-              </a>
-            </Card>
-          )}
           {history}
         </div>
       )}

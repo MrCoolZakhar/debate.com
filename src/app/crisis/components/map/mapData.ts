@@ -106,32 +106,48 @@ function labelZoom(area: number): number {
   return 99;
 }
 
-let cache: Promise<WorldData> | null = null;
+/** The modern world (world-atlas 2.0.2 countries-50m, Natural Earth). */
+export const MODERN_WORLD_FILE = '/crisis/world-countries-50m.json';
 
-/** Loads and prepares the world once per page visit. Both libraries are imported only here. */
-export function loadWorldData(): Promise<WorldData> {
-  if (!cache) {
-    cache = (async () => {
-      // The world (world-atlas 2.0.2 countries-50m, Natural Earth) is a static file on our own origin,
-      // public/crisis/world-countries-50m.json: importing the JSON as a module made the build run out of memory.
+const cache = new Map<string, Promise<WorldData>>();
+
+type RawProps = { name?: string; NAME?: string; key?: string | number; id?: string | number };
+
+/**
+ * Loads and prepares a world once per page visit and file. Both libraries are imported only here.
+ * The default is the modern world (a world-atlas TopoJSON: key = the feature id, name = properties.name). A historical year
+ * file (public/crisis/basemaps/<year>.json) is TopoJSON or GeoJSON whose features carry properties.key (or id) and name.
+ */
+export function loadWorldData(file: string = MODERN_WORLD_FILE): Promise<WorldData> {
+  let p = cache.get(file);
+  if (!p) {
+    p = (async () => {
+      // The world is a static file on our own origin: importing the JSON as a module made the build run out of memory.
       const [{ feature }, atlas] = await Promise.all([
         import('topojson-client'),
-        fetch('/crisis/world-countries-50m.json').then((r) => {
+        fetch(file).then((r) => {
           if (!r.ok) throw new Error('The world map file did not load.');
           return r.json() as Promise<unknown>;
         }),
       ]);
-      const topo = atlas as Parameters<typeof feature>[0];
-      const objects = (topo as unknown as { objects: { countries: Parameters<typeof feature>[1] } }).objects;
-      const raw = feature(topo, objects.countries) as unknown as FeatureCollection<Geometry, { name?: string }>;
+      let raw: FeatureCollection<Geometry, RawProps>;
+      if ((atlas as { type?: string }).type === 'FeatureCollection') {
+        raw = atlas as FeatureCollection<Geometry, RawProps>;
+      } else {
+        const topo = atlas as Parameters<typeof feature>[0];
+        const objects = (topo as unknown as { objects: Record<string, Parameters<typeof feature>[1]> }).objects;
+        const obj = objects.countries ?? Object.values(objects)[0];
+        raw = feature(topo, obj) as unknown as FeatureCollection<Geometry, RawProps>;
+      }
       const features: Array<Feature<Geometry, { key: string; name: string }>> = [];
       const byKey = new Map<string, { name: string; geometry: Geometry }>();
       const labels: CountryLabel[] = [];
       for (const f of raw.features) {
         if (!f.geometry) continue;
-        const name = f.properties?.name ?? 'Unnamed';
+        const name = f.properties?.name ?? f.properties?.NAME ?? 'Unnamed';
         if (name === 'Antarctica') continue;               // no armies there, and Mercator cannot draw the pole
-        const key = f.id !== undefined && f.id !== null ? String(f.id) : `x:${name}`;
+        const id = f.properties?.key ?? f.id ?? f.properties?.id;
+        const key = id !== undefined && id !== null ? String(id) : `x:${name}`;
         const geometry = fixAntimeridian(f.geometry);
         features.push({ type: 'Feature', properties: { key, name }, geometry });
         byKey.set(key, { name, geometry });
@@ -146,9 +162,10 @@ export function loadWorldData(): Promise<WorldData> {
         if (minZoom < 99) labels.push({ key, name, center, area: total, minZoom });
       }
       return { collection: { type: 'FeatureCollection' as const, features }, byKey, labels };
-    })().catch((e) => { cache = null; throw e; });
+    })().catch((e) => { cache.delete(file); throw e; });
+    cache.set(file, p);
   }
-  return cache as Promise<WorldData>;
+  return p;
 }
 
 /** Corner points of a stored shape geometry (an area drops its closing point; a MultiPolygon gives its largest piece). */

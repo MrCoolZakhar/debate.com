@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Clock, Megaphone, Newspaper, Pencil, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, publishNews } from '@/lib/crisis/api';
+import { crisisError, publishNews, rejectPressRelease } from '@/lib/crisis/api';
 import { timeAgo } from '@/lib/crisis/format';
 import type { News } from '@/lib/crisis/types';
 import type { PendingRelease } from '@/lib/press';
@@ -49,6 +49,21 @@ export function WaitingItemView({ item, variant, conferenceId, onEdit, onPublish
   const text = item.kind === 'press' ? item.r.message : item.n.body;
   const picture = item.kind === 'press' ? item.r.imageUrl : newsPicture(item.n);
 
+  // A news draft written by a press member is a press release: it gets Approve and send and Reject like the conference ones.
+  const pressDraft = item.kind === 'news' && !!item.n.author_member_id && v.core.members.some((m) => m.id === item.n.author_member_id && m.role === 'press');
+  const rejectDraft = async () => {
+    if (busy || item.kind !== 'news') return;
+    setBusy('reject');
+    try {
+      await rejectPressRelease(v.ref, item.n.id);
+      notifyOk('Rejected. The press member is told.', 'crisis-press');
+      onPublished();
+    } catch (e) {
+      notifyErr(crisisError(e, 'Could not reject that.'), 'crisis-press');
+    } finally {
+      setBusy(null);
+    }
+  };
   const decide = async (approve: boolean) => {
     if (busy || item.kind !== 'press') return;
     setBusy(approve ? 'approve' : 'reject');
@@ -81,7 +96,7 @@ export function WaitingItemView({ item, variant, conferenceId, onEdit, onPublish
       <div className="flex items-center" style={{ gap: 8, paddingRight: onClose ? 32 : 0 }}>
         <span aria-hidden style={{ color: CK.red, display: 'inline-flex' }}>{item.kind === 'press' ? <Megaphone size={17} strokeWidth={1.5} /> : <Newspaper size={17} strokeWidth={1.5} />}</span>
         <b style={{ fontSize: 13.5, color: CK.ink, overflowWrap: 'anywhere' }}>
-          {item.kind === 'press' ? `Press release${item.r.authorLabel ? `: ${item.r.authorLabel}` : ''}` : `News draft: ${item.n.title}`}
+          {item.kind === 'press' ? `Press release${item.r.authorLabel ? `: ${item.r.authorLabel}` : ''}` : pressDraft ? `Press release: ${item.n.title}` : `News draft: ${item.n.title}`}
         </b>
       </div>
       <p className="flex items-center flex-wrap" style={{ margin: '3px 0 0', gap: '2px 10px', fontSize: 12, color: CK.muted }}>
@@ -101,7 +116,8 @@ export function WaitingItemView({ item, variant, conferenceId, onEdit, onPublish
           </>
         ) : (
           <>
-            <Btn size="sm" tone="green" icon={<Send size={14} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => void publish()}>{busy === 'publish' ? 'Publishing' : 'Publish'}</Btn>
+            <Btn size="sm" tone="green" icon={<Send size={14} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => void publish()}>{busy === 'publish' ? 'Publishing' : pressDraft ? 'Approve and send' : 'Publish'}</Btn>
+            {pressDraft && <Btn size="sm" tone="danger" icon={<X size={14} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => void rejectDraft()}>{busy === 'reject' ? 'Rejecting' : 'Reject'}</Btn>}
             <Btn size="sm" tone="ghost" icon={<Pencil size={14} strokeWidth={1.5} aria-hidden />} disabled={!!busy} onClick={() => onEdit(item.n)}>Edit</Btn>
           </>
         )}

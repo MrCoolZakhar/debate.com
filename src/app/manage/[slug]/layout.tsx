@@ -6,11 +6,11 @@ import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import {
   LayoutDashboard, Building2, Users, MapPin, FileText,
-  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store, Clock, Inbox, Briefcase,
+  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store, Clock, Inbox, Briefcase, ShieldAlert,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { LogoDisc } from '@/components/LogoDisc';
 import Loader from '@/components/Loader';
 import { loadAwardsWaiting } from '@/lib/awardsWaiting';
@@ -220,9 +220,11 @@ export interface NavBadges {
   team: number;
   /** Paid marketing pieces waiting to be set up (store_pending_setup, prompt 53). */
   store: number;
+  /** How many crisis committees the conference has. Not a badge: above zero it adds the Crisis item to MANAGE (14 Dec 2026). */
+  crisisCommittees: number;
 }
 
-const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0 };
+const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0, crisisCommittees: 0 };
 
 interface NavItem {
   icon: LucideIcon;
@@ -272,6 +274,8 @@ const NAV_SECTIONS = (slug: string, badges: NavBadges = NO_BADGES): NavSection[]
       { icon: Users,     label: 'Applications', href: `/manage/${slug}/applications`, external: false, badge: badges.applications },
       { icon: MapPin,    label: 'Allocations',   href: `/manage/${slug}/allocations`,   external: false, badge: badges.assignment },
       { icon: FileText,  label: 'Documents',    href: `/manage/${slug}/documents`,    external: false, badge: 0 },
+      // Crisis: only for a conference that has a crisis committee (14 Dec 2026).
+      ...(badges.crisisCommittees > 0 ? [{ icon: ShieldAlert, label: 'Crisis', href: `/manage/${slug}/crisis`, external: false, badge: 0 }] : []),
       // Scoreboard is deliberately NOT a nav item. Delegate performance is a
       // property of a committee, not of the dashboard, so it opens from a
       // committee on Live Status (the card's "Points & performance" footer and
@@ -803,6 +807,9 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   // scroll while it is open (this is the phone case, so iOS matters).
   useScrollLock(mobileMenuOpen);
   const [inboxBadge, setInboxBadge] = useState(0);
+  // How many crisis committees this conference has: one cheap head count, read once per conference. While there are none it is read
+  // again on navigation, so the Crisis item appears right after the organiser adds the first crisis committee.
+  const [crisisCommittees, setCrisisCommittees] = useState(0);
   /** The other three rail badges: applications nobody has decided on, accepted
    *  delegates with no committee yet, pending financial aid requests. Their own
    *  state, refreshed on navigation, so a stale count never outlives the page
@@ -838,6 +845,26 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   }, [conferenceId, accessToken]);
 
   useEffect(() => { loadInboxBadge(); }, [loadInboxBadge, pathname]);
+
+  const crisisReadKey = crisisCommittees > 0 ? 'has' : pathname;
+  useEffect(() => {
+    if (!conferenceId) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = await getFreshAuthedClient();
+        if (!supabase) return;
+        const r = await supabase.from('conference_committees').select('id', { count: 'exact', head: true })
+          .eq('conference_id', conferenceId).eq('committee_type', 'crisis');
+        if (cancelled || r.error || !r.count) return;
+        // Until Gavelling Crisis opens to every organiser (crisis_can_create, part 47), the tab shows only to those allowed to
+        // create one: no trace of Crisis for anyone else (owner, 18 Nov 2026). Opening creation shows it everywhere at once.
+        const can = await supabase.rpc('crisis_can_create');
+        if (!cancelled && !can.error && can.data === true) setCrisisCommittees(r.count);
+      } catch { /* the item simply stays hidden */ }
+    })();
+    return () => { cancelled = true; };
+  }, [conferenceId, crisisReadKey]);
 
   // ── The other unhandled-work counts ───────────────────────────────────────
   // Three head-only counts, so nothing but a number crosses the wire and no
@@ -916,8 +943,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   }, [loadWorkBadges]);
 
   const navBadges = useMemo(
-    () => ({ ...workBadges, communications: inboxBadge }),
-    [workBadges, inboxBadge],
+    () => ({ ...workBadges, communications: inboxBadge, crisisCommittees }),
+    [workBadges, inboxBadge, crisisCommittees],
   );
 
   // The communications page marks threads read locally (optimistic state,
@@ -1208,6 +1235,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     'financial-aid': 'financials',
     settings: 'settings', jobs: 'job_board',
     store: 'store',
+    // The Crisis page and its set-up are part of the committees' work (14 Dec 2026).
+    crisis: 'committees',
   };
   const currentSegment = pathname.split('/')[3] ?? '';
   const sectionKey = SECTION_PERMS[currentSegment];
