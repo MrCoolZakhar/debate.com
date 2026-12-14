@@ -1,5 +1,5 @@
 'use client';
-// Gavelling Crisis: the delegate's "quick glance" card, beside the speakers list. Three big, readable facts and nothing else:
+// Gavelling Crisis: the delegate's "quick glance" card, under the speakers list. Three big, readable facts and nothing else:
 // the in-world date and time, whether directives are open or paused (for the whole crisis or for this cabinet, with the pause note),
 // and the cooldown left before the next directive can be sent, if there is one.
 
@@ -49,24 +49,24 @@ export default function GlanceCard({ scenarioAt, crisisOpen, cabinetOpen, paused
   const scope = !crisisOpen ? 'Paused for everyone' : 'Paused for your cabinet';
 
   return (
-    <Card style={{ padding: '12px 16px 14px' }}>
-      <section aria-label="At a glance" className="flex flex-wrap" style={{ gap: '12px 28px' }}>
-        <div style={{ minWidth: 0, flex: '1 1 160px' }}>
+    <Card style={{ padding: '10px 14px 12px' }}>
+      <section aria-label="At a glance" className="flex flex-wrap" style={{ gap: '10px 18px' }}>
+        <div style={{ minWidth: 0, flex: '1 1 118px' }}>
           <p className="flex items-center" style={{ margin: 0, gap: 5, fontSize: 11.5, fontWeight: 700, color: CK.muted }}>
             <CalendarClock size={14} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />In the crisis now
           </p>
           {when ? (
             <>
-              <b style={{ display: 'block', marginTop: 1, fontSize: 26, lineHeight: 1.1, fontWeight: 800, color: CK.ink, fontVariantNumeric: 'tabular-nums' }}>{when.time || when.date}</b>
+              <b style={{ display: 'block', marginTop: 1, fontSize: 24, lineHeight: 1.1, fontWeight: 800, color: CK.ink, fontVariantNumeric: 'tabular-nums' }}>{when.time || when.date}</b>
               {when.time && <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>{when.date}</span>}
             </>
           ) : (
             <b style={{ display: 'block', marginTop: 1, fontSize: 16, fontWeight: 800, color: CK.inkSoft }}>Not set</b>
           )}
         </div>
-        <div style={{ minWidth: 0, flex: '1 1 140px' }}>
+        <div style={{ minWidth: 0, flex: '1 1 100px' }}>
           <p className="flex items-center" style={{ margin: 0, gap: 5, fontSize: 11.5, fontWeight: 700, color: CK.muted }}>Directives</p>
-          <b className="flex items-center" style={{ marginTop: 1, gap: 6, fontSize: 21, lineHeight: 1.15, fontWeight: 800, color: open ? CK.ok : CK.goldDeep }}>
+          <b className="flex items-center" style={{ marginTop: 1, gap: 6, fontSize: 20, lineHeight: 1.15, fontWeight: 800, color: open ? CK.ok : CK.goldDeep }}>
             {open ? <PlayCircle size={22} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} /> : <PauseCircle size={22} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0 }} />}
             {open ? 'Open' : 'Paused'}
           </b>

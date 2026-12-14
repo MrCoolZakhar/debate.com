@@ -4,55 +4,63 @@
 // delegate's seat name as the identity, embedded, read state per reader, broadcasts merged in, and the
 // chat-off cases (Secretariat messages only, or the disabled notice).
 //
-// The delegate's conversation with the backroom is the second tab here ("Backroom", messages/DelegateBackroom.tsx): ChatPanel
-// is the live-room chat and stays untouched, so the backroom thread is a crisis-side tab beside it (owner, 14 Dec 2026).
+// The delegate's conversation with the backroom is ONE MORE CONVERSATION in the same list, right under Everyone (owner, round 3,
+// 14 Dec 2026: no tab bar): ChatPanel takes it as an optional crisis-only `extraConversations` entry and draws its thread
+// (messages/DelegateBackroom.tsx) in the thread pane. Without a room (not open yet, chat off with nothing to read) the Backroom is
+// shown on its own.
 
-import ChatPanel from '@/components/ChatPanel';
+import ChatPanel, { type ChatExtraConversation } from '@/components/ChatPanel';
 import ChatDisabledNotice from '@/components/ChatDisabledNotice';
 import { SeatArtProvider } from '@/components/SeatFlag';
-import { Segmented } from '../../crisisKit';
-import DelegateBackroom from '../messages/DelegateBackroom';
+import { CHAT } from '@/components/chat/chatTokens';
+import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import DelegateBackroom, { BackroomIcon } from '../messages/DelegateBackroom';
 import type { useBackroomMessages } from '../messages/useBackroomMessages';
 import CrisisDialog from './CrisisDialog';
 import type { CrisisRoom } from './useCrisisRoom';
 
-export type ChatTab = 'room' | 'backroom';
+const BACKROOM_KEY = 'crisis:backroom';
 
 /** `box` is the delegate's backroom messages (null when they have no character, then there is only the committee room). */
-export default function ChatDialog({ room, box, tab, onTab, onClose }: {
-  room: CrisisRoom; box: ReturnType<typeof useBackroomMessages> | null; tab: ChatTab; onTab: (t: ChatTab) => void; onClose: () => void;
+export default function ChatDialog({ room, box, onClose }: {
+  room: CrisisRoom; box: ReturnType<typeof useBackroomMessages> | null; onClose: () => void;
 }) {
+  const { characterId } = useCrisis();
   const { committee, seat } = room;
   const ended = !!committee?.endedAt;
-  const roomUnread = room.unread;
-  const backroomUnread = box?.unreadTotal ?? 0;
-  const showBackroom = !!box && tab === 'backroom';
+  const height = 'min(680px, calc(100dvh - 130px))';
+
+  const thread = box && characterId ? box.threads.find((x) => x.characterId === characterId) ?? null : null;
+  const backroom: ChatExtraConversation | null = box ? {
+    key: BACKROOM_KEY,
+    title: 'Backroom',
+    subtitle: 'The crisis team',
+    icon: <BackroomIcon size={46} />,
+    unread: box.unreadTotal,
+    lastAt: thread ? Date.parse(thread.last.created_at) : null,
+    preview: thread ? `${thread.last.from_staff ? '' : 'You: '}${thread.last.body}` : undefined,
+    render: ({ onBack }) => <DelegateBackroom box={box} onBack={onBack} />,
+  } : null;
+  const extras = backroom ? [backroom] : undefined;
+  // Open on the Backroom only when it has the news and the committee room has none.
+  const initialConversation = backroom && backroom.unread > 0 && room.unread === 0 ? BACKROOM_KEY : undefined;
+
+  const readyRoom = !!committee && !!seat;
+  const chatOffEmpty = readyRoom && room.chatOff && room.broadcasts.length === 0;
+  // The Backroom alone: no room to list it beside.
+  const alone = !!box && (!readyRoom || chatOffEmpty);
+
   return (
-    <CrisisDialog title={showBackroom ? 'Backroom' : 'Committee Room'} onClose={onClose} width={860} flush>
-      {box && (
-        <div className="flex items-center" style={{ padding: '8px 14px', gap: 12, borderBottom: '1px solid rgba(110,30,30,0.1)' }}>
-          <Segmented<ChatTab>
-            ariaLabel="Chat"
-            value={tab}
-            onChange={onTab}
-            options={[
-              { value: 'room', label: roomUnread > 0 ? `Committee room (${roomUnread})` : 'Committee room' },
-              { value: 'backroom', label: backroomUnread > 0 ? `Backroom (${backroomUnread})` : 'Backroom' },
-            ]}
-          />
-        </div>
-      )}
-      {showBackroom && box ? (
-        <div className="flex overflow-hidden" style={{ height: 'min(640px, calc(100dvh - 190px))', minHeight: 260 }}>
-          <div className="flex flex-col" style={{ flex: 1, minWidth: 0, minHeight: 0 }}><DelegateBackroom box={box} /></div>
-        </div>
-      ) : (
-      <>
+    <CrisisDialog title="Chat" onClose={onClose} width={860} flush>
       {/* The seats' pictures (the characters' portraits, copied onto the seats) come from the roster, as on the
           live-room pages; without it the chat drew monograms only. */}
       <SeatArtProvider delegates={committee?.delegates}>
-      <div className="flex overflow-hidden" style={{ height: box ? 'min(640px, calc(100dvh - 190px))' : 'min(680px, calc(100dvh - 130px))', minHeight: 260 }}>
-        {!committee || !seat ? (
+      <div className="flex overflow-hidden" style={{ height, minHeight: 260 }}>
+        {alone && box ? (
+          <div className="flex flex-col flex-1 min-w-0 min-h-0" style={{ backgroundColor: CHAT.canvas }}>
+            <DelegateBackroom box={box} />
+          </div>
+        ) : !committee || !seat ? (
           <p style={{ margin: 0, padding: 20, fontSize: 14 }}>{room.reason ?? 'Your committee room opens on the conference days'}</p>
         ) : room.chatOff ? (
           room.broadcasts.length > 0 ? (
@@ -67,6 +75,8 @@ export default function ChatDialog({ room, box, tab, onTab, onClose }: {
               broadcasts={room.broadcasts}
               readCounts={room.readCounts}
               onReadCountsChange={room.setReadCounts}
+              extraConversations={extras}
+              initialConversation={initialConversation}
             />
           ) : (
             <ChatDisabledNotice />
@@ -81,12 +91,12 @@ export default function ChatDialog({ room, box, tab, onTab, onClose }: {
             onReadCountsChange={room.setReadCounts}
             readOnly={ended}
             broadcasts={room.broadcasts}
+            extraConversations={extras}
+            initialConversation={initialConversation}
           />
         )}
       </div>
       </SeatArtProvider>
-      </>
-      )}
     </CrisisDialog>
   );
 }
