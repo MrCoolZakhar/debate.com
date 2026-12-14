@@ -67,6 +67,7 @@ import { TimelineNotice, TimelineWarning } from './timelineUi';
 import { RoleTimelineBar } from './roleTimelineBar';
 import { CopyFromMenu, type CopySource } from './roleCopy';
 import { RankPreview, RANK_PREVIEW_CSS } from './controlPanel';
+import PricePhaseBasisRow from './PricePhaseBasisRow';
 import { feeDeleteSentence, type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { roleSetupProblems, OPEN_DATE_MESSAGE, STAGE_PRICE_MESSAGE } from '@/lib/roleSetupProblems';
 import {
@@ -734,6 +735,7 @@ export function RoleSheet(props: RoleSheetProps) {
                             {phases.length === 0 ? 'Add a price by date' : 'Add a stage'}
                           </button>
                         </div>
+                        {datedPhases && <PricePhaseBasisRow conferenceId={c.id} />}
                       </div>
                     </Section>
                   )}
