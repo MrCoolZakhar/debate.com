@@ -61,7 +61,7 @@ function Panel({ title, onClose, onBack, children, width, flush, step, quiet }: 
     <div className="crisis-dlg-wrap" style={{ position: 'fixed', inset: 0, zIndex: 200, fontFamily: CK.font, display: 'grid', placeItems: 'center' }}>
       <style>{`
         .crisis-dlg-panel { width: min(${width}px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border-radius: 24px; }
-        @media (max-width: 639px) { .crisis-dlg-panel { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
+        @media (max-width: 639px) { .crisis-dlg-icon { width: 40px !important; height: 40px !important; } .crisis-dlg-panel { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
         @keyframes crisis-dlg-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
         .crisis-dlg-panel { animation: crisis-dlg-in 200ms cubic-bezier(0.22,1,0.36,1); }
         @media (prefers-reduced-motion: reduce) { .crisis-dlg-panel { animation: none; } }
@@ -78,14 +78,14 @@ function Panel({ title, onClose, onBack, children, width, flush, step, quiet }: 
       >
         <div className="flex items-center gap-3" style={{ padding: '12px 14px 12px 16px', borderBottom: `1px solid ${CK.hair}`, background: CK.card }}>
           {onBack && (
-            <button type="button" onClick={onBack} aria-label="Back" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
+            <button type="button" onClick={onBack} aria-label="Back" className="crisis-dlg-icon focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
               <ArrowLeft size={18} strokeWidth={1.6} />
             </button>
           )}
           <div className="min-w-0 flex-1">
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
+          <button type="button" onClick={onClose} aria-label="Close" className="crisis-dlg-icon focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
             <X size={18} strokeWidth={1.6} />
           </button>
         </div>

@@ -28,7 +28,6 @@ export default function ChatDialog({ room, box, onClose }: {
   const { characterId } = useCrisis();
   const { committee, seat } = room;
   const ended = !!committee?.endedAt;
-  const height = 'min(680px, calc(100dvh - 130px))';
 
   const thread = box && characterId ? box.threads.find((x) => x.characterId === characterId) ?? null : null;
   const backroom: ChatExtraConversation | null = box ? {
@@ -55,7 +54,9 @@ export default function ChatDialog({ room, box, onClose }: {
       {/* The seats' pictures (the characters' portraits, copied onto the seats) come from the roster, as on the
           live-room pages; without it the chat drew monograms only. */}
       <SeatArtProvider delegates={committee?.delegates}>
-      <div className="flex overflow-hidden" style={{ height, minHeight: 260 }}>
+      {/* On a phone the pop-up is the whole screen, so the chat fills it under the 62px header. */}
+      <style>{`.crisis-chat-body { height: min(680px, calc(100dvh - 130px)); } @media (max-width: 639px) { .crisis-chat-body { height: calc(100dvh - 62px); } }`}</style>
+      <div className="flex overflow-hidden crisis-chat-body" style={{ minHeight: 260 }}>
         {alone && box ? (
           <div className="flex flex-col flex-1 min-w-0 min-h-0" style={{ backgroundColor: CHAT.canvas }}>
             <DelegateBackroom box={box} />
