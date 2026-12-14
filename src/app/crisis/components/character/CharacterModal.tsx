@@ -6,10 +6,13 @@
 // shows the greyed picture with a white icon and everything from before. Tabs: Profile, Directives (everything they wrote, newest
 // first) and Performance (crisis points with the breakdown). A second step (the guide, the map, one directive) replaces the content
 // with a back button; a pop-up never opens another on top of itself.
+// Round 3 (owner, 14 Dec 2026): calmer and more compact. The cabinet is its logo and name at the top (the Crisis Director clicks it for a
+// logo picker; there is no Cabinet dropdown), Bio and Powers are as tall as their text (never a clipped box), the recent directives are
+// three small cards side by side, and the Performance tab opens with the same Impact numbers as the Statistics table.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, BookOpen, Camera, ChevronRight, FileText, FileDown, MapPin, Trash2, Upload, UserRound, X,
+  ArrowLeft, BookOpen, Camera, Check, ChevronDown, ChevronRight, FileText, FileDown, MapPin, Trash2, Upload, UserRound, X,
 } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import Portal from '@/components/Portal';
@@ -26,7 +29,7 @@ import {
 } from '@/lib/crisis/points';
 import { loadPlayWindows, playedCheck, type PlayWindow } from '@/lib/crisis/performance';
 import {
-  KIND_LABEL, ROLE_LABEL, type Character, type CharacterSecret, type CharacterStatus, type Directive, type Meeting,
+  KIND_LABEL, ROLE_LABEL, type Cabinet, type Character, type CharacterSecret, type CharacterStatus, type Directive, type Meeting,
 } from '@/lib/crisis/types';
 import { Avatar, Btn, CK, FieldLabel, Skeleton, ThemeTag, cabinetTint, fieldStyle, useScrollLock } from '../../crisisKit';
 import { dirNumber, timeAgo } from '@/lib/crisis/format';
@@ -55,7 +58,7 @@ type Tab = 'profile' | 'directives' | 'performance';
 type Step = { kind: 'main' } | { kind: 'guide' } | { kind: 'map' } | { kind: 'directive'; id: string };
 
 const KEY = 'crisis-character';
-const PIC = 120;
+const PIC = 104;
 const nul = (s: string): string | null => (s.trim() ? s.trim() : null);
 
 const isImage = (url: string) => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url);
@@ -101,7 +104,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   // The form. Saved with the Save button; the picture, guide, status and map pick save at once.
   const [d, setD] = useState({
     name: char.name, title: char.title ?? '', bio: char.bio ?? '', powers: char.powers ?? '', location: char.location ?? '',
-    status_note: char.status_note ?? '', cabinet: char.cabinet_id ?? '', owner: char.owner_member_id ?? '',
+    status_note: char.status_note ?? '', owner: char.owner_member_id ?? '',
   });
   const set = <K extends keyof typeof d>(k: K, val: (typeof d)[K]) => setD((p) => ({ ...p, [k]: val }));
 
@@ -267,20 +270,19 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   const dirty =
     d.name.trim() !== char.name || d.title.trim() !== (char.title ?? '') || d.bio.trim() !== (char.bio ?? '').trim()
     || d.powers.trim() !== (char.powers ?? '').trim() || d.location.trim() !== (char.location ?? '')
-    || d.status_note.trim() !== (char.status_note ?? '') || (v.director && (d.cabinet !== (char.cabinet_id ?? '') || d.owner !== (char.owner_member_id ?? '')))
+    || d.status_note.trim() !== (char.status_note ?? '') || (v.director && d.owner !== (char.owner_member_id ?? ''))
     || (goals !== null && goals.trim() !== (secret?.goals ?? '').trim()) || (notes !== null && notes.trim() !== (secret?.staff_notes ?? '').trim());
 
   const save = async () => {
     if (busy || !dirty) return;
     const name = d.name.trim();
     if (!name) { notifyErr('Give the character a name.', KEY); return; }
-    if (v.director && !d.cabinet) { notifyErr('Pick a cabinet for the character.', KEY); return; }
     setBusy(true);
     try {
       const row: Partial<Character> = {
         name, title: nul(d.title), bio: nul(d.bio), powers: nul(d.powers), location: nul(d.location), status_note: nul(d.status_note),
       };
-      if (v.director) { row.cabinet_id = d.cabinet; row.owner_member_id = d.owner || null; }
+      if (v.director) row.owner_member_id = d.owner || null;
       await saveCharacter(ref, { ...row, id: char.id });
       const sp: Partial<Pick<CharacterSecret, 'goals' | 'staff_notes'>> = {};
       if (goals !== null && goals.trim() !== (secret?.goals ?? '').trim()) sp.goals = nul(goals);
@@ -313,7 +315,6 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   } as const;
 
   const statusOptions: GSelectOption[] = STATUS_ORDER.map((s) => ({ value: s, label: STATUS_WORD[s], icon: <StatusIcon status={s} /> }));
-  const cabinetOptions: GSelectOption[] = core.cabinets.map((c) => ({ value: c.id, label: c.name }));
   const ownerOptions: GSelectOption[] = [
     { value: '', label: 'Not set' },
     ...responsibleMembers(core.members).map((m) => ({ value: m.id, label: m.display_name, hint: ROLE_LABEL[m.role], icon: <StaffPic member={m} size={24} /> })),
@@ -355,6 +356,8 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
           @keyframes crisis-char-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
           .crisis-char-panel { animation: crisis-char-in 200ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .crisis-char-panel { animation: none; } }
+          .crisis-char-recent { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          @media (max-width: 640px) { .crisis-char-recent { grid-template-columns: 1fr; } }
           @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; } }
         `}</style>
         <div aria-hidden onMouseDown={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
@@ -378,7 +381,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
 
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 26, background: CK.surface, boxShadow: '0 24px 60px rgba(58,14,15,0.35)' }}>
             {/* Header: the big picture, then the name and role, the cabinet and the status, and the few facts that matter. */}
-            <div className="crisis-char-headrow flex items-start" style={{ gap: 18, padding: '20px 16px 14px 20px', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
+            <div className="crisis-char-headrow flex items-start" style={{ gap: 16, padding: '16px 16px 12px 18px', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
               <div style={{ flex: 'none' }}>{portrait}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 {canEdit ? (
@@ -395,15 +398,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                   </>
                 )}
                 <div className="flex items-center flex-wrap" style={{ gap: '8px 18px', marginTop: 10 }}>
-                  <span className="inline-flex items-center" style={{ gap: 7, minWidth: 0 }}>
-                    {cab?.logo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cab.logo_url} alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', flex: 'none', border: '0.5px solid rgba(221,212,192,0.6)', background: '#FDFCF9' }} />
-                    ) : (
-                      <i aria-hidden style={{ width: 12, height: 12, borderRadius: 4, background: color, display: 'inline-block', flex: 'none' }} />
-                    )}
-                    <b style={{ fontSize: 14, color: cab ? cab.color : CK.muted, overflowWrap: 'anywhere' }}>{cab?.name ?? 'No cabinet'}</b>
-                  </span>
+                  <CabinetChip cab={cab} cabinets={core.cabinets} editable={v.director} busy={busy} onPick={(id) => { void patch({ cabinet_id: id }, 'Cabinet changed'); }} />
                   {canEdit ? (
                     <span style={{ minWidth: 150 }}>
                       <GSelect size="sm" value={char.status} onChange={(s) => { void changeStatus(s as CharacterStatus); }} options={statusOptions} aria-label="Status" />
@@ -507,7 +502,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
               )}
 
               {step.kind === 'main' && tab === 'profile' && (
-                <div className="flex flex-col" style={{ gap: 16 }}>
+                <div className="flex flex-col" style={{ gap: 14 }}>
                   {/* The latest directives first: what this character has been doing. */}
                   {!restricted && (
                     <div>
@@ -522,25 +517,25 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                         )}
                       </div>
                       {recent === null ? (
-                        <div className="flex flex-col" style={{ gap: 6, marginTop: 8 }}><Skeleton h={38} /><Skeleton h={38} /></div>
+                        <div className="crisis-char-recent" style={{ marginTop: 8 }}><Skeleton h={84} r={14} /><Skeleton h={84} r={14} /><Skeleton h={84} r={14} /></div>
                       ) : recent.length === 0 ? (
                         <p style={{ margin: '6px 0 0', fontSize: 13.5, color: CK.muted }}>{char.name} has not sent a directive yet.</p>
                       ) : (
-                        <div className="flex flex-col" style={{ gap: 6, marginTop: 8 }}>
+                        <div className="crisis-char-recent" style={{ marginTop: 8 }}>
                           {recent.map((x) => <MiniDirective key={x.id} d={x} onOpen={() => setStep({ kind: 'directive', id: x.id })} />)}
                         </div>
                       )}
                     </div>
                   )}
 
-                  <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                    {profileVisible && <TextBlock label="Bio" editable={canEdit} value={d.bio} onChange={(x) => set('bio', x)} rows={4} empty="No bio yet." />}
-                    {!restricted && <TextBlock label="Powers" editable={canEdit} value={d.powers} onChange={(x) => set('powers', x)} rows={4} empty="No special powers." />}
+                  <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', alignItems: 'start' }}>
+                    {profileVisible && <TextBlock label="Bio" editable={canEdit} value={d.bio} onChange={(x) => set('bio', x)} empty="No bio yet." />}
+                    {!restricted && <TextBlock label="Powers" editable={canEdit} value={d.powers} onChange={(x) => set('powers', x)} empty="No special powers." />}
                   </div>
 
-                  {(profileVisible || canEdit) && (
-                    <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                      {profileVisible && (
+                  {(profileVisible || canEdit) && (canEdit || hasSpot) && (
+                    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', alignItems: 'start' }}>
+                      {profileVisible && (canEdit || hasSpot) && (
                         <div>
                           {canEdit && <FieldLabel htmlFor="cm-location">Location</FieldLabel>}
                           {canEdit ? (
@@ -559,19 +554,12 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                           <input id="cm-status-note" value={d.status_note} onChange={(e) => set('status_note', e.target.value)} style={fieldStyle} maxLength={200} />
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {v.director && (
-                    <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                      <div>
-                        <FieldLabel>Cabinet</FieldLabel>
-                        <GSelect value={d.cabinet} onChange={(c) => set('cabinet', c)} options={cabinetOptions} placeholder="Pick a cabinet" aria-label="Cabinet" />
-                      </div>
-                      <div>
-                        <FieldLabel hint="Answers this character's directives by default">Responsible backroomer</FieldLabel>
-                        <GSelect value={d.owner} onChange={(o) => set('owner', o)} options={ownerOptions} aria-label="Responsible backroomer" />
-                      </div>
+                      {v.director && (
+                        <div>
+                          <FieldLabel>Responsible backroomer</FieldLabel>
+                          <GSelect value={d.owner} onChange={(o) => set('owner', o)} options={ownerOptions} aria-label="Responsible backroomer" />
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -582,8 +570,8 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                         <><Skeleton h={70} r={12} /><Skeleton h={70} r={12} /></>
                       ) : (
                         <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                          <TextBlock label="Secret goals" editable={canEdit} value={goals ?? secret?.goals ?? ''} onChange={setGoals} rows={3} empty="No secret goals." />
-                          <TextBlock label="Staff notes" editable={canEdit} value={notes ?? secret?.staff_notes ?? ''} onChange={setNotes} rows={3} empty="No staff notes." />
+                          <TextBlock label="Secret goals" editable={canEdit} value={goals ?? secret?.goals ?? ''} onChange={setGoals} empty="No secret goals." />
+                          <TextBlock label="Staff notes" editable={canEdit} value={notes ?? secret?.staff_notes ?? ''} onChange={setNotes} empty="No staff notes." />
                         </div>
                       )}
                     </div>
@@ -667,18 +655,136 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
 
 // ─────────── Small pieces ───────────
 
-function TextBlock({ label, editable, value, onChange, rows, empty }: {
-  label: string; editable: boolean; value: string; onChange: (v: string) => void; rows: number; empty: string;
+/** A text field that is as tall as its text (never a clipped box): it re-fits on every keystroke and when its width changes. */
+function GrowArea({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, []);
+  useLayoutEffect(() => { fit(); }, [value, fit]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; fit(); } });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit]);
+  return <textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} rows={2} aria-label={label} style={{ ...fieldStyle, display: 'block', resize: 'none', overflow: 'hidden', minHeight: 70 }} />;
+}
+
+function TextBlock({ label, editable, value, onChange, empty }: {
+  label: string; editable: boolean; value: string; onChange: (v: string) => void; empty: string;
 }) {
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <FieldLabel>{label}</FieldLabel>
       {editable ? (
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} aria-label={label} style={{ ...fieldStyle, resize: 'vertical' }} />
+        <GrowArea value={value} onChange={onChange} label={label} />
       ) : (
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: value.trim() ? CK.ink : CK.muted }}>{value.trim() || empty}</p>
+        <p style={{ margin: 0, padding: '11px 14px', borderRadius: 14, background: CK.card, boxShadow: CK.shadowSm, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: value.trim() ? CK.ink : CK.muted }}>{value.trim() || empty}</p>
       )}
     </div>
+  );
+}
+
+/** A cabinet as its logo in a disc of its colour (its initials when it has no logo). */
+function CabinetDisc({ cab, size }: { cab: Cabinet | null; size: number }) {
+  if (cab?.logo_url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={cab.logo_url} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flex: 'none', background: '#FDFCF9', boxShadow: `0 0 0 2px ${cab.color}, 0 2px 6px rgba(27,56,40,0.18)` }} />;
+  }
+  return (
+    <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', background: cab?.color ?? CK.muted, color: '#FFF4E6', fontSize: Math.round(size * 0.36), fontWeight: 800 }}>
+      {cab ? (cab.short_name || cab.name).slice(0, 2).toUpperCase() : '?'}
+    </span>
+  );
+}
+
+/** The cabinet at the top: its logo and name. The Crisis Director clicks it for a small picker with each cabinet's logo. */
+function CabinetChip({ cab, cabinets, editable, busy, onPick }: { cab: Cabinet | null; cabinets: Cabinet[]; editable: boolean; busy: boolean; onPick: (id: string) => void }) {
+  const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const label = cab?.name ?? 'No cabinet';
+  const close = useCallback(() => setPos(null), []);
+  const toggle = () => {
+    if (pos) { close(); return; }
+    const r = btn.current?.getBoundingClientRect();
+    if (!r) return;
+    const below = window.innerHeight - r.bottom;
+    const up = below < 230 && r.top > below;
+    setPos({ x: Math.min(r.left, window.innerWidth - 270), y: up ? r.top - 6 : r.bottom + 6, up });
+  };
+  useEffect(() => {
+    if (!pos) return;
+    const down = (e: MouseEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !btn.current?.contains(t)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    window.addEventListener('resize', close);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); window.removeEventListener('resize', close); };
+  }, [pos, close]);
+  const face = (
+    <>
+      <CabinetDisc cab={cab} size={34} />
+      <b style={{ fontSize: 15.5, color: cab?.color ?? CK.muted, overflowWrap: 'anywhere', textAlign: 'left' }}>{label}</b>
+    </>
+  );
+  if (!editable) return <span className="inline-flex items-center" style={{ gap: 9, minWidth: 0 }}>{face}</span>;
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-haspopup="listbox"
+        aria-expanded={!!pos}
+        aria-label={`Cabinet: ${label}. Change it`}
+        className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.98] transition-transform"
+        style={{ gap: 9, minWidth: 0, border: 0, cursor: 'pointer', fontFamily: CK.font, padding: '3px 10px 3px 3px', borderRadius: 999, background: pos ? CK.well : 'transparent' }}
+      >
+        {face}
+        <ChevronDown size={15} strokeWidth={1.8} aria-hidden style={{ color: CK.muted, flex: 'none' }} />
+      </button>
+      {pos && (
+        <Portal>
+          <div
+            ref={pop}
+            role="listbox"
+            aria-label="Cabinet"
+            data-gsel-popover
+            style={{
+              position: 'fixed', left: pos.x, ...(pos.up ? { bottom: window.innerHeight - pos.y } : { top: pos.y }), zIndex: 10070, width: 260,
+              maxHeight: 'min(280px, calc(100dvh - 24px))', overflowY: 'auto', padding: 6, borderRadius: 16, background: CK.card, boxShadow: '0 12px 32px rgba(58,14,15,0.28)', fontFamily: CK.font,
+            }}
+          >
+            {cabinets.map((c) => {
+              const on = c.id === cab?.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => { close(); if (!on) onPick(c.id); }}
+                  className="flex items-center w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+                  style={{ gap: 10, border: 0, cursor: 'pointer', padding: '6px 8px', borderRadius: 11, background: on ? CK.well : 'transparent', fontFamily: CK.font }}
+                >
+                  <CabinetDisc cab={c} size={30} />
+                  <b style={{ flex: 1, minWidth: 0, fontSize: 14, color: c.color, overflowWrap: 'anywhere' }}>{c.name}</b>
+                  {on && <Check size={16} strokeWidth={2} aria-hidden style={{ color: CK.ok, flex: 'none' }} />}
+                </button>
+              );
+            })}
+          </div>
+        </Portal>
+      )}
+    </>
   );
 }
 
@@ -720,40 +826,42 @@ function GuideStep({ char, canEdit, uploading, onReplace }: { char: Character; c
   );
 }
 
-function OutcomeMark({ d }: { d: Directive }) {
+/** How a directive ended, as an icon, a word and a colour. */
+function outcomeParts(d: Directive): { icon: ReactNode; word: string; color: string } {
   const o = d.outcome && (d.status === 'answered' || d.status === 'clarify' || d.status === 'queued') ? outcomeView(d) : null;
-  if (!o) {
-    const color = dirStatusColor(d.status);
-    return (
-      <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 800, color }}>
-        {statusIcon(d.status, 15)}{STATUS_WORDS[d.status]}
-      </span>
-    );
-  }
+  if (!o) return { icon: statusIcon(d.status, 15), word: STATUS_WORDS[d.status], color: dirStatusColor(d.status) };
   const I = o.Icon;
+  return { icon: <I size={15} strokeWidth={1.5} aria-hidden />, word: o.word, color: o.color };
+}
+
+function OutcomeMark({ d }: { d: Directive }) {
+  const p = outcomeParts(d);
   return (
-    <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 800, color: o.color }}>
-      <I size={15} strokeWidth={1.5} aria-hidden />{o.word}
+    <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12.5, fontWeight: 800, color: p.color }}>
+      {p.icon}{p.word}
     </span>
   );
 }
 
-/** A directive in one short line for the Profile: its number, its title and how it ended. */
+/** A directive as a small card for the Profile row: its number, its title, then how it ended (an icon) and how long ago. */
 function MiniDirective({ d, onOpen }: { d: Directive; onOpen: () => void }) {
   const o = outcomeView(d);
   const tone = o?.color ?? CK.muted;
+  const p = outcomeParts(d);
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`Open directive No. ${dirNumber(d)}: ${d.title}`}
-      className="flex items-center gap-3 w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.995] transition-transform"
-      style={{ border: 0, cursor: 'pointer', padding: '9px 12px', borderRadius: 14, background: CK.card, boxShadow: `inset 3px 0 0 ${tone}, ${CK.shadowSm}`, fontFamily: CK.font, color: CK.ink }}
+      className="flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.985] transition-transform"
+      style={{ gap: 7, minWidth: 0, border: 0, cursor: 'pointer', padding: '10px 12px', borderRadius: 14, background: CK.card, boxShadow: `inset 0 3px 0 ${tone}, ${CK.shadowSm}`, fontFamily: CK.font, color: CK.ink }}
     >
-      <NumberBadge n={dirNumber(d)} color={tone === CK.muted ? CK.red : tone} />
-      <b style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>{d.title}</b>
-      <OutcomeMark d={d} />
-      <span title={dateTitle(d.created_at)} style={{ fontSize: 12, color: CK.muted, whiteSpace: 'nowrap' }}>{dateLabel(d.created_at)}</span>
+      <span><NumberBadge n={dirNumber(d)} color={tone === CK.muted ? CK.red : tone} /></span>
+      <b style={{ fontSize: 13.5, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>{d.title}</b>
+      <span className="flex items-center justify-between" style={{ gap: 8, marginTop: 'auto' }}>
+        <HoverHint text={p.word}><span style={{ display: 'inline-flex', color: p.color }}>{p.icon}</span></HoverHint>
+        <span title={dateTitle(d.created_at)} style={{ fontSize: 12, color: CK.muted, whiteSpace: 'nowrap' }}>{dateLabel(d.created_at)}</span>
+      </span>
     </button>
   );
 }

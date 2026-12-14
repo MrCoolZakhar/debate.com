@@ -18,7 +18,7 @@
 // it (owner, 15 Nov 2026): a character moved to another cabinet keeps what it earned in the old room, and a character that
 // changed hands gives each person only their own part (performance.ts personRoomSlices).
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ListChecks, Presentation } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { SeatArtProvider } from '@/components/SeatFlag';
@@ -34,13 +34,16 @@ import { rankByHeadline, speechesByCountryOf } from '@/app/manage/[slug]/live/Se
 import type { CrisisRef } from '@/lib/crisis/api';
 import { isChairSendBack, isRealDenial } from '@/lib/crisis/format';
 import { getCrisisClient } from '@/lib/crisis/client';
-import { blendPerformance, findSeat, fmtPts, loadRoomBoards, personRoomSlices, pointsRules, type Blend, type PlayWindow, type RoomBoard } from '@/lib/crisis/performance';
+import { blendPerformance, findSeat, fmtPts, personRoomSlices, pointsRules, type Blend, type PlayWindow } from '@/lib/crisis/performance';
+import { IMPACT_HINT, percent, speakingLabel, type ImpactRow } from '@/lib/crisis/impact';
 import { readPoints, type PointsResult, type PointsRow } from '@/lib/crisis/points';
 import type { Cabinet, Character, Directive, Meeting } from '@/lib/crisis/types';
 import type { Committee } from '@/lib/types';
 import { BigCount, CK, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { OUT_COLOR, ROOM_COLOR, SplitBar, SplitLegend } from '../command/blendKit';
+import { useImpact } from '../command/useImpact';
+import { InfoHint } from '@/components/HoverHint';
 
 type Room =
   | { kind: 'loading' }
@@ -106,31 +109,6 @@ function useCharacterRoom(ref: CrisisRef, char: Character, cabinets: Cabinet[], 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, orderKey, name, withNotes]);
 
-  return state;
-}
-
-/** Every cabinet's committee room with its scoreboard rows, kept fresh like the main room. Null until the first read. */
-function useRoomBoards(ref: CrisisRef, cabinets: Cabinet[]): RoomBoard[] | null {
-  const [state, setState] = useState<RoomBoard[] | null>(null);
-  const cabinetsRef = useRef(cabinets);
-  useEffect(() => { cabinetsRef.current = cabinets; });
-  const key = cabinets.map((c) => `${c.id}:${c.conference_committee_id ?? ''}`).join('|');
-  useEffect(() => {
-    let alive = true;
-    let inFlight = false;
-    const load = async () => {
-      if (inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try {
-        const boards = await loadRoomBoards(ref, cabinetsRef.current);
-        if (alive) setState(boards);
-      } catch { /* a failed re-read keeps what is on screen */ }
-      finally { inFlight = false; }
-    };
-    const first = window.setTimeout(() => { void load(); }, 0);
-    const poll = window.setInterval(() => { void load(); }, REFRESH_MS);
-    return () => { alive = false; window.clearTimeout(first); window.clearInterval(poll); };
-  }, [ref, key]);
   return state;
 }
 
@@ -251,6 +229,58 @@ function Breakdown({ blend, roomNote }: { blend: Blend; roomNote: string | null 
   );
 }
 
+// ─────────── Impact: the same numbers as the Statistics table ───────────
+
+/** The character's Impact (frontroom and backroom blended), its rank among the crisis's characters and the figures behind it. */
+function ImpactCard({ row, total }: { row: ImpactRow; total: number }) {
+  const f = row.front;
+  const b = row.back;
+  const cell = (label: string, value: string) => (
+    <span className="inline-flex items-baseline" style={{ gap: 5, whiteSpace: 'nowrap' }}>
+      <b style={{ fontSize: 16, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{value}</b>
+      <span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{label}</span>
+    </span>
+  );
+  const group = (label: string, color: string, children: ReactNode) => (
+    <div style={{ minWidth: 0 }}>
+      <p className="flex items-center" style={{ margin: '0 0 6px', gap: 7, fontSize: 13, fontWeight: 800, color }}>
+        <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: color }} />{label}
+      </p>
+      <div className="flex flex-wrap" style={{ gap: '4px 16px' }}>{children}</div>
+    </div>
+  );
+  return (
+    <div style={{ background: CK.card, borderRadius: 20, boxShadow: CK.shadowSm, padding: '14px 18px', boxSizing: 'border-box' }}>
+      <div className="flex items-baseline flex-wrap" style={{ gap: '2px 12px' }}>
+        <b style={{ fontSize: 44, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.red }}>{row.impact}</b>
+        <span className="inline-flex items-center" style={{ gap: 5, fontSize: 15, fontWeight: 700, color: CK.ink }}>
+          Impact<InfoHint label="How Impact is worked out" text={IMPACT_HINT} />
+        </span>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: CK.inkSoft }}>Number {row.rank} of {total}</span>
+      </div>
+      <div style={{ display: 'grid', gap: '12px 28px', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', marginTop: 12 }}>
+        {group('Frontroom', ROOM_COLOR, f ? (
+          <>
+            {cell('speaking', speakingLabel(f.speakingSeconds))}
+            {cell(f.speeches === 1 ? 'speech' : 'speeches', String(f.speeches))}
+            {cell('motions raised', String(f.motionsRaised))}
+            {cell('motions passed', String(f.motionsPassed))}
+            {cell('room points', fmtPts(f.roomPoints))}
+          </>
+        ) : <span style={{ fontSize: 13.5, color: CK.inkSoft }}>No seat in a committee room yet</span>)}
+        {group('Backroom', OUT_COLOR, (
+          <>
+            {cell('sent', String(b.sent))}
+            {cell('approved', String(b.approved))}
+            {cell('success rate', b.success === null ? 'None' : percent(b.success))}
+            {cell('words on average', b.avgWords === null ? 'None' : String(b.avgWords))}
+          </>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─────────── The committee-room record, the same as a regular session ───────────
 
 function RoomStats({ committee, feedback, seat, everPresent, showPrivate }: { committee: Committee; feedback: FeedbackEntry[]; seat: string; everPresent: Set<string> | null; showPrivate: boolean }) {
@@ -359,7 +389,11 @@ export default function CharacterPerformance({ crisisRef, char, cabinet, cabinet
   }, [room]);
   // The room part of the total: every seat of every character this person played, in every room, for the time they played
   // it; a character nobody plays shows everything its own seats earned. Until the rooms are read, this seat's points.
-  const boards = useRoomBoards(crisisRef, cabinets ?? (cabinet ? [cabinet] : []));
+  const cabs = cabinets ?? (cabinet ? [cabinet] : []);
+  // The same read as the Statistics table: its rooms feed the blend below and its Impact row is shown first (staff and chairs, who see every character).
+  const impact = useImpact(crisisRef, cabs, core.characters, core.members, true, !!(staff || canSeeNotes));
+  const boards = impact.boards;
+  const impactRow = (staff || canSeeNotes) ? impact.byCharacter.get(char.id) ?? null : null;
   const personRoom = useMemo(() => {
     if (!boards) return null;
     const chars = person ? [char, ...person.others] : [char];
@@ -386,6 +420,7 @@ export default function CharacterPerformance({ crisisRef, char, cabinet, cabinet
   const roomPartKnown = !roomNote || (!!personRoom && personRoom.seats > 0);
   return (
     <div className="flex flex-col" style={{ gap: 16 }}>
+      {impactRow && <ImpactCard row={impactRow} total={impact.rows.length} />}
       <Hover
         label="Points in total"
         rows={[

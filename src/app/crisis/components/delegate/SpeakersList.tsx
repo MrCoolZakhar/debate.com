@@ -1,13 +1,14 @@
 'use client';
-// Gavelling Crisis: a very simple, compact speakers list for the delegate, laid out in a row (owner, 14 Dec 2026). Who has the floor now
-// (a bigger picture and the name beneath), then the next three, with the delegate's own place highlighted. The room phase is only a
-// small label above it. Reads the shared room (useCrisisRoom); writes nothing.
+// Gavelling Crisis: the delegate's speakers list, TINY (owner, 14 Dec 2026, round 3: "the speakers list should be TINY"). One row of small
+// round pictures: who has the floor first (a mic on it), then the next three, then the delegate's own place when it is further down
+// (gold ring). Names are on hover, plus one small line of words beneath. The room phase is a small label. Reads the shared room
+// (useCrisisRoom); writes nothing.
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Mic } from 'lucide-react';
 import type { Committee } from '@/lib/types';
+import { HoverHint } from '@/components/HoverHint';
 import { Avatar, CK, Skeleton } from '../../crisisKit';
-import { CharacterName } from '../character/CharacterProfileHost';
 import { sameSeat, type CrisisRoom } from './useCrisisRoom';
 
 const NEXT_SHOWN = 3;
@@ -31,31 +32,24 @@ function ordinal(n: number): string {
   return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 }
 
-/** One person in the row: a picture and the name beneath it (wrapping, never cut). */
-function Person({ name, picture, size, mine, strong }: { name: string; picture: string | null; size: number; mine: boolean; strong?: boolean }) {
+/** One small round picture; the name is on hover and for screen readers. */
+function Dot({ name, picture, size, mine, floor }: { name: string; picture: string | null; size: number; mine: boolean; floor?: boolean }) {
   return (
-    <div
-      className="flex flex-col items-center"
-      style={{
-        gap: 5, width: size + 28, padding: '6px 4px 7px', borderRadius: 16, textAlign: 'center',
-        background: mine ? 'rgba(238,217,138,0.5)' : 'transparent', boxShadow: mine ? `inset 0 0 0 1.5px ${CK.goldMid}` : 'none',
-      }}
-    >
-      <Avatar name={name} src={picture} size={size} color={mine ? CK.goldMid : CK.red} />
-      <span style={{ fontSize: strong ? 13 : 12.5, lineHeight: 1.2, fontWeight: strong || mine ? 800 : 600, color: CK.ink, overflowWrap: 'anywhere' }}>
-        <CharacterName name={name} />
-        {mine && <span style={{ display: 'block', fontSize: 11.5, fontWeight: 800, color: CK.goldDeep }}>You</span>}
+    <HoverHint text={mine ? `${name} (you)` : name}>
+      <span
+        tabIndex={0}
+        aria-label={mine ? `${name} (you)` : name}
+        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+        style={{ position: 'relative', display: 'inline-flex', flex: 'none', borderRadius: '50%', lineHeight: 0, boxShadow: mine ? `0 0 0 2px #fff, 0 0 0 4px ${CK.goldMid}` : floor ? `0 0 0 2px #fff, 0 0 0 3.5px ${CK.red}` : 'none', margin: mine || floor ? 4 : 0 }}
+      >
+        <Avatar name={name} src={picture} size={size} color={mine ? CK.goldMid : CK.red} />
+        {floor && (
+          <span aria-hidden style={{ position: 'absolute', right: -5, bottom: -5, width: 16, height: 16, borderRadius: '50%', background: CK.red, color: '#FFF4E6', display: 'grid', placeItems: 'center', border: '1.5px solid #fff' }}>
+            <Mic size={9} strokeWidth={2} />
+          </span>
+        )}
       </span>
-    </div>
-  );
-}
-
-function Group({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      <p className="flex items-center gap-1.5" style={{ margin: '0 0 2px 4px', fontSize: 11.5, fontWeight: 700, color: CK.muted }}>{icon}{label}</p>
-      <div className="flex flex-wrap" style={{ gap: 6 }}>{children}</div>
-    </div>
+    </HoverHint>
   );
 }
 
@@ -67,10 +61,10 @@ export default function SpeakersList({ room, characters }: { room: CrisisRoom; c
   }, [characters]);
 
   if (room.status === 'loading') {
-    return <div className="flex gap-3"><Skeleton h={80} w={88} r={16} /><Skeleton h={68} w={74} r={16} /><Skeleton h={68} w={74} r={16} /><Skeleton h={68} w={74} r={16} /></div>;
+    return <div className="flex gap-2"><Skeleton h={36} w={36} r={18} /><Skeleton h={28} w={28} r={14} /><Skeleton h={28} w={28} r={14} /><Skeleton h={28} w={28} r={14} /></div>;
   }
   if (!committee || !seat) {
-    return <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>{room.reason ?? 'Your committee room opens on the conference days'}</p>;
+    return <p style={{ margin: 0, fontSize: 13, color: CK.inkSoft }}>{room.reason ?? 'Your committee room opens on the conference days'}</p>;
   }
 
   const country = seat.country;
@@ -82,33 +76,27 @@ export default function SpeakersList({ room, characters }: { room: CrisisRoom; c
   const myIndex = queue.findIndex((n) => sameSeat(n, country));
   const shown = queue.slice(0, NEXT_SHOWN);
   const myShown = myIndex !== -1 && myIndex < NEXT_SHOWN;
+  const line = iSpeak ? 'You have the floor' : myIndex !== -1 ? `You are ${ordinal(myIndex + 1)} in line` : floorName ? `${floorName} is speaking` : 'Nobody is on the list yet';
 
   return (
     <div>
-      <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, color: CK.red }}>{phaseLabel(committee)}</p>
+      <p style={{ margin: '0 0 4px', fontSize: 11.5, fontWeight: 800, color: CK.red }}>{phaseLabel(committee)}</p>
       {unused ? (
-        <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>The speakers list is not in use right now.</p>
+        <p style={{ margin: 0, fontSize: 12.5, color: CK.inkSoft }}>The speakers list is not in use right now.</p>
       ) : (
-        <div className="flex flex-wrap items-start" style={{ gap: '8px 18px' }}>
-          <Group label="Speaking now" icon={<Mic size={13} strokeWidth={1.5} aria-hidden />}>
-            {floorName ? (
-              <Person name={floorName} picture={pictureOf(floorName)} size={60} mine={iSpeak} strong />
-            ) : (
-              <p style={{ margin: '14px 4px', fontSize: 13.5, color: CK.inkSoft }}>Nobody has the floor.</p>
+        <>
+          <div className="flex flex-wrap items-center" style={{ gap: 6 }}>
+            {floorName && <Dot name={floorName} picture={pictureOf(floorName)} size={34} mine={iSpeak} floor />}
+            {shown.map((n, i) => <Dot key={`${n}-${i}`} name={n} picture={pictureOf(n)} size={28} mine={myShown && i === myIndex} />)}
+            {!myShown && myIndex !== -1 && (
+              <>
+                <span aria-hidden style={{ fontSize: 13, fontWeight: 800, color: CK.muted }}>…</span>
+                <Dot name={country} picture={pictureOf(country)} size={28} mine />
+              </>
             )}
-          </Group>
-          {shown.length > 0 && (
-            <Group label="Next">
-              {shown.map((n, i) => <Person key={`${n}-${i}`} name={n} picture={pictureOf(n)} size={46} mine={myShown && i === myIndex} />)}
-            </Group>
-          )}
-          {!myShown && myIndex !== -1 && (
-            <Group label={`Your place: ${ordinal(myIndex + 1)} in line`}>
-              <Person name={country} picture={pictureOf(country)} size={46} mine />
-            </Group>
-          )}
-          {!floorName && shown.length === 0 && <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>Nobody is on the list yet.</p>}
-        </div>
+          </div>
+          <p style={{ margin: '5px 0 0', fontSize: 12, fontWeight: 700, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{line}</p>
+        </>
       )}
     </div>
   );

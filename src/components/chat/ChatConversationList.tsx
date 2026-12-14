@@ -1,7 +1,7 @@
 'use client';
 
 import SeatName from '@/components/SeatName';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import type { ChatConvKey, ChatEntryKind } from '@/lib/chatConversations';
@@ -24,6 +24,12 @@ export interface ConvRow {
   unread: number;
   /** Second line for a conversation with no messages (a group's size, the dais). */
   idleLine: string;
+  /** A host-owned conversation (Gavelling Crisis Backroom): its own icon instead of an avatar. */
+  icon?: ReactNode;
+  /** A host-owned conversation's last line, in place of a chat message preview. */
+  previewText?: string;
+  /** Kept out of the "Start a conversation" divider. */
+  pinned?: boolean;
 }
 
 const iconBtn: React.CSSProperties = {
@@ -62,7 +68,7 @@ function ChatConversationList({
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const visible = useMemo(() => (q ? rows.filter((r) => r.search.includes(q)) : rows), [rows, q]);
-  const firstSilent = q ? -1 : visible.findIndex((r) => r.lastAt == null && r.kind !== 'everyone');
+  const firstSilent = q ? -1 : visible.findIndex((r) => r.lastAt == null && r.kind !== 'everyone' && !r.pinned);
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
@@ -136,9 +142,9 @@ const Row = memo(function Row({ row, active, onSelect, t, locale }: {
   row: ConvRow; active: boolean; onSelect: (key: ChatConvKey) => void; t: TFn; locale: string;
 }) {
   const { last, unread } = row;
-  const preview = last
+  const preview = row.previewText ?? (last
     ? `${row.lastSenderLabel ? `${row.lastSenderLabel}: ` : ''}${last.broadcast ? last.content : previewContent(last.content, t)}`
-    : row.idleLine;
+    : row.idleLine);
   const showBadge = unread > 0 && !active;
   return (
     <button
@@ -157,7 +163,7 @@ const Row = memo(function Row({ row, active, onSelect, t, locale }: {
         transitionDuration: '120ms',
       } as React.CSSProperties}
     >
-      <ChatAvatar kind={row.kind} name={String(row.key)} size={46} />
+      {row.icon ? <span className="shrink-0 inline-flex" style={{ width: 46, height: 46 }}>{row.icon}</span> : <ChatAvatar kind={row.kind} name={String(row.key)} size={46} />}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           {/* The delegation is the identity and keeps its weight; the person sitting in it is

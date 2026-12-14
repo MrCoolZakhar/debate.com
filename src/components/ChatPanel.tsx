@@ -1,7 +1,7 @@
 'use client';
 
 import { chairNamesExcludingSeats } from '@/lib/chairNameRules';
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { Committee, type ChatMessage } from '@/lib/types';
 import { getCountryDisplayName, compareCountryNames } from '@/lib/countries';
 import { sendMessage as sendMessageToDB } from '@/lib/committeeService';
@@ -56,6 +56,24 @@ const WIDE_PX = 640;
 const WIDE_ON_PX = 660;
 const WIDE_OFF_PX = 620;
 
+/** One more conversation the host adds to the list (the Gavelling Crisis delegate's Backroom). Optional and crisis-only: with none
+ *  given the panel behaves exactly as before. The row sits right under Everyone; opening it draws `render()` in the thread pane
+ *  instead of a chat thread, and the host owns its messages, its read state and its composer. */
+export interface ChatExtraConversation {
+  /** A stable key that can never equal a seat, a chair name, `everyone`, `chairs` or `group:<id>`. */
+  key: string;
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  unread: number;
+  lastAt: number | null;
+  /** The list row's second line (the last message). */
+  preview?: string;
+  /** Drawn only while the thread is on screen; `onBack` is given on a one-pane (phone) layout. */
+  render: (ctx: { onBack?: () => void }) => ReactNode;
+}
+const NO_EXTRA_CONVERSATIONS: ChatExtraConversation[] = [];
+
 /** A v4 UUID: it becomes the definition row's primary key (messages.id is uuid). */
 function newGroupId(): string {
   const c = typeof crypto !== 'undefined' ? crypto : undefined;
@@ -86,6 +104,8 @@ export default function ChatPanel({
   embedded = false,
   broadcasts = EMPTY_BROADCASTS,
   secretariatOnly = false,
+  extraConversations = NO_EXTRA_CONVERSATIONS,
+  initialConversation,
 }: {
   committee: Committee;
   senderName: string;
@@ -106,6 +126,10 @@ export default function ChatPanel({
    *  Everyone thread, holding only the Secretariat messages, read only. Its read state lives
    *  under SECRETARIAT_READ_KEY so it can never lower Everyone's. */
   secretariatOnly?: boolean;
+  /** Extra, host-owned conversations listed under Everyone (see ChatExtraConversation). */
+  extraConversations?: ChatExtraConversation[];
+  /** The conversation to open first when none is remembered for this open chat (default Everyone). */
+  initialConversation?: string;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -114,7 +138,7 @@ export default function ChatPanel({
   // The open conversation and its unsent text survive a remount while the chat stays open
   // (src/lib/chatOpenConversation.ts, prompt 116); closing the chat forgets them.
   const openId = chatOpenKey(committee.id, secretariatOnly ? `${senderName}|secretariat` : senderName);
-  const [activeConv, setActiveConv] = useState<ChatConvKey>(() => readChatOpen(openId)?.key ?? 'everyone');
+  const [activeConv, setActiveConv] = useState<ChatConvKey>(() => readChatOpen(openId)?.key ?? initialConversation ?? 'everyone');
   const [showThread, setShowThread] = useState(() => readChatOpen(openId)?.showThread ?? false); // one-pane: false = list, true = thread
   const [msg, setMsg] = useState(() => readChatOpen(openId)?.text ?? '');
   useEffect(() => {
@@ -268,8 +292,10 @@ export default function ChatPanel({
     if (isChair && (committee.chairNames ?? []).includes(key)) return { key, kind: 'chair', messages: [], lastAt: null };
     return null;
   }, [activeConv, secretariatOnly, groups, isChair, delegations, committee.chairNames]);
-  const activeEntry = directory.find((c) => c.key === activeConv) ?? fallbackEntry ?? directory[0];
-  const activeKey = activeEntry?.key ?? 'everyone';
+  const hasExtras = extraConversations.length > 0;
+  const activeExtra = extraConversations.find((x) => x.key === String(activeConv)) ?? null;
+  const activeEntry = activeExtra ? undefined : (directory.find((c) => c.key === activeConv) ?? fallbackEntry ?? directory[0]);
+  const activeKey = activeExtra ? activeExtra.key : (activeEntry?.key ?? 'everyone');
   const activeOutbox = useMemo(() => outbox.filter((p) => p.convKey === activeKey), [outbox, activeKey]);
 
   // ── Retire outbox bubbles as their real rows arrive ───────────────────────
@@ -282,7 +308,7 @@ export default function ChatPanel({
   // ── Is the active thread actually on screen? ─────────────────────────────
   // In one-pane mode the panel opens on the LIST. Read-state and banner suppression key off
   // this, never off `activeConv` alone, so a badge is not cleared while the user reads the list.
-  const threadVisible = wide === true || showThread || (secretariatOnly && wide !== null);
+  const threadVisible = wide === true || showThread || (secretariatOnly && !hasExtras && wide !== null);
 
   // ── Read state ────────────────────────────────────────────────────────────
   const markRead = useCallback((entry: ChatDirectoryEntry) => {
@@ -303,7 +329,7 @@ export default function ChatPanel({
 
   // ── Tell the notification producers which thread is on screen ────────────
   // See src/lib/chatViewing.ts. Any banner already raised for it is cleared on view.
-  const visibleKey = threadVisible ? activeKey : null;
+  const visibleKey = threadVisible && !activeExtra ? activeKey : null;
   useEffect(() => {
     setViewingChatConversation(committee.id, visibleKey);
     if (visibleKey != null) dismissWhere(notifyKey.chatConversation(String(visibleKey)));
@@ -533,6 +559,16 @@ export default function ChatPanel({
         : t('chat_no_messages'),
     };
   }), [directory, isChair, labelFor, personFor, senderName, senderLabel, readCounts, t, readKeyOf]);
+  // Host-owned conversations sit right under Everyone.
+  const allRows = useMemo<ConvRow[]>(() => {
+    if (!hasExtras) return rows;
+    const extra = extraConversations.map<ConvRow>((x) => ({
+      key: x.key, kind: 'dais', label: x.title, search: `${x.title} ${x.subtitle}`.toLowerCase(), last: null, lastSenderLabel: '',
+      lastAt: x.lastAt, unread: x.unread, idleLine: x.subtitle, icon: x.icon, previewText: x.preview, pinned: true,
+    }));
+    const at = rows.findIndex((r) => r.key === 'everyone');
+    return [...rows.slice(0, at + 1), ...extra, ...rows.slice(at + 1)];
+  }, [rows, extraConversations, hasExtras]);
 
   // ── The open thread ───────────────────────────────────────────────────────
   const thread = activeEntry ? (() => {
@@ -589,7 +625,8 @@ export default function ChatPanel({
   })() : null;
 
   // Chat off: no list, the Secretariat thread alone.
-  const onePane = wide === false && !secretariatOnly;
+  const listed = !secretariatOnly || hasExtras;
+  const onePane = wide === false && listed;
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -602,7 +639,7 @@ export default function ChatPanel({
         ['--chat-bar-shadow' as string]: CHAT.barShadow,
       } as React.CSSProperties}
     >
-      {wide !== null && !secretariatOnly && (!onePane || !showThread) && (
+      {wide !== null && listed && (!onePane || !showThread) && (
         <div
           className="relative z-10 h-full flex min-h-0"
           style={{
@@ -614,7 +651,7 @@ export default function ChatPanel({
           }}
         >
           <ChatConversationList
-            rows={rows}
+            rows={allRows}
             /* One pane: no row reads as selected while the list is up. */
             activeKey={threadVisible ? activeKey : ''}
             onSelect={selectConv}
@@ -625,6 +662,12 @@ export default function ChatPanel({
             t={t}
             locale={locale}
           />
+        </div>
+      )}
+
+      {wide !== null && (!onePane || showThread) && activeExtra && (
+        <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-0" style={{ backgroundColor: CHAT.canvas }}>
+          {activeExtra.render({ onBack: onePane ? () => { setShowThread(false); setMsg(''); } : undefined })}
         </div>
       )}
 
@@ -645,7 +688,7 @@ export default function ChatPanel({
             unreadAnchor={unreadAnchor}
             onRetry={handleRetry}
             // Back to the list drops the unsent text too (prompt 116).
-            onBack={onePane && !secretariatOnly ? () => { setShowThread(false); setMsg(''); } : undefined}
+            onBack={onePane ? () => { setShowThread(false); setMsg(''); } : undefined}
             intro={thread.intro}
             events={thread.events}
             onEditGroup={
