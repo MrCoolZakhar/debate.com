@@ -25,6 +25,7 @@ import { CARD_GAP_BELOW, CabinetCrest, CabinetFoot, CabinetHead, CabinetName, SE
 import { plainText } from './attachedImage';
 import PopBanner from './PopBanner';
 import { useNow } from './useNow';
+import { linkedDirective } from '../notifications/DirectiveDeepLink';
 
 const BACKLOG_MS = 30 * 60 * 1000;
 const WATCH_MS = 1500;
@@ -109,7 +110,7 @@ export default function CabinetDirectivePrompt() {
   const current = pending.length ? pending[cursor % pending.length] : null;
 
   // Never while the Director is already looking at this very directive (?d=<id> on the directives page).
-  const viewing = !!current && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('d') === current.id;
+  const viewing = !!current && typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('d') === current.id || linkedDirective() === current.id);
 
   const names = useMemo(() => buildNames(core.cabinets, core.characters, core.members), [core]);
   const others = useMemo(() => responsibleMembers(core.members).filter((m) => m.id !== memberId), [core.members, memberId]);

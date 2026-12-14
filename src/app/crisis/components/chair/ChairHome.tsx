@@ -16,6 +16,7 @@ import { serverNow } from '@/lib/serverClock';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Card, CardTitle, CK, resourceIcon, scenarioLabel, Skeleton, Tick } from '../../crisisKit';
 import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
+import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
 import MeetingHistory from '../meetings/MeetingHistory';
 import { useMeetingPeople } from '../meetings/MeetingRequestsStrip';
 import StaffMeetingCard from '../meetings/StaffMeetingCard';
@@ -202,6 +203,7 @@ export default function ChairHome() {
     <div className="fr-wrap">
       <style>{DASH_CSS}</style>
       <DirectiveDeepLink onId={onDeepId} />
+      <ParamDeepLink name="resources" onValue={flashResourcesBlock} />
       <header className="flex items-center justify-between flex-wrap" style={{ gap: '4px 16px' }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: CK.ink }}>Front Room</h1>
         <span className="inline-flex items-center gap-1.5" style={{ fontSize: 14, fontWeight: 700, color: CK.inkSoft }}>
@@ -243,7 +245,7 @@ export default function ChairHome() {
 
           <Card className="fr-pane fr-fixed">
             <CardTitle icon={<Boxes size={18} strokeWidth={1.5} />}>Cabinet Resources</CardTitle>
-            <div className="fr-body-cap">
+            <div id="resources" className="fr-body-cap">
               {res === null ? <Skeleton h={30} /> : cabinetRes.length === 0 ? (
                 <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resources yet.</p>
               ) : (

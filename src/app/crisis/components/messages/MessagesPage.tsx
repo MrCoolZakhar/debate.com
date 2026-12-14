@@ -13,7 +13,7 @@ import { backroomContacts, crisisError, markBackroomRead, sendBackroomMessage, t
 import { serverNow } from '@/lib/serverClock';
 import { ROLE_LABEL, type Character } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, agoLabel, fieldStyle } from '../../crisisKit';
-import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { PageHeading } from '../command/setupKit';
 import { useBackroomMessages, type BackroomThread } from './useBackroomMessages';
 import DelegateChatsViewer from './DelegateChatsViewer';
@@ -23,7 +23,27 @@ const PANE_H = 'calc(100dvh - 170px)';
 
 export default function MessagesPage() {
   const v = useCrisis();
-  return v.staff ? <StaffMessages /> : <DelegateMessages />;
+  if (v.staff) return <StaffMessages />;
+  return v.role === 'chair' ? <ChairMessages /> : <DelegateMessages />;
+}
+
+// ─────────── A chair ───────────
+
+/** Chairs have no thread of their own: they reach the backroom through the note on a directive. */
+function ChairMessages() {
+  const { ref } = useCrisis();
+  const router = useRouter();
+  return (
+    <div style={{ fontFamily: CK.font }}>
+      <PageHeading eyebrow="BACKROOM" title="Messages" />
+      <Card>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: CK.inkSoft }}>
+          Chairs reach the backroom through the note on a directive. Open a directive and write your note there.
+        </p>
+        <div style={{ marginTop: 12 }}><Btn tone="green" size="sm" onClick={() => router.push(crisisBase(ref))}>Back to Front Room</Btn></div>
+      </Card>
+    </div>
+  );
 }
 
 // ─────────── The crisis team ───────────

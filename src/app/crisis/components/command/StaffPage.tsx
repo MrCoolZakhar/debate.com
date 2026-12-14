@@ -5,6 +5,7 @@
 // whole cabinet at once.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { Check, ChevronDown, Copy, Gavel, Hourglass, Inbox, KeyRound, Landmark, Mail, Newspaper, Pencil, Plus, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -28,7 +29,7 @@ const ROLE_OPTIONS: GSelectOption<MemberRole>[] = (['director', 'assistant_direc
 const GROUPS: Array<{ title: string; roles: MemberRole[]; empty: string }> = [
   { title: 'Directors', roles: ['director', 'assistant_director'], empty: 'No directors yet.' },
   { title: 'Backroomers', roles: ['backroomer'], empty: 'No backroomers yet. They answer the directives.' },
-  { title: 'Chairs', roles: ['chair'], empty: 'No chairs yet.' },
+  { title: 'Chairs', roles: ['chair'], empty: 'No chairs yet. Chairs are added in' },
   { title: 'Press', roles: ['press'], empty: 'No press yet.' },
   { title: 'Delegates', roles: ['delegate'], empty: 'No delegates with a character yet. Bring them in from Characters, or add them here.' },
 ];
@@ -65,7 +66,7 @@ export default function StaffPage() {
 interface Issued { code: string; password: string }
 
 function StaffBody() {
-  const { ref, core, memberId, reloadCore } = useCrisis();
+  const { ref, core, memberId, reloadCore, conference } = useCrisis();
   usePresencePoll(); // the online dots: a heartbeat no longer pings the live channel
   const [invites, setInvites] = useState<StaffInviteRow[]>([]);
   const readInvites = useCallback(async () => {
@@ -85,6 +86,8 @@ function StaffBody() {
   useCrisisLive(ref.id, ['crisis_staff_invites', 'crisis_members'], () => { void loadInvites(); });
   const [now, setNow] = useState(() => serverNow());
   const [showAdd, setShowAdd] = useState(false);
+  // The role the Add person pop-up opens on (an empty group's own button picks its role).
+  const [addRole, setAddRole] = useState<MemberRole>('backroomer');
   const [showAddSpare, setShowAddSpare] = useState(false);
   const [issued, setIssued] = useState<Record<string, Issued>>({});
   useEffect(() => { const t = window.setInterval(() => setNow(serverNow()), 30_000); return () => window.clearInterval(t); }, []);
@@ -125,10 +128,10 @@ function StaffBody() {
       <PageHeading
         eyebrow="SET UP"
         title="Staff and Access"
-        right={<Btn icon={<UserRoundPlus size={15} strokeWidth={1.5} />} onClick={() => setShowAdd(true)}>Add person</Btn>}
+        right={<Btn icon={<UserRoundPlus size={15} strokeWidth={1.5} />} onClick={() => { setAddRole('backroomer'); setShowAdd(true); }}>Add person</Btn>}
       />
 
-      {showAdd && <AddPersonDialog onDone={() => { setShowAdd(false); }} onAdded={reloadCore} onInvited={loadInvites} />}
+      {showAdd && <AddPersonDialog initialRole={addRole} onDone={() => { setShowAdd(false); }} onAdded={reloadCore} onInvited={loadInvites} />}
 
       <div className="flex flex-col" style={{ gap: 14 }}>
         {GROUPS.map((g) => {
@@ -142,7 +145,20 @@ function StaffBody() {
               <CardTitle icon={GROUP_ICON[g.title] ?? <UsersRound size={16} strokeWidth={1.5} />} right={<b style={{ fontSize: 13, color: CK.inkSoft }}>{people.length + pending.length}</b>}>{g.title}</CardTitle>
               {delegates && people.length > 0 && <AssignBackroomers cabinets={core.cabinets} characters={core.characters} members={core.members} />}
               {people.length === 0 && pending.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>{g.empty}</p>
+                <div className="flex items-center flex-wrap" style={{ gap: '6px 12px' }}>
+                  <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>
+                    {g.empty}
+                    {g.roles[0] === 'chair' && (
+                      <>
+                        {' '}
+                        <Link href={`/manage/${conference.slug}/committees`} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>.
+                      </>
+                    )}
+                  </p>
+                  {g.roles[0] !== 'chair' && (
+                    <Btn size="sm" icon={<UserRoundPlus size={14} strokeWidth={1.5} />} onClick={() => { setAddRole(g.roles[0]); setShowAdd(true); }}>Add person</Btn>
+                  )}
+                </div>
               ) : (
                 <div>
                   <div className={`stf-head${delegates ? ' stf-del' : ''}`} aria-hidden>
@@ -252,10 +268,10 @@ function CabinetFromCharacter({ cabinet }: { cabinet: Cabinet | undefined }) {
 
 // ─────────── Add a person ───────────
 
-function AddPersonDialog({ onDone, onAdded, onInvited }: { onDone: () => void; onAdded: () => Promise<void>; onInvited: () => Promise<void> }) {
+function AddPersonDialog({ initialRole = 'backroomer', onDone, onAdded, onInvited }: { initialRole?: MemberRole; onDone: () => void; onAdded: () => Promise<void>; onInvited: () => Promise<void> }) {
   const { ref, core } = useCrisis();
   const [name, setName] = useState('');
-  const [role, setRole] = useState<MemberRole>('backroomer');
+  const [role, setRole] = useState<MemberRole>(initialRole);
   const [email, setEmail] = useState('');
   const [cabinet, setCabinet] = useState(core.cabinets.length === 1 ? core.cabinets[0].id : '');
   const [character, setCharacter] = useState('');

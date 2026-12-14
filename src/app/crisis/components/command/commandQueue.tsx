@@ -16,8 +16,10 @@ import AssignControl from './commandAssign';
 import { beingWritten, isStaffRow, staffLoads } from './commandData';
 import { EmptyLine, LinkBtn } from './commandParts';
 
-export function WaitingCard({ directives, base, now, onOpen, onChanged, big = false, mine = null, meetings = null }: {
+export function WaitingCard({ directives, base, now, onOpen, onChanged, big = false, mine = null, meetings = null, setup = null }: {
   directives: Directive[] | null; base: string; now: number; onOpen: (d: Directive) => void;
+  /** Command: the "Get Your Crisis Ready" checklist. It takes the card's place while nothing is waiting, so the page gains no band. */
+  setup?: React.ReactNode;
   /** The backroomer's dashboard: the full-size directive cards instead of the compact ones. */
   big?: boolean;
   /** After a directive was moved to someone else: re-read the directives. */
@@ -55,6 +57,10 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
     };
   }, [directives, settings.queueOrder, now, core.members, mine]);
 
+  if (setup && directives !== null && waiting.length === 0 && writing === 0 && spares.length === 0 && meetingRows.length === 0) {
+    return <Card warm className="cmd-card cmd-wait">{setup}</Card>;
+  }
+
   return (
     <Card warm className="cmd-card cmd-wait">
       {/* One line: the title left, the open count right (never wraps under the title). */}
@@ -75,7 +81,14 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
       ) : (
         <>
           {/* Every open directive nobody is writing to yet; the list scrolls inside the card, the footer stays. */}
-          {waiting.length === 0 && spares.length === 0 && meetingRows.length === 0 ? <EmptyLine>{writing > 0 ? 'Everything open is being written.' : mine ? 'Nothing assigned to you is waiting.' : 'Every directive has an answer.'}</EmptyLine> : (
+          {waiting.length === 0 && spares.length === 0 && meetingRows.length === 0 ? (
+            !mine && writing === 0 && (directives ?? []).length === 0 ? (
+              <>
+                <EmptyLine><b style={{ color: CK.ink }}>No directives yet</b></EmptyLine>
+                <EmptyLine>Delegates send them from their own page once directives are open. They show up here.</EmptyLine>
+              </>
+            ) : <EmptyLine>{writing > 0 ? 'Everything open is being written.' : mine ? 'Nothing assigned to you is waiting.' : 'Every directive has an answer.'}</EmptyLine>
+          ) : (
             <div className="cmd-scroll flex flex-col" style={{ gap: 2 }}>
               <SpareGrid items={spares} onChanged={() => onChanged?.()} />
               {meetingRows.map((x) => <MeetingTopRow key={x.id} item={x} now={now} onChanged={() => onChanged?.()} />)}

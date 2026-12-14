@@ -5,13 +5,15 @@
 import { amount } from '@/lib/crisis/format';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { cabinetTint, CK, resourceIcon, Skeleton } from '../../crisisKit';
+import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
 
 export default function ResourcesCard({ types, resources, characterId, color }: {
   types: ResourceType[] | null; resources: Resource[]; characterId: string | null; color: string;
 }) {
   const typeById = new Map((types ?? []).map((t) => [t.id, t]));
   return (
-    <section aria-labelledby="my-resources-title">
+    <section id="resources" aria-labelledby="my-resources-title">
+      <ParamDeepLink name="resources" onValue={flashResourcesBlock} />
       <h2 id="my-resources-title" style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 800, color: CK.ink }}>Resources</h2>
       {types === null ? (
         <div className="grid grid-cols-2 gap-2"><Skeleton h={52} r={12} /><Skeleton h={52} r={12} /></div>

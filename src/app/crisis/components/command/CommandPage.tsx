@@ -17,6 +17,7 @@ import { ApprovalCard, CommandHeader, LinkBtn } from './commandParts';
 import { ResourcesStrip } from './commandResources';
 import { DirectiveDrawer, WaitingCard } from './commandQueue';
 import { NeedsAttentionCard } from './commandAttention';
+import { SetupChecklist, useSetupSteps } from './commandSetup';
 import { FrontRoomsCard, useRoomStates } from './commandRooms';
 import StatsDialog, { StatsButton } from './commandStats';
 import { serverNow } from '@/lib/serverClock';
@@ -77,6 +78,7 @@ export default function CommandPage() {
   const [changes, setChanges] = useState<Map<string, number>>(new Map());
   const [open, setOpen] = useState<string | null>(null);
   const [stats, setStats] = useState(false);
+  const [dateTick, setDateTick] = useState(0);
   const [now, setNow] = useState(() => serverNow());
   const { rooms, failed: roomsFailed } = useRoomStates(ref, core.cabinets);
   const seq = useRef({ d: 0, n: 0, r: 0 });
@@ -121,6 +123,9 @@ export default function CommandPage() {
     if (changed === null || changed.has('crisis_members')) void reloadCore();
   });
 
+  // The set-up checklist (Get Your Crisis Ready): shown in place of an empty Waiting for a Reply until every step is done or it is hidden.
+  const setup = useSetupSteps(ref, base, core, res ? res.resources : null, v.director);
+
   const openDirective = useMemo(() => (open ? directives?.find((d) => d.id === open) ?? null : null), [open, directives]);
   const closeDrawer = useCallback(() => setOpen(null), []);
 
@@ -142,11 +147,19 @@ export default function CommandPage() {
         now={now}
         onChanged={() => { void reloadCore(); }}
         extra={<StatsButton onClick={() => setStats(true)} />}
+        openDateTick={dateTick}
       />
 
       <div className="cmd-grid">
         <section className="cmd-col cmd-needs">
-          <WaitingCard directives={directives} base={base} now={now} onOpen={(d) => setOpen(d.id)} onChanged={() => { void readDirectives(); }} />
+          <WaitingCard
+            directives={directives}
+            base={base}
+            now={now}
+            onOpen={(d) => setOpen(d.id)}
+            onChanged={() => { void readDirectives(); }}
+            setup={setup.ready && !setup.allDone && !setup.dismissed ? <SetupChecklist state={setup} onSetDate={() => setDateTick((n) => n + 1)} /> : null}
+          />
           <ApprovalCard news={news} cabinets={core.cabinets} members={core.members} cref={ref} now={now} onChanged={() => { void readNews(); }} />
         </section>
 
@@ -160,7 +173,7 @@ export default function CommandPage() {
               />
             </div>
           </Card>
-          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} />
+          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} resourcesHref={`${base}/resources`} />
         </section>
 
         <section className="cmd-col cmd-side">

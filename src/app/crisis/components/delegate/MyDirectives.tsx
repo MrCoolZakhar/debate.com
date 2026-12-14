@@ -8,9 +8,9 @@
 // seal and the number on its top border, the name a small label, the title big with the CABINET stamp inside the card beside it, and the
 // author's portrait and name.
 // A click opens the conversation, where the author can also edit or withdraw it in place while nobody has answered it.
-// On the home page this section is short on purpose (owner, 2 Nov 2026): cabinet directives are not listed here (they stay on the full
-// Directives page), the ones that need more detail come first, then the drafts saved on this device, then changes asked for, waiting,
-// answered (newest first) and the rest.
+// On the home page the ones that need more detail come first, then the drafts saved on this device, then changes asked for, waiting,
+// answered (newest first) and the rest; the cabinet's other directives follow as read-only rows (crisis_cabinet_directives, read
+// with the rest, 14 Dec 2026).
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -150,10 +150,12 @@ function priorityOf(d: Directive): number {
 const sortStamp = (d: Directive) => (d.status === 'answered' ? d.answered_at ?? d.created_at : d.created_at);
 
 export default function MyDirectives({
-  cref, directives, notes, coauthors, personOf, memberName, myMemberId, onChanged, onSendAgain, onEditReturned, onOpenDraft,
+  cref, directives, cabinetDirectives, notes, coauthors, personOf, memberName, myMemberId, onChanged, onSendAgain, onEditReturned, onOpenDraft,
 }: {
   cref: CrisisRef;
   directives: Directive[] | null;
+  /** Every directive of this delegate's cabinet (read once with the rest); listed read-only beneath their own. */
+  cabinetDirectives?: Directive[] | null;
   notes: DirectiveNote[];
   coauthors: Array<{ directive_id: string; character_id: string }>;
   personOf: (characterId: string | null) => PersonRef;
@@ -182,9 +184,14 @@ export default function MyDirectives({
   }, [directives, coauthors, myCharacterId, myMemberId]);
   const clarify = shown.filter((d) => d.status === 'clarify');
   const rest = shown.filter((d) => d.status !== 'clarify');
+  // The rest of the cabinet's directives, newest first, never one already listed above.
+  const cabinetRows = useMemo(() => {
+    const listed = new Set(shown.map((d) => d.id));
+    return (cabinetDirectives ?? []).filter((d) => !listed.has(d.id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }, [cabinetDirectives, shown]);
   const openDraft = (id: string) => (onOpenDraft ? onOpenDraft(id) : requestOpenDraft(cref.id, myMemberId, id));
   const returned = (directives ?? []).filter((d) => d.status === 'changes_requested' && d.author_member_id === myMemberId && !!myMemberId);
-  const openOne = openId ? (directives ?? []).find((d) => d.id === openId) ?? null : null;
+  const openOne = openId ? (directives ?? []).find((d) => d.id === openId) ?? (cabinetDirectives ?? []).find((d) => d.id === openId) ?? null : null;
 
   return (
     <section aria-labelledby="my-directives-title">
@@ -221,7 +228,7 @@ export default function MyDirectives({
       )}
       {directives === null ? (
         <div className="grid gap-3"><Skeleton h={CARD_HEIGHT} r={20} /><Skeleton h={CARD_HEIGHT} r={20} /></div>
-      ) : shown.length === 0 && drafts.length === 0 ? (
+      ) : shown.length === 0 && drafts.length === 0 && cabinetRows.length === 0 ? (
         <Card><p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>{directives.length === 0 ? 'You have not sent a directive yet.' : 'Nothing here. Your cabinet directives are on the Directives page.'}</p></Card>
       ) : (
         <div className="grid" style={{ gap: 6 }}>
@@ -230,6 +237,7 @@ export default function MyDirectives({
             <div key={e.id} style={{ marginTop: 6 }}><DraftCard entry={e} onOpen={() => openDraft(e.id)} onDelete={() => removeDraft(e.id)} /></div>
           ))}
           {rest.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
+          {cabinetRows.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
         </div>
       )}
       {openOne && (

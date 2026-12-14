@@ -21,6 +21,7 @@ import { AnswerList, AvatarStack, Fact, InviteButtons, NameList, StatusLine, req
 import { useMeetingResponses } from './useMeetingResponses';
 import { useMeetingPeopleData } from './MeetingRequestsStrip';
 import { serverNow } from '@/lib/serverClock';
+import ParamDeepLink, { flashElement } from '../notifications/ParamDeepLink';
 
 const isActive = (m: Meeting) => m.status === 'awaiting_delegates' || m.status === 'pending' || m.status === 'approved';
 
@@ -38,6 +39,18 @@ export default function MeetingsPage() {
   const { responses, reload: reloadResponses } = useMeetingResponses(ref, true, !!fetched?.some((m) => m.status === 'awaiting_delegates'));
 
   useEffect(() => { const t = window.setInterval(() => setNow(serverNow()), 30_000); return () => window.clearInterval(t); }, []);
+
+  // A notice's link (?m=<meeting id>): scroll that meeting into view and ring it for a moment.
+  const [focusMeeting, setFocusMeeting] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusMeeting || !fetched) return;
+    const t = window.setTimeout(() => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>('[data-meeting-id]')).find((n) => n.dataset.meetingId === focusMeeting);
+      if (el) flashElement(el, CK.red);
+      setFocusMeeting(null);
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [focusMeeting, fetched]);
 
   // Every read is numbered: a slow older answer never overwrites a newer one (that made clocks jump back and forth).
   const load = useCallback(async () => {
@@ -92,6 +105,7 @@ export default function MeetingsPage() {
   if (isDelegate) {
     return (
       <div style={{ paddingBottom: 40, width: '100%', minWidth: 0 }}>
+        <ParamDeepLink name="m" onValue={setFocusMeeting} />
         {heading}
         <div className="grid items-start" style={{ gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))' }}>
           <AskMeeting refx={ref} people={people} pickable={pickable} cabinets={core.cabinets} myCharacterId={characterId} onDone={() => void load()} />
@@ -105,7 +119,7 @@ export default function MeetingsPage() {
                   <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>waiting for your answer</span>
                 </div>
                 {invites.map((m) => (
-                  <div key={m.id} style={{ position: 'relative', overflow: 'visible', marginTop: 28, background: CK.redWash, borderRadius: 22, border: '1px solid rgba(27,56,40,0.14)', borderTop: `3px solid ${CK.red}`, boxShadow: CK.shadow, padding: '34px 16px 14px' }}>
+                  <div key={m.id} data-meeting-id={m.id} style={{ position: 'relative', overflow: 'visible', marginTop: 28, background: CK.redWash, borderRadius: 22, border: '1px solid rgba(27,56,40,0.14)', borderTop: `3px solid ${CK.red}`, boxShadow: CK.shadow, padding: '34px 16px 14px' }}>
                     <span style={{ position: 'absolute', zIndex: 2, top: -22, left: 14, lineHeight: 0 }}><AvatarStack ids={[m.requested_by_character, ...m.character_ids].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).slice(0, 5)} people={people} cabinets={core.cabinets} size={52} /></span>
                     <p style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>
                       {requesterName(m, people, core.members)}<span style={{ fontWeight: 600, color: CK.inkSoft }}> asks to meet </span><NameList ids={m.character_ids} people={people} />
@@ -124,7 +138,7 @@ export default function MeetingsPage() {
             <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 800, color: CK.ink }}>Your Meetings</h2>
             {!mine.length && <Card><p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>You have not asked for a meeting yet.</p></Card>}
             {active.filter((m) => !invites.some((i) => i.id === m.id)).map((m) => (
-              <div key={m.id} style={{ position: 'relative', overflow: 'visible', marginTop: 28, background: CK.card, borderRadius: 22, border: '1px solid rgba(27,56,40,0.14)', boxShadow: CK.shadow, padding: '34px 16px 14px' }}>
+              <div key={m.id} data-meeting-id={m.id} style={{ position: 'relative', overflow: 'visible', marginTop: 28, background: CK.card, borderRadius: 22, border: '1px solid rgba(27,56,40,0.14)', boxShadow: CK.shadow, padding: '34px 16px 14px' }}>
                 <span style={{ position: 'absolute', zIndex: 2, top: -22, left: 14, lineHeight: 0 }}><AvatarStack ids={m.character_ids.slice(0, 5)} people={people} cabinets={core.cabinets} size={52} /></span>
                 <div className="flex items-start justify-between gap-2 flex-wrap" style={{ marginBottom: 6 }}><StatusLine status={m.status} /></div>
                 <p style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}><NameList ids={m.character_ids} people={people} /></p>
@@ -167,6 +181,7 @@ export default function MeetingsPage() {
 
   return (
     <div style={{ paddingBottom: 40, width: '100%', minWidth: 0 }}>
+      <ParamDeepLink name="m" onValue={setFocusMeeting} />
       {heading}
       <div className="grid items-start" style={{ gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))' }}>
         {lanes.map((l) => (
@@ -179,7 +194,9 @@ export default function MeetingsPage() {
             </div>
             {!l.list.length && <p style={{ margin: '14px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{l.empty}</p>}
             {l.list.map((m) => (
-              <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={staff} canClock={staff || role === 'chair'} onChanged={() => void load()} now={now} responses={responses} />
+              <div key={m.id} data-meeting-id={m.id} style={{ borderRadius: 22 }}>
+                <StaffMeetingCard m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={staff} canClock={staff || role === 'chair'} onChanged={() => void load()} now={now} responses={responses} />
+              </div>
             ))}
           </section>
         ))}

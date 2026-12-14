@@ -13,7 +13,7 @@ import { CabinetLogo } from '../directives/directiveParts';
 import ResourceHistoryDialog from '../resources/ResourceHistoryDialog';
 import CabinetResourcesDialog from './CabinetResourcesDialog';
 import { groupResourcesByCabinet } from './commandData';
-import { EmptyLine } from './commandParts';
+import { EmptyLine, LinkBtn } from './commandParts';
 
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
@@ -45,8 +45,10 @@ function Chip({ name, unit, value, change, color, onOpen }: {
   );
 }
 
-export function ResourcesStrip({ cabinets, types, resources, changes, loaded }: {
+export function ResourcesStrip({ cabinets, types, resources, changes, loaded, resourcesHref }: {
   cabinets: Cabinet[]; types: ResourceType[]; resources: Resource[]; changes: Map<string, number>; loaded: boolean;
+  /** The Resources page, where cabinet resources are added: offered when there are none yet. */
+  resourcesHref?: string;
 }) {
   const [view, setView] = useState<{ kind: 'all' } | { kind: 'one'; id: string } | null>(null);
   const typeById = useMemo(() => new Map(types.map((t) => [t.id, t])), [types]);
@@ -69,7 +71,12 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded }: 
         </CardTitle>
       </div>
       {!loaded ? <Skeleton h={34} r={12} />
-        : withRes.length === 0 ? <EmptyLine>No cabinet resources yet.</EmptyLine>
+        : withRes.length === 0 ? (
+          <div className="flex items-center justify-between flex-wrap" style={{ gap: '4px 10px' }}>
+            <EmptyLine>No cabinet resources yet.</EmptyLine>
+            {resourcesHref && <LinkBtn href={resourcesHref}>Add resources</LinkBtn>}
+          </div>
+        )
         : (
           <div className="flex flex-col" style={{ gap: 5, flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
             {withRes.map((cab) => {
