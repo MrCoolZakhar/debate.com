@@ -145,3 +145,33 @@ export function titleCaseSuggestion(name: string | null | undefined): string | n
 export function joinName(first: string, last: string): string {
   return tidyName(`${tidyName(first)} ${tidyName(last)}`);
 }
+
+// ── The database's own name rule (Prompt 106, 14 Dec 2026) ────────────────────
+//
+// Swear words, insults and famous people's names are refused by rpc
+// name_allowed. The list lives ONLY in the database (site_rude_terms); never
+// copy it here. On account creation the database never refuses (it swaps the
+// name for the email's first part), so the screens ask BEFORE saving. A failed
+// or slow check lets the person continue: sign-up is never blocked on it.
+
+export const NAME_NOT_ALLOWED_MESSAGE = "Use your own real name. Gavelling doesn't allow famous people's names, insults or swear words.";
+
+const NAME_CHECK_TIMEOUT_MS = 6000;
+
+/** False only when the database says the name breaks the rule; true on any error or no answer. */
+export async function nameAllowed(name: string): Promise<boolean> {
+  try {
+    const { getFreshAuthedClient } = await import('./supabase-auth');
+    const { supabase } = await import('./supabase');
+    const client = (await getFreshAuthedClient()) ?? supabase;
+    const ask = (async () => {
+      const { data, error } = await client.rpc('name_allowed', { p_name: name.trim() });
+      if (error) return true;
+      return data !== false;
+    })();
+    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), NAME_CHECK_TIMEOUT_MS));
+    return await Promise.race([ask, timeout]);
+  } catch {
+    return true;
+  }
+}

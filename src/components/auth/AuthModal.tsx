@@ -51,7 +51,7 @@ import {
 import AuthQuestionnaire, { CV_QUESTION } from './AuthQuestionnaire';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
-import { joinName, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
+import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
 
 type Step =
   | 'email'
@@ -708,6 +708,13 @@ function SignupStep({
     if (!basics.ok) { setError(basics.error); return; }
     if (password.length < 8) { setError('Your password needs at least 8 characters.'); return; }
     setBusy(true);
+    // The database's own rule (famous names, insults, swear words). Sign-up
+    // never fails on it, so ask first; a failed check lets them through.
+    if (!(await nameAllowed(fullName))) {
+      setBusy(false);
+      setNameErr({ text: NAME_NOT_ALLOWED_MESSAGE, first: true, last: true });
+      return;
+    }
     const { data, error: err } = await supabaseAuthClient.auth.signUp({
       email,
       password,

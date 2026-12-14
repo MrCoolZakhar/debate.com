@@ -21,7 +21,7 @@ import { DatePicker } from '@/components/DatePicker';
 import Portal from '@/components/Portal';
 import Loader from '@/components/Loader';
 import { plainOrFallback } from '@/lib/friendlyError';
-import { nameError, tidyName, titleCaseSuggestion } from '@/lib/personName';
+import { nameError, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, tidyName, titleCaseSuggestion } from '@/lib/personName';
 import { fetchPendingReviews, REVIEW_SUBMITTED_EVENT, type ReviewConference } from '@/lib/conferenceReviews';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
 
@@ -296,6 +296,12 @@ export default function ProfilePage() {
     }
 
     setSaving(true);
+    // The database's own name rule, asked before the save (a failed check lets it through).
+    if (cleanName !== loadedName && !(await nameAllowed(cleanName))) {
+      setSaving(false);
+      setNameErr(NAME_NOT_ALLOWED_MESSAGE);
+      return;
+    }
     const supabase = getAuthedClient(session.access_token);
     // These are the fields every conference application reads back, so a
     // silently dropped write (RLS, a constraint) is not something the delegate

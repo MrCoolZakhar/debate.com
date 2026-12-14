@@ -10,7 +10,7 @@ import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useAuthModalOpen } from '@/lib/authModal';
 import { setNameGateStatus, useBasicsGateStatus, useNameGateStatus } from '@/lib/basicsGateState';
-import { joinName, nameProblem, nameProblemMessage, tidyName, toTitleCase, titleCaseSuggestion } from '@/lib/personName';
+import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, nameProblem, nameProblemMessage, tidyName, toTitleCase, titleCaseSuggestion } from '@/lib/personName';
 import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@/components/auth/authModalKit';
 
 // ── "What's Your Name?" ───────────────────────────────────────────────────────
@@ -248,6 +248,11 @@ function NameModal({
       return;
     }
     setSaving(true);
+    if (!(await nameAllowed(full))) {
+      setSaving(false);
+      setError({ text: NAME_NOT_ALLOWED_MESSAGE, first: true, last: !!tidyName(last) });
+      return;
+    }
     // `.select('id')` is load-bearing: a refused or zero-row update resolves
     // with error === null, and the gate must not close on a name never saved.
     const { data, error: saveError } = await getAuthedClient(accessToken)
