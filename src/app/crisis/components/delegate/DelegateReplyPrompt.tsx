@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { listDirectives, listNotes } from '@/lib/crisis/api';
+import { forgetSharedReads, listDirectives, listNotes } from '@/lib/crisis/api';
 import { dirNumber, isChairSendBack } from '@/lib/crisis/format';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote } from '@/lib/crisis/types';
@@ -128,7 +128,10 @@ export default function DelegateReplyPrompt() {
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const watch = useCallback(() => { setBlocked(otherDialogOpen()); }, []);
-  useCrisisLive(enabled ? ref.id : null, ['crisis_directives'], () => { void load(); watch(); });
+  useCrisisLive(enabled ? ref.id : null, ['crisis_directives', 'crisis_directive_coauthors'], (changed) => {
+    if (changed?.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
+    void load(); watch();
+  });
   useEffect(() => {
     if (!enabled) return undefined;
     void Promise.resolve().then(watch);

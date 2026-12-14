@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { crisisError, listCabinetDirectives, listDirectives, loadWorld, type CrisisRef } from '@/lib/crisis/api';
+import { crisisError, forgetSharedReads, listCabinetDirectives, listDirectives, loadWorld, type CrisisRef } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, DirectiveStatus } from '@/lib/crisis/types';
 import { Card, CK, Skeleton } from '../../crisisKit';
@@ -78,7 +78,10 @@ export default function MyDirectivesPage() {
     return () => window.clearTimeout(t);
   }, [ref, read]);
 
-  useCrisisLive(ref.id, ['crisis_directives', 'crisis_directive_notes', 'crisis_characters', 'crisis_members'], () => { void read(ref); });
+  useCrisisLive(ref.id, ['crisis_directives', 'crisis_directive_notes', 'crisis_directive_coauthors', 'crisis_characters', 'crisis_members'], (changed) => {
+    if (changed?.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
+    void read(ref);
+  });
 
   const cabinetColor = useMemo(() => Object.fromEntries(core.cabinets.map((c) => [c.id, c.color])) as Record<string, string>, [core.cabinets]);
   const everyone = useMemo<WorldCharacter[]>(() => {

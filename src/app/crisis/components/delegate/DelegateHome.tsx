@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  crisisError, listCabinetDirectives, listDirectives, loadMyGoals, loadResources, loadWorld, type CrisisRef,
+  crisisError, forgetSharedReads, listCabinetDirectives, listDirectives, loadMyGoals, loadResources, loadWorld, type CrisisRef,
 } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, News, Resource, ResourceType } from '@/lib/crisis/types';
@@ -99,10 +99,11 @@ export default function DelegateHome() {
 
   useCrisisLive(
     ref.id,
-    ['crisis_directives', 'crisis_directive_notes', 'crisis_news', 'crisis_resources', 'crisis_resource_types', 'crisis_character_secrets', 'crisis_characters', 'crisis_members', 'crises'],
+    ['crisis_directives', 'crisis_directive_notes', 'crisis_directive_coauthors', 'crisis_news', 'crisis_resources', 'crisis_resource_types', 'crisis_character_secrets', 'crisis_characters', 'crisis_members', 'crises'],
     (changed) => {
       const all = changed === null;
-      if (all || changed.has('crisis_directives') || changed.has('crisis_directive_notes')) void readDirectives(ref);
+      if (!all && changed.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
+      if (all || changed.has('crisis_directives') || changed.has('crisis_directive_notes') || changed.has('crisis_directive_coauthors')) void readDirectives(ref);
       if (all || changed.has('crisis_resources') || changed.has('crisis_resource_types')) void readResources(ref);
       if (all || changed.has('crisis_character_secrets') || changed.has('crisis_members')) void readGoals(ref, characterId);
       if (all || changed.has('crisis_characters')) void readWorld(ref);

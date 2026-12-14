@@ -19,9 +19,10 @@ import { anonClient } from './client';
 export type CrisisTable =
   | 'crises' | 'crisis_cabinets' | 'crisis_members' | 'crisis_characters' | 'crisis_character_secrets'
   | 'crisis_directives' | 'crisis_directive_notes' | 'crisis_news' | 'crisis_resource_types' | 'crisis_resources'
-  | 'crisis_map_regions' | 'crisis_map_drafts' | 'crisis_units' | 'crisis_shapes' | 'crisis_messages' | 'crisis_meetings' | 'crisis_meeting_responses' | 'crisis_notifications' | 'crisis_staff_invites' | 'crisis_backroom_messages';
+  | 'crisis_map_regions' | 'crisis_map_drafts' | 'crisis_units' | 'crisis_shapes' | 'crisis_messages' | 'crisis_meetings' | 'crisis_meeting_responses' | 'crisis_notifications' | 'crisis_staff_invites' | 'crisis_backroom_messages'
+  | 'crisis_directive_coauthors' | 'crisis_map_log' | 'crisis_resource_log';
 
-/** `cab` is the cabinet the row belongs to (null = everyone). Only crisis_directives, crisis_resources and crisis_news carry it. */
+/** `cab` is the cabinet the row belongs to (null = everyone). Only crisis_directives, crisis_resources, crisis_news and crisis_directive_coauthors (the directive's cabinet and the invited character's, one ping each) carry it. */
 export interface CrisisPing { t: CrisisTable; op: 'insert' | 'update' | 'delete'; id: string | null; cab?: string | null }
 
 const COALESCE_MS = 250;
@@ -183,4 +184,24 @@ export function useCrisisLive(
   }, [crisisId, tablesKey]);
 
   return live;
+}
+
+/**
+ * A re-read trigger for a screen: runs `run` at most once per `minGapMs` (a call inside the gap shares ONE trailing run), and not at
+ * all while the tab is hidden (the return to the tab already re-reads everything through useCrisisLive's onChange(null)).
+ * Use it for pings that can come in bursts (the staff's unsent map, the logs); nothing runs per second or per keystroke.
+ */
+export function useThrottledRead(run: () => void, minGapMs = 1000): () => void {
+  const runRef = useRef(run);
+  useEffect(() => { runRef.current = run; });
+  const state = useRef<{ last: number; timer: number | null }>({ last: 0, timer: null });
+  useEffect(() => () => { if (state.current.timer !== null) window.clearTimeout(state.current.timer); }, []);
+  return useCallback(() => {
+    if (document.visibilityState !== 'visible') return;
+    const s = state.current;
+    const wait = s.last + minGapMs - Date.now();
+    if (wait <= 0) { s.last = Date.now(); runRef.current(); return; }
+    if (s.timer !== null) return;
+    s.timer = window.setTimeout(() => { s.timer = null; s.last = Date.now(); runRef.current(); }, wait);
+  }, [minGapMs]);
 }

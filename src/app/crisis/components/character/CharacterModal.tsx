@@ -14,7 +14,7 @@ import GSelect, { type GSelectOption } from '@/components/GSelect';
 import Portal from '@/components/Portal';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import {
-  crisisError, deleteCharacter, listDirectives, listMeetings, saveCharacter, saveSecret, uploadCrisisFile,
+  crisisError, deleteCharacter, forgetSharedReads, listDirectives, listMeetings, saveCharacter, saveSecret, uploadCrisisFile,
 } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive } from '@/lib/crisis/live';
@@ -146,7 +146,10 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     const t = window.setTimeout(() => { void readAll(); }, 0);
     return () => window.clearTimeout(t);
   }, [readAll]);
-  useCrisisLive(ref.id, restricted ? [] : ['crisis_directives', 'crisis_meetings', 'crisis_character_secrets'], () => { void readAll(); });
+  useCrisisLive(ref.id, restricted ? [] : ['crisis_directives', 'crisis_directive_coauthors', 'crisis_meetings', 'crisis_character_secrets'], (changed) => {
+    if (changed?.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
+    void readAll();
+  });
 
   // Escape goes back a step, then closes. A dropdown inside closes first.
   const stepRef = useRef(step);
