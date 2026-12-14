@@ -13,7 +13,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Portal from '@/components/Portal';
 import Link from 'next/link';
-import { CalendarClock, Check, ChevronDown, Clock, Hourglass, MessagesSquare, Timer, UserRoundPlus, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Clock, MessagesSquare, Timer, UserRoundPlus, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError } from '@/lib/crisis/api';
 import type { Character } from '@/lib/crisis/types';
@@ -28,6 +28,7 @@ import { CharacterName } from '../character/CharacterProfileHost';
 import { cabinetWash } from './cabinetStamp';
 import { NavControls, FrontShell } from './readerParts';
 import type { MeetingItem, MessageItem, SpareItem } from './inboxItems';
+import { HoverHint } from '@/components/HoverHint';
 
 /** The meeting colour: a deep blue, so a meeting is never mistaken for a directive (red) or a cabinet directive (its own colour). */
 export const MEETING_BLUE = '#2F5C93';
@@ -145,7 +146,6 @@ function MeetingFront({ item, now, index, total, onPrev, onNext, onChanged }: Fr
         <p className="flex items-center flex-wrap" style={{ margin: '10px 0 0', gap: '4px 16px', fontSize: 14, fontWeight: 800, color: MEETING_BLUE }}>
           <span className="inline-flex items-center" style={{ gap: 6 }}><Timer size={16} strokeWidth={1.6} aria-hidden />{lengthLabel(m.duration_minutes)}</span>
           {hasWhen(m) && <span className="inline-flex items-center" style={{ gap: 6 }}><CalendarClock size={16} strokeWidth={1.6} aria-hidden />{whenText(m)}</span>}
-          {asking && <span className="inline-flex items-center" style={{ gap: 5, color: CK.goldDeep }}><Hourglass size={14} strokeWidth={1.6} aria-hidden />Asking the others</span>}
         </p>
       </div>
       <div className="rd-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 26px 12px 30px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -334,7 +334,6 @@ export function ExtraNextBody({ item, now }: { item: MeetingItem | SpareItem | M
         <span className="inline-flex items-center" style={{ gap: 3, color: sev ? WAIT_COLOR[sev] : CK.inkSoft }}>
           <Clock size={12} strokeWidth={1.6} aria-hidden />{asking ? `Asked ${agoLabel(m.created_at, now)}` : waitLabel(m.created_at, now)}
         </span>
-        {asking && <span className="inline-flex items-center" style={{ gap: 3, color: CK.goldDeep }}><Hourglass size={12} strokeWidth={1.6} aria-hidden />Asking the others</span>}
       </span>
       <span className="rd-fade" style={{ display: 'block', flex: 1, minHeight: 0, overflow: 'hidden', marginTop: 11, fontSize: 14, lineHeight: 1.55, fontWeight: reason ? 500 : 600, color: reason ? CK.inkSoft : CK.muted, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{reason ?? 'No reason given'}</span>
     </>
@@ -501,7 +500,6 @@ export function MeetingTopRow({ item, now, onChanged }: { item: MeetingItem; now
             <span className="inline-flex items-center" style={{ gap: 3, color: sev ? WAIT_COLOR[sev] : CK.inkSoft }}>
               <Clock size={12} strokeWidth={1.6} aria-hidden />{asking ? `Asked ${agoLabel(m.created_at, now)}` : waitLabel(m.created_at, now)}
             </span>
-            {asking && <span className="inline-flex items-center" style={{ gap: 3, color: CK.goldDeep }}><Hourglass size={12} strokeWidth={1.6} aria-hidden />Asking the others</span>}
           </span>
         </span>
         <ChevronDown size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: CK.inkSoft, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
@@ -555,7 +553,7 @@ export function MessageTopRow({ item, now }: { item: MessageItem; now: number })
         <span className="flex items-center" style={{ gap: 5, fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
           <MessagesSquare size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: MESSAGE_BLUE }} />{char.name}
         </span>
-        <span title={thread.body} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 12.5, lineHeight: 1.35, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{thread.body}</span>
+        <HoverHint text={thread.body}><span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 12.5, lineHeight: 1.35, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{thread.body}</span></HoverHint>
       </span>
       <span className="inline-flex items-center" style={{ flex: 'none', gap: 3, fontSize: 12, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: WAIT_COLOR[sev] }}>
         <Clock size={12} strokeWidth={1.6} aria-hidden />{waitLabel(thread.since, now)}

@@ -2,8 +2,8 @@
 // Gavelling Crisis: Settings (Crisis Director). Grouped switches and choices, one line each with the control on the right and an
 // info hint instead of a sentence, in two or three columns. Every change is one
 // key-level patch (patchSettings) with a "Saved" pill; the name goes through patchCrisis.
-// Settings that do not apply to this crisis (map powers on the Basic package, other cabinets in a
-// single-cabinet crisis) are hidden.
+// Settings that do not apply to this crisis (other cabinets in a single-cabinet crisis) are hidden.
+// Every crisis is the full package, so Settings shows no package.
 
 import { useState, type ReactNode } from 'react';
 import { Award, Hexagon, Map as MapIcon, Shield, Presentation, ScrollText, ShieldCheck, Siren, UsersRound } from 'lucide-react';
@@ -11,12 +11,14 @@ import GSelect from '@/components/GSelect';
 import { InfoHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, patchCrisis, patchSettings } from '@/lib/crisis/api';
+import { crisisPriceLines, useCrisisPrice } from '@/lib/crisis/price';
 import { DEFAULT_POINTS, readPoints, type PointsConfig } from '@/lib/crisis/points';
 import { readSettings, type CrisisSettings } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, fieldStyle, Segmented } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { DirectorOnlyCard, ToggleRow } from './setupKit';
 import PageTitle from './crisisPageTitle';
+import PriceNote from '../PriceNote';
 import ZoneTypesEditor from '../map/ZoneTypesEditor';
 import CustomTroopsEditor from './CustomTroopsEditor';
 
@@ -43,7 +45,6 @@ function SettingsBody() {
   const [local, setLocal] = useState<{ base: unknown; blob: Record<string, unknown> } | null>(null);
   const raw = (local && local.base === core.crisis.settings ? local.blob : core.crisis.settings) as Record<string, unknown>;
   const s = readSettings(raw);
-  const full = core.crisis.package === 'full';
   const joint = core.crisis.kind === 'joint';
 
   const save = async (key: string, value: unknown) => {
@@ -76,6 +77,8 @@ function SettingsBody() {
   const powers = s.backroomPowers as Powers;
   const setPower = (k: keyof Powers, on: boolean) => save('backroomPowers', { ...s.backroomPowers, [k]: on });
   const points = readPoints(raw);
+  const price = useCrisisPrice();
+  const priceLines = price ? crisisPriceLines(price) : null;
 
   return (
     <div style={{ fontFamily: CK.font }}>
@@ -87,6 +90,7 @@ function SettingsBody() {
         <Card>
           <CardTitle icon={<Siren size={16} strokeWidth={1.5} />}>The Crisis</CardTitle>
           <CrisisName key={core.crisis.name} name={core.crisis.name} />
+          {priceLines && <div style={{ marginTop: 12 }}><PriceNote was={priceLines.was} now={priceLines.now} /></div>}
         </Card>
 
         <Card>
@@ -123,9 +127,9 @@ function SettingsBody() {
 
         <Card>
           <CardTitle icon={<ShieldCheck size={16} strokeWidth={1.5} />}>Backroom Powers</CardTitle>
-          {full && <Switch title="Edit the map" checked={s.backroomPowers.map} onChange={(on) => setPower('map', on)} hint="Move borders and draw shapes on the map." />}
-          {full && <Switch title="Change resources" checked={s.backroomPowers.resources} onChange={(on) => setPower('resources', on)} hint="Add or take away resources, with a reason." />}
-          {full && <Switch title="Units" checked={s.backroomPowers.units} onChange={(on) => setPower('units', on)} hint="Place and move units on the map." />}
+          <Switch title="Edit the map" checked={s.backroomPowers.map} onChange={(on) => setPower('map', on)} hint="Move borders and draw shapes on the map." />
+          <Switch title="Change resources" checked={s.backroomPowers.resources} onChange={(on) => setPower('resources', on)} hint="Add or take away resources, with a reason." />
+          <Switch title="Units" checked={s.backroomPowers.units} onChange={(on) => setPower('units', on)} hint="Place and move units on the map." />
           <Switch title="Edit characters" checked={!!powers.characters} onChange={(on) => setPower('characters', on)} hint="Change a character's bio, picture, powers, status and guide. Off means a backroomer can only read them." />
           <Switch title="See every directive" checked={s.backroomPowers.seeAll} onChange={(on) => setPower('seeAll', on)} hint="Off: a backroomer sees only the directives assigned to them and unassigned ones." />
           {/* One switch (audit, 30 Oct 2026): it sets both the approval rule and the backroom's publish power. */}
@@ -134,12 +138,10 @@ function SettingsBody() {
 
         <Card>
           <CardTitle icon={<MapIcon size={16} strokeWidth={1.5} />}>Map</CardTitle>
-          {full && (
-            <Switch
-              title="Map changes wait until you send them" checked={s.mapChangesWait} onChange={(on) => save('mapChangesWait', on)}
-              hint="On: moves, borders and territory stay in one shared draft until someone presses Send to delegates. Delegates keep seeing the sent map. Off: every change reaches delegates at once."
-            />
-          )}
+          <Switch
+            title="Map changes wait until you send them" checked={s.mapChangesWait} onChange={(on) => save('mapChangesWait', on)}
+            hint="On: moves, borders and territory stay in one shared draft until someone presses Send to delegates. Delegates keep seeing the sent map. Off: every change reaches delegates at once."
+          />
           <Line title="Size of units and characters" hint="For everyone on the map. They also grow a little as you zoom in, and units of one side standing close together show as one with a number.">
             <Segmented
               ariaLabel="Size of units and characters"
@@ -150,19 +152,15 @@ function SettingsBody() {
           </Line>
         </Card>
 
-        {full && (
-          <Card>
-            <CardTitle icon={<Hexagon size={16} strokeWidth={1.5} />} right={<InfoHint label="About zone types" text="Zones are areas on the map that are not territory, such as a blockade line or a no-fly zone. Each type has a colour, a name and a description. Up to 20." />}>Zone Types</CardTitle>
-            <ZoneTypesEditor types={s.zoneTypes} onSave={(next) => save('zoneTypes', next)} />
-          </Card>
-        )}
+        <Card>
+          <CardTitle icon={<Hexagon size={16} strokeWidth={1.5} />} right={<InfoHint label="About zone types" text="Zones are areas on the map that are not territory, such as a blockade line or a no-fly zone. Each type has a colour, a name and a description. Up to 20." />}>Zone Types</CardTitle>
+          <ZoneTypesEditor types={s.zoneTypes} onSave={(next) => save('zoneTypes', next)} />
+        </Card>
 
-        {full && (
-          <Card>
-            <CardTitle icon={<Shield size={16} strokeWidth={1.5} />} right={<InfoHint label="About custom troops" text="Troops of your own, such as partisans or a fleet with its own picture. They appear next to Army and Navy when you add a unit. Up to 30." />}>Custom Troops</CardTitle>
-            <CustomTroopsEditor types={s.customUnitTypes} onSave={(next) => save('customUnitTypes', next)} />
-          </Card>
-        )}
+        <Card>
+          <CardTitle icon={<Shield size={16} strokeWidth={1.5} />} right={<InfoHint label="About custom troops" text="Troops of your own, such as partisans or a fleet with its own picture. They appear next to Army and Navy when you add a unit. Up to 30." />}>Custom Troops</CardTitle>
+          <CustomTroopsEditor types={s.customUnitTypes} onSave={(next) => save('customUnitTypes', next)} />
+        </Card>
 
         <Card>
           <CardTitle icon={<Award size={16} strokeWidth={1.5} />} right={<InfoHint label="About points" text="What each action is worth outside the room. A character's total adds these to the points from the committee room, set by the chairs in the room's own scoring." />}>Points</CardTitle>
@@ -180,12 +178,10 @@ function SettingsBody() {
                 options={[{ value: 'hidden', label: 'Nothing' }, { value: 'names', label: 'Names' }, { value: 'profiles', label: 'Profiles' }]}
               />
             </Line>
-            {full && (
-              <Switch
-                title="Others' characters on the map" checked={s.delegatesSeeOtherCharacters} onChange={(on) => save('delegatesSeeOtherCharacters', on)}
-                hint="Off: delegates see where their own cabinet's characters stand on the map, and no one else's."
-              />
-            )}
+            <Switch
+              title="Others' characters on the map" checked={s.delegatesSeeOtherCharacters} onChange={(on) => save('delegatesSeeOtherCharacters', on)}
+              hint="Off: delegates see where their own cabinet's characters stand on the map, and no one else's."
+            />
             <Switch
               title="Meetings with other cabinets" checked={s.crossCabinetMeetings} onChange={(on) => save('crossCabinetMeetings', on)}
               hint="On: a delegate can invite characters from any cabinet to a meeting, by name and picture, even when they see nothing else of the other cabinets. Off: only their own cabinet."
@@ -194,12 +190,10 @@ function SettingsBody() {
               title="Chairs see the other cabinet" checked={s.chairsSeeAllCabinets} onChange={(on) => save('chairsSeeAllCabinets', on)}
               hint="On (the default): each chair also sees the other cabinet's characters. Never its directives or meetings, so a projected chair screen shows only its own cabinet. Off: chairs see only their own cabinet's characters."
             />
-            {full && (
-              <Switch
-                title="Own cabinet on the map" checked={!s.hideCabinetLocations} onChange={(on) => save('hideCabinetLocations', !on)}
-                hint="On: delegates see the other characters of their own cabinet on the map. Off: they see only their own character. Their own character always shows."
-              />
-            )}
+            <Switch
+              title="Own cabinet on the map" checked={!s.hideCabinetLocations} onChange={(on) => save('hideCabinetLocations', !on)}
+              hint="On: delegates see the other characters of their own cabinet on the map. Off: they see only their own character. Their own character always shows."
+            />
           </Card>
         )}
 

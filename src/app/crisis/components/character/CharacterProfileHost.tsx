@@ -27,6 +27,7 @@ import type { Character } from '@/lib/crisis/types';
 import { CK } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CharacterModal from './CharacterModal';
+import { HoverHint } from '@/components/HoverHint';
 
 type Opener = (id: string) => void;
 
@@ -132,15 +133,14 @@ export function CharacterName({ id, name, children, onOpenInPlace, className, st
   const shown = children ?? name ?? t.label ?? 'Unknown';
   if (!t.go) return <span className={className} style={style}>{shown}</span>;
   return (
-    <button
+    <HoverHint text={t.label ? `Open ${t.label}` : 'Open profile'}><button
       type="button"
       onClick={(e) => { e.stopPropagation(); t.go?.(); }}
-      title={t.label ? `Open ${t.label}` : 'Open profile'}
       className={`crisis-char-link focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded-sm ${className ?? ''}`}
       style={{ ...LINK_STYLE, ...style }}
     >
       {shown}
-    </button>
+    </button></HoverHint>
   );
 }
 
@@ -151,15 +151,14 @@ export function CharacterLink({ id, name, children, onOpenInPlace, label, style,
   const t = useTarget({ id, name, onOpenInPlace });
   if (!t.go) return <span className={className} style={style}>{children}</span>;
   return (
-    <button
+    <HoverHint text={t.label ? `Open ${t.label}` : ''}><button
       type="button"
       onClick={(e) => { e.stopPropagation(); t.go?.(); }}
       aria-label={label ?? (t.label ? `Open ${t.label}` : 'Open profile')}
-      title={t.label ? `Open ${t.label}` : undefined}
       className={`focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] ${className ?? ''}`}
       style={{ border: 0, padding: 0, margin: 0, background: 'transparent', cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'inherit', borderRadius: 'inherit', ...style }}
     >
       {children}
-    </button>
+    </button></HoverHint>
   );
 }

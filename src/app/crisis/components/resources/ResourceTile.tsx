@@ -169,7 +169,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
         </div>
       )}
       {history && resource && (
-        <ResourceHistoryDialog resource={{ id: resource.id, amount: resource.amount }} typeName={type.name} unit={type.unit} color={who?.color ?? CK.red} eyebrow={who?.name} onClose={() => setHistory(false)} />
+        <ResourceHistoryDialog resource={{ id: resource.id, amount: resource.amount }} typeName={type.name} unit={type.unit} color={who?.color ?? CK.red} onClose={() => setHistory(false)} />
       )}
     </div>
   );

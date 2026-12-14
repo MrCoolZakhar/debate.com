@@ -29,7 +29,7 @@ export default function CabinetResourcesDialog({ cabinets, types, resources, cha
 
   if (sel && selType) {
     return (
-      <CrisisDialog title={selType.name} eyebrow={selChar ? `${selChar.name}, ${selCab?.name ?? ''}`.replace(/, $/, '') : selCab?.name ?? 'Resource history'} onClose={onClose} onBack={() => setSelId(null)} width={680} step={`h:${sel.id}`}>
+      <CrisisDialog title={selType.name} onClose={onClose} onBack={() => setSelId(null)} width={680} step={`h:${sel.id}`}>
         <ResourceHistoryBody resource={{ id: sel.id, amount: sel.amount }} typeName={selType.name} unit={selType.unit} color={selCab?.color} />
       </CrisisDialog>
     );

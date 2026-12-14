@@ -1,6 +1,6 @@
 'use client';
 // Gavelling Crisis: Staff and Access (Crisis Director). Everyone in the crisis as pictures grouped by role: the director and assistants,
-// backroomers, press, then each cabinet's chairs and delegates, and the delegates still waiting for a character. A press on a picture
+// backroomers, then each cabinet's chairs and delegates, and the delegates still waiting for a character. A press on a picture
 // opens that person: change their role, cabinet or character, send an invite, remove them (their name is their account's, shown not
 // edited; no new passwords or codes are made here any more, existing codes keep working). Round 2 (owner, 14 Dec 2026): smaller delegate
 // pictures, and each cabinet's chairs are small pictures in its header. A hover says how they get in and when they were last seen. The Assign a backroomer row of each cabinet sets the responsible
@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Gavel, Hourglass, Inbox, Landmark, Mail, Newspaper, Plus, Skull, UserRoundPlus, UsersRound, X } from 'lucide-react';
+import { ChevronDown, Gavel, Hourglass, Inbox, Landmark, Mail, Plus, Skull, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -27,10 +27,10 @@ import CrisisDialog from '../delegate/CrisisDialog';
 import { serverNow } from '@/lib/serverClock';
 
 type MemberRole = Member['role'];
-const ROLE_OPTIONS: GSelectOption<MemberRole>[] = (['director', 'assistant_director', 'backroomer', 'chair', 'press', 'delegate'] as MemberRole[])
+const ROLE_OPTIONS: GSelectOption<MemberRole>[] = (['director', 'assistant_director', 'backroomer', 'chair', 'delegate'] as MemberRole[])
   .map((r) => ({ value: r, label: ROLE_LABEL[r] }));
-// Press comes from the conference's press committee (SQL 064), so nobody is added as press by hand.
-const ADD_ROLE_OPTIONS = ROLE_OPTIONS.filter((o) => o.value !== 'press');
+// Press has nothing to do with a crisis (owner, 14 Dec 2026, SQL 066): there is no press role to add or give.
+const ADD_ROLE_OPTIONS = ROLE_OPTIONS;
 
 export default function StaffPage() {
   const v = useCrisis();
@@ -215,7 +215,6 @@ function StaffBody() {
   const byRole = (...roles: MemberRole[]) => core.members.filter((m) => roles.includes(m.role));
   const directors = byRole('director', 'assistant_director');
   const backroomers = byRole('backroomer');
-  const press = byRole('press');
   const spareDelegates = core.members.filter(isSpareDelegate);
   const cabinetIds = new Set(core.cabinets.map((c) => c.id));
   // Chairs and delegates whose cabinet is not one of this crisis's: kept in a column of their own so nobody is lost.
@@ -251,11 +250,6 @@ function StaffBody() {
             <Section icon={<Inbox size={16} strokeWidth={1.5} />} title="Backroomers" count={backroomers.length} onAdd={() => add('backroomer')} addHint="Add a backroomer" empty="No backroomers yet. They answer the directives.">
               {backroomers.map(tile)}
             </Section>
-            {press.length > 0 && (
-              <Section icon={<Newspaper size={16} strokeWidth={1.5} />} title="Press" count={press.length}>
-                {press.map(tile)}
-              </Section>
-            )}
             {pending.length > 0 && (
               <Section icon={<Mail size={16} strokeWidth={1.5} />} title="Invited" count={pending.length}>
                 {pending.map((i) => <InviteTile key={i.id} invite={i} now={now} onOpen={() => { setPerson(null); setInviteId(i.id); }} />)}

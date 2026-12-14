@@ -9,6 +9,7 @@ import { Lock } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { addNote, crisisError, type CrisisRef } from '@/lib/crisis/api';
 import { Btn, CK, fieldStyle } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export default function InternalNote({ crisisRef, directiveId, onAdded, fill = false }: {
   crisisRef: CrisisRef;
@@ -48,8 +49,8 @@ export default function InternalNote({ crisisRef, directiveId, onAdded, fill = f
             style={{ ...fieldStyle, resize: 'none', background: CK.page, fontSize: 13, flex: fill ? 1 : 'none', minHeight: fill ? 120 : undefined }} />
           <div className="flex justify-end" style={{ gap: 6 }}>
             {!fill && !text && <Btn tone="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Btn>}
-            <Btn tone="green" size="sm" icon={<Lock size={13} strokeWidth={1.5} />} onClick={add} disabled={!text.trim() || working}
-              title="Only staff see an internal note. The answer status is not used.">Add internal note</Btn>
+            <HoverHint text="Only staff see an internal note. The answer status is not used."><Btn tone="green" size="sm" icon={<Lock size={13} strokeWidth={1.5} />} onClick={add} disabled={!text.trim() || working}
+             >Add internal note</Btn></HoverHint>
           </div>
         </>
       )}

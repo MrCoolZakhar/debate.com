@@ -131,11 +131,13 @@ const SR_ONLY: React.CSSProperties = {
   position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0,
 };
 
-/** Wraps ONE child and shows `text` beside it on hover, focus or a tap. */
-export function HoverHint({ text, children, side = 'top' }: {
-  text: string;
+/** Wraps ONE child and shows `text` beside it on hover, focus or a tap. An empty `text` draws the child alone. */
+export function HoverHint({ text, children, side = 'top', block = false }: {
+  text?: string | null;
   children: React.ReactElement;
   side?: 'top' | 'bottom';
+  /** The child fills the width of its row (a field, a full-width button, a block of text): the wrapper does too. */
+  block?: boolean;
 }) {
   const id = useId();
   const { setAnchor, popRef, pos, show, hideSoon, toggleTap } = useHint(side);
@@ -144,10 +146,12 @@ export function HoverHint({ text, children, side = 'top' }: {
       'aria-describedby': [(children.props as { 'aria-describedby'?: string })['aria-describedby'], id].filter(Boolean).join(' '),
     })
     : children;
+  // No sentence, no hint: the child is drawn as it is (a hint that exists only sometimes).
+  if (!text) return children;
   return (
     <span
       ref={setAnchor}
-      style={{ display: 'inline-flex', position: 'relative', maxWidth: '100%' }}
+      style={block ? { display: 'flex', position: 'relative', width: '100%', minWidth: 0 } : { display: 'inline-flex', position: 'relative', maxWidth: '100%' }}
       onMouseEnter={show}
       onMouseLeave={hideSoon}
       onFocus={show}

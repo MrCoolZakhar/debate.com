@@ -14,6 +14,7 @@ import { whenLabel, whenTitle } from '../delegate/directiveUi';
 import { StaffPic } from './directiveParts';
 import { memberName, outcomeView, type Names } from './directiveKit';
 import { DirectiveBody } from './attachedImage';
+import { HoverHint } from '@/components/HoverHint';
 
 type Side = 'delegate' | 'staff';
 interface Item {
@@ -59,7 +60,7 @@ function Bubble({ item, accent }: { item: Item; accent: string }) {
             <span className="inline-flex items-center" style={{ gap: 3, color: CK.goldDeep }}><Lock size={11} strokeWidth={1.8} aria-hidden />Only staff</span>
           )}
           {item.tag && <span style={{ fontWeight: 600, color: CK.muted }}>{item.tag}</span>}
-          {item.at && <span title={whenTitle(item.at)} style={{ fontWeight: 500, color: CK.muted }}>{whenLabel(item.at)}</span>}
+          {item.at && <HoverHint text={whenTitle(item.at) ?? ''}><span style={{ fontWeight: 500, color: CK.muted }}>{whenLabel(item.at)}</span></HoverHint>}
         </p>
         {answer && o && item.outcome && (
           <p className="inline-flex items-center" style={{ margin: '6px 0 0', gap: 6, fontSize: 12.5, fontWeight: 800, color: '#fff', background: o.color, borderRadius: 999, padding: '3px 11px 3px 8px' }}>

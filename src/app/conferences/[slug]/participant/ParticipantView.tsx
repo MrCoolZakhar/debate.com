@@ -25,6 +25,7 @@ import { RejectedCard, WithdrawnCard } from './PayGate';
 import PayToFinishCard from './PayToFinishCard';
 import { useConferencePaymentsReady } from './PaymentsLocked';
 import PressDeskEntry from './PressDeskEntry';
+import CrisisEntry from './CrisisEntry';
 import { DashboardShell, DashCard, OutlineLink, Pane, StatusRow, NextStepCard, NextStepReportProvider, useNextStepSlot, appStatusMark, nextStepSentence, type DashSection, type NextStep, type StatusRowInput } from './dashboardKit';
 import PaymentPane from './PaymentPane';
 import DelegateParticipant from './DelegateParticipant';
@@ -867,6 +868,8 @@ export default function ParticipantView({
             {gateOpen && PRESS_DESK_ROLES.has(selected.role) && (
               <PressDeskEntry conferenceId={conferenceId} conferenceSlug={conferenceSlug} show={activeSection === overviewKey} />
             )}
+
+            {gateOpen && <CrisisEntry conferenceSlug={conferenceSlug} show={activeSection === overviewKey} />}
 
             {/* Conference Documents: the Rules of Procedure, logistics and the
                 rest the organisers shared with everyone accepted. In the

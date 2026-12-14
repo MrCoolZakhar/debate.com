@@ -21,6 +21,7 @@ import type { Directive, News } from '@/lib/crisis/types';
 import { CK, Tick } from '../../crisisKit';
 import { CabinetDirectivesList, CrisisNewsList, cabinetDirectivesOf, cabinetNewsOf } from './cabinetFeeds';
 import StaffRoomChat, { type StaffChat } from './staffChat';
+import { HoverHint } from '@/components/HoverHint';
 
 /** 'news' is the old tab of its own; it now opens the merged 'directives' tab (directives first, news under them). */
 export type CrisisRecapTab = 'overview' | 'directives' | 'news' | 'chat' | 'scoreboard' | 'history' | 'attendance';
@@ -28,15 +29,14 @@ export type CrisisRecapTab = 'overview' | 'directives' | 'news' | 'chat' | 'scor
 /** One bookmark of the rail. On a wide screen it is narrower than the organiser's RailTab (148 instead of 184) and never wraps, so
  *  the rail stays inside the room the shell reserves for it; on a narrow screen the shell's own bookmark strip is used as it is. */
 function CrisisRailTab({ side, icon: Icon, label, count, active, onClick, title }: {
-  side: boolean; icon: LucideIcon; label: string; count?: number; active: boolean; onClick: () => void; title: string;
+  side: boolean; icon: LucideIcon; label: string; count?: number; active: boolean; onClick: () => void; title?: string;
 }) {
   if (!side) return <RailTab side={false} icon={Icon} label={label} count={count} active={active} onClick={onClick} title={title} />;
   const ink = active ? NEU.forest : SOFT;
   return (
-    <button
+    <HoverHint text={title ?? ''}><button
       type="button"
       onClick={onClick}
-      title={title}
       aria-current={active ? 'page' : undefined}
       className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
       style={{
@@ -54,7 +54,7 @@ function CrisisRailTab({ side, icon: Icon, label, count, active, onClick, title 
       {typeof count === 'number' && count > 0 && (
         <span style={{ marginInlineStart: 'auto', fontSize: 13, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: SOFT, flexShrink: 0 }}>{count}</span>
       )}
-    </button>
+    </button></HoverHint>
   );
 }
 
@@ -106,12 +106,12 @@ export default function CrisisRecap({ data, cabinetId, tab, onTab, directives, n
 
   const rail = (side: boolean) => (
     <>
-      <CrisisRailTab side={side} icon={Radio} label="Overview" active={shown === 'overview'} onClick={() => onTab('overview')} title="What this room is doing now and what it has done" />
-      <CrisisRailTab side={side} icon={ScrollText} label="Directives" count={directiveCount + newsCount} active={shown === 'directives'} onClick={() => onTab('directives')} title="The directives sent in this cabinet's name, with where each one stands, and the crisis news this cabinet has received" />
-      <CrisisRailTab side={side} icon={MessageCircle} label="Chat" count={chat.unread > 0 ? chat.unread : undefined} active={shown === 'chat'} onClick={() => onTab('chat')} title="Read and write in this committee room's chat as the Crisis Team" />
-      <CrisisRailTab side={side} icon={Trophy} label="Scoreboard" active={shown === 'scoreboard'} onClick={() => onTab('scoreboard')} title="The full delegate performance table, the same one the chairs score from" />
-      <CrisisRailTab side={side} icon={HistoryIcon} label="History" active={shown === 'history'} onClick={() => onTab('history')} title="The session in the order it happened" />
-      <CrisisRailTab side={side} icon={Users} label="Attendance" count={votingTotal} active={shown === 'attendance'} onClick={() => onTab('attendance')} title="The roll: present, present and voting, absent" />
+      <HoverHint text="What this room is doing now and what it has done"><CrisisRailTab side={side} icon={Radio} label="Overview" active={shown === 'overview'} onClick={() => onTab('overview')} /></HoverHint>
+      <HoverHint text="The directives sent in this cabinet's name, with where each one stands, and the crisis news this cabinet has received"><CrisisRailTab side={side} icon={ScrollText} label="Directives" count={directiveCount + newsCount} active={shown === 'directives'} onClick={() => onTab('directives')} /></HoverHint>
+      <HoverHint text="Read and write in this committee room's chat as the Crisis Team"><CrisisRailTab side={side} icon={MessageCircle} label="Chat" count={chat.unread > 0 ? chat.unread : undefined} active={shown === 'chat'} onClick={() => onTab('chat')} /></HoverHint>
+      <HoverHint text="The full delegate performance table, the same one the chairs score from"><CrisisRailTab side={side} icon={Trophy} label="Scoreboard" active={shown === 'scoreboard'} onClick={() => onTab('scoreboard')} /></HoverHint>
+      <HoverHint text="The session in the order it happened"><CrisisRailTab side={side} icon={HistoryIcon} label="History" active={shown === 'history'} onClick={() => onTab('history')} /></HoverHint>
+      <HoverHint text="The roll: present, present and voting, absent"><CrisisRailTab side={side} icon={Users} label="Attendance" count={votingTotal} active={shown === 'attendance'} onClick={() => onTab('attendance')} /></HoverHint>
     </>
   );
 

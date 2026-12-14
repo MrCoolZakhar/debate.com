@@ -14,6 +14,7 @@ import ResourceHistoryDialog from '../resources/ResourceHistoryDialog';
 import CabinetResourcesDialog from './CabinetResourcesDialog';
 import { groupResourcesByCabinet } from './commandData';
 import { EmptyLine, LinkBtn } from './commandParts';
+import { HoverHint } from '@/components/HoverHint';
 
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
@@ -24,10 +25,9 @@ function Chip({ name, unit, value, change, color, onOpen }: {
 }) {
   const up = (change ?? 0) > 0;
   return (
-    <button
+    <HoverHint text={`${name}${unit ? ` (${unit})` : ''}: see how it changed`}><button
       type="button"
       onClick={onOpen}
-      title={`${name}${unit ? ` (${unit})` : ''}: see how it changed`}
       aria-label={`${name}, ${fmtAmount(value)}${unit ? ` ${unit}` : ''}${change ? `, last change ${up ? 'up' : 'down'} ${fmtAmount(Math.abs(change))}` : ''}. See how it changed`}
       className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform hover:-translate-y-px active:scale-[0.97]"
       style={{ border: 0, cursor: 'pointer', background: CK.card, boxShadow: CK.shadowSm, borderRadius: 999, padding: '1px 8px 1px 1px', gap: 5, fontFamily: CK.font, color: CK.ink }}
@@ -42,7 +42,7 @@ function Chip({ name, unit, value, change, color, onOpen }: {
           {fmtAmount(Math.abs(change))}
         </span>
       ) : null}
-    </button>
+    </button></HoverHint>
   );
 }
 
@@ -120,7 +120,6 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
           typeName={oneType.name}
           unit={oneType.unit}
           color={oneCab?.color}
-          eyebrow={oneCab?.name}
           onClose={() => setView(null)}
         />
       )}

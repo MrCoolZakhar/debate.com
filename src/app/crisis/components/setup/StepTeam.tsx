@@ -2,18 +2,16 @@
 // Gavelling Crisis, set-up step 5: the team, built like the Staff page (round 2, owner, 14 Dec 2026): the same pictures, the same
 // groups and the same person pop-up (the components come from command/StaffPage). A Crisis Director is the one thing required;
 // assistant directors and backroomers are optional, and each cabinet shows its chairs (they come from Manage, Committees) as small
-// pictures in its header. Press is not added here: it is the conference's own press committee (the database brings its seat holders
-// and chairs into the crisis, docs/crisis/sql/064), so this step only says where it comes from. "Make me the Crisis Director"
+// pictures in its header. Press has nothing to do with a crisis (owner, 14 Dec 2026, docs/crisis/sql/066), so it is not on this step at
+// all. "Make me the Crisis Director"
 // adds the signed-in account as a director (crisis_add_member); "Add person" is the existing Staff dialog (it adds
 // someone or sends an email invite). A pending invite shows as a dashed picture.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { Gavel, Inbox, Landmark, Newspaper, UserRoundPlus, UsersRound } from 'lucide-react';
+import { Gavel, Inbox, Landmark, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { addMember, crisisError, listStaffInvites, syncRoster, type StaffInviteRow } from '@/lib/crisis/api';
-import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive } from '@/lib/crisis/live';
 import { serverNow } from '@/lib/serverClock';
 import type { Member } from '@/lib/crisis/types';
@@ -24,23 +22,6 @@ import { StepHeading } from './setupFlowKit';
 
 const KEY = 'crisis-setup';
 type MemberRole = Member['role'];
-
-/** Press committees of the conference: undefined while loading. */
-function usePressCommittees(conf: string, crisis: string, conferenceId: string): number | undefined {
-  const [n, setN] = useState<number | undefined>(undefined);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const client = await getCrisisClient(conf, crisis);
-        const r = await client.from('conference_committees').select('id').eq('conference_id', conferenceId).eq('committee_type', 'press');
-        if (!cancelled) setN(r.error ? undefined : (r.data ?? []).length);
-      } catch { /* the line just stays out */ }
-    })();
-    return () => { cancelled = true; };
-  }, [conf, crisis, conferenceId]);
-  return n;
-}
 
 export default function StepTeam() {
   const { ref, core, conference, role, displayName, memberId, reloadCore } = useCrisis();
@@ -64,14 +45,13 @@ export default function StepTeam() {
   }, [loadInvites]);
   useCrisisLive(ref.id, ['crisis_staff_invites', 'crisis_members'], () => { void loadInvites(); });
 
-  const pressCommittees = usePressCommittees(ref.conf, ref.crisis, conference.id);
-  // One refresh when the step opens: press seat holders and press chairs of the conference who are not in the crisis yet come in.
+  // One refresh when the step opens: seat holders and chairs of the crisis committees who are not in the crisis yet come in.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const r = await syncRoster(ref) as { press_added?: number; members_added?: number };
-        if (!cancelled && ((r.press_added ?? 0) > 0 || (r.members_added ?? 0) > 0)) await reloadCore();
+        const r = await syncRoster(ref) as { members_added?: number };
+        if (!cancelled && (r.members_added ?? 0) > 0) await reloadCore();
       } catch { /* the people list still shows what it has */ }
     })();
     return () => { cancelled = true; };
@@ -104,7 +84,6 @@ export default function StepTeam() {
   const chairs = byRole.get('chair') ?? [];
   const cabinetIds = new Set(core.cabinets.map((c) => c.id));
   const looseChairs = chairs.filter((m) => !m.cabinet_id || !cabinetIds.has(m.cabinet_id));
-  const pressCount = (byRole.get('press') ?? []).length;
   const directors = [...(byRole.get('director') ?? []), ...(byRole.get('assistant_director') ?? [])];
   const backroomers = byRole.get('backroomer') ?? [];
   const hasDirector = (byRole.get('director') ?? []).length > 0;
@@ -178,13 +157,7 @@ export default function StepTeam() {
         )}
       </div>
 
-      <p className="flex items-center flex-wrap" style={{ gap: 7, margin: '14px 2px 0', fontSize: 13, color: CK.inkSoft }}>
-        <Newspaper size={15} strokeWidth={1.5} aria-hidden />
-        {pressCommittees === 0
-          ? <>Your conference has no press committee, so this crisis has no press until you add one{role === 'organiser' ? <> in <Link href={manageHref} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link></> : ' in Manage, Committees'}.</>
-          : <>Press comes from your conference’s press committee{pressCount > 0 ? `: ${pressCount} so far` : ''}.</>}
-      </p>
-      <p className="flex items-center" style={{ gap: 7, margin: '6px 2px 0', fontSize: 13, color: CK.inkSoft }}>
+      <p className="flex items-center" style={{ gap: 7, margin: '14px 2px 0', fontSize: 13, color: CK.inkSoft }}>
         <UsersRound size={15} strokeWidth={1.5} aria-hidden />
         Delegates are put on their characters later, from Staff and access.
       </p>

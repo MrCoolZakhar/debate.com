@@ -10,6 +10,7 @@ import { CK } from '../../crisisKit';
 import { plainText } from '../directives/attachedImage';
 import { draftLabel, type DraftEntry } from './draftStore';
 import { KIND_WORD, kindIcon } from './directiveUi';
+import { HoverHint } from '@/components/HoverHint';
 
 const HINT = 'Drafts stay on this device. They are not sent to anyone until you send them';
 
@@ -19,8 +20,7 @@ export default function DraftCard({ entry, onOpen, onDelete }: { entry: DraftEnt
   const title = draftLabel(d);
   const body = plainText(d.body).trim();
   return (
-    <div
-      title={HINT}
+    <HoverHint block text={HINT}><div
       className="relative"
       style={{ minHeight: 96, borderRadius: 20, border: '2px dashed rgba(27,56,40,0.32)', background: 'rgba(255,255,255,0.55)', fontFamily: CK.font, color: CK.ink }}
     >
@@ -53,18 +53,17 @@ export default function DraftCard({ entry, onOpen, onDelete }: { entry: DraftEnt
               <span className="line-clamp-2" style={{ display: 'block', marginTop: 3, fontSize: 12.5, lineHeight: 1.4, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{body}</span>
             )}
           </button>
-          <button
+          <HoverHint text="Delete this draft"><button
             type="button"
             onClick={() => setAsking(true)}
             aria-label={`Delete the draft ${title}`}
-            title="Delete this draft"
             className="absolute focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
             style={{ top: 8, right: 10, border: 0, background: 'transparent', cursor: 'pointer', padding: 8, lineHeight: 0, color: CK.muted, borderRadius: 10 }}
           >
             <Trash2 size={17} strokeWidth={1.5} aria-hidden />
-          </button>
+          </button></HoverHint>
         </>
       )}
-    </div>
+    </div></HoverHint>
   );
 }

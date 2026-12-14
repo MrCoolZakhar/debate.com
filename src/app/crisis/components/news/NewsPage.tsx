@@ -17,6 +17,7 @@ import { useCrisisNews } from './useCrisisNews';
 import { ALL_ROOMS, useNewsDraft } from './useNewsDraft';
 import { ZoomableImage } from './ImageLightbox';
 import AttachmentView from './AttachmentView';
+import { HoverHint } from '@/components/HoverHint';
 
 function roomsText(rooms: number): string {
   if (rooms <= 0) return 'Published. No committee room was open to show it in.';
@@ -151,7 +152,7 @@ function NewsPageBody() {
             )}
             <b style={{ display: 'block', fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Press release: ' : ''}{n.title}</b>
             <span style={{ fontSize: 12, color: CK.muted }}>
-              {n.source_label ? `${n.source_label} · ` : ''}{audienceLabel(n, cabinets)} · <span title={newsTimeTitle(n.created_at)}>{newsTime(n.created_at)}</span>
+              {n.source_label ? `${n.source_label} · ` : ''}{audienceLabel(n, cabinets)} · <HoverHint text={newsTimeTitle(n.created_at) ?? ''}><span>{newsTime(n.created_at)}</span></HoverHint>
             </span>
             <p style={{ margin: '4px 0 8px', fontSize: 13, color: CK.inkSoft, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 180, overflowY: 'auto' }}>{n.body}</p>
             {n.attachment_url && <div style={{ margin: '0 0 8px' }}><AttachmentView url={n.attachment_url} name={n.attachment_name} /></div>}

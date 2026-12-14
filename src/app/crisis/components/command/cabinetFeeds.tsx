@@ -21,6 +21,7 @@ import { CARD_GAP_BELOW, CabinetCrest, CabinetName, cabinetColorOf, cabinetRing,
 import { dirNumber } from '@/lib/crisis/format';
 import NewsDetailDialog from '../news/NewsDetailDialog';
 import { audienceLabel, newsTime, newsTimeTitle } from '../news/NewsList';
+import { HoverHint } from '@/components/HoverHint';
 
 const newest = <T extends { created_at: string }>(a: T, b: T) => b.created_at.localeCompare(a.created_at);
 
@@ -81,7 +82,7 @@ function DirectiveRow({ d, onOpen }: { d: Directive; onOpen?: (d: Directive) => 
     </span>
   );
   // The foot says when it was sent; the submitter is not on the card (owner, 1 Nov 2026).
-  const foot = <span title={whenTitle(d.created_at)} style={{ display: 'block', marginTop: 5, fontSize: 12.5, fontWeight: 600, color: CK.muted, textAlign: 'right' }}>{`Sent ${whenLabel(d.created_at)}`}</span>;
+  const foot = <HoverHint block text={whenTitle(d.created_at) ?? ''}><span style={{ display: 'block', marginTop: 5, fontSize: 12.5, fontWeight: 600, color: CK.muted, textAlign: 'right' }}>{`Sent ${whenLabel(d.created_at)}`}</span></HoverHint>;
   const crest = <CabinetCrest cabinet={cabinet} n={dirNumber(d)} sealSize={seal} left={12} stamp="xs" />;
   // The card never clips its seal, number or stamp: they sit on its top border, with room above it.
   const card: CSSProperties = {
@@ -138,7 +139,7 @@ function NewsRow({ n, cabinetId, cabinets, onOpen }: { n: News; cabinetId: strin
           {n.source_label ? <Radio size={13} strokeWidth={1.5} aria-hidden /> : <Newspaper size={13} strokeWidth={1.5} aria-hidden />}
           {n.source_label || 'Crisis update'}
         </span>
-        <span title={newsTimeTitle(n.published_at ?? n.created_at)} style={{ color: CK.muted, fontWeight: 600 }}>{newsTime(n.published_at ?? n.created_at)}</span>
+        <HoverHint text={newsTimeTitle(n.published_at ?? n.created_at) ?? ''}><span style={{ color: CK.muted, fontWeight: 600 }}>{newsTime(n.published_at ?? n.created_at)}</span></HoverHint>
         <span className="inline-flex items-center gap-1.5" style={{ color: CK.muted, fontWeight: 600 }}><Aud size={13} strokeWidth={1.5} aria-hidden />{audienceLabel(n, cabinets)}</span>
       </span>
     </button>

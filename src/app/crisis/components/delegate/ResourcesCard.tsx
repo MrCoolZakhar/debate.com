@@ -6,6 +6,7 @@ import { amount } from '@/lib/crisis/format';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { cabinetTint, CK, resourceIcon, Skeleton } from '../../crisisKit';
 import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
+import { HoverHint } from '@/components/HoverHint';
 
 export default function ResourcesCard({ types, resources, characterId, color }: {
   types: ResourceType[] | null; resources: Resource[]; characterId: string | null; color: string;
@@ -25,7 +26,7 @@ export default function ResourcesCard({ types, resources, characterId, color }: 
             const t = typeById.get(r.type_id);
             const own = !!characterId && r.character_id === characterId;
             return (
-              <li key={r.id} title={own ? 'Just for you' : undefined} style={{ background: cabinetTint(color, 0.08), borderRadius: 12, padding: '11px 12px', minWidth: 0 }}>
+              <HoverHint key={r.id} text={own ? 'Just for you' : ''}><li style={{ background: cabinetTint(color, 0.08), borderRadius: 12, padding: '11px 12px', minWidth: 0 }}>
                 <span className="flex items-center" style={{ gap: 6, color: CK.redDeep }}>
                   <span style={{ lineHeight: 0, flexShrink: 0 }}>{resourceIcon(t?.name ?? '', 22)}</span>
                   <b style={{ fontSize: 24, lineHeight: 1.1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink, overflowWrap: 'anywhere' }}>{amount(r.amount)}</b>
@@ -33,7 +34,7 @@ export default function ResourcesCard({ types, resources, characterId, color }: 
                 <span style={{ display: 'block', marginTop: 3, fontSize: 12.5, lineHeight: 1.25, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
                   {t?.name ?? 'Resource'}{t?.unit ? ` (${t.unit})` : ''}
                 </span>
-              </li>
+              </li></HoverHint>
             );
           })}
         </ul>

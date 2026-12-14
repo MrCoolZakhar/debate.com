@@ -18,6 +18,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useMeetingPeople } from './MeetingRequestsStrip';
 import { useMeetingResponses } from './useMeetingResponses';
 import { AvatarStack, Fact, InviteButtons, NameList, cabinetColor, dueClock, requesterName, useMyCharacterId, hasWhen, whenText, type MeetingX } from './meetingKit';
+import { HoverHint } from '@/components/HoverHint';
 
 const WATCH_MS = 1500;
 const KEEP_HANDLED = 300;
@@ -187,9 +188,9 @@ export default function MeetingInvitePrompt() {
                     </button>
                   </>
                 )}
-                <button type="button" onClick={() => dismiss(m)} aria-label="Close, it stays in your Meetings tab" title="Close, it stays in your Meetings tab" className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
+                <HoverHint text="Close, it stays in your Meetings tab"><button type="button" onClick={() => dismiss(m)} aria-label="Close, it stays in your Meetings tab" className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
                   <X size={16} strokeWidth={1.5} aria-hidden />
-                </button>
+                </button></HoverHint>
               </div>
             </div>
 

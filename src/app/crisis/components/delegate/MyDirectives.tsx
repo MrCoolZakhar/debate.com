@@ -24,6 +24,7 @@ import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
 import { isCoauthorOf } from './delegateData';
 import { KIND_WORD, kindIcon, verdictOf } from './directiveUi';
 import { plainText } from '../directives/attachedImage';
+import { HoverHint } from '@/components/HoverHint';
 
 export interface PersonRef { name: string; picture_url: string | null; color: string }
 
@@ -63,7 +64,7 @@ export function DirectiveCard({ d, author, onOpen }: { d: Directive; author: Per
         <Avatar name={author.name} src={author.picture_url} size={42} color={author.color} />
         <span className="flex flex-col min-w-0" style={{ flex: 1 }}>
           <b style={{ fontSize: 16, lineHeight: 1.3, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</b>
-          <span title={text} className="line-clamp-2" style={{ marginTop: 3, fontSize: 13, lineHeight: 1.42, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{text}</span>
+          <HoverHint text={text}><span className="line-clamp-2" style={{ marginTop: 3, fontSize: 13, lineHeight: 1.42, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{text}</span></HoverHint>
           <span className="inline-flex items-center" style={{ gap: 6, marginTop: 7, fontSize: 12, fontWeight: 700, color: CK.muted }}>
             {cab ? <span role="img" aria-label={cabinet?.name ?? 'Cabinet'} style={{ lineHeight: 0 }}><CabinetSeal cabinet={cabinet} size={20} /></span> : kindIcon(d.kind, 14)}
             {KIND_WORD[d.kind]}

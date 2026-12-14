@@ -20,6 +20,7 @@ import { StaffPic } from './directiveParts';
 import { MAP_WAITS_NOTE } from './replyToDraft';
 import { useNow } from './useNow';
 import type { DirectiveReply } from './useDirectiveReply';
+import { HoverHint } from '@/components/HoverHint';
 
 const OUTCOMES: DirectiveOutcome[] = ['approved', 'partial', 'denied', 'clarify', 'later'];
 
@@ -79,14 +80,14 @@ export default function DirectiveComposer({ d, reply, who, effectsButton, onNote
             const on = outcome === o;
             const st = OUTCOME_STYLE[o];
             return (
-              <button key={o} type="button" aria-pressed={on} onClick={() => toggleOutcome(o)} title={on ? 'Click again to clear' : undefined}
+              <HoverHint key={o} text={on ? 'Click again to clear' : ''}><button type="button" aria-pressed={on} onClick={() => toggleOutcome(o)}
                 className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform"
                 style={{ border: 0, borderRadius: 999, padding: '5px 12px 5px 9px', gap: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: CK.font,
                   background: on ? st.color : cabinetTint(st.color, 0.07), color: on ? '#fff' : st.color,
                   boxShadow: on ? CK.shadowSm : `inset 0 0 0 1px ${cabinetTint(st.color, 0.24)}` }}>
                 <st.Icon size={16} strokeWidth={1.6} aria-hidden />
                 <span>{OUTCOME_LABEL[o]}</span>
-              </button>
+              </button></HoverHint>
             );
           })}
         </div>

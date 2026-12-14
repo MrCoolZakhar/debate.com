@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Check, ChevronDown, Search } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { Avatar, CK, fieldStyle } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export interface MultiOption {
   value: string; label: string; icon?: ReactNode; group?: string;
@@ -89,7 +90,7 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
 
   return (
     <>
-      <button
+      <HoverHint block text={triggerTitle ?? ariaLabel}><button
         ref={trigger}
         id={id}
         type="button"
@@ -98,7 +99,6 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
         aria-label={ariaLabel}
         onClick={() => { setQ(''); if (!open) place(); setOpen((o) => !o); }}
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] flex items-center justify-between gap-2"
-        title={triggerTitle}
         style={renderTrigger ? { border: 0, cursor: 'pointer', fontFamily: CK.font, ...triggerStyle } : { ...fieldStyle, cursor: 'pointer', textAlign: 'left', minHeight: 44 }}
       >
         {renderTrigger ? renderTrigger(chosen, open) : <>
@@ -117,9 +117,9 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
               </span>
             </>
           ) : iconsOnlyAfter !== undefined && chosen.length > iconsOnlyAfter ? chosen.map((o) => (
-            <span key={o.value} role="img" title={o.label} aria-label={o.label} className="inline-flex items-center" style={{ lineHeight: 0 }}>
+            <HoverHint key={o.value} text={o.label}><span role="img" aria-label={o.label} className="inline-flex items-center" style={{ lineHeight: 0 }}>
               {o.icon ?? o.label}
-            </span>
+            </span></HoverHint>
           )) : chosen.map((o) => (
             <span key={o.value} className="inline-flex items-center gap-1.5" style={{ fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere' }}>
               {o.icon}{o.label}
@@ -128,7 +128,7 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
         </span>
         <ChevronDown size={17} strokeWidth={1.5} aria-hidden style={{ flexShrink: 0, color: CK.muted, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }} />
         </>}
-      </button>
+      </button></HoverHint>
       {open && pos && (
         <Portal>
           <div

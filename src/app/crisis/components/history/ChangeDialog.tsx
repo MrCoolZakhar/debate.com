@@ -15,11 +15,12 @@ import CrisisDialog from '../delegate/CrisisDialog';
 import MapSnapshot from './MapSnapshot';
 import { focusForAny, type AnyChange } from './charChange';
 import { ChangeDisc, PieceLine, describe, snapshotSpec, useChangeCtx, type ChangeCtx } from './changeKit';
+import { HoverHint } from '@/components/HoverHint';
 
 /** Titles for a change pop-up (the notification pop-up uses it too, so the header does not jump when the data arrives). */
-export function changeHeading(change: AnyChange, ctx: ChangeCtx, reveal?: boolean): { title: string; eyebrow: string } {
+export function changeHeading(change: AnyChange, ctx: ChangeCtx, reveal?: boolean): { title: string } {
   const d = describe(change, ctx);
-  return { title: reveal && change.type === 'unit' ? `Revealed: ${change.name}` : d.title, eyebrow: reveal ? 'Revealed' : d.kindLabel };
+  return { title: reveal && change.type === 'unit' ? `Revealed: ${change.name}` : d.title };
 }
 
 export function ChangeBody({ change, reveal, onClose, ctx }: { change: AnyChange; reveal?: boolean; onClose: () => void; ctx: ChangeCtx }) {
@@ -42,10 +43,10 @@ export function ChangeBody({ change, reveal, onClose, ctx }: { change: AnyChange
           {(reveal ? [] : d.lines).map((l, i) => (
             <p key={i} style={{ margin: i ? '4px 0 0' : 0, fontSize: 15 }}><PieceLine pieces={l} ctx={ctx} /></p>
           ))}
-          <p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 600, color: CK.muted }} title={at.toLocaleString()}>
+          <HoverHint block text={at.toLocaleString()}><p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 600, color: CK.muted }}>
             {timeAgo(change.at)}
             {staff && change.by && <> · by <b style={{ color: CK.inkSoft }}>{change.by}</b></>}
-          </p>
+          </p></HoverHint>
         </div>
       </div>
       <div className="flex flex-wrap" style={{ gap: 8, marginTop: 18 }}>
@@ -56,11 +57,11 @@ export function ChangeBody({ change, reveal, onClose, ctx }: { change: AnyChange
   );
 }
 
-export default function ChangeDialog({ change, eyebrow, reveal, onClose }: { change: AnyChange; eyebrow?: string; reveal?: boolean; onClose: () => void }) {
+export default function ChangeDialog({ change, reveal, onClose }: { change: AnyChange; reveal?: boolean; onClose: () => void }) {
   const ctx = useChangeCtx();
   const h = changeHeading(change, ctx, reveal);
   return (
-    <CrisisDialog title={h.title} eyebrow={eyebrow ?? h.eyebrow} onClose={onClose} width={660}>
+    <CrisisDialog title={h.title} onClose={onClose} width={660}>
       <ChangeBody change={change} reveal={reveal} onClose={onClose} ctx={ctx} />
     </CrisisDialog>
   );

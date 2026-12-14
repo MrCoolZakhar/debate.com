@@ -12,8 +12,8 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CharacterModal from '../character/CharacterModal';
 import { InPlaceCharacterScope, useOpenCharacter } from '../character/CharacterProfileHost';
 
-function Panel({ title, eyebrow, onClose, onBack, children, width, flush, step, quiet }: {
-  title: string; eyebrow?: string; onClose: () => void; onBack?: () => void; children: ReactNode; width: number; flush?: boolean; step?: string;
+function Panel({ title, onClose, onBack, children, width, flush, step, quiet }: {
+  title: string; onClose: () => void; onBack?: () => void; children: ReactNode; width: number; flush?: boolean; step?: string;
   /** A character profile is showing in place of this dialog: Escape belongs to the profile. */
   quiet?: boolean;
 }) {
@@ -83,7 +83,6 @@ function Panel({ title, eyebrow, onClose, onBack, children, width, flush, step, 
             </button>
           )}
           <div className="min-w-0 flex-1">
-            {eyebrow && <p style={{ margin: 0, fontSize: 11.5, fontWeight: 700, color: CK.red, overflowWrap: 'anywhere' }}>{eyebrow}</p>}
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
@@ -97,7 +96,7 @@ function Panel({ title, eyebrow, onClose, onBack, children, width, flush, step, 
 }
 
 export default function CrisisDialog(props: {
-  title: string; eyebrow?: string; onClose: () => void; onBack?: () => void; children: ReactNode; width?: number; flush?: boolean;
+  title: string; onClose: () => void; onBack?: () => void; children: ReactNode; width?: number; flush?: boolean;
   /** Change it when the content is swapped for another step, so the body scrolls back to the top. */
   step?: string;
 }) {
@@ -112,7 +111,7 @@ export default function CrisisDialog(props: {
       <Portal>
         <InPlaceCharacterScope onOpen={onOpen}>
           <div style={profile ? { display: 'none' } : undefined}>
-            <Panel title={props.title} eyebrow={props.eyebrow} onClose={props.onClose} onBack={props.onBack} width={props.width ?? 720} flush={props.flush} step={props.step} quiet={!!profile}>
+            <Panel title={props.title} onClose={props.onClose} onBack={props.onBack} width={props.width ?? 720} flush={props.flush} step={props.step} quiet={!!profile}>
               {props.children}
             </Panel>
           </div>

@@ -112,7 +112,7 @@ export default function NewCharacterDialog({ cabinetId, onClose, onCreated }: {
 
   if (step === 'map') {
     return (
-      <CrisisDialog title="Pick the Exact Spot" eyebrow="New character" onClose={onClose} onBack={() => setStep('main')} width={760} step="map">
+      <CrisisDialog title="Pick the Exact Spot" onClose={onClose} onBack={() => setStep('main')} width={760} step="map">
         <CharacterMapPicker
           name={d.name.trim() || 'New character'}
           picture={preview}
@@ -129,7 +129,7 @@ export default function NewCharacterDialog({ cabinetId, onClose, onCreated }: {
 
   const shownName = d.name.trim() || 'New character';
   return (
-    <CrisisDialog title="Add a Character" eyebrow={cab ? cab.name : 'Characters'} onClose={onClose} width={900} step="main">
+    <CrisisDialog title="Add a Character" onClose={onClose} width={900} step="main">
       <div style={{ display: 'grid', gap: '20px 28px', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', alignItems: 'start' }}>
         {/* The form */}
         <div className="flex flex-col" style={{ gap: 14, minWidth: 0 }}>

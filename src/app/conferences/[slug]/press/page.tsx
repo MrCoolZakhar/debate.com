@@ -89,7 +89,7 @@ export default function PressDeskPage() {
             <p style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: INK, margin: 0 }}>Conference not found</p>
           </div>
         ) : (
-          <PressDesk conferenceId={conference.id} dates={conference} />
+          <PressDesk conferenceId={conference.id} dates={conference} userId={userId} />
         )}
       </main>
     </div>

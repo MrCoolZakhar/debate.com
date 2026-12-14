@@ -14,6 +14,7 @@ import { Btn, CK, cabinetTint, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { DirectiveBody } from '../directives/attachedImage';
 import { whenLabel, whenTitle } from '../delegate/directiveUi';
+import { HoverHint } from '@/components/HoverHint';
 
 const BLUE = '#3E6A9A';
 
@@ -79,7 +80,7 @@ export default function ChairClarify({ d, cref, onSent }: { d: Directive; cref: 
           {earlier.map((n) => (
             <div key={n.id} style={{ background: CK.card, borderRadius: 12, padding: '6px 10px', boxShadow: CK.shadowSm }}>
               <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: nameOf(n) !== 'Backroom' ? CK.forest : CK.red, overflowWrap: 'anywhere' }}>
-                {nameOf(n)}<span title={whenTitle(n.created_at) ?? undefined} style={{ marginLeft: 6, fontWeight: 600, color: CK.muted }}>{whenLabel(n.created_at)}</span>
+                {nameOf(n)}<HoverHint text={whenTitle(n.created_at) ?? ''}><span style={{ marginLeft: 6, fontWeight: 600, color: CK.muted }}>{whenLabel(n.created_at)}</span></HoverHint>
               </p>
               <DirectiveBody body={n.body} thumb={220} style={{ margin: '2px 0 0', fontSize: 13, lineHeight: 1.5, color: CK.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
             </div>
@@ -90,7 +91,7 @@ export default function ChairClarify({ d, cref, onSent }: { d: Directive; cref: 
         <p className="flex items-center flex-wrap" style={{ margin: 0, gap: 6, fontSize: 13, fontWeight: 800, color: BLUE }}>
           <CircleHelp size={16} strokeWidth={1.6} aria-hidden />
           The backroom needs more detail{asker ? ` (${asker})` : ''}
-          {d.answered_at && <span title={whenTitle(d.answered_at) ?? undefined} style={{ fontWeight: 600, color: CK.muted }}>{whenLabel(d.answered_at)}</span>}
+          {d.answered_at && <HoverHint text={whenTitle(d.answered_at) ?? ''}><span style={{ fontWeight: 600, color: CK.muted }}>{whenLabel(d.answered_at)}</span></HoverHint>}
         </p>
         {question ? (
           <DirectiveBody body={question} thumb={320} style={{ margin: '6px 0 0', fontSize: 15, lineHeight: 1.55, fontWeight: 600, color: CK.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />

@@ -13,7 +13,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flag, Info, LocateFixed, Pause, PenTool, Play, RotateCcw, Shield, UserRound, type LucideIcon } from 'lucide-react';
 import { crisisError } from '@/lib/crisis/api';
 import { crisisHistory, crisisHistorySince } from '@/lib/crisis/history';
-import { timeAgo } from '@/lib/crisis/format';
 import { Btn, CK, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CrisisDialog from '../delegate/CrisisDialog';
@@ -22,6 +21,7 @@ import { focusForAny, parseAnyChange, type AnyChange, type AnyFilter } from '../
 import { ChangeDisc, PieceLine, describe, useChangeCtx, type ChangeCtx, type Described } from '../history/changeKit';
 import { prefersReducedMotion } from './mapAnimate';
 import type { FocusRequest } from './mapFocusFly';
+import { HoverHint } from '@/components/HoverHint';
 
 /** The groups of the breakdown, in the order they are listed. */
 type Kind = AnyFilter | 'other';
@@ -72,7 +72,7 @@ const ChangeList = memo(function ChangeList({ rows, ctx, onPick, onHot }: {
             <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{d.title}</b>
             {d.lines.map((l, j) => <span key={j} style={{ display: 'block', marginTop: 3 }}><PieceLine pieces={l} ctx={ctx} /></span>)}
           </span>
-          <span className="crisis-change-go flex-shrink-0 self-center" style={{ color: CK.red, lineHeight: 0 }} aria-hidden title="Show it on the map"><LocateFixed size={19} strokeWidth={1.5} /></span>
+          <HoverHint text="Show it on the map"><span className="crisis-change-go flex-shrink-0 self-center" style={{ color: CK.red, lineHeight: 0 }} aria-hidden><LocateFixed size={19} strokeWidth={1.5} /></span></HoverHint>
         </button>
       ))}
     </div>
@@ -80,7 +80,7 @@ const ChangeList = memo(function ChangeList({ rows, ctx, onPick, onHot }: {
 });
 
 export default function MapChangesDialog({ stamp, since = false, onClose, onPick }: { stamp: number; /** true: every change from `stamp` until now; false: the one send made at `stamp`. */ since?: boolean; onClose: () => void; onPick: (req: Omit<FocusRequest, 'n'>) => void }) {
-  const { ref, staff } = useCrisis();
+  const { ref } = useCrisis();
   const ctx = useChangeCtx();
   const [changes, setChanges] = useState<AnyChange[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -175,12 +175,10 @@ export default function MapChangesDialog({ stamp, since = false, onClose, onPick
     onPick({ ...f, shape: c.type === 'shape' ? c.shapeId : undefined, char: c.type === 'character' ? c.charId : undefined });
   }, [onPick]);
 
-  const by = staff ? changes?.find((c) => c.by)?.by ?? null : null;
-  const eyebrow = `${since ? 'Started ' : ''}${timeAgo(new Date(stamp).toISOString())}${by ? ` · by ${by}` : ''}`;
   const title = changes && changes.length ? countText(changes.length) : 'Changes to the Map';
 
   return (
-    <CrisisDialog title={title} eyebrow={eyebrow} onClose={onClose} width={780}>
+    <CrisisDialog title={title} onClose={onClose} width={780}>
       <style>{`
         @keyframes crisisChangeRowIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         .crisis-change-row { animation: crisisChangeRowIn 220ms cubic-bezier(0.22,1,0.36,1) both; }
@@ -213,15 +211,14 @@ export default function MapChangesDialog({ stamp, since = false, onClose, onPick
                 const on = !hidden.has(g.filter);
                 const col = g.filter === 'other' ? CK.inkSoft : CATEGORY_COLOR[g.filter];
                 return (
-                  <button
-                    key={g.filter} type="button" aria-pressed={on} onClick={() => toggleKind(g.filter)} title={on ? `Hide ${g.label.toLowerCase()}` : `Show ${g.label.toLowerCase()}`}
+                  <HoverHint key={g.filter} text={on ? `Hide ${g.label.toLowerCase()}` : `Show ${g.label.toLowerCase()}`}><button type="button" aria-pressed={on} onClick={() => toggleKind(g.filter)}
                     className="crisis-kind-chip inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E2424]"
                     style={{ gap: 6, border: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 12.5, fontWeight: 800, padding: '5px 11px 5px 8px', borderRadius: 999, background: on ? `${col}1F` : CK.well, color: on ? CK.ink : CK.muted, boxShadow: on ? `inset 0 0 0 1.5px ${col}` : 'inset 0 0 0 1px rgba(27,56,40,0.1)', opacity: on ? 1 : 0.8 }}
                   >
                     <g.Icon size={14} strokeWidth={1.6} aria-hidden style={{ color: on ? col : CK.muted }} />
                     {g.label}
                     <span style={{ fontWeight: 600, color: CK.muted, fontVariantNumeric: 'tabular-nums' }}>{g.rows.length}</span>
-                  </button>
+                  </button></HoverHint>
                 );
               })}
             </div>

@@ -12,7 +12,7 @@ import { maxBytesFor, resolveFileType } from './mediaTypes';
 import {
   MEMBER_COLUMNS,
   type Cabinet, type Character, type CharacterSecret, type Crisis, type Directive, type DirectiveNote,
-  type MapRegion, type MapShape, type MapUnit, type Member, type News, type PressRelease, type Resource, type ResourceType,
+  type MapRegion, type MapShape, type MapUnit, type Member, type News, type Resource, type ResourceType,
   type ResolvedCrisis, type RegionGeometry, type DirectiveOutcome, type DirectiveKind, type DirectiveStatus, type Meeting, type MeetingStatus, type CharacterStatus, type CrisisNotification,
 } from './types';
 
@@ -29,9 +29,9 @@ const RPC_MESSAGES: Record<string, string> = {
   crisis_bad_role: 'Pick a role for this person.',
   crisis_bad_patch: 'That setting could not be saved.',
   crisis_bad_owner: 'That owner no longer exists. Pick another one and send again.',
-  crisis_press_limit: 'You already have 5 releases waiting for approval. Wait for a reply before sending more.',
-  crisis_press_bad_text: 'Write a headline of up to 140 characters and a text of up to 2000 characters.',
   crisis_hate_speech: 'That has a slur or hate speech in it, which is not allowed on Gavelling. Change it and try again.',
+  crisis_not_a_crisis_committee: 'Only a crisis committee can run a crisis. Change the committee type to Crisis in Manage, Committees first.',
+  crisis_name_is_test: 'Give the crisis a real name. A name with test, demo or sample in it cannot be used.',
   crisis_demo_no_email: 'The demo crisis sends no emails. Invites work in your own crisis.',
 };
 
@@ -326,16 +326,9 @@ export async function removeMember(ref: CrisisRef, id: string): Promise<void> {
   if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not remove this person.'));
 }
 
-/** Issue a personal code and password. The password is shown once and never stored in plain text. */
-export async function issueCode(ref: CrisisRef, memberId: string): Promise<{ code: string; password: string }> {
-  const client = await c(ref);
-  const res = await client.rpc('crisis_issue_code', { p_member: memberId });
-  return must(res, 'Could not make a code for this person.') as { code: string; password: string };
-}
-
 // ─────────── Staff invites (part 40) ───────────
 
-export type StaffInviteRole = 'director' | 'assistant_director' | 'backroomer' | 'press';
+export type StaffInviteRole = 'director' | 'assistant_director' | 'backroomer';
 /** A seat's invite (part 46) carries the member it links: a chair or delegate already on the list. */
 export type InviteRole = StaffInviteRole | 'chair' | 'delegate';
 
@@ -732,20 +725,6 @@ export async function publishNews(ref: CrisisRef, newsId: string): Promise<{ roo
   const client = await c(ref);
   const res = await client.rpc('crisis_publish_news', { p_news: newsId });
   return must(res, 'Could not publish the news.') as { rooms: number };
-}
-
-/** A press member files a release: it waits for the crisis directors to approve it (a pending news item). Returns its id. */
-export async function submitPressRelease(ref: CrisisRef, r: { title: string; body: string; banner_url?: string | null }): Promise<string> {
-  const client = await c(ref);
-  const res = await client.rpc('crisis_submit_press_release', { p_crisis: ref.id, p: r });
-  return must(res, 'Could not send the release.') as string;
-}
-
-/** The press member's own releases with their status, newest first. */
-export async function listMyPressReleases(ref: CrisisRef): Promise<PressRelease[]> {
-  const client = await c(ref);
-  const res = await client.rpc('crisis_my_press_releases', { p_crisis: ref.id });
-  return must(res, 'Could not load your releases.') as PressRelease[];
 }
 
 /** Directors turn a waiting press release down. (Approving is publishNews.) */

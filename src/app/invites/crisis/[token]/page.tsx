@@ -27,7 +27,6 @@ const AS_WORDS: Record<Ok['role'], string> = {
   director: 'a Crisis Director',
   backroomer: 'a backroomer',
   assistant_director: 'an Assistant Crisis Director',
-  press: 'press',
   chair: 'a chair',
   delegate: 'a delegate',
 };

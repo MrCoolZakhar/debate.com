@@ -3837,62 +3837,59 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       <div className="wm-vgroup" role="group" aria-label="Show">
         <span className="wm-vhead">Show</span>
         <div className="wm-vrow">
-        <button type="button" className="wm-tool" aria-pressed={territoryOn} onClick={() => setTerritoryOn((t) => !t)} title="Show or hide who holds which land (the colour of each side)">
+        <HoverHint text="Show or hide who holds which land (the colour of each side)"><button type="button" className="wm-tool" aria-pressed={territoryOn} onClick={() => setTerritoryOn((t) => !t)}>
           <Flag size={17} strokeWidth={1.5} /><span>Territory</span>
-        </button>
-        <button type="button" className="wm-tool" aria-pressed={unitsOn} onClick={() => setUnitsOn((u) => !u)} title="Show or hide the units">
+        </button></HoverHint>
+        <HoverHint text="Show or hide the units"><button type="button" className="wm-tool" aria-pressed={unitsOn} onClick={() => setUnitsOn((u) => !u)}>
           <Shield size={17} strokeWidth={1.5} /><span>Units</span>
-        </button>
+        </button></HoverHint>
 
         {staff && !isStage && (
-          <button
+          <HoverHint text={staffViewer
+              ? 'Hatched ground is what this side cannot see. It sees its own land and a circle around each of its units, and still sees who holds every country. Spies are never spotted.'
+              : 'Pick a side next to "See the map as" to see its fog of war'}><button
             type="button" className="wm-tool" aria-pressed={fogOn && !!staffViewer} disabled={!staffViewer}
             onClick={() => setFogOn((f) => !f)}
-            title={staffViewer
-              ? 'Hatched ground is what this side cannot see. It sees its own land and a circle around each of its units, and still sees who holds every country. Spies are never spotted.'
-              : 'Pick a side next to "See the map as" to see its fog of war'}
           >
             <Cloud size={17} strokeWidth={1.5} /><span>Fog of war</span>
-          </button>
+          </button></HoverHint>
         )}
         {(staff || !!viewer) && !isStage && (
-          <button
+          <HoverHint text={viewer
+              ? 'The dashed circle around each unit shows how far it sees. Select a unit to drag its circle bigger or smaller. Spies are never spotted.'
+              : 'Pick a side next to "See the map as" to see how far its units see'}><button
             type="button" className="wm-tool" aria-pressed={rangesOn && !!viewer} disabled={!viewer}
             onClick={() => setRangesOn((r) => !r)}
-            title={viewer
-              ? 'The dashed circle around each unit shows how far it sees. Select a unit to drag its circle bigger or smaller. Spies are never spotted.'
-              : 'Pick a side next to "See the map as" to see how far its units see'}
           >
             <Eye size={17} strokeWidth={1.5} /><span>Sight ranges</span>
-          </button>
+          </button></HoverHint>
         )}
         {(staff || !!cabinetId) && !isStage && (
-          <button
+          <HoverHint text={visibleChars.length ? (staff ? 'Show or hide where the characters are. Crisis team can drag them to a new spot.' : 'Show or hide where the characters are') : 'No character has a place on the map yet'}><button
             type="button" className="wm-tool" aria-pressed={charsOn} onClick={() => setCharsOn((c) => !c)}
-            title={visibleChars.length ? (staff ? 'Show or hide where the characters are. Crisis team can drag them to a new spot.' : 'Show or hide where the characters are') : 'No character has a place on the map yet'}
           >
             <UserRound size={17} strokeWidth={1.5} /><span>Characters</span>
-          </button>
+          </button></HoverHint>
         )}
-        <button type="button" className="wm-tool" aria-pressed={citiesOn} onClick={() => setCitiesOn((c) => !c)} title="Show or hide capitals and big cities">
+        <HoverHint text="Show or hide capitals and big cities"><button type="button" className="wm-tool" aria-pressed={citiesOn} onClick={() => setCitiesOn((c) => !c)}>
           <Building2 size={17} strokeWidth={1.5} /><span>Cities</span>
-        </button>
+        </button></HoverHint>
         {landmarks.length > 0 && (
-          <button type="button" className="wm-tool" aria-pressed={landmarksOn} onClick={() => setLandmarksOn((l) => !l)} title="Show or hide named places, such as the Jacobin Club. They show when you zoom in close.">
+          <HoverHint text="Show or hide named places, such as the Jacobin Club. They show when you zoom in close."><button type="button" className="wm-tool" aria-pressed={landmarksOn} onClick={() => setLandmarksOn((l) => !l)}>
             <LandmarkIcon size={17} strokeWidth={1.5} /><span>Landmarks</span>
-          </button>
+          </button></HoverHint>
         )}
         {!compact && (
-          <button type="button" className="wm-tool" aria-pressed={zonesOn} onClick={() => setZonesOn((z) => !z)} title="Show or hide zones: blockade lines, no-fly zones and other areas that are not territory">
+          <HoverHint text="Show or hide zones: blockade lines, no-fly zones and other areas that are not territory"><button type="button" className="wm-tool" aria-pressed={zonesOn} onClick={() => setZonesOn((z) => !z)}>
             <Layers size={17} strokeWidth={1.5} /><span>Zones</span>
-          </button>
+          </button></HoverHint>
         )}
-        <button type="button" className="wm-tool" aria-pressed={waterOn} onClick={() => setWaterOn((w) => !w)} title="Show or hide rivers, lakes and the names of seas and oceans">
+        <HoverHint text="Show or hide rivers, lakes and the names of seas and oceans"><button type="button" className="wm-tool" aria-pressed={waterOn} onClick={() => setWaterOn((w) => !w)}>
           <Droplets size={17} strokeWidth={1.5} /><span>Water</span>
-        </button>
-        <button type="button" className="wm-tool" aria-pressed={regionsOn} onClick={() => setRegionsOn((r) => !r)} title="Show or hide states and provinces (United States, Canada, Brazil and Australia). With it on, a click selects a state or province instead of the whole country.">
+        </button></HoverHint>
+        <HoverHint text="Show or hide states and provinces (United States, Canada, Brazil and Australia). With it on, a click selects a state or province instead of the whole country."><button type="button" className="wm-tool" aria-pressed={regionsOn} onClick={() => setRegionsOn((r) => !r)}>
           <SquareDashed size={17} strokeWidth={1.5} /><span>Regions</span>
-        </button>
+        </button></HoverHint>
         </div>
       </div>
       {sideList.length > 0 && (
@@ -3900,19 +3897,19 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           <span className="wm-vhead">Sides</span>
           <div className="wm-vrow">
             {mySide && (
-              <button type="button" className="wm-vchip" aria-pressed={onlyThis(mySide)} onClick={() => showOnly(mySide)} title="Show only your own side. Press again to show every side.">
+              <HoverHint text="Show only your own side. Press again to show every side."><button type="button" className="wm-vchip" aria-pressed={onlyThis(mySide)} onClick={() => showOnly(mySide)}>
                 Only mine
-              </button>
+              </button></HoverHint>
             )}
             {sideList.map((c) => (
-              <button key={c.id} type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => setHiddenSides((h) => flip(h, c.id))} title={`Show or hide ${c.name}: its land, units and characters`}>
+              <HoverHint key={c.id} text={`Show or hide ${c.name}: its land, units and characters`}><button type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => setHiddenSides((h) => flip(h, c.id))}>
                 <i style={{ background: c.color }} />{c.short || c.name}
-              </button>
+              </button></HoverHint>
             ))}
             {hasNobody && (
-              <button type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes('nobody')} onClick={() => setHiddenSides((h) => flip(h, 'nobody'))} title="Show or hide units nobody owns">
+              <HoverHint text="Show or hide units nobody owns"><button type="button" className="wm-vchip" aria-pressed={!hiddenSides.includes('nobody')} onClick={() => setHiddenSides((h) => flip(h, 'nobody'))}>
                 <i style={{ background: NOBODY }} />Nobody
-              </button>
+              </button></HoverHint>
             )}
           </div>
         </div>
@@ -3922,9 +3919,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           <span className="wm-vhead">Kinds</span>
           <div className="wm-vrow">
             {kindsPresent.map((k) => (
-              <button key={k} type="button" className="wm-vchip" aria-pressed={!hiddenKinds.includes(k)} onClick={() => setHiddenKinds((h) => flip(h, k))} title={`Show or hide ${KIND_META[k].label.toLowerCase()} units`}>
+              <HoverHint key={k} text={`Show or hide ${KIND_META[k].label.toLowerCase()} units`}><button type="button" className="wm-vchip" aria-pressed={!hiddenKinds.includes(k)} onClick={() => setHiddenKinds((h) => flip(h, k))}>
                 <span className="wm-vglyph" aria-hidden dangerouslySetInnerHTML={{ __html: glyphSvg(k, 15, '#FFFFFF') }} />{k === 'custom' ? 'Custom troops' : KIND_META[k].label}
-              </button>
+              </button></HoverHint>
             ))}
           </div>
         </div>
@@ -3938,8 +3935,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     <div className="wm-draftbar" role="status" style={{ fontFamily: CK.font }}>
       <span><b key={draftCount}>{draftCount}</b> {draftCount === 1 ? 'change' : 'changes'}</span>
       {draftNoteShown && (
-        <HoverHint text={`${draftNoteShown.by} changed the unsent map`} side="bottom">
-          <span key={draftNoteShown.by} className="wm-draftby"><Users size={14} strokeWidth={1.5} aria-label={`${draftNoteShown.by} changed the unsent map`} /></span>
+        <HoverHint key={draftNoteShown.by} text={`${draftNoteShown.by} changed the unsent map`} side="bottom">
+          <span className="wm-draftby"><Users size={14} strokeWidth={1.5} aria-label={`${draftNoteShown.by} changed the unsent map`} /></span>
         </HoverHint>
       )}
       {confirmDiscard ? (
@@ -4062,17 +4059,16 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         <div className="wm-legend">
           <div>
             {sideList.map((c) => (isStage ? <span key={c.id}><i style={{ background: c.color }} />{c.name}</span> : (
-              <button
-                key={c.id} type="button" className="wm-lside" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => showOnly(c.id)}
-                title={onlyThis(c.id) ? 'Show every side again' : `Show only ${c.name}`}
+              <HoverHint key={c.id} text={onlyThis(c.id) ? 'Show every side again' : `Show only ${c.name}`}><button type="button" className="wm-lside" aria-pressed={!hiddenSides.includes(c.id)} onClick={() => showOnly(c.id)}
+               
               >
                 <i style={{ background: c.color }} />{c.name}
-              </button>
+              </button></HoverHint>
             )))}
-            {legendZoneTypes.map((t) => <span key={t.id} title={t.description || undefined}><i className="wm-zsw" style={{ background: `${t.color}33`, borderColor: t.color }} />{t.name}</span>)}
-            {showRings && !compact && <span title="Spies are never spotted, even inside a sight range."><i style={{ border: `1.5px dashed ${CK.red}`, background: 'transparent' }} />Sight range (spies stay hidden)</span>}
+            {legendZoneTypes.map((t) => <HoverHint key={t.id} text={t.description || ''}><span><i className="wm-zsw" style={{ background: `${t.color}33`, borderColor: t.color }} />{t.name}</span></HoverHint>)}
+            {showRings && !compact && <HoverHint text="Spies are never spotted, even inside a sight range."><span><i style={{ border: `1.5px dashed ${CK.red}`, background: 'transparent' }} />Sight range (spies stay hidden)</span></HoverHint>}
             {viewer && !compact && shownUnits.some((u) => u.owner_cabinet_id !== viewer && u.revealed_to.includes(viewer)) && (
-              <span title="These units were shown to this side by the crisis team. They are not in its sight range."><i style={{ background: '#EED98A', border: `1.5px solid ${CK.forest}` }} />Revealed to {staff ? viewerCabinet?.short ?? 'this side' : 'you'}</span>
+              <HoverHint text="These units were shown to this side by the crisis team. They are not in its sight range."><span><i style={{ background: '#EED98A', border: `1.5px solid ${CK.forest}` }} />Revealed to {staff ? viewerCabinet?.short ?? 'this side' : 'you'}</span></HoverHint>
             )}
             {compactInfo && <b style={{ color: CK.ink }}>{compactInfo}</b>}
           </div>

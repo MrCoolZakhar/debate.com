@@ -22,6 +22,7 @@ import { crisisDisplay } from '../../displayFont';
 import { DirectiveBody } from '../directives/attachedImage';
 import { listCoauthors } from './delegateData';
 import { kindIcon, verdictOf, whenLabel } from './directiveUi';
+import { HoverHint } from '@/components/HoverHint';
 
 const WATCH_MS = 1500;
 const KEEP_HANDLED = 300;
@@ -256,9 +257,9 @@ export default function DelegateReplyPrompt() {
                     </button>
                   </>
                 )}
-                <button type="button" onClick={() => dismiss(d)} aria-label="Close" title="Close" className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
+                <HoverHint text="Close"><button type="button" onClick={() => dismiss(d)} aria-label="Close" className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...navBtn, marginLeft: 4 }}>
                   <X size={16} strokeWidth={1.5} aria-hidden />
-                </button>
+                </button></HoverHint>
               </div>
             </div>
             <div style={{ marginTop: 10, maxHeight: 'min(40dvh, 340px)', overflowY: 'auto', background: CK.well, borderRadius: 14, padding: '10px 12px' }}>

@@ -83,10 +83,8 @@ function SwatchPicker({ value, onPick }: { value: string; onPick: (hex: string) 
       {SWATCHES.map(({ hex, name }) => {
         const on = hex.toLowerCase() === value.toLowerCase();
         return (
-          <button
-            key={hex}
+          <HoverHint key={hex} text={name}><button
             type="button"
-            title={name}
             aria-label={`${name} colour`}
             aria-pressed={on}
             onClick={() => { if (!on) onPick(hex); }}
@@ -95,7 +93,7 @@ function SwatchPicker({ value, onPick }: { value: string; onPick: (hex: string) 
               width: 22, height: 22, borderRadius: '50%', border: 0, padding: 0, cursor: on ? 'default' : 'pointer', background: hex,
               boxShadow: on ? `0 0 0 2px #fff, 0 0 0 4px ${CK.forest}` : 'inset 0 1px 0 rgba(255,255,255,0.3), 0 1px 2px rgba(27,56,40,0.25)',
             }}
-          />
+          /></HoverHint>
         );
       })}
     </span>
@@ -291,12 +289,11 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
     <span style={{ position: 'relative', display: 'inline-block', flex: 'none', lineHeight: 0 }}>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" aria-label="Choose a new logo"
         onChange={(e) => { void change(e.target.files?.[0]); e.target.value = ''; }} />
-      <button
+      <HoverHint text="Change the logo"><button
         type="button"
         onClick={() => input.current?.click()}
         disabled={busy}
         aria-label="Change the cabinet logo"
-        title="Change the logo"
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
         style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', opacity: busy ? 0.6 : 1 }}
       >
@@ -304,7 +301,7 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
         <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: '50%', display: 'grid', placeItems: 'center', background: CK.card, color: CK.red, boxShadow: CK.shadowSm }}>
           <Camera size={11} strokeWidth={1.6} />
         </span>
-      </button>
+      </button></HoverHint>
     </span>
   );
 }
@@ -385,7 +382,7 @@ function CabinetSettingsDialog({ cab, onSave, onClose }: {
 }) {
   const label = { margin: '0 0 5px', fontSize: 12.5, fontWeight: 700, color: CK.inkSoft } as const;
   return (
-    <CrisisDialog title="Cabinet Settings" eyebrow={cab.name} onClose={onClose} width={520}>
+    <CrisisDialog title="Cabinet Settings" onClose={onClose} width={520}>
       <div className="flex flex-col" style={{ gap: 16, fontFamily: CK.font }}>
         <div className="flex items-center" style={{ gap: 14 }}>
           <CabinetLogo cab={cab} editable />

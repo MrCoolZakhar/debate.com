@@ -10,6 +10,7 @@ import { OUTCOME_LABEL, type Directive } from '@/lib/crisis/types';
 import { Btn, Card, CK } from '../../crisisKit';
 import { authorName, type Names } from './directiveKit';
 import { countChanges, listReplyDrafts, REPLY_DRAFTS_EVENT, writeReplyDraft, type StoredReplyDraft } from './replyDraft';
+import { HoverHint } from '@/components/HoverHint';
 
 /** The unsent reply drafts of this crisis on this device, kept current while the page is open. */
 export function useReplyDraftList(crisisId: string): StoredReplyDraft[] {
@@ -100,13 +101,13 @@ export function MyDraftsPanel({
                     <span style={{ display: 'block', marginTop: 1, fontSize: 12, fontWeight: 600, color: CK.muted, overflowWrap: 'anywhere' }}>
                       {d ? `From ${authorName(d, names)}. ` : ''}{s.savedAt ? `Saved ${timeAgo(new Date(s.savedAt).toISOString())}` : 'Saved earlier'}{done ? '. Already dealt with' : ''}
                     </span>
-                    <span
-                      title={s.draft.reply.trim() || undefined}
+                    <HoverHint text={s.draft.reply.trim() || ''}><span
+                     
                       className="line-clamp-2"
                       style={{ display: '-webkit-box', marginTop: 4, fontSize: 13, lineHeight: 1.4, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
                     >
                       {startOf(s)}
-                    </span>
+                    </span></HoverHint>
                   </div>
                   <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
                     {confirming === s.directiveId ? (

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { Expand, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CK, useScrollLock } from '../../crisisKit';
+import { HoverHint } from '@/components/HoverHint';
 
 export function ImageLightbox({ src, alt = '', onClose }: { src: string; alt?: string; onClose: () => void }) {
   const closeRef = useRef(onClose);
@@ -30,11 +31,11 @@ export function ImageLightbox({ src, alt = '', onClose }: { src: string; alt?: s
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} draggable={false} onClick={(e) => e.stopPropagation()}
           style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 10, boxShadow: '0 24px 70px rgba(0,0,0,0.5)', cursor: 'default', background: '#fff' }} />
-        <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="Close the image" title="Close (Escape)"
+        <HoverHint text="Close (Escape)"><button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="Close the image"
           className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           style={{ position: 'absolute', top: 16, right: 16, width: 42, height: 42, borderRadius: '50%', border: 0, background: 'rgba(255,244,230,0.18)', color: '#FFF4E6', cursor: 'pointer' }}>
           <X size={22} strokeWidth={1.6} />
-        </button>
+        </button></HoverHint>
       </div>
     </Portal>
   );
@@ -73,12 +74,12 @@ export function ZoomableImage({ src, alt = '', style, imgStyle, asSpan, hint = t
   return (
     <>
       {asSpan ? (
-        <span role="button" tabIndex={0} aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'} title="Open full size"
+        <HoverHint text="Open full size"><span role="button" tabIndex={0} aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'}
           onClick={show} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') show(e); }}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</span>
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</span></HoverHint>
       ) : (
-        <button type="button" aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'} title="Open full size" onClick={show}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</button>
+        <HoverHint text="Open full size"><button type="button" aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'} onClick={show}
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</button></HoverHint>
       )}
       {open && <ImageLightbox src={src} alt={alt} onClose={() => setOpen(false)} />}
     </>
