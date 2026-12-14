@@ -1,0 +1,58 @@
+{
+  "years": [
+    {
+      "year": 1815,
+      "file": "/crisis/basemaps/1815.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1880,
+      "file": "/crisis/basemaps/1880.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1914,
+      "file": "/crisis/basemaps/1914.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1920,
+      "file": "/crisis/basemaps/1920.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1938,
+      "file": "/crisis/basemaps/1938.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1945,
+      "file": "/crisis/basemaps/1945.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1960,
+      "file": "/crisis/basemaps/1960.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 1994,
+      "file": "/crisis/basemaps/1994.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    },
+    {
+      "year": 2010,
+      "file": "/crisis/basemaps/2010.json",
+      "source": "Cliopatria",
+      "attribution": "Borders: Cliopatria (Seshat), CC BY 4.0"
+    }
+  ]
+}
