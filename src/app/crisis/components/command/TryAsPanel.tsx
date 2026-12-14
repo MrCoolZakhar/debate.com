@@ -185,7 +185,7 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
               </div>
             </div>
           )}
-          {press.length > 0 && (
+          {false && press.length > 0 && (
             <div>
               <p style={{ margin: '0 0 6px', fontSize: 11.5, fontWeight: 800, color: CK.muted }}>Press</p>
               <div className="flex flex-wrap" style={{ gap: 6 }}>

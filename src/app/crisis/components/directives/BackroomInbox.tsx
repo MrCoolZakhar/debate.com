@@ -4,7 +4,7 @@
 // pressing the front one (or Respond) opens it as a pop-up with the "What happens when you send" panel docked beside
 // it (DirectivePopup). The lanes (Mine, Unassigned, All open, Waiting for delegate, Answered) and the filters stay as
 // a compact bar above. Each card shows the responsible backroomer's picture on its bottom row, which hands the directive to someone else. The lanes that wait for a staff reply (Mine, Unassigned, All open) also hold meeting requests and delegates
-// whose character needs replacing, inline with the directives (inboxItems.tsx; owner, 1 Nov 2026). A notification's ?d=<id> brings that directive forward and opens it. Used at /directives and
+// whose character needs replacing, inline with the directives (inboxItems.tsx; owner, 1 Nov 2026), and delegates' unanswered messages to the backroom (14 Dec 2026). A notification's ?d=<id> brings that directive forward and opens it. Used at /directives and
 // as the backroomer's home.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,9 +21,8 @@ import { staffLoads } from '../command/commandData';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import DirectivePopup from './DirectivePopup';
 import { MyDraftsButton, MyDraftsPanel, useReplyDraftList } from './MyReplyDrafts';
-import RoomChatButton from '../command/RoomChatDialog';
 import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
-import { buildExtras, extraInLane, extraMatchesFilters, isDirectiveItem, mergeInbox, useInboxMeetings, type ReaderItem } from './inboxItems';
+import { buildExtras, extraInLane, extraMatchesFilters, isDirectiveItem, mergeInbox, useInboxMeetings, useInboxMessages, type ReaderItem } from './inboxItems';
 import {
   CREATABLE_KINDS, NO_FILTERS, buildNames, inLane, lastAnsweredByAuthor, matchesFilters, sortDirectives,
   type Filters, type Lane, type QueueOrder,
@@ -147,7 +146,9 @@ export default function BackroomInbox() {
 
   // Meeting requests and delegates who need a new character sit in the same lanes, inline with the directives.
   const { meetings, reload: reloadMeetings } = useInboxMeetings(ref, staff);
-  const extras = useMemo(() => buildExtras(meetings, core.characters, core.members), [meetings, core.characters, core.members]);
+  // Delegates' messages to the backroom nobody has answered join them (round 2): a card opens the conversation on the Messages page.
+  const { threads, reload: reloadThreads } = useInboxMessages(ref, staff);
+  const extras = useMemo(() => buildExtras(meetings, core.characters, core.members, threads), [meetings, core.characters, core.members, threads]);
 
   const counts = useMemo(() => {
     const c: Record<Lane, number> = { mine: 0, unclaimed: 0, open: 0, waiting: 0, answered: 0 };
@@ -245,7 +246,6 @@ export default function BackroomInbox() {
       <div className="flex items-center justify-between flex-wrap" style={{ gap: 10 }}>
         <h1 className="flex items-center" style={{ margin: 0, gap: 8, fontSize: 22, fontWeight: 800, color: CK.ink }}><ListChecks size={22} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />Directives</h1>
         <div className="flex items-center flex-wrap" style={{ gap: 8, maxWidth: '100%' }}>
-          <RoomChatButton />
           <MyDraftsButton count={replyDrafts.length} open={showDrafts} onToggle={() => setShowDrafts((v) => !v)} />
           <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
             <LaneTabs value={lane} options={laneOptions} onChange={setLane} />
@@ -317,7 +317,7 @@ export default function BackroomInbox() {
       {directives !== null && queue.length > 0 && (
         <DirectiveReader
           queue={queue} focusId={front?.id ?? null} onFocus={setFocusId} onOpen={openPopup} onTakeOver={takeOver} active={!popupOpen}
-          names={names} lane={lane} now={now} openCounts={openCounts} onChanged={() => { void load(); void reloadMeetings(); }}
+          names={names} lane={lane} now={now} openCounts={openCounts} onChanged={() => { void load(); void reloadMeetings(); void reloadThreads(); }}
         />
       )}
 

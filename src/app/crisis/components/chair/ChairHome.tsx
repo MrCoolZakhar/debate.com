@@ -1,29 +1,31 @@
 'use client';
-// Gavelling Crisis: the chair's home, "Front Room": ONE dashboard that fits a screen (1280x800 and up, no page scrolling; each
-// card scrolls inside itself). Left: the chair console, resources and the cabinet's meetings. Middle: Crisis News. Right: the
-// cabinet's directives and, bottom right, "Waiting for You". Cabinet directives are read and decided in the pop-up
-// (ChairDirectivePrompt.tsx), never inline. Below 1024px the cards stack, Waiting for You first.
+// Gavelling Crisis: the chair's home, "Front Room": ONE calm screen that fits (1024px and up, no page scrolling; a card scrolls inside itself).
+// What a chair needs and nothing else (owner, 14 Dec 2026, round 2). Left: their room (its state and the one button that opens the chair
+// console), "Waiting for You" (the cabinet directives that need their decision, read and decided in the pop-up, ChairDirectivePrompt.tsx)
+// and the cabinet's resources as one slim row. Right: Crisis News and the approved meetings (who leaves the room). The list of every
+// cabinet directive, requests waiting in Meetings and the meeting history live on their own pages (Directives, Meetings). Below 1024px the
+// cards stack, Waiting for You first.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Boxes, CalendarCheck, CalendarClock, ChevronRight, MonitorPlay, Newspaper, ScrollText } from 'lucide-react';
+import { Boxes, CalendarCheck, CalendarClock, ChevronRight, MonitorPlay, Newspaper } from 'lucide-react';
 import { crisisError, listDirectives, listMeetings, loadChairRooms, loadResources, type CrisisRef } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import { meetingInProgress } from '@/lib/crisis/meetings';
 import { useClockOverlay } from '@/lib/crisis/meetingClockStore';
+import type { Committee } from '@/lib/types';
 import type { Directive, Meeting, Resource, ResourceType } from '@/lib/crisis/types';
 import { serverNow } from '@/lib/serverClock';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Card, CardTitle, CK, resourceIcon, scenarioLabel, Skeleton, Tick } from '../../crisisKit';
 import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
 import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
-import MeetingHistory from '../meetings/MeetingHistory';
 import { useMeetingPeople } from '../meetings/MeetingRequestsStrip';
 import StaffMeetingCard from '../meetings/StaffMeetingCard';
-import { useMeetingResponses } from '../meetings/useMeetingResponses';
 import { useCrisisNews } from '../news/useCrisisNews';
-import { cabinetDirectivesOf, CrisisNewsList } from '../command/cabinetFeeds';
-import { ChairDirectiveRow, openChairDirective } from './chairDirectiveKit';
+import { useRoom } from '../delegate/useCrisisRoom';
+import { CrisisNewsList } from '../command/cabinetFeeds';
+import { openChairDirective } from './chairDirectiveKit';
 import ChairWaitingCard from './ChairWaitingCard';
 
 interface Room { cabinetId: string; name: string; code: string | null; chairPassword: string | null }
@@ -39,9 +41,64 @@ async function loadRooms(ref: CrisisRef, cabinets: Array<{ id: string; name: str
   });
 }
 
-/** The cabinet's meetings on the Front Room, read only: those still asking the others, approved ones (the one running first, with
- *  its clock) and, collapsed, what was held. Requests waiting for a yes or no are listed first. A chair sees these and may run
- *  the clock; only the backroom decides (owner, 1 Nov 2026). */
+/** What the room is doing, in the words the chair console uses. */
+function phaseWord(c: Committee): string {
+  if (c.endedAt) return 'Ended';
+  if (c.suspendedAt || c.phase === 'adjourned') return 'Suspended';
+  switch (c.phase) {
+    case 'pre-session': case 'roll-call': return 'Roll call';
+    case 'speakers-list': return 'Speakers list';
+    case 'moderated-caucus': return 'Moderated caucus';
+    case 'unmoderated-caucus': return c.caucus?.isConsultation ? 'Consultation of the whole' : 'Unmoderated caucus';
+    case 'voting': return 'Voting';
+    default: return 'In session';
+  }
+}
+
+/** One room: its state (what it is doing, who is present, who has the floor) and the one button that opens the chair console. */
+function RoomRow({ room, showName }: { room: Room; showName: boolean }) {
+  const { committee, loaded, failed } = useRoom(room.code);
+  const present = committee ? committee.delegates.filter((d) => d.status !== 'absent').length : 0;
+  const total = committee ? committee.delegates.length : 0;
+  const floor = committee ? committee.currentSpeaker?.country ?? (committee.phase === 'moderated-caucus' ? committee.caucus?.currentSpeaker ?? null : null) : null;
+  return (
+    <div className="grid" style={{ gap: 10 }}>
+      {showName && <b style={{ fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{room.name}</b>}
+      {room.code ? (
+        <>
+          {!loaded ? <Skeleton h={34} r={12} /> : failed || !committee ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>The room state did not load. The console still opens.</p>
+          ) : (
+            <div className="flex flex-wrap items-baseline" style={{ gap: '4px 22px' }}>
+              <span style={{ fontSize: 18, fontWeight: 800, color: CK.ink }}>{phaseWord(committee)}</span>
+              <span className="inline-flex items-baseline" style={{ gap: 6 }}>
+                <b style={{ fontSize: 24, lineHeight: 1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}><Tick value={present} /></b>
+                <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>of {total} present</span>
+              </span>
+              {floor && <span style={{ fontSize: 13.5, fontWeight: 700, color: CK.red, overflowWrap: 'anywhere' }}>{floor} has the floor</span>}
+            </div>
+          )}
+          <Link
+            // A crisis chair joins through the join page (like the Crisis Director's "Join as chair"); /chair/<code> alone is the read-only view.
+            href={`/join?code=${encodeURIComponent(room.chairPassword ? `${room.code}-${room.chairPassword}` : room.code)}&mode=chair`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+            style={{ textDecoration: 'none', borderRadius: 12, padding: '11px 16px', fontSize: 15, fontWeight: 700, background: CK.greenBtn, color: '#FFFFFF', boxShadow: CK.shadowSm }}
+          >
+            <MonitorPlay size={18} strokeWidth={1.5} aria-hidden />
+            Open chair console
+          </Link>
+        </>
+      ) : (
+        <span style={{ fontSize: 13.5, color: CK.inkSoft }}>The committee room is not ready yet</span>
+      )}
+    </div>
+  );
+}
+
+/** The approved meetings of the chair's cabinet, with their clocks (a chair may run the clock, only the backroom decides; owner, 1 Nov 2026).
+ *  Requests waiting for a decision and the history are on the Meetings page. */
 function ChairMeetings() {
   const { ref, core, cabinetId } = useCrisis();
   const people = useMeetingPeople(ref, true);
@@ -73,10 +130,6 @@ function ChairMeetings() {
     () => mine.filter((m) => m.status === 'approved').sort((x, y) => Number(meetingInProgress(y)) - Number(meetingInProgress(x)) || new Date(y.decided_at ?? y.created_at).getTime() - new Date(x.decided_at ?? x.created_at).getTime()),
     [mine],
   );
-  const asking = useMemo(() => mine.filter((m) => m.status === 'awaiting_delegates'), [mine]);
-  const waiting = useMemo(() => mine.filter((m) => m.status === 'pending'), [mine]);
-  const { responses } = useMeetingResponses(ref, true, asking.length > 0);
-  const past = useMemo(() => mine.filter((m) => m.status !== 'awaiting_delegates' && m.status !== 'pending' && m.status !== 'approved'), [mine]);
   const running = approved.filter(meetingInProgress).length;
 
   return (
@@ -96,27 +149,21 @@ function ChairMeetings() {
         Meetings
       </CardTitle>
       <div className="fr-body">
-      {meetings === null ? <Skeleton h={90} r={18} /> : (
-        <>
-          {approved.length > 0 && (
-            <p className="flex items-baseline gap-2" style={{ margin: 0 }}>
-              <b style={{ fontSize: 24, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.ok }}>{approved.length}</b>
-              <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>approved{running > 0 ? `, ${running} running now` : ''}</span>
-            </p>
-          )}
-          {approved.length === 0 && <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No meetings are approved yet.</p>}
-          {waiting.map((m) => (
-            <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={false} onChanged={() => void load()} now={now} />
-          ))}
-          {asking.map((m) => (
-            <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={false} onChanged={() => void load()} now={now} responses={responses} />
-          ))}
-          {approved.map((m) => (
-            <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={false} canClock={involvesMine(m)} onChanged={() => void load()} now={now} />
-          ))}
-          <MeetingHistory meetings={past} people={people} now={now} />
-        </>
-      )}
+        {meetings === null ? <Skeleton h={90} r={18} /> : (
+          <>
+            {approved.length > 0 ? (
+              <p className="flex items-baseline gap-2" style={{ margin: 0 }}>
+                <b style={{ fontSize: 24, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.ok }}>{approved.length}</b>
+                <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>approved{running > 0 ? `, ${running} running now` : ''}</span>
+              </p>
+            ) : (
+              <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No meetings are approved yet.</p>
+            )}
+            {approved.map((m) => (
+              <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={false} canClock={involvesMine(m)} onChanged={() => void load()} now={now} />
+            ))}
+          </>
+        )}
       </div>
     </Card>
   );
@@ -126,10 +173,10 @@ const DASH_CSS = `
 .fr-wrap { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
 .fr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .fr-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-@media (max-width: 1023px) { .fr-col-c { order: -1; } }
+@media (max-width: 1023px) { .fr-col-l { order: -1; } }
 @media (min-width: 1024px) and (min-height: 620px) {
   .fr-wrap { height: calc(100dvh - 78px); }
-  .fr-grid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .fr-grid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .fr-col { min-height: 0; }
   .fr-pane { display: flex; flex-direction: column; min-height: 0; }
   .fr-grow { flex: 1 1 0; }
@@ -196,8 +243,6 @@ export default function ChairHome() {
   const crisis = core.crisis;
   const typeById = useMemo(() => new Map((res?.types ?? []).map((t) => [t.id, t])), [res]);
   const cabinetRes = (res?.resources ?? []).filter((r) => r.cabinet_id && (cabinetId ? r.cabinet_id === cabinetId : true));
-  // Only this chair's cabinet: the Front Room is projected to the room (docs/crisis/sql/039).
-  const cabinetList = useMemo(() => cabinetDirectivesOf(directives, cabinetId), [directives, cabinetId]);
 
   return (
     <div className="fr-wrap">
@@ -214,98 +259,47 @@ export default function ChairHome() {
       </header>
 
       <div className="fr-grid">
-        <div className="fr-col">
+        <div className="fr-col fr-col-l">
           <Card warm className="fr-fixed">
-            <CardTitle icon={<MonitorPlay size={18} strokeWidth={1.5} />}>Chair Console</CardTitle>
-            {rooms === null ? <Skeleton h={40} r={12} /> : (
-              <div className="grid gap-2">
-                {rooms.map((r) => (
-                  <div key={r.cabinetId} className="flex items-center justify-between gap-3 flex-wrap">
-                    <span style={{ fontSize: 14, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{r.name}</span>
-                    {r.code ? (
-                      <Link
-                        // A crisis chair joins through the join page (like the Crisis Director's "Join as chair"); /chair/<code> alone is the read-only view.
-                        href={`/join?code=${encodeURIComponent(r.chairPassword ? `${r.code}-${r.chairPassword}` : r.code)}&mode=chair`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                        style={{ textDecoration: 'none', borderRadius: 11, padding: '8px 14px', fontSize: 13.5, fontWeight: 700, background: CK.greenBtn, color: '#FFFFFF', boxShadow: CK.shadowSm }}
-                      >
-                        <MonitorPlay size={15} strokeWidth={1.5} aria-hidden />
-                        Open chair console
-                      </Link>
-                    ) : (
-                      <span style={{ fontSize: 13, color: CK.muted }}>The committee room is not ready yet</span>
-                    )}
-                  </div>
-                ))}
+            <CardTitle icon={<MonitorPlay size={18} strokeWidth={1.5} />}>Your Room</CardTitle>
+            {rooms === null ? <Skeleton h={80} r={12} /> : (
+              <div className="grid" style={{ gap: 16 }}>
+                {rooms.map((r) => <RoomRow key={r.cabinetId} room={r} showName={rooms.length > 1} />)}
               </div>
             )}
           </Card>
 
-          <Card className="fr-pane fr-fixed">
-            <CardTitle icon={<Boxes size={18} strokeWidth={1.5} />}>Cabinet Resources</CardTitle>
-            <div id="resources" className="fr-body-cap">
-              {res === null ? <Skeleton h={30} /> : cabinetRes.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resources yet.</p>
-              ) : (
-                <div className="grid gap-x-4 gap-y-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))' }}>
+          <ChairWaitingCard directives={directives} />
+
+          {cabinetRes.length > 0 && (
+            <Card className="fr-pane fr-fixed">
+              <CardTitle icon={<Boxes size={18} strokeWidth={1.5} />}>Cabinet Resources</CardTitle>
+              <div id="resources" className="fr-body-cap">
+                <div className="flex flex-wrap" style={{ gap: '10px 22px' }}>
                   {cabinetRes.map((r) => {
                     const t = typeById.get(r.type_id);
                     const cab = !cabinetId && core.cabinets.length > 1 ? core.cabinets.find((c) => c.id === r.cabinet_id)?.name : null;
+                    const word = `${t?.name ?? 'Resource'}${t?.unit ? ` (${t.unit})` : ''}`;
                     return (
-                      <div key={r.id} className="flex items-start" style={{ gap: 8, minWidth: 0 }}>
-                        <span style={{ color: CK.red, lineHeight: 0, paddingTop: 3 }}>{resourceIcon(t?.name ?? '', 18)}</span>
-                        <span style={{ minWidth: 0 }}>
-                          <b style={{ display: 'block', fontSize: 22, lineHeight: 1.05, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}><Tick value={Number(r.amount).toLocaleString()} /></b>
-                          <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{`${t?.name ?? 'Resource'}${t?.unit ? ` (${t.unit})` : ''}`}</span>
-                          {cab && <span style={{ display: 'block', fontSize: 11.5, color: CK.muted, overflowWrap: 'anywhere' }}>{cab}</span>}
-                        </span>
+                      <div key={r.id} className="flex items-center" style={{ gap: 8, minWidth: 0 }} aria-label={`${word}: ${Number(r.amount).toLocaleString()}${cab ? `, ${cab}` : ''}`}>
+                        <span style={{ color: CK.red, lineHeight: 0 }}>{resourceIcon(t?.name ?? '', 20)}</span>
+                        <b style={{ fontSize: 20, lineHeight: 1.05, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}><Tick value={Number(r.amount).toLocaleString()} /></b>
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{word}{cab ? ` · ${cab}` : ''}</span>
                       </div>
                     );
                   })}
                 </div>
-              )}
-            </div>
-          </Card>
-
-          <ChairMeetings />
+              </div>
+            </Card>
+          )}
         </div>
 
         <div className="fr-col">
-          <Card warm className="fr-pane fr-grow" >
+          <Card warm className="fr-pane fr-grow">
             <CardTitle icon={<Newspaper size={18} strokeWidth={1.5} />}>Crisis News</CardTitle>
             <div className="fr-body"><CrisisNewsList news={news} cabinetId={cabinetId} /></div>
           </Card>
-        </div>
-
-        <div className="fr-col fr-col-c">
-          <Card warm className="fr-pane fr-grow">
-            <CardTitle
-              icon={<ScrollText size={18} strokeWidth={1.5} />}
-              right={cabinetList !== null && (
-                <span className="inline-flex items-baseline" style={{ gap: 6 }}>
-                  <b style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: CK.ink }}><Tick value={cabinetList.length} /></b>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>sent</span>
-                </span>
-              )}
-            >
-              Cabinet Directives
-            </CardTitle>
-            <div className="fr-body">
-              {cabinetList === null ? <div className="grid gap-2"><Skeleton h={46} r={12} /><Skeleton h={46} r={12} /></div>
-                : cabinetList.length === 0 ? <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>No cabinet directives yet.</p>
-                : cabinetList.slice(0, 8).map((d) => <ChairDirectiveRow key={d.id} d={d} />)}
-              <Link
-                href={`${crisisBase(ref)}/directives`}
-                className="inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                style={{ marginTop: 8, fontSize: 13, fontWeight: 800, color: CK.forest, textDecoration: 'underline' }}
-              >
-                All directives<ChevronRight size={14} strokeWidth={1.6} aria-hidden />
-              </Link>
-            </div>
-          </Card>
-          <ChairWaitingCard directives={directives} />
+          <ChairMeetings />
         </div>
       </div>
     </div>

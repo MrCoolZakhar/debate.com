@@ -3,11 +3,13 @@
 // lanes and the same order, they hold
 //   - meeting requests waiting for a staff yes or no ('pending'), and the ones still asking the others ('awaiting_delegates', greyed),
 //   - a delegate whose character died, was arrested or went missing and who needs a new one (at the very TOP, it blocks the delegate).
+// Since review round 2 (14 Dec 2026) it also holds a delegate's message to the backroom that nobody has answered yet (the latest message of
+// its thread is the delegate's). Order: dead characters, meeting requests, unanswered messages, cabinet directives, the rest.
 // This file is the data side: the item types, which lane an item belongs to, the filters, the merge into one ordered queue and the
 // live read of the meetings. The cards are in InboxExtraCards.tsx. Nothing here writes.
 
 import { useCallback, useEffect, useState } from 'react';
-import { listMeetings, type CrisisRef } from '@/lib/crisis/api';
+import { listMeetings, listUnansweredBackroomThreads, type CrisisRef, type UnansweredBackroomThread } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Character, Directive, Meeting, Member } from '@/lib/crisis/types';
 import { isGoneStatus } from '../character/SpareOffer';
@@ -18,7 +20,9 @@ import type { Filters, Lane, Names, QueueOrder } from './directiveKit';
 export interface MeetingItem { extra: 'meeting'; id: string; m: Meeting; owners: string[]; cabinetIds: string[] }
 /** A delegate who needs a new character; `char` is the one they play now (gone). */
 export interface SpareItem { extra: 'spare'; id: string; member: Member; char: Character; owners: string[]; cabinetIds: string[] }
-export type InboxExtra = MeetingItem | SpareItem;
+/** A delegate's message to the backroom nobody has answered. `member` is the delegate who plays `char` now; `thread` has the facts. */
+export interface MessageItem { extra: 'message'; id: string; member: Member; char: Character; thread: UnansweredBackroomThread; owners: string[]; cabinetIds: string[] }
+export type InboxExtra = MeetingItem | SpareItem | MessageItem;
 /** What the reader shows: a directive or one of the extras. */
 export type ReaderItem = Directive | InboxExtra;
 
@@ -45,10 +49,25 @@ export function useInboxMeetings(ref: CrisisRef, enabled: boolean): { meetings: 
   return { meetings, reload };
 }
 
+/** The delegate threads waiting for a staff answer. Live. null while the first read runs. */
+export function useInboxMessages(ref: CrisisRef, enabled: boolean): { threads: UnansweredBackroomThread[] | null; reload: () => Promise<void> } {
+  const [threads, setThreads] = useState<UnansweredBackroomThread[] | null>(null);
+  const reload = useCallback(async () => {
+    if (!enabled) return;
+    try { setThreads(await listUnansweredBackroomThreads(ref)); } catch { /* a failed re-read keeps what is on screen; the next ping tries again */ }
+  }, [ref, enabled]);
+  useEffect(() => {
+    const t = window.setTimeout(() => { void reload(); }, 0);
+    return () => window.clearTimeout(t);
+  }, [reload]);
+  useCrisisLive(enabled ? ref.id : null, ['crisis_backroom_messages'], () => { void reload(); });
+  return { threads, reload };
+}
+
 const uniq = <T,>(xs: Array<T | null | undefined>): T[] => [...new Set(xs.filter((x): x is T => x !== null && x !== undefined))];
 
 /** Every extra the lanes show right now. */
-export function buildExtras(meetings: Meeting[] | null, characters: Character[], members: Member[]): InboxExtra[] {
+export function buildExtras(meetings: Meeting[] | null, characters: Character[], members: Member[], threads: UnansweredBackroomThread[] | null = null): InboxExtra[] {
   const byId = new Map(characters.map((c) => [c.id, c]));
   const out: InboxExtra[] = [];
   for (const m of meetings ?? []) {
@@ -60,6 +79,12 @@ export function buildExtras(meetings: Meeting[] | null, characters: Character[],
     const char = byId.get(member.character_id);
     if (!char || !isGoneStatus(char.status)) continue;
     out.push({ extra: 'spare', id: `spare:${member.id}`, member, char, owners: uniq([char.owner_member_id]), cabinetIds: uniq([char.cabinet_id]) });
+  }
+  for (const thread of threads ?? []) {
+    const char = byId.get(thread.character_id);
+    const member = members.find((m) => m.role === 'delegate' && m.character_id === thread.character_id);
+    if (!char || !member) continue;
+    out.push({ extra: 'message', id: `message:${thread.character_id}`, member, char, thread, owners: uniq([char.owner_member_id, ...thread.to_members]), cabinetIds: uniq([char.cabinet_id]) });
   }
   return out;
 }
@@ -87,37 +112,31 @@ export function extraMatchesFilters(x: InboxExtra, f: Filters, n: Names): boolea
     const name = (id: string | null | undefined) => (id ? n.characters.get(id)?.name ?? '' : '');
     const hay = x.extra === 'meeting'
       ? `meeting request ${x.m.intention} ${name(x.m.requested_by_character)} ${x.m.character_ids.map(name).join(' ')}`
-      : `new character ${x.member.display_name} ${x.char.name}`;
+      : x.extra === 'message'
+        ? `message ${x.char.name} ${x.thread.body}`
+        : `new character ${x.member.display_name} ${x.char.name}`;
     if (!hay.toLowerCase().includes(q.replace(/^#/, ''))) return false;
   }
   return true;
 }
 
 /**
- * One queue: characters that need replacing first, then the cabinet directives (they lead every lane, newest first), then the rest of
- * the directives and the meeting requests together by how long they have waited (Fair, Oldest) or newest first (Newest).
+ * One queue (owner, 14 Dec 2026): characters that need replacing first, then meeting requests, then delegates' unanswered messages to the
+ * backroom, then the cabinet directives (they lead every lane, newest first), then the rest of the directives in the order asked for.
  */
 export function mergeInbox(directives: Directive[], extras: InboxExtra[], order: QueueOrder): ReaderItem[] {
   if (extras.length === 0) return directives;
   const spares = extras.filter((x): x is SpareItem => x.extra === 'spare').sort((a, b) => a.member.display_name.localeCompare(b.member.display_name));
   const meetings = extras.filter((x): x is MeetingItem => x.extra === 'meeting');
+  const messages = extras.filter((x): x is MessageItem => x.extra === 'message');
   let split = 0;
   while (split < directives.length && isCabinetDirective(directives[split])) split += 1;
   const head = directives.slice(0, split);
   const rest = directives.slice(split);
 
   const time = (iso: string) => new Date(iso).getTime();
-  const newestFirst = order === 'newest';
-  const dKey = (d: Directive) => time(order === 'fair' ? d.waiting_since : d.created_at);
-  const ms = [...meetings].sort((a, b) => (newestFirst ? time(b.m.created_at) - time(a.m.created_at) : time(a.m.created_at) - time(b.m.created_at)));
-  const merged: ReaderItem[] = [];
-  let i = 0; let j = 0;
-  while (i < rest.length || j < ms.length) {
-    if (j >= ms.length) { merged.push(rest[i++]); continue; }
-    if (i >= rest.length) { merged.push(ms[j++]); continue; }
-    const dt = dKey(rest[i]); const mt = time(ms[j].m.created_at);
-    const takeMeeting = newestFirst ? mt > dt : mt < dt;
-    merged.push(takeMeeting ? ms[j++] : rest[i++]);
-  }
-  return [...spares, ...head, ...merged];
+  const dir = order === 'newest' ? -1 : 1;
+  const ms = [...meetings].sort((a, b) => dir * (time(a.m.created_at) - time(b.m.created_at)));
+  const msgs = [...messages].sort((a, b) => dir * (time(a.thread.since) - time(b.thread.since)));
+  return [...spares, ...ms, ...msgs, ...head, ...rest];
 }

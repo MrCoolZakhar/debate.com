@@ -1,30 +1,46 @@
 'use client';
 // Gavelling Crisis: Messages between delegates and the crisis team, outside any directive (docs/crisis/sql/052).
 // Staff: every delegate's thread on the left (newest first, unread marked, "To you" when a delegate wrote to them by
-// name), the open thread on the right with a reply box; "Write to a delegate" starts a thread. Delegates: their one
-// thread with the backroom and a "To" picker (the whole backroom, or one person on the crisis team).
+// name), the open thread on the right with a reply box; "Write to a delegate" starts a thread. Delegates have no page here:
+// their one thread with the backroom is the Backroom tab of their Chat (delegate/BackroomChat.tsx, DelegateBackroom.tsx).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Eye, MessagesSquare, Send } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import GSelect from '@/components/GSelect';
-import { notifyErr } from '@/lib/appNotify';
-import { backroomContacts, crisisError, markBackroomRead, sendBackroomMessage, type BackroomContact, type BackroomMessage } from '@/lib/crisis/api';
+import { markBackroomRead, sendBackroomMessage } from '@/lib/crisis/api';
 import { serverNow } from '@/lib/serverClock';
-import { ROLE_LABEL, type Character } from '@/lib/crisis/types';
-import { Avatar, Btn, Card, CK, agoLabel, fieldStyle } from '../../crisisKit';
+import type { Character } from '@/lib/crisis/types';
+import { Avatar, Btn, Card, CK, agoLabel } from '../../crisisKit';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { PageHeading } from '../command/setupKit';
 import { useBackroomMessages, type BackroomThread } from './useBackroomMessages';
 import DelegateChatsViewer from './DelegateChatsViewer';
+import { Composer, Empty, Thread } from './messageParts';
 
-const MAX = 2000;
 const PANE_H = 'calc(100dvh - 170px)';
 
 export default function MessagesPage() {
   const v = useCrisis();
   if (v.staff) return <StaffMessages />;
-  return v.role === 'chair' ? <ChairMessages /> : <DelegateMessages />;
+  // A delegate's conversation with the backroom lives in their Chat (the Backroom tab), not on a page of its own (owner, 14 Dec 2026).
+  return v.role === 'chair' ? <ChairMessages /> : <GoHome />;
+}
+
+/** The old delegate Messages address: the conversation is now the Backroom tab of the delegate's Chat on the home page. */
+function GoHome() {
+  const { ref } = useCrisis();
+  const router = useRouter();
+  useEffect(() => { router.replace(crisisBase(ref)); }, [router, ref]);
+  return null;
+}
+
+function Heading({ title, right }: { title: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between flex-wrap" style={{ gap: '10px 16px', margin: '4px 0 14px' }}>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h1>
+      {right}
+    </div>
+  );
 }
 
 // ─────────── A chair ───────────
@@ -35,7 +51,7 @@ function ChairMessages() {
   const router = useRouter();
   return (
     <div style={{ fontFamily: CK.font }}>
-      <PageHeading eyebrow="BACKROOM" title="Messages" />
+      <Heading title="Messages" />
       <Card>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: CK.inkSoft }}>
           Chairs reach the backroom through the note on a directive. Open a directive and write your note there.
@@ -89,8 +105,7 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
 
   return (
     <div style={{ fontFamily: CK.font }}>
-      <PageHeading
-        eyebrow="RUN"
+      <Heading
         title="Messages"
         right={(
           <span className="flex items-center flex-wrap" style={{ gap: 8 }}>
@@ -185,168 +200,7 @@ function ThreadRow({ t, ch, color, active, onClick }: { t: BackroomThread; ch: C
   );
 }
 
-// ─────────── A delegate ───────────
-
-function DelegateMessages() {
-  const { ref, memberId, characterId, core } = useCrisis();
-  const box = useBackroomMessages(ref, { enabled: !!characterId, staff: false, memberId });
-  const [contacts, setContacts] = useState<BackroomContact[]>([]);
-  const [to, setTo] = useState<string>('all');
-  useEffect(() => {
-    let off = false;
-    backroomContacts(ref).then((c) => { if (!off) setContacts(c); }).catch(() => undefined);
-    return () => { off = true; };
-  }, [ref]);
-  const thread = characterId ? box.threads.find((t) => t.characterId === characterId) ?? null : null;
-  const unread = thread?.unread ?? 0;
-  const { markLocal } = box;
-  useEffect(() => {
-    if (!characterId || unread === 0) return;
-    markLocal(characterId);
-    markBackroomRead(ref, characterId).catch(() => undefined);
-  }, [characterId, unread, ref, markLocal]);
-  const ch = characterId ? core.characters.find((c) => c.id === characterId) ?? null : null;
-  const contactName = (id: string | null) => contacts.find((c) => c.id === id)?.name ?? core.members.find((m) => m.id === id)?.display_name ?? 'the crisis team';
-  const options = [
-    { value: 'all', label: 'The whole backroom' },
-    ...contacts.map((c) => ({ value: c.id, label: c.name, hint: ROLE_LABEL[c.role] })),
-  ];
-
-  return (
-    <div style={{ fontFamily: CK.font }}>
-      <PageHeading eyebrow="BACKROOM" title="Messages" />
-      <Card style={{ padding: 0, height: PANE_H, minHeight: 360, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {!characterId ? (
-          <Empty text="Messages open once you have a character." />
-        ) : (
-          <>
-            <Thread
-              messages={thread?.messages ?? []}
-              mineSide="delegate"
-              emptyText="Write to the crisis team here when you have a question that is not a directive. Directives still go through Send a Directive."
-              labelFor={(m) => (m.from_staff ? contactName(m.author_member_id) : 'You')}
-              toLabel={(m) => (!m.from_staff && m.to_member_id ? `To ${contactName(m.to_member_id)}` : null)}
-              avatarFor={(m) => (m.from_staff ? null : { name: ch?.name ?? 'You', src: ch?.picture_url ?? null, color: CK.red })}
-            />
-            <Composer
-              placeholder="Write to the backroom"
-              lead={(
-                <span className="flex items-center" style={{ gap: 8, fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>
-                  To
-                  <GSelect value={to} onChange={setTo} options={options} aria-label="Send to" size="sm" style={{ minWidth: 200 }} />
-                </span>
-              )}
-              onSend={async (body) => {
-                const r = await sendBackroomMessage(ref, body, { toMember: to === 'all' ? null : to });
-                if (r.ok) void box.reload();
-                return r;
-              }}
-            />
-          </>
-        )}
-      </Card>
-    </div>
-  );
-}
-
 // ─────────── Shared pieces ───────────
-
-function Thread({ messages, mineSide, labelFor, toLabel, avatarFor, emptyText }: {
-  messages: BackroomMessage[];
-  mineSide: 'staff' | 'delegate';
-  labelFor: (m: BackroomMessage) => string;
-  toLabel: (m: BackroomMessage) => string | null;
-  avatarFor: (m: BackroomMessage) => { name: string; src: string | null; color: string } | null;
-  emptyText?: string;
-}) {
-  const end = useRef<HTMLDivElement>(null);
-  const count = messages.length;
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [count]);
-  if (count === 0) return <Empty text={emptyText ?? 'No messages yet.'} />;
-  return (
-    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px' }}>
-      {messages.map((m) => {
-        const mine = (m.from_staff ? 'staff' : 'delegate') === mineSide;
-        const av = avatarFor(m);
-        const to = toLabel(m);
-        return (
-          <div key={m.id} className="flex" style={{ justifyContent: mine ? 'flex-end' : 'flex-start', gap: 8, marginBottom: 10 }}>
-            {!mine && av && <Avatar name={av.name} src={av.src} size={28} color={av.color} style={{ marginTop: 18 }} />}
-            <div style={{ maxWidth: 'min(560px, 82%)' }}>
-              <span className="flex items-center" style={{ gap: 6, justifyContent: mine ? 'flex-end' : 'flex-start', fontSize: 11.5, fontWeight: 700, color: CK.muted, marginBottom: 3 }}>
-                <span style={{ overflowWrap: 'anywhere' }}>{labelFor(m)}</span>
-                {to && <span style={{ color: CK.red, fontWeight: 800 }}>{to}</span>}
-                <span style={{ fontWeight: 500 }}>{agoLabel(m.created_at, serverNow())}</span>
-              </span>
-              <div style={{
-                padding: '9px 13px', borderRadius: 14, fontSize: 14, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
-                background: mine ? CK.forest : CK.well, color: mine ? '#FFFFFF' : CK.ink,
-                borderTopRightRadius: mine ? 4 : 14, borderTopLeftRadius: mine ? 14 : 4,
-              }}>
-                {m.body}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-      <div ref={end} />
-    </div>
-  );
-}
-
-function Composer({ placeholder, onSend, lead }: {
-  placeholder: string;
-  lead?: React.ReactNode;
-  onSend: (body: string) => Promise<{ ok: true; id: string } | { ok: false; reason: 'empty' | 'too_long' | 'slow_down'; limit?: number }>;
-}) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const body = text.trim();
-  const send = async () => {
-    if (!body || busy || body.length > MAX) return;
-    setBusy(true);
-    setProblem(null);
-    try {
-      const r = await onSend(body);
-      if (r.ok) setText('');
-      else if (r.reason === 'slow_down') setProblem('That is a lot of messages in a few minutes. Wait a moment, then send again. Your text is kept.');
-      else if (r.reason === 'too_long') setProblem(`Messages are at most ${MAX} characters.`);
-    } catch (e) {
-      notifyErr(crisisError(e, 'Could not send the message. Your text is kept, try again.'));
-    } finally { setBusy(false); }
-  };
-  return (
-    <div style={{ flex: 'none', borderTop: `1px solid ${CK.hair}`, padding: 12 }}>
-      {lead && <div style={{ marginBottom: 8 }}>{lead}</div>}
-      <div className="flex items-end" style={{ gap: 8 }}>
-        <textarea
-          value={text}
-          onChange={(e) => { setText(e.target.value); setProblem(null); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
-          placeholder={placeholder}
-          aria-label="Message"
-          maxLength={MAX}
-          rows={2}
-          style={{ ...fieldStyle, resize: 'none', minHeight: 48, maxHeight: 160 }}
-        />
-        <Btn tone="green" onClick={() => void send()} disabled={!body || busy} icon={<Send size={15} strokeWidth={1.6} />}>Send</Btn>
-      </div>
-      {problem && <p style={{ margin: '6px 0 0', fontSize: 13, color: CK.danger }}>{problem}</p>}
-    </div>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  return (
-    <div className="grid place-items-center" style={{ flex: 1, padding: 24, textAlign: 'center' }}>
-      <div style={{ maxWidth: 360 }}>
-        <MessagesSquare size={28} strokeWidth={1.4} style={{ color: CK.muted, margin: '0 auto 8px' }} aria-hidden />
-        <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>{text}</p>
-      </div>
-    </div>
-  );
-}
 
 function Skeleton() {
   return (

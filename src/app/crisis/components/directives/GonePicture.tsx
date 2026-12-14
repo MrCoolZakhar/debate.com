@@ -1,6 +1,6 @@
 'use client';
-// Gavelling Crisis: a dead, arrested or missing character, shown as review rule 8 says (docs/crisis/review-round-1.md): the person's
-// own picture, slightly bigger, dimmed, with its status icon (a skull for the dead) over it. When it can be clicked, a hint says
+// Gavelling Crisis: a dead, arrested or missing character, shown as review rule 8 says (docs/crisis/review-round-1.md) and round 2
+// (14 Dec 2026): the character's own picture, greyed, with a white status icon (a skull for the dead) over it, never red. When it can be clicked, a hint says
 // "Assign a character" and the click opens the give-a-character flow. SpareSuggestions is the spare characters laid out right under it.
 
 import { useState, type ReactNode } from 'react';
@@ -15,25 +15,24 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { StatusIcon } from '../character/characterStatus';
 import { freeCharacters } from '../character/SpareOffer';
 
-export function GonePicture({ char, size = 54, color, onClick, expanded }: {
-  char: Character; size?: number; color?: string; onClick?: () => void; expanded?: boolean;
+export function GonePicture({ char, size = 54, color, onClick, expanded, hint = 'Assign a character' }: {
+  char: Character; size?: number; color?: string; onClick?: () => void; expanded?: boolean; /** The hover hint when it can be clicked. */ hint?: string;
 }) {
   const { core } = useCrisis();
-  const tone = color ?? core.cabinets.find((c) => c.id === char.cabinet_id)?.color ?? CK.red;
-  const mark = Math.round(size * 0.46);
+  const tone = color ?? core.cabinets.find((c) => c.id === char.cabinet_id)?.color ?? CK.inkSoft;
+  const mark = Math.round(size * 0.5);
+  // Round 2 (owner, 14 Dec 2026): the picture goes grey and a plain WHITE icon sits over it. Never red, no coloured disc behind the icon.
   const pic = (
-    <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0, width: size, height: size, flex: 'none' }}>
-      <span style={{ lineHeight: 0, opacity: 0.55, filter: 'grayscale(0.85)', display: 'inline-block' }}><Avatar name={char.name} src={char.picture_url} size={size} color={tone} /></span>
-      <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <span style={{ width: mark + 10, height: mark + 10, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(40,16,14,0.78)', color: '#FFF4E6', boxShadow: '0 2px 8px rgba(40,16,14,0.35)' }}>
-          <StatusIcon status={char.status} size={mark} />
-        </span>
+    <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0, width: size, height: size, flex: 'none', borderRadius: '50%' }}>
+      <span style={{ lineHeight: 0, filter: 'grayscale(1) brightness(0.9)', opacity: 0.8, display: 'inline-block' }}><Avatar name={char.name} src={char.picture_url} size={size} color={tone} /></span>
+      <span aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(60,60,60,0.42)', color: '#FFFFFF' }}>
+        <span style={{ lineHeight: 0, filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' }}><StatusIcon status={char.status} size={mark} /></span>
       </span>
     </span>
   );
   if (!onClick) return pic;
   return (
-    <HoverHint text="Assign a character">
+    <HoverHint text={hint}>
       <button
         type="button"
         onClick={onClick}

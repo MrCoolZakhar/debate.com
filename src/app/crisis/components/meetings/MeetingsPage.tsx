@@ -4,7 +4,7 @@
 // chairs only see (to know who leaves the room). Meetings happen in person.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarCheck, Hourglass, MailOpen, Users, X, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Hourglass, MailOpen, X, type LucideIcon } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { cancelMeeting, crisisError, listMeetings } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
@@ -96,9 +96,7 @@ export default function MeetingsPage() {
   const heading = (
     <div style={{ margin: '8px 0 14px' }}>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: CK.ink }}>Meetings</h1>
-      <p style={{ margin: '3px 0 0', fontSize: 13.5, color: CK.inkSoft }}>
-        {isDelegate ? 'Meetings happen in person. The others you ask answer first, then the backroom.' : staff ? 'Meetings happen in person. Approve or decline requests here.' : 'Who is meeting, so you know who leaves the room.'}
-      </p>
+      {isDelegate && <p style={{ margin: '3px 0 0', fontSize: 13.5, color: CK.inkSoft }}>Meetings happen in person. The others you ask answer first, then the backroom.</p>}
     </div>
   );
 
@@ -169,12 +167,12 @@ export default function MeetingsPage() {
 
   // Staff and chairs: the focus is what needs a yes or no, and what is approved or running (with its clock). Held, declined and
   // cancelled meetings are only a collapsed one-line history underneath.
-  const asking = mine.filter((m) => m.status === 'awaiting_delegates').sort((x, y) => new Date(x.created_at).getTime() - new Date(y.created_at).getTime());
-  const waiting = mine.filter((m) => m.status === 'pending').sort((x, y) => new Date(x.created_at).getTime() - new Date(y.created_at).getTime());
+  // Staff and chairs have no "Asking the others" stage (owner, 14 Dec 2026): a request the others are still answering waits for a
+  // decision like any other (the database still moves it on by itself, and staff may approve it now).
+  const waiting = mine.filter((m) => m.status === 'pending' || m.status === 'awaiting_delegates').sort((x, y) => new Date(x.created_at).getTime() - new Date(y.created_at).getTime());
   const approved = mine.filter((m) => m.status === 'approved').sort((x, y) => Number(meetingInProgress(y)) - Number(meetingInProgress(x)) || new Date(y.decided_at ?? y.created_at).getTime() - new Date(x.decided_at ?? x.created_at).getTime());
   const running = approved.filter(meetingInProgress).length;
   const lanes: Array<{ key: string; label: string; Icon: LucideIcon; color: string; list: Meeting[]; empty: string; extra?: string }> = [
-    { key: 'asking', label: 'Asking the Others', Icon: Users, color: CK.inkSoft, list: asking, empty: 'Nobody is being asked.', extra: asking.length > 0 ? 'the others answer first' : undefined },
     { key: 'pending', label: 'Waiting for a Decision', Icon: Hourglass, color: CK.warn, list: waiting, empty: 'No requests are waiting.' },
     { key: 'approved', label: 'Approved and Running', Icon: CalendarCheck, color: CK.ok, list: approved, empty: 'No meetings are approved yet.', extra: running > 0 ? `${running} running now` : undefined },
   ];
@@ -195,7 +193,7 @@ export default function MeetingsPage() {
             {!l.list.length && <p style={{ margin: '14px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{l.empty}</p>}
             {l.list.map((m) => (
               <div key={m.id} data-meeting-id={m.id} style={{ borderRadius: 22 }}>
-                <StaffMeetingCard m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={staff} canClock={staff || role === 'chair'} onChanged={() => void load()} now={now} responses={responses} />
+                <StaffMeetingCard m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={staff} canClock={staff || role === 'chair'} onChanged={() => void load()} now={now} />
               </div>
             ))}
           </section>

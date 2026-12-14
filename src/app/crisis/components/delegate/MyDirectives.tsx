@@ -1,12 +1,8 @@
 'use client';
-// Gavelling Crisis: "My Directives", newest first. The biggest line is "11: Title" (the cabinet's own
-// number, a colon, the title; it wraps and is never cut). The author's portrait hangs over the top-left
-// corner (as on the organiser Live Status card) with the kind as a small tag beneath it; the outcome (or
-// the status while there is no answer) is a coloured tag that sticks out on the very top edge. Small
-// beneath the title: when the reply came in, then the first lines of the reply (or of the directive).
-// A CABINET directive is drawn differently (design B, owner 1 Nov 2026; directives/cabinetStamp.tsx): framed in its cabinet's colour, the
-// seal and the number on its top border, the name a small label, the title big with the CABINET stamp inside the card beside it, and the
-// author's portrait and name.
+// Gavelling Crisis: "My Directives", newest first, as calm white cards (owner, 14 Dec 2026, round 2): a band across the top says where
+// the directive stands (the outcome, or the status while there is no answer) and when; under it the author's portrait, "11: Title" (the
+// cabinet's own number, a colon, the title; it wraps and is never cut) and the first lines of the reply (or of the directive). A CABINET
+// directive is ringed in its cabinet's colour and carries the cabinet's emblem.
 // A click opens the conversation, where the author can also edit or withdraw it in place while nobody has answered it.
 // On the home page the ones that need more detail come first, then the drafts saved on this device, then changes asked for, waiting,
 // answered (newest first) and the rest; the cabinet's other directives follow as read-only rows (crisis_cabinet_directives, read
@@ -14,13 +10,13 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Clock, Undo2, Pencil } from 'lucide-react';
+import { ChevronRight, Undo2, Pencil } from 'lucide-react';
 import { dirNumber, isChairSendBack, timeAgo } from '@/lib/crisis/format';
 import type { Directive, DirectiveNote } from '@/lib/crisis/types';
 import type { CrisisRef } from '@/lib/crisis/api';
 import { Avatar, Btn, Card, CK, Skeleton } from '../../crisisKit';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { CARD_GAP_BELOW, CabinetCrest, CabinetFoot, CabinetName, SEAL_ROW, cabinetColorOf, cabinetRing, cabinetWash, crestIndent, isCabinetDirective } from '../directives/cabinetStamp';
+import { CabinetSeal, cabinetColorOf, cabinetRing, isCabinetDirective } from '../directives/cabinetStamp';
 import DirectiveDialog from './DirectiveDialog';
 import DraftCard from './DraftCard';
 import { requestOpenDraft, useSavedDrafts } from './draftStore';
@@ -31,108 +27,47 @@ import { plainText } from '../directives/attachedImage';
 
 export interface PersonRef { name: string; picture_url: string | null; color: string }
 
-const CARD_HEIGHT = 112; // minimum; a long title makes the card taller
-const PORTRAIT = 48;
-const OVERHANG = PORTRAIT / 3;
+const CARD_HEIGHT = 104; // skeleton height only
 
+/** One directive as a calm white card: a band across the top says where it stands (status icon and word, and when), then the
+ *  author's portrait with "number, title" and the first lines of the reply (or of the directive). A cabinet directive is ringed in its
+ *  cabinet's colour and carries the cabinet's emblem at the foot (the emblem, never the name: owner, 14 Dec 2026). */
 export function DirectiveCard({ d, author, onOpen }: { d: Directive; author: PersonRef; onOpen: () => void }) {
   const { core } = useCrisis();
-  const { color: tagColor, word: tagWord, icon: tagIcon } = verdictOf(d, 13);
+  const { color: tagColor, word: tagWord, icon: tagIcon } = verdictOf(d, 15);
   const sentBack = isChairSendBack(d);
   // A send-back's stored reply is only a notice; the card shows what the author wrote, and the chair's note is in the conversation.
   const reply = sentBack ? '' : d.reply?.trim() ?? '';
   const text = reply || plainText(d.body).trim();
   const ask = d.status === 'clarify';
-  if (isCabinetDirective(d)) {
-    const cabinet = d.cabinet_id ? core.cabinets.find((c) => c.id === d.cabinet_id) ?? null : null;
-    const color = cabinetColorOf(cabinet);
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`Cabinet directive ${dirNumber(d)}: ${d.title}. ${tagWord}`}
-        className="relative text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.99]"
-        style={{
-          display: 'block', minHeight: CARD_HEIGHT, padding: '20px 16px 10px', margin: `${SEAL_ROW / 2 + 2}px 3px ${CARD_GAP_BELOW}px`, width: 'calc(100% - 6px)', cursor: 'pointer', fontFamily: CK.font, color: CK.ink,
-          background: cabinetWash(color), borderRadius: 20, border: 0, overflow: 'visible',
-          boxShadow: ask ? cabinetRing(color, 3, `${CK.shadow}, 0 0 0 5px rgba(47,95,143,0.35)`) : cabinetRing(color, 3, CK.shadow),
-        }}
-      >
-        <CabinetCrest cabinet={cabinet} sealSize={SEAL_ROW} left={16} stamp="row" />
-        <span
-          title={tagWord}
-          className="inline-flex items-center"
-          style={{
-            position: 'absolute', zIndex: 2, top: -11, right: 14, gap: 5, height: 22, padding: '0 9px', borderRadius: 9,
-            background: tagColor, color: '#FFF', fontSize: 11.5, fontWeight: 800, boxShadow: '0 2px 6px rgba(27,56,40,0.22)', whiteSpace: 'nowrap',
-          }}
-        >
-          {tagIcon}{tagWord}
-        </span>
-        <CabinetName cabinet={cabinet} size={13} indent={crestIndent(SEAL_ROW)} />
-        <b style={{ display: 'block', marginTop: 6, fontSize: 17, lineHeight: 1.28, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</b>
-        <span
-          title={text}
-          className="line-clamp-2"
-          style={{ display: 'block', marginTop: 5, fontSize: 12.5, lineHeight: 1.4, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
-        >
-          {text}
-        </span>
-        {/* When it was sent (no submitter on the card). */}
-        <CabinetFoot marginTop={6}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: CK.muted }}>
-            {d.answered_at ? `${sentBack ? 'Sent back' : 'Reply'} ${timeAgo(d.answered_at)}` : `Sent ${timeAgo(d.created_at)}`}
-          </span>
-        </CabinetFoot>
-      </button>
-    );
-  }
+  const cab = isCabinetDirective(d);
+  const cabinet = cab && d.cabinet_id ? core.cabinets.find((c) => c.id === d.cabinet_id) ?? null : null;
+  const ring = cab ? cabinetRing(cabinetColorOf(cabinet), 2, CK.shadow) : ask ? `${CK.shadow}, 0 0 0 2px rgba(47,95,143,0.4)` : CK.shadow;
+  const when = d.answered_at ? `${sentBack ? 'Sent back' : 'Reply'} ${timeAgo(d.answered_at)}` : `Sent ${timeAgo(d.created_at)}`;
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Directive ${dirNumber(d)}: ${d.title}. ${tagWord}`}
-      className="relative text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.99]"
-      style={{
-        minHeight: CARD_HEIGHT, display: 'flex', gap: 10, padding: 0, marginTop: OVERHANG + 2, cursor: 'pointer', fontFamily: CK.font, color: CK.ink,
-        background: CK.card, borderRadius: 20, border: '1px solid rgba(27,56,40,0.14)', overflow: 'visible',
-        boxShadow: ask ? `${CK.shadow}, 0 0 0 2px rgba(47,95,143,0.35)` : CK.shadow,
-      }}
+      aria-label={`${cab ? 'Cabinet directive' : 'Directive'} ${dirNumber(d)}: ${d.title}. ${tagWord}`}
+      className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.99]"
+      style={{ display: 'block', padding: 0, margin: '0 0 12px', cursor: 'pointer', fontFamily: CK.font, color: CK.ink, background: CK.card, borderRadius: 18, border: 0, overflow: 'hidden', boxShadow: ring }}
     >
-      <span aria-hidden style={{ position: 'absolute', zIndex: 2, top: -OVERHANG, left: 14 }}>
-        <Avatar name={author.name} src={author.picture_url} size={PORTRAIT} color={author.color} />
-      </span>
       <span
-        title={tagWord}
-        className="inline-flex items-center"
-        style={{
-          position: 'absolute', zIndex: 2, top: -11, right: 14, gap: 5, height: 22, padding: '0 9px', borderRadius: 9,
-          background: tagColor, color: '#FFF', fontSize: 11.5, fontWeight: 800, boxShadow: '0 2px 6px rgba(27,56,40,0.22)', whiteSpace: 'nowrap',
-        }}
+        className="flex items-center justify-between"
+        style={{ gap: 10, padding: '7px 14px', background: `color-mix(in srgb, ${tagColor} 13%, #fff)`, color: tagColor }}
       >
-        {tagIcon}{tagWord}
+        <span className="inline-flex items-center" style={{ gap: 6, fontSize: 13, fontWeight: 800 }}>{tagIcon}{tagWord}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: CK.inkSoft, whiteSpace: 'nowrap' }}>{when}</span>
       </span>
-
-      <span className="flex flex-col items-center" style={{ width: 76, flexShrink: 0, paddingTop: PORTRAIT - OVERHANG + 6 }}>
-        <span className="inline-flex items-center justify-center text-center" style={{ gap: 4, flexWrap: 'wrap', fontSize: 10.5, lineHeight: 1.2, fontWeight: 700, color: CK.red }}>
-          <span style={{ lineHeight: 0 }}>{kindIcon(d.kind, 12)}</span>{KIND_WORD[d.kind]}
-        </span>
-      </span>
-
-      <span className="flex flex-col min-w-0" style={{ flex: 1, padding: '17px 14px 12px 0' }}>
-        <b style={{ fontSize: 17, lineHeight: 1.28, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>
-          {dirNumber(d)}: {d.title}
-        </b>
-        <span className="inline-flex items-center" style={{ gap: 4, marginTop: 3, fontSize: 12, fontWeight: 700, color: d.answered_at ? CK.red : CK.muted }}>
-          <Clock size={12} strokeWidth={1.6} aria-hidden />
-          {d.answered_at ? `${sentBack ? 'Sent back' : 'Reply'} ${timeAgo(d.answered_at)}` : `Sent ${timeAgo(d.created_at)}`}
-        </span>
-        <span
-          title={text}
-          className="line-clamp-2"
-          style={{ marginTop: 3, fontSize: 12.5, lineHeight: 1.4, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
-        >
-          {text}
+      <span className="flex" style={{ gap: 12, padding: '12px 14px 12px', alignItems: 'flex-start' }}>
+        <Avatar name={author.name} src={author.picture_url} size={42} color={author.color} />
+        <span className="flex flex-col min-w-0" style={{ flex: 1 }}>
+          <b style={{ fontSize: 16, lineHeight: 1.3, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{dirNumber(d)}: {d.title}</b>
+          <span title={text} className="line-clamp-2" style={{ marginTop: 3, fontSize: 13, lineHeight: 1.42, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{text}</span>
+          <span className="inline-flex items-center" style={{ gap: 6, marginTop: 7, fontSize: 12, fontWeight: 700, color: CK.muted }}>
+            {cab ? <span role="img" aria-label={cabinet?.name ?? 'Cabinet'} style={{ lineHeight: 0 }}><CabinetSeal cabinet={cabinet} size={20} /></span> : kindIcon(d.kind, 14)}
+            {KIND_WORD[d.kind]}
+          </span>
         </span>
       </span>
     </button>
@@ -231,10 +166,10 @@ export default function MyDirectives({
       ) : shown.length === 0 && drafts.length === 0 && cabinetRows.length === 0 ? (
         <Card><p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>{directives.length === 0 ? 'You have not sent a directive yet.' : 'Nothing here. Your cabinet directives are on the Directives page.'}</p></Card>
       ) : (
-        <div className="grid" style={{ gap: 6 }}>
+        <div className="grid" style={{ gap: 0 }}>
           {clarify.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
           {drafts.map((e) => (
-            <div key={e.id} style={{ marginTop: 6 }}><DraftCard entry={e} onOpen={() => openDraft(e.id)} onDelete={() => removeDraft(e.id)} /></div>
+            <div key={e.id} style={{ marginBottom: 12 }}><DraftCard entry={e} onOpen={() => openDraft(e.id)} onDelete={() => removeDraft(e.id)} /></div>
           ))}
           {rest.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}
           {cabinetRows.map((d) => <DirectiveCard key={d.id} d={d} author={personOf(d.author_character_id)} onOpen={() => setOpenId(d.id)} />)}

@@ -9,7 +9,7 @@ import {
   CalendarClock, Skull, UserX, User, X, MessagesSquare, TrendingDown, TrendingUp } from 'lucide-react';
 import Portal from '@/components/Portal';
 import type { Character, CrisisNotification } from '@/lib/crisis/types';
-import { crisisError, directiveAuthors, directiveStatuses, listNotifications, markNotificationsRead } from '@/lib/crisis/api';
+import { crisisError, directiveAuthors, directiveStatuses, listNotifications, markNotificationsRead, meetingCharacters } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Avatar, CK } from '../../crisisKit';
@@ -138,9 +138,16 @@ export default function NotificationBell() {
     if (!ids.length) return;
     try { const m = await directiveAuthors(v.ref, ids); setAuthors((cur) => new Map([...cur, ...m])); } catch { /* the icon shows instead */ }
   }, [v.ref]);
+  // Who is in a meeting a notice is about: the character asking first, then the ones asked (their pictures overlap on the notice).
+  const [meetingFolk, setMeetingFolk] = useState<Map<string, string[]>>(new Map());
+  const readMeetings = useCallback(async (rows: CrisisNotification[]) => {
+    const ids = [...new Set(rows.filter((r) => r.kind === 'meeting' && r.ref_id).map((r) => r.ref_id as string))];
+    if (!ids.length) return;
+    try { const m = await meetingCharacters(v.ref, ids); setMeetingFolk((cur) => new Map([...cur, ...m])); } catch { /* the icon shows instead */ }
+  }, [v.ref]);
   const facesOf = (n: CrisisNotification): Character[] => {
     const id = directiveIdOf(n);
-    const ids = (id ? authors.get(id) : null) ?? [];
+    const ids = n.kind === 'meeting' ? (n.ref_id ? meetingFolk.get(n.ref_id) : null) ?? [] : (id ? authors.get(id) : null) ?? [];
     return ids.map((x) => v.core.characters.find((c) => c.id === x)).filter((c): c is Character => !!c);
   };
 
@@ -151,13 +158,14 @@ export default function NotificationBell() {
       setItems(rows);
       void readStatuses(rows);
       void readAuthors(rows);
+      void readMeetings(rows);
       if (seen.current === null) { seen.current = new Set(rows.map((r) => r.id)); return; }
       const fresh = rows.filter((r) => !seen.current!.has(r.id));
       fresh.forEach((r) => seen.current!.add(r.id));
       const unreadFresh = fresh.filter((r) => !r.read_at);
       if (unreadFresh.length) setPopups((p) => [...unreadFresh, ...p].slice(0, MAX_POPUPS));
     } catch (e) { setError(crisisError(e, 'Could not load notifications.')); }
-  }, [v.ref, readStatuses, readAuthors]);
+  }, [v.ref, readStatuses, readAuthors, readMeetings]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useCrisisLive(v.ref.id, ['crisis_notifications'], () => { void load(); });

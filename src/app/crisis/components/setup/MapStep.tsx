@@ -29,6 +29,11 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const L_FILL = 'prev-fill';
 const L_LINE = 'prev-line';
 const L_HI = 'prev-hi';
+// The world as a chart (round 2, owner, 14 Dec 2026): the whole world from 60 degrees south to 80 degrees north, like a Robinson-style wall chart that
+// leaves out the empty poles. In Mercator that frame is 360 degrees wide and about 3.75 radians tall, so the box is always that shape: the whole
+// world fits on screen at any size (narrower is fine) and is never cut off.
+const CHART_BOUNDS: ViewBounds = [-180, -60, 180, 80];
+const CHART_RATIO = (2 * Math.PI) / (Math.log(Math.tan(Math.PI / 4 + (80 * Math.PI) / 360)) - Math.log(Math.tan(Math.PI / 4 - (60 * Math.PI) / 360)));
 const toView = (b: ViewBounds): [[number, number], [number, number]] => [[b[0], b[1]], [b[2], b[3]]];
 
 /** The years the data step made (public/crisis/basemaps/index.json), plus today. A missing or empty file leaves only today. */
@@ -322,9 +327,9 @@ function PreviewMap({ file, hover, custom, attribution, view, mapRef }: {
     if (!el) return;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      if (!custom) { setBox({ w: Math.floor(r.width), h: Math.floor(r.height) }); return; }
-      const w = Math.min(r.width, r.height * custom.ratio);
-      setBox({ w: Math.floor(w), h: Math.floor(w / custom.ratio) });
+      const ratio = custom ? custom.ratio : CHART_RATIO;
+      const w = Math.min(r.width, r.height * ratio);
+      setBox({ w: Math.floor(w), h: Math.floor(w / ratio) });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -345,7 +350,7 @@ function PreviewMap({ file, hover, custom, attribution, view, mapRef }: {
         if (cancelled || !host.current) return;
         ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         map = new ml.Map({
-          container: host.current, style: BLANK_STYLE, bounds: toView(viewRef.current ?? WORLD_BOUNDS), fitBoundsOptions: { padding: 6 },
+          container: host.current, style: BLANK_STYLE, bounds: toView(viewRef.current ?? CHART_BOUNDS), fitBoundsOptions: { padding: 0 },
           minZoom: 0, maxZoom: 8, renderWorldCopies: false, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxPitch: 0,
         });
         map.touchZoomRotate.disableRotation();
@@ -413,13 +418,17 @@ function PreviewMap({ file, hover, custom, attribution, view, mapRef }: {
   // Back to the start view (the whole world unless a preset chose one) when the choice changes between a year and a picture,
   // and whenever a preset picks another view.
   const isCustom = !!custom;
+  const boxW = box?.w ?? 0;
+  const boxH = box?.h ?? 0;
   const viewKey = view ? view.join(',') : '';
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
     m.resize();
-    m.fitBounds(toView(!isCustom && viewRef.current ? viewRef.current : WORLD_BOUNDS), { padding: 6, animate: false });
-  }, [ready, isCustom, viewKey, mapRef]);
+    // A year shows the chart frame (or the preset's view) right to the edges; a picture being framed starts from the whole world.
+    m.fitBounds(toView(isCustom ? WORLD_BOUNDS : viewRef.current ?? CHART_BOUNDS), { padding: isCustom ? 6 : 0, animate: false });
+    // The box changing size (a window resize, another shape) refits too, so the world is never cut off.
+  }, [ready, isCustom, viewKey, boxW, boxH, mapRef]);
 
   return (
     <div ref={wrap} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

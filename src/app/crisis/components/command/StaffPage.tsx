@@ -1,17 +1,18 @@
 'use client';
 // Gavelling Crisis: Staff and Access (Crisis Director). Everyone in the crisis as pictures grouped by role: the director and assistants,
 // backroomers, press, then each cabinet's chairs and delegates, and the delegates still waiting for a character. A press on a picture
-// opens that person: change their role, cabinet or character, make a personal code and password, send an invite, remove them. A
-// hover says how they get in and when they were last seen. The Assign a backroomer row of each cabinet sets the responsible
+// opens that person: change their role, cabinet or character, send an invite, remove them (their name is their account's, shown not
+// edited; no new passwords or codes are made here any more, existing codes keep working). Round 2 (owner, 14 Dec 2026): smaller delegate
+// pictures, and each cabinet's chairs are small pictures in its header. A hover says how they get in and when they were last seen. The Assign a backroomer row of each cabinet sets the responsible
 // backroomer for the whole cabinet at once. One screen: the columns scroll inside their own cards.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, ChevronDown, Copy, Gavel, Hourglass, Inbox, KeyRound, Landmark, Mail, Newspaper, Plus, Skull, UserRoundPlus, UsersRound, X } from 'lucide-react';
+import { ChevronDown, Gavel, Hourglass, Inbox, Landmark, Mail, Newspaper, Plus, Skull, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { addMember, cancelStaffInvite, crisisError, inviteStaff, issueCode, listStaffInvites, removeMember, saveCharacter, saveMember, setMemberEmail, type StaffInviteRole, type StaffInviteRow } from '@/lib/crisis/api';
+import { addMember, cancelStaffInvite, crisisError, inviteStaff, listStaffInvites, removeMember, saveCharacter, saveMember, setMemberEmail, type StaffInviteRole, type StaffInviteRow } from '@/lib/crisis/api';
 import { useCrisisLive, useSingleFlight } from '@/lib/crisis/live';
 import { ROLE_LABEL, type Cabinet, type Character, type Member } from '@/lib/crisis/types';
 import SpareOffer, { AssignSpareDelegate, freeCharacters, isGoneStatus, isSpareDelegate } from '../character/SpareOffer';
@@ -20,7 +21,7 @@ import { SWAP_DELEGATES_DB, swapDelegateCharacters } from '@/lib/crisis/placeDel
 import { STATUS_WORD } from '../character/characterStatus';
 import { Avatar, Btn, CK, cabinetTint, fieldStyle, agoLabel } from '../../crisisKit';
 import { useCrisis, usePresencePoll } from '../../[conference]/[crisis]/CrisisContext';
-import { ConfirmInline, copyText, DirectorOnlyCard, Labelled, responsibleMembers } from './setupKit';
+import { ConfirmInline, DirectorOnlyCard, Labelled, responsibleMembers } from './setupKit';
 import PageTitle from './crisisPageTitle';
 import CrisisDialog from '../delegate/CrisisDialog';
 import { serverNow } from '@/lib/serverClock';
@@ -37,10 +38,8 @@ export default function StaffPage() {
   return <StaffBody />;
 }
 
-interface Issued { code: string; password: string }
-
 /** One row of the page's columns: a small title with an icon, a plus to add someone, and the pictures. */
-function Section({ icon, title, count, onAdd, addHint, children, empty }: {
+export function Section({ icon, title, count, onAdd, addHint, children, empty }: {
   icon: ReactNode; title: string; count?: number; onAdd?: () => void; addHint?: string; children?: ReactNode; empty?: ReactNode;
 }) {
   return (
@@ -64,13 +63,46 @@ function Section({ icon, title, count, onAdd, addHint, children, empty }: {
           </HoverHint>
         )}
       </div>
-      {count === 0 && empty ? <p style={{ margin: 0, fontSize: 13, color: CK.inkSoft }}>{empty}</p> : <div style={{ display: 'grid', gap: '12px 4px', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))' }}>{children}</div>}
+      {count === 0 && empty ? <p style={{ margin: 0, fontSize: 13, color: CK.inkSoft }}>{empty}</p> : <div style={{ display: 'grid', gap: '10px 2px', gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))' }}>{children}</div>}
     </section>
   );
 }
 
+/** A cabinet's header: its logo and name, and to the right its chairs as small pictures (a press opens that person). */
+export function CabinetHead({ cab, chairs, manageHref, onOpenChair }: { cab: Cabinet; chairs: Member[]; manageHref: string; onOpenChair: (memberId: string) => void }) {
+  return (
+    <div className="flex items-center flex-wrap" style={{ gap: '6px 10px', padding: '10px 14px', background: cabinetTint(cab.color, 0.08), flex: 'none' }}>
+      <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={38} color={cab.color} />
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{cab.name}</h2>
+      <span className="flex-1" />
+      <span className="inline-flex items-center" style={{ gap: 6 }}>
+        <HoverHint text={chairs.length ? 'Chairs' : 'No chairs yet'}>
+          <span aria-hidden style={{ color: CK.red, lineHeight: 0 }}><Gavel size={16} strokeWidth={1.5} /></span>
+        </HoverHint>
+        {chairs.length === 0 ? (
+          <Link href={manageHref} style={{ fontSize: 12.5, fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Add chairs in Manage</Link>
+        ) : chairs.map((m) => (
+          <HoverHint key={m.id} text={`${m.display_name}, chair`}>
+            <button
+              type="button"
+              onClick={() => onOpenChair(m.id)}
+              aria-label={`${m.display_name}, chair. Open`}
+              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform"
+              style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0 }}
+            >
+              <Avatar name={m.display_name} src={m.picture_url} size={30} color={cab.color} />
+            </button>
+          </HoverHint>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+const PIC = 44;
+
 /** A person as their picture with the name beneath. A green dot says they are online; a skull, that their character is gone. */
-function PersonTile({ m, now, isMe, character, color, invite, onOpen }: {
+export function PersonTile({ m, now, isMe, character, color, invite, onOpen }: {
   m: Member; now: number; isMe: boolean; character?: Character; color?: string; invite?: StaffInviteRow; onOpen: () => void;
 }) {
   const delegate = m.role === 'delegate';
@@ -92,16 +124,16 @@ function PersonTile({ m, now, isMe, character, color, invite, onOpen }: {
         style={{ gap: 5, border: 0, background: 'transparent', cursor: 'pointer', padding: 2, borderRadius: 14, fontFamily: CK.font, color: CK.ink, minWidth: 0, width: '100%' }}
       >
         <span style={{ position: 'relative', lineHeight: 0, display: 'inline-block', filter: gone ? 'grayscale(0.7)' : undefined }}>
-          <Avatar name={m.display_name} src={delegate ? character?.picture_url ?? null : m.picture_url} size={60} color={color ?? CK.forest2} />
-          {online && <span aria-hidden style={{ position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: '50%', background: CK.ok, boxShadow: '0 0 0 2px #FFFFFF' }} />}
+          <Avatar name={m.display_name} src={delegate ? character?.picture_url ?? null : m.picture_url} size={PIC} color={color ?? CK.forest2} />
+          {online && <span aria-hidden style={{ position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: '50%', background: CK.ok, boxShadow: '0 0 0 2px #FFFFFF' }} />}
           {gone && (
-            <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, width: 60, height: 60, display: 'grid', placeItems: 'center', color: '#FFFFFF' }}>
-              <span style={{ width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><Skull size={17} strokeWidth={1.5} /></span>
+            <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, width: PIC, height: PIC, display: 'grid', placeItems: 'center', color: '#FFFFFF' }}>
+              <span style={{ width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(28,20,16,0.62)' }}><Skull size={14} strokeWidth={1.5} /></span>
             </span>
           )}
         </span>
-        <b style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere', color: unnamed ? CK.red : CK.ink }}>{unnamed ? 'Name not set' : m.display_name}</b>
-        {sub && <span style={{ fontSize: 11.5, lineHeight: 1.2, textAlign: 'center', color: CK.inkSoft, overflowWrap: 'anywhere' }}>{sub}</span>}
+        <b style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere', color: unnamed ? CK.red : CK.ink }}>{unnamed ? 'Name not set' : m.display_name}</b>
+        {sub && <span style={{ fontSize: 11, lineHeight: 1.2, textAlign: 'center', color: CK.inkSoft, overflowWrap: 'anywhere' }}>{sub}</span>}
         {noWay && <span style={{ fontSize: 11.5, fontWeight: 700, lineHeight: 1.2, color: CK.red }}>No way in</span>}
       </button>
     </HoverHint>
@@ -109,7 +141,7 @@ function PersonTile({ m, now, isMe, character, color, invite, onOpen }: {
 }
 
 /** Someone invited by email who has not accepted yet: a dashed picture. */
-function InviteTile({ invite, now, onOpen }: { invite: StaffInviteRow; now: number; onOpen: () => void }) {
+export function InviteTile({ invite, now, onOpen }: { invite: StaffInviteRow; now: number; onOpen: () => void }) {
   const name = invite.invited_name || invite.email;
   const sent = agoLabel(invite.created_at, now);
   return (
@@ -121,11 +153,11 @@ function InviteTile({ invite, now, onOpen }: { invite: StaffInviteRow; now: numb
         className="flex flex-col items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
         style={{ gap: 5, border: 0, background: 'transparent', cursor: 'pointer', padding: 2, borderRadius: 14, fontFamily: CK.font, color: CK.ink, minWidth: 0, width: '100%' }}
       >
-        <span aria-hidden style={{ width: 60, height: 60, borderRadius: '50%', display: 'grid', placeItems: 'center', border: `1.5px dashed ${CK.muted}`, color: CK.muted, background: CK.card }}>
-          <Mail size={22} strokeWidth={1.5} />
+        <span aria-hidden style={{ width: PIC, height: PIC, borderRadius: '50%', display: 'grid', placeItems: 'center', border: `1.5px dashed ${CK.muted}`, color: CK.muted, background: CK.card }}>
+          <Mail size={18} strokeWidth={1.5} />
         </span>
-        <b style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</b>
-        <span style={{ fontSize: 11.5, lineHeight: 1.2, textAlign: 'center', color: CK.inkSoft }}>{ROLE_LABEL[invite.role as MemberRole] ?? 'Invited'}</span>
+        <b style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</b>
+        <span style={{ fontSize: 11, lineHeight: 1.2, textAlign: 'center', color: CK.inkSoft }}>{ROLE_LABEL[invite.role as MemberRole] ?? 'Invited'}</span>
       </button>
     </HoverHint>
   );
@@ -155,7 +187,6 @@ function StaffBody() {
   // The role the Add person pop-up opens on (a section's own plus picks its role).
   const [addRole, setAddRole] = useState<MemberRole>('backroomer');
   const [showAddSpare, setShowAddSpare] = useState(false);
-  const [issued, setIssued] = useState<Record<string, Issued>>({});
   // The person (or pending invite) whose pop-up is open. Never two pop-ups at once.
   const [person, setPerson] = useState<string | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
@@ -192,9 +223,6 @@ function StaffBody() {
   const looseDelegates = byRole('delegate').filter((m) => !isSpareDelegate(m) && (!m.cabinet_id || !cabinetIds.has(m.cabinet_id)));
   const colMax = 'calc(100dvh - 150px)';
   const card = { background: CK.card, borderRadius: 22, boxShadow: CK.shadow, minWidth: 0, maxHeight: colMax, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as const;
-  const chairsEmpty = (
-    <>No chairs yet. Add them in <Link href={`/manage/${conference.slug}/committees`} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>.</>
-  );
 
   return (
     <div style={{ fontFamily: CK.font }}>
@@ -205,11 +233,8 @@ function StaffBody() {
         <PersonDialog
           memberId={person}
           invite={seatInvite.get(person)}
-          issued={issued[person]}
           now={now}
           onInvited={loadInvites}
-          onIssued={(i) => setIssued((p) => ({ ...p, [person]: i }))}
-          onClearIssued={() => setIssued((p) => { const n = { ...p }; delete n[person]; return n; })}
           onClose={() => setPerson(null)}
         />
       )}
@@ -256,14 +281,8 @@ function StaffBody() {
           const delegates = byRole('delegate').filter((m) => !isSpareDelegate(m) && m.cabinet_id === cab.id);
           return (
             <div key={cab.id} style={{ ...card, flex: '1 1 340px', borderTop: `4px solid ${cab.color}` }}>
-              <div className="flex items-center" style={{ gap: 10, padding: '10px 14px', background: cabinetTint(cab.color, 0.08), flex: 'none' }}>
-                <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={38} color={cab.color} />
-                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{cab.name}</h2>
-              </div>
+              <CabinetHead cab={cab} chairs={chairs} manageHref={`/manage/${conference.slug}/committees`} onOpenChair={(id) => { setInviteId(null); setPerson(id); }} />
               <div className="flex flex-col" style={{ gap: 18, padding: '14px 16px', overflowY: 'auto', minHeight: 0 }}>
-                <Section icon={<Gavel size={16} strokeWidth={1.5} />} title="Chairs" count={chairs.length} empty={chairsEmpty}>
-                  {chairs.map(tile)}
-                </Section>
                 <Section icon={<UsersRound size={16} strokeWidth={1.5} />} title="Delegates" count={delegates.length} onAdd={() => add('delegate')} addHint="Add a delegate" empty="No delegates with a character yet. Bring them in from Characters, or add them here.">
                   {delegates.map(tile)}
                 </Section>
@@ -288,8 +307,8 @@ function StaffBody() {
 
 // ─────────── One person, in a pop-up ───────────
 
-function PersonDialog({ memberId, invite, issued, now, onInvited, onIssued, onClearIssued, onClose }: {
-  memberId: string; invite?: StaffInviteRow; issued?: Issued; now: number; onInvited: () => Promise<void>; onIssued: (i: Issued) => void; onClearIssued: () => void; onClose: () => void;
+export function PersonDialog({ memberId, invite, now, onInvited, onClose }: {
+  memberId: string; invite?: StaffInviteRow; now: number; onInvited: () => Promise<void>; onClose: () => void;
 }) {
   const { core, memberId: me } = useCrisis();
   const m = core.members.find((x) => x.id === memberId) ?? null;
@@ -306,27 +325,41 @@ function PersonDialog({ memberId, invite, issued, now, onInvited, onIssued, onCl
   const spare = isSpareDelegate(m);
   const online = !!m.last_seen_at && now - new Date(m.last_seen_at).getTime() < 3 * 60_000;
   const seen = online ? null : m.last_seen_at ? agoLabel(m.last_seen_at, now) : 'Never';
+  // The name is the person's own (their account's or the invite's): it is the pop-up's title and is never edited here.
   return (
     <CrisisDialog title={m.display_name} onClose={onClose} width={640}>
       <div className="flex flex-col" style={{ gap: 12, fontFamily: CK.font }}>
-        <div className="flex items-center" style={{ gap: 14 }}>
-          <Avatar name={m.display_name} src={delegate ? character?.picture_url ?? null : m.picture_url} size={64} color={cab?.color ?? CK.forest2} />
-          <div style={{ minWidth: 0, flex: 1, display: 'grid', gap: 2, fontSize: 13.5, color: CK.inkSoft }}>
-            <b style={{ fontSize: 14.5, color: CK.ink }}>{ROLE_LABEL[m.role]}{cab ? `, ${cab.name}` : ''}{character ? `, ${character.name}` : ''}</b>
-            <span>{accessText(m, invite)}</span>
-            <span>
-              {online ? (
-                <span className="inline-flex items-center gap-1.5" style={{ fontWeight: 700, color: CK.ok }}><span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: CK.ok }} />Online</span>
-              ) : `Last seen: ${seen}`}
-            </span>
-            {needsSpare && character && <b style={{ color: CK.danger }}>{character.name}: {STATUS_WORD[character.status]}</b>}
-          </div>
-          {needsSpare && <Btn tone="ghost" size="sm" icon={<UserRoundPlus size={13} strokeWidth={1.5} />} onClick={() => setSpareOpen((x) => !x)} aria-expanded={spareOpen}>{spareOpen ? 'Close' : 'Give a spare'}</Btn>}
-          {spare && <Btn size="sm" icon={<UserRoundPlus size={13} strokeWidth={1.5} />} onClick={() => setSpareOpen((x) => !x)} aria-expanded={spareOpen}>{spareOpen ? 'Close' : 'Give a character'}</Btn>}
-        </div>
-        {spareOpen && needsSpare && character && <SpareOffer delegate={m} char={character} onDone={() => setSpareOpen(false)} onNotNow={() => setSpareOpen(false)} />}
-        {spareOpen && spare && <SpareOffer delegate={m} onDone={() => setSpareOpen(false)} onNotNow={() => setSpareOpen(false)} />}
-        <PersonPanel m={m} isMe={m.id === me} issued={issued} invite={invite} onInvited={onInvited} onIssued={onIssued} onClearIssued={onClearIssued} onClose={onClose} />
+        <PersonPanel
+          m={m}
+          isMe={m.id === me}
+          invite={invite}
+          onInvited={onInvited}
+          onClose={onClose}
+          picture={<Avatar name={m.display_name} src={delegate ? character?.picture_url ?? null : m.picture_url} size={72} color={cab?.color ?? CK.forest2} />}
+          info={(
+            <div style={{ display: 'grid', gap: 2, fontSize: 13.5, color: CK.inkSoft }}>
+              <span>{accessText(m, invite)}</span>
+              <span>
+                {online ? (
+                  <span className="inline-flex items-center gap-1.5" style={{ fontWeight: 700, color: CK.ok }}><span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: CK.ok }} />Online</span>
+                ) : `Last seen: ${seen}`}
+              </span>
+              {needsSpare && character && <b style={{ color: CK.danger }}>{character.name}: {STATUS_WORD[character.status]}</b>}
+            </div>
+          )}
+          headAction={(
+            <>
+              {needsSpare && <Btn tone="ghost" size="sm" icon={<UserRoundPlus size={13} strokeWidth={1.5} />} onClick={() => setSpareOpen((x) => !x)} aria-expanded={spareOpen}>{spareOpen ? 'Close' : 'Give a spare'}</Btn>}
+              {spare && <Btn size="sm" icon={<UserRoundPlus size={13} strokeWidth={1.5} />} onClick={() => setSpareOpen((x) => !x)} aria-expanded={spareOpen}>{spareOpen ? 'Close' : 'Give a character'}</Btn>}
+            </>
+          )}
+          afterHead={(
+            <>
+              {spareOpen && needsSpare && character && <SpareOffer delegate={m} char={character} onDone={() => setSpareOpen(false)} onNotNow={() => setSpareOpen(false)} />}
+              {spareOpen && spare && <SpareOffer delegate={m} onDone={() => setSpareOpen(false)} onNotNow={() => setSpareOpen(false)} />}
+            </>
+          )}
+        />
       </div>
     </CrisisDialog>
   );
@@ -335,7 +368,7 @@ function PersonDialog({ memberId, invite, issued, now, onInvited, onIssued, onCl
 // ─────────── A pending invite, in a pop-up ───────────
 
 /** Someone invited by email who has not accepted yet: Resend and Cancel. */
-function PendingDialog({ invite, now, onChanged, onClose }: { invite: StaffInviteRow; now: number; onChanged: () => Promise<void>; onClose: () => void }) {
+export function PendingDialog({ invite, now, onChanged, onClose }: { invite: StaffInviteRow; now: number; onChanged: () => Promise<void>; onClose: () => void }) {
   const { ref } = useCrisis();
   const [busy, setBusy] = useState<'resend' | 'cancel' | null>(null);
   const [ask, setAsk] = useState(false);
@@ -675,18 +708,17 @@ function accessText(m: Member, invite?: StaffInviteRow): ReactNode {
   return <span style={{ color: CK.red, fontWeight: 700 }}>No way in yet</span>;
 }
 
-function PersonPanel({ m, isMe, issued, invite, onInvited, onIssued, onClearIssued, onClose }: {
-  m: Member; isMe: boolean; issued?: Issued; invite?: StaffInviteRow; onInvited: () => Promise<void>; onIssued: (i: Issued) => void; onClearIssued: () => void; onClose: () => void;
+function PersonPanel({ m, isMe, invite, onInvited, onClose, picture, info, headAction, afterHead }: {
+  m: Member; isMe: boolean; invite?: StaffInviteRow; onInvited: () => Promise<void>; onClose: () => void;
+  /** The big picture, the access lines, a button beside them, and what opens under them (all drawn by the dialog). */
+  picture: ReactNode; info: ReactNode; headAction?: ReactNode; afterHead?: ReactNode;
 }) {
   const { ref, core, reloadCore } = useCrisis();
-  const [name, setName] = useState(m.display_name);
   const [role, setRole] = useState<MemberRole>(m.role);
   const [cabinet, setCabinet] = useState(m.cabinet_id ?? '');
   const [character, setCharacter] = useState(m.character_id ?? '');
-  const [busy, setBusy] = useState<'save' | 'code' | 'remove' | null>(null);
-  const [ask, setAsk] = useState<'remove' | 'reissue' | null>(null);
-  const credEl = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
+  const [ask, setAsk] = useState<'remove' | null>(null);
 
   const needsCabinet = role !== 'director' && role !== 'assistant_director';
   const pickedChar = role === 'delegate' && character ? core.characters.find((c) => c.id === character) : undefined;
@@ -708,10 +740,10 @@ function PersonPanel({ m, isMe, issued, invite, onInvited, onIssued, onClearIssu
       }),
   ];
 
-  const dirty = name.trim() !== m.display_name || role !== m.role || effectiveCabinet !== (m.cabinet_id ?? '') || character !== (m.character_id ?? '');
+  const dirty = role !== m.role || effectiveCabinet !== (m.cabinet_id ?? '') || character !== (m.character_id ?? '');
 
   const save = async () => {
-    if (busy || !name.trim() || !dirty) return;
+    if (busy || !dirty) return;
     // Someone else plays the character picked: trade characters with them, in one database call (only while swapping is on).
     const occupant = role === 'delegate' && character && character !== m.character_id
       ? core.members.find((x) => x.character_id === character && x.id !== m.id && x.role === 'delegate') ?? null : null;
@@ -719,32 +751,18 @@ function PersonPanel({ m, isMe, issued, invite, onInvited, onIssued, onClearIssu
     setBusy('save');
     try {
       if (occupant) {
-        if (name.trim() !== m.display_name) await saveMember(ref, m.id, { display_name: name.trim() });
         const r = await swapDelegateCharacters(ref, m.id, occupant.id);
         if (!r.ok) { notifyErr('The characters changed while you were choosing. Try again.', 'crisis-staff'); await reloadCore(); return; }
-        notifyOk(`${name.trim()} and ${delegateLabel(occupant, null) ?? 'the other delegate'} swapped characters`, 'crisis-staff');
+        notifyOk(`${m.display_name} and ${delegateLabel(occupant, null) ?? 'the other delegate'} swapped characters`, 'crisis-staff');
         await reloadCore();
         return;
       }
       await saveMember(ref, m.id, {
-        display_name: name.trim(), role, cabinet_id: needsCabinet ? effectiveCabinet || null : null, character_id: role === 'delegate' ? character || null : null,
+        role, cabinet_id: needsCabinet ? effectiveCabinet || null : null, character_id: role === 'delegate' ? character || null : null,
       });
-      notifyOk(role === 'delegate' && character && character !== m.character_id ? `${name.trim()} now plays ${core.characters.find((c) => c.id === character)?.name ?? 'the character'}` : 'Saved', 'crisis-staff');
+      notifyOk(role === 'delegate' && character && character !== m.character_id ? `${m.display_name} now plays ${core.characters.find((c) => c.id === character)?.name ?? 'the character'}` : 'Saved', 'crisis-staff');
       await reloadCore();
     } catch (e) { notifyErr(crisisError(e, 'Could not save this person.'), 'crisis-staff'); }
-    finally { setBusy(null); }
-  };
-
-  const makeCode = async () => {
-    if (busy) return;
-    setAsk(null);
-    setBusy('code');
-    try {
-      const r = await issueCode(ref, m.id);
-      onIssued(r);
-      notifyOk(m.access_code ? 'New password made' : 'Personal code made', 'crisis-staff');
-      await reloadCore();
-    } catch (e) { notifyErr(crisisError(e, 'Could not make a code for this person.'), 'crisis-staff'); }
     finally { setBusy(null); }
   };
 
@@ -758,102 +776,63 @@ function PersonPanel({ m, isMe, issued, invite, onInvited, onIssued, onClearIssu
     } catch (e) { notifyErr(crisisError(e, 'Could not remove this person.'), 'crisis-staff'); setBusy(null); }
   };
 
-  const copyBoth = async () => {
-    if (!issued) return;
-    const ok = await copyText(`Code: ${issued.code}\nPassword: ${issued.password}`, credEl.current);
-    if (ok) { setCopied(true); window.setTimeout(() => setCopied(false), 2500); notifyOk('Copied', 'crisis-staff'); }
-    else notifyErr('Could not copy. The text is selected, press Cmd or Ctrl C.', 'crisis-staff');
-  };
-
   return (
-    <div className="flex flex-col" style={{ gap: 12, marginTop: 10, padding: 12, background: CK.well, borderRadius: 16 }}>
-      <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-        <Labelled label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} maxLength={120} aria-label="Name" />
-        </Labelled>
-        <Labelled label="Role">
-          <GSelect value={role} onChange={(r) => { setRole(r as MemberRole); if (r !== 'delegate') setCharacter(''); }} options={ROLE_OPTIONS} aria-label="Role" disabled={isMe} />
-        </Labelled>
-        {needsCabinet && core.cabinets.length > 0 && (pickedChar ? (
-          <CabinetFromCharacter cabinet={core.cabinets.find((c) => c.id === effectiveCabinet)} />
-        ) : (
-          <Labelled label="Cabinet">
-            <GSelect
-              value={cabinet}
-              onChange={(c) => { setCabinet(c); setCharacter(''); }}
-              options={[...(role === 'delegate' ? [] : [{ value: '', label: 'No cabinet' }]), ...core.cabinets.map((c) => ({ value: c.id, label: c.name }))]}
-              placeholder="Pick a cabinet"
-              aria-label="Cabinet"
-            />
-          </Labelled>
-        ))}
+    <>
+      {/* The picture, and beside it the role and the cabinet. */}
+      <div className="flex items-start" style={{ gap: 16 }}>
+        <div style={{ flex: 'none' }}>{picture}</div>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+            <Labelled label="Role">
+              <GSelect value={role} onChange={(r) => { setRole(r as MemberRole); if (r !== 'delegate') setCharacter(''); }} options={ROLE_OPTIONS} aria-label="Role" disabled={isMe} />
+            </Labelled>
+            {needsCabinet && core.cabinets.length > 0 && (pickedChar ? (
+              <CabinetFromCharacter cabinet={core.cabinets.find((c) => c.id === effectiveCabinet)} />
+            ) : (
+              <Labelled label="Cabinet">
+                <GSelect
+                  value={cabinet}
+                  onChange={(c) => { setCabinet(c); setCharacter(''); }}
+                  options={[...(role === 'delegate' ? [] : [{ value: '', label: 'No cabinet' }]), ...core.cabinets.map((c) => ({ value: c.id, label: c.name }))]}
+                  placeholder="Pick a cabinet"
+                  aria-label="Cabinet"
+                />
+              </Labelled>
+            ))}
+          </div>
+          {info}
+        </div>
+        {headAction && <div style={{ flex: 'none' }}>{headAction}</div>}
+      </div>
+      {afterHead}
+
+      <div className="flex flex-col" style={{ gap: 12, padding: 12, background: CK.well, borderRadius: 16 }}>
         {role === 'delegate' && (
           <Labelled label="Character">
             <GSelect value={character} onChange={setCharacter} options={charOptions} aria-label="Character" />
           </Labelled>
         )}
-      </div>
 
-      {issued && (
-        <div style={{ background: CK.card, borderRadius: 14, padding: 12, boxShadow: `inset 0 0 0 1px ${CK.hair}` }}>
-          <div className="flex items-center flex-wrap gap-x-8 gap-y-2">
-            <div ref={credEl} className="flex flex-wrap gap-x-8 gap-y-2">
-            <div>
-              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: CK.muted }}>Code</p>
-              <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '0.14em', fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{issued.code}</span>
-            </div>
-            <div>
-              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: CK.muted }}>Password</p>
-              <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '0.14em', fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{issued.password}</span>
-            </div>
-            </div>
-            <Btn tone="ghost" size="sm" icon={copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />} onClick={copyBoth}>{copied ? 'Copied' : 'Copy both'}</Btn>
-          </div>
-          <p style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 700, color: CK.red }}>Write this down now. The password will not be shown again.</p>
-          <p style={{ margin: '4px 0 0', fontSize: 12.5, color: CK.inkSoft }}>They can also enter with their committee&apos;s room code and this password, at gavelling.com/crisis or through /join.</p>
-        </div>
-      )}
-
-      {ask === 'reissue' && (
-        <ConfirmInline
-          text={`Make a new password for ${m.display_name}? The old password stops working and they are signed out.`}
-          confirmLabel="Make a new password"
-          keepLabel="Keep the old one"
-          onConfirm={makeCode}
-          onCancel={() => setAsk(null)}
-        />
-      )}
-      {ask === 'remove' && (
-        <ConfirmInline
-          text={`Remove ${m.display_name} from this crisis? Their directives stay, but they can no longer get in.`}
-          confirmLabel="Remove"
-          busy={busy === 'remove'}
-          onConfirm={remove}
-          onCancel={() => setAsk(null)}
-        />
-      )}
-
-      {!m.user_id && m.role !== 'director' && <EmailInvite m={m} invite={invite} onInvited={onInvited} />}
-
-      <div className="flex items-center flex-wrap gap-2">
-        <Btn size="sm" onClick={save} disabled={!dirty || !name.trim() || busy !== null}>Save</Btn>
-        {/* A backroomer who joined by invite is account-only: no personal code is made for them. Backroomers with a code keep "Make a new password". */}
-        {!(m.role === 'backroomer' && !m.access_code && !issued) && (
-          <Btn
-            tone="ghost"
-            size="sm"
-            icon={<KeyRound size={14} strokeWidth={1.5} />}
-            onClick={() => (m.access_code && !issued ? setAsk('reissue') : void makeCode())}
-            disabled={busy !== null}
-          >
-            {m.access_code ? 'Make a new password' : 'Make a personal code'}
-          </Btn>
+        {ask === 'remove' && (
+          <ConfirmInline
+            text={`Remove ${m.display_name} from this crisis? Their directives stay, but they can no longer get in.`}
+            confirmLabel="Remove"
+            busy={busy === 'remove'}
+            onConfirm={remove}
+            onCancel={() => setAsk(null)}
+          />
         )}
-        {!isMe && <Btn tone="danger" size="sm" icon={<X size={14} strokeWidth={1.5} />} onClick={() => setAsk('remove')} disabled={busy !== null}>Remove</Btn>}
-        <span className="flex-1" />
-        <Btn tone="ghost" size="sm" onClick={() => { onClearIssued(); onClose(); }}>Done</Btn>
+
+        {!m.user_id && m.role !== 'director' && <EmailInvite m={m} invite={invite} onInvited={onInvited} />}
+
+        <div className="flex items-center flex-wrap gap-2">
+          <Btn size="sm" onClick={save} disabled={!dirty || busy !== null}>Save</Btn>
+          {!isMe && <Btn tone="danger" size="sm" icon={<X size={14} strokeWidth={1.5} />} onClick={() => setAsk('remove')} disabled={busy !== null}>Remove</Btn>}
+          <span className="flex-1" />
+          <Btn tone="ghost" size="sm" onClick={onClose}>Done</Btn>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

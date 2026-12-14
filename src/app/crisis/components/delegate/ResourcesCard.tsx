@@ -14,23 +14,23 @@ export default function ResourcesCard({ types, resources, characterId, color }: 
   return (
     <section id="resources" aria-labelledby="my-resources-title">
       <ParamDeepLink name="resources" onValue={flashResourcesBlock} />
-      <h2 id="my-resources-title" style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 800, color: CK.ink }}>Resources</h2>
+      <h2 id="my-resources-title" style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 800, color: CK.ink }}>Resources</h2>
       {types === null ? (
-        <div className="grid grid-cols-2 gap-2"><Skeleton h={52} r={12} /><Skeleton h={52} r={12} /></div>
+        <div className="grid grid-cols-2 gap-2"><Skeleton h={72} r={12} /><Skeleton h={72} r={12} /></div>
       ) : resources.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resources yet.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+        <ul className="grid grid-cols-2 gap-2.5" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
           {resources.map((r) => {
             const t = typeById.get(r.type_id);
             const own = !!characterId && r.character_id === characterId;
             return (
-              <li key={r.id} title={own ? 'Just for you' : undefined} style={{ background: cabinetTint(color, 0.08), borderRadius: 12, padding: '7px 9px', minWidth: 0 }}>
+              <li key={r.id} title={own ? 'Just for you' : undefined} style={{ background: cabinetTint(color, 0.08), borderRadius: 12, padding: '11px 12px', minWidth: 0 }}>
                 <span className="flex items-center" style={{ gap: 6, color: CK.redDeep }}>
-                  <span style={{ lineHeight: 0, flexShrink: 0 }}>{resourceIcon(t?.name ?? '', 18)}</span>
-                  <b style={{ fontSize: 18, lineHeight: 1.1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink, overflowWrap: 'anywhere' }}>{amount(r.amount)}</b>
+                  <span style={{ lineHeight: 0, flexShrink: 0 }}>{resourceIcon(t?.name ?? '', 22)}</span>
+                  <b style={{ fontSize: 24, lineHeight: 1.1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink, overflowWrap: 'anywhere' }}>{amount(r.amount)}</b>
                 </span>
-                <span style={{ display: 'block', marginTop: 2, fontSize: 11.5, lineHeight: 1.25, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
+                <span style={{ display: 'block', marginTop: 3, fontSize: 12.5, lineHeight: 1.25, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
                   {t?.name ?? 'Resource'}{t?.unit ? ` (${t.unit})` : ''}
                 </span>
               </li>

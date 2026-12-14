@@ -1,5 +1,7 @@
 'use client';
 // Gavelling Crisis: "Waiting for a Reply" on Crisis Command, and the right-side drawer that opens a directive.
+// Order (owner, 14 Dec 2026): dead characters, meeting requests, delegates' unanswered messages to the backroom, then the directives
+// (cabinet ones first).
 
 import { useMemo } from 'react';
 import { Hourglass, Pencil } from 'lucide-react';
@@ -9,8 +11,8 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import DirectivePopup from '../directives/DirectivePopup';
 import { buildNames, isOpenStatus, lastAnsweredByAuthor, sortDirectives } from '../directives/directiveKit';
 import QueueRow from '../directives/QueueRow';
-import { MeetingTopRow, SpareGrid } from '../directives/InboxExtraCards';
-import { buildExtras, extraInLane, type MeetingItem, type SpareItem } from '../directives/inboxItems';
+import { MeetingTopRow, MessageTopRow, SpareGrid } from '../directives/InboxExtraCards';
+import { buildExtras, extraInLane, useInboxMessages, type MeetingItem, type MessageItem, type SpareItem } from '../directives/inboxItems';
 import { isCabinetDirective } from '../directives/cabinetStamp';
 import AssignControl from './commandAssign';
 import { beingWritten, isStaffRow, staffLoads } from './commandData';
@@ -30,18 +32,21 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
   /** Meeting requests waiting on staff (useInboxMeetings); listed only with `mine`. */
   meetings?: Meeting[] | null;
 }) {
-  const { core, settings, ref } = useCrisis();
+  const { core, settings, ref, staff: isStaff } = useCrisis();
+  // Delegates' messages to the backroom nobody has answered (live): they sit after the meeting requests.
+  const { threads } = useInboxMessages(ref, isStaff);
   const names = useMemo(() => buildNames(core.cabinets, core.characters, core.members), [core]);
   const staff = useMemo(() => core.members.filter(isStaffRow), [core.members]);
 
   // Delegates whose character is dead, arrested or missing and who need a new one: the very top of the list.
-  const { spares, meetingRows } = useMemo(() => {
-    const extras = buildExtras(mine ? meetings : null, core.characters, core.members).filter((x) => !mine || extraInLane(x, 'mine', mine));
+  const { spares, meetingRows, messageRows } = useMemo(() => {
+    const extras = buildExtras(mine ? meetings : null, core.characters, core.members, threads).filter((x) => !mine || extraInLane(x, 'mine', mine));
     return {
       spares: extras.filter((x): x is SpareItem => x.extra === 'spare').sort((a, b) => a.member.display_name.localeCompare(b.member.display_name)),
       meetingRows: extras.filter((x): x is MeetingItem => x.extra === 'meeting').sort((a, b) => a.m.created_at.localeCompare(b.m.created_at)),
+      messageRows: extras.filter((x): x is MessageItem => x.extra === 'message').sort((a, b) => a.thread.since.localeCompare(b.thread.since)),
     };
-  }, [core.characters, core.members, mine, meetings]);
+  }, [core.characters, core.members, mine, meetings, threads]);
 
   // A directive someone is writing a reply to right now is being dealt with: it leaves the waiting list and is counted apart.
   const { waiting, writing, counts } = useMemo(() => {
@@ -57,7 +62,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
     };
   }, [directives, settings.queueOrder, now, core.members, mine]);
 
-  if (setup && directives !== null && waiting.length === 0 && writing === 0 && spares.length === 0 && meetingRows.length === 0) {
+  if (setup && directives !== null && waiting.length === 0 && writing === 0 && spares.length === 0 && meetingRows.length === 0 && messageRows.length === 0) {
     return <Card warm className="cmd-card cmd-wait">{setup}</Card>;
   }
 
@@ -81,7 +86,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
       ) : (
         <>
           {/* Every open directive nobody is writing to yet; the list scrolls inside the card, the footer stays. */}
-          {waiting.length === 0 && spares.length === 0 && meetingRows.length === 0 ? (
+          {waiting.length === 0 && spares.length === 0 && meetingRows.length === 0 && messageRows.length === 0 ? (
             !mine && writing === 0 && (directives ?? []).length === 0 ? (
               <>
                 <EmptyLine><b style={{ color: CK.ink }}>No directives yet</b></EmptyLine>
@@ -91,6 +96,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
             <div className="cmd-scroll flex flex-col" style={{ gap: 2 }}>
               <SpareGrid items={spares} onChanged={() => onChanged?.()} />
               {meetingRows.map((x) => <MeetingTopRow key={x.id} item={x} now={now} onChanged={() => onChanged?.()} />)}
+              {messageRows.map((x) => <MessageTopRow key={x.id} item={x} now={now} />)}
               {waiting.map((d) => (
                 <div key={d.id} style={{ position: 'relative' }}>
                   <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} tight={big} />

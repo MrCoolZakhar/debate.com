@@ -68,7 +68,7 @@ function linkStyle(onRed: boolean): CSSProperties {
 }
 
 export default function DirectiveForm({
-  cref, memberId, characterId, world, ownCabinetId, cabinetNames, wordLimit, open, pausedNote, blockedReason, onSent, prefill, cabinet, resend, onResendDone, onCooldown, askVisibility = false,
+  cref, memberId, characterId, world, ownCabinetId, cabinetNames, wordLimit, open, pausedNote, blockedReason, onSent, prefill, cabinet, resend, onResendDone, onCooldown, askVisibility = false, onSentOk, onClose, onRequestOpen,
 }: {
   cref: CrisisRef;
   memberId: string | null;
@@ -91,6 +91,12 @@ export default function DirectiveForm({
   onCooldown?: (until: number | null) => void;
   /** The crisis asks delegates to mark each new directive Public or Private (settings.publicPrivateDirectives, docs/crisis/sql/051). */
   askVisibility?: boolean;
+  /** The form lives in a pop-up on the home page: called only when the directive (or the change) really landed, so the page closes it. A refusal keeps it open with the text kept. */
+  onSentOk?: () => void;
+  /** The pop-up's close button (the X beside the title). */
+  onClose?: () => void;
+  /** A draft was opened from My Directives: the page opens the pop-up on it. */
+  onRequestOpen?: () => void;
 }) {
   const draftKey = draftOldKey(cref.id, memberId); // the old single draft, carried over into the list
   const listKey = draftListKey(cref.id, memberId);
@@ -241,12 +247,14 @@ export default function DirectiveForm({
   // Drafts opened or deleted from My Directives (the page or the full Directives page) reach the form here.
   const actions = useRef<{ open: (id: string) => void; del: (id: string) => void }>({ open: () => {}, del: () => {} });
   useEffect(() => { actions.current = { open: openDraft, del: deleteDraft }; });
+  const onRequestOpenRef = useRef(onRequestOpen);
+  useEffect(() => { onRequestOpenRef.current = onRequestOpen; });
   useEffect(() => {
     if (!loaded) return undefined;
-    const focusForm = () => document.getElementById('crisis-send-directive')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // A draft opened from My Directives opens the pop-up on it (the page owns the pop-up).
     const pending = takePendingOpenDraft(cref.id, memberId);
-    if (pending) actions.current.open(pending);
-    const offOpen = onOpenDraftRequest(listKey, (id) => { takePendingOpenDraft(cref.id, memberId); actions.current.open(id); focusForm(); });
+    if (pending) { actions.current.open(pending); onRequestOpenRef.current?.(); }
+    const offOpen = onOpenDraftRequest(listKey, (id) => { takePendingOpenDraft(cref.id, memberId); actions.current.open(id); onRequestOpenRef.current?.(); });
     const offDel = onDraftsChanged(listKey, (removed) => { if (removed) actions.current.del(removed); });
     return () => { offOpen(); offDel(); };
   }, [loaded, listKey, cref.id, memberId]);
@@ -312,6 +320,7 @@ export default function DirectiveForm({
           restoreActive();
           onResendDone?.();
           onSent();
+          onSentOk?.();
         } else if (er.reason === 'being_answered') {
           setProblem('The crisis team is writing the answer right now, so it can\'t be changed. Your text is kept.');
           onSent();
@@ -332,6 +341,7 @@ export default function DirectiveForm({
           restoreActive();
           onResendDone?.();
           onSent();
+          onSentOk?.();
         } else if (rr.reason === 'paused') {
           setProblem(rr.note ? `Directives are paused. ${rr.note}` : 'Directives are paused right now. Your text is kept.');
           onSent();
@@ -370,6 +380,7 @@ export default function DirectiveForm({
         setItems((prev) => prev.filter((x) => x.id !== sentId)); // the sent draft leaves the list; the next one starts fresh
         setActiveId(newDraftId());
         onSent();
+        onSentOk?.();
       } else if (r.reason === 'cooldown') {
         setUntil(Date.now() + r.wait_seconds * 1000);
         setProblem('You sent one a moment ago. Your text is kept. You can send again when the timer ends.');
@@ -439,8 +450,7 @@ export default function DirectiveForm({
       }}
     >
       <style>{`
-        .df-card { display: flex; flex-direction: column; }
-        @media (min-width: 1280px) { .df-card { height: calc(100dvh - 92px); min-height: 520px; } }
+        .df-card { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow-y: auto !important; }
       `}</style>
       <div
         className="flex items-center justify-between gap-3 flex-wrap"
@@ -470,6 +480,11 @@ export default function DirectiveForm({
             {isCab && cabinetName && <span style={{ fontSize: 12.5, fontWeight: 600, opacity: 0.85 }}>In the name of {cabinetName}</span>}
           </span>
         </h2>
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close" className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ order: 99, marginLeft: 'auto', border: 0, background: 'transparent', cursor: 'pointer', padding: 6, lineHeight: 0, color: isCab ? '#FFF4E6' : CK.inkSoft }}>
+            <X size={20} strokeWidth={1.5} aria-hidden />
+          </button>
+        )}
         {editing && (
           <button type="button" onClick={leaveEdit} disabled={sending} className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF4E6]" style={{ gap: 4, border: 0, background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 12.5, fontWeight: 800, color: isCab ? '#FFF4E6' : CK.forest, textDecoration: 'underline' }}>
             <X size={14} strokeWidth={1.8} aria-hidden />Cancel
@@ -561,7 +576,7 @@ export default function DirectiveForm({
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5" style={{ flex: 1, minHeight: 0 }}>
+      <div className="flex flex-col gap-2.5" style={{ flex: '1 0 auto' }}>
         {/* ONE compact row: the kind, the themes (one small square) and, for a joint directive, the co-authors. */}
         <div className="flex flex-wrap items-center" style={{ gap: 8, flex: 'none' }} title={isCab ? 'Sent in the name of the whole cabinet. Your chair may look at it first' : undefined}>
           {editing ? (
@@ -639,14 +654,14 @@ export default function DirectiveForm({
           <input id="dir-title" value={d.title} onChange={(e) => set('title', e.target.value)} maxLength={160} style={{ ...bigField, height: 46 }} placeholder="A short name for it" />
         </div>
 
-        <div className="flex flex-col" style={{ flex: 1, minHeight: 0 }}>
+        <div className="flex flex-col" style={{ flex: '1 0 auto' }}>
           <div className="flex items-baseline justify-between gap-3" style={{ flex: 'none' }}>
             <FieldLabel htmlFor="dir-body">What do you want to happen?</FieldLabel>
             <span aria-live="polite" style={{ fontSize: 12.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: over ? CK.danger : CK.muted, whiteSpace: 'nowrap' }}>
               {words}{wordLimit > 0 ? ` / ${wordLimit}` : ''} words
             </span>
           </div>
-          <div style={{ position: 'relative', flex: 1, minHeight: 230 }}>
+          <div style={{ position: 'relative', flex: 1, minHeight: 'clamp(230px, 34dvh, 380px)' }}>
             <textarea id="dir-body" value={d.body} onChange={(e) => set('body', e.target.value)}
               style={{ ...bigField, position: 'absolute', inset: 0, height: '100%', resize: 'none', paddingBottom: 50, boxShadow: over ? 'inset 0 0 0 2px rgba(163,65,47,0.6)' : bigField.boxShadow }}
               placeholder="Say what you do, how, and when." />
