@@ -154,7 +154,7 @@ function GiftBoxMoment({ day }: { day: number }) {
   );
 }
 /** In a preview, these days always open their own preview card. */
-const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR, WORLDMUN_WHEEL_DOOR];
+const PREVIEW_SPECIAL_DAYS = [4, 16, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR, WORLDMUN_WHEEL_DOOR];
 
 /** The opened box face of gifts 8, 10 and 21 (and, popping in, their opening). */
 function NewGiftFace({ day, sent = false, pop = false }: { day: number; sent?: boolean; pop?: boolean }) {
@@ -647,7 +647,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
   const pressDoor = useCallback(async (day: number) => {
     if (opening !== null) return;
     setCountNote(null);
-    // ?advent_preview=competitive: door 4 opens before its day, opened or not, signed out too. Nothing is written.
+    // ?advent_preview=competitive: doors 4 and 16 open before their day, opened or not, signed out too. Nothing is written.
     // ?advent_preview=wallpapers does the same for door 5.
     // ?advent_preview=wheel / wheel80 for door 6.
     // In ANY preview a special gift opens its own preview card, never a made-up scratch card (prompt 42).
@@ -657,7 +657,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       if (seen) { showCard(seen); return; }
       setNote('');
       setOpening(day);
-      const made = day === 4 ? competitivePreviewDraw() : day === WALLPAPERS_DOOR ? wallpapersPreviewDraw()
+      const made = day === 4 || day === 16 ? competitivePreviewDraw(day) : day === WALLPAPERS_DOOR ? wallpapersPreviewDraw()
         : day === GIFT_CREDIT_DOOR ? giftCreditPreviewDraw(preview.gift8 ?? 'ready')
         : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(21)
         : day === MARKETING_SALE_DOOR ? marketingSalePreviewDraw()

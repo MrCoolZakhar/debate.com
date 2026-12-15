@@ -38,12 +38,16 @@ export const REGULAR: Record<number, [string, string, string]> = {
 const GOLD_BOW = { shape: 'bow' as const, a: '#EED98A', b: '#B8952E' };
 const PATTERN_INSIDE = '#10241A';
 
+/** Competitive MUNillion's wrap (gifts 4 and 16, owners, 15 Dec 2026): night blue with gold dots, gold ribbon and bow.
+ *  One constant so the two rounds can never drift apart. */
+const COMPETITIVE_WRAP: DoorWrap = {
+  bg: 'radial-gradient(circle, #EED98A 0 1.5px, transparent 2px) 0 0 / 22px 22px, radial-gradient(circle, #FFF6CF 0 1px, transparent 1.5px) 11px 11px / 22px 22px, #24364F',
+  inside: PATTERN_INSIDE, ribbons: ['v'], ribbon: '#EED98A', bow: GOLD_BOW, num: '#EED98A',
+};
+
 export const DOOR_WRAPS: Record<number, DoorWrap> = {
   1: { bg: '#2F6B45', inside: '#1E4A2F', ribbons: ['v', 'h'], ribbon: '#EED98A', bow: GOLD_BOW, num: '#EED98A' },
-  4: {
-    bg: 'radial-gradient(circle, #EED98A 0 1.5px, transparent 2px) 0 0 / 22px 22px, radial-gradient(circle, #FFF6CF 0 1px, transparent 1.5px) 11px 11px / 22px 22px, #24364F',
-    inside: PATTERN_INSIDE, ribbons: ['v'], ribbon: '#EED98A', bow: GOLD_BOW, num: '#EED98A',
-  },
+  4: COMPETITIVE_WRAP,
   // Door 5, the wallpapers (Christian, 5 Dec 2026): the Pick Your Wallpaper card's green with its gold glow.
   5: {
     bg: 'radial-gradient(90% 70% at 50% -12%, rgba(238,217,138,.32), transparent 62%), #0F2418',
@@ -67,10 +71,8 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
     bg: 'repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 6px, transparent 6px 18px), linear-gradient(160deg, #CE2232, #6A0B14)',
     inside: '#4A0810', ribbons: ['v', 'h'], ribbon: '#F6EEE3', bow: { shape: 'bow', a: '#F6EEE3', b: '#D9CBB8' }, num: '#F6EEE3',
   },
-  16: {
-    bg: 'linear-gradient(180deg, #F08A3C, #C2401C)',
-    inside: '#7E2A12', ribbons: ['v'], ribbon: 'linear-gradient(180deg, #EED98A, #E0464F)', bow: { shape: 'bow', a: '#EED98A', b: '#E0464F' }, num: '#FFF6CF',
-  },
+  // Door 16, Competitive MUNillion round 2 (game 20, 15 Dec 2026): the same wrap as door 4.
+  16: COMPETITIVE_WRAP,
   // Door 18 (the Archive): the kraft-paper wrap, moved from door 15 on 14 Dec 2026.
   18: {
     bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), #B7864B',

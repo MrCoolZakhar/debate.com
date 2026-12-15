@@ -20,7 +20,7 @@ export const ADVENT_SWITCH_HOUR_UTC = 6;
 export type AdventPrize = 'none' | 'credit_1' | 'credits_3' | 'unlimited_month' | 'voucher_10' | 'voucher_50' | 'gavel' | 'free_mun_year';
 export type AdventSymbol = Exclude<AdventPrize, 'none'>;
 
-/** What a special door holds (advent_special_doors): door 4 is Competitive MUNillion (owner, 3 Dec 2026). */
+/** What a special door holds (advent_special_doors): doors 4 and 16 are Competitive MUNillion (owner, 3 Dec 2026; round 2 on door 16, 15 Dec 2026). */
 export interface CompetitiveDoor {
   game: number;
   seconds: number;
@@ -66,7 +66,7 @@ export interface AdventDraw {
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 21: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 16: 'COMPETITIVE', 21: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -164,9 +164,9 @@ export const PRIZES: PrizeInfo[] = [
   { key: 'unlimited_month', name: '1 month of Unlimited', rarity: 'Rare', byHand: false,
     won: 'Your month has started: every premium guide, Job Board alerts and insights, and your job applications seen first. It ends by itself, no card needed.' },
   { key: 'voucher_10', name: '$10 conference voucher', rarity: 'Very rare', byHand: true,
-    won: 'USD 10 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. We will email you within a few days to set it up.' },
+    won: 'USD 10 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. To claim it, email info@gavelling.com within 30 days.' },
   { key: 'voucher_50', name: '$50 conference voucher', rarity: 'Ultra rare', byHand: true,
-    won: 'USD 50 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. We will email you within a few days to set it up.' },
+    won: 'USD 50 off the delegate fee of any conference hosted on Gavelling, anywhere in the world. To claim it, email info@gavelling.com within 30 days.' },
   { key: 'gavel', name: 'A custom gavel', rarity: 'Ultra rare', byHand: true,
     won: 'A real gavel with your name on it. Type the name below and we will email you to send it.' },
   { key: 'free_mun_year', name: 'Free MUNs for a year', rarity: 'Only one', byHand: true,
@@ -378,11 +378,11 @@ export function previewDraw(day: number, force?: AdventPrize): AdventDraw {
   return { day, prize, cells: shuffle(cells), gavelName: null, kind: 'scratch', special: null, preview: true };
 }
 
-/** `?advent_preview=competitive`: the door 4 card with the fallback data, nothing written. */
-export function competitivePreviewDraw(): AdventDraw {
+/** `?advent_preview=competitive`: the door 4 or door 16 card with the fallback data (game 8, or 20 for door 16), nothing written. */
+export function competitivePreviewDraw(day: 4 | 16 = 4): AdventDraw {
   return {
-    day: 4, prize: 'none', cells: [], gavelName: null, kind: 'munillion_competitive',
-    special: { ...COMPETITIVE_FALLBACK, prizes: COMPETITIVE_PREVIEW_PRIZES }, preview: true,
+    day, prize: 'none', cells: [], gavelName: null, kind: 'munillion_competitive',
+    special: { ...COMPETITIVE_FALLBACK, ...(day === 16 ? { game: 20 } : {}), prizes: COMPETITIVE_PREVIEW_PRIZES }, preview: true,
   };
 }
 
@@ -451,7 +451,7 @@ export function wallpapersPreviewDraw(): AdventDraw {
 }
 
 /** `?advent_preview=1` (a made-up draw at the real odds), `?advent_preview=<prize>` / `none`,
- *  `?advent_preview=competitive` (every pressed door opens the door 4 card) or
+ *  `?advent_preview=competitive` (every pressed door opens the door 4 card; doors 4 and 16 are both competitive) or
  *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
  *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
  *  `?advent_preview=worldmun` (gift 15, the Harvard WorldMUN wheel landing on 30%), or

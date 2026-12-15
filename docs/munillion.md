@@ -104,7 +104,7 @@ Owner, 5 Dec 2026. The 5-player crowd rule must never add a clearly wrong answer
 
 ### Competitive games
 
-Every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. Game 8's award failed at 06:10 UTC on 5 Dec 2026 because unlimited_365 and unlimited_90 were missing.
+The competitive games are game 8 (gift 4, 4 Dec 2026) and game 20 (gift 16, round 2, 16 Dec 2026). Every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. A competitive game is hidden from ?preview=1 until its day for everyone except platform admins. Game 8's award failed at 06:10 UTC on 5 Dec 2026 because unlimited_365 and unlimited_90 were missing.
 
 ### Specific answers are answers of their own
 
@@ -128,7 +128,7 @@ A question whose answers change over time says "as of <the game's date>" or "pas
 
 ### Competitive games are locked
 
-A competitive game (game 8) is never changed or rescored after it is awarded. In "play past games" it will be shown as a red competitive day that cannot be played again.
+A competitive game (games 8 and 20) is never changed or rescored after it is awarded. In "play past games" it will be shown as a red competitive day that cannot be played again.
 
 ### The checklist for each question
 

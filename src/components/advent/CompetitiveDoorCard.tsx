@@ -1,7 +1,8 @@
 'use client';
 
-// Door 4 of the advent calendar (owners, 3 Dec 2026): not a scratch card but Competitive MUNillion,
-// game 8, live from 4 Dec 06:00 UTC to 5 Dec 06:00 UTC. Drawn inside AdventDialog's card stage under
+// Doors 4 and 16 of the advent calendar (owners, 3 and 15 Dec 2026): not a scratch card but Competitive
+// MUNillion, game 8 (live from 4 Dec 06:00 UTC to 5 Dec 06:00 UTC) and game 20, round 2 (16 Dec 06:00 UTC
+// to 17 Dec 06:00 UTC). The card's date is the door's own day. Drawn inside AdventDialog's card stage under
 // "Back to the calendar" (design canvas "Advent Door 4: Competitive MUNillion", Main board). The game
 // number, the seconds and the prizes come from the database (advent_open_day's special); nothing
 // about the game is typed here. The pixel labels use the dialog's av-px class (Press Start 2P).
@@ -69,7 +70,7 @@ const PLACE_LOOK = [
 
 export default function CompetitiveDoorCard({ draw, closed, onClose }: {
   draw: AdventDraw;
-  /** Opened after its day (5 December or later): the game has closed. */
+  /** Opened after its day (5 December or later for gift 4, 17 December or later for gift 16): the game has closed. */
   closed: boolean;
   onClose: () => void;
 }) {
@@ -96,7 +97,7 @@ export default function CompetitiveDoorCard({ draw, closed, onClose }: {
       </div>
       <div className="av-cd-panels">
         <section className="av-cd-game" aria-label="The game">
-          <p className="av-px av-cd-top"><span>GAVELLING</span><span>GAME {special.game} · 4 DEC 2026</span></p>
+          <p className="av-px av-cd-top"><span>GAVELLING</span><span>GAME {special.game} · {draw.day} DEC 2026</span></p>
           <div className="av-cd-plate">
             <p className="av-px av-cd-word">MUNillion</p>
             <span className="av-px av-cd-badge">COMPETITIVE</span>

@@ -43,8 +43,9 @@ Door 6 (opens 6 Dec, 06:00 UTC) is kind `discount_wheel` in `advent_special_door
 
 - Door 12: Ambassadors (moved from door 15, 11 Dec 2026). It keeps its card; door 12 draws the regular box door 15 drew before.
 - Door 15: the Archive (not built yet; a normal scratch card until then). It takes the kraft-paper wrap door 12 had.
-- Door 16: a normal scratch card (the streak gift is dropped). It keeps its orange wrap.
-- Door 17: the WorldMUN conference discount day (scoped later).
+- Door 16: Competitive MUNillion, round 2 (game 20, 16 Dec 2026; owners, 15 Dec 2026). Same card, rules and prizes as door 4.
+- Door 17: WhatsApp stickers (moved from door 16 on 15 Dec 2026; waits for Peter's files, a scratch card until then).
+- Conference voucher winners ($10, $30, $50) email info@gavelling.com within 30 days to claim (owner, 15 Dec 2026).
 
 ## Phone layout
 
