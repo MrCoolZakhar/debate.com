@@ -49,6 +49,7 @@ import {
   KIT_CSS, OUTFIT, TermsLine, TextButton,
 } from './authModalKit';
 import AuthQuestionnaire, { CV_QUESTION } from './AuthQuestionnaire';
+import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
 import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
@@ -172,7 +173,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
   const crisis = request.variant === 'crisis';
 
   const [step, setStep] = useState<Step>(
-    request.step === 'finish' ? 'finish' : request.step === 'forgot' ? 'forgot' : 'email',
+    request.step === 'finish' ? 'finish' : request.step === 'forgot' ? 'forgot' : request.step === 'questions' ? 'questions' : 'email',
   );
   const [history, setHistory] = useState<Step[]>([]);
   const [email, setEmail] = useState(request.email ?? '');
@@ -336,7 +337,8 @@ function AuthModal({ request }: { request: AuthRequest }) {
     setHistory([]);
     setError('');
     if (check.basicsMissing) { setStep('finish'); return; }
-    if (check.wantsQuestions) { setQ(0); setStep('questions'); return; }
+    // Competitive MUNillion asks the questions after the game (owner, 15 Dec 2026).
+    if (check.wantsQuestions && !questionnaireDeferred()) { setQ(0); setStep('questions'); return; }
     land();
   }, [fresh, land]);
 
@@ -567,7 +569,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
           {step === 'finish' && (
             <FinishStep
               onDone={async (wantsQuestions) => {
-                if (wantsQuestions) { setQ(0); setStep('questions'); return; }
+                if (wantsQuestions && !questionnaireDeferred()) { setQ(0); setStep('questions'); return; }
                 land();
               }}
               fresh={fresh}

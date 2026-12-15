@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { GoogleIcon } from '@/app/auth/authUi';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { clearPendingBasics } from '@/lib/pendingBasics';
+import { deferQuestionnaire } from '@/lib/deferredQuestionnaire';
 
 const SWITCH_HOUR_UTC = 6; // the game day, as in MunillionGame (database twin _munillion_game_day())
 
@@ -89,6 +90,7 @@ export default function CompetitiveSignupPopup({
     // Answers another visitor left in a pending sign-up belong to them (as the auth pop-up does).
     clearPendingBasics();
     rememberCompStartAfterAuth();
+    deferQuestionnaire();
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/munillion')}&via=modal`;
     const { error } = await supabaseAuthClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     // On success the browser is already on its way to Google; on a failure the auth pop-up takes over.
