@@ -188,7 +188,7 @@ export default function CreateChooserPage() {
           <Link href="/create/sessions" className="gv-create-card" aria-label="Start a committee: a free committee session, no account needed">
             <div className="gv-create-visual" aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sessions/hero-laptop.webp" alt="" width={1000} height={610} className="gv-create-laptop" />
+              <img src="/sessions/hero-laptop-2026-12.webp" alt="" width={1000} height={610} className="gv-create-laptop" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/sessions/hero-phone.webp" alt="" width={660} height={1141} className="gv-create-phone" />
             </div>

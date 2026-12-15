@@ -29,7 +29,7 @@ import s from './ProductBanners.module.css';
 
 export type BannerVariant = 'sessions' | 'organisers';
 
-const LAPTOP = { src: '/sessions/hero-laptop.webp', width: 1000, height: 610 };
+const LAPTOP = { src: '/sessions/hero-laptop-2026-12.webp', width: 1000, height: 610 };
 const PHONE = { src: '/sessions/hero-phone.webp', width: 660, height: 1141 };
 const PLACARDS = { src: '/roles/delegate.jpg', width: 1024, height: 365 };
 

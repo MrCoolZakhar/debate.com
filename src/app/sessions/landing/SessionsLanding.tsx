@@ -158,7 +158,7 @@ export default function SessionsLanding() {
 
             <div className="sl-devices" aria-label={`${t('sl_alt_laptop')} ${t('sl_alt_phone')}`} role="img">
               <Image
-                src="/sessions/hero-laptop.webp"
+                src="/sessions/hero-laptop-2026-12.webp"
                 alt=""
                 width={1000}
                 height={610}
