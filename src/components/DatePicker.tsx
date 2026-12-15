@@ -64,6 +64,7 @@ export function DatePicker({
   value, onChange, min, max, placeholder = 'Select a date', disabled, initialView,
   id, describedBy, invalid = false, variant = 'default',
   withTime = false, clearable = false, zoneNote, futureOnly = false, anyYear = false, yearsBack = 100,
+  pickAll = false,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -75,6 +76,13 @@ export function DatePicker({
   // Handy for far-past pickers like date of birth so the calendar doesn't
   // open on today and force a long trek backwards.
   initialView?: string;
+  /**
+   * Date of birth (owner, 15 Dec 2026): an empty picker suggests nothing. Month
+   * and year start blank and the days appear only once both are picked, so a
+   * person picks all three themselves (people were keeping the suggested
+   * June 2005).
+   */
+  pickAll?: boolean;
   // ── Additive, all optional. Every pre-existing call site omits them and
   // renders byte-identically to before. ─────────────────────────────────────
   /** DOM id for the trigger, so an external <label htmlFor> actually binds. */
@@ -149,6 +157,11 @@ export function DatePicker({
   const pendingDay = futureOnly && !selected ? todayIso : null;
   const maxDate = useMemo(() => parseISO(max), [max]);
   const [view, setView] = useState<Date>(() => selected ?? parseISO(initialView) ?? new Date());
+  // pickAll: which of month / year the person has chosen on an empty picker.
+  const [monthPicked, setMonthPicked] = useState(false);
+  const [yearPicked, setYearPicked] = useState(false);
+  const blankMonthYear = pickAll && !selected;
+  const daysReady = !blankMonthYear || (monthPicked && yearPicked);
 
   // Selectable years for the header dropdown.
   //
@@ -388,30 +401,36 @@ export function DatePicker({
         >
           <div className={`flex items-center justify-between ${compactNow ? 'mb-1' : 'mb-2'} px-1`}>
             <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))}
-              className="rounded-lg p-1.5 focus:outline-none" style={{ color: '#1B3828' }}
+              className="rounded-lg p-1.5 focus:outline-none" style={{ color: '#1B3828', visibility: daysReady ? 'visible' : 'hidden' }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}>
               <ChevronLeft size={18} />
             </button>
             {/* 16px selects: anything smaller makes iOS zoom the page on tap. */}
             <div className="flex items-center gap-2" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 14, color: '#1C1410' }}>
-              <GSelect aria-label="Month" value={String(view.getMonth())} onChange={(v) => setView(new Date(view.getFullYear(), Number(v), 1))}
+              <GSelect aria-label="Month" value={blankMonthYear && !monthPicked ? '' : String(view.getMonth())} placeholder="Month" onChange={(v) => { setMonthPicked(true); setView(new Date(view.getFullYear(), Number(v), 1)); }}
                 panelMinWidth={170}
                 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: '#1C1410', background: 'transparent', border: 'none', width: 'auto', minHeight: 32, padding: '2px 4px 2px 6px' }}
                 options={MONTHS.map((m, i) => ({ value: String(i), label: m }))} />
-              <GSelect aria-label="Year" value={String(view.getFullYear())} onChange={(v) => setView(new Date(Number(v), view.getMonth(), 1))}
+              <GSelect aria-label="Year" value={blankMonthYear && !yearPicked ? '' : String(view.getFullYear())} placeholder="Year" onChange={(v) => { setYearPicked(true); setView(new Date(Number(v), view.getMonth(), 1)); }}
                 searchable={false} panelMinWidth={120}
                 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: '#1C1410', background: 'transparent', border: 'none', width: 'auto', minHeight: 32, padding: '2px 4px 2px 6px', fontVariantNumeric: 'tabular-nums' }}
                 options={years.map((y) => ({ value: String(y), label: String(y) }))} />
             </div>
             <button type="button" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))}
-              className="rounded-lg p-1.5 focus:outline-none" style={{ color: '#1B3828' }}
+              className="rounded-lg p-1.5 focus:outline-none" style={{ color: '#1B3828', visibility: daysReady ? 'visible' : 'hidden' }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}>
               <ChevronRight size={18} />
             </button>
           </div>
 
+          {!daysReady && (
+            <p className="text-center" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, color: '#6B5F52', padding: '18px 8px 14px' }}>
+              Pick the month and year, then the day
+            </p>
+          )}
+          {daysReady && (<>
           <div className="grid grid-cols-7 gap-1 mb-1">
             {DOW.map((d) => (
               <div key={d} className="text-center" style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 700, color: '#9A8A78', letterSpacing: '0.04em' }}>{d}</div>
@@ -440,6 +459,7 @@ export function DatePicker({
               );
             })}
           </div>
+          </>)}
 
           {/* Time row. Only in datetime mode: the calendar alone cannot answer
               "9am or midnight?", and an application window that silently opens

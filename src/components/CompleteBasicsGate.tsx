@@ -348,7 +348,7 @@ function CompleteBasicsModal({
                 value={dob}
                 onChange={(iso) => { setDob(iso); setError(''); }}
                 max={todayIso}
-                initialView="2005-06-15"
+                pickAll
                 placeholder="Select your date of birth"
                 describedBy="complete-basics-dob-note"
               />

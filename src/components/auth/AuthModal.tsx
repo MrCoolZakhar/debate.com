@@ -779,7 +779,7 @@ function SignupStep({
 
       <div className="gv-static gv-dp" style={{ marginTop: 8 }}>
         <label className="gv-static-label" htmlFor="gv-auth-dob">Date of birth</label>
-        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} initialView="2005-06-15" placeholder="Select your date of birth" />
+        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} pickAll placeholder="Select your date of birth" />
       </div>
       <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
 
@@ -1024,7 +1024,7 @@ function FinishStep({
         <>
           <div className="gv-static gv-dp">
             <label className="gv-static-label" htmlFor="gv-auth-finish-dob">Date of birth</label>
-            <DatePicker id="gv-auth-finish-dob" value={dob} onChange={(v) => { setDob(v); setError(''); }} max={todayIso()} initialView="2005-06-15" placeholder="Select your date of birth" />
+            <DatePicker id="gv-auth-finish-dob" value={dob} onChange={(v) => { setDob(v); setError(''); }} max={todayIso()} pickAll placeholder="Select your date of birth" />
           </div>
           <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
         </>

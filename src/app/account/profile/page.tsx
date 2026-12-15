@@ -892,7 +892,7 @@ export default function ProfilePage() {
                   value={dateOfBirth}
                   onChange={(iso) => { setDateOfBirth(iso); setDobError(''); }}
                   max={new Date().toISOString().slice(0, 10)}
-                  initialView="2005-06-15"
+                  pickAll
                   placeholder="Select your date of birth"
                 />
                 {dobError ? (

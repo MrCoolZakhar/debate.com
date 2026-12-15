@@ -348,7 +348,7 @@ export default function OnboardingPage() {
                 value={basicsDob}
                 onChange={(iso) => { setBasicsDob(iso); setBasicsError(''); }}
                 max={new Date().toISOString().slice(0, 10)}
-                initialView="2005-06-15"
+                pickAll
                 placeholder="Select your date of birth"
               />
               <p className="text-xs mt-1.5" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
