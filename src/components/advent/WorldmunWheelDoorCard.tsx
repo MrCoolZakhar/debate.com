@@ -21,14 +21,14 @@ const WORLDMUN_PATH = '/conferences/worldmun';
 
 /** The 8 segments clockwise from the top: alternating cream and red, "Free" in gold. */
 const SEGMENTS: { label: string; pct: number; fill: string; ink: string }[] = [
-  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#4E0C18' },
-  { label: '30%', pct: 30, fill: '#9E2433', ink: '#F6EEE3' },
-  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#4E0C18' },
-  { label: '50%', pct: 50, fill: '#9E2433', ink: '#F6EEE3' },
-  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#4E0C18' },
-  { label: '30%', pct: 30, fill: '#9E2433', ink: '#F6EEE3' },
-  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#4E0C18' },
-  { label: 'Free', pct: 100, fill: '#E9C46A', ink: '#4E0C18' },
+  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#5A0A16' },
+  { label: '30%', pct: 30, fill: '#A51C30', ink: '#FFFFFF' },
+  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#5A0A16' },
+  { label: '50%', pct: 50, fill: '#A51C30', ink: '#FFFFFF' },
+  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#5A0A16' },
+  { label: '30%', pct: 30, fill: '#A51C30', ink: '#FFFFFF' },
+  { label: '10%', pct: 10, fill: '#F6EEE3', ink: '#5A0A16' },
+  { label: 'Free', pct: 100, fill: '#EED98A', ink: '#5A0A16' },
 ];
 const CONIC = `conic-gradient(${SEGMENTS.map((s, i) => `${s.fill} ${i * 45}deg ${(i + 1) * 45}deg`).join(',')})`;
 
@@ -71,29 +71,64 @@ const CONFETTI = Array.from({ length: 40 }, (_, i) => ({
   rot: `${(i * 29) % 90}deg`,
 }));
 
+/** Twinkling sparkles on the crimson (prompt 110): fixed at module level, never random per render, and kept out
+ *  of the text: x 0 to 40% or 90 to 100%, or the top and bottom 10%. `mid` ones hide on phones. */
+const STAR_PATH = 'M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z';
+const sparkleSpot = (i: number, salt: number): { x: number; y: number } => {
+  const a = ((i * 73 + salt * 31) % 97) / 97;
+  const b = ((i * 41 + salt * 17 + 11) % 89) / 89;
+  switch (i % 4) {
+    case 0: return { x: a * 40, y: b * 100 };
+    case 1: return { x: 90 + a * 10, y: b * 100 };
+    case 2: return { x: a * 100, y: b * 10 };
+    default: return { x: a * 100, y: 90 + b * 10 };
+  }
+};
+const isMid = (x: number, y: number) => !(x < 12 || x > 88 || y < 8);
+const STARS = Array.from({ length: 22 }, (_, i) => {
+  const { x, y } = sparkleSpot(i, 3);
+  const color = ['#FFF6D8', '#EED98A', '#FFFFFF'][i % 3];
+  return { x, y, mid: isMid(x, y), size: 10 + ((i * 5) % 13), color, dur: `${2 + ((i * 7) % 36) / 10}s`, delay: `-${((i * 11) % 50) / 10}s` };
+});
+const DOTS = Array.from({ length: 50 }, (_, i) => {
+  const { x, y } = sparkleSpot(i, 7);
+  const color = ['rgba(255,255,255,.8)', 'rgba(238,217,138,.9)', 'rgba(255,236,200,.7)'][i % 3];
+  return { x, y, mid: isMid(x, y), size: 2 + (i % 3), color, dur: `${2 + ((i * 13) % 36) / 10}s`, delay: `-${((i * 7) % 55) / 10}s` };
+});
+
 const STRAP_TEXT = 'HARVARD ✦ WORLDMUN ✦ RIGA ✦ '.repeat(8);
 
 const CSS = `
 .wm{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-top:4px;padding:44px 34px 112px 0}
 .wm-card{position:relative;z-index:2;flex:1 1 auto;min-height:0;container-type:size;border-radius:20px;overflow:hidden;color:#F6EEE3;
-  background:radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.10) 0%, transparent 45%),radial-gradient(75% 75% at 40% 40%, #CE2232 0%, #A3151F 50%, #6A0B14 100%);
-  box-shadow:0 30px 70px rgba(30,4,10,.4);font-family:var(--font-brand),Inter,system-ui,sans-serif}
-.wm-in{position:relative;z-index:2;height:100%;box-sizing:border-box;display:flex;align-items:center;gap:32px;--lane:150px;padding:0 var(--lane) 0 40px;
-  --ws:clamp(200px,min(calc(100cqw - var(--lane) - 420px),calc(100cqh - 90px)),340px)}
+  background:radial-gradient(42% 60% at 23% 50%, rgba(255,214,140,.30) 0%, transparent 70%),radial-gradient(90% 90% at 60% 20%, rgba(255,255,255,.10) 0%, transparent 45%),radial-gradient(120% 110% at 35% 45%, #C42339 0%, #A51C30 38%, #7A1024 72%, #4A0714 100%);
+  box-shadow:0 30px 70px rgba(30,4,10,.4),inset 0 0 0 1.5px rgba(238,217,138,.35);font-family:var(--font-brand),Inter,system-ui,sans-serif}
+.wm-in{position:relative;z-index:2;height:100%;box-sizing:border-box;display:flex;align-items:center;gap:44px;--lane:150px;padding:0 var(--lane) 0 56px;
+  --ws:clamp(200px,min(calc(100cqw - var(--lane) - 420px),calc(100cqh - 140px)),340px)}
 .wm-wheel{position:relative;flex:0 0 auto;width:var(--ws);height:var(--ws)}
-.wm-rim{position:absolute;inset:-10px;border-radius:50%;background:#4E0C18;box-shadow:0 18px 40px rgba(20,2,6,.45),inset 0 0 0 3px rgba(246,238,227,.35)}
-.wm-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:repeating-linear-gradient(45deg, rgba(122,21,38,.06) 0 4px, transparent 4px 12px),${CONIC}}
+.wm-gold{position:absolute;inset:calc(var(--ws) * -0.085);border-radius:50%;background:linear-gradient(145deg, #FBEFC0 0%, #EED98A 30%, #C9A23E 62%, #F4DE95 82%, #B88A2E 100%);box-shadow:0 26px 50px rgba(30,2,8,.55),inset 0 2px 3px rgba(255,255,255,.7),inset 0 -3px 6px rgba(90,50,0,.35)}
+.wm-rim{position:absolute;inset:-7px;border-radius:50%;background:#5A0A16;box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+.wm-bulb{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #FFFFFF 0%, #FFF4C8 40%, #F2C14E 100%);box-shadow:0 0 10px 3px rgba(255,226,140,.85),0 0 22px 6px rgba(255,200,90,.35);animation:wmBulb 1.2s ease-in-out infinite}
+.wm-bulb.odd{animation-delay:.6s}
+.wm-wheel.fast .wm-bulb{animation-duration:.4s}
+@keyframes wmBulb{0%,100%{opacity:1}50%{opacity:.35}}
+.wm-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:${CONIC}}
+.wm-div{position:absolute;left:50%;top:0;width:2px;height:50%;margin-left:-1px;background:rgba(255,255,255,.55);transform-origin:50% 100%}
+.wm-gloss{position:absolute;inset:0;border-radius:50%;background:radial-gradient(70% 55% at 32% 22%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 60%);pointer-events:none}
+.wm-hubring{position:absolute;left:50%;top:50%;width:calc(24% + 16px);height:calc(24% + 16px);transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg, #FBEFC0, #C9A23E 60%, #F4DE95);box-shadow:0 6px 16px rgba(0,0,0,.4)}
 .wm-face.spin{transition:transform 4.2s cubic-bezier(.12,.8,.12,1)}
 .wm-lab{position:absolute;left:50%;top:50%;transform-origin:0 0}
-.wm-lab span{display:block;transform:translateX(-50%);font-weight:900;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.wm-lab span{display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);line-height:1;white-space:nowrap}
+.wm-lab b{font-weight:900;letter-spacing:-.02em}
+.wm-lab i{margin-top:3px;font-style:normal;font-size:calc(var(--ws) * 0.032);font-weight:800;letter-spacing:.12em}
 .wm-hub{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:#FFFFFF;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .wm-hub img{width:78%;height:78%;object-fit:contain}
-.wm-ptr{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #F6EEE3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.wm-ptr{position:absolute;left:50%;top:calc(var(--ws) * -0.15);width:calc(var(--ws) * 0.13);height:auto;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 4px 5px rgba(30,2,8,.5))}
 .wm-col{flex:0 1 360px;min-width:0;max-width:360px;display:flex;flex-direction:column;gap:12px}
 .wm-eye{display:flex;align-items:center;gap:14px}
 .wm-logo{flex:none;width:60px;height:60px;border-radius:50%;background:#FFFFFF;box-shadow:0 8px 24px rgba(30,4,10,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .wm-logo img{width:80%;height:80%;object-fit:contain}
-.wm-eye p{margin:0;min-width:0;font-size:12px;line-height:1.35;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#E9C9B5;overflow-wrap:anywhere}
+.wm-eye p{margin:0;min-width:0;font-size:12px;line-height:1.35;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#F4DE95;overflow-wrap:anywhere}
 .wm-h{margin:6px 0 0;font-size:clamp(24px,3.4cqw,38px);line-height:1.03;font-weight:900;letter-spacing:-.03em;color:#FFFFFF;text-wrap:balance}
 .wm-p{margin:0;font-size:14.5px;line-height:1.5;color:rgba(255,245,240,.92)}
 .wm-p.b{color:#FFFFFF;font-weight:600}
@@ -102,10 +137,11 @@ const CSS = `
 .wm-row s{margin-left:auto;font-size:16px;font-weight:600;color:rgba(255,245,240,.6)}
 .wm-row b{font-size:26px;font-weight:900;color:#FFFFFF;letter-spacing:-.02em}
 .wm-row .l+b{margin-left:auto}
-.wm-btn{box-sizing:border-box;max-width:100%;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border-radius:12px;border:none;background:#F6EEE3;color:#4E0C18;font:800 18px var(--font-brand),Inter,sans-serif;text-decoration:none;box-shadow:0 8px 20px rgba(20,2,6,.35);cursor:pointer}
-.wm-btn:hover{background:#FFF8EE}
+.wm-btn{box-sizing:border-box;max-width:100%;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border-radius:12px;border:none;background:#EED98A;color:#4A0714;font:900 18px var(--font-brand),Inter,sans-serif;text-decoration:none;box-shadow:0 5px 0 #C9A23E,0 12px 24px rgba(30,2,8,.4);cursor:pointer}
+.wm-btn:hover{background:#F4E3A0}
+.wm-btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 3px 0 #C9A23E,0 12px 24px rgba(30,2,8,.4)}
 .wm-btn:disabled{opacity:.6;cursor:default}
-.wm-btn:focus-visible{box-shadow:0 0 0 3px #4E0C18,0 0 0 5px #F6EEE3}
+.wm-btn:focus-visible{box-shadow:0 0 0 3px #4A0714,0 0 0 5px #EED98A}
 .wm-foot{margin:8px 0 0;max-width:100%;font-size:12.5px;line-height:1.45;color:rgba(246,238,227,.75)}
 .wm-foot a{color:#F6EEE3;font-weight:700;text-decoration:underline}
 .wm-pop{animation:wmPop .5s cubic-bezier(.2,1.4,.4,1) both}
@@ -113,6 +149,10 @@ const CSS = `
 .wm-conf{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .wm-conf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:wmFall linear infinite}
 @keyframes wmFall{to{transform:translateY(900px) rotate(540deg)}}
+.wm-tw{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.wm-tw svg,.wm-tw i{position:absolute;opacity:.12;animation:wmTwk ease-in-out infinite}
+.wm-tw i{border-radius:50%}
+@keyframes wmTwk{0%,100%{opacity:.12;transform:scale(.5)}50%{opacity:1;transform:scale(1.1)}}
 .wm-back,.wm-front{position:absolute;top:44px;right:-6px;width:300px;pointer-events:none;overflow:visible}
 .wm-back{z-index:1}
 .wm-front{z-index:3}
@@ -129,14 +169,16 @@ const CSS = `
 .wm-badge .spot{margin-top:6px;font-size:30px;line-height:1.02;font-weight:900;letter-spacing:-.025em;color:#4E0C18}
 .wm-badge .where{margin-top:12px;font-size:13px;font-weight:600;color:#7A5A50}
 @container (min-width:860px){
-  .wm-in{--lane:190px;padding-left:48px}
+  .wm-in{--lane:190px;padding-left:60px}
   .wm-p{font-size:15.5px}
 }
 @media (max-width:719px){
   .wm{padding:30px 20px 86px 0}
-  .wm-card{overflow-y:auto;container-type:inline-size}
+  .wm-card{overflow-y:auto;container-type:inline-size;
+    background:radial-gradient(42% 60% at 50% 28%, rgba(255,214,140,.30) 0%, transparent 70%),radial-gradient(90% 90% at 60% 20%, rgba(255,255,255,.10) 0%, transparent 45%),radial-gradient(120% 110% at 35% 45%, #C42339 0%, #A51C30 38%, #7A1024 72%, #4A0714 100%)}
+  .wm-tw .mid{display:none}
   .wm-in{height:auto;min-height:100%;flex-direction:column;justify-content:center;gap:14px;padding:30px 50px 26px 20px;text-align:center;--ws:clamp(200px,calc(100cqw - 110px),270px)}
-  .wm-wheel{margin:18px 0 8px}
+  .wm-wheel{margin:34px 0 22px}
   .wm-col{flex:none;max-width:none;align-items:center}
   .wm-logo{display:none}
   .wm-h{font-size:30px}
@@ -150,6 +192,8 @@ const CSS = `
   .wm-face.spin{transition:none}
   .wm-pop,.wm-conf i{animation:none}
   .wm-conf{display:none}
+  .wm-bulb{animation:none;opacity:1}
+  .wm-tw svg,.wm-tw i{animation:none;opacity:.7;transform:none}
 }
 `;
 
@@ -366,18 +410,48 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
             {CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, background: c.bg, animationDuration: c.dur, animationDelay: c.delay, transform: `rotate(${c.rot})` }} />)}
           </div>
         ) : null}
+        <div className="wm-tw" aria-hidden>
+          {STARS.map((t, i) => (
+            <svg key={`s${i}`} className={t.mid ? 'mid' : undefined} viewBox="0 0 20 20" width={t.size} height={t.size}
+              style={{ left: `${t.x}%`, top: `${t.y}%`, animationDuration: t.dur, animationDelay: t.delay, filter: `drop-shadow(0 0 4px ${t.color})` }}>
+              <path d={STAR_PATH} fill={t.color} />
+            </svg>
+          ))}
+          {DOTS.map((t, i) => (
+            <i key={`d${i}`} className={t.mid ? 'mid' : undefined}
+              style={{ left: `${t.x}%`, top: `${t.y}%`, width: t.size, height: t.size, background: t.color, boxShadow: `0 0 6px 1px ${t.color}`, animationDuration: t.dur, animationDelay: t.delay }} />
+          ))}
+        </div>
         <div className="wm-in">
-          <div className="wm-wheel" aria-hidden>
+          <div className={`wm-wheel${phase === 'spinning' ? ' fast' : ''}`} aria-hidden>
+            <div className="wm-gold" />
             <div className="wm-rim" />
+            {Array.from({ length: 16 }, (_, k) => (
+              <span key={k} className={`wm-bulb${k % 2 ? ' odd' : ''}`} style={{ transform: `rotate(${k * 22.5}deg) translateY(calc(var(--ws) * -0.545))` }} />
+            ))}
             <div className={`wm-face${phase === 'spinning' ? ' spin' : ''}`} style={{ transform: `rotate(${turn}deg)` }}>
+              {SEGMENTS.map((_, i) => <span key={`v${i}`} className="wm-div" style={{ transform: `rotate(${i * 45}deg)` }} />)}
               {SEGMENTS.map((s, i) => (
-                <div key={i} className="wm-lab" style={{ transform: `rotate(${22.5 + i * 45}deg) translateY(calc(var(--ws) * -0.36))` }}>
-                  <span style={{ color: s.ink, fontSize: `calc(var(--ws) * ${s.pct === 100 ? 0.074 : 0.084})` }}>{s.label}</span>
+                <div key={i} className="wm-lab" style={{ transform: `rotate(${22.5 + i * 45}deg) translateY(calc(var(--ws) * -0.34))` }}>
+                  <span style={{ color: s.ink }}>
+                    <b style={{ fontSize: `calc(var(--ws) * ${s.pct === 100 ? 0.074 : 0.084})` }}>{s.label}</b>
+                    {s.pct !== 100 ? <i>OFF</i> : null}
+                  </span>
                 </div>
               ))}
             </div>
+            <div className="wm-gloss" />
+            <div className="wm-hubring" />
             <div className="wm-hub"><Logo src={logo} /></div>
-            <div className="wm-ptr" />
+            <svg className="wm-ptr" viewBox="0 0 50 62">
+              <defs>
+                <linearGradient id={`${rid}pg`} x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stopColor="#FBEFC0" /><stop offset=".5" stopColor="#EED98A" /><stop offset="1" stopColor="#C9A23E" />
+                </linearGradient>
+              </defs>
+              <path d="M25 60 L6 22 A21 21 0 1 1 44 22 Z" fill={`url(#${rid}pg)`} stroke="#8A5E14" strokeWidth="2" />
+              <circle cx="25" cy="20" r="8" fill="#FFF8DC" stroke="#C9A23E" strokeWidth="2" />
+            </svg>
           </div>
 
           <div ref={colRef} className="wm-col">
