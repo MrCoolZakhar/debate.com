@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 6, 2026';
+const EFFECTIVE_DATE = 'December 15, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -142,11 +142,16 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={6} title="Conference Vouchers ($10 and $50)">
+      <LegalSection n={6} title="Conference Vouchers ($10, $30 and $50)">
         <ul className={UL}>
           <li>
-            A voucher pays up to its amount (USD 10 or USD 50) towards <strong>your own delegate fee</strong> (a delegate
+            A voucher pays up to its amount (USD 10, USD 30 or USD 50) towards <strong>your own delegate fee</strong> (a delegate
             or head delegate place) at <strong>a conference hosted on Gavelling</strong>, anywhere in the world.
+          </li>
+          <li>
+            To claim a voucher, email <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a> from the address
+            on your Gavelling account within 30 days of winning it. A voucher that is not claimed in time lapses, and we
+            do not send reminders.
           </li>
           <li>
             &quot;Hosted on Gavelling&quot; means the conference takes its applications and payments through Gavelling.
@@ -216,16 +221,25 @@ export default function AdventCalendarTermsPage() {
       <LegalSection n={9} title="Claiming a Prize the Team Sends">
         <ul className={UL}>
           <li>
-            For the vouchers, the gavel and Free MUNs for a Year, we email the address on your account within 7 days of
-            the win.
+            Conference vouchers ($10, $30 and $50): you email us at{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a> within 30 days of winning, as in section 6.
           </li>
-          <li>Reply within 30 days of our email, or the prize lapses. We may ask you to confirm who you are.</li>
+          <li>A voucher won before 16 December 2026 can be claimed until 15 January 2027.</li>
+          <li>
+            The gavel and Free MUNs for a Year: we email the address on your account within 7 days of the win. Reply
+            within 30 days of our email, or the prize lapses.
+          </li>
+          <li>We may ask you to confirm who you are.</li>
         </ul>
       </LegalSection>
 
-      <LegalSection n={10} id="competitive-munillion" title="Competitive MUNillion (Gift 4)">
+      <LegalSection n={10} id="competitive-munillion" title="Competitive MUNillion (Gifts 4 and 16)">
         <ul className={UL}>
-          <li>Gift 4 is Competitive MUNillion, game 8, open from 06:00 UTC on 4 December 2026 to 06:00 UTC on 5 December 2026.</li>
+          <li>
+            Gift 4 is Competitive MUNillion, game 8, open from 06:00 UTC on 4 December 2026 to 06:00 UTC on 5 December
+            2026. Gift 16 is a second round, game 20, open from 06:00 UTC on 16 December 2026 to 06:00 UTC on 17 December
+            2026.
+          </li>
           <li>
             You must be signed in to play. Each account gets one play, with 20 seconds a question and no replays. One
             person, one account: playing on more than one account disqualifies every one of them.
@@ -236,13 +250,13 @@ export default function AdventCalendarTermsPage() {
             with a name shown on the leaderboard.
           </li>
           <li>
-            Prizes for the top 10 when the game closes: 1st, a $30 conference voucher; 2nd, 1 year of Gavelling
+            Prizes for the top 10 of each round when it closes: 1st, a $30 conference voucher; 2nd, 1 year of Gavelling
             Unlimited; 3rd, 6 months of Gavelling Unlimited; 4th to 10th, 3 months of Gavelling Unlimited.
           </li>
           <li>
             Unlimited is added to the winner&apos;s account automatically, after any time they already have, and ends
-            by itself. The $30 voucher works like the vouchers in section 6, for USD 30. The winner contacts us at{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a> to claim it, as in section 9.
+            by itself. The $30 voucher works like the vouchers in section 6, for USD 30. The winner emails us at{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} style={A}>{CONTACT_EMAIL}</a> within 30 days to claim it, as in section 9.
           </li>
           <li>Answers to a competitive game are never published. Winners are told by a pop-up on Gavelling and by email.</li>
         </ul>
