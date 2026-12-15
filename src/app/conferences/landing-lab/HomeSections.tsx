@@ -182,7 +182,7 @@ export function SessionsSection() {
         <div className="hs-sess-devices">
           <div className="hs-sess-laptop">
             <Image
-              src="/sessions/hero-laptop.webp"
+              src="/sessions/hero-laptop-2026-12.webp"
               alt="The chair's screen in Gavelling Sessions: the speakers list, the delegation on the floor and its speaking clock"
               width={1000}
               height={610}

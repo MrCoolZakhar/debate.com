@@ -19,7 +19,7 @@
 // ModeratorTakeoverDialog.
 //
 // The previews are small mocks in the site palette: the Moderator card shows the
-// real laptop render from /sessions (`/sessions/hero-laptop.webp`); the Commenter
+// real laptop render from /sessions (`/sessions/hero-laptop-2026-12.webp`); the Commenter
 // card is a CSS drawing of the comment dock until the owner supplies a real
 // screenshot of it.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ function ModeratorPreview() {
       style={{ height: 112, borderRadius: 14, backgroundColor: K.ivory, boxShadow: `inset 0 0 0 1px ${K.line}` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/sessions/hero-laptop.webp" alt="" width={1000} height={610} loading="lazy" decoding="async"
+      <img src="/sessions/hero-laptop-2026-12.webp" alt="" width={1000} height={610} loading="lazy" decoding="async"
         style={{ width: '94%', height: '100%', objectFit: 'contain', objectPosition: 'center 60%' }} />
     </div>
   );
