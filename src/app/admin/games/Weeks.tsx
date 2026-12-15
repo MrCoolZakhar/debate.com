@@ -18,6 +18,7 @@ interface Week {
   plays: number;
   finished: number;
   signed_in: number;
+  new_players: number;
   new_accounts: number;
   perDay: number;
 }
@@ -41,12 +42,13 @@ export function groupWeeks(games: GameRow[]): Week[] {
     const w = map.get(m) ?? {
       key: String(m),
       label: `${short(m)} to ${short(m + 6 * DAY_MS)}`,
-      days: 0, plays: 0, finished: 0, signed_in: 0, new_accounts: 0, perDay: 0,
+      days: 0, plays: 0, finished: 0, signed_in: 0, new_players: 0, new_accounts: 0, perDay: 0,
     };
     w.days += 1;
     w.plays += g.plays;
     w.finished += g.finished;
     w.signed_in += g.signed_in;
+    w.new_players += g.new_players ?? 0;
     w.new_accounts += g.new_accounts;
     map.set(m, w);
   }
@@ -75,7 +77,7 @@ export default function Weeks({ games }: { games: GameRow[] }) {
       icon={CalendarRange}
       title="Weeks"
       kicker="Monday to Sunday, published games only"
-      hint="A week with fewer than 7 games compares on plays per day, so a short week is not unfairly low. The current week includes today's game so far."
+      hint="A week with fewer than 7 games compares on plays per day, so a short week is not unfairly low. Conversion is new accounts over first-time players. The current week includes today's game so far."
       hintLabel="How weeks are compared"
     >
       {weeks.length === 0 ? (
@@ -109,7 +111,7 @@ export default function Weeks({ games }: { games: GameRow[] }) {
                       <span style={{ textAlign: 'end', fontWeight: 900 }}>{fmtNum(w.perDay)}</span>
                       <span style={{ textAlign: 'end' }}>{fmtPct(rate(w.finished, w.plays))}</span>
                       <span style={{ textAlign: 'end' }}>{fmtNum(w.new_accounts)}</span>
-                      <span style={{ textAlign: 'end' }}>{fmtPct(rate(w.new_accounts, w.plays))}</span>
+                      <span style={{ textAlign: 'end' }}>{fmtPct(rate(w.new_accounts, w.new_players))}</span>
                     </div>
                     {before && (
                       <div style={{ marginTop: 4 }}>

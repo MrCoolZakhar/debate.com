@@ -4,6 +4,9 @@ export interface GameTotals {
   plays: number;
   finished: number;
   signed_in: number;
+  /** First plays from a player key and device that never played an earlier game. */
+  new_players: number;
+  /** Accounts created from 10 minutes before a play started to a day after it. */
   new_accounts: number;
   avg_score: number | null;
   median_score: number | null;
@@ -47,6 +50,7 @@ export interface GameRow {
   plays: number;
   finished: number;
   signed_in: number;
+  new_players: number;
   new_accounts: number;
   visits: number;
 }

@@ -95,7 +95,7 @@ export default function PastDays({ games, seed }: { games: GameRow[]; seed: Load
                     <Cell>{fmtPct(rate(g.finished, g.plays))}</Cell>
                     <Cell>{fmtNum(g.signed_in)}</Cell>
                     <Cell>{fmtNum(g.new_accounts)}</Cell>
-                    <Cell>{fmtPct(rate(g.new_accounts, g.plays))}</Cell>
+                    <Cell>{fmtPct(rate(g.new_accounts, g.new_players))}</Cell>
                     <ChevronDown size={18} strokeWidth={1.5} aria-hidden style={{ color: NEU.ink, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms', justifySelf: 'end' }} />
                   </button>
                   {isOpen && (
