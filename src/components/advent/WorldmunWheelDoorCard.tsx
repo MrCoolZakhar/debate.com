@@ -78,8 +78,8 @@ const CSS = `
 .wm-card{position:relative;z-index:2;flex:1 1 auto;min-height:0;container-type:size;border-radius:20px;overflow:hidden;color:#F6EEE3;
   background:radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.10) 0%, transparent 45%),radial-gradient(75% 75% at 40% 40%, #CE2232 0%, #A3151F 50%, #6A0B14 100%);
   box-shadow:0 30px 70px rgba(30,4,10,.4);font-family:var(--font-brand),Inter,system-ui,sans-serif}
-.wm-in{position:relative;z-index:2;height:100%;box-sizing:border-box;display:flex;align-items:center;gap:40px;padding:0 44px 0 48px;
-  --ws:clamp(220px,min(calc(100cqw - 590px),calc(100cqh - 80px)),370px)}
+.wm-in{position:relative;z-index:2;height:100%;box-sizing:border-box;display:flex;align-items:center;gap:32px;--lane:150px;padding:0 var(--lane) 0 40px;
+  --ws:clamp(200px,min(calc(100cqw - var(--lane) - 420px),calc(100cqh - 90px)),340px)}
 .wm-wheel{position:relative;flex:0 0 auto;width:var(--ws);height:var(--ws)}
 .wm-rim{position:absolute;inset:-10px;border-radius:50%;background:#4E0C18;box-shadow:0 18px 40px rgba(20,2,6,.45),inset 0 0 0 3px rgba(246,238,227,.35)}
 .wm-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:repeating-linear-gradient(45deg, rgba(122,21,38,.06) 0 4px, transparent 4px 12px),${CONIC}}
@@ -89,24 +89,24 @@ const CSS = `
 .wm-hub{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:#FFFFFF;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .wm-hub img{width:78%;height:78%;object-fit:contain}
 .wm-ptr{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #F6EEE3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
-.wm-col{flex:0 1 400px;min-width:0;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.wm-col{flex:0 1 360px;min-width:0;max-width:360px;display:flex;flex-direction:column;gap:12px}
 .wm-eye{display:flex;align-items:center;gap:14px}
 .wm-logo{flex:none;width:60px;height:60px;border-radius:50%;background:#FFFFFF;box-shadow:0 8px 24px rgba(30,4,10,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .wm-logo img{width:80%;height:80%;object-fit:contain}
-.wm-eye p{margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#E9C9B5}
-.wm-h{margin:6px 0 0;font-size:clamp(28px,4.2cqw,44px);line-height:1.03;font-weight:900;letter-spacing:-.03em;color:#FFFFFF;text-wrap:balance}
-.wm-p{margin:0;font-size:17px;line-height:1.5;color:rgba(255,245,240,.92)}
+.wm-eye p{margin:0;min-width:0;font-size:12px;line-height:1.35;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#E9C9B5;overflow-wrap:anywhere}
+.wm-h{margin:6px 0 0;font-size:clamp(24px,3.4cqw,38px);line-height:1.03;font-weight:900;letter-spacing:-.03em;color:#FFFFFF;text-wrap:balance}
+.wm-p{margin:0;font-size:14.5px;line-height:1.5;color:rgba(255,245,240,.92)}
 .wm-p.b{color:#FFFFFF;font-weight:600}
-.wm-row{margin-top:4px;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(40,0,6,.25);border:1px solid rgba(255,240,235,.22)}
+.wm-row{box-sizing:border-box;max-width:100%;flex-wrap:wrap;margin-top:4px;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(40,0,6,.25);border:1px solid rgba(255,240,235,.22)}
 .wm-row .l{font-size:14px;font-weight:600;color:rgba(255,245,240,.85)}
 .wm-row s{margin-left:auto;font-size:16px;font-weight:600;color:rgba(255,245,240,.6)}
 .wm-row b{font-size:26px;font-weight:900;color:#FFFFFF;letter-spacing:-.02em}
 .wm-row .l+b{margin-left:auto}
-.wm-btn{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border-radius:12px;border:none;background:#F6EEE3;color:#4E0C18;font:800 18px var(--font-brand),Inter,sans-serif;text-decoration:none;box-shadow:0 8px 20px rgba(20,2,6,.35);cursor:pointer}
+.wm-btn{box-sizing:border-box;max-width:100%;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border-radius:12px;border:none;background:#F6EEE3;color:#4E0C18;font:800 18px var(--font-brand),Inter,sans-serif;text-decoration:none;box-shadow:0 8px 20px rgba(20,2,6,.35);cursor:pointer}
 .wm-btn:hover{background:#FFF8EE}
 .wm-btn:disabled{opacity:.6;cursor:default}
 .wm-btn:focus-visible{box-shadow:0 0 0 3px #4E0C18,0 0 0 5px #F6EEE3}
-.wm-foot{margin:8px 0 0;max-width:330px;font-size:12.5px;line-height:1.45;color:rgba(246,238,227,.75)}
+.wm-foot{margin:8px 0 0;max-width:100%;font-size:12.5px;line-height:1.45;color:rgba(246,238,227,.75)}
 .wm-foot a{color:#F6EEE3;font-weight:700;text-decoration:underline}
 .wm-pop{animation:wmPop .5s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes wmPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
@@ -128,16 +128,19 @@ const CSS = `
 .wm-badge .role{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#B3121F}
 .wm-badge .spot{margin-top:6px;font-size:30px;line-height:1.02;font-weight:900;letter-spacing:-.025em;color:#4E0C18}
 .wm-badge .where{margin-top:12px;font-size:13px;font-weight:600;color:#7A5A50}
+@container (min-width:860px){
+  .wm-in{--lane:190px;padding-left:48px}
+  .wm-p{font-size:15.5px}
+}
 @media (max-width:719px){
   .wm{padding:30px 20px 86px 0}
   .wm-card{overflow-y:auto;container-type:inline-size}
   .wm-in{height:auto;min-height:100%;flex-direction:column;justify-content:center;gap:14px;padding:30px 50px 26px 20px;text-align:center;--ws:clamp(200px,calc(100cqw - 110px),270px)}
   .wm-wheel{margin:18px 0 8px}
   .wm-col{flex:none;max-width:none;align-items:center}
-  .wm-eye p{font-size:11.5px}
   .wm-logo{display:none}
   .wm-h{font-size:30px}
-  .wm-p{font-size:15.5px}
+  .wm-p{font-size:14.5px}
   .wm-btn{align-self:stretch}
   .wm-row{align-self:stretch}
   .wm-foot{max-width:none}
@@ -209,9 +212,11 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
   const [logo, setLogo] = useState<string | null>(null);
   const [gift, setGift] = useState<GiftAnswer>({ kind: 'loading' });
   const [phone, setPhone] = useState(false);
-  const [size, setSize] = useState({ w: 860, h: 480 });
+  const [size, setSize] = useState({ w: 860, h: 480, foot: 0, col: 0 });
   const timer = useRef<number | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const colRef = useRef<HTMLDivElement | null>(null);
+  const footRef = useRef<HTMLParagraphElement | null>(null);
   const rid = useId().replace(/[^a-zA-Z0-9]/g, '');
 
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
@@ -238,15 +243,27 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
     return () => mq.removeEventListener('change', on);
   }, []);
 
-  // The lanyard follows the card's own size.
+  // The lanyard follows the card's own size and where the text column ends (layout sizes, so the dialog's
+  // opening scale never skews them). Card coordinates: the column's offsets are taken inside .wm-in, which
+  // starts at the card's top.
   useEffect(() => {
     const el = cardRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      setSize((s) => (Math.abs(s.w - r.width) < 1 && Math.abs(s.h - r.height) < 1 ? s : { w: r.width, h: r.height }));
-    });
+    const read = () => {
+      const col = colRef.current;
+      const foot = footRef.current;
+      const next = {
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        foot: col && foot ? foot.offsetTop : 0,
+        col: col ? col.offsetTop + col.offsetHeight : 0,
+      };
+      setSize((s) => (Math.abs(s.w - next.w) < 1 && Math.abs(s.h - next.h) < 1 && Math.abs(s.foot - next.foot) < 1 && Math.abs(s.col - next.col) < 1 ? s : next));
+    };
+    const ro = new ResizeObserver(read);
     ro.observe(el);
+    if (colRef.current) ro.observe(colRef.current);
+    read();
     return () => ro.disconnect();
   }, []);
 
@@ -295,23 +312,41 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
   const party = done && justLanded && (pct === 50 || pct === 100);
   const title = !done ? 'Win Discounts for Harvard WorldMUN' : pct === 100 ? 'Your WorldMUN Ticket Is Free' : `You Won ${pct}% Off Harvard WorldMUN`;
 
-  // ── The lanyard, in a 300 px wide frame whose x = 260 is the card's right edge ──
+  // ── The lanyard, in a 300 px wide frame whose x = 260 is the card's right edge and y = 0 its top ──
+  // It lives in a lane on the card's right side (the text column's padding-right is the same width), every
+  // point is a fraction of the lane or of the card, and the curls scale with the lane so they stay soft arcs.
   const R = 260;
   const H = size.h;
-  const sw = phone ? 24 : 34;
-  const x0 = phone ? R - 40 : R - 120;
-  const k = phone ? 0.3 : 0.8;
-  const cx = phone ? R - 34 : R - 95;
-  const cy = Math.max(160, H - (phone ? 120 : 175));
+  const wide = size.w >= 860;
+  const lane = phone ? 50 : wide ? 190 : 150;
+  const c = phone ? 0.6 : lane / 190;
+  const sw = phone ? 24 : wide ? 34 : 28;
+  const clipScale = phone ? 1 : 1.45 * c;
+  const badgeScale = phone ? 0.5 : wide ? 0.72 : 0.6;
+  const bw = 280 * badgeScale;
+  const bh = 285 * badgeScale;
+  const d = phone ? 34 : lane * 0.42;
+  const cx = R - d;
+  const clipLen = 46 * clipScale;
+  // The badge's top: below the buttons' row (the small print starts there), and low enough that its tilted
+  // lower-left edge, which leans out of the lane, only passes below the column's end.
+  const tilt = (11 * Math.PI) / 180;
+  const safeDepth = Math.max(0, (lane - d - Math.cos(tilt) * (bw / 2)) / Math.sin(tilt));
+  let badgeTop = phone
+    ? (size.col > 0 && size.col <= H ? Math.max(size.col + 6, H - bh * 0.45) : H + 4)
+    : Math.max(H * 0.42, size.foot, size.col + 10 - safeDepth);
+  badgeTop = Math.max(badgeTop, 90 + clipLen);
+  const cy = badgeTop - clipLen;
+  const x0 = R - lane * (phone ? 0.8 : 0.63);
   const L = cy - 2;
+  const k = (phone ? 0.3 : 0.82 * c) * Math.min(1, L / 300);
   const front = `M ${x0} 2 C ${x0 + 46 * k} ${2 + L * 0.19}, ${x0 - 49 * k} ${2 + L * 0.35}, ${x0 - 4 * k} ${2 + L * 0.53} S ${x0 + 58 * k} ${2 + L * 0.85}, ${cx} ${cy}`;
-  const over = `M ${x0} 14 C ${x0 - 4} -30, ${x0 + 42 * (phone ? 0.6 : 1)} -48, ${x0 + 58 * (phone ? 0.6 : 1)} 26`;
-  const toEdge = `M ${cx} ${cy} C ${cx + (R - cx) * 0.4} ${cy - 38}, ${cx + (R - cx) * 0.76} ${cy - 78}, ${R} ${cy - 112}`;
-  const behind = `M ${R - 10} ${cy - 106} C ${R + 36} ${cy - 128}, ${R + 40} ${cy - 178}, ${R - 10} ${cy - 186}`;
-  const clipScale = phone ? 1 : 1.45;
-  const badgeScale = phone ? 0.5 : 0.72;
-  const badgeTop = cy - 8 + 46 * clipScale + 8;
-  const frameH = H + 200;
+  const over = `M ${x0} 14 C ${x0 - 4 * c} ${-30 * c}, ${x0 + 42 * c} ${-48 * c}, ${x0 + 58 * c} 26`;
+  const rise = Math.max(30, Math.min(112 * c, cy - 10 - 80 * c));
+  const yE = cy - rise;
+  const toEdge = `M ${cx} ${cy} C ${cx + (R - cx) * 0.4} ${cy - rise * 0.34}, ${cx + (R - cx) * 0.76} ${cy - rise * 0.7}, ${R} ${yE}`;
+  const behind = `M ${R - 10} ${yE + 6} C ${R + 36 * c} ${yE - 16 * c}, ${R + 40 * c} ${yE - 66 * c}, ${R - 10} ${yE - 74 * c}`;
+  const frameH = Math.max(H, badgeTop + bh) + 60;
 
   return (
     <div className="wm">
@@ -345,7 +380,7 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
             <div className="wm-ptr" />
           </div>
 
-          <div className="wm-col">
+          <div ref={colRef} className="wm-col">
             <div className="wm-eye">
               <span className="wm-logo" aria-hidden><Logo src={logo} /></span>
               <p>Gift 15 · Harvard WorldMUN Riga 2027</p>
@@ -366,7 +401,7 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                 <GiftStateBlock gift={gift} onClose={onClose} />
               </>
             )}
-            <p className="wm-foot">
+            <p ref={footRef} className="wm-foot">
               Ends 23:59 UTC on 24 December. One per person, for your own ticket only.{' '}
               <a href={`${ADVENT_TERMS_PATH}#gift-15`} target="_blank" rel="noopener" className="focus:outline-none">Terms</a>
             </p>
@@ -377,8 +412,8 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
       <div className="wm-front" style={{ height: frameH }} aria-hidden>
         <svg width="300" height={frameH} viewBox={`0 0 300 ${frameH}`}>
           <Defs uid={`${rid}f`} />
-          <Strand d={toEdge} id={`${rid}bf`} front w={sw} weave={`${rid}fwf`} textSize={phone ? 8 : 10} />
-          <Strand d={front} id={`${rid}af`} front w={sw} weave={`${rid}fwf`} textSize={phone ? 8 : 10} />
+          <Strand d={toEdge} id={`${rid}bf`} front w={sw} weave={`${rid}fwf`} textSize={wide && !phone ? 10 : 8} />
+          <Strand d={front} id={`${rid}af`} front w={sw} weave={`${rid}fwf`} textSize={wide && !phone ? 10 : 8} />
           <g transform={`translate(${cx},${cy - 8}) scale(${clipScale})`}>
             <ellipse cx="0" cy="-6" rx="13" ry="9" fill="none" stroke={`url(#${rid}fmt)`} strokeWidth="4" />
             <rect x="-5" y="2" width="10" height="9" rx="2" fill={`url(#${rid}fmt)`} stroke="#6E737B" strokeWidth=".8" />
