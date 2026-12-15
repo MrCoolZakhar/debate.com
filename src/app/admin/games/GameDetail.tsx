@@ -16,7 +16,7 @@ import {
 } from './stats';
 
 const DEFINITIONS =
-  'Finish rate is finished plays over plays. Sign-in rate is signed-in plays over plays. Conversion is new accounts over plays: an account created within 10 minutes of starting a play. Comparisons are with the game before.';
+  'Finish rate is finished plays over plays. Sign-in rate is signed-in plays over plays. Conversion is new accounts over first-time players: a new account is one created from 10 minutes before a play started to a day after it, and a first-time player is a player and device that never played an earlier game. A question is answered right when the answer scored. Comparisons are with the game before.';
 
 export default function GameDetail({ data, now }: { data: GameStats; now: number }) {
   const { totals: t, previous: p, game, hours, questions } = data;
@@ -33,10 +33,10 @@ export default function GameDetail({ data, now }: { data: GameStats; now: number
 
   const finishRate = rate(t.finished, t.plays);
   const signInRate = rate(t.signed_in, t.plays);
-  const conversion = rate(t.new_accounts, t.plays);
+  const conversion = rate(t.new_accounts, t.new_players);
   const pFinish = p ? rate(p.finished, p.plays) : null;
   const pSignIn = p ? rate(p.signed_in, p.plays) : null;
-  const pConversion = p ? rate(p.new_accounts, p.plays) : null;
+  const pConversion = p ? rate(p.new_accounts, p.new_players) : null;
 
   const playsVs = !p ? '' : live
     ? likeForLike ? `vs ${prevLabel} by this hour` : `vs ${prevLabel} (too early to compare)`
@@ -99,8 +99,8 @@ export default function GameDetail({ data, now }: { data: GameStats; now: number
           <Tile
             label="New accounts"
             value={fmtNum(t.new_accounts)}
-            sub={`${fmtPct(conversion)} conversion`}
-            hint="Accounts made while playing: an account created within 10 minutes of starting a play."
+            sub={`${fmtPct(conversion)} of ${fmtNum(t.new_players)} first-time players`}
+            hint="Accounts made while playing: created from 10 minutes before a play started to a day after it. Conversion counts them against first-time players, since returning players already have an account."
             delta={p ? ppChange(conversion, pConversion) : undefined}
             vs={vs}
           />
