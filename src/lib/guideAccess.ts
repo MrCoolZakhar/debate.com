@@ -14,7 +14,7 @@ export interface GuideAccess {
   unlimited: boolean;
   unlocked: boolean;
   can_read: boolean;
-  /** Advent gift 18 (Free Guides Day): every guide is open to everyone signed in. */
+  /** Advent gift 21 (Free Guides Day): every guide is open to everyone signed in. */
   free_today?: boolean;
 }
 

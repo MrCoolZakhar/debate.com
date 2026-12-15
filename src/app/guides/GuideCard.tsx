@@ -94,7 +94,7 @@ export default function GuideCard({ guide, headingLevel = 3, access }: {
           {readable ? null : <Lock size={14} strokeWidth={2.4} aria-hidden="true" />}
           <span>Premium · For {guide.audience.toLowerCase()}</span>
           {readable && a?.free_today && !a.unlocked && !a.unlimited ? (
-            // Free Guides Day (advent gift 18): open to everyone today.
+            // Free Guides Day (advent gift 21): open to everyone today.
             <span className="inline-flex items-center gap-1" style={{ fontFamily: 'var(--font-brand), sans-serif', fontSize: 12.5, fontWeight: 800, color: '#1B3828', marginLeft: 10 }}>
               <LockOpen size={14} strokeWidth={2.4} aria-hidden="true" />
               Free today

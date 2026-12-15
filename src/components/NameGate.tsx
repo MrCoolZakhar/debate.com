@@ -114,6 +114,7 @@ export default function NameGate() {
     if (!uid || !session) {
       doneForRef.current = null;
       inFlightRef.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a deliberate reset on sign-out
       setCurrent(null);
       setNameGateStatus('idle');
       return;

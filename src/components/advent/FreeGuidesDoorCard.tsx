@@ -1,10 +1,10 @@
 'use client';
 
-// Gift 18 of the advent calendar (Christian, 6 Dec 2026): Free Guides Day. From 06:00 UTC 18 Dec to 06:00
-// UTC 19 Dec every premium guide is open to every signed-in person (guide_access answers can_read with
+// Gift 21 of the advent calendar (Christian, 6 Dec 2026; moved from gift 18 on 14 Dec): Free Guides Day. From
+// 06:00 UTC 21 Dec to 06:00 UTC 22 Dec every premium guide is open to every signed-in person (guide_access answers can_read with
 // free_today). This card tells the person and sends them to /guides. The four guides on the fan are real
 // guides (src/lib/premiumGuides, which is server-only, so their short names are written here). Design canvas
-// "Advent Gifts 8 to 20", gift 18 boards. Never odds, limits or counts.
+// "Advent Gifts 8 to 20", gift 18 boards (drawn when it was gift 18; the gf18- class names stay). Never odds, limits or counts.
 
 import Link from 'next/link';
 import { ArrowRight, BookOpen, LockOpen } from 'lucide-react';
@@ -54,12 +54,12 @@ function Fan() {
 }
 
 export default function FreeGuidesDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
-  const w = draw.window ?? { startsAt: '2026-12-18T06:00:00Z', endsAt: '2026-12-19T06:00:00Z' };
+  const w = draw.window ?? { startsAt: '2026-12-21T06:00:00Z', endsAt: '2026-12-22T06:00:00Z' };
   return (
     <GiftFrame
       background="radial-gradient(85% 75% at 28% 45%, #2E4566 0%, #24364F 45%, #141E2E 100%)"
       ink="#F3F7FC"
-      eyebrow="GIFT 18 · FREE GUIDES DAY"
+      eyebrow="GIFT 21 · FREE GUIDES DAY"
       eyebrowColor={SKY}
       title="Guides for"
       accent="Free"
