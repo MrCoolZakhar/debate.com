@@ -93,11 +93,11 @@ const WP_GROW_MS = 1150;
 const WHEEL_OPEN_MS = 1100;
 /** The special gifts' kinds that take the full card stage. */
 const NEW_GIFT_KINDS: AdventDraw['kind'][] = ['discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel'];
-/** Gifts 8, 10 and 18 play their moment inside the box while opening, then the card flies out (prompt 43). */
+/** Gifts 8, 10 and 21 play their moment inside the box while opening, then the card flies out (prompt 43). */
 const GIFT_BOX_MS = 1400;
 const BOX_MOMENT_DAYS = [GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR];
 
-/** The moment inside the box of gifts 8, 10 and 18 while it opens. Sizes are relative to the box. */
+/** The moment inside the box of gifts 8, 10 and 21 while it opens. Sizes are relative to the box. */
 function GiftBoxMoment({ day }: { day: number }) {
   if (day === GIFT_CREDIT_DOOR) {
     return (
@@ -156,7 +156,7 @@ function GiftBoxMoment({ day }: { day: number }) {
 /** In a preview, these days always open their own preview card. */
 const PREVIEW_SPECIAL_DAYS = [4, WALLPAPERS_DOOR, DISCOUNT_WHEEL_DOOR, GIFT_CREDIT_DOOR, SPONSORED_DOOR, MARKETING_SALE_DOOR, AMBASSADORS_DOOR, FREE_GUIDES_DOOR, WORLDMUN_WHEEL_DOOR];
 
-/** The opened box face of gifts 8, 10 and 18 (and, popping in, their opening). */
+/** The opened box face of gifts 8, 10 and 21 (and, popping in, their opening). */
 function NewGiftFace({ day, sent = false, pop = false }: { day: number; sent?: boolean; pop?: boolean }) {
   const p = pop ? ' av-gpop' : '';
   if (day === GIFT_CREDIT_DOOR) {
@@ -265,7 +265,7 @@ const CSS = `
 @keyframes avWhSpin{from{transform:rotate(0)}to{transform:rotate(1320deg)}}
 .av-wtag{position:absolute;background:#FFF8EE;color:#B3242B;border-radius:5px;padding:3px 8px;font-weight:900;font-size:18px;line-height:1.2;transform:rotate(-6deg);box-shadow:0 2px 0 #C9BFA9}
 .av-wtag.rest{right:12%;top:12%}
-/* Gifts 8, 10 and 18 inside the opened box: a small red voucher with 1 (a check once sent), a wine FREE tag,
+/* Gifts 8, 10 and 21 inside the opened box: a small red voucher with 1 (a check once sent), a wine FREE tag,
    a cream guide with a sky open lock. While opening, the same face pops up before the card flies out. */
 .av-g8{width:56%;max-width:120px;aspect-ratio:1.6/1;border-radius:6px;display:grid;place-items:center;background:#C21E2C;box-shadow:inset 0 0 0 2px #EED98A;color:#FFF8EE;font-weight:900;font-size:clamp(16px,2vw,26px)}
 .av-g8.sent{width:auto;aspect-ratio:1;padding:6px;border-radius:50%;background:#EED98A;color:#1C1410;box-shadow:none}
@@ -301,7 +301,7 @@ const CSS = `
 .av-gsc{width:62%;max-width:110px;aspect-ratio:1.6/1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(6px,.7vw,9px);color:#3A4048;
   background:repeating-linear-gradient(135deg,#C9D1D8 0 4px,#F4F7F9 4px 8px);box-shadow:inset 0 0 0 2px #EED98A,0 0 0 2px #4A0F11,0 4px 10px rgba(0,0,0,.4)}
 .av-gsc span{background:rgba(244,247,249,.85);padding:0 3px;border-radius:2px}
-/* Gifts 8, 10 and 18 open inside their box (prompt 43), like gifts 5 and 6: a voucher rises out, a FREE tag
+/* Gifts 8, 10 and 21 open inside their box (prompt 43), like gifts 5 and 6: a voucher rises out, a FREE tag
    springs out of the shaking box, guide cards flip through; then the gift's words, then the card flies out. */
 .av-om{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
 .av-oword{position:absolute;bottom:6%;left:4%;right:4%;text-align:center;font-size:clamp(5px,.6vw,7px);line-height:1.4;color:#EED98A;text-shadow:1px 1px 0 #05080C,0 0 6px rgba(5,8,12,.9);opacity:0;animation:avOWord .2s ease 1.05s both}
@@ -659,7 +659,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
       setOpening(day);
       const made = day === 4 ? competitivePreviewDraw() : day === WALLPAPERS_DOOR ? wallpapersPreviewDraw()
         : day === GIFT_CREDIT_DOOR ? giftCreditPreviewDraw(preview.gift8 ?? 'ready')
-        : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(18)
+        : day === SPONSORED_DOOR ? windowPreviewDraw(10) : day === FREE_GUIDES_DOOR ? windowPreviewDraw(21)
         : day === MARKETING_SALE_DOOR ? marketingSalePreviewDraw()
         : day === AMBASSADORS_DOOR ? ambassadorsPreviewDraw()
         : day === WORLDMUN_WHEEL_DOOR ? worldmunWheelPreviewDraw(preview.worldmun ?? 30)

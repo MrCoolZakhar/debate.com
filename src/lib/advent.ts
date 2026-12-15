@@ -33,7 +33,7 @@ export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' 
 
 /** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
 export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
-/** Gifts 10 and 18: the day the gift runs. */
+/** Gifts 10 and 21: the day the gift runs. */
 export interface GiftWindow { startsAt: string; endsAt: string }
 
 /** Door 6 (owners, 5 Dec 2026): the server draws the discount; the wheel only shows it. */
@@ -58,7 +58,7 @@ export interface AdventDraw {
   wheel?: DiscountWheelDoor | null;
   /** Gift 8 only. */
   giftCredit?: GiftCreditDoor | null;
-  /** Gifts 10 and 18 only. */
+  /** Gifts 10 and 21 only. */
   window?: GiftWindow | null;
   /** Gift 12 only: when ambassador applications close. */
   closesAt?: string | null;
@@ -66,17 +66,17 @@ export interface AdventDraw {
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 18: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 21: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
 
 /** The door that holds the Christmas discount wheel. */
 export const DISCOUNT_WHEEL_DOOR = 6;
-/** Gift 8 (a credit to give), gift 10 (sponsored applications day), gift 18 (free guides day). */
+/** Gift 8 (a credit to give), gift 10 (sponsored applications day), gift 21 (free guides day). */
 export const GIFT_CREDIT_DOOR = 8;
 export const SPONSORED_DOOR = 10;
-export const FREE_GUIDES_DOOR = 18;
+export const FREE_GUIDES_DOOR = 21;
 /** Gift 14: 75% off one marketing order per conference (marketing days). */
 export const MARKETING_SALE_DOOR = 14;
 /** Gift 12: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC; moved from door 15 on 11 Dec 2026). */
@@ -220,7 +220,7 @@ function parseDraw(raw: unknown): AdventDraw | null {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' }) };
   }
   if (kind === 'free_guides') {
-    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-18T06:00:00Z', endsAt: '2026-12-19T06:00:00Z' }) };
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-21T06:00:00Z', endsAt: '2026-12-22T06:00:00Z' }) };
   }
   if (kind === 'wallpapers') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null };
@@ -406,8 +406,8 @@ export function giftCreditPreviewDraw(mode: 'ready' | 'sent' | 'email'): AdventD
   };
 }
 
-/** `?advent_preview=sponsored` / `guides`: gift 10 or 18 with its day counting down from now, nothing written. */
-export function windowPreviewDraw(day: 10 | 18): AdventDraw {
+/** `?advent_preview=sponsored` / `guides`: gift 10 or 21 with its day counting down from now, nothing written. */
+export function windowPreviewDraw(day: 10 | 21): AdventDraw {
   const now = Date.now();
   const left = day === 10 ? (17 * 60 + 42) * 60_000 : (21 * 60 + 3) * 60_000;
   return {
@@ -455,7 +455,7 @@ export function wallpapersPreviewDraw(): AdventDraw {
  *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
  *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
  *  `?advent_preview=worldmun` (gift 15, the Harvard WorldMUN wheel landing on 30%), or
- *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 18). */
+ *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 21). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
   // Trimmed first: Chrome autocompletes a trailing space, which made every preview silently fail.

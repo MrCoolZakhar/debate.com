@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createAuthClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import Loader from '@/components/Loader';
 import {
   AuthLayout,
@@ -17,10 +18,13 @@ import {
 } from '../authUi';
 
 /**
- * /auth/reset — landing page for the password-recovery email link.
- * The recovery link points at /auth/callback?next=/auth/reset, so by the
- * time the user arrives here the session has already been established by
- * the code exchange. We just take a new password via updateUser.
+ * /auth/reset: landing page for the password-recovery email link.
+ * A token_hash recovery link (prompt 111) arrives here UNSPENT: /auth/callback
+ * passes the token in the URL fragment (#recovery=<token>) instead of verifying
+ * it, because mail scanners and link previews open links before the person does.
+ * The token is verified only when the person presses Update password, then the
+ * new password is saved with updateUser. Older links (a code exchange or the
+ * implicit hash flow) still arrive with the session already established.
  */
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
@@ -29,16 +33,26 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+  // The unspent recovery token from the fragment; while it is set the form shows
+  // and the submit verifies it first, whatever onAuthStateChange reports.
+  const [linkToken, setLinkToken] = useState<string | null>(null);
 
   const supabase = useMemo(() => createAuthClient(), []);
 
   useEffect(() => {
     let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) setHasSession(!!data.session);
+      if (cancelled) return;
+      const m = /(?:^#|&)recovery=([^&]+)/.exec(window.location.hash);
+      if (m) {
+        try { setLinkToken(decodeURIComponent(m[1])); } catch { /* a broken token reads as no token */ }
+      }
+      setHasSession(!!data.session);
     });
     // Recovery links using the implicit (hash-fragment) flow establish the
-    // session slightly after load — listen so we don't show a false negative.
+    // session slightly after load, so listen to avoid a false negative. A
+    // SIGNED_IN here never hides the form or skips the verify step: the form
+    // shows while linkToken is set, and handleSubmit verifies it whenever it is.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) setHasSession(true);
     });
@@ -61,6 +75,31 @@ export default function ResetPasswordPage() {
       return;
     }
     setLoading(true);
+    if (linkToken) {
+      const { error: otpError } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: linkToken });
+      setLinkToken(null);
+      replaceUrlInPlace(window.location.pathname + window.location.search);
+      if (otpError) {
+        // Never go on to updateUser: a session this browser already holds may
+        // belong to a different account.
+        setHasSession(false);
+        setLoading(false);
+        void (async () => {
+          try {
+            await supabase.rpc('log_auth_flow_failure', {
+              p_stage: 'otp',
+              p_error_text: otpError.message,
+              p_shown_reason: 'expired',
+              p_had_session: false,
+              p_next_path: '/auth/reset',
+              p_user_agent: navigator.userAgent,
+            });
+          } catch { /* instrumentation never breaks the reset */ }
+        })();
+        return;
+      }
+      setHasSession(true);
+    }
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
@@ -88,7 +127,7 @@ export default function ResetPasswordPage() {
         >
           You&apos;re signed in and ready to go.
         </NoticeScreen>
-      ) : hasSession === null ? (
+      ) : hasSession === null && !linkToken ? (
         // Still establishing (or failing to establish) the recovery session.
         // Show a neutral checking state rather than flashing the form for a
         // link that may have already expired.
@@ -96,7 +135,7 @@ export default function ResetPasswordPage() {
           <Loader size={40} label="Checking your reset link" />
           <p className="text-sm" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>Checking your reset link…</p>
         </div>
-      ) : hasSession === false ? (
+      ) : hasSession === false && !linkToken ? (
         <NoticeScreen
           icon={
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B3828" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

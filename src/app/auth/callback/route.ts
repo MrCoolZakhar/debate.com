@@ -202,6 +202,16 @@ export async function GET(request: NextRequest) {
   // verifier, so they work when the recipient opens the email on their phone
   // after signing up on a laptop. Handled before code because a link never
   // carries both.
+  //
+  // A recovery link is NOT verified here (prompt 111, 14 Dec 2026). Opening the
+  // link must not spend it: school mail scanners and link previews open links
+  // before the person does, and 53 reset openings in 21 days failed with
+  // "Email link is invalid or has expired". The token goes to /auth/reset in the
+  // URL fragment (never sent to a server, so never in a log), and the reset page
+  // verifies it only when the person presses Update password.
+  if (tokenHash && otpType === 'recovery') {
+    return NextResponse.redirect(`${origin}/auth/reset#recovery=${encodeURIComponent(tokenHash)}`);
+  }
   if (tokenHash && otpType) {
     const { data, error } = await supabase.auth.verifyOtp({
       type: otpType,

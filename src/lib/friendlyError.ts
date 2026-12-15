@@ -165,7 +165,6 @@ export function plainOrFallback(message: unknown, fallback: string): string {
   if (typeof message === 'string' && message.length > 0 && message.length <= 240 && !looksTechnical(message)) {
     return message;
   }
-  // eslint-disable-next-line no-console
   console.error('[plainOrFallback]', message);
   try {
     reportUserError({ shown: fallback, raw: String(message ?? ''), code: null, branch: 'plain_fallback', expected: false });
@@ -229,7 +228,6 @@ function say(sentence: string, branch: string, expected: boolean, message: strin
 }
 
 export function friendlyError(error: unknown, fallback: string = DEFAULT_FALLBACK): string {
-  // eslint-disable-next-line no-console
   console.error('[friendlyError]', error);
 
   // A message we wrote ourselves, for a person, at the point it was thrown.

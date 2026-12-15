@@ -290,9 +290,9 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={14} id="free-guides-day" title="Free Guides Day (Gift 18)">
+      <LegalSection n={14} id="free-guides-day" title="Free Guides Day (Gift 21)">
         <ul className={UL}>
-          <li>From 06:00 UTC on 18 December 2026 to 06:00 UTC on 19 December 2026, every premium guide is open to every signed-in person.</li>
+          <li>From 06:00 UTC on 21 December 2026 to 06:00 UTC on 22 December 2026, every premium guide is open to every signed-in person.</li>
           <li>Afterwards, guides follow the normal rules again.</li>
         </ul>
       </LegalSection>
