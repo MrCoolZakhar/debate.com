@@ -284,6 +284,23 @@ const CSS = `
 @keyframes avO14Swing{0%{opacity:0;transform:translateY(-60%) rotate(-25deg) scale(.5)}35%{opacity:1}60%{transform:translateY(0) rotate(8deg) scale(1)}100%{opacity:1;transform:translateY(0) rotate(-4deg) scale(1)}}
 .av-g18{width:34%;max-width:62px;aspect-ratio:.8;border-radius:5px;display:grid;place-items:center;background:#FFFDF6;color:#7FC8F8;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .av-gpop{animation:avPeek .7s cubic-bezier(.2,.9,.25,1.2) both}
+/* Gift 15 (prompt 109): opening, a short woven red lanyard strap swings with WORLDMUN on it and a tiny cream
+   badge at its end; opened, a small cream WorldMUN placard with the person's pct on a crimson tag. */
+.av-owm{position:relative;margin-bottom:10%;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:avOwmSwing 1.1s ease-in-out .2s both}
+@keyframes avOwmSwing{0%{opacity:0;transform:translateY(-40%) rotate(-14deg)}25%{opacity:1;transform:translateY(0) rotate(9deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{opacity:1;transform:rotate(0)}}
+.av-owm-s{display:flex;align-items:center;justify-content:center;width:clamp(14px,1.7vw,20px);height:clamp(48px,6.2vw,74px);border-radius:2px;background:repeating-linear-gradient(35deg,#C8172B 0 3px,#B3121F 3px 5px);box-shadow:inset 0 0 0 1px #6E0A14}
+.av-owm-s span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(5px,.55vw,7px);line-height:1;color:#FFFFFF;letter-spacing:.06em}
+.av-owm-c{width:6px;height:6px;margin-top:1px;border-radius:50%;box-shadow:0 0 0 2px #C9CCD1}
+.av-owm-b{margin-top:3px;width:clamp(22px,2.6vw,32px);aspect-ratio:.78;border-radius:3px;background:#F6EEE3;box-shadow:inset 0 3px 0 #B3121F,0 3px 6px rgba(0,0,0,.4);transform:rotate(8deg)}
+.av-gwm{display:flex;flex-direction:column;align-items:center;gap:4px}
+.av-gwm-p{position:relative;width:clamp(46px,5.6vw,70px);padding:9px 4px 6px;border-radius:5px;background:#F6EEE3;color:#4E0C18;text-align:center;font-size:clamp(4px,.48vw,6px);line-height:1.5;box-shadow:inset 0 4px 0 #B3121F,0 4px 10px rgba(0,0,0,.45);transform:rotate(-6deg);overflow:hidden}
+.av-gwm-p i{display:block;width:34%;height:3px;margin:0 auto 4px;border-radius:2px;background:#D9CBB8}
+.av-gwm-p span{display:block}
+.av-gwm-t{background:#B3121F;color:#FFFFFF;border-radius:4px;padding:2px 6px;font-size:clamp(6px,.7vw,9px);transform:rotate(4deg);box-shadow:0 2px 0 #6E0A14}
+/* A scratch card opened but not scratched yet (prompt 109): a small silver foil card, so the person comes back. */
+.av-gsc{width:62%;max-width:110px;aspect-ratio:1.6/1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(6px,.7vw,9px);color:#3A4048;
+  background:repeating-linear-gradient(135deg,#C9D1D8 0 4px,#F4F7F9 4px 8px);box-shadow:inset 0 0 0 2px #EED98A,0 0 0 2px #4A0F11,0 4px 10px rgba(0,0,0,.4)}
+.av-gsc span{background:rgba(244,247,249,.85);padding:0 3px;border-radius:2px}
 /* Gifts 8, 10 and 18 open inside their box (prompt 43), like gifts 5 and 6: a voucher rises out, a FREE tag
    springs out of the shaking box, guide cards flip through; then the gift's words, then the card flies out. */
 .av-om{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
@@ -435,7 +452,7 @@ const CSS = `
 }
 @media (max-height:599px) and (max-width:719px){.av-grid{grid-template-rows:repeat(9,56px)}}
 @media (prefers-reduced-motion:reduce){
-  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop,.av-gpop,.av-oword,.av-o8v,.av-ospark,.av-o10t,.av-oburst,.av-o18c,.av-o14,.av-o15p{animation:none}
+  .av,.av-stage,.av-flake,.av-door.today,.av-coin,.av-cell.win,.av-door.shake,.av-mini,.av-pop,.av-pop-back,.av-spark,.av-sheen::after,.av-wpbox img,.av-wpword,.av-wpword span,.av-door.av-wshake,.av-wh.spin,.av-wtag.pop,.av-gpop,.av-oword,.av-o8v,.av-ospark,.av-o10t,.av-oburst,.av-o18c,.av-o14,.av-o15p,.av-owm{animation:none}
   .av-ospark,.av-oburst,.av-o18c:not(.last){display:none}
   .av-o10t{transform:rotate(-8deg)}
   .av-o18c.last,.av-oword{opacity:1}
@@ -770,7 +787,7 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                 const tagPx = isToday ? 22 : 0;
                 const tag = SPECIAL_DOOR_TAGS[day] ?? (starter ? 'START HERE' : 'SCRATCH CARD');
                 const special = !!SPECIAL_DOOR_TAGS[day];
-                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.kind === 'gift_credit' ? 'opened, a credit to give' : d.kind === 'sponsored_day' ? 'opened, free applications day' : d.kind === 'free_guides' ? 'opened, free guides day' : d.kind === 'marketing_sale' ? 'opened, 75% off marketing' : d.kind === 'ambassadors' ? 'opened, ambassador applications' : d.kind === 'worldmun_wheel' ? `opened, ${d.wheel?.pct === 100 ? 'a free' : `${d.wheel?.pct ?? ''}% off`} Harvard WorldMUN ticket` : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
+                const state = d ? (d.kind === 'munillion_competitive' ? 'opened, competitive MUNillion' : d.kind === 'wallpapers' ? 'opened, wallpapers' : d.kind === 'discount_wheel' ? `opened, ${d.wheel?.pct ?? ''}% off credits` : d.kind === 'gift_credit' ? 'opened, a credit to give' : d.kind === 'sponsored_day' ? 'opened, free applications day' : d.kind === 'free_guides' ? 'opened, free guides day' : d.kind === 'marketing_sale' ? 'opened, 75% off marketing' : d.kind === 'ambassadors' ? 'opened, ambassador applications' : d.kind === 'worldmun_wheel' ? `opened, ${d.wheel?.pct === 100 ? 'a free' : `${d.wheel?.pct ?? ''}% off`} Harvard WorldMUN ticket` : d.kind === 'scratch' && !scratched[day] ? 'opened, not scratched yet' : d.prize === 'none' ? 'opened, no prize' : `opened, won ${prizeInfo(d.prize).name}`)
                   : starter ? 'start here, ready to open' : pastOpen ? 'not opened yet, ready to open' : isToday ? 'today, ready to open' : future ? `opens on ${day} December` : 'closed';
                 return (
                   <button
@@ -798,6 +815,13 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                           </>
                         )
                         : d.kind === 'gift_credit' || d.kind === 'sponsored_day' || d.kind === 'free_guides' || d.kind === 'marketing_sale' || d.kind === 'ambassadors' ? <NewGiftFace day={day} sent={d.giftCredit?.state === 'sent'} />
+                        : d.kind === 'worldmun_wheel' ? (
+                          <span className="av-gwm">
+                            <span className="av-gwm-p"><i /><span className="av-px">YOUR SPOT</span><span className="av-px">IS WAITING</span></span>
+                            {d.wheel?.pct ? <span className="av-px av-gwm-t">{d.wheel.pct === 100 ? 'FREE' : `${d.wheel.pct}%`}</span> : null}
+                          </span>
+                        )
+                        : !scratched[day] ? <span className="av-gsc"><span className="av-px">SCRATCH</span><span className="av-px">ME</span></span>
                         : d.prize === 'none' ? <PixelIcon kind="snow" size={26} /> : <PixelIcon kind={d.prize} size={day === 24 ? 64 : 36} />)
                         : opening === day && BOX_MOMENT_DAYS.includes(day) ? <GiftBoxMoment day={day} />
                         : opening === day && day === DISCOUNT_WHEEL_DOOR ? (
@@ -805,6 +829,15 @@ export default function AdventDialog({ uid, today: todayProp, initialDraws, prev
                             <span className="av-wh spin" />
                             <span className="av-px av-wtag pop">DISCOUNT</span>
                           </>
+                        )
+                        : opening === day && day === WORLDMUN_WHEEL_DOOR ? (
+                          <span className="av-om">
+                            <span className="av-owm">
+                              <span className="av-owm-s"><span className="av-px">WORLDMUN</span></span>
+                              <span className="av-owm-c" />
+                              <span className="av-owm-b" />
+                            </span>
+                          </span>
                         )
                         : opening === day && day === WALLPAPERS_DOOR ? (
                           <span className={`av-wpbox${growing === day ? ' grow' : ''}`}>
