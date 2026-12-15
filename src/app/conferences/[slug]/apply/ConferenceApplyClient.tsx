@@ -6386,7 +6386,7 @@ function ConferenceApplyInner() {
             <DatePicker
               value={guestDobInput}
               max={new Date().toISOString().slice(0, 10)}
-              initialView="2005-06-15"
+              pickAll
               placeholder="Select your date of birth"
               onChange={(iso) => setGuestDobInput(iso)}
             />
@@ -6483,7 +6483,7 @@ function ConferenceApplyInner() {
             <DatePicker
               value={dobInput}
               max={new Date().toISOString().slice(0, 10)}
-              initialView="2005-06-15"
+              pickAll
               placeholder="Select your date of birth"
               onChange={(iso) => { setDobInput(iso); setBasicsError(''); }}
             />
