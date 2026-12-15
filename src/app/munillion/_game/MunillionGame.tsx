@@ -21,6 +21,7 @@ import { RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';
 import { useBasicsGateBlocking } from '@/lib/basicsGateState';
+import { clearDeferredQuestionnaire, deferQuestionnaire, questionnaireDeferred, questionnaireUnanswered } from '@/lib/deferredQuestionnaire';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { ArmSprite, TierIcon } from '@/components/munillion/PixelArt';
@@ -682,12 +683,14 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     setCompAsk(false);
     rememberSaveAfterAuth();
     rememberCompStartAfterAuth();
+    deferQuestionnaire();
     openAuth({ step: 'signup', title: 'Join Competitive MUNillion', next: '/munillion' });
   }, []);
   const compLogIn = useCallback(() => {
     setCompAsk(false);
     rememberSaveAfterAuth();
     rememberCompStartAfterAuth();
+    deferQuestionnaire();
     openAuth({ title: 'Log In to Play Competitive MUNillion', next: '/munillion' });
   }, []);
   const compClose = useCallback(() => setCompAsk(false), []);
@@ -730,6 +733,31 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       .then((r) => { if (r.ok && typeof r.players === 'number') setSavedPopup({ place: r.place ?? null, players: r.players, total: r.total ?? 0 }); })
       .catch(() => { /* the end screen already shows the score */ });
   }, [gatesBlocking, signedInNow, game, phase, today?.replay, preview]);
+
+  // Competitive sign-ups answer the questionnaire here, after the game (owner, 15 Dec 2026): the end screen opens it
+  // once the "your score is saved" pop-up, the leaderboard and every gate are closed. src/lib/deferredQuestionnaire.ts.
+  const [questionsDue, setQuestionsDue] = useState(false);
+  useEffect(() => {
+    if (!competitive || !signedInNow || phase !== 'summary' || !questionnaireDeferred()) return;
+    let cancelled = false;
+    questionnaireUnanswered()
+      .then((need) => {
+        if (cancelled) return;
+        if (need) setQuestionsDue(true);
+        else clearDeferredQuestionnaire();
+      })
+      .catch(() => { /* asked another day by nothing; the account works without it */ });
+    return () => { cancelled = true; };
+  }, [competitive, signedInNow, phase]);
+  useEffect(() => {
+    if (!questionsDue || savedPopup || boardOpen || gatesBlocking) return;
+    const t = window.setTimeout(() => {
+      setQuestionsDue(false);
+      clearDeferredQuestionnaire();
+      openAuth({ step: 'questions' });
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [questionsDue, savedPopup, boardOpen, gatesBlocking]);
 
   const toggleSound = useCallback(() => {
     unlockSound();

@@ -23,12 +23,13 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type AuthEntry = 'signin' | 'signup' | 'finish' | 'forgot';
+export type AuthEntry = 'signin' | 'signup' | 'finish' | 'forgot' | 'questions';
 
 export interface AuthRequest {
   /** Where to go after signing in. Same-origin relative path only. */
   next?: string;
-  /** Which variant opened it. 'finish' = after an OAuth return. */
+  /** Which variant opened it. 'finish' = after an OAuth return. 'questions' = the questionnaire alone, for a
+   *  signed-in account that put it off (competitive MUNillion asks it after the game: src/lib/deferredQuestionnaire.ts). */
   step?: AuthEntry;
   /** Prefill the email field (an invite that knows the address). */
   email?: string;
