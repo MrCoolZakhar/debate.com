@@ -34,6 +34,20 @@ Happy to walk you through it on a quick call. Just reply with a time that works 
 
 (Peter's wording, 16 Dec 2026. "Over 1,200" is the public conferences on Gavelling that day; raise it only when the public count passes the next hundred.)
 
+## Bounces (owner, 16 Dec 2026)
+
+Every run first handles bounces, then drafts.
+
+- Find them in info@ with `search_threads`, query `in:anywhere newer_than:30d (from:mailer-daemon OR from:postmaster OR subject:"Delivery Status Notification (Failure)" OR subject:"Undelivered Mail" OR subject:"Mail delivery failed" OR subject:"Returned mail")`. `in:anywhere` includes Trash, so Peter may delete them (Gmail keeps Trash 30 days). Only PERMANENT failures count (Failure, Undelivered, Address not found, 550, domain not found, mailbox full for good); a "Delay" or "temporary problem" notice is ignored.
+- The failed address is the `toRecipients` of OUR sent message in the same thread (more reliable than parsing the notice). Its listings are the ones whose `listing_meta->'outreach'->>'to'` is that address. Skip a bounce already handled (`listing_meta->'outreach'->'bounced'` already holds that address).
+- For each bounced address, on every listing that had it:
+  - add it to `listing_meta.bounced_emails` (an array the listings job must never write back as `contact_email`) and to `listing_meta.outreach.bounced` (array), with `outreach.bounced_at = now()`;
+  - set `contact_email = null`;
+  - look for a new general address (the conference's own website contact / about / imprint pages, then its mymun conference page; same rules as the email search: seen word for word, the conference's own, never a person's, never a bounced one);
+  - found: set `contact_email` to it, make a fresh draft to it (the template, bold, signature) and set `outreach.drafted_at = now()`, `outreach.to` = the new address (keeping `bounced`);
+  - not found: leave `contact_email` null; it joins the Instagram list.
+- The report lists each bounce: listing, bad address, and the new address drafted or "none found".
+
 ## When they reply
 
 - **Claim:** find their account (`profiles.email`), then `select transfer_listing_to_organiser('<conference id>', '<user id>')`. It sends them one email and keeps their address as the contact.
