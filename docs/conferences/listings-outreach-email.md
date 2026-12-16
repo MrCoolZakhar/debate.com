@@ -7,7 +7,7 @@ One email per Gavelling listing that has its own `contact_email` (owner, 22 Oct 
 - Before drafting, check the Gmail connector's account: a draft's sender must be info@gavelling.com. If it is any other address, draft nothing and say so.
 - **No links in the email at all** (owner, 16 Dec 2026). The Gmail connector rewrites every link, even plain text like gavelling.com/..., into a google.com/url redirect, which looks like spam. So the email names Gavelling and tells them what to search; the call is booked by reply. The calendar link may live in info@'s Gmail signature if Peter adds one there; drafts are made with `includeSignature: true`.
 - 10 drafts a day for the first week (from 17 Dec 2026), then 20. Picks upcoming listings (not archived, not on the blocklist, last day today or later) whose `contact_email` is their own (never info@gavelling.com or wearegavelling@gmail.com) and that have no `listing_meta.outreach`. Conferences starting furthest out come first; anything starting within 45 days goes last. Spread countries: at most 4 from one country a day.
-- One draft per conference, plain text, the template below, fields filled from the listing. Then stamp `listing_meta.outreach = {"drafted_at": now, "to": <address>, "via": "gmail_draft_info"}` on that listing (a plain update of `listing_meta`, nothing else).
+- One draft per conference, the template below (with its two bold phrases), fields filled from the listing. Then stamp `listing_meta.outreach = {"drafted_at": now, "to": <address>, "via": "gmail_draft_info"}` on that listing (a plain update of `listing_meta`, nothing else).
 - Listings with no email but an Instagram are not drafted; the report lists the next 10 of them (acronym and Instagram link) for Peter to message by hand.
 - The report: how many drafted, to whom, how many are left with an email, and anything skipped and why.
 
@@ -27,6 +27,8 @@ We'd love to work with you on this year's edition, and all of this is free:
 - If you are already taking applications, you can import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop or iPad and your delegates on their phones
 
 Happy to walk you through it on a quick call. Just reply with a time that works for you.
+
+**Bold** (owner, 16 Dec 2026): exactly two phrases, "the #1 MUN platform in the world with over 1,200 conferences" and "all of this is free". The draft is made with `htmlBody` (the text above, lines joined with `<br>`, those two phrases in `<b>`) AND `body` (the same text, plain, no markup), plus `includeSignature: true`. No links anywhere.
 
 (no sign-off in the body: info@'s default Gmail signature, "Happy Gavelling, Peter Zakhar" with the Gavelling picture, is added by `includeSignature: true`)
 
