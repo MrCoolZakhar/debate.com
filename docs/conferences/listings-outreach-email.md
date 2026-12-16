@@ -24,7 +24,7 @@ We've listed {ACRONYM} {YEAR} on Gavelling, the #1 MUN platform in the world wit
 We'd love to work with you on this year's edition, and all of this is free:
 - The page is completely yours. Reply with the email you signed up with and we'll hand it over, so you can customise it further
 - Take your applications on it and you show up much better on Google and ChatGPT when delegates search for you, you'd be surprised how many applications come in that way
-- If you are already taking applications, you can import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop and your delegates on their phones
+- If you are already taking applications, you can import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop or iPad and your delegates on their phones
 
 Happy to walk you through it on a quick call. Just reply with a time that works for you.
 
