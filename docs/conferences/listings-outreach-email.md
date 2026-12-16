@@ -28,7 +28,7 @@ We'd love to work with you on this year's edition, and all of this is free:
 
 Happy to walk you through it on a quick call. Just reply with a time that works for you.
 
-Peter
+(no sign-off in the body: info@'s default Gmail signature, "Happy Gavelling, Peter Zakhar" with the Gavelling picture, is added by `includeSignature: true`)
 
 (Peter's wording, 16 Dec 2026. "Over 1,200" is the public conferences on Gavelling that day; raise it only when the public count passes the next hundred.)
 
