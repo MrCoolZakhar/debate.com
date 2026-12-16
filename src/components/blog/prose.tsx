@@ -13,6 +13,7 @@
  */
 
 import { Children, Fragment, isValidElement } from 'react';
+import Image from 'next/image';
 import { Info } from 'lucide-react';
 
 /** Slug for a heading, so `<H2>Chair's discretion</H2>` gets a stable anchor
@@ -158,4 +159,35 @@ export function FactCard({ title, children }: { title: string; children: React.R
  */
 export function TableWrap({ children }: { children: React.ReactNode }) {
   return <div className="gv-table-wrap">{children}</div>;
+}
+
+/**
+ * One of our own pictures inside the prose: a product screen or a drawn card
+ * from public/, with real alt text and a caption beneath. The file's pixel size
+ * is passed so the space is reserved before it loads. Eager on purpose (no
+ * lazy loading of images on this site, CLAUDE.md §8). Rounded corners and the
+ * soft forest shadow come from `.gv-figure` in blog.css.
+ */
+export function Figure({
+  src,
+  alt,
+  width,
+  height,
+  caption,
+  narrow = false,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+  /** For a tall or square picture: keeps it from filling the whole column. */
+  narrow?: boolean;
+}) {
+  return (
+    <figure className={narrow ? 'gv-figure gv-figure-narrow' : 'gv-figure'}>
+      <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 640px) 544px, 100vw" loading="eager" />
+      {caption ? <figcaption>{caption}</figcaption> : null}
+    </figure>
+  );
 }

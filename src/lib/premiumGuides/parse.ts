@@ -10,7 +10,7 @@
 //   ~~~Title ... ~~~      a verbatim template (emails, scripts, clauses)
 //   | a | b |             a table (header, |---| separator, rows)
 //
-// Inline: **bold** only. The renderer (GuideBlocks) escapes everything; no
+// Inline: **bold** and [words](https://...) links only. The renderer (GuideBlocks) escapes everything; no
 // HTML from the source ever reaches the page as markup.
 
 import type { Block } from './types';

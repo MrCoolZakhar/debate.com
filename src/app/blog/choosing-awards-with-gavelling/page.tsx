@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, TableWrap } from '@/components/blog/prose';
+import ProductShot from '@/components/blog/ProductShot';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
 
 export const revalidate = 3600; // scheduled videos appear in the server HTML and JSON-LD within an hour of release
@@ -97,6 +98,14 @@ export default function ChoosingAwardsWithGavelling() {
             the general speakers list, each caucus, each Tour de Table.
           </li>
         </ul>
+        <ProductShot
+          name="scoreboard-matrix"
+          width={768}
+          height={532}
+          alt="The scoreboard on the Matrix tab: a grid with one row per delegation and columns for speeches, caucus speeches, time, motions, rights of reply, working papers, draft resolutions, manual points, points, quality and score"
+        >
+          The Matrix tab, with every delegation&apos;s points laid out side by side
+        </ProductShot>
         <p>
           Every chair can open the scoreboard, the Moderator and every Commenter. Delegates never see it: no score and no
           rating ever reaches a delegate&apos;s phone. Their own statistics show only what they did, such as their
@@ -118,13 +127,22 @@ export default function ChoosingAwardsWithGavelling() {
             <strong>Chair ratings</strong>, if your dais rates speeches.
           </li>
           <li>
-            <strong>Chair comments</strong>, every note the chairs wrote on its speeches. You can edit your own comments
-            here, in place; the other chairs&apos; comments are read only.
+            <strong>Chair comments</strong>, shown under each speech in the Timeline, with any note that cannot be
+            matched to a speech under Other comments. You can edit your own comments here, in place; the other
+            chairs&apos; comments are read only.
           </li>
           <li>
             <strong>Timeline</strong>, everything the delegation did, newest first.
           </li>
         </ul>
+        <ProductShot
+          name="scoreboard-profile"
+          width={768}
+          height={888}
+          alt="The scoreboard on the Ranking tab with Brazil opened: rank 1 with 85 points, a points breakdown bar split by source, a timeline of its speeches, motions and draft resolution with a chair's comment under two speeches, and the Adjust points control"
+        >
+          A delegation&apos;s profile on the Ranking tab, with the breakdown, the timeline and the chairs&apos; comments
+        </ProductShot>
         <p>
           This is the view to have open in deliberations. When a co-chair says &quot;France was everywhere&quot;, the
           profile shows whether France was everywhere or simply loud: how many speeches, in which caucuses, which

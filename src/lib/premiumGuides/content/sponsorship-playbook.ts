@@ -2,14 +2,14 @@ import type { GuideSource } from '../types';
 
 const guide: GuideSource = {
   slug: 'sponsorship-playbook',
-  title: 'The Sponsorship Playbook: funding your conference or delegation',
+  title: 'The Sponsorship Playbook and 300+ MUN Sponsors List',
   description:
-    'A working method for MUN sponsorship: who to approach, how to score prospects, price tiers, the pitch deck, email templates, contracts and a post-event report.',
+    'Our list of 300+ MUN sponsors, plus a working method for sponsorship: who to approach, how to score prospects, price tiers, the pitch deck, email templates, contracts and a post-event report.',
   promise: 'Find, pitch, sign and renew sponsors with a method, not a mass email.',
   audience: 'Organisers',
   icon: 'Handshake',
   teaserSections: 2,
-  updated: '2026-09-25',
+  updated: '2026-12-16',
   // The owner will supply real contributor credits. Never invent a name.
   authors: [],
   body: String.raw`
@@ -84,6 +84,14 @@ Former delegates and secretariat members who now work. They give from loyalty an
 ### Parents' employers
 
 Many employers run community or employee-giving schemes, and the parent is your champion inside. Ask parents, through the school, whether such a scheme exists, and give them a one-page summary to forward.
+
+## The 300+ MUN sponsor list
+
+We put together a directory of over 300 companies and brands that have sponsored or partnered with MUN conferences: what they do, where they are and which conferences they backed. 227 of them work across two or more continents, and 41 are universities that recruit internationally.
+
+[Open the 300+ MUN sponsor list](https://docs.google.com/spreadsheets/d/1KxwXAq_OheccHdwEhF4fu0X_4aLBQndssaDhOmhp1iM/edit?usp=sharing)
+
+> Do not email all 300. Use the list to find the 30 to 60 that fit your audience and your city, then score them with the method in the next section.
 
 ## Build and score your prospect list
 

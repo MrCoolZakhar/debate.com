@@ -107,6 +107,8 @@ export default function ArticleLayout({
 
   const shelf = SHELVES[post.category];
   const ShelfIcon = shelf.icon;
+  // An edition of Gavelling Monthly carries the series name instead of its shelf's.
+  const eyebrow = post.series === 'monthly' ? 'Gavelling Monthly' : shelf.label;
   // headings are collected from the post's own JSX, on the server
 
   const headings = collectHeadings(children);
@@ -136,7 +138,7 @@ export default function ArticleLayout({
                 style={{ color: shelf.accent }}
               >
                 <ShelfIcon size={17} strokeWidth={2.3} aria-hidden="true" />
-                {shelf.label}
+                {eyebrow}
               </Link>
 
               <h1

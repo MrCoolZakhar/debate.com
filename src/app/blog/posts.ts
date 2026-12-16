@@ -61,6 +61,13 @@ export interface BlogPost {
    * Leave it out and the post gets the drawn cover (GuidePlate) instead.
    */
   photo?: PhotoId;
+  /**
+   * 'monthly' marks an edition of Gavelling Monthly, the newsletter published
+   * as an article. The article eyebrow and the index card then read "Gavelling
+   * Monthly" instead of the shelf name, and `latestMonthlyUpdate()` (below)
+   * finds the newest one for the homepage. Leave it out for an ordinary guide.
+   */
+  series?: 'monthly';
 }
 
 export const articles: BlogPost[] = [
@@ -416,6 +423,7 @@ export const articles: BlogPost[] = [
     description: 'Create a free committee, add the countries, observers and your co-chair, and get delegates in on their phones with one code',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 9,
     related: ['gavelling-for-delegates', 'gavelling-speakers-list-and-caucuses'],
   },
@@ -426,6 +434,7 @@ export const articles: BlogPost[] = [
     description: 'The speakers list in one tap, yields and right of reply, moderated and unmoderated caucuses, Consultation of the Whole and Tour de Table',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 8,
     related: ['general-speakers-list-guide', 'how-to-run-moderated-caucus'],
   },
@@ -436,6 +445,7 @@ export const articles: BlogPost[] = [
     description: 'Motions ranked for you, draft resolutions introduced in one place, and votes with rights, passes and the P5 veto',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 7,
     related: ['mun-motions-explained', 'mun-voting-procedures'],
   },
@@ -446,6 +456,7 @@ export const articles: BlogPost[] = [
     description: 'One chair holds the gavel, the other takes private notes and ratings on every speech, and the gavel changes hands in one press',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 10,
     related: ['how-to-become-a-mun-chair', 'how-to-chair-first-mun'],
   },
@@ -456,6 +467,7 @@ export const articles: BlogPost[] = [
     description: 'Where every point comes from, how to set your own points system, and how to use the scoreboard and history to pick awards you can defend',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 6,
     related: ['mun-awards-guide', 'mun-award-categories'],
   },
@@ -466,6 +478,7 @@ export const articles: BlogPost[] = [
     description: 'Join with the session code, take your seat, ask to speak, chat and submit documents, all from your phone with no account',
     category: 'software',
     date: '2026-10-23',
+    updated: '2026-12-16',
     readingMinutes: 6,
     related: ['mun-for-beginners', 'mun-delegate-tips'],
   },
@@ -1074,7 +1087,76 @@ export const articles: BlogPost[] = [
     description: 'Played today\'s Krillion and want more? Free daily games with the same rarer-is-better idea, plus how to make your own',
     category: 'delegates',
     date: '2026-12-01',
+    updated: '2026-12-16',
     readingMinutes: 6,
     related: ['mun-krillion', 'munillion-daily-mun-game', 'mun-games'],
   },
+  {
+    slug: 'daily-geography-games',
+    photo: 'un-general-assembly',
+    title: 'Daily Geography Games Like Wordle: Free Country and Map Puzzles',
+    description: 'The best free daily geography games for a break, from country outlines to map taps, and one where the rarer correct answer wins',
+    category: 'delegates',
+    date: '2026-12-16',
+    readingMinutes: 7,
+    related: ['munillion-daily-mun-game', 'krillion-tips-rare-answers', 'mun-country-research'],
+  },
+  {
+    slug: 'krillion-tips-rare-answers',
+    photo: 'mun-research-workshop',
+    title: 'Krillion Tips: How to Find Rare Answers and Score Higher',
+    description: 'A strategy guide for rare-answer games like Krillion and MUNillion: why the first answer scores least and a 30 second routine for finding a better one',
+    category: 'delegates',
+    date: '2026-12-16',
+    readingMinutes: 7,
+    related: ['games-like-krillion', 'munillion-daily-mun-game', 'mun-krillion'],
+  },
+  {
+    slug: 'un-trivia-questions',
+    photo: 'un-general-assembly-floor',
+    title: 'UN Trivia Questions: 30 Questions and Answers for Students',
+    description: 'Thirty original United Nations trivia questions with answers on history, structure and agencies, plus how to run them as a class quiz',
+    category: 'delegates',
+    date: '2026-12-16',
+    readingMinutes: 5,
+    related: ['munillion-daily-mun-game', 'mun-games', 'mun-for-beginners'],
+  },
+  {
+    slug: 'gavelling-october-2026-update',
+    series: 'monthly',
+    title: 'October 2026: Advisor Board, Topic Picker, Yields and Chair Titles',
+    description: 'Gavelling Monthly: follow every delegate across rooms, pick the topic before you start, yield time properly, give chairs titles and put chairing awards on your MUN CV',
+    category: 'software',
+    date: '2026-10-09',
+    readingMinutes: 2,
+    related: ['gavelling-november-2026-update', 'gavelling-december-2026-update'],
+  },
+  {
+    slug: 'gavelling-november-2026-update',
+    series: 'monthly',
+    title: 'November 2026: 300+ Sponsors, Smart Allocations and WorldMUN Chairs',
+    description: 'Gavelling Monthly: a directory of 300+ MUN sponsors for verified conferences, listing your conference for free, and chair applications at Harvard WorldMUN 2027',
+    category: 'software',
+    date: '2026-11-14',
+    readingMinutes: 2,
+    related: ['gavelling-december-2026-update', 'gavelling-october-2026-update'],
+  },
+  {
+    slug: 'gavelling-december-2026-update',
+    series: 'monthly',
+    title: 'December 2026: Advent Calendar, MUNillion and Merry Crisis',
+    description: 'Gavelling Monthly: a new door every day until 24 December, the daily MUN game MUNillion, and Gavelling Crisis for crisis committees on Christmas Eve',
+    category: 'software',
+    date: '2026-12-01',
+    readingMinutes: 2,
+    related: ['gavelling-november-2026-update', 'gavelling-october-2026-update'],
+  },
 ];
+
+/** The newest edition of Gavelling Monthly (series 'monthly', newest `date`),
+ *  or undefined when there is none. The homepage reads this. */
+export function latestMonthlyUpdate(): BlogPost | undefined {
+  return articles
+    .filter((a) => a.series === 'monthly')
+    .reduce<BlogPost | undefined>((best, a) => (!best || a.date > best.date ? a : best), undefined);
+}

@@ -55,6 +55,8 @@ export default function BlogCard({
 }) {
   const shelf = SHELVES[post.category];
   const Icon = shelf.icon;
+  // An edition of Gavelling Monthly shows the series name instead of its shelf's.
+  const label = post.series === 'monthly' ? 'Gavelling Monthly' : shelf.label;
 
   // The "Start here" picks at the top of /blog: a small thumbnail beside the
   // shelf and headline, nothing else, so six fit where one lead card used to.
@@ -75,7 +77,7 @@ export default function BlogCard({
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5 pr-1">
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: shelf.accent }}>
             <Icon size={13} strokeWidth={2.3} aria-hidden="true" />
-            {shelf.label}
+            {label}
           </span>
           <h3
             className="m-0 font-extrabold [overflow-wrap:anywhere]"
@@ -108,7 +110,7 @@ export default function BlogCard({
         <div className="order-2 flex flex-col justify-center gap-4 p-6 sm:p-10 md:order-1">
           <span className="inline-flex items-center gap-2 text-[13px] font-bold" style={{ color: C.gold }}>
             <Icon size={17} strokeWidth={2.3} aria-hidden="true" />
-            {shelf.label}
+            {label}
           </span>
           <h2
             className="m-0 font-extrabold"
@@ -160,7 +162,7 @@ export default function BlogCard({
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold" style={{ color: shelf.accent }}>
           <Icon size={15} strokeWidth={2.3} aria-hidden="true" />
-          {shelf.label}
+          {label}
         </span>
         <h3
           className="m-0 font-extrabold"

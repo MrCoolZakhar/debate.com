@@ -17,7 +17,7 @@ const GUIDES = [
   { name: 'The Best Delegate Playbook', line: 'How award winners actually win' },
   { name: 'The Clause Bank', line: 'Resolution clauses by topic' },
   { name: 'The Chairing Playbook', line: 'Chairing so the room loves you' },
-  { name: 'The Sponsorship Playbook', line: 'Funding your conference' },
+  { name: 'The Sponsorship Playbook', line: '300+ MUN sponsors and how to win them' },
 ];
 const FAN = [{ r: -14, x: -108 }, { r: -5, x: -36 }, { r: 5, x: 36 }, { r: 14, x: 108 }];
 
