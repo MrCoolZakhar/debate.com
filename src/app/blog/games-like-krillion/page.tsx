@@ -85,6 +85,10 @@ export default function Article() {
         slug="games-like-krillion"
         pitch="Gavelling makes MUNillion, a free daily game where the rarer answer scores more."
       >
+        <p>
+          Want a free daily game with the same rare-answer idea right now? <Link href="/munillion">Play today&apos;s MUNillion</Link>,
+          no sign-up needed.
+        </p>
         <MunillionPreview prompt="Name a country in Africa" answer="Eswatini" />
         <p>
           Krillion turned a simple idea into a daily habit: you get a prompt, you give one answer, and the rarer your

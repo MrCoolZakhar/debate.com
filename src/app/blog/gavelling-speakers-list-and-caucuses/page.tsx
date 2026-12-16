@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, ChairScript, FactCard } from '@/components/blog/prose';
+import ProductShot from '@/components/blog/ProductShot';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
 
 export const revalidate = 3600; // scheduled videos appear in the server HTML and JSON-LD within an hour of release
@@ -86,6 +87,14 @@ export default function SpeakersListAndCaucusesOnGavelling() {
             request reaches the dais as a card, and one press adds them.
           </li>
         </ul>
+        <ProductShot
+          name="chair-gsl"
+          width={1312}
+          height={820}
+          alt="The chair page in a Security Council room: the speakers list in the sidebar, Brazil on the floor with a 1:30 clock, the four speaker buttons, and the field for adding a delegation to the list"
+        >
+          The chair page on the general speakers list, with the list on the left and the floor in the middle
+        </ProductShot>
         <p>
           An absent delegation is never added: Gavelling refuses and shows a short card instead, because attendance is
           changed only through roll call. To reorder the list, drag a row by its grip. The order you leave is the order
@@ -189,6 +198,14 @@ export default function SpeakersListAndCaucusesOnGavelling() {
           never given more time than the caucus has left. Press <strong>Extend</strong> if the committee agrees to more
           time, or <strong>End caucus</strong> to close it early.
         </p>
+        <ProductShot
+          name="chair-moderated-caucus"
+          width={1312}
+          height={820}
+          alt="A moderated caucus on the chair page: Kenya speaking with 0:42 left, the topic and the proposing delegation at the top, and the caucus total with the Extend and End caucus buttons along the bottom"
+        >
+          A moderated caucus, with the speaker clock above and the caucus total, Extend and End caucus below
+        </ProductShot>
         <Callout>
           The general speakers list is never touched by a caucus. When the caucus ends, the GSL comes back exactly as it
           was. If a GSL speaker was interrupted with time left, they go back to the front of the list and finish the same
@@ -253,6 +270,14 @@ export default function SpeakersListAndCaucusesOnGavelling() {
           a caucus it shows the caucus name, its topic and its clock. They can ask to join the speakers list from the
           phone; while a caucus runs, that button waits until the room is back on the GSL.
         </p>
+        <ProductShot
+          name="delegate-phones"
+          width={660}
+          height={570}
+          alt="Two delegate phones side by side: one for a delegation that is not on the list yet, with a Request to speak button, and one for a delegation that is third in the queue, with its place marked"
+        >
+          The delegate phone before a request, and once the delegation is in the queue
+        </ProductShot>
         <p>
           The <Link href="/blog/gavelling-for-delegates">guide for delegates</Link> walks through their side in full,
           and when you are ready for motions, documents and votes, carry on with{' '}

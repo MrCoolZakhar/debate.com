@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, ChairScript } from '@/components/blog/prose';
+import ProductShot from '@/components/blog/ProductShot';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
 
 export const revalidate = 3600; // scheduled videos appear in the server HTML and JSON-LD within an hour of release
@@ -160,6 +161,14 @@ export default function SetUpCommitteeOnGavelling() {
           screen</strong> to show it full size on the projector. Gavelling remembers your answer for this room on this
           laptop. Press No if delegates will only follow the room screen, and you can change it later.
         </p>
+        <ProductShot
+          name="chair-roll-call-phones"
+          width={996}
+          height={798}
+          alt="The first roll call on the chair page: on the left a panel headed Join on your phone with the address gavelling.com/join, the session code KQ7XRP, a QR code and a Present on screen button, and on the right the roll call for the UN Security Council"
+        >
+          The join panel beside the first roll call, with the session code and a QR code for delegates&apos; phones
+        </ProductShot>
         <p>
           Once debate is running, the session code button in the top bar of the chair page does the same job. One click
           opens the code full screen with its QR code and the join address, sized so it never runs off the screen. Click
@@ -220,6 +229,14 @@ export default function SetUpCommitteeOnGavelling() {
           is usually All Present, then a few single presses for the delegations that are missing or declare Present and
           voting.
         </p>
+        <ProductShot
+          name="chair-roll-call"
+          width={672}
+          height={758}
+          alt="The roll call card for the UN Security Council: the Clear All, All Present and All P+V buttons, a row for each seat with an A, P and PV picker, a gold megaphone marking Egypt as an observer, the quorum tabs above, and the Begin Session button at the bottom"
+        >
+          The roll call, with the A, P and PV picker on every seat and the quorum tabs above the list
+        </ProductShot>
         <ChairScript>
           &quot;The chair will now call the roll. Delegates, please state Present or Present and voting when your
           delegation is called.&quot;

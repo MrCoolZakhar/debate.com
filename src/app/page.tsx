@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { pageMetadata, JSONLD_LOGO } from '@/lib/seo';
 import StagefrontClient from './conferences/StagefrontClient';
 import { fetchFeaturedHomepage, fetchHomepageConferenceTotal, fetchListedConferences, fetchPlatformStats } from '@/lib/listedConferences';
-import { articles } from './blog/posts';
+import { articles, latestMonthlyUpdate } from './blog/posts';
 import type { HomeGuide } from './conferences/landing-lab/HomeSections';
 import { listGuides } from '@/lib/premiumGuides';
 import { guideCover } from '@/lib/premiumGuides/covers';
@@ -84,34 +84,55 @@ const websiteSchema = {
   },
 };
 
-// "Learn MUN" on the homepage: the evergreen beginner guides, in this order.
-// Slugs from src/app/blog/posts.ts; one that is renamed or removed there is
-// simply skipped. The Job Board lives at /jobs; its homepage section (up to 6
-// cards from job_homepage) sits directly above Learn MUN.
+// "News and guides" on the homepage (owner, 16 Dec 2026): one row of three.
+//   1. This month's Gavelling Monthly update, marked New.
+//   2. One guide, rotating daily through the evergreen picks below (the page
+//      is rebuilt every 10 minutes, so the pick changes each UTC day). Slugs
+//      from src/app/blog/posts.ts; a renamed or removed one is skipped.
+//   3. The premium sponsorship guide with the 300+ sponsors list.
 const HOME_GUIDE_SLUGS = [
+  'munillion-daily-mun-game',
   'mun-for-beginners',
   'mun-position-paper-guide',
   'mun-rules-of-procedure',
   'mun-opening-speech',
   'mun-resolution-writing',
   'mun-delegate-tips',
+  'how-to-run-mun-committee',
 ];
 
-// One row of three (owner, 25 Sep 2026: "one row and slightly shorter"):
-// the first two blog guides above that exist, then one premium guide shown
-// with its title and description only (the body stays behind the paywall on
-// /guides/<slug>).
-const blogGuides: HomeGuide[] = HOME_GUIDE_SLUGS.flatMap(slug => {
-  const a = articles.find(p => p.slug === slug);
-  return a
-    ? [{ slug: a.slug, title: a.title, description: a.description, readingMinutes: a.readingMinutes, photo: a.photo }]
-    : [];
-}).slice(0, 2);
-// The sponsorship playbook is the landing page's premium guide (owner, 25 Sep 2026).
-const premiumPick = listGuides().find(g => g.slug === 'sponsorship-playbook') ?? listGuides()[0];
-const homeGuides: HomeGuide[] = premiumPick
-  ? [...blogGuides, { slug: premiumPick.slug, title: premiumPick.title, description: premiumPick.description, readingMinutes: premiumPick.readingMinutes, premium: true, cover: guideCover(premiumPick.slug) }]
-  : blogGuides;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function homeGuides(): HomeGuide[] {
+  const out: HomeGuide[] = [];
+  const update = latestMonthlyUpdate();
+  if (update) {
+    const d = new Date(`${update.date}T00:00:00Z`);
+    const month = `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    out.push({
+      slug: update.slug, title: update.title, description: update.description, readingMinutes: update.readingMinutes,
+      update: { label: `${month} update`, image: `/blog/updates/${update.slug.replace(/-update$/, '')}-og.jpg` },
+    });
+  }
+  const picks = HOME_GUIDE_SLUGS.flatMap(slug => {
+    const a = articles.find(p => p.slug === slug);
+    return a ? [a] : [];
+  });
+  if (picks.length) {
+    const a = picks[Math.floor(Date.now() / 86_400_000) % picks.length];
+    out.push({ slug: a.slug, title: a.title, description: a.description, readingMinutes: a.readingMinutes, photo: a.photo });
+  }
+  // The sponsorship guide is the landing page's premium guide (owner, 25 Sep 2026).
+  const premium = listGuides().find(g => g.slug === 'sponsorship-playbook') ?? listGuides()[0];
+  if (premium) {
+    out.push({
+      slug: premium.slug, title: premium.title, description: premium.description, readingMinutes: premium.readingMinutes,
+      premium: true, cover: guideCover(premium.slug),
+      homeTitle: premium.slug === 'sponsorship-playbook' ? '300+ MUN Sponsors and the Playbook to Win Them' : undefined,
+    });
+  }
+  return out;
+}
 
 export default async function HomePage() {
   const [conferences, stats, featured, jobs] = await Promise.all([
@@ -134,7 +155,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
-      <StagefrontClient conferences={conferences} stats={homeStats} guides={homeGuides} featured={featured} jobs={jobs} />
+      <StagefrontClient conferences={conferences} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
     </>
   );
 }

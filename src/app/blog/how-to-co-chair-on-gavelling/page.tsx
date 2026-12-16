@@ -4,6 +4,7 @@ import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, FactCard } from '@/components/blog/prose';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
+import ProductShot from '@/components/blog/ProductShot';
 
 export const revalidate = 3600; // scheduled videos appear in the server HTML and JSON-LD within an hour of release
 
@@ -107,6 +108,14 @@ export default function CoChairOnGavelling() {
         <p>
           A Commenter&apos;s screen has the same top bar and the same live committee, with two changes. The floor sits in one row at the top: the delegation speaking now, big on one side, and the queue beside it as a row of flags in speaking order. Under it, filling most of the screen, is the comment dock.
         </p>
+        <ProductShot
+          name="chair-commenter"
+          width={975}
+          height={770}
+          alt="A Commenter's chair screen during the General Speaker's List: Brazil on the floor with a 1:12 clock, the queue of next speakers as a row of flags, a top bar showing Sofia is moderating with a Take over button, and below it the comment dock with a private note being written on Brazil's speech"
+        >
+          A Commenter&apos;s screen: the floor and queue on top, the comment dock below, and Take over in the top bar
+        </ProductShot>
         <TutorialVideo id="aFiXg0WtvH8">A co-chair joining as a Commenter, writing notes on each speech and taking the gavel when it is their turn.</TutorialVideo>
         <H3>A note on every speech</H3>
         <p>
@@ -147,11 +156,11 @@ export default function CoChairOnGavelling() {
 
         <H2>5. Take and Hand Over the Gavel</H2>
         <p>
-          The gavel sits in the top bar. Click it to open <strong>Who&apos;s moderating</strong>: every chair in the room, with the current Moderator marked and a dot showing who is online.
+          The gavel lives at the top right of the chair screen, and it looks different for each role.
         </p>
         <ul>
-          <li><strong>Take the gavel.</strong> A Commenter presses <strong>Take the gavel</strong> next to their own name and becomes the Moderator at once. The previous Moderator becomes a Commenter.</li>
-          <li><strong>Hand over.</strong> The Moderator presses <strong>Hand over</strong> next to another chair&apos;s name. That chair becomes the Moderator.</li>
+          <li><strong>Take over.</strong> A Commenter sees the Moderator&apos;s name with <strong>is moderating</strong> beside it, and a <strong>Take over</strong> button. Pressing it makes them the Moderator at once; the previous Moderator becomes a Commenter. If the Moderator looks offline, Gavelling asks first, and a second press within a few seconds takes the gavel anyway.</li>
+          <li><strong>Hand the gavel to.</strong> The Moderator sees a small <strong>Moderator</strong> tag on the session code button. Clicking the tag opens the gavel menu: <strong>You hold the gavel</strong>, then <strong>Hand the gavel to</strong> with every other chair in the room, and <strong>Switch to Commenter</strong> when there is exactly one other chair.</li>
         </ul>
         <p>
           Switching is instant and does not interrupt the session: the speaker keeps speaking, the caucus keeps running and the speakers list stays exactly as it was. Anyone can switch back. Every chair&apos;s screen shows a short card when the gavel changes hands, such as <em>Aida has the gavel</em>, so nobody is surprised.

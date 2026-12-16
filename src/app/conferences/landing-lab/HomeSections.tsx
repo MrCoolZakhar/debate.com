@@ -300,6 +300,11 @@ export interface HomeGuide {
   premium?: boolean;
   /** Cover photo behind the frosted glass of a premium card. */
   cover?: string;
+  /** This month's Gavelling Monthly update: drawn with its picture and a
+   *  "New" mark beside `label` ("December 2026 update"). */
+  update?: { label: string; image: string };
+  /** The homepage's own words for a card, when they differ from the post's. */
+  homeTitle?: string;
 }
 
 /** "How to Write a MUN Position Paper: Format, Tips & Examples" → the part
@@ -334,7 +339,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <p className="inline-flex items-center gap-2" style={{ ...eyebrow, color: GOLD, margin: '0 0 8px 0' }}>
-              <BookOpen size={14} strokeWidth={2.25} aria-hidden="true" /> MUN guides
+              <BookOpen size={14} strokeWidth={2.25} aria-hidden="true" /> News and guides
             </p>
             <h2
               id="hs-learn-heading"
@@ -389,7 +394,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                     <Lock size={14} strokeWidth={2.4} aria-hidden="true" /> Premium guide
                   </span>
                   <h3 style={{ fontFamily: SANS, fontWeight: 800, fontSize: 'clamp(18px, 1.35vw, 22px)', lineHeight: 1.2, letterSpacing: '-0.01em', color: INK, margin: '6px 0 0 0', textWrap: 'balance' }}>
-                    {g.title}
+                    {g.homeTitle ?? g.title}
                   </h3>
                   <p style={{ fontFamily: SANS, fontSize: '14px', lineHeight: 1.5, color: '#3A3128', margin: '6px 0 0 0', textWrap: 'pretty' }}>
                     {g.description}
@@ -411,7 +416,12 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                 className="hs-guide flex w-full flex-col overflow-hidden focus:outline-none"
                 style={{ borderRadius: 18, backgroundColor: CARD, textDecoration: 'none', boxShadow: '0 0 0 1px rgba(27,56,40,0.08), 0 14px 30px rgba(27,56,40,0.10)' }}
               >
-                {g.premium ? (
+                {g.update ? (
+                  <div style={{ aspectRatio: '2.3 / 1', backgroundColor: '#E4DCCA' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.update.image} alt="" aria-hidden="true" className="h-full w-full" style={{ objectFit: 'cover', display: 'block' }} />
+                  </div>
+                ) : g.premium ? (
                   <div style={{ aspectRatio: '2.3 / 1', backgroundColor: '#E4DCCA' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={g.cover ?? '/landing/organiser-desk.jpg'} alt="" aria-hidden="true" loading="lazy" className="h-full w-full" style={{ objectFit: 'cover', display: 'block' }} />
@@ -428,6 +438,12 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                   </div>
                 )}
                 <div className="flex flex-1 flex-col" style={{ padding: '16px 18px 16px' }}>
+                  {g.update && (
+                    <span className="inline-flex items-center gap-2" style={{ fontFamily: SANS, fontSize: '13px', fontWeight: 800, color: FOREST, marginBottom: '6px' }}>
+                      <span style={{ color: GOLD }}>New</span>
+                      <span>{g.update.label}</span>
+                    </span>
+                  )}
                   {g.premium && (
                     <span className="inline-flex items-center" style={{ fontFamily: SANS, fontSize: '13px', fontWeight: 800, color: GOLD, marginBottom: '6px' }}>
                       Premium guide
@@ -435,7 +451,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                     </span>
                   )}
                   <h3 style={{ fontFamily: SANS, fontWeight: 800, fontSize: 'clamp(16px, 1.1vw, 18px)', lineHeight: 1.25, letterSpacing: '-0.01em', color: INK, margin: 0, textWrap: 'balance' }}>
-                    {g.premium ? g.title : shortTitle(g.title)}
+                    {g.homeTitle ?? (g.premium || g.update ? g.title : shortTitle(g.title))}
                   </h3>
                   <p style={{ fontFamily: SANS, fontSize: '14px', lineHeight: 1.5, color: INK_70, margin: '6px 0 0 0', textWrap: 'pretty' }}>
                     {g.description}

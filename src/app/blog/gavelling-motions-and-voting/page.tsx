@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, ChairScript, TableWrap } from '@/components/blog/prose';
+import ProductShot from '@/components/blog/ProductShot';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
 
 export const revalidate = 3600; // scheduled videos appear in the server HTML and JSON-LD within an hour of release
@@ -96,10 +97,18 @@ export default function MotionsAndVotingOnGavelling() {
 
         <H2>2. Vote on Motions in the Right Order</H2>
         <p>
-          The floor is ranked for you, most disruptive first, and each card carries its badge: ends the session,
+          The floor is ranked for you, most disruptive first, and each motion in the list carries its badge: ends the session,
           suspends the session, most disruptive, very disruptive, disruptive, least disruptive. That is the order most
           rules of procedure vote in, so you can read it straight off the screen.
         </p>
+        <ProductShot
+          name="motions-list"
+          width={1072}
+          height={752}
+          alt="The Motions list ranked most disruptive first: an unmoderated caucus raised by Germany marked Disruptive, and a moderated caucus raised by Japan marked Least disruptive, with the Raise Motion and Vote on Motions buttons beneath"
+        >
+          The motions on the floor, ranked from most to least disruptive
+        </ProductShot>
         <ChairScript>
           &quot;The chair has three motions on the floor. We will vote in order of disruptiveness, starting with the
           motion for an unmoderated caucus of fifteen minutes.&quot;
@@ -109,6 +118,14 @@ export default function MotionsAndVotingOnGavelling() {
           order you want. Each one shows the majority it needs and how many votes that is out of the delegations present.
           After the show of placards, press <strong>Accept</strong> or <strong>Reject</strong>.
         </p>
+        <ProductShot
+          name="motions-vote"
+          width={1072}
+          height={720}
+          alt="The Vote on Motions screen: a Consultation of the Whole raised by France is the motion up for the vote, showing a 2/3 majority and that it needs 10 of 15, with Accept, Reject and Edit buttons and the next motions queued on the right"
+        >
+          Voting on the first motion, with the majority it needs and the next motions queued beside it
+        </ProductShot>
         <p>
           When a motion passes, the other motions on the floor fall, as they would in most committees, and a short card
           says how many fell. After a caucus is accepted that card offers <strong>Undo</strong> for a few seconds, in case

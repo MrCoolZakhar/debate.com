@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout } from '@/components/blog/prose';
+import ProductShot from '@/components/blog/ProductShot';
 
 const SLUG = 'gavelling-for-delegates';
 const TITLE = 'Gavelling for Delegates: How to Join a Committee from Your Phone';
@@ -118,6 +119,15 @@ export default function GavellingForDelegates() {
           goes into a caucus, the board shows the caucus name, its topic and its clock, so you always know how long is
           left.
         </p>
+        <ProductShot
+          name="delegate-phone-queue"
+          width={330}
+          height={570}
+          maxWidth={300}
+          alt="A delegate phone for Latvia in the speakers list: the delegation is third in the queue, its row is marked You, and the button at the bottom reads In queue"
+        >
+          The delegate board once your delegation is on the list
+        </ProductShot>
         <Callout>
           Put the phone face up on the desk while you listen. Glancing at &quot;2 speakers ahead of you&quot; is quieter
           than leaning over to ask your neighbour whether you have been called.
@@ -135,6 +145,15 @@ export default function GavellingForDelegates() {
           list is paused and the button waits until the committee is back on it. Placards still matter: in a caucus, and
           whenever the chair asks the room, raise yours as usual.
         </p>
+        <ProductShot
+          name="delegate-phone-request"
+          width={330}
+          height={570}
+          maxWidth={300}
+          alt="A delegate phone for Latvia that is not on the speakers list yet, with the Request to speak button at the bottom"
+        >
+          The Request to speak button, before the chair has added you
+        </ProductShot>
         <p>
           Motions are raised out loud, the traditional way. The chair records yours and it appears on the floor with
           your delegation&apos;s name on it. Our guide to{' '}

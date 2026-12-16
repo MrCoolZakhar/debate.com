@@ -9,16 +9,23 @@ import { Check } from 'lucide-react';
 import type { Block } from '@/lib/premiumGuides/types';
 
 export function InlineText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  // **bold** and [words](https://...) only. A link must be https; anything
+  // else is shown as plain text. The URL is an attribute, never markup.
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
   return (
     <>
-      {parts.map((p, i) =>
-        p.startsWith('**') && p.endsWith('**') && p.length > 4 ? (
-          <strong key={i}>{p.slice(2, -2)}</strong>
-        ) : (
-          <Fragment key={i}>{p}</Fragment>
-        ),
-      )}
+      {parts.map((p, i) => {
+        if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>;
+        const link = /^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/.exec(p);
+        if (link) {
+          return (
+            <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+              {link[1]}
+            </a>
+          );
+        }
+        return <Fragment key={i}>{p}</Fragment>;
+      })}
     </>
   );
 }

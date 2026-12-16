@@ -334,6 +334,10 @@
   margin: 1.75rem 0;
 }
 
+.gv-prose .gv-figure-narrow {
+  max-width: 21rem;
+}
+
 .gv-prose .gv-figure img {
   display: block;
   width: 100%;
