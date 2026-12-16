@@ -5,30 +5,32 @@ One email per Gavelling listing that has its own `contact_email` (owner, 22 Oct 
 ## The daily outreach job
 
 - Before drafting, check the Gmail connector's account: a draft's sender must be info@gavelling.com. If it is any other address, draft nothing and say so.
-- Up to 20 drafts a day. Picks upcoming listings (not archived, not on the blocklist, last day today or later) whose `contact_email` is their own (never info@gavelling.com or wearegavelling@gmail.com) and that have no `listing_meta.outreach`. Conferences starting furthest out come first; anything starting within 45 days goes last. Spread countries: at most 4 from one country a day.
-- One draft per conference, plain text, the template below, fields filled from the listing. Then stamp `listing_meta.outreach` on that listing (a plain update of `listing_meta`, nothing else).
+- **No links in the email at all** (owner, 16 Dec 2026). The Gmail connector rewrites every link, even plain text like gavelling.com/..., into a google.com/url redirect, which looks like spam. So the email names Gavelling and tells them what to search; the call is booked by reply. The calendar link may live in info@'s Gmail signature if Peter adds one there; drafts are made with `includeSignature: true`.
+- 10 drafts a day for the first week (from 17 Dec 2026), then 20. Picks upcoming listings (not archived, not on the blocklist, last day today or later) whose `contact_email` is their own (never info@gavelling.com or wearegavelling@gmail.com) and that have no `listing_meta.outreach`. Conferences starting furthest out come first; anything starting within 45 days goes last. Spread countries: at most 4 from one country a day.
+- One draft per conference, plain text, the template below, fields filled from the listing. Then stamp `listing_meta.outreach = {"drafted_at": now, "to": <address>, "via": "gmail_draft_info"}` on that listing (a plain update of `listing_meta`, nothing else).
 - Listings with no email but an Instagram are not drafted; the report lists the next 10 of them (acronym and Instagram link) for Peter to message by hand.
 - The report: how many drafted, to whom, how many are left with an email, and anything skipped and why.
 
-## The template (owner, 16 Dec 2026: short, three bullet points, sounds like us, not like AI)
+## The template (owner, 16 Dec 2026: short, three bullet points, sounds like us, not like AI, a bit salesy)
 
-Fields: `{ACRONYM}`, `{YEAR}` (the start year), `{city}`, `{link}` (https://gavelling.com/conferences/<slug>). No em or en dashes, no "best of luck", nothing else added.
+Fields: `{ACRONYM}`, `{YEAR}` (the start year), `{city}`. No em or en dashes, no links, nothing else added.
 
 **Subject:** {ACRONYM} {YEAR} on Gavelling
 
 Hi {ACRONYM} team,
 
-We listed {ACRONYM} {YEAR} on Gavelling so students looking for conferences in {city} can find you: {link}
+We've listed {ACRONYM} {YEAR} on Gavelling, so students looking for conferences in {city} can already find you. Just search "{ACRONYM} Gavelling".
 
-We'd love to work with you on this year's edition:
-- The page is yours for free. Reply with the email you signed up with and we'll hand it over
-- You can open applications on it and take payments straight to your own account, no fees
-- Your chairs get live committee rooms on the conference days
+We'd love to work with you on this year's edition, and all of this is free:
+- The page is yours. Reply with the email you signed up with and we'll hand it over
+- Take your applications on it and you show up much better on Google and ChatGPT when delegates search for you. You'd be surprised how many applications come in that way
+- Already taking applications? Import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop and your delegates on their phones
+
+Happy to walk you through it on a quick call. Just reply with a time that works for you.
 
 If you'd rather we take the page down, just say and it's gone.
 
 Peter
-Gavelling
 
 ## When they reply
 
