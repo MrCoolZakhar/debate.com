@@ -19,18 +19,18 @@ Fields: `{ACRONYM}`, `{YEAR}` (the start year), `{city}`. No em or en dashes, no
 
 Hi {ACRONYM} team,
 
-We've listed {ACRONYM} {YEAR} on Gavelling, so students looking for conferences in {city} can already find you. Just search "{ACRONYM} Gavelling".
+We've listed {ACRONYM} {YEAR} on Gavelling, the #1 MUN platform in the world with over 1,200 conferences, so students looking for conferences in {city} can already find you.
 
 We'd love to work with you on this year's edition, and all of this is free:
-- The page is yours. Reply with the email you signed up with and we'll hand it over
-- Take your applications on it and you show up much better on Google and ChatGPT when delegates search for you. You'd be surprised how many applications come in that way
-- Already taking applications? Import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop and your delegates on their phones
+- The page is completely yours. Reply with the email you signed up with and we'll hand it over, so you can customise it further
+- Take your applications on it and you show up much better on Google and ChatGPT when delegates search for you, you'd be surprised how many applications come in that way
+- If you are already taking applications, you can import them and nobody has to apply twice. You can also run your committees live on Gavelling, with your chairs on a laptop and your delegates on their phones
 
 Happy to walk you through it on a quick call. Just reply with a time that works for you.
 
-If you'd rather we take the page down, just say and it's gone.
-
 Peter
+
+(Peter's wording, 16 Dec 2026. "Over 1,200" is the public conferences on Gavelling that day; raise it only when the public count passes the next hundred.)
 
 ## When they reply
 
