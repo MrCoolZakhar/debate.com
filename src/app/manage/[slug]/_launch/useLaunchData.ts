@@ -18,19 +18,38 @@ type CommitteeRow = Omit<LaunchCommittee, 'seats' | 'countries'> & { committee_c
 
 export interface LaunchAppRow { role: string; status: string }
 
+/** What the database knows about the launch track beyond the old checklist. */
+export interface LaunchServerState {
+  /** conferences.shared_at is set. */
+  shared: boolean;
+  /** conferences.launch_skipped: steps the organiser moved past. */
+  skipped: string[];
+  /** done per key from conference_setup_status(); has 'share' and 'tour' once the new keys are on. */
+  keys: Record<string, boolean>;
+}
+
+/** Applications that came in (not unclaimed imports, withdrawn or unpaid ones). */
+export interface LaunchReceived { total: number; week: number }
+
 export function useLaunchData(
   conference: Conference,
   apps: LaunchAppRow[],
   acceptedChairs: number,
   money: ConferenceMoney | null,
   publicUrl: string,
-): LaunchData & { loaded: boolean } {
+): LaunchData & { loaded: boolean; server: LaunchServerState; received: LaunchReceived | null; reloadServer: () => void } {
   const [committees, setCommittees] = useState<LaunchCommittee[]>([]);
   const [roles, setRoles] = useState<LaunchRole[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
+  const [server, setServer] = useState<LaunchServerState>({ shared: false, skipped: [], keys: {} });
+  const [received, setReceived] = useState<LaunchReceived | null>(null);
+  const [serverTick, setServerTick] = useState(0);
   const seq = useRef(0);
+  const serverSeq = useRef(0);
+  const receivedSeq = useRef(0);
   const confId = conference.id;
+  const appCount = apps.length;
 
   useEffect(() => {
     const mine = ++seq.current;
@@ -66,7 +85,62 @@ export function useLaunchData(
     })();
   }, [confId, tick]);
 
+  // The launch columns on the conference row and the server's own step answer
+  // (share and tour keys once store_flags launch_track_keys is on). A failed
+  // read keeps what we had.
+  useEffect(() => {
+    const mine = ++serverSeq.current;
+    void (async () => {
+      const client = await getFreshAuthedClient();
+      if (!client || mine !== serverSeq.current) return;
+      const [rowRes, statusRes] = await Promise.all([
+        client.from('conferences').select('shared_at, launch_skipped').eq('id', confId).maybeSingle(),
+        client.rpc('conference_setup_status', { p_conference_id: confId }),
+      ]);
+      if (mine !== serverSeq.current) return;
+      setServer(prev => {
+        const next = { ...prev };
+        if (!rowRes.error && rowRes.data) {
+          const r = rowRes.data as { shared_at: string | null; launch_skipped: string[] | null };
+          next.shared = !!r.shared_at;
+          next.skipped = Array.isArray(r.launch_skipped) ? r.launch_skipped : [];
+        }
+        const items = (statusRes.data as { items?: { key?: unknown; done?: unknown }[] } | null)?.items;
+        if (!statusRes.error && Array.isArray(items)) {
+          const keys: Record<string, boolean> = {};
+          for (const i of items) if (typeof i.key === 'string') keys[i.key] = i.done === true;
+          next.keys = keys;
+        }
+        return next;
+      });
+    })();
+  }, [confId, serverTick, conference.is_verified]);
+
+  // Applications received: two head counts, no rows downloaded. Live ones only:
+  // someone with an account (an invited-but-unclaimed import has none), not
+  // withdrawn and not an unpaid Pay-when-they-apply draft. Re-read when the
+  // dashboard's own application list changes size.
+  useEffect(() => {
+    const mine = ++receivedSeq.current;
+    void (async () => {
+      const client = await getFreshAuthedClient();
+      if (!client || mine !== receivedSeq.current) return;
+      const base = () => client
+        .from('applications')
+        .select('id', { count: 'exact', head: true })
+        .eq('conference_id', confId)
+        .not('user_id', 'is', null)
+        .not('status', 'in', '(withdrawn,payment_pending)');
+      const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+      const [allRes, weekRes] = await Promise.all([base(), base().gte('submitted_at', weekAgo)]);
+      if (mine !== receivedSeq.current) return;
+      if (allRes.error) return;
+      setReceived({ total: allRes.count ?? 0, week: weekRes.error ? 0 : weekRes.count ?? 0 });
+    })();
+  }, [confId, appCount]);
+
   const reload = useCallback(() => setTick(t => t + 1), []);
+  const reloadServer = useCallback(() => setServerTick(t => t + 1), []);
 
   const counts = useMemo<LaunchCounts>(() => {
     let delegates = 0, advisors = 0, observers = 0;
@@ -83,5 +157,5 @@ export function useLaunchData(
     };
   }, [apps, acceptedChairs, conference.expected_delegates]);
 
-  return { conference, committees, roles, counts, money, publicUrl, reload, loaded };
+  return { conference, committees, roles, counts, money, publicUrl, reload, loaded, server, received, reloadServer };
 }

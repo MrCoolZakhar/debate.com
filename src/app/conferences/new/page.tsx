@@ -70,6 +70,7 @@ import { openAuth } from '@/lib/authModal';
 import { useBasicsGateBlocking } from '@/lib/basicsGateState';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { descriptionVisibleLength } from '@/lib/richDescription';
+import { buildWizardDescription } from '@/lib/wizardDescription';
 import { useConferenceDraft } from './useConferenceDraft';
 import { DraftStatusCard, DraftSavedNote, DraftNotice } from './DraftChrome';
 import { ExistingConferencePrompt } from './ExistingConferencePrompt';
@@ -883,7 +884,13 @@ export default function NewConferencePage() {
             intent: intentPayload(intentKeys),
             // No price is asked while creating (see the step model): the
             // legacy conference-level fee columns keep their defaults.
-            description: description.trim() || null,
+            // The organiser's own words win. A blank description gets a plain
+            // two or three sentence one built from their answers (Peter, 17 Dec
+            // 2026), so a new public page never opens empty.
+            description:
+              (descriptionVisibleLength(description) > 0 ? description.trim() : '') ||
+              buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, startDate, endDate, datesTbd, expectedDelegates }) ||
+              null,
             instagram_url: normalizeSocialUrl(instagram, 'instagram'),
             facebook_url: normalizeSocialUrl(facebook, 'facebook'),
             tiktok_url: normalizeSocialUrl(tiktok, 'tiktok'),
@@ -923,12 +930,10 @@ export default function NewConferencePage() {
           ROLE_DEFAULTS.map(role => ({
             conference_id: conferenceId,
             role,
-            // Applications still start CLOSED by design, even now that step 7
-            // can put a payment method on file: when applications open, and at
-            // what price, is a decision the organiser makes in Settings once
-            // the committees and the fee stages are how they want them. Step 7
-            // only removes the blocker (`conference_payments_ready`) that used
-            // to make opening them impossible; it does not open them.
+            // Applications start CLOSED here. Since 17 Dec 2026 (Peter) a FREE
+            // conference opens its delegate applications on Publish (see the
+            // update after the publish write below); a paid one still sets its
+            // fee first in Settings, so nothing here opens a role by itself.
             is_enabled: false,
             fee_amount: 0,
             auto_accept: false,
@@ -1118,6 +1123,26 @@ export default function NewConferencePage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ slug }),
           }).catch(() => {});
+
+          // Peter, 17 Dec 2026: only 31 of 87 new conferences ever opened
+          // applications, so a FREE conference opens its DELEGATE role the
+          // moment it is published (the same write Settings' switch makes:
+          // is_enabled only; fee stays 0, no open or close date). Never for a
+          // paid conference (its fee must be set first: CLAUDE.md section 2,
+          // money rules) and never for Save as draft. Non-fatal: if it fails
+          // the conference is still published and the dashboard's Applications
+          // step is still there.
+          if (payChoice === 'free') {
+            const { data: openRows, error: openError } = await supabase
+              .from('application_role_configs')
+              .update({ is_enabled: true })
+              .eq('conference_id', conferenceId)
+              .eq('role', 'delegate')
+              .select('id');
+            if (openError || (openRows ?? []).length !== 1) {
+              console.error('Could not open delegate applications on publish:', openError?.message ?? 'no row updated');
+            }
+          }
         }
       } else {
         const { data: draftRows, error: draftError } = await supabase

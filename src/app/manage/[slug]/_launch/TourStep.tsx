@@ -100,8 +100,8 @@ export function TourStep({ data, slug, onDone, renderFooter }: {
   }, [slug, sub]);
 
   function finish() {
-    markOrganiserVisit(data.conference.id, 'communications');
-    markOrganiserVisit(data.conference.id, 'store');
+    // One stamp for both pages (mark_organiser_visit 'tour').
+    void markOrganiserVisit(data.conference.id, 'tour');
     onDone();
   }
 
