@@ -670,7 +670,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
               <div className="gv-pf-intro-photo">
                 {/* The photo of the Welcome card on the Financials page. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/landing/organiser-desk.jpg" alt="" aria-hidden />
+                <img src="/landing/organiser-desk.webp" alt="" aria-hidden />
               </div>
               <div className="gv-pf-intro-body">
                 <h2 className="gv-fd-pop-title">Welcome to Financials</h2>

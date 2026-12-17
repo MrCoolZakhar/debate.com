@@ -23,7 +23,7 @@ export const MUNILLION_CSS = `
 @media (max-width: 1023px) {
   .mn-stage { padding-top: 70px; height: calc(100vh - 62px - var(--gv-sale-bar-offset, 0px)); height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px) - var(--gv-sale-bar-offset, 0px)); min-height: 420px; }
 }
-.mn-bg { position: absolute; inset: -2%; z-index: -4; background: #1A2230 url('/games/munillion-hall.jpg') center 35% / cover no-repeat;
+.mn-bg { position: absolute; inset: -2%; z-index: -4; background: #1A2230 url('/games/munillion-hall.webp') center 35% / cover no-repeat;
   image-rendering: pixelated; animation: mn-drift 40s ease-in-out infinite alternate; }
 @keyframes mn-drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.09) translate(-1.5%, 1%); } }
 .mn-shade { position: absolute; inset: 0; z-index: -3; background:

@@ -151,7 +151,7 @@ export default function CreditsWelcomeModal({
               above the ears, so the head starts ~27px below the card's edge. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/Otter.Tutorial.Intro.png"
+            src="/Otter.Tutorial.Intro.webp"
             alt=""
             aria-hidden
             width={132}

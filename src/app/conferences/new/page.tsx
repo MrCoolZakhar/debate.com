@@ -1366,8 +1366,8 @@ export default function NewConferencePage() {
               >
                 <TwoTabPick
                   options={[
-                    { key: 'in-person', label: 'In Person', image: '/onboarding/hall-01.jpg', sub: 'A real venue, real gavels' },
-                    { key: 'online', label: 'Online', image: '/onboarding/laptop-01.jpg', sub: 'Fully remote committees' },
+                    { key: 'in-person', label: 'In Person', image: '/onboarding/hall-01.webp', sub: 'A real venue, real gavels' },
+                    { key: 'online', label: 'Online', image: '/onboarding/laptop-01.webp', sub: 'Fully remote committees' },
                   ]}
                   value={format || null}
                   onChange={(k) => { setFormat(k as 'in-person' | 'online'); setStepError(''); }}
@@ -1390,8 +1390,8 @@ export default function NewConferencePage() {
               >
                 <TwoTabPick
                   options={[
-                    { key: 'school', label: 'High School', image: '/onboarding/classroom-01.jpg', sub: 'Secondary-school delegates' },
-                    { key: 'university', label: 'University', image: '/onboarding/campus-01.jpg', sub: 'University students and above' },
+                    { key: 'school', label: 'High School', image: '/onboarding/classroom-01.webp', sub: 'Secondary-school delegates' },
+                    { key: 'university', label: 'University', image: '/onboarding/campus-01.webp', sub: 'University students and above' },
                   ]}
                   value={studentLevel || null}
                   onChange={(k) => { setStudentLevel(k as 'school' | 'university'); setStepError(''); }}

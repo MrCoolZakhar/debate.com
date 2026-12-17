@@ -34,19 +34,19 @@ const EDUCATION_OPTIONS: WizardOption[] = [
     key: 'high_school',
     label: 'High School',
     sub: 'MUN clubs, school delegations, and student conferences.',
-    image: '/onboarding/classroom-01.jpg',
+    image: '/onboarding/classroom-01.webp',
   },
   {
     key: 'university',
     label: 'University',
     sub: 'Collegiate circuits, societies, and international conferences.',
-    image: '/onboarding/campus-01.jpg',
+    image: '/onboarding/campus-01.webp',
   },
   {
     key: 'both',
     label: 'Both',
     sub: 'School and university conferences alike.',
-    image: '/onboarding/hall-01.jpg',
+    image: '/onboarding/hall-01.webp',
   },
 ];
 

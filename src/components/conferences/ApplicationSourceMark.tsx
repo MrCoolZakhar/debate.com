@@ -169,7 +169,7 @@ export function describeApplicationSource(source: string | null, detail: string 
         title: 'Found the conference on Gavelling (Explore, the map, the homepage or another Gavelling page)',
         logo: s => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src="/gavelling-mark.png" alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, objectFit: 'contain', flexShrink: 0 }} />
+          <img src="/gavelling-mark.webp" alt="" width={s} height={s} style={{ display: 'block', width: s, height: s, objectFit: 'contain', flexShrink: 0 }} />
         ),
       };
     case 'google':

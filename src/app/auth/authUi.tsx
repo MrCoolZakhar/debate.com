@@ -174,7 +174,7 @@ function BrandPanel({ eyebrow, headline, sub }: { eyebrow: string; headline: str
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/landing/podium-speaker.jpg"
+        src="/landing/podium-speaker.webp"
         alt=""
         aria-hidden
         className="absolute inset-0 w-full h-full object-cover"

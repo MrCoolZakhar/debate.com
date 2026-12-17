@@ -5,7 +5,7 @@
  * very faint, pressed into the ivory floor behind the speaker.
  *
  * The look is a soft emboss in the EXACT outline of the logo. The mark's alpha channel
- * (`/gavelling-mark.png`, a clean RGBA cut-out) is used as a CSS mask, never drawn as a
+ * (`/gavelling-mark-mask.webp`, the same RGBA cut-out as a lossless alpha-only 512 px copy of `/gavelling-mark.png`) is used as a CSS mask, never drawn as a
  * picture, so no wood or leaf colour ever reaches the floor:
  *  - a highlight rim: the mark minus itself nudged down-right, i.e. the shape's top-left inner
  *    edge, in warm white;
@@ -35,7 +35,7 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 
-const MARK_URL = '/gavelling-mark.png';
+const MARK_URL = '/gavelling-mark-mask.webp';
 /** Share of the floor's height (and width) the mark may take. */
 const HEIGHT_SHARE = 0.94;
 const WIDTH_SHARE = 0.9;

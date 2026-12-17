@@ -32,7 +32,7 @@ import { OUTFIT, T, W } from '../../accountUi';
 import { CardHead, RaisedCard, FOREST, FOREST_MID, INK, INK_SOFT, IVORY, RAISED } from '../../accountShell';
 
 /** The sad Gavin for "We hate to see you go" (the one mascot file until Peter's drawing lands). */
-const SAD_GAVIN_SRC = '/Otter.Tutorial.Intro.png';
+const SAD_GAVIN_SRC = '/Otter.Tutorial.Intro.webp';
 
 const BENEFITS = ['Every application, no credits', 'Every premium guide', 'Your applications first in line', 'Job alerts and premium roles'];
 

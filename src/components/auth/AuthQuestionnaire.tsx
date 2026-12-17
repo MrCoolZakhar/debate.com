@@ -29,9 +29,9 @@ export const QUESTION_COUNT = 4;
 export const CV_QUESTION = 3;
 
 const EDUCATION = [
-  { key: 'high_school', label: 'High School', sub: 'MUN clubs, school delegations, and student conferences.', image: '/onboarding/classroom-01.jpg' },
-  { key: 'university', label: 'University', sub: 'Collegiate circuits, societies, and international conferences.', image: '/onboarding/campus-01.jpg' },
-  { key: 'both', label: 'Both', sub: 'School and university conferences alike.', image: '/onboarding/hall-01.jpg' },
+  { key: 'high_school', label: 'High School', sub: 'MUN clubs, school delegations, and student conferences.', image: '/onboarding/classroom-01.webp' },
+  { key: 'university', label: 'University', sub: 'Collegiate circuits, societies, and international conferences.', image: '/onboarding/campus-01.webp' },
+  { key: 'both', label: 'Both', sub: 'School and university conferences alike.', image: '/onboarding/hall-01.webp' },
 ];
 
 const LEVELS = [

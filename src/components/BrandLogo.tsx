@@ -20,13 +20,17 @@
 import Link from '@/app/conferences/IntentLink';
 
 // 25 Sep 2026 (owner, later the same day): the logo is the full lockup, gavel +
-// wreath, GAVELLING, "The #1 MUN Ecosystem" (public/gavelling-logo-ecosystem.png,
-// 1920 x 1080 canvas, delivered as is). Never type the word as text (CLAUDE.md §8).
-export const BRAND_LOGO_SRC = '/gavelling-logo-ecosystem.png';
+// wreath, GAVELLING, "The #1 MUN Ecosystem". Never type the word as text (CLAUDE.md §8).
+// 17 Dec 2026 (Vercel bandwidth): the browser draws public/gavelling-logo-ecosystem.webp, the
+// 1920 x 1080 owner's PNG with its empty margins cropped away (the crop starts at 80, 305 of the
+// canvas) and shrunk to 720 px wide, 3x the biggest size it is drawn at. The PNG stays in
+// public/ for anything outside the site that links it.
 
-/** The visible word inside the canvas, in source pixels. */
-const CANVAS = { w: 1920, h: 1080 };
-const WORD = { x: 88, y: 318, w: 1660, h: 409 };
+export const BRAND_LOGO_SRC = '/gavelling-logo-ecosystem.webp';
+
+/** The image's frame and the visible word inside it, in the units of the original 1920 x 1080 PNG. */
+const CANVAS = { w: 1690, h: 430 };
+const WORD = { x: 8, y: 13, w: 1660, h: 409 };
 /** Callers pass the height the plain word used to have. The lockup is two lines
  *  plus the gavel, so it is drawn this much taller to keep GAVELLING about as big. */
 const LOCKUP_SCALE = 1.25; // was 1.75: the owner found it "way too big" (25 Sep 2026)

@@ -409,7 +409,7 @@ export const SETUP_SLIDES: SetupSlide[] = [
     title: 'When the doors open',
     body:
       'Every role has its own window. Pick the day and the hour applications open, the day and hour they close, and how many people you will take. Nothing is public before the opening time, and the moment it passes the application link starts working on its own, so you do not have to be at a keyboard.',
-    image: '/onboarding/hall-01.jpg',
+    image: '/onboarding/hall-01.webp',
     emoji: 'Spiral calendar',
   },
   {
@@ -417,7 +417,7 @@ export const SETUP_SLIDES: SetupSlide[] = [
     title: 'What it costs, and when',
     body:
       'Set one price, then add phases if the price moves: an early-bird window, a standard window, a late window. Whichever phase covers today is the price an applicant sees. Choose whether they pay as soon as they apply, only once you accept them, or whenever they like.',
-    image: '/onboarding/handshake-01.jpg',
+    image: '/onboarding/handshake-01.webp',
     emoji: 'Money bag',
   },
   {
@@ -425,7 +425,7 @@ export const SETUP_SLIDES: SetupSlide[] = [
     title: 'What you ask them',
     body:
       'Build the form this role fills in. Short answers, long answers, choices, uploads, and for delegates the committee and country preferences your allocation runs on. Different roles ask different things, which is exactly why each one has its own form.',
-    image: '/onboarding/classroom-01.jpg',
+    image: '/onboarding/classroom-01.webp',
     emoji: 'Memo',
   },
 ];

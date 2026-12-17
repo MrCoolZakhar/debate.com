@@ -19,7 +19,7 @@ const CSS = `
   gap: 12px; padding: 14px; aspect-ratio: 16 / 11; border: 3px solid #0B0E13; box-shadow: 0 14px 36px rgba(27,56,40,.22);
   text-decoration: none; color: #F3EEDF; background: #1A2230; }
 .mnp .mnp-screen:focus-visible { outline: 3px solid #EED98A; outline-offset: 3px; }
-.mnp .mnp-bg { position: absolute; inset: 0; z-index: -3; background: url('/games/munillion-hall.jpg') center 35% / cover no-repeat;
+.mnp .mnp-bg { position: absolute; inset: 0; z-index: -3; background: url('/games/munillion-hall.webp') center 35% / cover no-repeat;
   image-rendering: pixelated; transition: transform 600ms ease; }
 .mnp .mnp-screen:hover .mnp-bg { transform: scale(1.03); }
 .mnp .mnp-shade { position: absolute; inset: 0; z-index: -2;

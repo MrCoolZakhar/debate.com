@@ -119,7 +119,7 @@ export const metadata: Metadata = {
   // marking those pages as duplicates of the homepage and keeping them out of
   // the index. Each indexable page declares its own canonical instead.
   // Favicon + apple-touch icon are served by the App Router file convention
-  // (src/app/favicon.ico 16/32/48, src/app/icon.png 512, src/app/icon1.png 192,
+  // (src/app/favicon.ico 16/32/48, src/app/icon.png 256 (was 512: Vercel bandwidth, 17 Dec 2026), src/app/icon1.png 192,
   // src/app/apple-icon.png), all the gavel mark on a transparent background, so
   // no broken white square in the tab. /favicon.ico is what Google's favicon
   // fetcher and older browsers ask for; icon1.png is the 192px (a multiple of
@@ -149,7 +149,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             page load spent early bandwidth on something no visitor sees, while
             the one image that IS painted immediately (the header logo) had to
             wait, flashing its alt text in the meantime. */}
-        <link rel="preload" as="image" href="/gavelling-logo.png" type="image/png" fetchPriority="high" />
+        <link rel="preload" as="image" href="/gavelling-logo-ecosystem.webp" type="image/webp" fetchPriority="high" />
       </head>
       <body className="min-h-full bg-[#EDE7D8] text-[#1C1410] antialiased">
         {/* The translation guard (src/lib/domTranslationGuard.ts) must run

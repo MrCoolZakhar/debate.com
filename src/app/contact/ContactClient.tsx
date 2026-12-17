@@ -20,8 +20,8 @@ const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 // shows); `face` is where the face sits in the 800px source, as fractions, so
 // the circle can zoom in on it.
 const FOUNDERS = [
-  { name: 'Peter Zakhar', role: 'Co-Founder, Business Development & Frontend', src: '/PeterPic.png', face: { x: 0.6375, y: 0.35 } },
-  { name: 'Christian Galindo', role: 'Co-Founder, Business Development & Backend', src: '/Christian.png', face: { x: 0.6, y: 0.375 } },
+  { name: 'Peter Zakhar', role: 'Co-Founder, Business Development & Frontend', src: '/PeterPic.webp', face: { x: 0.6375, y: 0.35 } },
+  { name: 'Christian Galindo', role: 'Co-Founder, Business Development & Backend', src: '/Christian.webp', face: { x: 0.6, y: 0.375 } },
 ] as const;
 
 const ZOOM = 2.4;

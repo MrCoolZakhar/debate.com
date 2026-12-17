@@ -377,7 +377,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                 style={{ borderRadius: 18, minHeight: 300, textDecoration: 'none', boxShadow: '0 0 0 1.5px rgba(184,148,58,0.55), 0 16px 34px rgba(27,56,40,0.16)' }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.cover ?? '/landing/organiser-desk.jpg'} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
+                <img src={g.cover ?? '/landing/organiser-desk.webp'} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
                 <div
                   className="relative"
                   style={{
@@ -424,7 +424,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                 ) : g.premium ? (
                   <div style={{ aspectRatio: '2.3 / 1', backgroundColor: '#E4DCCA' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={g.cover ?? '/landing/organiser-desk.jpg'} alt="" aria-hidden="true" loading="lazy" className="h-full w-full" style={{ objectFit: 'cover', display: 'block' }} />
+                    <img src={g.cover ?? '/landing/organiser-desk.webp'} alt="" aria-hidden="true" loading="lazy" className="h-full w-full" style={{ objectFit: 'cover', display: 'block' }} />
                   </div>
                 ) : (
                   <div style={{ aspectRatio: '2.3 / 1', backgroundColor: '#E4DCCA' }}>

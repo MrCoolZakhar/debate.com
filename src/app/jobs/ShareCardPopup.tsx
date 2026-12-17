@@ -45,8 +45,8 @@ const SIZES: Record<SizeKey, { w: number; h: number; label: string }> = {
   story: { w: 1080, h: 1920, label: 'Story' },
 };
 
-/** The visible lockup inside public/gavelling-logo-ecosystem.png (1920 x 1080 canvas with padding). */
-const LOCKUP_CROP = { x: 80, y: 305, w: 1690, h: 430 };
+/** The whole of public/gavelling-logo-ecosystem.webp (720 x 183): the lockup with its small margin, already cropped from the 1920 x 1080 PNG. */
+const LOCKUP_CROP = { x: 0, y: 0, w: 720, h: 183 };
 
 interface Assets {
   logo: HTMLImageElement | null;

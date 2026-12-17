@@ -281,7 +281,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
               />
             ) : listings.length === 0 && !chairOn ? (
               // Prompt 44: chair applications are not open, so nothing was drafted yet.
-              <EmptyArt image="/onboarding/hall-01.jpg">
+              <EmptyArt image="/onboarding/hall-01.webp">
                 <div className="gv-jb-first">
                   <p className="gv-jb-first-title">Open Chair Applications</p>
                   <p className="gv-jb-first-line">Gavelling drafts a chair listing for every committee as soon as chair applications open. You check them and publish.</p>
@@ -294,7 +294,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
                 </div>
               </EmptyArt>
             ) : listings.length === 0 ? (
-              <EmptyArt image="/onboarding/hall-01.jpg">
+              <EmptyArt image="/onboarding/hall-01.webp">
                 <div className="gv-jb-first">
                   <p className="gv-jb-first-title">Post your first listing</p>
                   <p className="gv-jb-first-line">Listings are free when people apply on Gavelling, as many as you like</p>
