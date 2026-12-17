@@ -418,6 +418,12 @@ export default function SettingsPage() {
     // Write any questions still waiting on their debounce before the form goes.
     flushRef.current();
     setFeeDeleteAsk(null);
+    // Opened from the dashboard's applications step (?from=launch): closing goes back to the dashboard.
+    if (searchParams.get('from') === 'launch' && conference?.slug) {
+      sheetPushedRef.current = false;
+      router.push(`/manage/${conference.slug}`);
+      return;
+    }
     if (sheetPushedRef.current) {
       sheetPushedRef.current = false;
       router.back();

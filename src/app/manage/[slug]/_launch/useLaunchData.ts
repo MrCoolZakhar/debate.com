@@ -24,7 +24,7 @@ export interface LaunchServerState {
   shared: boolean;
   /** conferences.launch_skipped: steps the organiser moved past. */
   skipped: string[];
-  /** done per key from conference_setup_status(); has 'share' and 'tour' once the new keys are on. */
+  /** done per key from conference_setup_status(); has 'share' and 'tour' once the new keys are on (the tour is the sidebar walkthrough now). */
   keys: Record<string, boolean>;
 }
 
@@ -37,12 +37,13 @@ export function useLaunchData(
   acceptedChairs: number,
   money: ConferenceMoney | null,
   publicUrl: string,
-): LaunchData & { loaded: boolean; server: LaunchServerState; received: LaunchReceived | null; reloadServer: () => void } {
+): LaunchData & { loaded: boolean; serverLoaded: boolean; server: LaunchServerState; received: LaunchReceived | null; reloadServer: () => void } {
   const [committees, setCommittees] = useState<LaunchCommittee[]>([]);
   const [roles, setRoles] = useState<LaunchRole[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
   const [server, setServer] = useState<LaunchServerState>({ shared: false, skipped: [], keys: {} });
+  const [serverLoaded, setServerLoaded] = useState(false);
   const [received, setReceived] = useState<LaunchReceived | null>(null);
   const [serverTick, setServerTick] = useState(0);
   const seq = useRef(0);
@@ -98,6 +99,7 @@ export function useLaunchData(
         client.rpc('conference_setup_status', { p_conference_id: confId }),
       ]);
       if (mine !== serverSeq.current) return;
+      setServerLoaded(true);
       setServer(prev => {
         const next = { ...prev };
         if (!rowRes.error && rowRes.data) {
@@ -157,5 +159,5 @@ export function useLaunchData(
     };
   }, [apps, acceptedChairs, conference.expected_delegates]);
 
-  return { conference, committees, roles, counts, money, publicUrl, reload, loaded, server, received, reloadServer };
+  return { conference, committees, roles, counts, money, publicUrl, reload, loaded, serverLoaded, server, received, reloadServer };
 }

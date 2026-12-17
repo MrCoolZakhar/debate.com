@@ -85,6 +85,16 @@ export function GoButton({ children, className = '', ...rest }: ButtonHTMLAttrib
   return <button type="button" {...rest} className={`lt-go ${className}`}>{children}</button>;
 }
 
+/** The primary button of every step (owner, 17 Dec 2026): "Next step" moves on. */
+export function NextStepButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <GoButton onClick={onClick} disabled={disabled} aria-disabled={disabled}>
+      Next step
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </GoButton>
+  );
+}
+
 /** A round committee or conference mark: the logo when there is one, else
  *  the short name on forest. */
 export function MarkDisc({ src, label, size = 26, color, style }: { src?: string | null; label: string; size?: number; color?: string; style?: CSSProperties }) {

@@ -8,7 +8,7 @@ import type { Conference } from '@/app/manage/[slug]/layout';
 import type { FeePhase } from '@/lib/finance';
 import type { ConferenceMoney } from '@/lib/conferenceMoney';
 
-export type LaunchStepKey = 'page' | 'committees' | 'applications' | 'share' | 'financials' | 'chairs' | 'tour';
+export type LaunchStepKey = 'page' | 'committees' | 'applications' | 'share' | 'financials' | 'chairs';
 
 export interface LaunchCommittee {
   id: string;

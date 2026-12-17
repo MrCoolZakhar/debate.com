@@ -4,24 +4,33 @@
  * The organiser dashboard as a launch track (Option C, Peter, 4 Dec 2026;
  * render: https://claude.ai/artifact/1NTkEmaKBvtqq6tDq5qVrM).
  *
- *   ┌ track: Page · Committees · Applications · Share · Payments · Chairs · Tour · Verified ┐
- *   ├ YOUR NEXT MOVE (the step, done right here) ─────────────┬ the page on a phone ┤
- *   ├ Applicants Against Target · Where Applicants Come From · Money Received        │
- *   └──────────────────────────────────────────────────────────┴───────────────────┘
+ *   ┌ track: Page · Committees · Applications · Share · Payments · Chairs · Verified ┐
+ *   ├ Step N of 6 (done right here, "Next step" moves on) ──┬ the live page on a phone ┤
+ *   └ at the very end only: Applicants Against Target · Where Applicants Come From · Money Received
  *
- * A verified conference sees the ending instead: the road to its first day,
- * "Fill Your N Seats" and three moves, the phone and the three cards, bigger.
+ * The steps are always walked in order (owner, 17 Dec 2026): a conference
+ * that has never walked the track opens at step 1 even where it is already
+ * done, "Next step" moves on, a step that is done still shows its content
+ * (add more committees, say), and the step the organiser is on is remembered
+ * per conference on this browser. The numbers (applicants, sources, money and
+ * the applications received) stay hidden while a step remains and rise in
+ * from the bottom once every step is done or moved past. A verified
+ * conference sees the ending instead: the road to its first day, "Fill Your N
+ * Seats" and three moves, the phone and the three cards, bigger.
+ *
+ * There is no tour step any more: the first time a conference is opened, and
+ * once the founders' welcome is closed, SidebarWalkthrough lights the left
+ * menu (its "Got it" stamps the tour, so Communications and Store count as
+ * visited and the checklist's `tour` key is done).
  *
  * Which steps are done is the dashboard's own checklist (the server's
  * conference_setup_status() and its client twins), passed in; this file adds
- * only what the database does not know yet (scratch-launch-track.sql, not
- * applied): Share is done once the organiser shares, and a step the organiser
- * moved past ("Add them later", a page saved with dates to be decided) is
- * remembered so the next move moves on. Both live in the database since
- * 17 Dec 2026 (conferences.shared_at and launch_skipped, written only by
+ * only what the database does not know yet: Share is done once the organiser
+ * shares, and a step the organiser moved past ("Next step" on a step that is
+ * not done) is remembered. Both live in the database since 17 Dec 2026
+ * (conferences.shared_at and launch_skipped, written only by
  * mark_organiser_visit 'share' and 'skip:<key>') and are merged with this
- * browser's copy, which stays as the instant tick and the fallback. Passed
- * steps come back once everything else is done.
+ * browser's copy, which stays as the instant tick and the fallback.
  *
  * LAUNCH_TRACK_LIVE = false restores the previous dashboard grid.
  */
@@ -29,7 +38,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, Briefcase, Building2, Check, Compass, Copy, Palette, Share2, Vote, Wallet,
+  ArrowRight, Briefcase, Building2, Check, Copy, Palette, Share2, Vote, Wallet,
 } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { useManage } from '@/app/manage/[slug]/layout';
@@ -37,8 +46,8 @@ import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import type { ConferenceMoney } from '@/lib/conferenceMoney';
-import { markOrganiserVisit } from '@/lib/organiserVisits';
-import { LAUNCH_CSS, GoButton } from './launchKit';
+import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
+import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
 import { useLaunchData, type LaunchAppRow, type LaunchReceived } from './useLaunchData';
 import { PageStep, PAGE_CSS } from './PageStep';
@@ -46,7 +55,7 @@ import { CommitteesStep, COMMITTEES_CSS } from './CommitteesStep';
 import { ApplicationsStep, APPS_CSS } from './ApplicationsStep';
 import { ShareStep, SHARE_CSS } from './ShareStep';
 import { ChairsStep, CHAIRS_CSS } from './ChairsStep';
-import { TourStep, TOUR_CSS } from './TourStep';
+import { SidebarWalkthrough } from './SidebarWalkthrough';
 import { PhoneCard, PHONE_CSS } from './PhonePreview';
 import { LaunchCards, CARDS_CSS } from './LaunchCards';
 import { LaunchEnding, ENDING_CSS } from './LaunchEnding';
@@ -55,16 +64,15 @@ import { LaunchEnding, ENDING_CSS } from './LaunchEnding';
 export const LAUNCH_TRACK_LIVE = true;
 
 const STEPS: { k: LaunchStepKey; short: string; title: string; line: string; icon: typeof Palette }[] = [
-  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'Your banner, colours, dates, where it is and a description. Everything can change later.', icon: Palette },
-  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Add them one at a time with the plus. Not decided yet? Add them later.', icon: Building2 },
-  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Who can apply, the fee, the questions, and when applications open. Opening them on a later date counts too.', icon: Vote },
+  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'Pick your banner and colours, say when and where it is, and write a short description. It saves as you go, and everything can change later.', icon: Palette },
+  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Add them one at a time with the plus. Not decided yet? Move on and add them later.', icon: Building2 },
+  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Choose who can apply, the fee, the questions and when applications open. Opening them on a later date counts too.', icon: Vote },
   { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.', icon: Share2 },
-  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'The same set-up as Financials: your bank, your currency, how people pay you, the fee and any add-ons.', icon: Wallet },
-  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Do you already have all your chairs, or do you still need to find some?', icon: Briefcase },
-  { k: 'tour', short: 'Tour', title: 'Take the One-Minute Tour', line: 'The emails applicants get, and what the Store can do.', icon: Compass },
+  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency, how people pay you, the fee and any add-ons. It is the same set-up as Financials.', icon: Wallet },
+  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.', icon: Briefcase },
 ];
-
-const FLOW_STEPS = ['Bank account', 'Currency', 'How it works', 'How people pay', 'Set-up', 'Registration fee', 'Add-ons', 'Done'];
+const STEP_KEYS = STEPS.map(s => s.k);
+const isStepKey = (v: string | null): v is LaunchStepKey => !!v && (STEP_KEYS as string[]).includes(v);
 
 const SHELL_CSS = `
 .lt-track{padding:14px 22px 12px;margin-bottom:14px;display:flex;align-items:flex-start;flex:none}
@@ -92,20 +100,23 @@ const SHELL_CSS = `
 .lt-rcv .go{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#1B3828;text-decoration:underline;text-underline-offset:3px}
 .lt-rcv .go svg{width:14px;height:14px}
 .lt-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr) auto;gap:14px;min-height:0}
-.lt-hero{grid-column:1;grid-row:1;padding:20px 24px 16px;display:flex;flex-direction:column;min-height:0}
-.lt-hero h2{margin:4px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.01em}
-.lt-hero .lt-sb{font-size:13.5px;color:var(--lt-soft);margin:0 0 14px}
+.lt-hero{grid-column:1;grid-row:1;padding:22px 26px 16px;display:flex;flex-direction:column;min-height:0}
+.lt-hd{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(27,56,40,.09);flex:none}
+.lt-stp{font-size:13px;font-weight:700;color:#8A6614;display:flex;align-items:center;gap:8px}
+.lt-stp i{font-style:normal;color:#1d6b3c}
+.lt-hero h2{margin:6px 0 0;font-size:clamp(26px,2.4vw,32px);font-weight:800;letter-spacing:-.015em;line-height:1.15;display:flex;align-items:center;gap:12px}
+.lt-hero h2 svg{width:26px;height:26px;stroke-width:1.5;color:#1B3828;flex:none}
+.lt-hero .lt-sb{font-size:clamp(14.5px,1.15vw,16px);line-height:1.55;color:color-mix(in srgb,#1C1410 80%,#FAF8F3);margin:10px 0 0;max-width:68ch;text-wrap:pretty}
 .lt-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -8px;padding:2px 8px 6px}
 .lt-foot{display:flex;align-items:center;gap:16px;padding-top:12px;flex:none;flex-wrap:wrap}
 .lt-rk{margin-left:auto;font-size:12px;color:var(--lt-soft);display:flex;gap:6px;align-items:center}
 .lt-rk svg{width:14px;height:14px}
 .lt-right{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0}
 .lt-cards{grid-column:1;grid-row:2}
-.lt-flw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.lt-flw span{height:30px;padding:0 11px 0 5px;border-radius:99px;background:#EDE7D8;box-shadow:var(--lt-inSm);display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#4A4238}
-.lt-flw b{width:20px;height:20px;border-radius:50%;background:#FAF8F3;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#1B3828}
-.lt-flw span.lt-done{background:#1B3828;color:#EED98A;box-shadow:none}
-.lt-flw span.lt-done b{background:#EED98A;color:#1B3828}
+@media (min-width:1101px){.lt-grid.lt-solo{grid-template-rows:minmax(0,1fr)}.lt-grid.lt-solo .lt-right{grid-row:1}}
+.lt-rise{animation:lt-rise .3s var(--lt-ease) both}
+@keyframes lt-rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.lt-sk{height:100%;border-radius:14px;background:linear-gradient(90deg,#EDE7D8,#F4EFE3,#EDE7D8);opacity:.7}
 @media (max-width:1100px){
   .lt-grid{grid-template-columns:1fr;grid-template-rows:auto}
   .lt-hero,.lt-right,.lt-cards{grid-column:1;grid-row:auto}
@@ -140,13 +151,16 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
   const { refreshConferenceQuiet, refreshVerification, financialsReadOnly } = useManage();
   const publicUrl = useConferencePublicUrl(conference);
   const data = useLaunchData(conference, apps, acceptedChairs, money, publicUrl);
-  const { server, reloadServer, received } = data;
+  const { server, reloadServer, received, serverLoaded } = data;
 
   // What the database does not know yet, kept on this browser.
   const passedKey = `gv-launch-passed:${conference.id}`;
+  const stepStore = `gv-launch-step:${conference.id}`;
   const [passed, setPassed] = useState<Set<string>>(new Set());
   const [shared, setShared] = useState(false);
   const [toured, setToured] = useState(false);
+  // The step this browser was last on: undefined until read, null = never walked the track.
+  const [at, setAt] = useState<LaunchStepKey | null | undefined>(undefined);
   // The clock for "has this window closed", read after mount and each minute.
   const [nowMs, setNowMs] = useState(0);
   useEffect(() => {
@@ -160,9 +174,13 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
     const read = () => {
       setPassed(readSet(passedKey));
       setShared(localStorage.getItem(`gv-launch-shared:${conference.id}`) === '1');
+      setToured(hasVisitedOrganiserPage(conference.id, 'tour'));
+      let v: string | null = null;
+      try { v = localStorage.getItem(stepStore); } catch { /* private mode: step 1 */ }
+      setAt(isStepKey(v) ? v : null);
     };
     read();
-  }, [passedKey, conference.id]);
+  }, [passedKey, stepStore, conference.id]);
 
   // Merged with the database: a step passed on any browser stays passed.
   const passedAll = useMemo(() => {
@@ -184,31 +202,59 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
     share: shared || server.shared || server.keys.share === true,
     financials: truth.financials,
     chairs: truth.chairs,
-    tour: toured || ('tour' in server.keys ? server.keys.tour : truth.communications && truth.store),
-  }), [truth, data.committees.length, data.roles, shared, toured, nowMs, server]);
+  }), [truth, data.committees.length, data.roles, shared, nowMs, server]);
 
-  // The next move: the first step neither done nor moved past; once only
-  // moved-past steps are left, they come back in order.
-  const autoStep = useMemo<LaunchStepKey | null>(() => {
-    const open = STEPS.find(s => !done[s.k] && !passedAll.has(s.k));
-    if (open) return open.k;
-    return STEPS.find(s => !done[s.k])?.k ?? null;
-  }, [done, passedAll]);
-  const [picked, setPicked] = useState<LaunchStepKey | null>(null);
-  const current = picked ?? autoStep;
+  // The walkthrough replaced the tour step: it is done from its stamp (the
+  // server's key once the launch keys are on, else Communications and Store both visited).
+  const tourDone = toured || ('tour' in server.keys ? server.keys.tour : truth.communications && truth.store);
 
-  // `stamp` false: the step finished for real (the tour), so it is not "moved past".
-  const pass = useCallback((k: LaunchStepKey, stamp = true) => {
+  // Every step done or moved past: the numbers appear and the track is finished.
+  const finished = STEPS.every(s => done[s.k] || passedAll.has(s.k));
+
+  // Ready once the track's own reads are in. The ending is shown from the start only
+  // for a track that is already finished when it opens (decided once, not mid-work).
+  // (A read that never answers must not leave the card empty: after 6 s it opens anyway.)
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setWaited(true), 6000);
+    return () => window.clearTimeout(t);
+  }, []);
+  const ready = at !== undefined && ((data.loaded && serverLoaded) || waited);
+  const [endInit, setEndInit] = useState<boolean | null>(null);
+  if (ready && endInit === null) setEndInit(finished);
+  const [endPick, setEndPick] = useState<boolean | null>(null);
+  const showEnd = endPick ?? endInit ?? false;
+
+  // Never walked: step 1, even where it is already done.
+  const current: LaunchStepKey | null = !ready || showEnd ? null : (at ?? 'page');
+
+  const go = useCallback((k: LaunchStepKey) => {
+    setAt(k);
+    setEndPick(false);
+    try { localStorage.setItem(stepStore, k); } catch { /* this visit only */ }
+  }, [stepStore]);
+
+  // A step that is not done and is moved past is remembered ("Next step").
+  const markPassed = useCallback((k: LaunchStepKey) => {
+    if (done[k]) return;
     setPassed(prev => {
       const next = new Set(prev); next.add(k);
       try { localStorage.setItem(passedKey, JSON.stringify([...next])); } catch { /* private mode: this visit only */ }
       return next;
     });
-    setPicked(null);
-    // A step that is already done is not recorded as skipped.
-    if (stamp && !done[k]) void markOrganiserVisit(conference.id, `skip:${k}`).then(reloadServer);
+    void markOrganiserVisit(conference.id, `skip:${k}`).then(reloadServer);
     void refreshVerification();
   }, [passedKey, refreshVerification, done, conference.id, reloadServer]);
+
+  // "Next step": the next one in order; from the last, any step still open, else the end.
+  const goNext = useCallback((k: LaunchStepKey) => {
+    markPassed(k);
+    const i = STEP_KEYS.indexOf(k);
+    if (i < STEPS.length - 1) { go(STEPS[i + 1].k); return; }
+    const open = STEPS.find(s => s.k !== k && !done[s.k] && !passedAll.has(s.k));
+    if (open) go(open.k);
+    else setEndPick(true);
+  }, [markPassed, go, done, passedAll]);
 
   const markShared = useCallback(() => {
     setShared(true);
@@ -218,23 +264,31 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
 
   const [payOpen, setPayOpen] = useState(false);
 
-  const css = <style>{LAUNCH_CSS + SHELL_CSS + PAGE_CSS + COMMITTEES_CSS + APPS_CSS + SHARE_CSS + CHAIRS_CSS + TOUR_CSS + PHONE_CSS + CARDS_CSS + ENDING_CSS}</style>;
+  const css = <style>{LAUNCH_CSS + SHELL_CSS + PAGE_CSS + COMMITTEES_CSS + APPS_CSS + SHARE_CSS + CHAIRS_CSS + PHONE_CSS + CARDS_CSS + ENDING_CSS}</style>;
   const phone = <PhoneCard data={data} />;
-  const receivedStrip = <ReceivedStrip received={received} slug={slug} />;
+
+  // The first time a conference is opened (after the founders' welcome is closed).
+  const walk = !conference.is_verified && ready && !tourDone && !payOpen && (
+    <SidebarWalkthrough
+      conferenceId={conference.id}
+      slug={slug}
+      onDone={() => { setToured(true); reloadServer(); void refreshVerification(); }}
+    />
+  );
 
   if (conference.is_verified) {
     return (
       <div className="lt-root">
         {css}
-        {receivedStrip}
+        <ReceivedStrip received={received} slug={slug} />
         <LaunchEnding data={data} slug={slug} phone={phone} />
       </div>
     );
   }
 
-  const idx = current ? STEPS.findIndex(s => s.k === current) : -1;
+  const idx = current ? STEP_KEYS.indexOf(current) : -1;
   const step = idx >= 0 ? STEPS[idx] : null;
-  const nextUp = step ? STEPS.slice(idx + 1).find(s => !done[s.k]) ?? STEPS.find(s => !done[s.k] && s.k !== step.k) : null;
+  const nextUp = step ? STEPS[idx + 1] : null;
 
   const renderFooter = (primary: ReactNode, secondary?: ReactNode) => (
     <div className="lt-foot">
@@ -245,13 +299,13 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
       </span>
     </div>
   );
+  const nextBtn = (k: LaunchStepKey) => <NextStepButton onClick={() => goNext(k)} />;
 
-  async function copyAndContinue() {
+  async function copyLink() {
     try {
       await navigator.clipboard.writeText(publicUrl);
       notifyOk('Link copied', 'launch-share');
       markShared();
-      setPicked(null);
     } catch (err) {
       notifyErr('Could not copy the link. Select it and copy it yourself.', 'launch-share');
       void err;
@@ -260,24 +314,24 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
 
   let body: ReactNode = null;
   if (step) {
-    const onDone = () => pass(step.k);
+    const onNext = () => goNext(step.k);
     switch (step.k) {
       case 'page':
-        body = <PageStep key="page" data={data} onDone={onDone} renderFooter={renderFooter} />;
+        body = <PageStep key="page" data={data} onDone={onNext} renderFooter={renderFooter} />;
         break;
       case 'committees':
-        body = <CommitteesStep data={data} slug={slug} onDone={onDone} onSkip={onDone} renderFooter={renderFooter} />;
+        body = <CommitteesStep data={data} slug={slug} onDone={onNext} onSkip={onNext} renderFooter={renderFooter} />;
         break;
       case 'applications':
-        body = <ApplicationsStep data={data} slug={slug} onDone={onDone} renderFooter={renderFooter} />;
+        body = <ApplicationsStep data={data} slug={slug} onDone={onNext} renderFooter={renderFooter} />;
         break;
       case 'share':
         body = (
           <>
             <ShareStep data={data} onShared={markShared} />
             {renderFooter(
-              <GoButton onClick={() => void copyAndContinue()}><Copy strokeWidth={1.8} />Copy link and continue</GoButton>,
-              done.share ? undefined : <button type="button" className="lt-link" onClick={onDone}>Share it later</button>,
+              nextBtn('share'),
+              <button type="button" className="lt-link" onClick={() => void copyLink()}><Copy strokeWidth={1.8} size={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />Copy link</button>,
             )}
           </>
         );
@@ -285,51 +339,40 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
       case 'financials':
         body = (
           <>
-            <div className="lt-flw" aria-label="The steps of the payment set-up">
-              {FLOW_STEPS.map((t, i) => (
-                <span key={t} className={done.financials ? 'lt-done' : ''}><b>{done.financials ? <Check size={11} strokeWidth={3} /> : i + 1}</b>{t}</span>
-              ))}
-            </div>
-            <div className="lt-stat" style={{ maxWidth: 640 }}>
+            <div className="lt-stat" style={{ maxWidth: 640, marginBottom: 16 }}>
               <Wallet size={16} strokeWidth={1.5} color="#B6871F" />
               <span>{done.financials
                 ? <>Payments are set up. People can pay you <b>by the ways you chose</b>, and every payment shows up here.</>
-                : <>The same set-up as Financials. Card payments go <b>straight to your bank</b> through Stripe, or people pay you their own way and send proof.</>}
+                : <>Card payments go <b>straight to your bank</b> through Stripe, or people pay you their own way and send proof.</>}
               </span>
             </div>
-            {renderFooter(
-              <GoButton onClick={() => setPayOpen(true)} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
-                <Wallet strokeWidth={1.8} />{done.financials ? 'Change how you get paid' : 'Set up payments'}
-              </GoButton>,
-              done.financials
-                ? <button type="button" className="lt-link" onClick={onDone}>Continue</button>
-                : <button type="button" className="lt-link" onClick={onDone}>Do it later</button>,
-            )}
+            <GoButton onClick={() => setPayOpen(true)} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
+              <Wallet strokeWidth={1.8} />{done.financials ? 'Change payment method' : 'Get started'}
+            </GoButton>
+            {renderFooter(nextBtn('financials'))}
           </>
         );
         break;
       case 'chairs':
-        body = <ChairsStep data={data} slug={slug} onDone={onDone} renderFooter={renderFooter} />;
-        break;
-      case 'tour':
-        body = <TourStep data={data} slug={slug} onDone={() => { setToured(true); pass('tour', false); }} renderFooter={renderFooter} />;
+        body = <ChairsStep data={data} slug={slug} onDone={onNext} renderFooter={renderFooter} />;
         break;
     }
   }
 
   const allDone = STEPS.every(s => done[s.k]);
+  const StepIcon = step?.icon;
 
   return (
     <div className="lt-root">
       {css}
-      {receivedStrip}
+      {finished && <div className="lt-rise"><ReceivedStrip received={received} slug={slug} /></div>}
       <nav className="lt-card lt-track" aria-label="Your launch steps">
         {STEPS.map((s, i) => {
           const isDone = done[s.k];
           const isCur = s.k === current;
           const cls = `lt-cst${isDone ? ' lt-d' : ''}${isCur ? ' lt-c' : ''}${!isDone && !isCur && passedAll.has(s.k) ? ' lt-p' : ''}`;
           return (
-            <button key={s.k} type="button" className={cls} aria-current={isCur ? 'step' : undefined} onClick={() => setPicked(s.k)}>
+            <button key={s.k} type="button" className={cls} aria-current={isCur ? 'step' : undefined} onClick={() => go(s.k)}>
               <span className="lt-dsc">{isDone ? <Check /> : i + 1}</span>
               {s.short}
             </button>
@@ -341,26 +384,36 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
         </span>
       </nav>
 
-      <div className="lt-grid">
-        <section className="lt-card lt-hero lt-newfill" key={current ?? 'none'} aria-labelledby="lt-step-title">
-          {step ? (
+      <div className={`lt-grid${finished ? '' : ' lt-solo'}`}>
+        <section className="lt-card lt-hero lt-newfill" key={current ?? (ready ? 'end' : 'wait')} aria-labelledby="lt-step-title">
+          {!ready ? (
+            <div className="lt-sk" aria-hidden />
+          ) : step ? (
             <>
-              <div className="lt-eb">{done[step.k] ? `STEP ${idx + 1} OF 7 · DONE` : `YOUR NEXT MOVE · STEP ${idx + 1} OF 7`}</div>
-              <h2 id="lt-step-title">{step.title}</h2>
-              <p className="lt-sb">{step.line}</p>
+              <div className="lt-hd">
+                <div className="lt-stp">Step {idx + 1} of {STEPS.length}{done[step.k] && <i>Done</i>}</div>
+                <h2 id="lt-step-title">{StepIcon && <StepIcon aria-hidden />}{step.title}</h2>
+                <p className="lt-sb">{step.line}</p>
+              </div>
               <div className="lt-body">{body}</div>
             </>
           ) : (
-            <>
-              <div className="lt-eb">{allDone ? 'ALMOST THERE' : 'YOUR NEXT MOVE'}</div>
-              <h2 id="lt-step-title">Your Blue Checkmark Is on Its Way</h2>
-              <p className="lt-sb">Every step is done. The checkmark appears as soon as the last one is counted.</p>
-            </>
+            <div className="lt-hd" style={{ borderBottom: 0 }}>
+              <div className="lt-stp">{allDone ? 'Every step is done' : 'You have been through every step'}</div>
+              <h2 id="lt-step-title">{allDone ? 'Your Blue Checkmark Is on Its Way' : 'That Is Your Whole Set-Up'}</h2>
+              <p className="lt-sb">
+                {allDone
+                  ? 'The checkmark appears as soon as the last step is counted. Open any step in the bar above to change it.'
+                  : 'Open a step in the bar above to finish it, and the blue checkmark follows once every step is done.'}
+              </p>
+            </div>
           )}
         </section>
         <div className="lt-right">{phone}</div>
-        <div className="lt-cards"><LaunchCards data={data} big={false} slug={slug} /></div>
+        {finished && <div className="lt-cards lt-rise"><LaunchCards data={data} big={false} slug={slug} /></div>}
       </div>
+
+      {walk}
 
       {payOpen && (
         <PaymentFlow

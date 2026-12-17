@@ -6,22 +6,24 @@
  * The logo is not here: it is required when the conference is created.
  *
  * The same writes as Settings → Conference (settings/page.tsx): the banner is
- * written the moment it is picked, the rest on Save, each a counted update of
+ * written the moment it is picked, everything else saves by itself a moment
+ * after the last change (no Save button, 17 Dec 2026), each a counted update of
  * `conferences`; the colours go to `theme_draft` and are published with
- * `publish_conference_theme`, like the Customisation card.
+ * `publish_conference_theme`, like the Customisation card. "Next step" waits
+ * for a pending save first and stays put when it cannot be saved.
  */
 
-import { useRef, useState, type ReactNode } from 'react';
-import { Camera, Check, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Camera, Loader2 } from 'lucide-react';
 import { DatePicker } from '@/components/DatePicker';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { CountryPicker } from '@/app/manage/[slug]/settings/countryPicker';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { shrinkImage, MAX_SIDE, ONE_YEAR_CACHE } from '@/lib/shrinkImage';
-import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { GoButton, LT, MarkDisc } from './launchKit';
+import { LT, MarkDisc, NextStepButton } from './launchKit';
 import type { LaunchData } from './launchTypes';
 
 const BANNER_PRESETS = ['/banners/preset-1.jpg', '/banners/preset-2.jpg', '/banners/preset-3.jpg', '/banners/preset-4.jpg', '/banners/preset-5.jpg'];
@@ -66,14 +68,22 @@ export const PAGE_CSS = `
 .lt-sw[aria-checked="true"]:after{transform:translateX(16px)}
 .lt-sw:focus{outline:none}
 .lt-sw:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.lt-sv{font-size:12.5px;font-weight:600;color:var(--lt-soft);display:inline-flex;align-items:center;gap:6px}
+.lt-sv svg{width:13px;height:13px}
 `;
 
 export function LtSwitch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="lt-sw" onClick={() => onChange(!on)} />;
 }
 
+interface Snap { main: string; accent: string; start: string; end: string; tbd: boolean; city: string; country: string; description: string }
+const sameSnap = (a: Snap, b: Snap) =>
+  a.main === b.main && a.accent === b.accent && a.start === b.start && a.end === b.end && a.tbd === b.tbd
+  && a.city === b.city && a.country === b.country && a.description === b.description;
+
 export function PageStep({ data, onDone, renderFooter }: {
   data: LaunchData;
+  /** Moves to the next step (the dashboard's "Next step"). */
   onDone: () => void;
   renderFooter: (primary: ReactNode, secondary?: ReactNode) => ReactNode;
 }) {
@@ -90,7 +100,16 @@ export function PageStep({ data, onDone, renderFooter }: {
   const [city, setCity] = useState<string>(c.city ?? '');
   const [country, setCountry] = useState<string>(c.country ?? '');
   const [description, setDescription] = useState<string>(c.description ?? '');
-  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+
+  const snap: Snap = { main, accent, start, end, tbd, city, country, description };
+  const sig = JSON.stringify(snap);
+  // What the database holds (as far as this step knows) and what is on screen now.
+  const saved = useRef<Snap>(snap);
+  const latest = useRef<Snap>(snap);
+  const inflight = useRef<Promise<boolean> | null>(null);
+  const timer = useRef<number | null>(null);
+  useEffect(() => { latest.current = snap; });
 
   async function writeBanner(url: string) {
     const client = await getFreshAuthedClient();
@@ -122,35 +141,75 @@ export function PageStep({ data, onDone, renderFooter }: {
     }
   }
 
-  async function save() {
-    if (saving) return;
-    if (!tbd && start && end && end < start) { notifyErr('The last day must be on or after the first day.', 'launch-page'); return; }
-    setSaving(true);
-    try {
-      const client = await getFreshAuthedClient();
-      if (!client) { notifyErr('Your session has expired, please refresh and sign in again.', 'launch-page'); return; }
-      const { data: rows, error } = await client.from('conferences').update({
-        description: description || null,
-        start_date: tbd ? null : (start || null),
-        end_date: tbd ? null : (end || start || null),
-        dates_tbd: tbd,
-        city: city.trim() || null,
-        country: country || null,
-      }).eq('id', c.id).select('id');
-      if (error || !rows || rows.length !== 1) { notifyErr(friendlyError(error, "Couldn't save your page. Please try again."), 'launch-page'); return; }
-      const themeChanged = main !== (c.theme?.main ?? '#1B3828') || accent !== (c.theme?.accent ?? '#B6871F');
-      if (themeChanged) {
-        const { data: tRows, error: tErr } = await client.from('conferences').update({ theme_draft: { main, accent } }).eq('id', c.id).select('id');
-        if (tErr || !tRows || tRows.length !== 1) { notifyErr(friendlyError(tErr, "Your page is saved, but the colours didn't save."), 'launch-page'); return; }
-        const { error: pErr } = await client.rpc('publish_conference_theme', { p_conference_id: c.id });
-        if (pErr) { notifyErr(friendlyError(pErr, "Your page is saved, but the colours didn't publish."), 'launch-page'); return; }
+  /** Writes whatever differs from the last save. One at a time: a second call
+   *  waits for the first, then looks again. Resolves false when it could not save. */
+  const persist = useCallback(async (): Promise<boolean> => {
+    while (inflight.current) await inflight.current.catch(() => false);
+    const s = latest.current;
+    const prev = saved.current;
+    if (sameSnap(s, prev)) return true;
+    if (!s.tbd && s.start && s.end && s.end < s.start) { notifyErr('The last day must be on or after the first day.', 'launch-page'); return false; }
+    const run = (async (): Promise<boolean> => {
+      setStatus('saving');
+      try {
+        const client = await getFreshAuthedClient();
+        if (!client) { notifyErr('Your session has expired, please refresh and sign in again.', 'launch-page'); return false; }
+        const fields: Record<string, unknown> = {};
+        if (s.description !== prev.description) fields.description = s.description || null;
+        if (s.city !== prev.city) fields.city = s.city.trim() || null;
+        if (s.country !== prev.country) fields.country = s.country || null;
+        if (s.tbd !== prev.tbd || s.start !== prev.start || s.end !== prev.end) {
+          fields.dates_tbd = s.tbd;
+          fields.start_date = s.tbd ? null : (s.start || null);
+          fields.end_date = s.tbd ? null : (s.end || s.start || null);
+        }
+        if (Object.keys(fields).length > 0) {
+          const { data: rows, error } = await client.from('conferences').update(fields).eq('id', c.id).select('id');
+          if (error || !rows || rows.length !== 1) { notifyErr(friendlyError(error, "Couldn't save your page. Please try again."), 'launch-page'); return false; }
+        }
+        if (s.main !== prev.main || s.accent !== prev.accent) {
+          const { data: tRows, error: tErr } = await client.from('conferences').update({ theme_draft: { main: s.main, accent: s.accent } }).eq('id', c.id).select('id');
+          if (tErr || !tRows || tRows.length !== 1) { notifyErr(friendlyError(tErr, "The colours didn't save."), 'launch-page'); return false; }
+          const { error: pErr } = await client.rpc('publish_conference_theme', { p_conference_id: c.id });
+          if (pErr) { notifyErr(friendlyError(pErr, "The colours didn't publish."), 'launch-page'); return false; }
+        }
+        saved.current = s;
+        await refreshConferenceQuiet();
+        return true;
+      } catch (err) {
+        notifyErr(friendlyError(err, "Couldn't save your page. Please try again."), 'launch-page');
+        return false;
       }
-      await refreshConferenceQuiet();
-      notifyOk('Your page is saved', 'launch-page');
-      onDone();
+    })();
+    inflight.current = run;
+    try {
+      const ok = await run;
+      setStatus(ok ? (sameSnap(latest.current, saved.current) ? 'saved' : 'saving') : 'idle');
+      return ok;
     } finally {
-      setSaving(false);
+      inflight.current = null;
     }
+  }, [c.id, refreshConferenceQuiet]);
+
+  const persistRef = useRef(persist);
+  useEffect(() => { persistRef.current = persist; }, [persist]);
+
+  // Save a moment after the last change.
+  useEffect(() => {
+    if (JSON.stringify(saved.current) === sig) return;
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { timer.current = null; void persistRef.current(); }, 900);
+    return () => { if (timer.current) { window.clearTimeout(timer.current); timer.current = null; } };
+  }, [sig]);
+
+  // Leaving the step (the bar, the browser) saves what is still waiting.
+  useEffect(() => () => {
+    if (!sameSnap(latest.current, saved.current)) void persistRef.current();
+  }, []);
+
+  async function next() {
+    if (timer.current) { window.clearTimeout(timer.current); timer.current = null; }
+    if (await persistRef.current()) onDone();
   }
 
   return (
@@ -220,9 +279,11 @@ export function PageStep({ data, onDone, renderFooter }: {
         </div>
       </div>
       {renderFooter(
-        <GoButton onClick={() => void save()} disabled={saving} aria-disabled={saving}>
-          {saving ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.8} />}Save your page
-        </GoButton>,
+        <NextStepButton onClick={() => void next()} />,
+        <span className="lt-sv" aria-live="polite">
+          {status === 'saving' && <><Loader2 className="animate-spin" strokeWidth={1.5} />Saving</>}
+          {status === 'saved' && 'All changes saved'}
+        </span>,
       )}
     </>
   );

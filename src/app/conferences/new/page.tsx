@@ -28,7 +28,7 @@
 import { pressAwareCommitteeType } from '@/lib/press';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Mail, Check, Camera, ThumbsUp, Music2, MessageCircle, Globe, Gift, Banknote, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Mail, Check, Gift, Banknote } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';
@@ -36,6 +36,7 @@ import { createClient } from '@supabase/supabase-js';
 import { realtimeFallback } from '@/lib/realtimeTransport';
 import { conferenceSlugAttempts, conferenceSlugLadder, conferenceYear, isSlugTakenError } from '@/lib/conferenceSlug';
 import { UN_COUNTRIES, getCountryByName } from '@/lib/countries';
+import { currencyForCountry } from '@/lib/currencies';
 import { FlagImg } from '@/components/FlagImg';
 import { WizardShell, TwoTabPick, CardSelect } from '@/components/wizard';
 import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
@@ -74,6 +75,9 @@ import { buildWizardDescription } from '@/lib/wizardDescription';
 import { useConferenceDraft } from './useConferenceDraft';
 import { DraftStatusCard, DraftSavedNote, DraftNotice } from './DraftChrome';
 import { ExistingConferencePrompt } from './ExistingConferencePrompt';
+import SocialLinksRow from './SocialLinksRow';
+import DelegateFeePanel, { parseFee } from './DelegateFeePanel';
+import { WizardMotionStyles, WizardProgress, fadePreview } from './wizardMotion';
 
 /** conferences.expected_delegates is a 32-bit integer; a typed phone number overflowed it (4 Dec 2026). */
 const MAX_EXPECTED_DELEGATES = 20000;
@@ -119,8 +123,12 @@ const REVIEW_STEP = TOTAL_STEPS;
 // created at a fee of 0 and applications closed, prices are set in Settings →
 // Financials, and every public surface shows "TBD" until delegate applications
 // are open (displayDelegatePrice in src/lib/publicFees.ts). Step 7 asks the
-// payment METHOD, never an amount, and that distinction is the whole reason it
-// can be asked here at all.
+// payment METHOD first. Since 17 Dec 2026 (Peter) a paid choice also offers an
+// OPTIONAL "Delegate fee" (the organiser's own number and a currency picker,
+// DelegateFeePanel.tsx): typed, it is written to the delegate role's seeded
+// application_role_configs row (fee_amount in major units, fee_currency) and to
+// conferences.fee_currency, and Publish then opens delegate applications for it
+// like a free conference; left empty, nothing changes.
 //
 // Every optional field stays exactly as editable from Settings afterwards as
 // it already was.
@@ -137,7 +145,8 @@ const REVIEW_STEP = TOTAL_STEPS;
 // it properly (card, a link, a QR or bank details, the fee and add-ons):
 //   free → payment_method 'manual' + FREE_PAYMENT_NOTE, which satisfies
 //          conference_payments_ready() on its own
-//   paid → NOTHING is written; Financials sets the method up
+//   paid → no payment column is written (Financials sets the method up);
+//          only the optional delegate fee and its currency above
 // It rides along in `insertRow` (`...paymentColumns`) like every other answer,
 // so there is no second write to fail. It asks no price.
 
@@ -354,30 +363,6 @@ function CommitteeEmblem({ committee, size }: { committee: DraftCommittee; size:
   );
 }
 
-/** A single labelled social-link input with a leading lucide brand glyph. */
-function SocialInput({
-  Icon, label, value, onChange, placeholder,
-}: { Icon: LucideIcon; label: string; value: string; onChange: (v: string) => void; placeholder: string }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <div className="relative flex items-center">
-      <span className="absolute left-3.5 pointer-events-none" style={{ color: focused ? NEU.forest : NEU.muted, transition: `color 180ms ${EASE}` }}>
-        <Icon size={17} strokeWidth={2.2} />
-      </span>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={(e) => { setFocused(true); focusForest(e); }}
-        onBlur={(e) => { setFocused(false); blurClear(e); }}
-        aria-label={label}
-        placeholder={placeholder}
-        style={{ ...bigInputStyle, paddingLeft: 42, fontSize: 14 }}
-      />
-    </div>
-  );
-}
-
 /** The main action: the Airbnb-style forest gradient rounded rectangle,
  *  sentence case, white text (taste board two, CLAUDE.md §8). */
 function PrimaryButton({ children, disabled, onClick, style }: {
@@ -464,6 +449,9 @@ export default function NewConferencePage() {
   const createModeRef = useRef<CreateMode | null>(null);
   const [error, setError] = useState('');
   const [stepError, setStepError] = useState('');
+  // Which way the last step change went, for the slide (forward from the right, Back from the left).
+  const [stepDir, setStepDir] = useState<'fwd' | 'back'>('fwd');
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // Answers
   const [fullName, setFullName] = useState('');
@@ -514,6 +502,13 @@ export default function NewConferencePage() {
 
   // Free or paid (step 7). Required, and written as part of the conferences insert.
   const [payChoice, setPayChoice] = useState<PayChoice>('');
+  // The optional delegate fee asked under a paid choice (Peter, 17 Dec 2026):
+  // the organiser's own number in MAJOR units (25 = 25.00, what Settings writes
+  // to application_role_configs.fee_amount) and the currency they picked. An
+  // empty currency means "not picked": the picker shows the country's
+  // suggestion and it is written only when a fee is typed.
+  const [feeAmount, setFeeAmount] = useState('');
+  const [feeCurrency, setFeeCurrency] = useState('');
 
   // What they came here to do (step 8). Required, and written as part of the
   // conferences insert — there is no second write and nothing to fail.
@@ -548,11 +543,13 @@ export default function NewConferencePage() {
     startDate, endDate, datesTbd, delegateRange, expectedDelegates,
     committees, logoUrl, bannerUrl, payChoice, intentKeys,
     description, instagram, facebook, tiktok, whatsapp, website,
+    feeAmount, feeCurrency,
   }), [
     fullName, acronym, contactEmail, format, studentLevel, country, city,
     startDate, endDate, datesTbd, delegateRange, expectedDelegates,
     committees, logoUrl, bannerUrl, payChoice, intentKeys,
     description, instagram, facebook, tiktok, whatsapp, website,
+    feeAmount, feeCurrency,
   ]);
 
   function restoreDraft(d: Record<string, unknown>, savedStep: number) {
@@ -594,6 +591,11 @@ export default function NewConferencePage() {
     setTiktok(str('tiktok'));
     setWhatsapp(str('whatsapp'));
     setWebsite(str('website'));
+    // The delegate fee (added 17 Dec 2026; older drafts simply have none).
+    const fa = str('feeAmount');
+    setFeeAmount(/^\d{1,10}(\.\d{0,2})?$/.test(fa) ? fa : '');
+    const fc = str('feeCurrency').toUpperCase();
+    setFeeCurrency(/^[A-Z]{3}$/.test(fc) ? fc : '');
     setReturnToReview(false);
     // A draft saved with the old numbering (v 1, ten steps with committees at 6)
     // moves one step back when it was past the committees step.
@@ -678,6 +680,27 @@ export default function NewConferencePage() {
 
   const paymentAnswered = payChoice === 'free' || payChoice === 'paid';
 
+  // The delegate fee, only for a paid conference. The picker shows the pick,
+  // else the currency the conference's country suggests, else USD. The currency
+  // is written only when the organiser typed a fee or picked one themselves, so
+  // leaving both alone keeps today's behaviour exactly.
+  const suggestedCurrency = currencyForCountry(getCountryByName(country)?.code)?.code ?? 'USD';
+  const shownCurrency = feeCurrency || suggestedCurrency;
+  const feeValue = payChoice === 'paid' ? parseFee(feeAmount) : 0;
+  const writtenCurrency = payChoice === 'paid' && (feeValue > 0 || feeCurrency) ? shownCurrency : '';
+
+  // A soft fade on the live previews (step 1 and the review) a moment after
+  // anything they show changed. Not on the first render, not under reduced motion.
+  const previewFirst = useRef(true);
+  useEffect(() => {
+    if (previewFirst.current) { previewFirst.current = false; return; }
+    const t = window.setTimeout(() => fadePreview(stageRef.current), 140);
+    return () => window.clearTimeout(t);
+  }, [
+    fullName, acronym, logoUrl, bannerUrl, startDate, endDate, datesTbd, country, city, format,
+    studentLevel, expectedDelegates, description, instagram, facebook, tiktok, whatsapp, website, committees,
+  ]);
+
   // ── Committees (only from a draft saved before 4 Dec 2026, and the review step) ──────────────────────────────────────────────────
   function removeCommittee(key: string) {
     setCommittees((prev) => prev.filter((c) => c.key !== key));
@@ -724,6 +747,7 @@ export default function NewConferencePage() {
 
   function goTo(next: number) {
     setStepError('');
+    setStepDir(next >= step ? 'fwd' : 'back');
     setStep(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -879,6 +903,8 @@ export default function NewConferencePage() {
             // How delegates pay, step 7. An EMPTY spread for "I'll set this up
             // later", so that answer writes no payment column at all.
             ...paymentColumns,
+            // The organiser's delegate-fee currency (step 7), only when they gave one.
+            ...(writtenCurrency ? { fee_currency: writtenCurrency } : {}),
             // What they came here to do, step 8. Part of the insert, so it can
             // never be a follow-up write that fails after the conference is real.
             intent: intentPayload(intentKeys),
@@ -930,12 +956,19 @@ export default function NewConferencePage() {
           ROLE_DEFAULTS.map(role => ({
             conference_id: conferenceId,
             role,
+            // The currency rides on every row: a row inserted with a price keeps
+            // its own currency and (role_currency_sync) would make it the
+            // conference's, so the default GBP must never be left to do that.
+            ...(writtenCurrency ? { fee_currency: writtenCurrency } : {}),
             // Applications start CLOSED here. Since 17 Dec 2026 (Peter) a FREE
-            // conference opens its delegate applications on Publish (see the
-            // update after the publish write below); a paid one still sets its
-            // fee first in Settings, so nothing here opens a role by itself.
+            // conference, and a PAID one whose organiser typed a fee, opens its
+            // delegate applications on Publish (see the update after the publish
+            // write below); a paid one with no fee still sets it in Settings, so
+            // nothing here opens a role by itself.
             is_enabled: false,
-            fee_amount: 0,
+            // Major units, as Settings writes it. Only the delegate row carries
+            // the fee the organiser typed on step 7; every other role starts at 0.
+            fee_amount: role === 'delegate' ? feeValue : 0,
             auto_accept: false,
             payment_timing: 'anytime' as const,
             hide_dashboard_until_paid: false,
@@ -1127,12 +1160,15 @@ export default function NewConferencePage() {
           // Peter, 17 Dec 2026: only 31 of 87 new conferences ever opened
           // applications, so a FREE conference opens its DELEGATE role the
           // moment it is published (the same write Settings' switch makes:
-          // is_enabled only; fee stays 0, no open or close date). Never for a
-          // paid conference (its fee must be set first: CLAUDE.md section 2,
-          // money rules) and never for Save as draft. Non-fatal: if it fails
-          // the conference is still published and the dashboard's Applications
-          // step is still there.
-          if (payChoice === 'free') {
+          // is_enabled only; no open or close date). A PAID conference opens
+          // with the fee its organiser typed on step 7 (Peter, 17 Dec 2026): the
+          // fee was written on the seeded row above, so only a fee greater than
+          // 0 opens it; a paid conference with no fee still sets one first (CLAUDE.md
+          // section 2). Applications never wait for payment set-up and the pay
+          // buttons stay locked until payments are set up. Never for Save as
+          // draft. Non-fatal: if it fails the conference is still published and
+          // the dashboard's Applications step is still there.
+          if (payChoice === 'free' || (payChoice === 'paid' && feeValue > 0)) {
             const { data: openRows, error: openError } = await supabase
               .from('application_role_configs')
               .update({ is_enabled: true })
@@ -1297,7 +1333,8 @@ export default function NewConferencePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: NEU.base }}>
+    <div className="min-h-screen flex flex-col relative gv-wz-root" style={{ backgroundColor: NEU.base }}>
+      <WizardMotionStyles />
       {/* Grain */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
@@ -1322,6 +1359,12 @@ export default function NewConferencePage() {
                 conference is not taking applications yet is offered to finish
                 it first (owner, 19 Oct 2026). Never blocks; see the file. */}
             <ExistingConferencePrompt userId={user?.id ?? null} suppressed={submitting || committeeModal !== null} />
+
+            {/* One progress rail for every step, so its marker can glide; the shells' own dots are hidden (wizardMotion.tsx). */}
+            <WizardProgress step={step} total={TOTAL_STEPS} />
+
+            {/* The step in view. Keyed on the step so it slides in from the direction of travel. */}
+            <div key={step} ref={stageRef} className="gv-wz-step w-full" data-dir={stepDir}>
 
             {/* ── Step 1, your conference: name, acronym, logo, banner, dates ── */}
             {step === 1 && (
@@ -1514,32 +1557,40 @@ export default function NewConferencePage() {
                 onBack={back}
               >
                 <div className="flex flex-col gap-5">
-                  <div>
-                    <FieldLabel>Description</FieldLabel>
+                  <div style={{ padding: '20px 22px 16px', borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
+                    <label htmlFor="gv-wz-description" style={{ display: 'block', fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, color: NEU.ink, marginBottom: 10 }}>
+                      Description
+                    </label>
                     <RichDescriptionEditor
                       value={description}
                       onChange={setDescription}
                       placeholder="What makes your conference special? Themes, committees, the experience delegates can expect…"
                       aria-label="Description"
+                      id="gv-wz-description"
                       maxLength={1500}
-                      minHeight={108}
+                      minHeight={210}
                       accent="#1B3828"
                       onAccent="#FFFFFF"
-                      style={{ ...bigInputStyle, padding: 0, fontWeight: 500, lineHeight: 1.55 }}
+                      style={{ ...bigInputStyle, padding: 0, fontWeight: 500, lineHeight: 1.6, borderWidth: 2, borderColor: 'rgba(27,56,40,0.30)', backgroundColor: '#FFFDF8' }}
                     />
                     <div style={{ textAlign: 'right', marginTop: 6, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
                       {descriptionVisibleLength(description)} / 1500
                     </div>
                   </div>
 
-                  <div style={{ padding: '18px 20px', borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
+                  <div style={{ padding: '20px 22px 18px', borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
                     <FieldLabel>Social links</FieldLabel>
-                    <div className="flex flex-col gap-3" style={{ marginTop: 4 }}>
-                      <SocialInput Icon={Camera} label="Instagram" value={instagram} onChange={setInstagram} placeholder="@yourmun or instagram.com/yourmun" />
-                      <SocialInput Icon={ThumbsUp} label="Facebook" value={facebook} onChange={setFacebook} placeholder="facebook.com/yourmun" />
-                      <SocialInput Icon={Music2} label="TikTok" value={tiktok} onChange={setTiktok} placeholder="@yourmun" />
-                      <SocialInput Icon={MessageCircle} label="WhatsApp" value={whatsapp} onChange={setWhatsapp} placeholder="wa.me/44… or your number" />
-                      <SocialInput Icon={Globe} label="Website" value={website} onChange={setWebsite} placeholder="yourmun.org" />
+                    <div style={{ marginTop: 14 }}>
+                      <SocialLinksRow
+                        values={{ instagram, website, tiktok, facebook, whatsapp }}
+                        onChange={(key, v) => {
+                          if (key === 'instagram') setInstagram(v);
+                          else if (key === 'website') setWebsite(v);
+                          else if (key === 'tiktok') setTiktok(v);
+                          else if (key === 'facebook') setFacebook(v);
+                          else setWhatsapp(v);
+                        }}
+                      />
                     </div>
                   </div>
                 </div>
@@ -1568,8 +1619,8 @@ export default function NewConferencePage() {
               >
                 <CardSelect
                   options={[
-                    { key: 'free', label: "It's free", sub: 'No delegate fee at all', icon: <Gift size={40} strokeWidth={1.7} style={{ color: NEU.forest }} /> },
-                    { key: 'paid', label: 'Delegates pay a fee', sub: 'Set up how you get paid in Financials', icon: <Banknote size={40} strokeWidth={1.7} style={{ color: NEU.forest }} /> },
+                    { key: 'free', label: "It's free", sub: 'No delegate fee at all', icon: <Gift size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
+                    { key: 'paid', label: 'Delegates pay a fee', sub: 'Set up how you get paid in Financials', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
                   ]}
                   value={payChoice || null}
                   onChange={(k) => { setPayChoice(k as PayChoice); setStepError(''); }}
@@ -1579,11 +1630,20 @@ export default function NewConferencePage() {
                   minColumnWidth={190}
                 />
 
-                {/* A calm note, not a warning: payments are set up after the wizard. */}
+                {/* The optional delegate fee rises from under the cards (Peter, 17 Dec 2026). */}
                 {payChoice === 'paid' && (
-                  <p style={{ fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft, lineHeight: 1.55, marginTop: 16 }}>
-                    To set up payments for your conference go to Financials once you finish conference set-up.
-                  </p>
+                  <>
+                    <DelegateFeePanel
+                      amount={feeAmount}
+                      currency={shownCurrency}
+                      onAmount={setFeeAmount}
+                      onCurrency={setFeeCurrency}
+                    />
+                    {/* A calm note, not a warning: payments are set up after the wizard. */}
+                    <p style={{ fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft, lineHeight: 1.55, marginTop: 16 }}>
+                      To set up payments for your conference go to Financials once you finish conference set-up.
+                    </p>
+                  </>
                 )}
 
                 {stepError && <ErrorNote>{stepError}</ErrorNote>}
@@ -1604,7 +1664,7 @@ export default function NewConferencePage() {
                 onBack={back}
               >
                 {/* Six compact cards that always fit one screen (owner, 22 Nov 2026): IntentStep.tsx. */}
-                <IntentStep value={intentKeys} onToggle={toggleIntent} />
+                <div className="gv-wz-intent"><IntentStep value={intentKeys} onToggle={toggleIntent} /></div>
 
                 {/* Select all. Secondary to the cards on purpose: a tick, not a
                     seventh card. Ticked once all six are on, however they got
@@ -1746,6 +1806,8 @@ export default function NewConferencePage() {
                 />
               </WizardShell>
             )}
+
+            </div>
 
           </div>
         </main>
