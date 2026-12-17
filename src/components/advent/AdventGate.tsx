@@ -23,6 +23,9 @@
  * `?advent_preview=1` (or `=<prize>` / `=none`) opens it with a made-up draw that
  * grants nothing, signed in or not. The gift button beside the credits in the top
  * bar (AdventNavButton) opens it any time through openAdventCalendar().
+ *
+ * From 06:00 UTC on 25 December (adventIsOver) it never opens by itself; the gift button still opens it
+ * until the calendar closes at 06:00 UTC on 1 January 2027 (owners, 15 Dec 2026).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -35,7 +38,7 @@ import { isPurchasePopupOpen } from '@/lib/purchasePopup';
 import { notifyErr } from '@/lib/appNotify';
 import { openAuth } from '@/lib/authModal';
 import {
-  fetchMyAdventDays, markShownToday, onAdventOpenRequest, readAdventPreview, todayDoor, wasShownToday,
+  adventIsOver, fetchMyAdventDays, markShownToday, onAdventOpenRequest, readAdventPreview, todayDoor, wasShownToday,
   type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 
@@ -92,7 +95,9 @@ export default function AdventGate() {
     if (authLoading || excluded) return undefined;
     if (preview.on) return undefined;
     const today = todayDoor();
-    if (!today) { setAdventGateStatus('idle'); return undefined; }
+    // From 06:00 UTC on 25 December every gift is out: the calendar never opens by itself again, for anyone,
+    // on any page (it stays open to 31 December through the gift button in the top bar).
+    if (!today || adventIsOver()) { setAdventGateStatus('idle'); return undefined; }
     if (decidedFor.current === stamp) return undefined;
     decidedFor.current = stamp;
     if (wasShownToday(stamp, today)) { setAdventGateStatus('idle'); return undefined; }

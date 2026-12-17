@@ -195,3 +195,26 @@ export function waitForUnlimited(userId: string | undefined, before: UnlimitedSt
   })();
   return running;
 }
+
+let runningLifetime: Promise<boolean> | null = null;
+
+/** After an Unlimited for life payment: the same polling as waitForUnlimited, landing when the
+ *  plan is 'unlimited_lifetime' (a yearly member's status stays 'annual', so the status alone
+ *  cannot tell). Resolves true once it shows; every reader re-reads either way. */
+export function waitForLifetime(userId: string | undefined): Promise<boolean> {
+  if (runningLifetime) return runningLifetime;
+  runningLifetime = (async () => {
+    try {
+      return await pollWithSchedule('unlimited', async () => {
+        try {
+          const d = await fetchUnlimitedDetail();
+          return d.plan === 'unlimited_lifetime';
+        } catch { return false; }
+      });
+    } finally {
+      notifyUnlimitedChanged(userId);
+      runningLifetime = null;
+    }
+  })();
+  return runningLifetime;
+}

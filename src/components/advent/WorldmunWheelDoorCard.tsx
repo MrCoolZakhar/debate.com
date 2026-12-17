@@ -247,6 +247,8 @@ function Logo({ src, alt = '' }: { src: string | null; alt?: string }) {
 
 export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: AdventDraw; uid: string | null; onClose: () => void }) {
   const pct = draw.wheel?.pct ?? null;
+  // Opened after the discount's own end (the calendar stays open to 31 December): nothing left to spend.
+  const [ended] = useState(() => { const e = Date.parse(draw.wheel?.endsAt ?? ''); return Number.isFinite(e) && Date.now() >= e; });
   const preview = !!draw.preview;
   const canSpin = matching(pct).length > 0;
   const [landed, setLanded] = useState<number>(() => (preview ? -1 : readSpun(uid, pct)));
@@ -472,7 +474,7 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
             ) : (
               <>
                 <p className="wm-p">It comes off your own ticket, whatever your role. Pay before 24 December to keep it.</p>
-                <GiftStateBlock gift={gift} onClose={onClose} />
+                <GiftStateBlock gift={gift} ended={ended} onClose={onClose} />
               </>
             )}
             <p ref={footRef} className="wm-foot">
@@ -513,8 +515,11 @@ export default function WorldmunWheelDoorCard({ draw, uid, onClose }: { draw: Ad
 }
 
 /** What the discount did to this person's ticket, by the database's state. */
-function GiftStateBlock({ gift, onClose }: { gift: GiftAnswer; onClose: () => void }) {
+function GiftStateBlock({ gift, ended, onClose }: { gift: GiftAnswer; ended: boolean; onClose: () => void }) {
   if (gift.kind === 'loading') return null;
+  // Past its end date the buttons that would spend it give way to one line (used, paid and covered keep their words).
+  const spendable = gift.kind === 'failed' || !['used', 'paid', 'covered'].includes(gift.state);
+  if (ended && spendable) return <p className="wm-p b">This discount ended on 24 December</p>;
   const apply = (
     <div style={{ marginTop: 6 }}>
       <Link className="wm-btn focus:outline-none" href={WORLDMUN_PATH} onClick={onClose}>Apply now</Link>

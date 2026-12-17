@@ -8,16 +8,21 @@
 // (useMySubscription, useUnlimitedDetail, the billing portal, the cancel sheet,
 // the "We hate to see you go" pop-up, resume, the renew-once path), drawn as
 // three small tiles and the benefits. Cancel and resume RE-READ the status.
+//
+// Unlimited for life (gift 20, prompt 114): while unlimited_lifetime_offer() is live the green panel offers
+// Lifetime (first, selected) and Monthly, and a monthly or yearly member gets one line and "Get it for life"
+// under the tiles. A lifetime member's Billing tile reads "Lifetime, paid once".
 
 import { useState } from 'react';
 import { Check, Infinity as InfinityIcon } from 'lucide-react';
-import { useMySubscription } from '@/lib/mySubscription';
+import { LIFETIME_PLAN, useMySubscription } from '@/lib/mySubscription';
 import { openUnlimitedPopup } from '@/lib/purchasePopup';
 import { openBillingPortal, checkoutErrorText } from '@/lib/purchaseCheckout';
 import { formatLongDate, manageErrorText, manageSubscription, notifyPlanChanged, useUnlimitedDetail, type UnlimitedDetail } from '@/lib/subscriptionManage';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
 import { useRunningSale } from '@/lib/storeSale';
+import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { Emoji3D } from '@/components/neu';
@@ -105,10 +110,15 @@ function Benefits({ onGreen = false }: { onGreen?: boolean }) {
 
 /** The green Unlimited panel shown beside the Free plan. */
 function UnlimitedPanel() {
-  const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
+  const [planPick, setPlan] = useState<'lifetime' | 'yearly' | 'monthly'>('yearly');
   const prices = unlimitedPricing(null);
   const sale = useRunningSale();
-  const yearGift = !!sale?.unlimited_year_gift;
+  const offer = useLifetimeOffer();
+  const lifeLive = offer.live && !offer.owned;
+  // While the offer is live: Lifetime unless Monthly was picked; Yearly is not offered.
+  const plan = lifeLive ? (planPick === 'monthly' ? 'monthly' : 'lifetime') : (planPick === 'lifetime' ? 'yearly' : planPick);
+  const periods = lifeLive ? (['lifetime', 'monthly'] as const) : (['yearly', 'monthly'] as const);
+  const yearGift = !!sale?.unlimited_year_gift && !lifeLive;
   return (
     <div className="gv-unl">
       <Emoji3D name="Infinity" size={40} fallback={InfinityIcon} fallbackColor="#FFFFFF" />
@@ -116,7 +126,7 @@ function UnlimitedPanel() {
       <p style={{ margin: '6px 0 0', fontFamily: OUTFIT, fontSize: T.body, lineHeight: 1.5, color: '#DCE7DF' }}>Everything in Free, and you never spend a credit to apply</p>
       <Benefits onGreen />
       <div className="gv-unl-switch" role="radiogroup" aria-label="Billing period">
-        {(['yearly', 'monthly'] as const).map((p) => (
+        {periods.map((p) => (
           <button
             key={p}
             type="button"
@@ -128,21 +138,21 @@ function UnlimitedPanel() {
             onKeyDown={(e) => {
               if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
                 e.preventDefault();
-                const next = p === 'yearly' ? 'monthly' : 'yearly';
+                const next = p === 'monthly' ? periods[0] : 'monthly';
                 setPlan(next);
                 e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-period="${next}"]`)?.focus();
               }
             }}
           >
-            {p === 'yearly' ? 'Yearly' : 'Monthly'}
+            {p === 'lifetime' ? 'Lifetime' : p === 'yearly' ? 'Yearly' : 'Monthly'}
           </button>
         ))}
       </div>
       <p className="flex items-baseline gap-2" style={{ margin: '16px 0 0', fontFamily: OUTFIT, color: '#FFFFFF' }} aria-live="polite">
         <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
-          {formatUsd(Math.round((plan === 'yearly' ? prices.yearly : prices.monthly) * 100))}
+          {plan === 'lifetime' ? formatUsd(offer.priceCents) : formatUsd(Math.round((plan === 'yearly' ? prices.yearly : prices.monthly) * 100))}
         </span>
-        <span style={{ fontSize: T.body + 1, fontWeight: 600, color: '#DCE7DF' }}>{plan === 'yearly' ? 'a year' : 'a month'}</span>
+        <span style={{ fontSize: T.body + 1, fontWeight: 600, color: '#DCE7DF' }}>{plan === 'lifetime' ? 'once, for life' : plan === 'yearly' ? 'a year' : 'a month'}</span>
       </p>
       {yearGift && plan === 'yearly' && (
         <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: '#EED98A' }}>Until 24 December: a second year to give away</p>
@@ -293,11 +303,17 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
   onResume: () => void;
 }) {
   const prices = unlimitedPricing(null);
+  const offer = useLifetimeOffer();
+  const lifetimeMember = detail.plan === LIFETIME_PLAN;
+  // A monthly or yearly member while the offer is live (gift 20): one line and "Get it for life".
+  const offerLife = offer.live && !offer.owned && !lifetimeMember && !detail.forever && (detail.status === 'monthly' || detail.status === 'annual');
   const date = formatLongDate(detail.current_period_end);
   const started = formatLongDate(sub.row?.created_at ?? null);
   // A plan that does not renew (paid once): "One month" / "One year" (prompt 18).
   const oneOff = !detail.renews && !detail.cancel_at_period_end;
-  const billing = detail.status === 'trial'
+  const billing = lifetimeMember
+    ? 'Lifetime, paid once'
+    : detail.status === 'trial'
     ? (detail.source === 'gift' ? 'Gift' : 'Trial')
     : detail.status === 'monthly'
       ? `${oneOff ? 'One month' : 'Monthly'}, ${formatUsd(Math.round(prices.monthly * 100))}`
@@ -358,6 +374,14 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
         <Tile label={dateTile.label} value={dateTile.value} />
         <Tile label="Started" value={started ?? 'Not known'} />
       </div>
+      {offerLife && (
+        <>
+          <Line>{`Keep Unlimited for life for ${formatUsd(offer.priceCents)}, once. Your current plan stops renewing.`}</Line>
+          <div className="mt-4">
+            <button type="button" className="gv-acct-btn" onClick={() => openUnlimitedPopup({ plan: 'lifetime' })}>Get it for life</button>
+          </div>
+        </>
+      )}
       <Benefits />
       {note}
       {(detail.on_stripe || (detail.renews && detail.can_cancel && !detail.cancel_at_period_end)) && (

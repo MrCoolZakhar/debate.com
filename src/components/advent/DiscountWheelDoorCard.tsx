@@ -198,6 +198,8 @@ const CSS = `
 
 export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: AdventDraw; uid: string | null; onClose: () => void }) {
   const pct = draw.wheel?.pct ?? null;
+  // Opened after the discount's own end (the calendar stays open to 31 December): nothing left to spend.
+  const [ended] = useState(() => { const e = Date.parse(draw.wheel?.endsAt ?? ''); return Number.isFinite(e) && Date.now() >= e; });
   const k = pct === null ? -1 : (WHEEL_PCTS as readonly number[]).indexOf(pct);
   const preview = !!draw.preview;
   const [phase, setPhase] = useState<'ready' | 'spinning' | 'done'>(() => (!preview && k >= 0 && readSpun(uid) ? 'done' : 'ready'));
@@ -323,10 +325,14 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                   On every credit purchase, any bundle, until Christmas.
                   {normal !== null && discounted !== null ? <> 100 credits: <s>{formatUsd(normal)}</s> <b>{formatUsd(discounted)}</b></> : null}
                 </p>
-                <Link className="dw-btn" href="/store/credits" onClick={onClose}>
-                  Use it in the store
-                  <ArrowRight size={18} strokeWidth={2.2} aria-hidden />
-                </Link>
+                {ended ? (
+                  <p className="dw-p"><b>This discount ended on 24 December</b></p>
+                ) : (
+                  <Link className="dw-btn" href="/store/credits" onClick={onClose}>
+                    Use it in the store
+                    <ArrowRight size={18} strokeWidth={2.2} aria-hidden />
+                  </Link>
+                )}
                 <div className="dw-small">Ends 24 December at 23:59 UTC</div>
                 <div className="dw-small m">Ends 24 December</div>
               </div>
