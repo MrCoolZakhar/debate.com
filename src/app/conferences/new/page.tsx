@@ -687,7 +687,7 @@ export default function NewConferencePage() {
   const suggestedCurrency = currencyForCountry(getCountryByName(country)?.code)?.code ?? 'USD';
   const shownCurrency = feeCurrency || suggestedCurrency;
   const feeValue = payChoice === 'paid' ? parseFee(feeAmount) : 0;
-  const writtenCurrency = payChoice === 'paid' && (feeValue > 0 || feeCurrency) ? shownCurrency : '';
+  const writtenCurrency = payChoice === 'paid' ? shownCurrency : '';
 
   // A soft fade on the live previews (step 1 and the review) a moment after
   // anything they show changed. Not on the first render, not under reduced motion.
@@ -1428,7 +1428,7 @@ export default function NewConferencePage() {
             {step === 2 && (
               <WizardShell
                 step={2} total={TOTAL_STEPS}
-                title="In person or online?"
+                title="In Person or Online?"
                 sub="How will delegates attend your conference?"
                 onBack={back}
               >
@@ -1452,7 +1452,7 @@ export default function NewConferencePage() {
             {step === 3 && (
               <WizardShell
                 step={3} total={TOTAL_STEPS}
-                title="High school or university level?"
+                title="High School or University Level?"
                 sub="Who is your conference for?"
                 onBack={back}
               >
@@ -1476,7 +1476,7 @@ export default function NewConferencePage() {
             {step === 4 && (
               <WizardShell
                 step={4} total={TOTAL_STEPS}
-                title="Where is it happening?"
+                title="Where Is It Happening?"
                 sub="Country first, then the city."
                 onBack={back}
               >
@@ -1510,7 +1510,7 @@ export default function NewConferencePage() {
             {step === 5 && (
               <WizardShell
                 step={5} total={TOTAL_STEPS}
-                title="How many delegates do you expect?"
+                title="How Many Delegates Do You Expect?"
                 sub="A rough number is fine, you can change it any time in Settings."
                 onBack={back}
               >
@@ -1552,7 +1552,7 @@ export default function NewConferencePage() {
             {step === 6 && (
               <WizardShell
                 step={6} total={TOTAL_STEPS}
-                title="Tell delegates about it"
+                title="Tell Delegates About It"
                 sub="A short description and your social links for the public page. All optional, skip if you'd rather add them later."
                 onBack={back}
               >
@@ -1614,13 +1614,13 @@ export default function NewConferencePage() {
               <WizardShell
                 step={7} total={TOTAL_STEPS}
                 title="How Do Delegates Pay?"
-                sub="You can change this later in Financials"
+                sub="Your dashboard walks you through prices and payments next"
                 onBack={back}
               >
                 <CardSelect
                   options={[
                     { key: 'free', label: "It's free", sub: 'No delegate fee at all', icon: <Gift size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
-                    { key: 'paid', label: 'Delegates pay a fee', sub: 'Set up how you get paid in Financials', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
+                    { key: 'paid', label: 'Delegates pay a fee', sub: 'Your dashboard walks you through payments next', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
                   ]}
                   value={payChoice || null}
                   onChange={(k) => { setPayChoice(k as PayChoice); setStepError(''); }}
@@ -1641,7 +1641,7 @@ export default function NewConferencePage() {
                     />
                     {/* A calm note, not a warning: payments are set up after the wizard. */}
                     <p style={{ fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft, lineHeight: 1.55, marginTop: 16 }}>
-                      To set up payments for your conference go to Financials once you finish conference set-up.
+                      Your dashboard walks you through prices and payments right after you create your conference.
                     </p>
                   </>
                 )}
@@ -1659,7 +1659,7 @@ export default function NewConferencePage() {
               <WizardShell
                 step={8} total={TOTAL_STEPS}
                 maxWidth={960}
-                title="What will you use Gavelling for?"
+                title="What Will You Use Gavelling For?"
                 sub="Pick everything that applies. Your dashboard puts those first."
                 onBack={back}
               >

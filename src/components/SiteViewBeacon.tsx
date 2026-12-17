@@ -19,6 +19,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { sitePageKey, siteSourceWord } from '@/lib/siteView';
 import { supabase } from '@/lib/supabase';
+import { isPreviewFrame } from '@/lib/previewFrame';
 
 // The same list /api/site-view drops.
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|quora link|whatsapp|telegrambot|discordbot|headless|lighthouse|pingdom|monitor|curl|wget|python-requests|httpclient|axios|node-fetch|go-http/i;
@@ -37,6 +38,8 @@ export default function SiteViewBeacon() {
   const pathname = usePathname();
   useEffect(() => {
     if (!pathname) return;
+    // The launch track's phone is the organiser looking at their own page: never a view.
+    if (isPreviewFrame()) return;
     const h = window.location.hostname;
     if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.vercel.app')) return;
     if (looksAutomated()) return;

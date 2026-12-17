@@ -37,13 +37,17 @@ export function useLaunchData(
   acceptedChairs: number,
   money: ConferenceMoney | null,
   publicUrl: string,
+  /** The server's own answer per checklist key (conference_setup_status), read ONCE by the
+   *  dashboard page and shared: this hook never asks for it again. */
+  statusKeys: Record<string, boolean>,
+  statusLoaded: boolean,
 ): LaunchData & { loaded: boolean; serverLoaded: boolean; server: LaunchServerState; received: LaunchReceived | null; reloadServer: () => void } {
   const [committees, setCommittees] = useState<LaunchCommittee[]>([]);
   const [roles, setRoles] = useState<LaunchRole[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
-  const [server, setServer] = useState<LaunchServerState>({ shared: false, skipped: [], keys: {} });
-  const [serverLoaded, setServerLoaded] = useState(false);
+  const [row, setRow] = useState<{ shared: boolean; skipped: string[] }>({ shared: false, skipped: [] });
+  const [rowLoaded, setRowLoaded] = useState(false);
   const [received, setReceived] = useState<LaunchReceived | null>(null);
   const [serverTick, setServerTick] = useState(0);
   const seq = useRef(0);
@@ -86,37 +90,29 @@ export function useLaunchData(
     })();
   }, [confId, tick]);
 
-  // The launch columns on the conference row and the server's own step answer
-  // (share and tour keys once store_flags launch_track_keys is on). A failed
-  // read keeps what we had.
+  // The launch columns on the conference row. (The server's own step answer, the
+  // share and tour keys once store_flags launch_track_keys is on, is read once by
+  // the dashboard page and comes in as statusKeys.) A failed read keeps what we had.
   useEffect(() => {
     const mine = ++serverSeq.current;
     void (async () => {
       const client = await getFreshAuthedClient();
       if (!client || mine !== serverSeq.current) return;
-      const [rowRes, statusRes] = await Promise.all([
-        client.from('conferences').select('shared_at, launch_skipped').eq('id', confId).maybeSingle(),
-        client.rpc('conference_setup_status', { p_conference_id: confId }),
-      ]);
+      const rowRes = await client.from('conferences').select('shared_at, launch_skipped').eq('id', confId).maybeSingle();
       if (mine !== serverSeq.current) return;
-      setServerLoaded(true);
-      setServer(prev => {
-        const next = { ...prev };
-        if (!rowRes.error && rowRes.data) {
-          const r = rowRes.data as { shared_at: string | null; launch_skipped: string[] | null };
-          next.shared = !!r.shared_at;
-          next.skipped = Array.isArray(r.launch_skipped) ? r.launch_skipped : [];
-        }
-        const items = (statusRes.data as { items?: { key?: unknown; done?: unknown }[] } | null)?.items;
-        if (!statusRes.error && Array.isArray(items)) {
-          const keys: Record<string, boolean> = {};
-          for (const i of items) if (typeof i.key === 'string') keys[i.key] = i.done === true;
-          next.keys = keys;
-        }
-        return next;
-      });
+      setRowLoaded(true);
+      if (!rowRes.error && rowRes.data) {
+        const r = rowRes.data as { shared_at: string | null; launch_skipped: string[] | null };
+        setRow({ shared: !!r.shared_at, skipped: Array.isArray(r.launch_skipped) ? r.launch_skipped : [] });
+      }
     })();
-  }, [confId, serverTick, conference.is_verified]);
+  }, [confId, serverTick]);
+
+  const server = useMemo<LaunchServerState>(
+    () => ({ shared: row.shared, skipped: row.skipped, keys: statusKeys }),
+    [row, statusKeys],
+  );
+  const serverLoaded = rowLoaded && statusLoaded;
 
   // Applications received: two head counts, no rows downloaded. Live ones only:
   // someone with an account (an invited-but-unclaimed import has none), not

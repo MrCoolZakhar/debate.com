@@ -3,128 +3,136 @@
 /**
  * Launch track step 3: Set Up Applications.
  *
- * Not a form of its own any more (owner, 17 Dec 2026: "if we have a flow for
- * something already, then have that flow for the same thing"). The set-up of a
- * role is one thing in Gavelling, the role sheet in Settings > Applications
- * (settings/roleSetup.tsx: dates, price, questions, final message, taking
- * applications on or off). This step says where applications stand and opens
- * that sheet; closing it there returns here (?from=launch, settings/page.tsx).
- * Every price, currency and date is therefore written by Settings' own code.
+ * Delegates are set up RIGHT HERE, open from the start (owner, 17 Dec 2026:
+ * "if I click edit it brings me to another page and then takes me back ...").
+ * It is Settings > Applications' own role set-up, not a look-alike: the same
+ * RoleSheet (settings/roleSetup.tsx) drawn inline (no pop-up, no X, no URL),
+ * fed by useRoleSetup (settings/useRoleSetup.tsx), whose every rule and write
+ * is the settings page's (settings/roleSetupShared.tsx): the Taking
+ * applications switch, Dates, Prices in the conference currency, Preferences,
+ * Questions and Final Message, in Settings' order and words, saved by
+ * themselves with verified writes. A row of role tabs above switches to head
+ * delegates, faculty advisors or observers, which open the same way.
  *
  * Whether the step is done is read by LaunchDashboard from the database setup
  * status, not from anything here.
  */
 
-import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
-import { ClipboardList } from 'lucide-react';
-import { closedByDate, rolePlural, shortDate, windowState, ROLE_ICON } from '@/app/manage/[slug]/settings/panelKit';
-import { currentStageAmount, priceDate } from '@/lib/publicFees';
-import { formatFee } from '@/lib/utils';
-import { GoButton, NextStepButton } from './launchKit';
-import type { LaunchData, LaunchRole } from './launchTypes';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ROLE_ICON, rolePlural, windowState, type WindowState } from '@/app/manage/[slug]/settings/panelKit';
+import { RoleSheet } from '@/app/manage/[slug]/settings/roleSetup';
+import { useRoleSetup } from '@/app/manage/[slug]/settings/useRoleSetup';
+import { useNow } from '@/lib/useNow';
+import { NextStepButton } from './launchKit';
+import type { LaunchData } from './launchTypes';
 
 export const APPS_CSS = `
-.lt-apx{max-width:720px}
-.lt-apx-line{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin:0 0 14px;font-weight:500}
-.lt-apx-line svg{width:18px;height:18px;flex:none;margin-top:1px;color:#1B3828}
-.lt-apx-line b{font-weight:800}
-.lt-apx-rows{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
-.lt-apx-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#FAF8F3;box-shadow:var(--lt-outSm),0 0 0 1px rgba(27,56,40,.08)}
-.lt-apx-row[data-on="true"]{box-shadow:var(--lt-outSm),0 0 0 1.5px rgba(27,56,40,.3)}
-.lt-apx-row>svg{width:20px;height:20px;flex:none;color:#1B3828}
-.lt-apx-main{flex:1;min-width:0}
-.lt-apx-main>b{display:block;font-size:14px;font-weight:800;overflow-wrap:anywhere}
-.lt-apx-main>span{display:block;font-size:12.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.lt-apx-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:4px;border-radius:14px;background:#EDE7D8;box-shadow:var(--lt-inSm);width:max-content;max-width:100%}
+.lt-apx-tab{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:0;background:transparent;cursor:pointer;font:600 13.5px var(--font-brand),sans-serif;color:#1C1410;white-space:nowrap}
+.lt-apx-tab svg{width:16px;height:16px;flex:none}
+.lt-apx-tab:hover{background:rgba(250,248,243,.7)}
+.lt-apx-tab[aria-selected="true"]{background:#FAF8F3;box-shadow:var(--lt-outSm),0 0 0 1.5px #1B3828;font-weight:800}
+.lt-apx-tab:focus{outline:none}
+.lt-apx-tab:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.lt-apx-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.lt-apx-empty{font-size:14px;line-height:1.5;margin:8px 0 0}
 `;
 
-const TONE = { open: '#2A5A3C', closed: '#8B2020', muted: 'var(--lt-soft)' } as const;
+/** The roles a conference takes applications for, delegates first. */
+const TAB_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'] as const;
 
-const ROLES: { role: string; always: boolean }[] = [
-  { role: 'delegate', always: true },
-  { role: 'faculty-advisor', always: true },
-  { role: 'observer', always: true },
-  { role: 'chair', always: false },
-];
+const DOT: Record<WindowState, { color: string; word: string }> = {
+  open: { color: '#2A5A3C', word: 'open' },
+  scheduled: { color: '#B6871F', word: 'opens later' },
+  closed: { color: '#8B2020', word: 'closed' },
+  off: { color: '#B9AE9C', word: 'off' },
+};
 
-function priceWord(cfg: LaunchRole, currency: string, now: number): string {
-  const { amount } = currentStageAmount(cfg, priceDate(cfg, new Date(now)));
-  return amount > 0 ? formatFee(amount, currency || cfg.fee_currency || '') : 'Free';
+function tabLabel(role: string): string {
+  const p = rolePlural(role);
+  return p.charAt(0).toUpperCase() + p.slice(1);
 }
 
-/** The role's window in words, the way Settings' list says it. */
-function stateOf(cfg: LaunchRole | undefined, now: number): { text: string; tone: keyof typeof TONE; priced: boolean } {
-  if (!cfg) return { text: 'Not taking applications', tone: 'muted', priced: false };
-  const st = windowState(cfg, now);
-  if (st === 'off') {
-    return closedByDate(cfg, now)
-      ? { text: `closed ${shortDate(cfg.applications_close_at, now)}`, tone: 'closed', priced: true }
-      : { text: 'Not taking applications', tone: 'muted', priced: false };
-  }
-  if (st === 'scheduled') return { text: `opens ${shortDate(cfg.applications_open_at, now)}`, tone: 'muted', priced: true };
-  if (st === 'closed') return { text: `closed ${shortDate(cfg.applications_close_at, now)}`, tone: 'closed', priced: true };
-  return { text: cfg.applications_close_at ? `open until ${shortDate(cfg.applications_close_at, now)}` : 'open, no closing date', tone: 'open', priced: true };
-}
-
-export function ApplicationsStep({ data, slug, onDone, renderFooter }: {
+export function ApplicationsStep({ data, onDone, renderFooter }: {
   data: LaunchData;
-  slug: string;
+  slug?: string;
   onDone: () => void;
   renderFooter: (primary: ReactNode, secondary?: ReactNode) => ReactNode;
 }) {
-  const router = useRouter();
-  const [now] = useState(() => Date.now());
-  const currency = data.conference.fee_currency || '';
-  const cfgOf = (role: string) => data.roles.find(r => r.role === role);
+  const [role, setRole] = useState<string>('delegate');
+  const now = useNow();
+  const { configs, loaded, sheet, confirmModal, ensureRole } = useRoleSetup(data.conference, role, data.reload);
+  const [setupFailed, setSetupFailed] = useState<string | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const delegate = cfgOf('delegate');
-  const dState = stateOf(delegate, now);
-  const delegateOn = !!delegate?.is_enabled;
-  const sheetHref = (role: string) => `/manage/${slug}/settings?tab=applications&role=${role}&from=launch`;
-  const open = (role: string) => router.push(sheetHref(role));
+  const missing = loaded && !sheet.config;
 
-  const line: ReactNode = !delegate || !delegateOn
-    ? (dState.tone === 'closed'
-      ? <>Delegate applications <b>{dState.text}</b>. Move the closing date to open them again.</>
-      : <>Delegates cannot apply yet. Set the dates, the price and your questions, then switch applications on.</>)
-    : <>Delegate applications are <b>{dState.text}</b>, <b>{priceWord(delegate, currency, now)}</b> per delegate.</>;
+  // A role with no row yet gets one with Settings' own defaults, then the sheet
+  // draws. Nothing leaves the dashboard.
+  useEffect(() => {
+    if (!missing || setupFailed === role) return;
+    let cancelled = false;
+    void ensureRole(role).then(ok => { if (!ok && !cancelled) setSetupFailed(role); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing, role, setupFailed]);
 
-  const rows = ROLES.filter(r => r.always || cfgOf(r.role)?.is_enabled);
+  function onTabKey(e: KeyboardEvent, i: number) {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const n = (i + step + TAB_ROLES.length) % TAB_ROLES.length;
+    tabRefs.current[n]?.focus();
+    setRole(TAB_ROLES[n]);
+  }
 
   return (
     <>
-      <div className="lt-apx">
-        <p className="lt-apx-line"><ClipboardList aria-hidden strokeWidth={1.5} /><span>{line}</span></p>
-        <ul className="lt-apx-rows">
-          {rows.map(({ role }) => {
-            const cfg = cfgOf(role);
-            const st = stateOf(cfg, now);
-            const Icon = ROLE_ICON[role];
-            const plural = rolePlural(role);
-            const label = plural.charAt(0).toUpperCase() + plural.slice(1);
-            return (
-              <li key={role} className="lt-apx-row" data-on={cfg?.is_enabled ? 'true' : undefined}>
-                {Icon && <Icon aria-hidden strokeWidth={1.5} />}
-                <div className="lt-apx-main">
-                  <b>{label}</b>
-                  <span style={{ color: TONE[st.tone] }}>
-                    {cfg && st.priced && <><b style={{ display: 'inline', color: '#1C1410', fontWeight: 800 }}>{priceWord(cfg, currency, now)}</b>{' · '}</>}
-                    {st.text}
-                  </span>
-                </div>
-                <button type="button" className="lt-link" onClick={() => open(role)} aria-label={`Edit ${plural}`}>Edit</button>
-              </li>
-            );
-          })}
-        </ul>
-        <div style={{ marginTop: 16 }}>
-          <GoButton onClick={() => open('delegate')}><ClipboardList aria-hidden strokeWidth={1.8} />{delegateOn ? 'Edit delegate applications' : 'Set up delegate applications'}</GoButton>
-        </div>
+      <div role="tablist" aria-label="Who applies" className="lt-apx-tabs">
+        {TAB_ROLES.map((r, i) => {
+          const Icon = ROLE_ICON[r];
+          const on = r === role;
+          const dot = DOT[windowState(configs.find(c => c.role === r), now)];
+          return (
+            <button
+              key={r}
+              ref={(el) => { tabRefs.current[i] = el; }}
+              type="button"
+              role="tab"
+              id={`lt-apx-tab-${r}`}
+              aria-selected={on}
+              aria-controls="lt-apx-panel"
+              tabIndex={on ? 0 : -1}
+              className="lt-apx-tab"
+              onClick={() => setRole(r)}
+              onKeyDown={(e) => onTabKey(e, i)}
+            >
+              {Icon && <Icon aria-hidden strokeWidth={1.5} />}
+              {tabLabel(r)}
+              {loaded && (
+                <>
+                  <span aria-hidden className="lt-apx-dot" style={{ background: dot.color }} />
+                  <span className="sr-only">, {dot.word}</span>
+                </>
+              )}
+            </button>
+          );
+        })}
       </div>
-      {renderFooter(
-        <NextStepButton onClick={onDone} />,
-        delegateOn ? null : <button type="button" className="lt-link" onClick={onDone}>Do this later</button>,
-      )}
+
+      <div id="lt-apx-panel" role="tabpanel" aria-labelledby={`lt-apx-tab-${role}`}>
+        {missing && setupFailed === role ? (
+          <p className="lt-apx-empty lt-soft">
+            We could not set up {tabLabel(role).toLowerCase()} just now.{' '}
+            <button type="button" className="lt-link" onClick={() => setSetupFailed(null)}>Try again</button>
+          </p>
+        ) : (
+          <RoleSheet key={role} {...sheet} />
+        )}
+      </div>
+      {confirmModal}
+
+      {renderFooter(<NextStepButton onClick={onDone} />)}
     </>
   );
 }

@@ -77,7 +77,7 @@ export default function DelegateFeePanel({ amount, currency, onAmount, onCurrenc
         </div>
       </div>
       <p style={{ margin: '10px 0 0', fontFamily: OUTFIT, fontSize: 13.5, color: NEU.inkSoft, lineHeight: 1.5 }}>
-        Optional. Leave it empty to set prices in Financials later.
+        Optional. Leave it empty and your dashboard walks you through prices next.
       </p>
     </div>
   );

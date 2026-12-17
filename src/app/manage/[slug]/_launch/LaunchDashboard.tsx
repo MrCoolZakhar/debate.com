@@ -4,7 +4,7 @@
  * The organiser dashboard as a launch track (Option C, Peter, 4 Dec 2026;
  * render: https://claude.ai/artifact/1NTkEmaKBvtqq6tDq5qVrM).
  *
- *   ┌ track: Page · Committees · Applications · Share · Payments · Chairs · Verified ┐
+ *   ┌ track: Page · Committees · Applications · Payments · Share · Chairs · Verified ┐
  *   ├ Step N of 6 (done right here, "Next step" moves on) ──┬ the live page on a phone ┤
  *   └ at the very end only: Applicants Against Target · Where Applicants Come From · Money Received
  *
@@ -23,6 +23,14 @@
  * menu (its "Got it" stamps the tour, so Communications and Store count as
  * visited and the checklist's `tour` key is done).
  *
+ * The payments step runs Christian's PaymentFlow INSIDE its card (its `inline`
+ * mode, no pop-up): while it runs the footer offers only "Set up payments later",
+ * and once the flow is finished "Next step" appears.
+ *
+ * Until the track's own data has loaded, grey skeletons in the track's shape
+ * show (LaunchSkeleton, also used by the page while the dashboard's reads are
+ * in): never the old dashboard, never a step that looks undone for a second.
+ *
  * Which steps are done is the dashboard's own checklist (the server's
  * conference_setup_status() and its client twins), passed in; this file adds
  * only what the database does not know yet: Share is done once the organiser
@@ -35,16 +43,15 @@
  * LAUNCH_TRACK_LIVE = false restores the previous dashboard grid.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, Briefcase, Building2, Check, Copy, Palette, Share2, Vote, Wallet,
+  ArrowRight, Briefcase, Building2, Check, Palette, Share2, Vote, Wallet,
 } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { useManage } from '@/app/manage/[slug]/layout';
 import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
-import { notifyErr, notifyOk } from '@/lib/appNotify';
 import type { ConferenceMoney } from '@/lib/conferenceMoney';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
 import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
@@ -64,11 +71,11 @@ import { LaunchEnding, ENDING_CSS } from './LaunchEnding';
 export const LAUNCH_TRACK_LIVE = true;
 
 const STEPS: { k: LaunchStepKey; short: string; title: string; line: string; icon: typeof Palette }[] = [
-  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'Pick your banner and colours, say when and where it is, and write a short description. It saves as you go, and everything can change later.', icon: Palette },
-  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Add them one at a time with the plus. Not decided yet? Move on and add them later.', icon: Building2 },
-  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Choose who can apply, the fee, the questions and when applications open. Opening them on a later date counts too.', icon: Vote },
+  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'This is what delegates see first. It saves as you go.', icon: Palette },
+  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Press the plus to add one. You can add more any time.', icon: Building2 },
+  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Delegates first. Set the dates, the price and the questions right here.', icon: Vote },
+  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency and how people pay you.', icon: Wallet },
   { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.', icon: Share2 },
-  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency, how people pay you, the fee and any add-ons. It is the same set-up as Financials.', icon: Wallet },
   { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.', icon: Briefcase },
 ];
 const STEP_KEYS = STEPS.map(s => s.k);
@@ -116,7 +123,10 @@ const SHELL_CSS = `
 @media (min-width:1101px){.lt-grid.lt-solo{grid-template-rows:minmax(0,1fr)}.lt-grid.lt-solo .lt-right{grid-row:1}}
 .lt-rise{animation:lt-rise .3s var(--lt-ease) both}
 @keyframes lt-rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.lt-sk{height:100%;border-radius:14px;background:linear-gradient(90deg,#EDE7D8,#F4EFE3,#EDE7D8);opacity:.7}
+.lt-bone{border-radius:10px;background:linear-gradient(90deg,#EDE7D8 30%,#F6F1E6 50%,#EDE7D8 70%);background-size:300% 100%;animation:lt-shim 1.5s ease-in-out infinite}
+@keyframes lt-shim{from{background-position:100% 0}to{background-position:0 0}}
+.lt-skph{position:absolute;left:50%;top:44px;width:268px;height:620px;margin-left:-134px;border-radius:48px}
+.lt-skcst{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
 @media (max-width:1100px){
   .lt-grid{grid-template-columns:1fr;grid-template-rows:auto}
   .lt-hero,.lt-right,.lt-cards{grid-column:1;grid-row:auto}
@@ -125,6 +135,52 @@ const SHELL_CSS = `
   .lt-cst{min-width:72px}
 }
 `;
+
+/** The track's shape in grey: the step bar, the step card and the phone. Shown until the data is in. */
+function TrackBones() {
+  return (
+    <nav className="lt-card lt-track" aria-hidden>
+      {STEPS.map(s => (
+        <span key={s.k} className="lt-skcst">
+          <span className="lt-bone" style={{ width: 38, height: 38, borderRadius: '50%' }} />
+          <span className="lt-bone" style={{ width: 58, height: 11 }} />
+        </span>
+      ))}
+      <span className="lt-skcst">
+        <span className="lt-bone" style={{ width: 38, height: 38, borderRadius: '50%' }} />
+        <span className="lt-bone" style={{ width: 46, height: 11 }} />
+      </span>
+    </nav>
+  );
+}
+
+function HeroBones() {
+  return (
+    <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1, minHeight: 0 }}>
+      <span className="lt-bone" style={{ width: 96, height: 13 }} />
+      <span className="lt-bone" style={{ width: 'min(380px,70%)', height: 28 }} />
+      <span className="lt-bone" style={{ width: 'min(560px,90%)', height: 14 }} />
+      <span className="lt-bone" style={{ width: 'min(480px,76%)', height: 14 }} />
+      <span className="lt-bone" style={{ width: '100%', height: 150, marginTop: 14, borderRadius: 16 }} />
+      <span className="lt-bone" style={{ width: 130, height: 42, marginTop: 6, borderRadius: 12 }} />
+    </div>
+  );
+}
+
+/** What shows while the launch track's data loads (the dashboard page uses it too). */
+export function LaunchSkeleton({ withHeader = false }: { withHeader?: boolean }) {
+  return (
+    <div className="lt-root" role="status" aria-label="Loading your launch steps">
+      <style>{LAUNCH_CSS + SHELL_CSS + PHONE_CSS}</style>
+      {withHeader && <span className="lt-bone" aria-hidden style={{ width: 280, height: 38, marginBottom: 12, flex: 'none' }} />}
+      <TrackBones />
+      <div className="lt-grid lt-solo">
+        <section className="lt-card lt-hero"><HeroBones /></section>
+        <div className="lt-right"><span className="lt-bone lt-skph" aria-hidden /></div>
+      </div>
+    </div>
+  );
+}
 
 function readSet(key: string): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]') as string[]); } catch { return new Set(); }
@@ -140,17 +196,38 @@ export interface LaunchStepTruth {
   store: boolean;
 }
 
-export default function LaunchDashboard({ conference, slug, apps, acceptedChairs, money, truth }: {
+/** What the checkmark still waits for, in the words of the step bar (keys from verification_pending). */
+const PENDING_WORDS: Record<string, string> = {
+  page: 'your conference page',
+  committees: 'a committee',
+  applications: 'open applications',
+  share: 'sharing your link',
+  financials: 'a payment method',
+  chairs: 'a chair or a chair position',
+  tour: 'the menu tour',
+  communications: 'a visit to Communications',
+};
+
+export default function LaunchDashboard({
+  conference, slug, apps, acceptedChairs, money, truth, statusKeys, statusLoaded, onChairsProgress, onFinishedChange,
+}: {
   conference: Conference;
   slug: string;
   apps: LaunchAppRow[];
   acceptedChairs: number;
   money: ConferenceMoney | null;
   truth: LaunchStepTruth;
+  /** The server's answer per checklist key, read once by the page (conference_setup_status). */
+  statusKeys: Record<string, boolean>;
+  statusLoaded: boolean;
+  /** Chair invites were sent: the page re-reads its invite list so the step turns done. */
+  onChairsProgress?: () => void | Promise<void>;
+  /** True once every step is done or moved past: the page shows the money then. */
+  onFinishedChange?: (finished: boolean) => void;
 }) {
-  const { refreshConferenceQuiet, refreshVerification, financialsReadOnly } = useManage();
+  const { refreshConferenceQuiet, refreshVerification, financialsReadOnly, verification } = useManage();
   const publicUrl = useConferencePublicUrl(conference);
-  const data = useLaunchData(conference, apps, acceptedChairs, money, publicUrl);
+  const data = useLaunchData(conference, apps, acceptedChairs, money, publicUrl, statusKeys, statusLoaded);
   const { server, reloadServer, received, serverLoaded } = data;
 
   // What the database does not know yet, kept on this browser.
@@ -199,7 +276,7 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
       && (!r.applications_close_at || new Date(r.applications_close_at).getTime() > nowMs)),
     // The server's own answer wins where it has the key (launch_track_keys on);
     // this browser's tick still counts so the step lights up at once.
-    share: shared || server.shared || server.keys.share === true,
+    share: shared || server.shared || server.keys.share === true, // = shareDone below
     financials: truth.financials,
     chairs: truth.chairs,
   }), [truth, data.committees.length, data.roles, shared, nowMs, server]);
@@ -209,7 +286,8 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
   const tourDone = toured || ('tour' in server.keys ? server.keys.tour : truth.communications && truth.store);
 
   // Every step done or moved past: the numbers appear and the track is finished.
-  const finished = STEPS.every(s => done[s.k] || passedAll.has(s.k));
+  // (Never judged before the track's own data is in: a half-loaded dashboard must not look finished.)
+  const allPassed = STEPS.every(s => done[s.k] || passedAll.has(s.k));
 
   // Ready once the track's own reads are in. The ending is shown from the start only
   // for a track that is already finished when it opens (decided once, not mid-work).
@@ -220,10 +298,21 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
     return () => window.clearTimeout(t);
   }, []);
   const ready = at !== undefined && ((data.loaded && serverLoaded) || waited);
+  const finished = ready && allPassed;
+  useEffect(() => { onFinishedChange?.(finished); }, [finished, onFinishedChange]);
   const [endInit, setEndInit] = useState<boolean | null>(null);
-  if (ready && endInit === null) setEndInit(finished);
+  if (ready && endInit === null) setEndInit(allPassed);
   const [endPick, setEndPick] = useState<boolean | null>(null);
   const showEnd = endPick ?? endInit ?? false;
+
+  // The walkthrough is the tour: an organiser who has reached the end has been shown the
+  // menu, so the tour is stamped here if it is not yet (once, never for a verified conference).
+  const tourStamped = useRef(false);
+  useEffect(() => {
+    if (!ready || !showEnd || conference.is_verified || tourDone || tourStamped.current) return;
+    tourStamped.current = true;
+    void markOrganiserVisit(conference.id, 'tour').then(() => { setToured(true); reloadServer(); void refreshVerification(); });
+  }, [ready, showEnd, conference.is_verified, conference.id, tourDone, reloadServer, refreshVerification]);
 
   // Never walked: step 1, even where it is already done.
   const current: LaunchStepKey | null = !ready || showEnd ? null : (at ?? 'page');
@@ -246,29 +335,54 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
     void refreshVerification();
   }, [passedKey, refreshVerification, done, conference.id, reloadServer]);
 
+  // Share is done the moment the link is copied or shared (from the step, the
+  // phone's heading or the WhatsApp message) AND when the organiser moves on
+  // from the step with "Next step". The tick is local at once, the stamp goes
+  // to the database once (mark_organiser_visit 'share'); already done = nothing sent.
+  const shareDone = shared || server.shared || server.keys.share === true;
+  const markShared = useCallback(() => {
+    // A private page has nothing to share: never stamp it (the Share step offers Publish instead).
+    if (shareDone || !conference.is_public) return;
+    setShared(true);
+    try { localStorage.setItem(`gv-launch-shared:${conference.id}`, '1'); } catch { /* this visit only */ }
+    void markOrganiserVisit(conference.id, 'share').then(() => { reloadServer(); void refreshVerification(); });
+  }, [shareDone, conference.id, conference.is_public, reloadServer, refreshVerification]);
+
   // "Next step": the next one in order; from the last, any step still open, else the end.
   const goNext = useCallback((k: LaunchStepKey) => {
-    markPassed(k);
+    if (k === 'share' && conference.is_public) markShared(); else markPassed(k);
     const i = STEP_KEYS.indexOf(k);
     if (i < STEPS.length - 1) { go(STEPS[i + 1].k); return; }
     const open = STEPS.find(s => s.k !== k && !done[s.k] && !passedAll.has(s.k));
     if (open) go(open.k);
     else setEndPick(true);
-  }, [markPassed, go, done, passedAll]);
+  }, [markShared, markPassed, go, done, passedAll, conference.is_public]);
 
-  const markShared = useCallback(() => {
-    setShared(true);
-    try { localStorage.setItem(`gv-launch-shared:${conference.id}`, '1'); } catch { /* this visit only */ }
-    void markOrganiserVisit(conference.id, 'share').then(() => { reloadServer(); void refreshVerification(); });
-  }, [conference.id, reloadServer, refreshVerification]);
-
-  const [payOpen, setPayOpen] = useState(false);
+  // The payments step runs Christian's PaymentFlow inside its card. The mode is decided ONCE when
+  // the step is entered and kept until it is left: "done" flips in the middle of the flow (after
+  // its fifth step is saved) and must neither change the mode nor take the flow away.
+  // 'closed' = the flow has been finished (or never opened): the step shows its summary.
+  const [payFlow, setPayFlow] = useState<'welcome' | 'payment' | 'closed' | null>(null);
+  useEffect(() => {
+    if (current !== 'financials') {
+      if (payFlow !== null) setPayFlow(null); // eslint-disable-line react-hooks/set-state-in-effect
+      return;
+    }
+    if (payFlow === null) setPayFlow(done.financials ? 'closed' : 'welcome');
+  }, [current, payFlow, done.financials]);
+  const payRunning = payFlow === 'welcome' || payFlow === 'payment';
 
   const css = <style>{LAUNCH_CSS + SHELL_CSS + PAGE_CSS + COMMITTEES_CSS + APPS_CSS + SHARE_CSS + CHAIRS_CSS + PHONE_CSS + CARDS_CSS + ENDING_CSS}</style>;
-  const phone = <PhoneCard data={data} />;
+  const chairsProgress = useCallback(() => {
+    void onChairsProgress?.();
+    void refreshVerification();
+  }, [onChairsProgress, refreshVerification]);
+
+  // The Share step has its own Copy, and a private page has nothing to share: the phone's pill has none then.
+  const phone = <PhoneCard data={data} ready={ready} onCopied={markShared} hideCopy={!conference.is_public || current === 'share'} />;
 
   // The first time a conference is opened (after the founders' welcome is closed).
-  const walk = !conference.is_verified && ready && !tourDone && !payOpen && (
+  const walk = !conference.is_verified && ready && !tourDone && !payRunning && (
     <SidebarWalkthrough
       conferenceId={conference.id}
       slug={slug}
@@ -277,6 +391,8 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
   );
 
   if (conference.is_verified) {
+    // Nothing of the ending is drawn from half-loaded data (0 committees, no dates): grey bones until it is in.
+    if (!ready) return <LaunchSkeleton />;
     return (
       <div className="lt-root">
         {css}
@@ -301,17 +417,6 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
   );
   const nextBtn = (k: LaunchStepKey) => <NextStepButton onClick={() => goNext(k)} />;
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      notifyOk('Link copied', 'launch-share');
-      markShared();
-    } catch (err) {
-      notifyErr('Could not copy the link. Select it and copy it yourself.', 'launch-share');
-      void err;
-    }
-  }
-
   let body: ReactNode = null;
   if (step) {
     const onNext = () => goNext(step.k);
@@ -329,15 +434,30 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
         body = (
           <>
             <ShareStep data={data} onShared={markShared} />
-            {renderFooter(
-              nextBtn('share'),
-              <button type="button" className="lt-link" onClick={() => void copyLink()}><Copy strokeWidth={1.8} size={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />Copy link</button>,
-            )}
+            {renderFooter(nextBtn('share'))}
           </>
         );
         break;
       case 'financials':
-        body = (
+        body = payRunning ? (
+          <>
+            <PaymentFlow
+              key={payFlow}
+              inline
+              conference={conference}
+              mode={payFlow === 'payment' ? 'payment' : 'welcome'}
+              readOnly={financialsReadOnly}
+              onClose={() => { setPayFlow('closed'); void refreshConferenceQuiet(); void refreshVerification(); }}
+              onChanged={() => { void refreshConferenceQuiet(); }}
+            />
+            <div className="lt-foot">
+              <button type="button" className="lt-link" onClick={onNext}>{done.financials ? 'Finish later' : 'Set up payments later'}</button>
+              <span className="lt-rk">
+                {nextUp ? <>Next up: {nextUp.short}<ArrowRight strokeWidth={1.5} /></> : 'Then: your blue checkmark'}
+              </span>
+            </div>
+          </>
+        ) : (
           <>
             <div className="lt-stat" style={{ maxWidth: 640, marginBottom: 16 }}>
               <Wallet size={16} strokeWidth={1.5} color="#B6871F" />
@@ -346,7 +466,7 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
                 : <>Card payments go <b>straight to your bank</b> through Stripe, or people pay you their own way and send proof.</>}
               </span>
             </div>
-            <GoButton onClick={() => setPayOpen(true)} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
+            <GoButton onClick={() => setPayFlow(done.financials ? 'payment' : 'welcome')} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
               <Wallet strokeWidth={1.8} />{done.financials ? 'Change payment method' : 'Get started'}
             </GoButton>
             {renderFooter(nextBtn('financials'))}
@@ -354,19 +474,30 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
         );
         break;
       case 'chairs':
-        body = <ChairsStep data={data} slug={slug} onDone={onNext} renderFooter={renderFooter} />;
+        body = <ChairsStep data={data} slug={slug} onDone={onNext} renderFooter={renderFooter} onProgress={chairsProgress} />;
         break;
     }
   }
 
-  const allDone = STEPS.every(s => done[s.k]);
+  // What the end screen says comes from the server's own count of what the checkmark waits for
+  // (verification_pending), never from this browser's ticks: it names what is missing plainly.
+  const pending = verification?.pending ?? null;
+  const missing = pending ? pending.map(k => PENDING_WORDS[k]).filter((w): w is string => !!w) : [];
+  const missingList = missing.length === 0 ? 'a few more steps'
+    : missing.length === 1 ? missing[0]
+      : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
+  const endTitle = !pending
+    ? { stp: 'Counting your steps', title: 'Checking Your Steps', line: 'We are counting your steps for the blue checkmark.' }
+    : pending.length > 0
+      ? { stp: 'Not quite finished', title: 'Almost There', line: `Still needed for your blue checkmark: ${missingList}. Open a step in the bar above to finish it.` }
+      : { stp: 'Every step is done', title: 'Your Blue Checkmark Is on Its Way', line: 'The checkmark appears as soon as the last step is counted. Open any step in the bar above to change it.' };
   const StepIcon = step?.icon;
 
   return (
     <div className="lt-root">
       {css}
       {finished && <div className="lt-rise"><ReceivedStrip received={received} slug={slug} /></div>}
-      <nav className="lt-card lt-track" aria-label="Your launch steps">
+      {!ready ? <TrackBones /> : <nav className="lt-card lt-track" aria-label="Your launch steps">
         {STEPS.map((s, i) => {
           const isDone = done[s.k];
           const isCur = s.k === current;
@@ -382,12 +513,12 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
           <span className="lt-dsc"><Rosette verified={false} /></span>
           Verified
         </span>
-      </nav>
+      </nav>}
 
       <div className={`lt-grid${finished ? '' : ' lt-solo'}`}>
         <section className="lt-card lt-hero lt-newfill" key={current ?? (ready ? 'end' : 'wait')} aria-labelledby="lt-step-title">
           {!ready ? (
-            <div className="lt-sk" aria-hidden />
+            <HeroBones />
           ) : step ? (
             <>
               <div className="lt-hd">
@@ -399,13 +530,9 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
             </>
           ) : (
             <div className="lt-hd" style={{ borderBottom: 0 }}>
-              <div className="lt-stp">{allDone ? 'Every step is done' : 'You have been through every step'}</div>
-              <h2 id="lt-step-title">{allDone ? 'Your Blue Checkmark Is on Its Way' : 'That Is Your Whole Set-Up'}</h2>
-              <p className="lt-sb">
-                {allDone
-                  ? 'The checkmark appears as soon as the last step is counted. Open any step in the bar above to change it.'
-                  : 'Open a step in the bar above to finish it, and the blue checkmark follows once every step is done.'}
-              </p>
+              <div className="lt-stp">{endTitle.stp}</div>
+              <h2 id="lt-step-title">{endTitle.title}</h2>
+              <p className="lt-sb">{endTitle.line}</p>
             </div>
           )}
         </section>
@@ -415,15 +542,6 @@ export default function LaunchDashboard({ conference, slug, apps, acceptedChairs
 
       {walk}
 
-      {payOpen && (
-        <PaymentFlow
-          conference={conference}
-          mode={done.financials ? 'payment' : 'welcome'}
-          readOnly={financialsReadOnly}
-          onClose={() => { setPayOpen(false); void refreshConferenceQuiet(); void refreshVerification(); }}
-          onChanged={() => { void refreshConferenceQuiet(); }}
-        />
-      )}
     </div>
   );
 }

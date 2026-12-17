@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { Brand } from '@/components/Brand';
 import { useScrollLock } from '@/hooks/useScrollLock';
+import { isPreviewFrame } from '@/lib/previewFrame';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // KILL SWITCH, set to false at public launch to disable the demo gate
@@ -63,7 +64,10 @@ function isCorrectCode(raw: string): boolean {
 
 export default function DemoGate() {
   const pathname = usePathname();
-  const gated = DEMO_GATE_ENABLED && isGatedPath(pathname);
+  // Never inside the launch track's phone (src/lib/previewFrame.ts). Decided in an effect.
+  const [inFrame, setInFrame] = useState(false);
+  useEffect(() => { if (isPreviewFrame()) setInFrame(true); }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  const gated = DEMO_GATE_ENABLED && isGatedPath(pathname) && !inFrame;
 
   // Default LOCKED on gated paths until the client-side storage check passes.
   // A brief flash of the gate for authorized users is acceptable; a flash of

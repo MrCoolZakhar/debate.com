@@ -14,6 +14,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase as anon } from '@/lib/supabase';
+import { isPreviewFrame } from '@/lib/previewFrame';
 
 export type SpotlightPlacement = 'homepage' | 'explore' | 'region' | 'country';
 
@@ -50,6 +51,7 @@ export async function fetchFeatured(
 
 function countingDisabled(): boolean {
   if (typeof window === 'undefined') return true;
+  if (isPreviewFrame()) return true; // the launch track's phone counts nothing
   const h = window.location.hostname;
   return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.vercel.app');
 }

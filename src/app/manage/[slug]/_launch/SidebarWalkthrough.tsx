@@ -17,8 +17,8 @@
  *
  * Never stacked over another pop-up (CLAUDE.md): it waits until no
  * aria-modal dialog has been open for 700 ms (the founders' welcome comes
- * first), and steps aside again while one opens. Reads the DOM and writes
- * nothing; positions are measured on mount, resize, scroll and when the rail
+ * first), watching with a MutationObserver (no polling) that lets go once the
+ * card is shown. Reads the DOM and writes nothing; positions are measured on mount, resize, scroll and when the rail
  * itself changes size.
  */
 
@@ -76,19 +76,40 @@ export function SidebarWalkthrough({ conferenceId, slug, onDone }: {
 
   useEffect(() => { setMounted(true); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
-  // Wait for a quiet screen: no dialog open for CLEAR_FOR_MS in a row.
+  // Wait for a quiet screen: no dialog open for CLEAR_FOR_MS in a row. Nothing polls: a
+  // MutationObserver wakes the check only when the page changes (a dialog opening or closing
+  // is a node or an aria-modal change), and it disconnects for good the moment the card is shown.
   useEffect(() => {
-    let since = 0;
-    const id = window.setInterval(() => {
-      if (document.querySelector('[aria-modal="true"]:not([data-lt-walk])')) {
-        since = 0;
-        setClear(false);
+    let timer = 0;
+    let raf = 0;
+    let shown = false;
+    const modalOpen = () => !!document.querySelector('[aria-modal="true"]:not([data-lt-walk])');
+    const check = () => {
+      raf = 0;
+      if (shown) return;
+      if (modalOpen()) {
+        window.clearTimeout(timer);
+        timer = 0;
         return;
       }
-      if (!since) since = Date.now();
-      if (Date.now() - since >= CLEAR_FOR_MS) setClear(true);
-    }, 250);
-    return () => window.clearInterval(id);
+      if (timer) return; // already counting a quiet stretch
+      timer = window.setTimeout(() => {
+        timer = 0;
+        if (shown || modalOpen()) return;
+        shown = true;
+        mo.disconnect();
+        setClear(true);
+      }, CLEAR_FOR_MS);
+    };
+    const mo = new MutationObserver(() => { if (!raf && !shown) raf = requestAnimationFrame(check); });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-modal'] });
+    check();
+    return () => {
+      shown = true;
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // Find the menu once the screen is quiet and keep its rectangle current.

@@ -3,7 +3,7 @@
 import { FoundersWelcome } from '@/components/conferences/FoundersWelcome';
 import EmailIssuesNotice from '@/components/conferences/EmailIssuesNotice';
 import CreateOutcomeNotice from './CreateOutcomeNotice';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { notifyOk } from '@/lib/appNotify';
 import { notify } from '@/lib/sessionNotifications';
 import { useRouter } from 'next/navigation';
@@ -47,7 +47,7 @@ import { fetchDelegatePrices, TBD_PRICE, type DelegatePrice } from '@/lib/public
 import { supabase } from '@/lib/supabase';
 import { ShareLinkRow, ShareHero } from '@/components/conferences/ShareConferenceLink';
 import { DASH_CSS, UnallocatedBadge, useDialSize } from '@/components/conferences/dashboardLayout';
-import LaunchDashboard, { LAUNCH_TRACK_LIVE } from './_launch/LaunchDashboard';
+import LaunchDashboard, { LAUNCH_TRACK_LIVE, LaunchSkeleton } from './_launch/LaunchDashboard';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import VerifiedCheck, { minutesToCheckmarkLabel } from '@/components/VerifiedCheck';
 import PublishModal from './PublishModal';
@@ -958,12 +958,16 @@ export default function DashboardPage() {
         // created_at, not a head-only count: the Assigned series on
         // ParticipantsChart is plotted from these instants. The count the
         // tiles use is just this array's length.
-        fetchAllRows((from, to) => supabase
-          .from('conference_allocations')
-          .select('id, created_at')
-          .eq('conference_id', confId)
-          .order('id', { ascending: true })
-          .range(from, to)),
+        // The launch track never reads the allocations (only the old grid's chart and
+        // "to assign" badge do), so it does not ask for them: one paged read less per visit.
+        LAUNCH_TRACK_LIVE
+          ? Promise.resolve({ data: [] as { id: string; created_at: string | null }[] })
+          : fetchAllRows((from, to) => supabase
+            .from('conference_allocations')
+            .select('id, created_at')
+            .eq('conference_id', confId)
+            .order('id', { ascending: true })
+            .range(from, to)),
         supabase
           .from('conference_committees')
           // committee_country_slots gives the SEAT count: a double-delegation
@@ -1052,6 +1056,7 @@ export default function DashboardPage() {
    *  asks for that whenever its checklist moves). Before the v2 SQL is applied
    *  it carries the old keys, and the rows below simply fall back to their
    *  client checks; nothing here assumes which keys come back. */
+  // The launch track reads the same answer (it is handed down, never asked for a second time).
   const [serverDone, setServerDone] = useState<Record<string, boolean>>({});
   const [serverDoneLoaded, setServerDoneLoaded] = useState(false);
   useEffect(() => {
@@ -1070,6 +1075,31 @@ export default function DashboardPage() {
     })();
     return () => { alive = false; };
   }, [conference?.id, !!session, verification]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The launch track's Chairs step sent invites: re-read just the invite lists (two small reads),
+  // so the step and the checklist see them at once without reloading the whole dashboard.
+  const confIdForInvites = conference?.id;
+  const refreshChairInvites = useCallback(async () => {
+    const confId = confIdForInvites;
+    if (!confId) return;
+    const client = await getFreshAuthedClient();
+    if (!client) return;
+    const [pendingRes, allRes] = await Promise.all([
+      client.from('conference_chair_invites').select('committee_id').eq('conference_id', confId).eq('status', 'pending'),
+      client.from('conference_chair_invites').select('status, invited_user_id').eq('conference_id', confId).in('status', ['pending', 'accepted']),
+    ]);
+    if (pendingRes.error || allRes.error) return; // a failed read keeps what is on screen
+    setDash(prev => prev && {
+      ...prev,
+      pendingChairInviteCommitteeIds: ((pendingRes.data ?? []) as { committee_id: string | null }[])
+        .map(r => r.committee_id)
+        .filter((id): id is string => !!id),
+      chairInvites: (allRes.data ?? []) as ChairInviteRow[],
+    });
+  }, [confIdForInvites]);
+
+  // True once the launch track is finished (every step done or moved past): the money shows then.
+  const [trackFinished, setTrackFinished] = useState(false);
 
   /** "Go to the Communications page": a UNION, never a precedence chain, so a
    *  stale sibling can never outvote a true one (the old "Explore emails" row
@@ -1099,6 +1129,9 @@ export default function DashboardPage() {
   // per-timestamp events (submitted / paid / checked-in / resubmitted /
   // allocated), merged newest-first.
   useEffect(() => {
+    // Only the old grid draws this feed; the launch track does not, so it is not read there
+    // (five requests less per dashboard visit).
+    if (LAUNCH_TRACK_LIVE) return;
     if (!conference || !session) return;
     const supabase = getAuthedClient(session.access_token);
     const confId = conference.id;
@@ -1258,6 +1291,15 @@ export default function DashboardPage() {
 
   // ── Loading skeleton, mirrors the fixed one-viewport grid ───────────────
   if (!conference || !dash) {
+    // The launch track's own shape in grey (never the old grid, even for a moment).
+    if (LAUNCH_TRACK_LIVE) {
+      return (
+        <div className="gv-dash">
+          <style>{DASH_CSS}</style>
+          <LaunchSkeleton />
+        </div>
+      );
+    }
     const bone = (style: React.CSSProperties, className = '') => (
       <div className={`rounded-[22px] animate-pulse ${className}`} style={{ backgroundColor: NEU.surface, boxShadow: NEU.out, ...style }} />
     );
@@ -1574,8 +1616,8 @@ export default function DashboardPage() {
             fallbackText={conference.acronym.slice(0, 2)}
           />
           <div className="min-w-0">
-            <p style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.16em', color: NEU.deepGold }}>
-              {conference.acronym}{confYear ? ` · ${confYear}` : ''} · DASHBOARD
+            <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.deepGold }}>
+              {conference.acronym}{confYear ? ` · ${confYear}` : ''} · Dashboard
             </p>
             <h1 className="font-black flex items-center gap-1.5 min-w-0" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 18, lineHeight: 1.15, marginTop: 1 }}>
               <span className="min-w-0 [overflow-wrap:anywhere]">{conference.full_name}</span>
@@ -1583,14 +1625,18 @@ export default function DashboardPage() {
             </h1>
           </div>
         </div>
-        <div className="flex items-center gap-3 min-w-0 flex-wrap">
-          <RevenueReadout
-            fee={fee}
-            currency={feeCurrency}
-            money={money}
-            href={`/manage/${slug}/financials`}
-          />
-        </div>
+        {/* No money until there is something to show: from the first minute it only said 0.00.
+            The launch track shows it once the conference is verified or every step is done. */}
+        {(!LAUNCH_TRACK_LIVE || conference.is_verified || trackFinished) && (
+          <div className="flex items-center gap-3 min-w-0 flex-wrap">
+            <RevenueReadout
+              fee={fee}
+              currency={feeCurrency}
+              money={money}
+              href={`/manage/${slug}/financials`}
+            />
+          </div>
+        )}
       </div>
 
       {/* Emails the database refused to send because they were empty
@@ -1617,6 +1663,10 @@ export default function DashboardPage() {
             apps={dash.apps}
             acceptedChairs={dialStages.find(s => s.key === 'chairs')?.applied ?? 0}
             money={money}
+            statusKeys={serverDone}
+            statusLoaded={serverDoneLoaded}
+            onChairsProgress={refreshChairInvites}
+            onFinishedChange={setTrackFinished}
             truth={{
               page: checklist.find(c => c.key === 'page')?.done ?? false,
               committees: committeeCount > 0,

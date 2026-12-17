@@ -13,7 +13,11 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Copy, Download, MessageCircle, Link2 } from 'lucide-react';
+import { Copy, Download, MessageCircle, Link2, Lock } from 'lucide-react';
+import { useManage } from '@/app/manage/[slug]/layout';
+import PublishModal from '@/app/manage/[slug]/PublishModal';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
+import { checkPublishReady } from '@/lib/publishReadiness';
 import { encodeQr } from '@/lib/qrCode';
 import { notifyOk, notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
@@ -318,6 +322,50 @@ function Thumb({ w, label, icon, onClick, disabled, children }: { w: number; lab
 
 // ── The step ──────────────────────────────────────────────────────────────
 
+/**
+ * A page that is not public (a draft) has nothing to share yet: one card with
+ * Publish, which is the manage header's own Publish (the same banner check,
+ * then PublishModal, which makes the one verified write). Nothing here copies,
+ * downloads or stamps the step.
+ */
+function PrivateCard({ conference }: { conference: LaunchData['conference'] }) {
+  const { refreshConferenceQuiet } = useManage();
+  const [checking, setChecking] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const publish = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const client = await getFreshAuthedClient();
+      if (!client) { notifyErr('Your session has expired. Please sign in again.', 'publish'); return; }
+      const ready = await checkPublishReady(client, conference.id, conference);
+      if (ready.error) { notifyErr(friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'publish'); return; }
+      if (ready.sentence) { notifyErr(ready.sentence, 'publish'); return; }
+      setOpen(true);
+    } finally { setChecking(false); }
+  };
+
+  return (
+    <div>
+      <div className="lt-stat" style={{ maxWidth: 560, marginBottom: 16 }}>
+        <Lock size={16} strokeWidth={1.5} color="#B6871F" aria-hidden />
+        <span><b>Your page is private.</b> Publish it so people can open the link.</span>
+      </div>
+      <button type="button" className="lt-go" onClick={() => void publish()} disabled={checking}>
+        {checking ? 'Checking' : 'Publish'}
+      </button>
+      {open && (
+        <PublishModal
+          conference={conference}
+          onClose={() => setOpen(false)}
+          onPublished={() => { void refreshConferenceQuiet().then(() => setOpen(false)); }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ShareStep({ data, onShared }: { data: LaunchData; onShared: () => void }) {
   const c = data.conference;
   const [busy, setBusy] = useState<'badge' | 'qr' | null>(null);
@@ -378,6 +426,8 @@ export function ShareStep({ data, onShared }: { data: LaunchData; onShared: () =
     } catch { /* the message is already in WhatsApp */ }
     onShared();
   };
+
+  if (!c.is_public) return <PrivateCard conference={c} />;
 
   return (
     <div>

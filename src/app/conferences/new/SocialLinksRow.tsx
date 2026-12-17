@@ -11,8 +11,8 @@
 //
 // The popover is portaled at fixed coordinates from the icon's rect, flips
 // below the icon when there is no room above, is clamped to the viewport,
-// follows scroll and resize, and closes on Escape or a press outside (the
-// typed text is dropped; Save keeps it).
+// follows scroll and resize, and closes on Escape (typed text dropped) or a press outside
+// (a changed, non-empty value is saved).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Globe } from 'lucide-react';
@@ -141,6 +141,8 @@ function LinkPopover({ net, initial, anchorEl, onSave, onRemove, onClose }: {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const hadValue = initial.trim().length > 0;
+  const valueRef = useRef(value);
+  useEffect(() => { valueRef.current = value; }, [value]);
 
   const place = useCallback(() => {
     if (!anchorEl) return;
@@ -173,12 +175,21 @@ function LinkPopover({ net, initial, anchorEl, onSave, onRemove, onClose }: {
     function onDown(e: PointerEvent) {
       const t = e.target as Node;
       if (panelRef.current?.contains(t) || anchorEl?.contains(t)) return;
-      onClose();
+      // Pressing outside saves a changed, non-empty value; only Escape discards.
+      const v = valueRef.current.trim();
+      if (v && v !== initial.trim()) onSave(v); else onClose();
     }
     window.addEventListener('keydown', onKey, true);
+    function onFocusIn(e: FocusEvent) {
+      const t = e.target as Node | null;
+      if (!t || panelRef.current?.contains(t) || anchorEl?.contains(t)) return;
+      const v = valueRef.current.trim();
+      if (v && v !== initial.trim()) onSave(v); else onClose();
+    }
     window.addEventListener('pointerdown', onDown, true);
-    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); };
-  }, [onClose, anchorEl]);
+    window.addEventListener('focusin', onFocusIn, true);
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('focusin', onFocusIn, true); };
+  }, [onClose, onSave, anchorEl, initial]);
 
   useEffect(() => { if (pos) inputRef.current?.focus({ preventScroll: true }); }, [pos === null]); // eslint-disable-line react-hooks/exhaustive-deps
 

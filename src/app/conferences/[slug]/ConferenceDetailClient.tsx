@@ -57,6 +57,7 @@ import {
 } from '@/components/CommitteeEditorModal';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
+import { isPreviewFrame, onPreviewMessage } from '@/lib/previewFrame';
 import { friendlyError } from '@/lib/friendlyError';
 import { reportCrash } from '@/lib/reportCrash';
 
@@ -723,6 +724,49 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const [canPreview, setCanPreview] = useState(false);
   const previewing = isPreview && canPreview;
 
+  // The organiser dashboard's phone (src/lib/previewFrame.ts): this same page inside an iframe,
+  // seen as a visitor sees it. In there nothing is counted, no site-wide pop-up opens, the
+  // organiser's own controls and reads are skipped, and the dashboard can push colours and a
+  // description in while they are being typed (before anything is saved). Decided in an effect,
+  // so the server HTML and the first client render are identical.
+  const [inFrame, setInFrame] = useState(false);
+  const [liveTheme, setLiveTheme] = useState<ConferenceTheme | null>(null);
+  const [liveDescription, setLiveDescription] = useState<string | null>(null);
+  // A banner or logo saved a moment ago on the dashboard: a key that is present wins over the
+  // page's own copy (null clears it), so the phone changes at once, before any reload.
+  const [liveImages, setLiveImages] = useState<{ banner_url?: string | null; logo_url?: string | null }>({});
+  useEffect(() => {
+    if (!isPreviewFrame()) return;
+    setInFrame(true);
+    // The phone is only the page: a tap on a link must not take it somewhere else (scrolling still
+    // works). Next's Link skips its own navigation when the click is already default-prevented.
+    const blockLinks = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') ?? '';
+      if (href.startsWith('#')) return;
+      e.preventDefault();
+    };
+    document.addEventListener('click', blockLinks, true);
+    document.addEventListener('auxclick', blockLinks, true);
+    const off = onPreviewMessage((msg) => {
+      if (msg.type === 'theme') setLiveTheme(msg.theme ?? {});
+      else if (msg.type === 'description') setLiveDescription(typeof msg.description === 'string' ? msg.description : '');
+      else if (msg.type === 'images') {
+        setLiveImages(prev => ({
+          ...prev,
+          ...('banner_url' in msg ? { banner_url: msg.banner_url ?? null } : {}),
+          ...('logo_url' in msg ? { logo_url: msg.logo_url ?? null } : {}),
+        }));
+      }
+    });
+    return () => {
+      off();
+      document.removeEventListener('click', blockLinks, true);
+      document.removeEventListener('auxclick', blockLinks, true);
+    };
+  }, []);
+
   const [conference, setConference] = useState<Conference | null>(initialConference);
   const [committees, setCommittees] = useState<Committee[]>(initialCommittees);
   const [roleConfigs, setRoleConfigs] = useState<RoleConfig[]>([]);
@@ -1000,6 +1044,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // dev and safe/idempotent in prod; does not change any data semantics.
   useEffect(() => {
     if (!slug) return;
+    if (isPreviewFrame()) return; // the dashboard's phone: nothing is warmed for a page nobody applies on
     router.prefetch(`/conferences/${slug}/apply`);
   }, [slug, router]);
   // Stripe checkout return (?payment=success|cancelled from create-checkout's
@@ -1273,7 +1318,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     // ?preview=1 alone — see `previewing` above. Needs the authed client: the
     // RPC reads auth.uid(), and the anon client this function otherwise uses
     // for a public conference carries no session.
-    if (session) {
+    if (session && !isPreviewFrame()) {
       const authedForPreview = getAuthedClient(session.access_token);
       authedForPreview.rpc('is_conference_organizer', { conf_id: conf.id }).then(({ data }) => {
         setCanPreview(!!data);
@@ -1450,7 +1495,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       setCommitteeOccupied(occMap);
     }
 
-    if (user && session) {
+    // The dashboard's phone shows the page as a visitor sees it: none of the signed-in person's own
+    // reads, and above all not the claim below, which writes (src/lib/previewFrame.ts).
+    if (user && session && !isPreviewFrame()) {
       const authedSupabase = getAuthedClient(session.access_token);
 
       // Existing-user claim: attaches any imported applications/allocations
@@ -1667,7 +1714,16 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // optional-chained — the loading/404 wrappers below need it before the
   // conference is guaranteed to exist, and the main return further down
   // reuses the same value once it is.
-  const activeTheme: ConferenceTheme = previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {});
+  const activeTheme: ConferenceTheme = liveTheme ?? (previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {}));
+
+  // The dashboard's live description (see inFrame above): shown exactly like the saved one, through
+  // the same rich-description component. Re-applied if a refresh brings the saved text back.
+  const savedDescription = conference?.description;
+  const hasConference = !!conference;
+  useEffect(() => {
+    if (liveDescription === null || !hasConference || savedDescription === liveDescription) return;
+    setConference((c) => (c && c.description !== liveDescription ? { ...c, description: liveDescription } : c));
+  }, [liveDescription, hasConference, savedDescription]);
   const themeVars = themeCssVars(activeTheme);
   // The database's clock, so whether a role is open is decided the way
   // guard_application_write() decides it, not by a phone set a day off.
@@ -1793,8 +1849,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const listingInfo = isListing ? listingMeta(conference) : null;
   const pane: TabKey = isListing ? 'overview' : activeTab;
   // A listing's images may be third party: drawn through our own route (src/lib/listingImage.ts).
-  const bannerSrc = conferenceImageSrc(conference, 'banner', conference.banner_url);
-  const logoSrc = conferenceImageSrc(conference, 'logo', conference.logo_url);
+  const bannerSrc = conferenceImageSrc(conference, 'banner', 'banner_url' in liveImages ? liveImages.banner_url : conference.banner_url);
+  const logoSrc = conferenceImageSrc(conference, 'logo', 'logo_url' in liveImages ? liveImages.logo_url : conference.logo_url);
   // A listing (not on Gavelling yet) shows no partners.
   const orbitPartners = isListing ? [] : partners;
   const countryObj = getCountryByName((conference.country ?? "").trim());
@@ -1869,7 +1925,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const isOnline = conference.format === 'online';
 
   // Role-aware sidebar state
-  const isOrganizerViewer = !!organizerRole || isOrganizer;
+  // In the dashboard's phone the organiser sees what a delegate sees: no edit pencils, no pop-ups to edit with.
+  const isOrganizerViewer = (!!organizerRole || isOrganizer) && !inFrame;
   // The rail rides up over the banner beside the stat tiles (owner, 19 Oct
   // 2026). On the You tab of anyone with an application (organisers who also
   // applied included) the rail is gone at every width and the page widens to
@@ -1976,7 +2033,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
       <div className="relative z-10 flex flex-col min-h-screen">
         {/* Overlay nav: floats over the hero so the banner reaches the very top */}
-        <SiteNav overlay />
+        {!inFrame && <SiteNav overlay />}
 
         {/* After SiteNav, not before: SiteNav's floating pill otherwise sits on
             top of the banner text. Same shape as the apply flow's own preview
@@ -4093,7 +4150,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           />
         )}
 
-        <SiteFooter />
+        {!inFrame && <SiteFooter />}
       </div>
       <BottomToastHost />
     </div>

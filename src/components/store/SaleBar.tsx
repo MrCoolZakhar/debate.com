@@ -21,6 +21,7 @@ import { X } from 'lucide-react';
 import { CHRISTMAS_SALE_KEY, useRunningSale, useSaleCountdown } from '@/lib/storeSale';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
+import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
 
 const BAR_H = 40;
 const OFFSET_VAR = '--gv-sale-bar-offset';
@@ -79,7 +80,14 @@ const BAR_CSS = `
 @media (max-width:479px){.gv-salebar-long,.gv-salebar-secs{display:none}.gv-salebar-short{display:inline}}
 `;
 
+/** Never inside the launch track's phone (src/lib/previewFrame.ts): decided after mount, and the
+ *  sale is not even read there. */
 export default function SaleBar() {
+  const outsideFrame = useOutsidePreviewFrame();
+  return outsideFrame ? <SaleBarBody /> : null;
+}
+
+function SaleBarBody() {
   const pathname = usePathname();
   // Black Friday's bar and pop-up: nothing while Motion to Gift runs (prompt 15).
   const running = useRunningSale();

@@ -22,6 +22,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useAuthModal } from '@/lib/authModal';
 import { usePurchasePopup } from '@/lib/purchasePopup';
 import { useGiftPopup } from '@/lib/giftVouchers';
+import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
 
 const SignedInGates = dynamic(() => import('./SignedInGates'), { ssr: false });
 const AdventGate = dynamic(() => import('@/components/advent/AdventGate'), { ssr: false });
@@ -54,6 +55,11 @@ function Hosts() {
 
 export default function LazyGlobals() {
   const { user, loading } = useAuth();
+  // The launch track's phone shows only the conference page: no pop-up, gate,
+  // auth prompt or advent door ever opens inside it (src/lib/previewFrame.ts).
+  // Decided after mount, so nothing in it is even downloaded there.
+  const outsideFrame = useOutsidePreviewFrame();
+  if (!outsideFrame) return null;
   return (
     <>
       <Suspense fallback={null}><Hosts /></Suspense>

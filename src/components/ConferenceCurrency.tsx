@@ -46,12 +46,21 @@ export function CurrencyChip({ code, width = 112, height, title }: {
 }
 
 /** "In {CODE}, your conference's currency. Change it in Payments". */
-export function ConferenceCurrencyLine({ code, slug, style, locked = false }: {
+export function ConferenceCurrencyLine({ code, slug, style, locked = false, readOnly = false }: {
   code: string; slug: string; style?: React.CSSProperties;
+  /** Drawn inside the dashboard's launch track, which never leaves the page: plain text, no link. */
+  readOnly?: boolean;
   /** Money has moved, so the currency cannot change (prompt 97): no "Change it in Payments" link. */
   locked?: boolean;
 }) {
   const c = (code || '').toUpperCase();
+  if (readOnly) {
+    return (
+      <p style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 13, color: '#5A5046', lineHeight: 1.45, ...style }}>
+        Prices in {c}
+      </p>
+    );
+  }
   if (locked) {
     return (
       <p style={{ margin: 0, fontFamily: 'var(--font-brand), sans-serif', fontSize: 13, color: '#5A5046', lineHeight: 1.45, ...style }}>
