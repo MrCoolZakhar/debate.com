@@ -99,7 +99,7 @@ const ROLE_SLIDES: RoleSlide[] = [
   {
     role: 'Delegates',
     blurb: 'Browse the circuit, apply once with your Gavelling profile, and build a MUN CV that writes itself.',
-    image: '/roles/delegate.jpg',
+    image: '/roles/delegate.webp',
     imageAlt: 'A delegate speaking from their seat in committee',
     primary: { label: 'Explore conferences', href: '/conferences/explore' },
     secondary: { label: 'My conferences', href: '/account/conferences?tab=delegate' },
@@ -339,7 +339,7 @@ export default function VariantStagefront({
             }}
           >
             <Image
-              src="/landing/podium-speaker.jpg"
+              src="/landing/podium-speaker.webp"
               alt=""
               fill
               priority

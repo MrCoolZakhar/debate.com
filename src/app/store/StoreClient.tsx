@@ -151,11 +151,11 @@ function Waitlist({ item }: { item: WaitlistItem }) {
 
 /** The same photos as the conference Store's bundle cards (prompt 44). */
 const MKT_BUNDLE_PHOTOS: Record<string, { src: string; position: string }> = {
-  quick_boost: { src: '/onboarding/lecture-01.jpg', position: '50% 50%' },
-  campaign: { src: '/landing/organiser-desk.jpg', position: '50% 50%' },
-  launch: { src: '/onboarding/handshake-01.jpg', position: '50% 50%' },
-  serious_campaign: { src: '/onboarding/justice-01.jpg', position: '50% 35%' },
-  everything: { src: '/onboarding/hall-02.jpg', position: '50% 50%' },
+  quick_boost: { src: '/onboarding/lecture-01.webp', position: '50% 50%' },
+  campaign: { src: '/landing/organiser-desk.webp', position: '50% 50%' },
+  launch: { src: '/onboarding/handshake-01.webp', position: '50% 50%' },
+  serious_campaign: { src: '/onboarding/justice-01.webp', position: '50% 35%' },
+  everything: { src: '/onboarding/hall-02.webp', position: '50% 50%' },
 };
 
 /** The public catalogue (marketing_catalog(null)): the bundles and whether gift 14 is live. Read once. */
@@ -426,7 +426,7 @@ export default function StoreClient() {
             <span className="gv-s-a gv-st-offer-a">Pick a bundle</span>
           </button>
           <button type="button" className="gv-st-offer gv-st-offer-photo" onClick={lifeLive ? goLifetime : goUnlimited}>
-            <Image src="/onboarding/hall-01.jpg" alt="" fill sizes="(max-width: 1023px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
+            <Image src="/onboarding/hall-01.webp" alt="" fill sizes="(max-width: 1023px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="gv-st-offer-glass" aria-hidden />
             <span className="gv-st-offer-in">
               {!known ? (
@@ -471,11 +471,11 @@ export default function StoreClient() {
             line={<>Applications and guides are free with <Link href="/store/credits#unlimited" className="gv-s-a">Unlimited</Link></>}
           />
           <div className="gv-st-grid4">
-            <PhotoCard name="Apply" img="/landing/podium-speaker.jpg" line="Apply to any conference. Turned down? The credit comes back." price={<Price n="1" unit="credit" />} action={<Link href="/conferences/explore" className="gv-s-a gv-st-linkbtn">Explore</Link>} />
-            <PhotoCard name="Premium Guides" img="/onboarding/campus-01.jpg" line="Unlock one guide forever." price={<Price n="1" unit="credit each" />} action={<Link href="/guides" className="gv-s-a gv-st-linkbtn">See guides</Link>} />
+            <PhotoCard name="Apply" img="/landing/podium-speaker.webp" line="Apply to any conference. Turned down? The credit comes back." price={<Price n="1" unit="credit" />} action={<Link href="/conferences/explore" className="gv-s-a gv-st-linkbtn">Explore</Link>} />
+            <PhotoCard name="Premium Guides" img="/onboarding/campus-01.webp" line="Unlock one guide forever." price={<Price n="1" unit="credit each" />} action={<Link href="/guides" className="gv-s-a gv-st-linkbtn">See guides</Link>} />
             {/* Live since prompt 15 (owner: "credits don't cost a credit"): no price, the gift pop-up. */}
-            <PhotoCard name="Gift Credits" img="/onboarding/handshake-01.jpg" fresh line="Send credits to a friend or your whole delegation." price={null} action={<button type="button" className="gv-s-btn gv-s-small gv-s-cream" onClick={() => openGiftPopup({ kind: 'credits', amount: 1 })}>Gift a credit</button>} />
-            <PhotoCard name="MUN Archive" img="/onboarding/hall-02.jpg" soon line="Every conference, award and paper you have done, in one place." price={<span aria-hidden />} action={<Waitlist item="mun_archive" />} />
+            <PhotoCard name="Gift Credits" img="/onboarding/handshake-01.webp" fresh line="Send credits to a friend or your whole delegation." price={null} action={<button type="button" className="gv-s-btn gv-s-small gv-s-cream" onClick={() => openGiftPopup({ kind: 'credits', amount: 1 })}>Gift a credit</button>} />
+            <PhotoCard name="MUN Archive" img="/onboarding/hall-02.webp" soon line="Every conference, award and paper you have done, in one place." price={<span aria-hidden />} action={<Waitlist item="mun_archive" />} />
           </div>
         </section>
 

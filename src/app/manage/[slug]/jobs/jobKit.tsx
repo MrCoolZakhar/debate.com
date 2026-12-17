@@ -46,7 +46,7 @@ export interface RoleTheme {
 export const ROLE_THEME: Record<JobRole, RoleTheme> = {
   chair: { accent: '#2C5A40', text: '#1B3828', wash: 'rgba(27,56,40,0.07)', image: '/roles/chair-card.webp', icon: Gavel, plural: 'Chairs' },
   secretariat: { accent: '#C9A13E', text: '#7E5E12', wash: 'rgba(201,161,62,0.12)', image: '/roles/secretariat.webp', icon: Landmark, plural: 'Secretariat' },
-  staff: { accent: '#4F7393', text: '#35546E', wash: 'rgba(79,115,147,0.10)', image: '/onboarding/handshake-01.jpg', icon: Users, plural: 'Staff' },
+  staff: { accent: '#4F7393', text: '#35546E', wash: 'rgba(79,115,147,0.10)', image: '/onboarding/handshake-01.webp', icon: Users, plural: 'Staff' },
 };
 
 /** Status colours: clear, never loud. */

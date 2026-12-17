@@ -33,7 +33,7 @@ export default function JobBoardOnboarding({ canPack, onPost, onPack, openChairH
   onPack: () => void;
 }) {
   return (
-    <EmptyArt image="/onboarding/podium-01.jpg">
+    <EmptyArt image="/onboarding/podium-01.webp">
     <div style={{ fontFamily: OUTFIT, padding: '4px 4px 6px' }}>
       {openChairHref ? (
         <>

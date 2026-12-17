@@ -130,7 +130,7 @@ export default function ConferencePromoDialog({
             aria-hidden
             className="pointer-events-none absolute -end-16 -top-14 h-64 w-64"
             style={{
-              WebkitMaskImage: 'url(/gavelling-mark.png)', maskImage: 'url(/gavelling-mark.png)',
+              WebkitMaskImage: 'url(/gavelling-mark-mask.webp)', maskImage: 'url(/gavelling-mark-mask.webp)',
               WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
               WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
               backgroundColor: 'rgba(238,217,138,0.08)',

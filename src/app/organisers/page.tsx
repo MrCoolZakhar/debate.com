@@ -107,7 +107,7 @@ export default async function OrganisersPage() {
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden" style={{ backgroundColor: FOREST }}>
         <div className="absolute inset-0" aria-hidden="true">
-          <Image src="/landing/organiser-desk.jpg" alt="" fill priority sizes="100vw" style={{ objectFit: 'cover', opacity: 0.28 }} />
+          <Image src="/landing/organiser-desk.webp" alt="" fill priority sizes="100vw" style={{ objectFit: 'cover', opacity: 0.28 }} />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(18,39,24,0.96) 0%, rgba(27,56,40,0.85) 55%, rgba(27,56,40,0.55) 100%)' }} />
         </div>
         <div className="relative">

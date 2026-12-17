@@ -37,11 +37,11 @@ const DEFAULT_CUSTOM = 15;
 // One photo per bundle, from the site's own library. All are landscape, so
 // each names where the crop should sit inside a tall frame.
 const PHOTOS: Record<number, { src: string; position: string; name: string }> = {
-  1: { src: '/onboarding/podium-01.jpg', position: '46% 42%', name: 'One application' },
-  10: { src: '/onboarding/handshake-01.jpg', position: '50% 50%', name: 'A season of applying' },
-  25: { src: '/onboarding/hall-01.jpg', position: '52% 62%', name: 'A whole delegation' },
-  50: { src: '/landing/podium-speaker.jpg', position: '30% 45%', name: 'A big society' },
-  100: { src: '/onboarding/globe-01.jpg', position: '50% 55%', name: 'A year of conferences' },
+  1: { src: '/onboarding/podium-01.webp', position: '46% 42%', name: 'One application' },
+  10: { src: '/onboarding/handshake-01.webp', position: '50% 50%', name: 'A season of applying' },
+  25: { src: '/onboarding/hall-01.webp', position: '52% 62%', name: 'A whole delegation' },
+  50: { src: '/landing/podium-speaker.webp', position: '30% 45%', name: 'A big society' },
+  100: { src: '/onboarding/globe-01.webp', position: '50% 55%', name: 'A year of conferences' },
 };
 
 type Choice = number | 'custom';

@@ -31,7 +31,7 @@ export type BannerVariant = 'sessions' | 'organisers';
 
 const LAPTOP = { src: '/sessions/hero-laptop.webp', width: 1000, height: 610 };
 const PHONE = { src: '/sessions/hero-phone.webp', width: 660, height: 1141 };
-const PLACARDS = { src: '/roles/delegate.jpg', width: 1024, height: 365 };
+const PLACARDS = { src: '/roles/delegate.webp', width: 1024, height: 365 };
 
 const LAPTOP_ALT = "The chair's screen in Gavelling Sessions: the speakers list, the delegation on the floor and its speaking clock";
 const PHONE_ALT = "A delegate's phone in Gavelling Sessions, with the speakers list and a Request to speak button";

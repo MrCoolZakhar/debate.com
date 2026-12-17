@@ -23,7 +23,7 @@ export interface WizardOption {
   label: string;
   /** Small/large glyph slot, lucide icon, Emoji3D, flag <img>, anything. */
   icon?: React.ReactNode;
-  /** Image URL (e.g. /onboarding/hall-01.jpg), used as a large picture on the card. */
+  /** Image URL (e.g. /onboarding/hall-01.webp), used as a large picture on the card. */
   image?: string;
   /** Muted secondary line under the label. */
   sub?: string;
