@@ -13,6 +13,10 @@
 // Unlimited from unlimitedPricing() and the sale row's
 // unlimited_year_first_cents. The doubling is display only (a database
 // trigger adds the free credits after a purchase).
+//
+// Unlimited for life (gift 20, prompt 114): while unlimited_lifetime_offer() is live the switch is Lifetime
+// (first, selected) and Monthly; no screen sells the yearly plan then. Every line promising "a year to give"
+// reads sale.unlimited_year_gift, never the Christmas key alone (the database ends it when the offer starts).
 
 import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -32,6 +36,7 @@ import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useStoreSaleKnown } from '@/lib/storeSale';
 import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
 import { useMySubscription } from '@/lib/mySubscription';
+import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 
 const JOBS_ROUTE = '/jobs';
 
@@ -47,7 +52,7 @@ const INCLUDED: { label: string; href?: string; soon?: boolean }[] = [
 ];
 const FREE_LIST = ['Run and join sessions', 'Find and apply to conferences', 'Browse and apply on the Job Board', 'Your MUN CV'];
 
-type Period = 'yearly' | 'monthly';
+type Period = 'lifetime' | 'yearly' | 'monthly';
 
 export default function CreditsUnlimitedClient() {
   const sale = useRunningSale();
@@ -61,7 +66,15 @@ export default function CreditsUnlimitedClient() {
   const mySub = useMySubscription();
   const canAddYear = !!mySub.endsAt && !mySub.forever;
   const onUnlimited = isUnlimited(status);
-  const [period, setPeriod] = useState<Period>('yearly');
+  const [periodPick, setPeriod] = useState<Period>('yearly');
+  // A year to give comes only from the sale row's flag (prompt 114), never from the Christmas key alone.
+  const yearGift = !!sale?.unlimited_year_gift;
+  const lifetime = useLifetimeOffer();
+  const lifeLive = lifetime.live;
+  const life = formatUsd(lifetime.priceCents);
+  // While the offer is live: Lifetime unless Monthly was picked; Yearly is not offered.
+  const period: Period = lifeLive ? (periodPick === 'monthly' ? 'monthly' : 'lifetime') : (periodPick === 'lifetime' ? 'yearly' : periodPick);
+  const periods: Period[] = lifeLive ? ['lifetime', 'monthly'] : ['yearly', 'monthly'];
 
   const prices = unlimitedPricing(null);
   const yearlyCents = prices.yearly * 100;
@@ -83,7 +96,7 @@ export default function CreditsUnlimitedClient() {
   }, []);
 
   const tickerPhrase = xmas
-    ? 'For you or to give · Gift credits to your delegation · Buy a year, give a year · A new gift every day · '
+    ? `For you or to give · Gift credits to your delegation · ${lifeLive ? `Unlimited for life for ${life} · ` : yearGift ? 'Buy a year, give a year · ' : ''}A new gift every day · `
     : `Double your MUN · A year of Unlimited for ${first} · No expiry on free credits · Ends ${ends} · `;
 
   return (
@@ -183,10 +196,10 @@ export default function CreditsUnlimitedClient() {
           <div className="gv-s-head">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
               <h2 id="gv-cu-unl" className="gv-s-caps gv-s-h2">Gavelling Unlimited</h2>
-              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : xmas ? 'Never spend a credit to apply again. Every yearly plan comes with a second year to give.' : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
+              <p className="gv-s-line gv-cu-head-line">{!known ? <Skel w={320} h={18} /> : lifeLive ? 'Never spend a credit to apply again. Pay once, keep it for life.' : yearGift ? 'Never spend a credit to apply again. Every yearly plan comes with a second year to give.' : saleYear ? 'Never spend a credit to apply again. Now at a discount.' : 'Never spend a credit to apply again.'}</p>
             </div>
             <div className="gv-cu-switch" role="radiogroup" aria-label="Billing period">
-              {(['yearly', 'monthly'] as Period[]).map((p) => (
+              {periods.map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -199,14 +212,14 @@ export default function CreditsUnlimitedClient() {
                   onKeyDown={(e) => {
                     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
                       e.preventDefault();
-                      const next: Period = p === 'yearly' ? 'monthly' : 'yearly';
+                      const next: Period = p === 'monthly' ? periods[0] : 'monthly';
                       setPeriod(next);
                       e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-period="${next}"]`)?.focus();
                     }
                   }}
                 >
-                  <span className="gv-cu-seg-w">{p === 'yearly' ? 'Yearly' : 'Monthly'}</span>
-                  <small>{p === 'yearly' ? (!known ? <Skel w={96} h={12} inline /> : saleYear ? `${first} the first year` : `${yearly} a year`) : `${monthly} a month`}</small>
+                  <span className="gv-cu-seg-w">{p === 'lifetime' ? 'Lifetime' : p === 'yearly' ? 'Yearly' : 'Monthly'}</span>
+                  <small>{p === 'lifetime' ? `${life} once` : p === 'yearly' ? (!known ? <Skel w={96} h={12} inline /> : saleYear ? `${first} the first year` : `${yearly} a year`) : `${monthly} a month`}</small>
                 </button>
               ))}
             </div>
@@ -240,12 +253,14 @@ export default function CreditsUnlimitedClient() {
               </div>
               <p className="gv-cu-plan-line">Unlimited applications. Unlimited guides. Unlimited MUN. Never spend a credit to apply again.</p>
               <div aria-live="polite">
-                {period === 'yearly' && !known ? (
+                {period === 'lifetime' ? (
+                  <div className="gv-cu-price"><b>{life}</b><span>once, for life</span></div>
+                ) : period === 'yearly' && !known ? (
                   <>
                     <div className="gv-cu-price"><Skel w={160} h={64} /></div>
                     <Skel w={240} h={16} style={{ marginTop: 10 }} />
                   </>
-                ) : period === 'yearly' && xmas ? (
+                ) : period === 'yearly' && yearGift ? (
                   <>
                     <div className="gv-cu-price"><b>{yearly}</b><span>a year, plus a year to give</span></div>
                   </>
@@ -278,15 +293,22 @@ export default function CreditsUnlimitedClient() {
                 ))}
               </ul>
               <div className="gv-cu-plan-cta">
-                {onUnlimited && canAddYear ? (
+                {lifeLive && lifetime.owned ? (
+                  <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You have Unlimited for life</Link>
+                ) : lifeLive && mySub.forever ? (
+                  <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
+                ) : lifeLive && (period === 'lifetime' || onUnlimited) ? (
+                  // Gift 20: members who can buy it get the same button (their current plan stops renewing).
+                  <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: 'lifetime' })}>Get Unlimited for life</button>
+                ) : onUnlimited && canAddYear ? (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>
-                    {sale?.unlimited_year_gift ? 'Add a year, get one to give' : 'Add a year'}
+                    {yearGift ? 'Add a year, get one to give' : 'Add a year'}
                   </button>
                 ) : onUnlimited ? (
                   <Link href="/account/manage/credits#plan" className="gv-s-btn gv-s-big gv-s-cream">You&apos;re on Unlimited</Link>
                 ) : (
                   <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openUnlimitedPopup({ plan: period })}>
-                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && xmas ? 'Get a year, give a year' : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
+                    {period === 'yearly' && !known ? <Skel w={150} h={16} inline style={{ background: 'rgba(14,15,13,0.12)' }} /> : period === 'yearly' && yearGift ? 'Get a year, give a year' : period === 'yearly' && saleYear ? `Get a year for ${first}` : 'Go Unlimited'}
                   </button>
                 )}
               </div>

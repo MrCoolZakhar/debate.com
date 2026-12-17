@@ -37,6 +37,7 @@ import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import { saleEndLabel, useRunningSale, useStoreSaleKnown } from '@/lib/storeSale';
 import { supabase } from '@/lib/supabase';
 import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
+import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 import { bundleFromCatalog, bundleParts, type PlacementPrice } from '@/app/manage/[slug]/store/storeApi';
 import { useJobTopUp } from '@/app/manage/[slug]/jobs/useJobTopUp';
 
@@ -241,6 +242,14 @@ export default function StoreClient() {
     if (onUnlimited) { router.push('/account/manage/credits#plan'); return; }
     openUnlimitedPopup({ plan: 'yearly' });
   };
+  // Unlimited for life (gift 20): while the offer is live the Unlimited card sells it, to members too.
+  const lifetime = useLifetimeOffer();
+  const lifeLive = lifetime.live;
+  const lifePrice = formatUsd(lifetime.priceCents);
+  const goLifetime = () => {
+    if (lifetime.owned) { router.push('/account/manage/credits#plan'); return; }
+    openUnlimitedPopup({ plan: 'lifetime' });
+  };
 
   const yearlyCents = unlimitedPricing(null).yearly * 100;
   const firstCents = sale?.unlimited_year_first_cents ?? null;
@@ -255,7 +264,7 @@ export default function StoreClient() {
 
 
   const tickerPhrase = xmas
-    ? 'Give MUN · Buy a year, give a year · Gift credits to your delegation · A new gift every day · Merry Crisis on the 24th · '
+    ? `Give MUN · ${lifeLive ? `Unlimited for life for ${lifePrice}` : 'Buy a year, give a year'} · Gift credits to your delegation · A new gift every day · Merry Crisis on the 24th · `
     : `Double your MUN · A year of Unlimited for ${yearPrice} · No expiry on free credits · Ends ${ends} · `;
 
   return (
@@ -289,7 +298,11 @@ export default function StoreClient() {
               <Countdown endsAt={sale.ends_at} />
               <div className="gv-st-hero-cta">
                 <button type="button" className="gv-s-btn gv-s-big gv-s-cream" onClick={() => openGiftPopup()}>Send a gift</button>
-                <button type="button" className="gv-s-btn gv-s-big gv-s-outline" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>Buy a year, give a year</button>
+                {lifeLive ? (
+                  <button type="button" className="gv-s-btn gv-s-big gv-s-outline" onClick={goLifetime}>Unlimited for life, {lifePrice}</button>
+                ) : (
+                  <button type="button" className="gv-s-btn gv-s-big gv-s-outline" onClick={() => openUnlimitedPopup({ plan: 'yearly' })}>Buy a year, give a year</button>
+                )}
               </div>
               {door !== null && (
                 <div className="gv-xmas-advent">
@@ -364,14 +377,31 @@ export default function StoreClient() {
                 <span className="gv-st-offer-glass" style={{ background: XMAS_GREEN.glass, boxShadow: XMAS_GREEN.inset, backdropFilter: 'none', WebkitBackdropFilter: 'none' }} aria-hidden />
                 <XmasDecor />
                 <span className="gv-st-offer-in">
-                  <span className="gv-s-label">Gavelling Unlimited · Yearly</span>
-                  <span id="gv-st-unl" className="gv-s-caps gv-st-offer-t">
-                    {yearPrice}
-                    <span className="gv-st-plus">+ one to give</span>
-                  </span>
-                  <span className="gv-st-offer-line">Unlimited applications, guides and MUN for a year, plus a second year wrapped for a friend.</span>
+                  {lifeLive ? (
+                    <>
+                      <span className="gv-s-label">Gavelling Unlimited · Lifetime</span>
+                      <span id="gv-st-unl" className="gv-s-caps gv-st-offer-t">
+                        {lifePrice}
+                        <span className="gv-st-plus">for life</span>
+                      </span>
+                      <span className="gv-st-offer-line">Unlimited applications, unlimited guides and unlimited Job Board. Pay once, keep it for life.</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="gv-s-label">Gavelling Unlimited · Yearly</span>
+                      <span id="gv-st-unl" className="gv-s-caps gv-st-offer-t">
+                        {yearPrice}
+                        <span className="gv-st-plus">+ one to give</span>
+                      </span>
+                      <span className="gv-st-offer-line">Unlimited applications, guides and MUN for a year, plus a second year wrapped for a friend.</span>
+                    </>
+                  )}
                 </span>
-                <button type="button" className="gv-s-btn gv-s-cream gv-st-offer-btn" onClick={goUnlimited}>{onUnlimited ? "You're on Unlimited" : 'Go Unlimited'}</button>
+                {lifeLive ? (
+                  <button type="button" className="gv-s-btn gv-s-cream gv-st-offer-btn" onClick={goLifetime}>{lifetime.owned ? 'You have it for life' : 'Get it for life'}</button>
+                ) : (
+                  <button type="button" className="gv-s-btn gv-s-cream gv-st-offer-btn" onClick={goUnlimited}>{onUnlimited ? "You're on Unlimited" : 'Go Unlimited'}</button>
+                )}
               </article>
             </>
           ) : (
@@ -395,7 +425,7 @@ export default function StoreClient() {
             </span>
             <span className="gv-s-a gv-st-offer-a">Pick a bundle</span>
           </button>
-          <button type="button" className="gv-st-offer gv-st-offer-photo" onClick={goUnlimited}>
+          <button type="button" className="gv-st-offer gv-st-offer-photo" onClick={lifeLive ? goLifetime : goUnlimited}>
             <Image src="/onboarding/hall-01.jpg" alt="" fill sizes="(max-width: 1023px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="gv-st-offer-glass" aria-hidden />
             <span className="gv-st-offer-in">
@@ -404,6 +434,15 @@ export default function StoreClient() {
                   <Skel w={220} h={13} />
                   <Skel w="40%" h={52} />
                   <Skel w="85%" h={18} />
+                </>
+              ) : lifeLive ? (
+                <>
+                  <span className="gv-s-label">Gavelling Unlimited · Lifetime</span>
+                  <span className="gv-s-caps gv-st-offer-t">
+                    {lifePrice}
+                    <span className="gv-st-plus">for life</span>
+                  </span>
+                  <span className="gv-st-offer-line">Unlimited applications, unlimited guides and unlimited Job Board. Pay once, keep it for life.</span>
                 </>
               ) : (
                 <>
@@ -418,7 +457,7 @@ export default function StoreClient() {
                 </>
               )}
             </span>
-            <span className="gv-s-a gv-st-offer-a">{onUnlimited ? "You're on Unlimited" : 'Go Unlimited'}</span>
+            <span className="gv-s-a gv-st-offer-a">{lifeLive ? (lifetime.owned ? 'You have it for life' : 'Get it for life') : onUnlimited ? "You're on Unlimited" : 'Go Unlimited'}</span>
           </button>
           </>
           )}

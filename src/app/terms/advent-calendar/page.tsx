@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms/advent-calendar',
 });
 
-const EFFECTIVE_DATE = 'December 15, 2026';
+const EFFECTIVE_DATE = 'December 16, 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 const OPERATOR = COMPANY.name ?? 'Gavelling';
 
@@ -83,7 +83,8 @@ export default function AdventCalendarTermsPage() {
           <li>There are 24 gifts, one for each day from 1 to 24 December 2026.</li>
           <li>
             Each gift opens at 06:00 UTC on its own date, for everyone in the world at once. Each account can open every gift once. A gift you did not open on its date
-            stays open for you until the calendar ends on 24 December 2026.
+            stays open for you until the calendar closes at 06:00 UTC on 1 January 2027. No new gift comes out after 24
+            December, and gifts 6, 8 and 15 end on 24 December.
           </li>
           <li>
             The result is decided by our server at the moment the gift is opened. Scratching the card only shows it;
@@ -341,7 +342,29 @@ export default function AdventCalendarTermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection n={18} title="Fair Play">
+      <LegalSection n={18} id="unlimited-for-life" title="Unlimited for Life (Gift 20)">
+        <ul className={UL}>
+          <li>
+            From 06:00 UTC on 20 December 2026 to 06:00 UTC on 1 January 2027, Gavelling Unlimited can be bought for life
+            with one payment of USD 30. It never renews. One per account.
+          </li>
+          <li>
+            It gives your account everything Gavelling Unlimited includes, for as long as Gavelling runs. Features we say
+            are coming have no promised date.
+          </li>
+          <li>
+            If you already pay monthly or yearly, that plan stops renewing at the end of its period and Unlimited for life
+            starts at once. Time left on the old plan is not refunded.
+          </li>
+          <li>
+            It belongs to the account that bought it and cannot be moved, given or exchanged. The Christmas discount (gift
+            6) does not apply to it.
+          </li>
+          <li>Nothing here takes away the rights the law gives you as a buyer.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection n={19} title="Fair Play">
         <ul className={UL}>
           <li>
             Using more than one account, scripts or bots, or exploiting a fault to open more gifts or change a result is
@@ -354,7 +377,7 @@ export default function AdventCalendarTermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection n={19} title="Changes, Taxes and Your Data">
+      <LegalSection n={20} title="Changes, Taxes and Your Data">
         <ul className={UL}>
           <li>
             We can change, pause or end the calendar if something outside our control or misuse makes it necessary.

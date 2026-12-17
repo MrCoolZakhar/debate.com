@@ -49,8 +49,9 @@ export interface CreditsPopupRequest {
 export interface UnlimitedPopupRequest {
   /** Offer only the one-time year ($30, nothing automatic): the failed-renewal fallback. */
   renewOnce?: boolean;
-  /** Which plan opens selected. The pricing page passes its own switch; default yearly. */
-  plan?: 'monthly' | 'yearly';
+  /** Which plan opens selected. The pricing page passes its own switch; default yearly.
+   *  'lifetime' (gift 20) only while the offer is live; otherwise it falls back to yearly. */
+  plan?: 'monthly' | 'yearly' | 'lifetime';
   onComplete?: () => void;
 }
 

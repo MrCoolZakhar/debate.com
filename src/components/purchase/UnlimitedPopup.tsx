@@ -15,6 +15,12 @@
 // pay now; the line above the button says the paid plan starts when the
 // current one ends. Someone on a PAID plan is told they already have it.
 // renewOnce ignores both.
+//
+// Unlimited for life (gift 20, 20 Dec 2026 to 1 Jan 2027): while
+// useLifetimeOffer().live (and not owned) the choice is Lifetime (first,
+// selected) and Monthly; Yearly is not sold, both cost the same. A paid member
+// with an end date sees Lifetime in place of Add a Year. renewOnce, resume,
+// come back and every screen while the offer is not live are unchanged.
 
 import { useCallback, useRef, useState } from 'react';
 import { formatLongDate, manageErrorText, manageSubscription, notifyPlanChanged, useUnlimitedDetail } from '@/lib/subscriptionManage';
@@ -26,8 +32,9 @@ import { openAuth } from '@/lib/authModal';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
 import { closePurchasePopup, swapToCredits, type UnlimitedPopupRequest } from '@/lib/purchasePopup';
-import { EMBEDDED_CHECKOUT_AVAILABLE, checkoutErrorText, startUnlimitedCheckout, type UnlimitedPlan } from '@/lib/purchaseCheckout';
-import { waitForUnlimited } from '@/lib/unlimitedStatus';
+import { EMBEDDED_CHECKOUT_AVAILABLE, checkoutErrorText, startLifetimeCheckout, startUnlimitedCheckout, type UnlimitedPlan } from '@/lib/purchaseCheckout';
+import { waitForLifetime, waitForUnlimited } from '@/lib/unlimitedStatus';
+import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 import { formatPlanDate, useMySubscription } from '@/lib/mySubscription';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { notifyOk } from '@/lib/appNotify';
@@ -73,6 +80,8 @@ const RESUME_CSS = `
 }
 `;
 
+type Choice = UnlimitedPlan | 'lifetime';
+
 export default function UnlimitedPopup({ request }: { request: UnlimitedPopupRequest }) {
   const { renewOnce = false } = request;
   const { user, loading: authLoading } = useAuth();
@@ -87,13 +96,22 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
   const saleFirst = sale?.unlimited_year_first_cents ?? null;
   const firstYearCents = !renewOnce && saleFirst !== null && saleFirst < yearlyCents ? saleFirst : null;
   // Motion to Gift (prompt 15): a yearly plan bought during the sale comes with a year to give.
-  const yearGift = !!sale?.unlimited_year_gift;
+  // Unlimited for life (gift 20): sold only while the server says the offer is live.
+  const offer = useLifetimeOffer();
+  const lifetimeLive = !renewOnce && offer.live && !offer.owned;
+  const lifetimeCents = offer.priceCents;
+  // While the offer is live the year to give is not sold either (the database ends it at the same moment).
+  const yearGift = !!sale?.unlimited_year_gift && !lifetimeLive;
 
-  const [plan, setPlan] = useState<UnlimitedPlan>(request.plan ?? 'yearly');
+  const [planPick, setPlan] = useState<Choice>(request.plan ?? 'yearly');
+  // While the offer is live: Lifetime unless Monthly was picked. Otherwise a 'lifetime' request falls back to yearly.
+  const plan: Choice = lifetimeLive
+    ? (planPick === 'monthly' ? 'monthly' : 'lifetime')
+    : (planPick === 'lifetime' ? 'yearly' : planPick);
   const [stage, setStage] = useState<'choose' | 'pay'>('choose');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [checkout, setCheckout] = useState<{ clientSecret: string; plan: UnlimitedPlan; recurring: boolean } | null>(null);
+  const [checkout, setCheckout] = useState<{ clientSecret: string; plan: Choice; recurring: boolean } | null>(null);
 
   // Resume mode (25 Sep 2026): a plan cancelled at period end can be resumed
   // here, wherever the pop-up was opened from, with no checkout and no plan
@@ -129,15 +147,25 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
     }
   }
 
-  const effectivePlan: UnlimitedPlan = renewOnce ? 'yearly' : plan;
-  const amountCents = effectivePlan === 'monthly' ? monthlyCents : (firstYearCents ?? yearlyCents);
+  const effectivePlan: Choice = renewOnce ? 'yearly' : plan;
+  const amountCents = effectivePlan === 'monthly' ? monthlyCents : effectivePlan === 'lifetime' ? lifetimeCents : (firstYearCents ?? yearlyCents);
 
-  async function pay(forPlan?: UnlimitedPlan) {
+  async function pay(forPlan?: Choice) {
     if (busy) return;
     setBusy(true);
     setErr('');
     try {
-      const result = await startUnlimitedCheckout(forPlan ?? effectivePlan, !renewOnce, EMBEDDED_CHECKOUT_AVAILABLE);
+      if ((forPlan ?? effectivePlan) === 'lifetime') {
+        const life = await startLifetimeCheckout(EMBEDDED_CHECKOUT_AVAILABLE);
+        if (life.kind === 'hosted') {
+          window.location.assign(life.url);
+          return;
+        }
+        setCheckout({ clientSecret: life.clientSecret, plan: 'lifetime', recurring: false });
+        setStage('pay');
+        return;
+      }
+      const result = await startUnlimitedCheckout((forPlan ?? effectivePlan) as UnlimitedPlan, !renewOnce, EMBEDDED_CHECKOUT_AVAILABLE);
       if (result.kind === 'hosted') {
         window.location.assign(result.url);
         return;
@@ -153,6 +181,14 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
 
   const onComplete = useCallback(() => {
     closePurchasePopup();
+    if (checkout?.plan === 'lifetime') {
+      notifyOk('Unlimited is yours for life', 'purchase');
+      // A yearly member's status stays 'annual': wait for the plan itself.
+      void waitForLifetime(user?.id);
+      refreshCreditsEverywhere();
+      request.onComplete?.();
+      return;
+    }
     notifyOk(
       yearGift && checkout?.plan !== 'monthly'
         ? 'Welcome to Gavelling Unlimited. Your year to give is waiting in Gifts and codes'
@@ -247,7 +283,24 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
               Every application is covered. Your plan and its renewal date are in{' '}
               <Link href="/account/manage/credits#plan" onClick={closePurchasePopup}>Manage subscription</Link>.
             </p>
-            {sub.endsAt && !sub.forever && (
+            {sub.endsAt && !sub.forever && lifetimeLive ? (
+              // Gift 20: a member with an end date can keep Unlimited for life in place of adding a year.
+              <>
+                <div className="gv-buy-plans" style={{ gridTemplateColumns: '1fr' }} role="radiogroup" aria-label="Plan">
+                  <button type="button" role="radio" aria-checked className="gv-buy-plan">
+                    <span className="gv-buy-plan-name">Lifetime</span>
+                    <span className="gv-buy-plan-price">{formatUsd(lifetimeCents)}</span>
+                    <span className="gv-buy-plan-per">once</span>
+                    <span className="gv-buy-plan-note">Your current plan stops renewing. You will never be charged again.</span>
+                  </button>
+                </div>
+                {err ? <ErrorLine>{err}</ErrorLine> : null}
+                <GoldButton onClick={() => { setPlan('lifetime'); void pay('lifetime'); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-lifetime">
+                  {`PAY ${formatUsd(lifetimeCents)}, KEEP IT FOR LIFE`}
+                </GoldButton>
+                {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}
+              </>
+            ) : sub.endsAt && !sub.forever && (
               // Members can add a year (prompt 21, owner Christian, 2 Dec 2026): paid now, it starts
               // when the current plan ends and renews yearly; the server refuses a monthly while active.
               <>
@@ -284,15 +337,19 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
           <>
             <h3 className="gv-buy-rtitle">Pay with Card</h3>
             <div className="gv-buy-change">
+              {checkout.plan === 'lifetime' ? (
+                <span><strong>Unlimited, for life</strong>, for <strong>{formatUsd(lifetimeCents)}</strong>, once.</span>
+              ) : (
               <span>
                 <strong>Unlimited, {checkout.plan === 'monthly' ? 'monthly' : 'yearly'}</strong> for <strong>{formatUsd(amountCents)}</strong>
                 {checkout.recurring
                   ? (checkout.plan === 'monthly' ? ' a month' : firstYearCents !== null ? ' for your first year' : ' a year')
                   : ', once'}
               </span>
+              )}
               <button type="button" className="gv-buy-changebtn" onClick={() => { setStage('choose'); setCheckout(null); }}>Change</button>
             </div>
-            {trialLine}
+            {checkout.plan === 'lifetime' ? null : trialLine}
             <div className="gv-buy-formwell">
               <div className="gv-buy-form">
                 <StripeEmbeddedForm clientSecret={checkout.clientSecret} onComplete={onComplete} />
@@ -331,6 +388,15 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
             )}
             <h3 className="gv-buy-rtitle">Choose How You Pay</h3>
             <div className="gv-buy-plans" role="radiogroup" aria-label="Plan">
+              {lifetimeLive ? (
+                // Gift 20: Lifetime first; Yearly is not offered while it is on sale (both cost the same).
+                <button type="button" role="radio" aria-checked={plan === 'lifetime'} className="gv-buy-plan" onClick={() => { setPlan('lifetime'); setErr(''); }}>
+                  <span className="gv-buy-plan-name">Lifetime</span>
+                  <span className="gv-buy-plan-price">{formatUsd(lifetimeCents)}</span>
+                  <span className="gv-buy-plan-per">once</span>
+                  <span className="gv-buy-plan-note">Pay once and keep it for life</span>
+                </button>
+              ) : (
               <button type="button" role="radio" aria-checked={plan === 'yearly'} className="gv-buy-plan" onClick={() => { setPlan('yearly'); setErr(''); }}>
                 <span className="gv-buy-plan-badge">2 months free</span>
                 <span className="gv-buy-plan-name">Yearly</span>
@@ -352,6 +418,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
                 )}
                 {yearGift && <span className="gv-buy-plan-note" style={{ color: '#F2D27A', fontWeight: 700 }}>Comes with a year to give</span>}
               </button>
+              )}
               <button type="button" role="radio" aria-checked={plan === 'monthly'} className="gv-buy-plan" onClick={() => { setPlan('monthly'); setErr(''); }}>
                 <span className="gv-buy-plan-name">Monthly</span>
                 <span className="gv-buy-plan-price">{formatUsd(monthlyCents)}</span>
@@ -360,14 +427,18 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
               </button>
             </div>
             <p className="gv-buy-renew">
-              {plan === 'yearly' && firstYearCents !== null
+              {plan === 'lifetime'
+                ? <>One payment. It never renews and you will never be charged again.</>
+                : plan === 'yearly' && firstYearCents !== null
                 ? <>Renews every year at {formatUsd(yearlyCents)} until you cancel. <strong>Cancel any time</strong> and keep Unlimited until the end of the period you paid for.</>
                 : <>Renews {plan === 'yearly' ? 'every year' : 'every month'} until you cancel. <strong>Cancel any time</strong> and keep Unlimited until the end of the period you paid for.</>}
             </p>
-            {trialLine}
+            {plan === 'lifetime' ? null : trialLine}
             {err ? <ErrorLine>{err}</ErrorLine> : null}
             <GoldButton onClick={() => { void pay(); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-pay">
-              {plan === 'yearly'
+              {plan === 'lifetime'
+                ? `PAY ${formatUsd(lifetimeCents)} ONCE`
+                : plan === 'yearly'
                 ? (firstYearCents !== null ? `PAY ${formatUsd(firstYearCents)} FOR YOUR FIRST YEAR` : yearGift ? `PAY ${formatUsd(yearlyCents)}, GET A YEAR TO GIVE` : `PAY ${formatUsd(yearlyCents)} A YEAR`)
                 : `PAY ${formatUsd(monthlyCents)} A MONTH`}
             </GoldButton>

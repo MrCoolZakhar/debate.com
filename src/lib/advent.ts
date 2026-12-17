@@ -2,7 +2,10 @@
 
 // ── The Gavelling Advent Calendar (owner, 1 Dec 2026) ─────────────────────────
 //
-// One door a day from 1 to 24 December 2026. The pop-up is
+// One door a day from 1 to 24 December 2026; the calendar stays open until
+// 06:00 UTC on 1 January 2027 (Christian and Peter, 15 Dec 2026: no new gift
+// after the 24th, but people can still look at it and open what they missed;
+// it no longer pops up by itself from 25 December). The pop-up is
 // src/components/advent/AdventGate.tsx (root layout); the database draws the
 // prize, builds the card and grants credits or Unlimited in one step
 // (scratch-advent-calendar.sql: advent_my_days, advent_open_day,
@@ -29,7 +32,7 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors' | 'worldmun_wheel';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors' | 'worldmun_wheel' | 'unlimited_lifetime';
 
 /** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
 export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
@@ -66,7 +69,7 @@ export interface AdventDraw {
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 16: 'COMPETITIVE', 21: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 16: 'COMPETITIVE', 20: 'UNLIMITED', 21: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -81,6 +84,9 @@ export const FREE_GUIDES_DOOR = 21;
 export const MARKETING_SALE_DOOR = 14;
 /** Gift 12: Gavelling Ambassador applications (open until 16 Jan 2027 00:00 UTC; moved from door 15 on 11 Dec 2026). */
 export const AMBASSADORS_DOOR = 12;
+/** Gift 20: Gavelling Unlimited for life, one payment, on sale 20 Dec 2026 06:00 UTC to 1 Jan 2027 06:00 UTC. */
+export const LIFETIME_DOOR = 20;
+const LIFETIME_WINDOW: GiftWindow = { startsAt: '2026-12-20T06:00:00Z', endsAt: '2027-01-01T06:00:00Z' };
 export const AMBASSADORS_CLOSES_FALLBACK = '2027-01-16T00:00:00Z';
 
 function parseGiftCredit(raw: unknown): GiftCreditDoor {
@@ -192,7 +198,7 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel'];
+  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel', 'unlimited_lifetime'];
   const kind: AdventDoorKind = KINDS.includes(a.kind as AdventDoorKind) ? (a.kind as AdventDoorKind) : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
@@ -219,6 +225,9 @@ function parseDraw(raw: unknown): AdventDraw | null {
   if (kind === 'marketing_sale') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' }) };
   }
+  if (kind === 'unlimited_lifetime') {
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, LIFETIME_WINDOW) };
+  }
   if (kind === 'free_guides') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-21T06:00:00Z', endsAt: '2026-12-22T06:00:00Z' }) };
   }
@@ -239,13 +248,20 @@ export function winningCells(draw: AdventDraw): number[] {
 
 // ── Today ─────────────────────────────────────────────────────────────────────
 
-/** Today's door on this device's calendar, or null outside 1 to 24 December. */
+/** Today's door on this device's calendar: 1 to 24 in its day, 24 from 25 to 31 December (the calendar stays
+ *  open with no new gift), null before 1 December and from 06:00 UTC on 1 January 2027. */
 export function todayDoor(now = new Date()): number | null {
   // Doors unlock at 06:00 UTC with the day's MUNillion; the database twin is _munillion_game_day().
   const game = new Date(now.getTime() - ADVENT_SWITCH_HOUR_UTC * 3_600_000);
   if (game.getUTCFullYear() !== ADVENT_YEAR || game.getUTCMonth() !== 11) return null;
   const d = game.getUTCDate();
-  return d >= 1 && d <= ADVENT_DAYS ? d : null;
+  if (d < 1) return null;
+  return Math.min(d, ADVENT_DAYS);
+}
+
+/** Every gift is out: true from 06:00 UTC on 25 December (the calendar stays open to 31 December). */
+export function adventIsOver(now = new Date()): boolean {
+  return now.getTime() >= Date.UTC(ADVENT_YEAR, 11, ADVENT_DAYS + 1, ADVENT_SWITCH_HOUR_UTC);
 }
 
 /** Milliseconds until the next door unlocks (the next 06:00 UTC); MunillionGame's msToNextGame, kept apart. */
@@ -302,6 +318,7 @@ const OPEN_MESSAGES: Record<string, string> = {
   not_yet: 'This door is not ready yet. Come back on its day.',
   missed: 'This door has closed.',
   bad_day: 'This door does not exist.',
+  closed: 'The advent calendar has closed.',
 };
 
 export async function openAdventDoor(day: number): Promise<OpenResult> {
@@ -396,6 +413,8 @@ export type AdventPreview = {
   guides?: boolean;
   marketing?: boolean;
   ambassadors?: boolean;
+  /** Gift 20: Unlimited for life. */
+  lifetime?: boolean;
 };
 
 /** `?advent_preview=gift8` / `gift8sent` / `gift8email`: the gift 8 card, nothing written. */
@@ -429,6 +448,14 @@ export function marketingSalePreviewDraw(): AdventDraw {
   };
 }
 
+/** `?advent_preview=lifetime`: gift 20 with its real window (ends 06:00 UTC 1 Jan 2027), nothing written. */
+export function lifetimePreviewDraw(): AdventDraw {
+  return {
+    day: LIFETIME_DOOR, prize: 'none', cells: [], gavelName: null, kind: 'unlimited_lifetime', special: null, preview: true,
+    window: { ...LIFETIME_WINDOW },
+  };
+}
+
 /** `?advent_preview=wheel` (30%) / `wheel80`: the door 6 card, nothing written. */
 export function discountWheelPreviewDraw(pct: number): AdventDraw {
   return {
@@ -455,7 +482,8 @@ export function wallpapersPreviewDraw(): AdventDraw {
  *  `?advent_preview=wallpapers` (door 5 opens before its day, opened or not), or
  *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
  *  `?advent_preview=worldmun` (gift 15, the Harvard WorldMUN wheel landing on 30%), or
- *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 21). */
+ *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 21), or
+ *  `?advent_preview=lifetime` (gift 20, Unlimited for life). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
   // Trimmed first: Chrome autocompletes a trailing space, which made every preview silently fail.
@@ -467,6 +495,7 @@ export function readAdventPreview(): AdventPreview {
   if (v === 'sponsored') return { on: true, sponsored: true };
   if (v === 'guides') return { on: true, guides: true };
   if (v === 'marketing') return { on: true, marketing: true };
+  if (v === 'lifetime') return { on: true, lifetime: true };
   if (v === 'ambassadors') return { on: true, ambassadors: true };
   if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'wallpapers') return { on: true, wallpapers: true };

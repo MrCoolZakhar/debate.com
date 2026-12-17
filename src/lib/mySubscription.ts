@@ -57,14 +57,20 @@ export function isTrialPlan(plan: string): boolean {
   return plan === 'unlimited_trial';
 }
 
+/** Unlimited for life (gift 20): one payment, never renews. */
+export const LIFETIME_PLAN = 'unlimited_lifetime';
+
 export function cadenceOf(plan: string): 'monthly' | 'yearly' | null {
-  if (!plan.startsWith('unlimited') || isTrialPlan(plan)) return null;
+  if (!plan.startsWith('unlimited') || isTrialPlan(plan) || plan === LIFETIME_PLAN) return null;
   return plan.endsWith('_monthly') ? 'monthly' : 'yearly';
 }
 
 export function classify(rows: SubscriptionRow[], now = Date.now()): { row: SubscriptionRow | null; kind: SubscriptionKind } {
   const inFuture = (r: SubscriptionRow) => r.current_period_end === null || new Date(r.current_period_end).getTime() > now;
-  const live = rows.find((r) => (r.status === 'active' || r.status === 'trialing') && inFuture(r)) ?? null;
+  const isLive = (r: SubscriptionRow) => (r.status === 'active' || r.status === 'trialing') && inFuture(r);
+  // A live lifetime row always wins, even over a newer live row (a gifted month added later must
+  // never show a lifetime member as a trial).
+  const live = rows.find((r) => r.plan === LIFETIME_PLAN && isLive(r)) ?? rows.find(isLive) ?? null;
   if (live) return { row: live, kind: isTrialPlan(live.plan) ? 'trial' : 'paid' };
   const pastDue = rows.find((r) => r.status === 'past_due') ?? null;
   if (pastDue) return { row: pastDue, kind: 'past_due' };

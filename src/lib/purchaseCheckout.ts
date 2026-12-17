@@ -97,6 +97,29 @@ export async function startUnlimitedCheckout(plan: UnlimitedPlan, renew: boolean
   throw new UserFacingError('Could not start the payment. Please try again.');
 }
 
+export type LifetimeCheckout =
+  | { kind: 'embedded'; clientSecret: string; sessionId: string }
+  | { kind: 'hosted'; url: string };
+
+/**
+ * Unlimited for life (gift 20): ONE payment, never renews. The server prices
+ * it and answers 409 with its own sentence when the offer is not live or the
+ * person already has a plan that never ends; that sentence is shown as is.
+ */
+export async function startLifetimeCheckout(embedded: boolean): Promise<LifetimeCheckout> {
+  const supabase = await getFreshAuthedClient();
+  if (!supabase) throw new UserFacingError(SESSION_EXPIRED);
+  const { data, error } = await supabase.functions.invoke('create-subscription-checkout', {
+    body: { plan: 'lifetime', returnTo: returnToHere(), ...(embedded ? { embedded: true } : {}) },
+  });
+  if (error) throw new UserFacingError(await extractFunctionErrorMessage(error));
+  const r = data as { ok?: boolean; error?: string; url?: string; clientSecret?: string; sessionId?: string } | null;
+  if (!r?.ok) throw new UserFacingError(r?.error || 'Could not start the payment. Please try again.');
+  if (embedded && r.clientSecret) return { kind: 'embedded', clientSecret: r.clientSecret, sessionId: r.sessionId ?? '' };
+  if (r.url) return { kind: 'hosted', url: r.url };
+  throw new UserFacingError('Could not start the payment. Please try again.');
+}
+
 /** Stripe's customer portal, where a subscription is managed or cancelled. */
 export async function openBillingPortal(): Promise<string> {
   const supabase = await getFreshAuthedClient();
