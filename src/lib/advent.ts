@@ -32,7 +32,7 @@ export interface CompetitiveDoor {
 }
 
 /** Door 5 is Peter's wallpapers (owners, 4 Dec 2026): its data is the bucket, the list lives in adventWallpapers.ts. */
-export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors' | 'worldmun_wheel' | 'unlimited_lifetime';
+export type AdventDoorKind = 'scratch' | 'munillion_competitive' | 'wallpapers' | 'discount_wheel' | 'gift_credit' | 'sponsored_day' | 'free_guides' | 'marketing_sale' | 'ambassadors' | 'worldmun_wheel' | 'unlimited_lifetime' | 'stickers';
 
 /** Gift 8: the 1-credit gift the person was given to send (a draft in gifts, source platform). */
 export interface GiftCreditDoor { giftId: string | null; state: 'ready' | 'sent' | 'expired'; to: string | null; expiresAt: string }
@@ -69,7 +69,7 @@ export interface AdventDraw {
 }
 
 /** The tag a special door shows while it is today's and not opened. */
-export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 16: 'COMPETITIVE', 20: 'UNLIMITED', 21: 'FREE GUIDES' };
+export const SPECIAL_DOOR_TAGS: Record<number, string> = { 4: 'COMPETITIVE', 5: 'WALLPAPERS', 6: 'BIG DISCOUNT DAY', 8: 'GIFT DAY', 10: 'FREE DAY', 12: 'AMBASSADORS', 14: 'MARKETING', 15: 'WORLDMUN', 16: 'COMPETITIVE', 17: 'STICKERS', 20: 'UNLIMITED', 21: 'FREE GUIDES' };
 
 /** The door that holds the wallpapers (it opens as a gift box, not a scratch card). */
 export const WALLPAPERS_DOOR = 5;
@@ -88,6 +88,8 @@ export const AMBASSADORS_DOOR = 12;
 export const LIFETIME_DOOR = 20;
 const LIFETIME_WINDOW: GiftWindow = { startsAt: '2026-12-20T06:00:00Z', endsAt: '2027-01-01T06:00:00Z' };
 export const AMBASSADORS_CLOSES_FALLBACK = '2027-01-16T00:00:00Z';
+/** Gift 17: Peter's WhatsApp stickers (src/lib/adventStickers.ts). */
+export const STICKERS_DOOR = 17;
 
 function parseGiftCredit(raw: unknown): GiftCreditDoor {
   const o = (raw ?? {}) as Record<string, unknown>;
@@ -198,7 +200,7 @@ function isSymbol(v: unknown): v is AdventSymbol {
 function parseDraw(raw: unknown): AdventDraw | null {
   const a = (raw ?? null) as Record<string, unknown> | null;
   if (!a || typeof a.day !== 'number' || typeof a.prize !== 'string') return null;
-  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel', 'unlimited_lifetime'];
+  const KINDS: AdventDoorKind[] = ['munillion_competitive', 'wallpapers', 'discount_wheel', 'gift_credit', 'sponsored_day', 'free_guides', 'marketing_sale', 'ambassadors', 'worldmun_wheel', 'unlimited_lifetime', 'stickers'];
   const kind: AdventDoorKind = KINDS.includes(a.kind as AdventDoorKind) ? (a.kind as AdventDoorKind) : 'scratch';
   const prize = (a.prize === 'none' || isSymbol(a.prize)) ? (a.prize as AdventPrize) : 'none';
   const gavelName = typeof a.gavel_name === 'string' ? a.gavel_name : null;
@@ -231,7 +233,7 @@ function parseDraw(raw: unknown): AdventDraw | null {
   if (kind === 'free_guides') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-21T06:00:00Z', endsAt: '2026-12-22T06:00:00Z' }) };
   }
-  if (kind === 'wallpapers') {
+  if (kind === 'wallpapers' || kind === 'stickers') {
     return { day: a.day, prize: 'none', cells: Array.isArray(a.cells) ? a.cells.filter(isSymbol) : [], gavelName, kind, special: null };
   }
   if (!Array.isArray(a.cells)) return null;
@@ -413,6 +415,8 @@ export type AdventPreview = {
   guides?: boolean;
   marketing?: boolean;
   ambassadors?: boolean;
+  /** Gift 17: the WhatsApp stickers. */
+  stickers?: boolean;
   /** Gift 20: Unlimited for life. */
   lifetime?: boolean;
 };
@@ -433,6 +437,11 @@ export function windowPreviewDraw(day: 10 | 21): AdventDraw {
     day, prize: 'none', cells: [], gavelName: null, kind: day === 10 ? 'sponsored_day' : 'free_guides', special: null, preview: true,
     window: { startsAt: new Date(now + left - 86_400_000).toISOString(), endsAt: new Date(now + left).toISOString() },
   };
+}
+
+/** `?advent_preview=stickers`: the gift 17 card, nothing written. */
+export function stickersPreviewDraw(): AdventDraw {
+  return { day: STICKERS_DOOR, prize: 'none', cells: [], gavelName: null, kind: 'stickers', special: null, preview: true };
 }
 
 /** `?advent_preview=ambassadors`: the gift 12 card, nothing written. */
@@ -483,7 +492,8 @@ export function wallpapersPreviewDraw(): AdventDraw {
  *  `?advent_preview=wheel` / `wheel80` (door 6 the same way, landing on 30% / 80%), or
  *  `?advent_preview=worldmun` (gift 15, the Harvard WorldMUN wheel landing on 30%), or
  *  `?advent_preview=gift8` / `gift8sent` / `gift8email` / `sponsored` / `guides` (gifts 8, 10 and 21), or
- *  `?advent_preview=lifetime` (gift 20, Unlimited for life). */
+ *  `?advent_preview=lifetime` (gift 20, Unlimited for life), or
+ *  `?advent_preview=stickers` (gift 17, the WhatsApp stickers). */
 export function readAdventPreview(): AdventPreview {
   if (typeof window === 'undefined') return { on: false };
   // Trimmed first: Chrome autocompletes a trailing space, which made every preview silently fail.
@@ -497,6 +507,7 @@ export function readAdventPreview(): AdventPreview {
   if (v === 'marketing') return { on: true, marketing: true };
   if (v === 'lifetime') return { on: true, lifetime: true };
   if (v === 'ambassadors') return { on: true, ambassadors: true };
+  if (v === 'stickers') return { on: true, stickers: true };
   if (v === 'competitive') return { on: true, competitive: true };
   if (v === 'wallpapers') return { on: true, wallpapers: true };
   if (v === 'wheel') return { on: true, wheel: 30 };
