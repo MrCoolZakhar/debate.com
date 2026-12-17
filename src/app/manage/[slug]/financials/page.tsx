@@ -223,7 +223,7 @@ export default function FinancialsDashboardPage() {
             <section className="gv-st-card gv-fd-welcome" aria-label="Welcome to Financials">
               <div className="gv-fd-welcome-photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/landing/organiser-desk.jpg" alt="" aria-hidden loading="lazy" />
+                <img src="/landing/organiser-desk.webp" alt="" aria-hidden loading="lazy" />
               </div>
               <div className="gv-fd-welcome-body">
                 <IconDisc icon={{ emoji: 'Money bag', lucide: PiggyBank, tint: TINT_GREEN }} size={56} />

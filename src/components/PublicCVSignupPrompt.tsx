@@ -205,7 +205,7 @@ function Prompt({ onClose }: { onClose: () => void }) {
               visual language across the two "hello, here is Gavelling" moments. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/Otter.Tutorial.Intro.png"
+            src="/Otter.Tutorial.Intro.webp"
             alt=""
             aria-hidden
             style={{ width: 170, height: 'auto', display: 'block', margin: '-40px auto -6px', filter: 'drop-shadow(0 10px 22px rgba(27,56,40,0.24))' }}

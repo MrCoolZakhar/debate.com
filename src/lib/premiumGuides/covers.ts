@@ -4,17 +4,17 @@
 // already in public/ and used elsewhere on the site.
 
 const COVERS: Record<string, string> = {
-  'best-delegate-playbook': '/roles/delegate.jpg',
-  'chairing-playbook': '/roles/chair.webp',
-  'sponsorship-playbook': '/landing/organiser-desk.jpg',
-  'regional-growth-playbook': '/landing/podium-speaker.jpg',
-  'clause-bank': '/roles/secretariat.jpg',
+  'best-delegate-playbook': '/roles/delegate.webp',
+  'chairing-playbook': '/roles/chair-cover.webp',
+  'sponsorship-playbook': '/landing/organiser-desk.webp',
+  'regional-growth-playbook': '/landing/podium-speaker.webp',
+  'clause-bank': '/roles/secretariat-cover.webp',
   'committee-design': '/roles/chair-card.webp',
   'specialised-committees': '/roles/secretariat.webp',
-  'partnerships-playbook': '/onboarding/handshake-01.jpg',
-  'paid-chairing-playbook': '/onboarding/lecture-01.jpg',
+  'partnerships-playbook': '/onboarding/handshake-01.webp',
+  'paid-chairing-playbook': '/onboarding/lecture-01.webp',
 };
 
 export function guideCover(slug: string): string {
-  return COVERS[slug] ?? '/landing/organiser-desk.jpg';
+  return COVERS[slug] ?? '/landing/organiser-desk.webp';
 }

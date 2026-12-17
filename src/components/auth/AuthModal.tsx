@@ -448,7 +448,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
             <form className="gv-auth-screen" onSubmit={submitEmail} noValidate>
               <div className="gv-auth-brand">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/gavelling-mark.png" alt="" className="gv-auth-mark" />
+                <img src="/gavelling-mark.webp" alt="" className="gv-auth-mark" />
                 <span className="gv-auth-word">{crisis ? 'Gavelling Crisis' : 'Gavelling'}</span>
               </div>
               <h2 id="gv-auth-title" className="gv-auth-big">{request.title ?? (crisis ? 'Sign In to Try Crisis' : 'Log in or sign up')}</h2>

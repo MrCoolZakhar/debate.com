@@ -29,7 +29,7 @@ export function useChristmasStore(): boolean {
 export const XMAS_GREEN = {
   base: '#1B3828',
   line: '#2A5A3C',
-  photo: '/onboarding/hall-01.jpg',
+  photo: '/onboarding/hall-01.webp',
   glass: 'linear-gradient(165deg, rgba(27,56,40,0.80) 0%, rgba(14,30,20,0.92) 100%)',
   inset: '0 0 0 1px #2A5A3C inset',
 } as const;

@@ -4114,13 +4114,13 @@ function ConferenceApplyInner() {
                   {
                     key: 'independent',
                     label: 'Independent',
-                    image: '/onboarding/podium-01.jpg',
+                    image: '/onboarding/podium-01.webp',
                     sub: 'Applying on your own',
                   },
                   {
                     key: 'society',
                     label: 'With a delegation',
-                    image: '/onboarding/handshake-01.jpg',
+                    image: '/onboarding/handshake-01.webp',
                     sub: 'Part of a society or school',
                   },
                 ]}
@@ -4358,7 +4358,7 @@ function ConferenceApplyInner() {
                           options={[{
                             key: 'society',
                             label: 'With a delegation',
-                            image: '/onboarding/handshake-01.jpg',
+                            image: '/onboarding/handshake-01.webp',
                             sub: role === 'faculty-advisor' ? 'The society or school you advise' : 'The society or school you lead',
                           }]}
                         />
@@ -5063,7 +5063,7 @@ function ConferenceApplyInner() {
                 style={{
                   height: 132,
                   borderRadius: 20,
-                  backgroundImage: 'url(/onboarding/graduation-01.jpg)',
+                  backgroundImage: 'url(/onboarding/graduation-01.webp)',
                   backgroundSize: 'cover',
                   backgroundPosition: 'center 38%',
                   boxShadow: NEU.out,

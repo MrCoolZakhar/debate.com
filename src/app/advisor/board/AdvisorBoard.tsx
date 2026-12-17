@@ -308,7 +308,7 @@ export default function AdvisorBoard() {
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2.5" style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}>
           <Link href="/" aria-label={t('adv_home')} className="adv-focus shrink-0 rounded-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/gavelling-mark.png" alt="" width={34} height={34} style={{ display: 'block' }} />
+            <img src="/gavelling-mark.webp" alt="" width={34} height={34} style={{ display: 'block' }} />
           </Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate" style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.015em', color: C.ink, lineHeight: 1.1 }}>{t('adv_board_title')}</h1>

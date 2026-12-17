@@ -39,11 +39,11 @@ const BUNDLES = CREDIT_BUNDLES.pricing;
 const DEFAULT_CUSTOM = 15;
 
 const PHOTOS: Record<number, { src: string; position: string; caption: string }> = {
-  1: { src: '/onboarding/podium-01.jpg', position: '46% 42%', caption: 'One more application' },
-  10: { src: '/onboarding/handshake-01.jpg', position: '50% 50%', caption: 'A season of applying' },
-  25: { src: '/onboarding/hall-02.jpg', position: '50% 55%', caption: 'A year of conferences' },
-  50: { src: '/landing/podium-speaker.jpg', position: '30% 45%', caption: 'For a whole delegation' },
-  100: { src: '/onboarding/globe-01.jpg', position: '50% 55%', caption: 'For your society' },
+  1: { src: '/onboarding/podium-01.webp', position: '46% 42%', caption: 'One more application' },
+  10: { src: '/onboarding/handshake-01.webp', position: '50% 50%', caption: 'A season of applying' },
+  25: { src: '/onboarding/hall-02.webp', position: '50% 55%', caption: 'A year of conferences' },
+  50: { src: '/landing/podium-speaker.webp', position: '30% 45%', caption: 'For a whole delegation' },
+  100: { src: '/onboarding/globe-01.webp', position: '50% 55%', caption: 'For your society' },
 };
 const CUSTOM_CAPTION = 'Your own number';
 

@@ -113,12 +113,12 @@ export function leadTitleBlock(blocks: FormBlock[]): TitleBlock | null {
 
 /** Photography already in /public/onboarding — no new asset pipeline. */
 const STAGE_PHOTOS = [
-  '/onboarding/lecture-01.jpg',
-  '/onboarding/classroom-01.jpg',
-  '/onboarding/hall-01.jpg',
-  '/onboarding/hall-02.jpg',
-  '/onboarding/campus-01.jpg',
-  '/onboarding/city-01.jpg',
+  '/onboarding/lecture-01.webp',
+  '/onboarding/classroom-01.webp',
+  '/onboarding/hall-01.webp',
+  '/onboarding/hall-02.webp',
+  '/onboarding/campus-01.webp',
+  '/onboarding/city-01.webp',
 ];
 
 /** Deterministic per-conference (and per-section) pick. Never random per

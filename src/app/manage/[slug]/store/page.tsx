@@ -53,21 +53,21 @@ import { useOrganiserVisit } from '@/lib/organiserVisits';
 // Pictures from the site's own library for now; public/store/<placement>.jpg
 // would be the owner's replacements (see the report).
 const PHOTOS: Record<Placement, { src: string; position: string }> = {
-  homepage: { src: '/landing/podium-speaker.jpg', position: '30% 45%' },
-  explore: { src: '/onboarding/globe-01.jpg', position: '50% 55%' },
-  region: { src: '/onboarding/city-01.jpg', position: '50% 50%' },
-  country: { src: '/onboarding/hall-01.jpg', position: '52% 62%' },
+  homepage: { src: '/landing/podium-speaker.webp', position: '30% 45%' },
+  explore: { src: '/onboarding/globe-01.webp', position: '50% 55%' },
+  region: { src: '/onboarding/city-01.webp', position: '50% 50%' },
+  country: { src: '/onboarding/hall-01.webp', position: '52% 62%' },
 };
 const BUNDLE_PHOTOS: Record<string, { src: string; position: string }> = {
-  boost: { src: '/onboarding/podium-01.jpg', position: '46% 42%' },
-  local_boost: { src: '/onboarding/campus-01.jpg', position: '50% 50%' },
-  quick_boost: { src: '/onboarding/lecture-01.jpg', position: '50% 50%' },
-  campaign: { src: '/landing/organiser-desk.jpg', position: '50% 50%' },
-  launch: { src: '/onboarding/handshake-01.jpg', position: '50% 50%' },
-  serious_campaign: { src: '/onboarding/justice-01.jpg', position: '50% 35%' },
-  everything: { src: '/onboarding/hall-02.jpg', position: '50% 50%' },
+  boost: { src: '/onboarding/podium-01.webp', position: '46% 42%' },
+  local_boost: { src: '/onboarding/campus-01.webp', position: '50% 50%' },
+  quick_boost: { src: '/onboarding/lecture-01.webp', position: '50% 50%' },
+  campaign: { src: '/landing/organiser-desk.webp', position: '50% 50%' },
+  launch: { src: '/onboarding/handshake-01.webp', position: '50% 50%' },
+  serious_campaign: { src: '/onboarding/justice-01.webp', position: '50% 35%' },
+  everything: { src: '/onboarding/hall-02.webp', position: '50% 50%' },
 };
-const BUNDLE_PHOTO_FALLBACK = { src: '/onboarding/hall-01.jpg', position: '50% 50%' };
+const BUNDLE_PHOTO_FALLBACK = { src: '/onboarding/hall-01.webp', position: '50% 50%' };
 
 type Tab = 'marketing' | 'sponsorship' | 'emails' | 'purchases';
 const TABS: { key: Tab; label: string }[] = [

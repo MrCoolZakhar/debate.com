@@ -244,7 +244,7 @@ export default function CreditsUnlimitedClient() {
               {known && xmas && <XmasDecor />}
               <div className="gv-cu-unl-bg" aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="gv-cu-unl-photo" src="/onboarding/hall-01.jpg" alt="" width={800} height={1000} loading="lazy" decoding="async" draggable={false} />
+                <img className="gv-cu-unl-photo" src="/onboarding/hall-01.webp" alt="" width={800} height={1000} loading="lazy" decoding="async" draggable={false} />
                 <span className="gv-cu-unl-glass" />
               </div>
               <div className="gv-cu-plan-top">

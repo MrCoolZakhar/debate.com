@@ -327,8 +327,8 @@ function SidebarFlagRailInner({
         style={{
           bottom: -34, left: '50%', width: 180, height: 180, transform: 'translateX(-50%)',
           background: 'rgba(238,217,138,.07)',
-          WebkitMask: 'url(/gavelling-mark.png) center/contain no-repeat',
-          mask: 'url(/gavelling-mark.png) center/contain no-repeat',
+          WebkitMask: 'url(/gavelling-mark-mask.webp) center/contain no-repeat',
+          mask: 'url(/gavelling-mark-mask.webp) center/contain no-repeat',
         }}
       />
       <button

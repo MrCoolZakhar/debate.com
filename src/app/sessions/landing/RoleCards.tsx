@@ -34,8 +34,8 @@ type Role = {
 
 const ROLES: Role[] = [
   { id: 'chairs', word: 'sl_role_chairs', line: 'sl_role_chairs_line', alt: 'sl_role_chairs_alt', src: '/roles/chair-card.webp', pos: '50% 40%' },
-  { id: 'delegates', word: 'sl_role_delegates', line: 'sl_role_delegates_line', alt: 'sl_role_delegates_alt', src: '/roles/delegate.jpg', pos: '55% 50%' },
-  { id: 'advisors', word: 'sl_role_advisors', line: 'sl_role_advisors_line', alt: 'sl_role_advisors_alt', src: '/landing/organiser-desk.jpg', pos: '40% 50%' },
+  { id: 'delegates', word: 'sl_role_delegates', line: 'sl_role_delegates_line', alt: 'sl_role_delegates_alt', src: '/roles/delegate.webp', pos: '55% 50%' },
+  { id: 'advisors', word: 'sl_role_advisors', line: 'sl_role_advisors_line', alt: 'sl_role_advisors_alt', src: '/landing/organiser-desk.webp', pos: '40% 50%' },
 ];
 
 /** The join-code field beside FIND A SESSION. With a code it opens

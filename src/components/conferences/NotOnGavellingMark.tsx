@@ -36,7 +36,7 @@ export function NotOnGavellingMark({ tone = 'light', size = 'sm', style }: {
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static brand mark, also rendered on the server */}
-        <img src="/gavelling-mark.png" alt="" width={mark} height={mark} style={{ display: 'block', width: mark, height: mark }} />
+        <img src="/gavelling-mark.webp" alt="" width={mark} height={mark} style={{ display: 'block', width: mark, height: mark }} />
       </span>
       {NOT_ON_GAVELLING}
     </span>
