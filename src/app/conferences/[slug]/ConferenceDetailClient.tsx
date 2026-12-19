@@ -1719,6 +1719,32 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     return () => { cancelled = true; };
   }, [sponsoredConfId]);
 
+  // Option prices (prompt 119): public_answer_fees lists the special fees a person picks
+  // by an answer on the form (a ticket with accommodation), at today's price. Shown under
+  // the price medallion and under each role in Pricing details. A failed read shows nothing.
+  const [answerFees, setAnswerFees] = useState<{ name: string; amount: number; currency: string; roles: string[] }[]>([]);
+  useEffect(() => {
+    if (!sponsoredConfId) return;
+    let cancelled = false;
+    void Promise.resolve(anonSupabase.rpc('public_answer_fees', { p_conference_id: sponsoredConfId })).then(({ data, error }) => {
+      if (cancelled || error || !Array.isArray(data)) return;
+      const list: { name: string; amount: number; currency: string; roles: string[] }[] = [];
+      for (const raw of data as { name?: unknown; amount?: unknown; currency?: unknown; roles?: unknown }[]) {
+        if (!raw || typeof raw !== 'object') continue;
+        const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+        if (!name || typeof raw.amount !== 'number' || !(raw.amount > 0) || !Array.isArray(raw.roles)) continue;
+        list.push({
+          name,
+          amount: raw.amount,
+          currency: (typeof raw.currency === 'string' && raw.currency ? raw.currency : 'USD').toUpperCase(),
+          roles: raw.roles.filter((x): x is string => typeof x === 'string'),
+        });
+      }
+      setAnswerFees(list);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [sponsoredConfId]);
+
   // `loadError && !conference` belongs in THIS guard, not the 404 below: the catch
   // clears `loading`, so without it a failed load fell through to "Conference Not
   // Found", which is a lie about a conference that exists. A genuine 404 still
@@ -1816,6 +1842,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // Pricing details (and the role picker's prices) only once delegate
   // applications are set up (enabled), open now or opening later.
   const pricingVisible = heroPrice !== null && heroPrice.kind !== 'tbd' && enabledRoles.length > 0;
+  // Option prices under the medallion: delegate options only, beside a real (paid or free) price.
+  const medallionOptions = heroPrice !== null && heroPrice.kind !== 'tbd'
+    ? answerFees.filter((o) => o.roles.includes('delegate'))
+    : [];
   function getRoleWindowStatus(r: RoleConfig): 'open' | 'closed' | 'opens-soon' | 'open-always' {
     if (!r.applications_open_at && !r.applications_close_at) return 'open-always';
     const openAt = r.applications_open_at ? new Date(r.applications_open_at) : null;
@@ -3068,8 +3098,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         + {regFee.label}
                       </p>
                     )}
+                    {medallionOptions.map((o, oi) => (
+                      <p key={`${o.name}-${oi}`} className="text-center" style={{ margin: oi === 0 && !(regFee && heroPrice !== null) ? '12px 0 0' : '4px 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', fontWeight: 600, color: 'var(--gv-muted)', overflowWrap: 'anywhere' }}>
+                        {o.name}: {formatFeeCompact(o.amount, o.currency)}
+                      </p>
+                    ))}
                     {creditSponsored && (
-                      <div className={`${regFee && heroPrice !== null ? 'mt-4' : 'mt-3'} flex flex-col items-center gap-1 text-center`}>
+                      <div className={`${(regFee && heroPrice !== null) || medallionOptions.length > 0 ? 'mt-4' : 'mt-3'} flex flex-col items-center gap-1 text-center`}>
                         <CreditSponsoredMark gavellingHint="Free to apply today, sponsored by Gavelling" />
                         <p style={{ margin: 0, fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', lineHeight: 1.45, color: 'var(--gv-on-surface)' }}>
                           {creditSponsoredLine(conference.acronym || conference.full_name, gavellingSponsors)}
@@ -3128,6 +3163,21 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   Applications closed {fmtWindowDate(r.applications_close_at)}
                                 </p>
                               )}
+                              {!roleClosed && answerFees.filter((o) => o.roles.includes(r.role)).map((o, oi) => (
+                                <div key={`${o.name}-${oi}`} className="pb-1.5" style={{ paddingLeft: '12px' }}>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[13px] font-medium min-w-0 [overflow-wrap:anywhere]" style={{ color: '#4A4238', fontFamily: "var(--font-brand), sans-serif" }}>
+                                      {o.name}
+                                    </span>
+                                    <span className="text-[13px] font-bold flex-shrink-0" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                                      {formatFeeCompact(o.amount, o.currency)}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px]" style={{ margin: 0, color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>
+                                    Chosen on the application form
+                                  </p>
+                                </div>
+                              ))}
                               {/* Fee phases breakdown, rendered only when the
                                   organizer configured date-windowed pricing */}
                               {phases.length > 0 && (
