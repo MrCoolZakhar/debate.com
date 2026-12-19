@@ -53,7 +53,9 @@ const IMAGE_CACHE_WIDTH: Record<ListingImageKind, number> = { logo: 256, banner:
  * Fast Origin Transfer). Widths and the quality are ones next.config allows (Next defaults).
  */
 export function listingImagePath(slug: string, kind: ListingImageKind, sourceUrl: string): string {
-  const origin = `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}`;
+  // `-s` (19 Dec 2026): the shrunk WebP lives at a new address, so the CDN's 30-day copies of the
+  // full-size originals are never served again.
+  const origin = `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}-s`;
   // Vercel cost (8 Dec 2026): straight to the proxy, no /_next/image. The proxy's answer is
   // CDN-cached 30 days (s-maxage), so it costs one CDN request and no transformation.
   void IMAGE_CACHE_WIDTH;

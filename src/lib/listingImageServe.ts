@@ -1,6 +1,33 @@
 import { supabase } from '@/lib/supabase';
 import { fetchListingImage } from '@/lib/listingImageFetch';
 import { isThirdPartyImage } from '@/lib/listingImage';
+import sharp from 'sharp';
+
+/**
+ * Vercel cost (19 Dec 2026): the CDN served the organiser's original file (about 180 KB a logo,
+ * banners far bigger) on every Explore card, about 13 GB of Fast Data Transfer a day. The image is
+ * now shrunk ONCE here, when the CDN first asks, and the CDN keeps the small WebP for 30 days:
+ * logos 256 px wide (drawn at most about 120 px), banners 1280 px. An animated GIF or anything
+ * sharp cannot read is passed through unchanged, as before.
+ */
+const SHRINK_WIDTH = { logo: 256, banner: 1280 } as const;
+
+async function shrink(bytes: Buffer, contentType: string, kind: 'logo' | 'banner'): Promise<{ bytes: Buffer; contentType: string }> {
+  try {
+    const img = sharp(bytes, { animated: false, failOn: 'none' });
+    const meta = await img.metadata();
+    if ((meta.pages ?? 1) > 1) return { bytes, contentType };
+    const out = await img
+      .rotate()
+      .resize({ width: SHRINK_WIDTH[kind], withoutEnlargement: true })
+      .webp({ quality: kind === 'logo' ? 82 : 74, alphaQuality: 90 })
+      .toBuffer();
+    // Keep the original when it was already smaller (a tiny PNG logo, say).
+    return out.byteLength < bytes.byteLength ? { bytes: out, contentType: 'image/webp' } : { bytes, contentType };
+  } catch {
+    return { bytes, contentType };
+  }
+}
 
 /**
  * The answer of /api/listing-image (both address shapes: the old `?c=&k=&v=` and the path
@@ -41,8 +68,9 @@ export async function serveListingImage(rawSlug: string | null, kind: string | n
   const source = kind === 'logo' ? row.logo_url : row.banner_url;
   if (!source || !isThirdPartyImage(source)) return miss();
 
-  const image = await fetchListingImage(source, { timeoutMs: 8000 });
-  if (!image) return miss();
+  const fetched = await fetchListingImage(source, { timeoutMs: 8000 });
+  if (!fetched) return miss();
+  const image = await shrink(fetched.bytes, fetched.contentType, kind);
 
   return new Response(new Uint8Array(image.bytes), {
     status: 200,
