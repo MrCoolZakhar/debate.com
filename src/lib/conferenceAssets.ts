@@ -69,21 +69,25 @@ async function compressImageFile(
 }
 
 /**
- * Saves a logo's 128 px WebP copy beside it (logos/<name>-s128.webp, src/lib/logoSize.ts), made in the
- * browser from the original file. Best effort: only for a WebP logo, only when the browser can encode
- * WebP, and any failure is swallowed (LogoDisc then falls back to the full logo).
+ * Saves a logo's 128 px and 256 px WebP copies beside it (logos/<name>-s128.webp and -s256.webp,
+ * src/lib/logoSize.ts), each made in the browser from the original file. Best effort: only for a WebP
+ * logo, only when the browser can encode WebP; one copy failing never stops the other, and any failure
+ * is swallowed (LogoDisc then falls back to the full logo).
  */
 export async function uploadSmallLogoCopy(supabase: SupabaseClient, file: File, path: string, contentType: string): Promise<void> {
-  try {
-    const small = smallLogoPath(path);
-    if (!small || contentType !== 'image/webp') return;
-    const shrunk = await shrinkImage(file, { maxSide: 128 });
-    if (shrunk.contentType !== 'image/webp') return;
-    await supabase.storage
-      .from('conference-assets')
-      .upload(small, shrunk.blob, { contentType: 'image/webp', upsert: true, cacheControl: ONE_YEAR_CACHE });
-  } catch {
-    /* best effort: the full logo still shows */
+  if (contentType !== 'image/webp') return;
+  for (const size of [128, 256] as const) {
+    try {
+      const small = smallLogoPath(path, size);
+      if (!small) continue;
+      const shrunk = await shrinkImage(file, { maxSide: size });
+      if (shrunk.contentType !== 'image/webp') continue;
+      await supabase.storage
+        .from('conference-assets')
+        .upload(small, shrunk.blob, { contentType: 'image/webp', upsert: true, cacheControl: ONE_YEAR_CACHE });
+    } catch {
+      /* best effort: the full logo still shows */
+    }
   }
 }
 

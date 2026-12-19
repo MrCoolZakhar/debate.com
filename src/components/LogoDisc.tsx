@@ -30,8 +30,9 @@
 // for DARK surfaces (the chair sidebar) where a forest disc on forest reads as
 // nothing at all. Everything else keeps the default 'disc'.
 //
-// Discs of SMALL_LOGO_MAX_DISC px or less (72) draw the logo's 128 px copy
-// (src/lib/logoSize.ts, Supabase egress, 5 Dec 2026); when that copy fails to
+// Discs of SMALL_LOGO_MAX_DISC px or less (72) draw the logo's 128 px copy and
+// discs up to MEDIUM_LOGO_MAX_DISC (128) its 256 px copy (src/lib/logoSize.ts,
+// Supabase egress, 5 and 17 Dec 2026); when that copy fails to
 // load the disc falls back to the full logo, then to the monogram. Every call
 // site passes the same src and size as before: the swap happens here.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ export function LogoDisc({
    */
   fallbackTone?: 'disc' | 'plain';
 }) {
-  // A small disc tries the 128 px copy first (src/lib/logoSize.ts).
+  // A disc of 128 px or less tries its small copy first: 128 px up to 72, 256 px up to 128 (src/lib/logoSize.ts).
   const smallSrc = logoSrcForDisc(src, size);
   // Track failures per-URL (the small copy and the full logo apart) so a src change retries both.
   const [failedSmall, setFailedSmall] = useState<string | null>(null);
