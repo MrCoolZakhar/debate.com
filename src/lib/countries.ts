@@ -1,3 +1,4 @@
+import { INTL_NAMED_LANGUAGES, intlLocaleOf } from './sessionLanguages';
 export interface Country {
   name: string;
   code: string; // ISO 3166-1 alpha-2
@@ -699,7 +700,34 @@ export const COUNTRY_NAMES_PT: Record<string, string> = {
   PS: 'Palestina', VA: 'Santa Sé', XK: 'Kosovo', CK: 'Ilhas Cook', NU: 'Niue',
 };
 
+// The eight languages added on 19 Dec 2026 have no hand-written table: their country
+// names come from Intl.DisplayNames on the ISO code, one formatter and one name cache
+// per language. Anything without a code, or a runtime without the data, reads English.
+const INTL_REGION_NAMES: Record<string, Intl.DisplayNames | null> = {};
+const INTL_NAME_CACHE: Record<string, Map<string, string>> = {};
+function intlCountryName(name: string, language: string): string {
+  const cache = (INTL_NAME_CACHE[language] ??= new Map());
+  const hit = cache.get(name);
+  if (hit !== undefined) return hit;
+  let out = name;
+  const code = getCountryByName(name)?.code;
+  // Only real ISO 3166 codes: 'EU' is fine, a private code would come back as itself.
+  if (code && /^[A-Z]{2}$/.test(code)) {
+    if (!(language in INTL_REGION_NAMES)) {
+      try { INTL_REGION_NAMES[language] = new Intl.DisplayNames([intlLocaleOf(language)], { type: 'region' }); }
+      catch { INTL_REGION_NAMES[language] = null; }
+    }
+    try {
+      const translated = INTL_REGION_NAMES[language]?.of(code);
+      if (translated && translated !== code) out = translated;
+    } catch { /* keep the English name */ }
+  }
+  cache.set(name, out);
+  return out;
+}
+
 export function getCountryDisplayName(name: string, language: string): string {
+  if (INTL_NAMED_LANGUAGES.has(language)) return intlCountryName(name, language);
   if (language !== 'es' && language !== 'fr' && language !== 'ar' && language !== 'pt') return name;
   if (language === 'pt') {
     if (name === 'African Union') return 'União Africana';
@@ -756,7 +784,7 @@ export function getCountryDisplayName(name: string, language: string): string {
 // Accent/diacritic-insensitive, language-aware comparator on DISPLAY names
 export function compareCountryNames(a: string, b: string, language: string): number {
   return getCountryDisplayName(a, language).localeCompare(
-    getCountryDisplayName(b, language), language === 'pt' ? 'pt-BR' : language, { sensitivity: 'base' });
+    getCountryDisplayName(b, language), intlLocaleOf(language), { sensitivity: 'base' });
 }
 
 /** True when `q` starts a WORD of `haystack` — so "emirates" finds
@@ -836,6 +864,12 @@ export function findCountryFlexible(input: string): string | null {
   for (const dict of [COUNTRY_NAMES_ES, COUNTRY_NAMES_FR, COUNTRY_NAMES_AR, COUNTRY_NAMES_PT]) {
     const codeEntry = Object.entries(dict).find(([, v]) => fold(v) === n);
     if (codeEntry) { const c = UN_COUNTRIES.find((u) => u.code === codeEntry[0]); if (c) return c.name; }
+  }
+  // 3b. the same for the languages named through Intl.DisplayNames (a pasted "Frankreich",
+  //     "Франция" or "法国" is France). Names are cached per language, so this is cheap.
+  for (const lang of INTL_NAMED_LANGUAGES) {
+    const hit = UN_COUNTRIES.find((c) => fold(intlCountryName(c.name, lang)) === n);
+    if (hit) return hit.name;
   }
   // 4. a bare ISO 3166-1 alpha-2 code, as rosters are often exported
   if (/^[a-z]{2}$/.test(n)) {

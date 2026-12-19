@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
+import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { Globe, Languages, Plus } from 'lucide-react';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { isSessionsPath } from '@/lib/sessionRoutes';
@@ -61,6 +62,23 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
   // there and from every footer (owner, 18 Oct 2026).
   { en: 'Contact',  es: 'Contacto', fr: 'Contact',  ar: 'اتصل بنا', pt: 'Contato', href: '/contact' },
 ];
+
+// The eight languages added on 19 Dec 2026: [label, kicker, bubble] per nav item, by href.
+// A missing word reads English. Black Friday is a name and stays as it is.
+const NAV_MORE: Record<string, Partial<Record<string, readonly [string, string?, string?]>>> = {
+  '/sessions': { zh: ['会议', '开始'], ru: ['Заседание', 'Начать'], ko: ['회의', '시작'], ja: ['会議', '開始'], de: ['Sitzung', 'Starten'], cs: ['Zasedání', 'Zahájit'], sk: ['Zasadnutie', 'Spustiť'], tr: ['Oturum', 'Başlat'] },
+  '/conferences/new': { zh: ['大会', '发布你的'], ru: ['Конференция', 'Добавьте свою'], ko: ['컨퍼런스', '등록하기'], ja: ['大会', '掲載する'], de: ['Konferenz', 'Deine'], cs: ['Konference', 'Přidejte svou'], sk: ['Konferencia', 'Pridajte svoju'], tr: ['Konferans', 'Ekle:'] },
+  '/conferences/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
+  '/jobs': { zh: ['职位'], ru: ['Вакансии'], ko: ['채용'], ja: ['募集'], de: ['Stellen'], cs: ['Pozice'], sk: ['Pozície'], tr: ['İlanlar'] },
+  '/munillion': { zh: ['游戏', undefined, '每日'], ru: ['Игры', undefined, 'Сегодня'], ko: ['게임', undefined, '매일'], ja: ['ゲーム', undefined, '毎日'], de: ['Spiele', undefined, 'Täglich'], cs: ['Hry', undefined, 'Denně'], sk: ['Hry', undefined, 'Denne'], tr: ['Oyunlar', undefined, 'Günlük'] },
+  '/store': { zh: ['商店'], ru: ['Магазин'], ko: ['스토어'], ja: ['ストア'], de: ['Shop'], cs: ['Obchod'], sk: ['Obchod'], tr: ['Mağaza'] },
+  '/contact': { zh: ['联系'], ru: ['Контакты'], ko: ['문의'], ja: ['お問い合わせ'], de: ['Kontakt'], cs: ['Kontakt'], sk: ['Kontakt'], tr: ['İletişim'] },
+};
+
+/** A nav word in the active language: the item's own five, then NAV_MORE, then English. */
+function navWord(words: { en: string }, language: string, more?: string): string {
+  return (words as Record<string, string>)[language] ?? more ?? words.en;
+}
 
 /** SESSIONS lights on every sessions path (isSessionsPath), CREATE on the
  *  chooser and the creator under it, EXPLORE on /conferences/explore only
@@ -163,12 +181,12 @@ export default function SiteNav(props: SiteNavProps = {}) {
   // The person's Christmas discount (advent gift 6) takes the Store's bubble while it is live.
   const { pct: discountPct } = useCreditDiscount();
   const navLinks = NAV_LINKS_CONFIG.map(l => ({
-    label: l[language],
-    kicker: l.kicker ? l.kicker[language] : null,
+    label: navWord(l, language, NAV_MORE[l.href]?.[language]?.[0]),
+    kicker: l.kicker ? navWord(l.kicker, language, NAV_MORE[l.href]?.[language]?.[1]) : null,
     bubble: discountPct && l.href === '/store'
       ? { tone: 'discount' as const, text: `${discountPct}% OFF` }
       : l.bubble && (l.bubble.tone !== 'sale' || runningSale)
-      ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: l.bubble[language] }
+      ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: navWord(l.bubble, language, NAV_MORE[l.href]?.[language]?.[2]) }
       : null,
     href: l.href,
   }));
@@ -407,15 +425,16 @@ export default function SiteNav(props: SiteNavProps = {}) {
             </div>
             {showLangMenu && (
               <div
-                className="absolute left-0 mt-1 w-36 rounded-xl overflow-hidden"
+                className="absolute left-0 mt-1 w-36 rounded-xl overflow-y-auto"
                 style={{
+                  maxHeight: 'min(70vh, 560px)',
                   backgroundColor: '#FAF8F3',
                   border: '1px solid #DDD4C0',
                   boxShadow: '0 8px 24px rgba(27,56,40,0.12)',
                   zIndex: 50,
                 }}
               >
-                {(['en', 'es', 'fr', 'pt', 'ar'] as const).map((lang) => (
+                {SESSION_LANGUAGES.map(({ code: lang, nativeName }) => (
                   <button
                     key={lang}
                     onClick={() => { setLanguage(lang); setShowLangMenu(false); }}
@@ -432,7 +451,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                     onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                   >
-                    {lang === 'en' ? t('settings_english') : lang === 'es' ? t('settings_spanish') : lang === 'fr' ? t('settings_french') : lang === 'pt' ? t('settings_portuguese') : 'العربية'}
+                    {nativeName}
                     {language === lang && <span className="ml-1" style={{ color: '#B6871F' }}>✓</span>}
                   </button>
                 ))}
@@ -650,12 +669,12 @@ export default function SiteNav(props: SiteNavProps = {}) {
               <div style={{ height: '1px', backgroundColor: '#DDD4C0', margin: '8px 0' }} />
 
               {/* Mobile language toggle */}
-              <div className="flex gap-2 px-2 pb-1">
-                {(['en', 'es', 'fr', 'pt', 'ar'] as const).map((lang) => (
+              <div className="grid grid-cols-3 gap-2 px-2 pb-1">
+                {SESSION_LANGUAGES.map(({ code: lang, nativeName }) => (
                   <button
                     key={lang}
                     onClick={() => setLanguage(lang)}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold focus:outline-none transition-colors"
+                    className="py-2.5 rounded-xl text-sm font-bold focus:outline-none transition-colors"
                     style={{
                       backgroundColor: language === lang ? '#1B3828' : 'rgba(27,56,40,0.07)',
                       color: language === lang ? '#EED98A' : '#1B3828',
@@ -665,7 +684,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                       cursor: 'pointer',
                     }}
                   >
-                    {lang === 'en' ? `EN: ${t('settings_english')}` : lang === 'es' ? `ES: ${t('settings_spanish')}` : lang === 'fr' ? `FR: ${t('settings_french')}` : lang === 'pt' ? `PT: ${t('settings_portuguese')}` : 'AR: العربية'}
+                    {nativeName}
                   </button>
                 ))}
               </div>

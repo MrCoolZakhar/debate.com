@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Globe, Languages } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { Language } from '@/lib/translations';
+import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -29,7 +30,8 @@ export default function SessionLanguageMenu() {
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
 
-  const langs: [Language, string][] = [['en', t('settings_english')], ['es', t('settings_spanish')], ['fr', t('settings_french')], ['pt', t('settings_portuguese')], ['ar', 'العربية']];
+  // Native names, from the one list (src/lib/sessionLanguages.ts).
+  const langs: [Language, string][] = SESSION_LANGUAGES.map((l) => [l.code, l.nativeName]);
 
   return (
     <div className="relative" ref={rootRef}>
@@ -46,7 +48,7 @@ export default function SessionLanguageMenu() {
         <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: '#5B4E40' }}>{language.toUpperCase()}</span>
       </button>
       {open && (
-        <div role="menu" className="absolute end-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-1" style={{ backgroundColor: '#F7F3E8', boxShadow: '0 12px 32px rgba(27,56,40,0.16), inset 0 0 0 1px rgba(27,56,40,0.08)', minWidth: 180 }}>
+        <div role="menu" className="absolute end-0 top-full z-50 mt-2 overflow-hidden rounded-2xl p-1" style={{ backgroundColor: '#F7F3E8', boxShadow: '0 12px 32px rgba(27,56,40,0.16), inset 0 0 0 1px rgba(27,56,40,0.08)', minWidth: 180, maxHeight: 'min(70vh, 520px)', overflowY: 'auto' }}>
           {langs.map(([code, label]) => (
             <button
               key={code}

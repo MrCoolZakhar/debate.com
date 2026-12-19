@@ -5,6 +5,8 @@ import BrandLogo from '@/components/BrandLogo';
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { tl } from '@/lib/inlineLocale';
+import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { createCommittee as createCommitteeInDB } from '@/lib/committeeService';
 import { prefetchCreatorCountry } from '@/lib/creatorCountry';
 import { useSettingsStore } from '@/lib/settingsStore';
@@ -220,7 +222,7 @@ function CommitteeNameInput({ id, value, onChange, onPresetSelect }: {
           }
           if (e.key === 'Escape') setOpen(false);
         }}
-        placeholder={language === 'ar' ? 'مثال: مجلس حقوق الإنسان' : language === 'fr' ? 'ex. Conseil des droits de l\'homme ou CDH' : language === 'pt' ? 'ex.: Conselho de Direitos Humanos ou CDH' : language === 'es' ? 'ej. Consejo de Seguridad o CSNU' : 'e.g. Human Rights Council or HRC'}
+        placeholder={tl(language, 'il_committee_ph')}
         className={INPUT_CLS}
       />
       {open && matches.length > 0 && (
@@ -400,7 +402,7 @@ function CreatePageInner() {
       review.push({ name, isCountry: !!found });
     }
     if (review.length === 0) {
-      setPasteError(language === 'ar' ? 'لا جديد لإضافته' : language === 'fr' ? 'Rien de nouveau à ajouter' : language === 'pt' ? 'Nada de novo para adicionar' : language === 'es' ? 'Nada nuevo que agregar' : 'Nothing new to add');
+      setPasteError(tl(language, 'il_nothing_new'));
       return;
     }
     setPasteError('');
@@ -448,14 +450,14 @@ function CreatePageInner() {
       {showLangMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowLangMenu(false)} />
-          <div role="menu" className="absolute end-0 top-full mt-2 z-50 rounded-2xl overflow-hidden p-1" style={{ backgroundColor: C.surface, boxShadow: `${SHADOW.card}, inset 0 0 0 1px rgba(27,56,40,0.08)`, minWidth: '160px' }}>
-            {([['en', t('settings_english')], ['es', t('settings_spanish')], ['fr', t('settings_french')], ['pt', t('settings_portuguese')], ['ar', 'العربية']] as [string, string][]).map(([code, label]) => (
+          <div role="menu" className="absolute end-0 top-full mt-2 z-50 rounded-2xl overflow-hidden p-1" style={{ backgroundColor: C.surface, boxShadow: `${SHADOW.card}, inset 0 0 0 1px rgba(27,56,40,0.08)`, minWidth: '160px', maxHeight: 'min(70vh, 520px)', overflowY: 'auto' }}>
+            {SESSION_LANGUAGES.map((l) => [l.code, l.nativeName] as const).map(([code, label]) => (
               <button
                 key={code}
                 type="button"
                 role="menuitemradio"
                 aria-checked={language === code}
-                onClick={() => { setLanguage(code as 'en' | 'es' | 'fr' | 'ar' | 'pt'); setShowLangMenu(false); }}
+                onClick={() => { setLanguage(code); setShowLangMenu(false); }}
                 className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-start transition-colors hover:bg-[#1B3828]/[0.05] focus:outline-none"
                 style={{ fontFamily: OUTFIT, color: language === code ? C.forest : C.inkSoft, fontWeight: language === code ? 800 : 600, fontSize: '13px', backgroundColor: language === code ? 'rgba(27,56,40,0.07)' : undefined }}
               >
@@ -580,7 +582,7 @@ function CreatePageInner() {
             <div className="min-w-0">
               <SmallLabel htmlFor="create-topic">{t('create_topic')}</SmallLabel>
               <input id="create-topic" type="text" value={topic} onChange={(e) => setTopic(e.target.value)}
-                placeholder={language === 'ar' ? 'مثال: الحق في التعليم' : language === 'fr' ? "ex. Le droit à l'éducation" : language === 'pt' ? 'ex.: O direito à educação' : language === 'es' ? 'ej. El derecho a la educación' : 'e.g. The right to education'}
+                placeholder={tl(language, 'il_topic_ph')}
                 className={INPUT_CLS} />
             </div>
             <div className="min-w-0 sm:col-span-2">
@@ -596,7 +598,7 @@ function CreatePageInner() {
                 onRemove={(i) => setChairs((p) => p.filter((_, j) => j !== i))}
                 onPopLast={() => { const last = chairs[chairs.length - 1]; setChairs((p) => p.slice(0, -1)); setChairDraft(last ?? ''); }}
                 max={MAX_CHAIRS}
-                placeholder={language === 'ar' ? 'اسمك' : language === 'fr' ? 'Votre nom' : language === 'pt' ? 'Seu nome' : language === 'es' ? 'Tu nombre' : 'Your name'}
+                placeholder={tl(language, 'il_your_name')}
                 morePlaceholder={t('create_chair_more')}
                 addLabel={t('create_chair_add')}
                 removeLabel={(name) => t('create_chair_remove', { name })}

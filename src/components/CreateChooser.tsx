@@ -31,14 +31,16 @@ const EDGE = 12;
 
 // Labels in the five languages, read from the same `useLanguage()` value the
 // nav uses. No full stops on the lines (owner).
-const LABELS: Record<Language, {
+type ChooserLabels = {
   title: string;
   session: string;
   sessionLine: string;
   conference: string;
   conferenceLine: string;
   close: string;
-}> = {
+};
+// The five older languages; any other language reads English (createChooserLabels).
+const LABELS: Partial<Record<Language, ChooserLabels>> & { en: ChooserLabels } = {
   en: {
     title: 'Create',
     session: 'Create a session',
