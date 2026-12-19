@@ -6,27 +6,36 @@
 //   1. Where do you do MUN?       → profiles.education_level
 //   2. Which countries?           → profiles.mun_countries (ISO codes)
 //   3. How experienced?           → profiles.mun_experience_level
-//   4. Past conferences           → mun_cv_entries, through the shared
-//                                   CVEntryModal (saved as they are added)
+//   4. Pick 3 or more conferences → conference_picks, through
+//                                   set_my_conference_picks (owner: Peter,
+//                                   19 Dec 2026, replacing the "past
+//                                   conferences" MUN CV step). Ones they have
+//                                   been to or would like to go to, as logo
+//                                   circles (ConferencePicker). A conference
+//                                   that is over starts a MUN CV entry in the
+//                                   database; the rest is added in the MUN CV.
 // Owner, 23 Sep 2026: questions 1 to 3 are REQUIRED (Continue stays disabled
 // until each is answered, and the pop-up has no close, Escape or backdrop exit
 // until then; Sign out in the header is the one way out, like the basics step).
-// Only question 4, the MUN CV, can be skipped, and from there the pop-up may
-// be closed as well (it saves the three answers and lands).
+// Since 19 Dec 2026 question 4 is required too (at least MIN_CONFERENCE_PICKS).
+// The one way past it without picks is when the conferences could not be
+// loaded or saved, so a network problem never traps a new account.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
-import { CVEntryModal, type CVEntry } from '@/components/CVEntryModal';
-import { CVSummaryRow } from '@/components/CVSummaryRow';
 import { FlagImg } from '@/components/FlagImg';
 import { UN_COUNTRIES } from '@/lib/countries';
-import { FloatInput, GreenButton, OptionRow } from './authModalKit';
+import {
+  MIN_CONFERENCE_PICKS, countryNamesFromCodes, fetchMyPicks, saveMyPicks, type PickConference,
+} from '@/lib/conferencePicks';
+import ConferencePicker from './ConferencePicker';
+import { ErrorLine, FloatInput, GreenButton, Hint, OptionRow, TextButton } from './authModalKit';
 
 export const QUESTION_COUNT = 4;
-/** The last question (the MUN CV) is the only one that can be skipped. */
-export const CV_QUESTION = 3;
+/** The first question that may be skipped. Every question is required since
+ *  19 Dec 2026 (the conference picks), so this is past the last one. */
+export const CV_QUESTION = QUESTION_COUNT;
 
 const EDUCATION = [
   { key: 'high_school', label: 'High School', sub: 'MUN clubs, school delegations, and student conferences.', image: '/onboarding/classroom-01.webp' },
@@ -45,18 +54,18 @@ export const QUESTION_TITLES = [
   'Where do you do MUN?',
   'Where do you usually compete?',
   'How experienced are you?',
-  'Been to conferences before?',
+  'Pick 3 or more conferences',
 ];
 
 export default function AuthQuestionnaire({
-  q, setQ, onDone, registerSave, onNestedOpen,
+  q, setQ, onDone, registerSave,
 }: {
   q: number;
   setQ: (n: number) => void;
   onDone: () => void;
   registerSave: (fn: () => Promise<void>) => void;
-  /** A dialog of its own (the conference form) is open over the pop-up. */
-  onNestedOpen: (open: boolean) => void;
+  /** Kept for the pop-up's contract; this flow opens no dialog of its own any more. */
+  onNestedOpen?: (open: boolean) => void;
 }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [education, setEducation] = useState<string | null>(null);
@@ -64,15 +73,25 @@ export default function AuthQuestionnaire({
   const [level, setLevel] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
-  const [cvEntries, setCvEntries] = useState<CVEntry[]>([]);
-  const [cvOpen, setCvOpen] = useState(false);
-  const [cvEntry, setCvEntry] = useState<CVEntry | null>(null);
+  const [picks, setPicks] = useState<PickConference[]>([]);
+  const [picksUnavailable, setPicksUnavailable] = useState(false);
+  const [picksSaveFailed, setPicksSaveFailed] = useState(false);
 
   useEffect(() => {
     supabaseAuthClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
 
-  useEffect(() => { onNestedOpen(cvOpen); }, [cvOpen, onNestedOpen]);
+  // Someone who picked before (the questions reopened after a deferred sign-up)
+  // sees their picks again.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void fetchMyPicks(supabaseAuthClient).then((rows) => {
+      if (cancelled || !rows || rows.length === 0) return;
+      setPicks((prev) => (prev.length > 0 ? prev : rows));
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
 
   /** The same patch /auth/onboarding writes. Only what was answered. */
   const persist = useCallback(async () => {
@@ -88,27 +107,12 @@ export default function AuthQuestionnaire({
 
   useEffect(() => { registerSave(persist); }, [persist, registerSave]);
 
-  const fetchCv = useCallback(async () => {
-    if (!userId) return;
-    const { data } = await supabaseAuthClient
-      .from('mun_cv_entries')
-      .select('id, entry_type, conference_name, committee, allocation, expertise_level, award, awards, photos, description, logo_url, conference_id, event_date, source, created_at')
-      .eq('user_id', userId);
-    const rows = ((data as CVEntry[]) ?? []).map((r) => ({
-      ...r,
-      entry_type: r.entry_type ?? 'delegate',
-      awards: r.awards ?? [],
-      photos: r.photos ?? [],
-    }));
-    rows.sort((a, b) => {
-      const da = new Date(a.event_date ? `${a.event_date}T00:00:00` : a.created_at).getTime();
-      const db = new Date(b.event_date ? `${b.event_date}T00:00:00` : b.created_at).getTime();
-      return db - da;
-    });
-    setCvEntries(rows);
-  }, [userId]);
+  const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
 
-  useEffect(() => { void fetchCv(); }, [fetchCv]);
+  const togglePick = useCallback((c: PickConference) => {
+    setPicksSaveFailed(false);
+    setPicks((prev) => (prev.some((p) => p.id === c.id) ? prev.filter((p) => p.id !== c.id) : [...prev, c]));
+  }, []);
 
   const shownCountries = useMemo(() => {
     const t = query.trim().toLowerCase();
@@ -116,10 +120,24 @@ export default function AuthQuestionnaire({
     return list.slice(0, 200);
   }, [query]);
 
-  async function finish() {
+  /** Saves the picks, then the three answers, then lands. `skipPicks` is only
+   *  reachable when the conferences could not be loaded or saved. */
+  async function finish(skipPicks = false) {
     setSaving(true);
-    try { await persist(); } finally { setSaving(false); onDone(); }
+    let landed = true;
+    try {
+      if (!skipPicks) {
+        const ok = await saveMyPicks(supabaseAuthClient, picks.map((p) => p.id));
+        if (!ok) { landed = false; setPicksSaveFailed(true); }
+      }
+      if (landed) await persist();
+    } finally {
+      setSaving(false);
+      if (landed) onDone();
+    }
   }
+
+  const picksMissing = Math.max(0, MIN_CONFERENCE_PICKS - picks.length);
 
   return (
     <div className="gv-auth-screen">
@@ -217,35 +235,29 @@ export default function AuthQuestionnaire({
 
       {q === 3 && (
         <>
-          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Add any you have attended and we will start your MUN CV. You can always add them later.</p>
-          {cvEntries.map((entry) => (
-            <CVSummaryRow key={entry.id} entry={entry} onEdit={() => { setCvEntry(entry); setCvOpen(true); }} />
-          ))}
-          <button type="button" className="gv-add" onClick={() => { setCvEntry(null); setCvOpen(true); }} disabled={!userId}>
-            <Plus size={17} strokeWidth={2.4} aria-hidden />
-            {cvEntries.length > 0 ? 'Add another conference' : 'Add a conference'}
-          </button>
-          <GreenButton type="button" busy={saving} busyText="Saving…" onClick={() => void finish()}>
-            {cvEntries.length > 0 ? 'Finish' : 'Skip and finish'}
-          </GreenButton>
-        </>
-      )}
-
-      {cvOpen && userId && createPortal(
-        // Its own dialog, over the pop-up (z 9100): a body-level layer above it.
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9200 }}>
-          <CVEntryModal
-            existing={cvEntry}
-            userId={userId}
-            onClose={() => { setCvOpen(false); setCvEntry(null); }}
-            onSaved={fetchCv}
-            onDelete={async (id: string) => {
-              setCvEntries((p) => p.filter((e) => e.id !== id));
-              await supabaseAuthClient.from('mun_cv_entries').delete().eq('id', id);
-            }}
+          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you have been to or would love to go to.</p>
+          <ConferencePicker
+            countryNames={countryNames}
+            chosen={picks}
+            onToggle={togglePick}
+            onLoadFailed={setPicksUnavailable}
           />
-        </div>,
-        document.body,
+          {picksSaveFailed && <ErrorLine>We could not save your picks. Check your connection and try again.</ErrorLine>}
+          <GreenButton
+            type="button"
+            busy={saving}
+            busyText="Saving…"
+            disabled={picksMissing > 0}
+            onClick={() => void finish()}
+          >
+            {picksMissing > 0 ? `Pick ${picksMissing} more` : 'Finish'}
+          </GreenButton>
+          {(picksUnavailable || picksSaveFailed) ? (
+            <TextButton quiet onClick={() => void finish(true)}>Skip for now</TextButton>
+          ) : (
+            <Hint>A conference you have been to starts your MUN CV. Add your committee and awards there any time.</Hint>
+          )}
+        </>
       )}
     </div>
   );

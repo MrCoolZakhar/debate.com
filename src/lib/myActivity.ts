@@ -69,13 +69,15 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { centsToFee } from '@/lib/invoices';
 import { DRAFTS_CHANGED_EVENT } from '@/hooks/useDraftCount';
 import { fetchPendingReviews, REVIEW_SUBMITTED_EVENT, type ReviewConference } from '@/lib/conferenceReviews';
+import { fetchMyPicks } from '@/lib/conferencePicks';
 
 export type ActivityKind =
   | 'chair_invite' | 'organiser_invite' | 'import_invite'
   | 'proof_rejected' | 'payment_due' | 'pay_to_finish' | 'reply' | 'draft' | 'allocation' | 'accepted'
   | 'org_applications' | 'org_proofs' | 'org_inbox' | 'org_aid'
   | 'document_due' | 'document_sent_back' | 'org_document_returns' | 'paper_due'
-  | 'review_due';
+  | 'review_due'
+  | 'pick_open';
 
 export type ActivityTone = 'red' | 'orange';
 
@@ -303,12 +305,34 @@ async function fetchPayToFinish(accessToken: string, userId: string): Promise<Ac
   }
 }
 
+/** A conference the person picked at sign-up has opened applications (owner:
+ *  Peter, 19 Dec 2026; src/lib/conferencePicks.ts). Informational: it stops
+ *  counting once seen (`pick-open:<conference id>`), and it is gone once they
+ *  apply. A failed read adds nothing. */
+async function fetchOpenPicks(accessToken: string): Promise<ActivityItem[]> {
+  const picks = await fetchMyPicks(getAuthedClient(accessToken));
+  return (picks ?? [])
+    .filter((p) => p.kind === 'want' && p.open && !p.applied && !p.past)
+    .map((p) => {
+      const conf = conferenceAcronymLabel(p) || p.full_name.trim() || 'A conference you picked';
+      return {
+        id: `pick_open:${p.id}`, kind: 'pick_open' as const, action: false, at: p.picked_at ?? null,
+        title: `${conf} is taking applications`, detail: 'You picked it when you joined. Apply when you are ready.',
+        href: `/conferences/${p.slug}`, conference: conf, logoUrl: p.logo_url ?? null,
+        countryCode: null, countryName: null, organiser: false, tone: 'orange' as ActivityTone,
+        serverSeen: !!p.seen, seenKey: `pick-open:${p.id}`, newCount: 0, token: null,
+        committeeName: null, committeeAbbr: null, committeeLogo: null, roleTitle: null,
+      };
+    });
+}
+
 export async function fetchMyActivity(accessToken: string, userId?: string): Promise<ActivityItem[] | null> {
   try {
-    const [rpc, reviews, payToFinish] = await Promise.all([
+    const [rpc, reviews, payToFinish, openPicks] = await Promise.all([
       getAuthedClient(accessToken).rpc('my_attention_items'),
       userId ? fetchPendingReviews(accessToken, userId).catch(() => [] as ReviewConference[]) : Promise.resolve([] as ReviewConference[]),
       userId ? fetchPayToFinish(accessToken, userId) : Promise.resolve([] as ActivityItem[]),
+      userId ? fetchOpenPicks(accessToken).catch(() => [] as ActivityItem[]) : Promise.resolve([] as ActivityItem[]),
     ]);
     const { data, error } = rpc;
     if (error || !Array.isArray(data)) return null;
@@ -317,7 +341,7 @@ export async function fetchMyActivity(accessToken: string, userId?: string): Pro
     const finishing = new Set(payToFinish.map((i) => i.href.split('/')[2]));
     const items = (data as Raw[]).map(shape).filter((x): x is ActivityItem => !!x)
       .filter((i) => !(i.kind === 'payment_due' && finishing.has(i.href.split('/')[2])));
-    return [...payToFinish, ...items, ...reviews.map(reviewItem)];
+    return [...payToFinish, ...items, ...reviews.map(reviewItem), ...openPicks];
   } catch {
     return null;
   }
@@ -436,7 +460,8 @@ export function activityWeight(i: ActivityItem, s: SeenState): number {
     case 'org_inbox': return i.newCount;
     case 'org_applications': return isSeen(i, s) ? 0 : i.newCount;
     case 'allocation':
-    case 'accepted': return isSeen(i, s) ? 0 : 1;
+    case 'accepted':
+    case 'pick_open': return isSeen(i, s) ? 0 : 1;
     default: return 1;
   }
 }

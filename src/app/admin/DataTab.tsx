@@ -49,6 +49,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { getCountryByName, countryToContinent, type Continent } from '@/lib/countries';
 import CancellationsCard from './CancellationsCard';
+import ConferencePicksCard from './ConferencePicksCard';
 import EmailCampaignsCard from './EmailCampaignsCard';
 import PaidAnnouncementsCard from './PaidAnnouncementsCard';
 import PeopleByCountryDialog from './PeopleByCountryDialog';
@@ -979,6 +980,9 @@ export default function DataTab() {
           </div>
         </div>
       </Section>
+
+      {/* ── Conference picks from the sign-up pop-up (19 Dec 2026) ───────── */}
+      <ConferencePicksCard />
 
       {/* ── Unlimited cancellations: one line when nothing happened ─────── */}
       <CancellationsCard />
