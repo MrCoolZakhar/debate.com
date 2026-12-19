@@ -26,11 +26,9 @@ import { Check, X } from 'lucide-react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { FlagImg } from '@/components/FlagImg';
 import { UN_COUNTRIES } from '@/lib/countries';
-import {
-  MIN_CONFERENCE_PICKS, countryNamesFromCodes, fetchMyPicks, saveMyPicks, type PickConference,
-} from '@/lib/conferencePicks';
-import ConferencePicker from './ConferencePicker';
-import { ErrorLine, FloatInput, GreenButton, Hint, OptionRow, TextButton } from './authModalKit';
+import { countryNamesFromCodes } from '@/lib/conferencePicks';
+import ConferencePickStep from './ConferencePickStep';
+import { FloatInput, GreenButton, OptionRow } from './authModalKit';
 
 export const QUESTION_COUNT = 4;
 /** The first question that may be skipped. Every question is required since
@@ -72,26 +70,10 @@ export default function AuthQuestionnaire({
   const [countries, setCountries] = useState<string[]>([]);
   const [level, setLevel] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [picks, setPicks] = useState<PickConference[]>([]);
-  const [picksUnavailable, setPicksUnavailable] = useState(false);
-  const [picksSaveFailed, setPicksSaveFailed] = useState(false);
 
   useEffect(() => {
     supabaseAuthClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
-
-  // Someone who picked before (the questions reopened after a deferred sign-up)
-  // sees their picks again.
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    void fetchMyPicks(supabaseAuthClient).then((rows) => {
-      if (cancelled || !rows || rows.length === 0) return;
-      setPicks((prev) => (prev.length > 0 ? prev : rows));
-    });
-    return () => { cancelled = true; };
-  }, [userId]);
 
   /** The same patch /auth/onboarding writes. Only what was answered. */
   const persist = useCallback(async () => {
@@ -109,35 +91,16 @@ export default function AuthQuestionnaire({
 
   const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
 
-  const togglePick = useCallback((c: PickConference) => {
-    setPicksSaveFailed(false);
-    setPicks((prev) => (prev.some((p) => p.id === c.id) ? prev.filter((p) => p.id !== c.id) : [...prev, c]));
-  }, []);
-
   const shownCountries = useMemo(() => {
     const t = query.trim().toLowerCase();
     const list = t ? UN_COUNTRIES.filter((c) => c.name.toLowerCase().includes(t)) : UN_COUNTRIES;
     return list.slice(0, 200);
   }, [query]);
 
-  /** Saves the picks, then the three answers, then lands. `skipPicks` is only
-   *  reachable when the conferences could not be loaded or saved. */
-  async function finish(skipPicks = false) {
-    setSaving(true);
-    let landed = true;
-    try {
-      if (!skipPicks) {
-        const ok = await saveMyPicks(supabaseAuthClient, picks.map((p) => p.id));
-        if (!ok) { landed = false; setPicksSaveFailed(true); }
-      }
-      if (landed) await persist();
-    } finally {
-      setSaving(false);
-      if (landed) onDone();
-    }
+  /** ConferencePickStep saved the picks; now the three answers, then land. */
+  async function finish() {
+    try { await persist(); } finally { onDone(); }
   }
-
-  const picksMissing = Math.max(0, MIN_CONFERENCE_PICKS - picks.length);
 
   return (
     <div className="gv-auth-screen">
@@ -236,27 +199,7 @@ export default function AuthQuestionnaire({
       {q === 3 && (
         <>
           <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you have been to or would love to go to.</p>
-          <ConferencePicker
-            countryNames={countryNames}
-            chosen={picks}
-            onToggle={togglePick}
-            onLoadFailed={setPicksUnavailable}
-          />
-          {picksSaveFailed && <ErrorLine>We could not save your picks. Check your connection and try again.</ErrorLine>}
-          <GreenButton
-            type="button"
-            busy={saving}
-            busyText="Saving…"
-            disabled={picksMissing > 0}
-            onClick={() => void finish()}
-          >
-            {picksMissing > 0 ? `Pick ${picksMissing} more` : 'Finish'}
-          </GreenButton>
-          {(picksUnavailable || picksSaveFailed) ? (
-            <TextButton quiet onClick={() => void finish(true)}>Skip for now</TextButton>
-          ) : (
-            <Hint>A conference you have been to starts your MUN CV. Add your committee and awards there any time.</Hint>
-          )}
+          <ConferencePickStep countryNames={countryNames} onDone={finish} />
         </>
       )}
     </div>
