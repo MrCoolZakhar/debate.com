@@ -11,13 +11,13 @@
  * self-reported starting point — mun_experience_level).
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { createAuthClient } from '@/lib/supabase-auth';
 import { WizardShell, TwoTabPick, CardSelect, type WizardOption } from '@/components/wizard';
-import { CVEntryModal, type CVEntry } from '@/components/CVEntryModal';
-import { CVSummaryRow } from '@/components/CVSummaryRow';
+import ConferencePickStep from '@/components/auth/ConferencePickStep';
+import { countryNamesFromCodes } from '@/lib/conferencePicks';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { FlagImg } from '@/components/FlagImg';
 import { UN_COUNTRIES, getCountryByName } from '@/lib/countries';
@@ -82,14 +82,6 @@ export default function OnboardingPage() {
   const [education, setEducation] = useState<string | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [level, setLevel] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  // Past conferences use the SAME add-entry experience as the profile MUN CV
-  // (the shared CVEntryModal). Each saved entry writes to mun_cv_entries
-  // immediately (source: 'manual'), so this list mirrors what the CV page shows.
-  const [cvEntries, setCvEntries] = useState<CVEntry[]>([]);
-  const [cvModalOpen, setCvModalOpen] = useState(false);
-  const [cvModalEntry, setCvModalEntry] = useState<CVEntry | null>(null);
 
   // Resolve the signed-in user once. Never block: without a session we just
   // send the visitor home rather than gating them behind auth.
@@ -208,9 +200,9 @@ export default function OnboardingPage() {
   }
 
   /**
-   * Persist the questionnaire answers (education / countries / level). Past
-   * conferences are NOT written here — they're saved as they're added via the
-   * shared CVEntryModal, exactly like the profile MUN CV. Fire-and-forget safe.
+   * Persist the questionnaire answers (education / countries / level). The
+   * conference picks are NOT written here: ConferencePickStep saves them itself
+   * before it calls finish(). Fire-and-forget safe.
    */
   async function persist() {
     if (!userId) return;
@@ -223,34 +215,7 @@ export default function OnboardingPage() {
     }
   }
 
-  // Load whatever MUN CV entries the user already has (so returning here shows
-  // them, and entries added via the modal appear immediately after each save).
-  const fetchCvEntries = useCallback(async () => {
-    if (!userId) return;
-    const { data } = await supabase
-      .from('mun_cv_entries')
-      .select('id, entry_type, conference_name, committee, allocation, expertise_level, award, awards, photos, description, logo_url, conference_id, event_date, source, created_at')
-      .eq('user_id', userId);
-    const rows = ((data as CVEntry[]) ?? []).map((r) => ({
-      ...r,
-      entry_type: r.entry_type ?? 'delegate',
-      awards: r.awards ?? [],
-      photos: r.photos ?? [],
-    }));
-    rows.sort((a, b) => {
-      const da = new Date(a.event_date ? `${a.event_date}T00:00:00` : a.created_at).getTime();
-      const db = new Date(b.event_date ? `${b.event_date}T00:00:00` : b.created_at).getTime();
-      return db - da;
-    });
-    setCvEntries(rows);
-  }, [supabase, userId]);
-
-  useEffect(() => { void fetchCvEntries(); }, [fetchCvEntries]);
-
-  async function handleDeleteCvEntry(id: string) {
-    setCvEntries((prev) => prev.filter((e) => e.id !== id));
-    await supabase.from('mun_cv_entries').delete().eq('id', id);
-  }
+  const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
 
   // Where to send the user after onboarding. Honor a `?next=` param (the OAuth
   // callback forwards Google signups here with their intended destination — e.g.
@@ -267,7 +232,6 @@ export default function OnboardingPage() {
   }
 
   async function finish() {
-    setSaving(true);
     try {
       await persist();
     } finally {
@@ -284,17 +248,6 @@ export default function OnboardingPage() {
   function pickLevel(key: string) {
     setLevel(key);
   }
-
-  function openAddConf() {
-    setCvModalEntry(null);
-    setCvModalOpen(true);
-  }
-  function openEditConf(entry: CVEntry) {
-    setCvModalEntry(entry);
-    setCvModalOpen(true);
-  }
-
-  const confCount = cvEntries.length;
 
   // ── The one screen with no way past it ──────────────────────────────────
   // Rendered instead of the questionnaire, never alongside it, and only for a
@@ -478,65 +431,18 @@ export default function OnboardingPage() {
           <WizardShell
             step={4}
             total={TOTAL_STEPS}
-            title="Been to conferences before?"
-            sub="Add any you've attended and we'll start your MUN CV for you. Skip if you'd rather add them later."
+            title="Pick 3 or more conferences"
+            sub="Ones you have been to or would love to go to."
             onBack={() => setStep(3)}
           >
-            <div className="flex flex-col gap-3">
-              {cvEntries.map((entry) => (
-                <CVSummaryRow key={entry.id} entry={entry} onEdit={() => openEditConf(entry)} />
-              ))}
-
-              <button
-                type="button"
-                onClick={openAddConf}
-                className="flex items-center justify-center gap-2.5 w-full focus:outline-none"
-                style={{
-                  fontFamily: OUTFIT,
-                  fontWeight: 700,
-                  fontSize: 14,
-                  color: NEU.forest,
-                  padding: cvEntries.length > 0 ? '14px 20px' : '22px 20px',
-                  borderRadius: 18,
-                  border: '2px dashed rgba(27,56,40,0.18)',
-                  backgroundColor: NEU.surface,
-                  boxShadow: NEU.outSm,
-                  cursor: 'pointer',
-                  transition: `all 200ms ${EASE}`,
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'; (e.currentTarget as HTMLElement).style.borderColor = NEU.forest; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(27,56,40,0.18)'; }}
-              >
-                <Plus size={17} strokeWidth={2.6} />
-                {cvEntries.length > 0 ? 'Add another conference' : 'Add a conference'}
-              </button>
+            {/* The same step as the sign-up pop-up (Peter, 19 Dec 2026): it saves the
+                picks itself, then the three answers are saved and the person lands. */}
+            <div className="flex flex-col gap-3" style={{ padding: '18px 18px 16px', borderRadius: 22, backgroundColor: '#FFFFFF', boxShadow: NEU.outSm }}>
+              <ConferencePickStep countryNames={countryNames} onDone={finish} ownStyles />
             </div>
-
-            <StepFooter
-              onNext={finish}
-              nextLabel={
-                saving
-                  ? 'Saving…'
-                  : confCount > 0
-                    ? `Finish${confCount > 1 ? ` · ${confCount} added` : ''}`
-                    : 'Skip & finish'
-              }
-              primary={confCount > 0}
-              disabled={saving}
-            />
           </WizardShell>
         )}
       </div>
-
-      {cvModalOpen && userId && (
-        <CVEntryModal
-          existing={cvModalEntry}
-          userId={userId}
-          onClose={() => { setCvModalOpen(false); setCvModalEntry(null); }}
-          onSaved={fetchCvEntries}
-          onDelete={handleDeleteCvEntry}
-        />
-      )}
     </div>
   );
 }
