@@ -27,8 +27,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import {
   Gavel, UserPlus, Ticket, CreditCard, FileWarning, MessageSquareText, FileClock, MapPin, BadgeCheck,
-  ClipboardList, Receipt, Inbox, HandCoins, FileUp, FileX2, FileCheck2, FileText, Star, ChevronRight, Check, X, type LucideIcon,
-} from 'lucide-react';
+  ClipboardList, Receipt, Inbox, HandCoins, FileUp, FileX2, FileCheck2, FileText, Star, ChevronRight, Check, X, type LucideIcon, DoorOpen } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -68,6 +67,7 @@ const LOOK: Record<ActivityKind, KindLook> = {
   document_sent_back: { icon: FileX2, fg: '#8B2020', bg: 'rgba(139,32,32,0.10)' },
   org_document_returns: { icon: FileCheck2, fg: '#1B3828', bg: 'rgba(27,56,40,0.10)' },
   review_due: { icon: Star, fg: '#8A6614', bg: 'rgba(182,135,31,0.16)' },
+  pick_open: { icon: DoorOpen, fg: '#2A5A3C', bg: 'rgba(61,122,82,0.14)' },
 };
 
 function RoundPicture({ src, size, onFail }: { src: string; size: number; onFail: () => void }) {

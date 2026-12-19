@@ -74,6 +74,13 @@ const CARD: React.CSSProperties = {
   boxShadow: '0 1px 2px rgba(27,56,40,0.08), 4px 6px 22px rgba(27,56,40,0.10)',
 };
 
+/** One row of admin_user_conference_picks. */
+interface UserPick {
+  id: string; slug: string; acronym: string | null; full_name: string; listed_by: string | null;
+  city: string | null; country: string | null; start_date: string | null; end_date: string | null;
+  kind: 'attended' | 'want'; picked_at: string; emailed_at: string | null; applied: boolean;
+}
+
 // ── Types mirroring admin_user_record ───────────────────────────────────────
 
 interface Profile {
@@ -400,12 +407,18 @@ export function UserRecordView({ userId, onClose, onBack }: { userId: string; on
   const { session } = useAuth();
   const [rec, setRec] = useState<UserRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Conferences picked in the sign-up pop-up (admin_user_conference_picks). Its
+  // own read, so a failure leaves the rest of the record standing.
+  const [picks, setPicks] = useState<UserPick[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (!session) { setError('Not signed in.'); return; }
       const supabase = getAuthedClient(session.access_token);
+      void supabase.rpc('admin_user_conference_picks', { p_user_id: userId }).then(({ data: rows }) => {
+        if (!cancelled && Array.isArray(rows)) setPicks(rows as UserPick[]);
+      });
       const { data, error: e } = await supabase.rpc('admin_user_record', { p_user_id: userId });
       if (cancelled) return;
       // Admin console: raw errors are kept on purpose (CLAUDE.md §8).
@@ -685,6 +698,27 @@ export function UserRecordView({ userId, onClose, onBack }: { userId: string; on
                     trail={w.points ? `${int(w.points)} pts` : undefined}
                   />
                 ))}
+              </Section>
+
+              <Section icon={Target} title="Conference Picks" count={picks.length} empty={picks.length === 0 ? 'None picked at sign-up' : undefined}>
+                {picks.map(k => {
+                  const short = (k.acronym ?? '').trim() || k.full_name;
+                  return (
+                    <Row
+                      key={k.id}
+                      href={`/conferences/${k.slug}`}
+                      lead={<LogoWithBadge src={null} text={short} size={38}
+                        badge={k.country && getCountryByName(k.country) ? <CircleFlag country={k.country} size={16} ring={false} decorative /> : undefined} />}
+                      title={<span>{short}</span>}
+                      detail={[
+                        k.kind === 'attended' ? 'Has been' : 'Wants to go',
+                        [k.city, k.country].filter(Boolean).join(', '),
+                        k.applied ? 'Applied' : k.emailed_at && k.kind === 'want' ? `Told it opened ${fmtDate(k.emailed_at)}` : null,
+                      ].filter(Boolean).join(' · ')}
+                      trail={k.start_date ? dayLabel(k.start_date) : 'Dates to be decided'}
+                    />
+                  );
+                })}
               </Section>
 
               <Section icon={ScrollText} title="MUN CV" count={rec.cv_entries.length} empty={rec.cv_entries.length === 0 ? 'No experience recorded' : undefined}>

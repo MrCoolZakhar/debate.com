@@ -196,7 +196,8 @@ function AuthModal({ request }: { request: AuthRequest }) {
   const inQuestions = step === 'questions';
   // Owner, 23 Sep 2026: the required questions (1 to 3) cannot be left either.
   // Same rule as the basics step: no X, no Escape, no backdrop; Sign out (in
-  // the header) is the only other way out. The MUN CV step may be closed.
+  // the header) is the only other way out. Since 19 Dec 2026 the last step
+  // (pick 3 or more conferences) is required too, so CV_QUESTION is past it.
   const requiredQuestions = inQuestions && q < CV_QUESTION;
   const locked = step === 'finish' || requiredQuestions;
 
