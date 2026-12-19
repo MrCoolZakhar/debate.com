@@ -86,6 +86,13 @@
   --font-sans: var(--font-brand), system-ui, sans-serif;
 }
 
+/* --font-brand is the Cyrillic face first (fetched only when Cyrillic text is drawn,
+   by its unicode-range), then the Latin face and its metric-matched fallback. Both
+   variables are set on <html> by next/font (layout.tsx). */
+html {
+  --font-brand: var(--font-brand-cyr), var(--font-brand-latin);
+}
+
 body {
   font-family: var(--font-brand), system-ui, sans-serif;
 }

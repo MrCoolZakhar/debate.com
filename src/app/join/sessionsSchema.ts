@@ -7,6 +7,7 @@
 // can never claim something the page does not say.
 import { absoluteUrl, JSONLD_PUBLISHER, OG_IMAGE_URL } from '@/lib/seo';
 import { createJoinTranslations } from '@/lib/translationsCreateJoin';
+import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 
 const en = createJoinTranslations.en;
 
@@ -31,7 +32,7 @@ function webApplication(path: string, description: string) {
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'Any (web browser)',
     browserRequirements: 'Requires JavaScript. Works in any modern browser on a laptop, tablet or phone.',
-    inLanguage: ['en', 'es', 'fr', 'ar', 'pt-BR'],
+    inLanguage: SESSION_LANGUAGES.map((l) => l.htmlLang),
     isAccessibleForFree: true,
     image: OG_IMAGE_URL,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

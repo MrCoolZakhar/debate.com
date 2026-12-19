@@ -65,6 +65,47 @@ const MOTION_NAMES_LOCALIZED: Record<string, MotionNames> = {
     tour: 'Tour de Table', custom: 'Personalizada',
     suspendDebate: 'Adiamento do Debate', endDebate: 'Encerramento do Debate',
   },
+  // The eight languages of 19 Dec 2026, terms from .claude/glossaries/sessions-8-languages.md.
+  zh: {
+    moderated: '有主持核心磋商', unmoderated: '自由磋商', consultation: '全体磋商',
+    tour: '轮流发言', custom: '自定义',
+    suspendDebate: '暂停会议', endDebate: '结束会议',
+  },
+  ru: {
+    moderated: 'Модерируемые дебаты', unmoderated: 'Немодерируемые дебаты', consultation: 'Консультации всего комитета',
+    tour: 'Тур-де-табль', custom: 'Своё предложение',
+    suspendDebate: 'Приостановить заседание', endDebate: 'Закрыть заседание',
+  },
+  ko: {
+    moderated: '중재토론', unmoderated: '비중재토론', consultation: '전체 협의',
+    tour: '순회 발언', custom: '사용자 지정',
+    suspendDebate: '회의 정회', endDebate: '회의 종료',
+  },
+  ja: {
+    moderated: 'モデレートコーカス', unmoderated: 'アンモデレートコーカス', consultation: '全体協議',
+    tour: 'ツール・ド・ターブル', custom: 'カスタム',
+    suspendDebate: '会議の休止', endDebate: '閉会',
+  },
+  de: {
+    moderated: 'Moderierte Debatte', unmoderated: 'Unmoderierte Debatte', consultation: 'Offene Beratung',
+    tour: 'Tour de Table', custom: 'Eigener Antrag',
+    suspendDebate: 'Sitzung unterbrechen', endDebate: 'Sitzung beenden',
+  },
+  cs: {
+    moderated: 'Moderovaná debata', unmoderated: 'Kuloární jednání', consultation: 'Společná porada',
+    tour: 'Kolo řečníků', custom: 'Vlastní návrh',
+    suspendDebate: 'Přerušit zasedání', endDebate: 'Ukončit zasedání',
+  },
+  sk: {
+    moderated: 'Moderovaná debata', unmoderated: 'Kuloárne rokovanie', consultation: 'Spoločná porada',
+    tour: 'Kolo rečníkov', custom: 'Vlastný návrh',
+    suspendDebate: 'Prerušiť zasadnutie', endDebate: 'Ukončiť zasadnutie',
+  },
+  tr: {
+    moderated: 'Moderasyonlu Tartışma', unmoderated: 'Moderasyonsuz Tartışma', consultation: 'Genel İstişare',
+    tour: 'Tur Usulü Konuşma', custom: 'Özel Önerge',
+    suspendDebate: 'Oturuma ara ver', endDebate: 'Oturumu kapat',
+  },
 };
 
 const MOTION_NAME_KEYS = Object.keys(DEFAULT_MOTION_NAMES) as (keyof MotionNames)[];

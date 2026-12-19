@@ -24,9 +24,23 @@ import SessionsRouteFlag from '@/components/SessionsRouteFlag';
 // back to its own system font (SF Pro, Segoe UI, Roboto) and the site looked
 // different everywhere. Every former "'Outfit', sans-serif" literal now reads
 // var(--font-brand); `latin-ext` covers names like Aytuğ or Łukasz.
+// Since 19 Dec 2026 (Russian in Sessions) the face is two next/font instances: this
+// one sets --font-brand-latin, the one below --font-brand-cyr, and globals.css joins
+// them as --font-brand, which is still the only name the rest of the site uses.
 const brandFont = Inter({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-brand',
+  variable: '--font-brand-latin',
+  display: 'swap',
+});
+
+// Inter's Cyrillic glyphs, for Russian. Never preloaded: its @font-face carries a
+// Cyrillic unicode-range, so a browser fetches the file only when Cyrillic text is
+// actually drawn. No fallback metrics of its own (the Latin instance has them).
+const brandFontCyrillic = Inter({
+  subsets: ['cyrillic'],
+  preload: false,
+  adjustFontFallback: false,
+  variable: '--font-brand-cyr',
   display: 'swap',
 });
 
@@ -134,7 +148,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${brandFont.variable}`}>
+    <html lang="en" className={`h-full ${brandFont.variable} ${brandFontCyrillic.variable}`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

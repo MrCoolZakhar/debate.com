@@ -14,7 +14,7 @@ export const ptTranslationsB = {
   lang_request_title: "Solicitar um idioma",
   lang_request_intro: "Estamos sempre trabalhando para oferecer comitês em mais idiomas. Se você quer ver o seu idioma aqui, anexe um regulamento (documento de regras de procedimento) e ajude a construí-lo!",
   lang_request_language: "Idioma",
-  lang_request_language_ph: "ex.: Alemão",
+  lang_request_language_ph: "ex.: Italiano",
   lang_request_email: "Seu e-mail",
   lang_request_email_ph: "voce@exemplo.com",
   lang_request_file: "Documento de regras de procedimento",

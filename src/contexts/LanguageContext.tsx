@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Language, TranslationKey, LocaleStrings, enTranslations } from '@/lib/translations';
 import { loadLocale, loadedLocale } from '@/lib/loadLocale';
 import { isSessionsPath } from '@/lib/sessionRoutes';
+import { isSessionLanguage, sessionLanguage } from '@/lib/sessionLanguages';
 
 interface LanguageContextType {
   /** The language this page renders in: the stored preference on a sessions
@@ -56,14 +57,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const pickedRef = useRef(false);
 
   // The stored language, read once on mount. English is already showing; a stored
-  // es / fr / ar / pt on a sessions route loads its chunk first and the page then
+  // language on a sessions route loads its chunk first and the page then
   // switches in one step. A failed load keeps English (the stored value is kept,
   // so the next visit tries again).
   useEffect(() => {
-    let saved: Language | null = null;
-    try { saved = localStorage.getItem('gavelling-language') as Language | null; } catch {}
-    if (saved !== 'es' && saved !== 'fr' && saved !== 'ar' && saved !== 'pt') return;
-    const lang = saved;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('gavelling-language'); } catch {}
+    // Any language of the list but English, which is already showing.
+    if (!isSessionLanguage(saved) || saved === 'en') return;
+    const lang: Exclude<Language, 'en'> = saved;
     const ready: Promise<unknown> = isSessionsPath(window.location.pathname) ? loadLocale(lang) : Promise.resolve();
     ready.then(
       () => { if (!pickedRef.current) setLanguageState(lang); },
@@ -76,9 +78,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // localStorage (there is no URL/cookie locale routing).
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    // Portuguese is Brazilian Portuguese (pt-BR); every other code is its own tag.
-    document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    // The tag and the direction come from the one list (src/lib/sessionLanguages.ts):
+    // pt is pt-BR, zh is zh-CN, Arabic is the only RTL language.
+    const entry = sessionLanguage(language);
+    document.documentElement.lang = entry.htmlLang;
+    document.documentElement.dir = entry.rtl ? 'rtl' : 'ltr';
   }, [language]);
 
   const setLanguage = useCallback((lang: Language) => {

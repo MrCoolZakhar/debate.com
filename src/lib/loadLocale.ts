@@ -1,5 +1,5 @@
 // Loads a non-English locale on demand. English (src/lib/translations.ts) is the
-// only locale in the shared bundle; each of es, fr, ar and pt is its own chunk,
+// only locale in the shared bundle; every other language is its own chunk,
 // fetched the first time a visitor picks it or has it stored, then cached for
 // the life of the page. A failed load is not cached, so the next pick retries.
 import type { Language, LocaleStrings } from './translations';
@@ -11,6 +11,14 @@ const LOADERS: Record<LazyLanguage, () => Promise<{ default: LocaleStrings }>> =
   fr: () => import('./locales/fr'),
   ar: () => import('./locales/ar'),
   pt: () => import('./locales/pt'),
+  zh: () => import('./locales/zh'),
+  ru: () => import('./locales/ru'),
+  ko: () => import('./locales/ko'),
+  ja: () => import('./locales/ja'),
+  de: () => import('./locales/de'),
+  cs: () => import('./locales/cs'),
+  sk: () => import('./locales/sk'),
+  tr: () => import('./locales/tr'),
 };
 
 const loaded: Partial<Record<LazyLanguage, LocaleStrings>> = {};

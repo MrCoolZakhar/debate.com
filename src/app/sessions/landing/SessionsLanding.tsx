@@ -61,7 +61,8 @@ export default function SessionsLanding() {
   const router = useRouter();
   const t = useT();
   const { language } = useLanguage();
-  const lang = (['en', 'es', 'fr', 'ar', 'pt'].includes(language) ? language : 'en') as Lang;
+  // The eight languages of 19 Dec 2026 have no size of their own: they take the smallest (pt), so a longer headline stays on one line.
+  const lang = (['en', 'es', 'fr', 'ar', 'pt'].includes(language) ? language : 'pt') as Lang;
   const size = HEADLINE_SIZE[lang];
   const [joinCode, setJoinCode] = useState('');
   const [showDeletedNotice, setShowDeletedNotice] = useState(false);

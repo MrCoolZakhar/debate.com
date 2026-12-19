@@ -27,6 +27,8 @@ import { Committee } from '@/lib/types';
 import { updateCommitteeChairSuffixInDB, saveCommitteeSettings, updateCommitteeScoringInDB } from '@/lib/committeeService';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import type { Language } from '@/lib/translations';
+import GSelect, { type GSelectOption } from '@/components/GSelect';
+import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { K, T, W, LH, ICON, ICON_ON_FOREST, ACCENT_VAR, SettingsKitStyles, ConfirmSheet, type IconTone } from '@/components/settings/settingsKit';
 import type { SettingsTab, TabProps } from '@/components/settings/settingsTypes';
 import AccessTab from '@/components/settings/AccessTab';
@@ -39,9 +41,8 @@ import { useChairAwards } from '@/lib/sessionAwardsLink';
 
 type Icon = React.ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean | 'true'; style?: React.CSSProperties }>;
 
-const LANGS: { code: Language; label: string }[] = [
-  { code: 'en', label: 'EN' }, { code: 'es', label: 'ES' }, { code: 'fr', label: 'FR' }, { code: 'pt', label: 'PT' }, { code: 'ar', label: 'ع' },
-];
+// Every Sessions language under its own name (src/lib/sessionLanguages.ts is the one list).
+const LANG_OPTIONS: GSelectOption<Language>[] = SESSION_LANGUAGES.map((l) => ({ value: l.code, label: l.nativeName }));
 
 export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = false, onlineChairs }: {
   committee: Committee;
@@ -297,18 +298,16 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
               <div className="flex items-center gap-2" style={{ marginBottom: 8, fontSize: T.caption, fontWeight: W.label, color: 'rgba(243,234,208,0.72)' }}>
                 <Languages size={13} strokeWidth={2.4} aria-hidden />{t('settings_language')}
               </div>
-              <div role="radiogroup" aria-label={t('settings_language')} className="grid grid-cols-5 gap-1" style={{ padding: 3, borderRadius: 12, background: 'rgba(0,0,0,0.18)' }}>
-                {LANGS.map((l) => {
-                  const on = language === l.code;
-                  return (
-                    <button key={l.code} type="button" role="radio" aria-checked={on} onClick={() => setLanguage(l.code)} lang={l.code}
-                      aria-label={l.code === 'en' ? 'English' : l.code === 'es' ? 'Español' : l.code === 'fr' ? 'Français' : l.code === 'pt' ? 'Português' : 'العربية'}
-                      className="stg-focus stg-press" style={{ height: 30, borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: T.caption, fontWeight: on ? W.section : W.label, background: on ? K.gold : 'transparent', color: on ? K.forest : 'rgba(243,234,208,0.7)' }}>
-                      {l.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <GSelect<Language>
+                aria-label={t('settings_language')}
+                value={language}
+                onChange={setLanguage}
+                options={LANG_OPTIONS}
+                size="sm"
+                searchable={false}
+                className="stg-focus"
+                style={{ background: '#F3EAD0', borderColor: 'transparent', color: K.forest, fontSize: T.body, fontWeight: W.label }}
+              />
               <button type="button" onClick={() => setRequestLangOpen(true)}
                 className="stg-focus stg-press flex w-full items-center justify-center gap-1.5"
                 style={{ marginTop: 8, height: 28, borderRadius: 9, border: '1px dashed rgba(243,234,208,0.28)', background: 'transparent', cursor: 'pointer', fontSize: T.caption, fontWeight: W.label, color: 'rgba(243,234,208,0.82)' }}>

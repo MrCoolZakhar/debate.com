@@ -18,11 +18,13 @@ import { tutorialTranslations } from './translationsTutorial';
 import { broadcastsTranslations } from './translationsBroadcasts';
 import { floorNameTranslations } from './translationsFloorName';
 
-export type Language = 'en' | 'es' | 'fr' | 'ar' | 'pt';
+export type Language = 'en' | 'es' | 'fr' | 'ar' | 'pt' | 'zh' | 'ru' | 'ko' | 'ja' | 'de' | 'cs' | 'sk' | 'tr';
 
 // English: the default and the fallback, the ONLY locale in the shared bundle.
-// es, fr, ar and pt live in src/lib/locales/<code>.ts and are loaded on demand
-// by src/lib/loadLocale.ts (dynamic import, one chunk each). See .claude/TRANSLATIONS.md.
+// Every other locale lives in src/lib/locales/<code>.ts and is loaded on demand
+// by src/lib/loadLocale.ts (dynamic import, one chunk each). The eight added on
+// 19 Dec 2026 (zh, ru, ko, ja, de, cs, sk, tr) keep ALL their strings under
+// src/lib/locales/<code>/ and never in an area file. See .claude/TRANSLATIONS.md.
 export const enTranslations = {
     ...advisorBoardTranslations.en,
     ...advisorRoomTranslations.en,
@@ -582,7 +584,7 @@ export const enTranslations = {
     lang_request_title: "Request a language",
     lang_request_intro: "We are always working on getting committees in more languages. If you'd like to see your language, just attach an ROP document and help us build it!",
     lang_request_language: "Language",
-    lang_request_language_ph: "e.g. German",
+    lang_request_language_ph: "e.g. Italian",
     lang_request_email: "Your email",
     lang_request_email_ph: "you@example.com",
     lang_request_file: "Rules of Procedure document",
@@ -1728,6 +1730,26 @@ export const enTranslations = {
     srp_role_word_organiser: "Organiser",
     promo_conf_close: 'Close',
     promo_conf_new_tab: 'opens in a new tab',
+    // --- strings that were inline language chains in the pages (19 Dec 2026): read with tl() / t() ---
+    il_type_country: "Type country...",
+    il_unmod_name: "Unmoderated Caucus",
+    il_unmod_name_lower: "Unmoderated caucus",
+    il_tdt_title_caps: "TOUR DE TABLE",
+    il_mod_title_caps: "MODERATED CAUCUS",
+    il_custom_seconds: "Custom sec...",
+    il_committee_ph: "e.g. Human Rights Council or HRC",
+    il_nothing_new: "Nothing new to add",
+    il_topic_ph: "e.g. The right to education",
+    il_your_name: "Your name",
+    il_you_paren: "(you)",
+    il_custom_motion: "Custom motion",
+    il_motion_name: "Motion name",
+    il_motion_name_ph: "e.g. Point of order on the voting order",
+    il_accept_clear: "Accept & clear",
+    il_blank_name_hint: "Left blank, it shows as \"{name}\".",
+    il_chair_name: "Chair",
+    il_optional_blank: "Optional: leave blank",
+    il_caucus_topic_ph: "e.g. Humanitarian response in conflict zones",
 } as const;
 
 export type TranslationKey = keyof typeof enTranslations;

@@ -1,5 +1,6 @@
 'use client';
 
+import { INTL_LOCALES } from '@/lib/sessionLanguages';
 import { chairNamesExcludingSeats } from '@/lib/chairNameRules';
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { Committee, type ChatMessage } from '@/lib/types';
@@ -44,7 +45,7 @@ import {
   withBroadcastMessages, broadcastOnlyMessages, SECRETARIAT_SENDER, SECRETARIAT_READ_KEY, EMPTY_BROADCASTS, broadcastAuthor,
 } from '@/lib/broadcastMessages';
 
-const LOCALES: Record<string, string> = { en: 'en-GB', es: 'es-ES', fr: 'fr-FR', ar: 'ar', pt: 'pt-BR' };
+const LOCALES: Record<string, string> = INTL_LOCALES;
 
 /* Two panes (list + thread) when the PANEL is at least this wide, one pane with a back button
    below it. Measured on the panel itself, not the viewport: the same component lives in a

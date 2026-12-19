@@ -80,6 +80,7 @@
 //   the anchored edge or the x dismisses. prefers-reduced-motion removes every
 //   animation and transition but keeps swipe, which is a control.
 
+import { INTL_LOCALES } from '@/lib/sessionLanguages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
@@ -134,7 +135,7 @@ const LEAVE_GRACE_MS = 500;
 /** Space kept below the stack when it has to scroll. */
 const BOTTOM_PX = 12;
 
-const LOCALES: Record<string, string> = { en: 'en-GB', es: 'es-ES', fr: 'fr-FR', ar: 'ar', pt: 'pt-BR' };
+const LOCALES: Record<string, string> = INTL_LOCALES;
 
 const KIND_ICON: Record<NotificationKind, typeof Hand> = {
   'gsl-request': Hand,
