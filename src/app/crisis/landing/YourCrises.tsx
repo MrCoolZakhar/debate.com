@@ -25,7 +25,7 @@ const INVITE_ROLE: Record<string, string> = {
   director: 'Crisis Director', assistant_director: 'Assistant Crisis Director', backroomer: 'Backroom', press: 'Press', chair: 'Chair', delegate: 'Delegate',
 };
 
-function CodeEntry({ next, initialCode, onClose }: { next: string | null; initialCode: string; onClose: () => void }) {
+export function CodeEntry({ next, initialCode, onClose }: { next: string | null; initialCode: string; onClose: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState(initialCode);
   const [password, setPassword] = useState('');

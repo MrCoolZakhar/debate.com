@@ -6,11 +6,12 @@
 /* eslint-disable @next/next/no-img-element */
 import type { CSSProperties, ReactNode } from 'react';
 import {
-  Bell, BarChart3, CalendarClock, Clock, Contact, Eye, FileSpreadsheet, Hourglass, LayoutGrid, Map as MapIcon,
-  MessagesSquare, Newspaper, Pause, Pencil, Plane, Rocket, ScrollText, Settings, Ship, ThumbsUp, Users, Waves, Boxes, BellRing,
-  Landmark,
+  Bell, BarChart3, CalendarClock, Clock, Contact, Eye, Hourglass, LayoutGrid, Map as MapIcon,
+  MessagesSquare, Newspaper, Pause, Pencil, Plane, Rocket, ScrollText, Settings, Ship, ThumbsUp, Users, Waves, Boxes,
+  Landmark, Shield, Flag, FileText,
 } from 'lucide-react';
 import { crisisDisplay } from '../displayFont';
+import WorldArt from './WorldArt';
 import styles from './landing.module.css';
 import {
   C, CASTRO_PIN, CRISIS_EMBLEM, EXCOMM, EXCOMM_LOGO, MAP_SVG, PRESIDIUM, PRESIDIUM_LOGO, UNITS, face,
@@ -51,7 +52,7 @@ function Ghost({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
 }
 
 /** A directive in the "Waiting for a Reply" column: the cabinet emblem over the corner, the stamp, the title first. */
-function Directive({ color, logo, cabinet, stamp, title, author, wait }: {
+export function Directive({ color, logo, cabinet, stamp, title, author, wait }: {
   color: string; logo: string; cabinet: string; stamp: string; title: string; author: string; wait: string;
 }) {
   return (
@@ -70,12 +71,32 @@ function Directive({ color, logo, cabinet, stamp, title, author, wait }: {
   );
 }
 
+/** The hero map shows more of the demo's units than the sign-in panel (positions on the same 440 x 190 drawing). */
+const HERO_UNITS = [
+  ...UNITS,
+  { kind: 'troops', name: 'Soviet forces in Cuba', strength: 42, color: PRESIDIUM, x: 196, y: 128 },
+  { kind: 'base', name: 'Guantanamo Bay', strength: 8, color: EXCOMM, x: 252, y: 163 },
+  { kind: 'navy', name: 'Carrier Enterprise', strength: 12, color: EXCOMM, x: 330, y: 92 },
+  { kind: 'navy', name: 'Freighter Poltava', strength: 2, color: PRESIDIUM, x: 404, y: 62 },
+  { kind: 'recon', name: 'U-2 flight', strength: 1, color: EXCOMM, x: 186, y: 78 },
+] as const;
+
+function UnitGlyph({ kind, px }: { kind: string; px: number }) {
+  const p = { size: 24, strokeWidth: 1.7, style: { width: u(px), height: u(px) } as CSSProperties };
+  if (kind === 'missile') return <Rocket {...p} />;
+  if (kind === 'navy') return <Ship {...p} />;
+  if (kind === 'air') return <Plane {...p} />;
+  if (kind === 'troops') return <Shield {...p} />;
+  if (kind === 'base') return <Flag {...p} />;
+  if (kind === 'recon') return <Eye {...p} />;
+  return <Waves {...p} />;
+}
+
 function Token({ kind, strength, color, x, y }: { kind: string; strength: number; color: string; x: number; y: number }) {
-  const Icon = kind === 'missile' ? Rocket : kind === 'navy' ? Ship : kind === 'air' ? Plane : Waves;
   return (
     <span style={{ position: 'absolute', left: `${(x / 440) * 100}%`, top: `${(y / 190) * 100}%`, width: u(30), height: u(30), margin: `${u(-15)} 0 0 ${u(-15)}`,
       borderRadius: '50%', background: color, border: `${u(2.5)} solid #fff`, display: 'grid', placeItems: 'center', boxShadow: '0 3px 8px rgba(27,56,40,0.42)', color: '#fff' }}>
-      <Icon size={24} strokeWidth={1.7} style={{ width: u(15), height: u(15) }} />
+      <UnitGlyph kind={kind} px={15} />
       <b style={{ position: 'absolute', top: u(-9), right: u(-14), minWidth: u(20), height: u(17), padding: `0 ${u(4)}`, borderRadius: u(9), background: '#fff',
         border: `${u(1.5)} solid ${color}`, color, fontSize: u(11), lineHeight: u(14), fontWeight: 800, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{strength}</b>
     </span>
@@ -83,11 +104,11 @@ function Token({ kind, strength, color, x, y }: { kind: string; strength: number
 }
 
 /** The demo's map: land, sea, borders and cabinet tints (public/crisis/auth-map.svg), four units, Castro at Havana and the quarantine arc. */
-export function MapArt({ radius = 13, tokens = true }: { radius?: number; tokens?: boolean }) {
+export function MapArt({ radius = 13, tokens = true, all = false, children }: { radius?: number; tokens?: boolean; all?: boolean; children?: ReactNode }) {
   return (
     <div style={{ position: 'relative', aspectRatio: '440 / 190', borderRadius: u(radius), overflow: 'hidden', background: '#DCE4DA' }}>
       <img src={MAP_SVG} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-      {tokens && UNITS.map((t) => <Token key={t.name} {...t} />)}
+      {tokens && (all ? HERO_UNITS : UNITS).map((t) => <Token key={t.name} {...t} />)}
       {tokens && (
         <span style={{ position: 'absolute', left: `${(CASTRO_PIN.x / 440) * 100}%`, top: `${(CASTRO_PIN.y / 190) * 100}%`, margin: `${u(-17)} 0 0 ${u(-17)}`,
           display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -96,45 +117,66 @@ export function MapArt({ radius = 13, tokens = true }: { radius?: number; tokens
         </span>
       )}
       <span style={{ position: 'absolute', right: u(10), top: u(8), fontSize: u(11.5), fontWeight: 800, color: C.red, textShadow: '0 0 3px #fff, 0 0 3px #fff' }}>Quarantine line</span>
+      {children}
     </div>
   );
 }
 
-function FrontRoom({ logo, name, label, who, file, clock }: { logo: string; name: string; label: string; who: string; file: string; clock: string }) {
+/** One Front Rooms card as Command draws it (components/command/commandRoomCard.tsx): the emblem over the top edge, the status
+ *  rail and word, the tinted Now Playing panel (portrait, stage in capitals, the speaker, the scrubber and its captions, who is
+ *  waiting) and the facts row. */
+function FrontRoom({ logo, name, context, topic, who, file, left, right, pct, present, wps, drs, chair }: {
+  logo: string; name: string; context: string; topic?: string; who: string; file: string; left: string; right: string; pct: number | null;
+  next?: { label: string; files: string[] }; present: string; wps: number; drs: number; chair: string;
+}) {
+  const GREEN_INK = '#2F6143';
+  const SOFT = '#6B6255';
   return (
-    <div style={{ position: 'relative', marginTop: u(18), borderRadius: u(20), background: C.redWash, boxShadow: C.shadow, border: `${u(1)} solid rgba(27,56,40,0.14)`,
-      padding: `${u(10)} ${u(14)} ${u(14)}` }}>
-      <Disc src={logo} size={44} style={{ position: 'absolute', top: u(-15), left: u(14) }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: u(8), paddingLeft: u(54), minHeight: u(26) }}>
-        <b style={{ fontSize: u(18), fontWeight: 800, flex: 1 }}>{name}</b>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(5), fontSize: u(11.5), fontWeight: 800, color: C.ok }}>
-          <i style={{ width: u(7), height: u(7), borderRadius: '50%', background: C.ok, display: 'block' }} />Live
-        </span>
-        <MessagesSquare {...ic(16)} color={C.inkSoft} />
-      </div>
-      <div style={{ marginTop: u(10), padding: `${u(10)} ${u(12)}`, borderRadius: u(14), background: 'rgba(255,255,255,0.7)', boxShadow: `inset 0 0 0 ${u(1)} ${C.hair}` }}>
-        <span style={{ display: 'block', fontSize: u(11.5), fontWeight: 800, color: C.red }}>{label}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: u(10), marginTop: u(6) }}>
-          <Disc src={face(file)} size={38} />
-          <b style={{ fontSize: u(17), fontWeight: 800, flex: 1 }}>{who}</b>
-          <b style={{ fontSize: u(17), fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: C.forest }}>{clock}</b>
-        </span>
+    <div style={{ position: 'relative', marginTop: u(15), background: '#FFFDF8', borderRadius: u(20), border: `${u(1)} solid rgba(27,56,40,0.12)`,
+      boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 8px 22px -10px rgba(27,56,40,0.28)' }}>
+      <Disc src={logo} size={44} style={{ position: 'absolute', top: u(-15), left: u(16), zIndex: 2 }} />
+      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: u(19) }}>
+        <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: u(4), background: '#3D7A52' }} />
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: u(8), padding: `${u(7)} ${u(12)} 0 ${u(16)}`, marginLeft: u(50) }}>
+          <b style={{ fontSize: u(17), lineHeight: 1.15, letterSpacing: '-0.015em' }}>{name}</b>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(6), paddingTop: u(2) }}>
+            <i style={{ width: u(8), height: u(8), borderRadius: '50%', background: '#3D7A52', display: 'block' }} />
+            <span style={{ fontSize: u(11), fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: GREEN_INK }}>Live</span>
+            <span style={{ display: 'inline-flex', borderRadius: u(9), padding: `${u(3)} ${u(6)}`, background: 'rgba(27,56,40,0.07)', color: C.forest, lineHeight: 0 }}><MessagesSquare {...ic(15)} /></span>
+          </span>
+        </div>
+        <div style={{ margin: `${u(6)} ${u(6)} 0`, display: 'flex', flexDirection: 'column', gap: u(6), background: 'rgba(27,56,40,0.045)',
+          boxShadow: `inset 0 0 0 ${u(1)} rgba(27,56,40,0.08)`, borderRadius: u(14), padding: `${u(8)} ${u(10)}` }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: u(10) }}>
+            <Disc src={face(file)} size={40} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: 'block', fontSize: u(10.5), fontWeight: 800, letterSpacing: '0.075em', textTransform: 'uppercase', lineHeight: 1.25, color: GREEN_INK }}>{context}</span>
+              {topic && <span style={{ display: 'block', fontSize: u(10.5), fontWeight: 600, lineHeight: 1.3, color: SOFT }}>{topic}</span>}
+              <b style={{ display: 'block', marginTop: u(3), fontSize: u(18), fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.012em' }}>{who}</b>
+            </div>
+          </div>
+          <div>
+            <div style={{ height: u(6), borderRadius: u(6), overflow: 'hidden', background: 'rgba(27,56,40,0.08)', boxShadow: `inset 0 0 0 ${u(1)} rgba(27,56,40,0.06)`, opacity: pct === null ? 0.55 : 1 }}>
+              <div style={{ height: '100%', width: `${pct ?? 0}%`, borderRadius: u(6), background: 'linear-gradient(90deg, #4C8A62, #9CC1A8)' }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: u(10), marginTop: u(4) }}>
+              <span style={{ fontSize: u(11), fontWeight: 600, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>{left}</span>
+              <b style={{ fontSize: u(12), fontVariantNumeric: 'tabular-nums' }}>{right}</b>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(14), padding: `${u(6)} ${u(14)} ${u(7)} ${u(16)}`, fontSize: u(12), fontWeight: 700, color: SOFT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(5) }}><Users {...ic(12)} /><b style={{ color: C.ink }}>{present.split('/')[0]}</b>/{present.split('/')[1]}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(5) }}><FileText {...ic(12)} /><b style={{ color: C.ink }}>{wps}</b> WP</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(5) }}><ScrollText {...ic(12)} /><b style={{ color: C.ink }}>{drs}</b> DR</span>
+          <span>Chair: {chair}</span>
+        </div>
       </div>
     </div>
   );
 }
 
-function Res({ icon, n, delta, up }: { icon: ReactNode; n: string; delta?: string; up?: boolean }) {
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(6), padding: `${u(5)} ${u(9)}`, borderRadius: u(999), background: '#fff',
-      boxShadow: `0 0 0 ${u(1)} ${C.hair}`, fontSize: u(14.5), fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-      <span style={{ color: C.forest, lineHeight: 0 }}>{icon}</span>{n}
-      {delta && <small style={{ fontSize: u(10.5), fontWeight: 800, color: up ? C.ok : C.danger }}>{up ? '↑' : '↓'}{delta}</small>}
-    </span>
-  );
-}
-
-const RAIL = [LayoutGrid, MapIcon, null, ScrollText, MessagesSquare, Newspaper, CalendarClock, null, Contact, Boxes, null, Users, Settings, FileSpreadsheet] as const;
+const RAIL = [LayoutGrid, MapIcon, ScrollText, MessagesSquare, Newspaper, CalendarClock, Contact, Boxes, Users, Settings] as const;
 
 export default function CommandRedraw() {
   return (
@@ -199,91 +241,66 @@ export default function CommandRedraw() {
 
           <div className={styles.dGrid}>
             {/* Waiting for a Reply */}
-            <div className={styles.dColA} style={{ display: 'flex', flexDirection: 'column', gap: u(14) }}>
-              <div style={{ ...CARD, padding: `${u(14)} ${u(14)} ${u(14)}` }}>
-                <CardHead icon={<Hourglass {...ic(17)} />} title="Waiting for a Reply"
-                  right={<span style={{ fontSize: u(13), color: C.inkSoft, fontWeight: 600 }}><b style={{ fontSize: u(22), color: C.ink, fontWeight: 800 }}>7</b> open</span>} />
-                <Directive color={PRESIDIUM} logo={PRESIDIUM_LOGO} cabinet="Soviet Presidium" stamp="CABINET" author="khrushchev"
-                  title="14: Hold the Ships at the Quarantine Line" wait="12 min" />
-                <Directive color={EXCOMM} logo={EXCOMM_LOGO} cabinet="ExComm" stamp="PERSONAL" author="stevenson"
-                  title="12: Show the U-2 Photos at the Security Council" wait="26 min" />
-                <Directive color={PRESIDIUM} logo={PRESIDIUM_LOGO} cabinet="Soviet Presidium" stamp="JOINT" author="gromyko"
-                  title="9: Ask Dobrynin to Meet Robert Kennedy" wait="41 min" />
-                <span style={{ display: 'block', marginTop: u(14), textAlign: 'center', padding: `${u(7)} 0`, borderRadius: u(10), boxShadow: `inset 0 0 0 ${u(1)} ${C.hair}`,
-                  fontSize: u(13), fontWeight: 700 }}>See all in Directives</span>
+            <div className={styles.dColA} style={{ ...CARD, padding: u(14), alignSelf: 'stretch' }}>
+              <CardHead icon={<Hourglass {...ic(17)} />} title="Waiting for a Reply"
+                right={<span style={{ fontSize: u(13), color: C.inkSoft, fontWeight: 600 }}><b style={{ fontSize: u(22), color: C.ink, fontWeight: 800 }}>7</b> open</span>} />
+              <Directive color={PRESIDIUM} logo={PRESIDIUM_LOGO} cabinet="Soviet Presidium" stamp="CABINET" author="khrushchev"
+                title="14: Hold the Ships at the Quarantine Line" wait="12 min" />
+              <Directive color={EXCOMM} logo={EXCOMM_LOGO} cabinet="ExComm" stamp="PERSONAL" author="stevenson"
+                title="12: Show the U-2 Photos at the Security Council" wait="26 min" />
+              <Directive color={PRESIDIUM} logo={PRESIDIUM_LOGO} cabinet="Soviet Presidium" stamp="JOINT" author="gromyko"
+                title="9: Ask Dobrynin to Meet Robert Kennedy" wait="41 min" />
+            </div>
+
+            {/* The map, filling the column: the world as ExComm sees it, fog of war and the last movements */}
+            <div style={{ ...CARD, padding: `${u(12)} ${u(14)} ${u(14)}`, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: u(10), marginBottom: u(10) }}>
+                <span style={{ color: C.red, lineHeight: 0 }}><MapIcon {...ic(17)} /></span>
+                <b style={{ fontSize: u(16), fontWeight: 800 }}>Map</b>
+                <Disc src={EXCOMM_LOGO} size={26} />
+                <Disc src={PRESIDIUM_LOGO} size={26} />
+                <span style={{ flex: 1 }} />
+                <Ghost>Open the full map</Ghost>
               </div>
-              <div style={{ ...CARD, padding: u(14) }}>
-                <CardHead icon={<BellRing {...ic(17)} />} title="Needs Your Approval" />
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(6), padding: `${u(6)} ${u(12)}`, borderRadius: u(9), background: C.redBtn, color: C.cream,
-                  fontSize: u(12.5), fontWeight: 700 }}><Newspaper {...ic(13)} />Crisis news</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: u(10), marginTop: u(12) }}>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: u(11.5), fontWeight: 800, color: C.red }}>Crisis news · TASS</span>
-                    <b style={{ display: 'block', fontSize: u(14), lineHeight: 1.3 }}>Soviet Ships Slow Near the Quarantine Line</b>
+              <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: u(14), overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', inset: 0 }}><WorldArt fill radius={0} view="110 230 440 330" /></div>
+                {/* A crisis update arriving over the map */}
+                <div style={{ position: 'absolute', right: u(12), top: u(12), width: u(290), display: 'flex', gap: u(10), alignItems: 'center', padding: u(9),
+                  borderRadius: u(14), background: '#fff', boxShadow: `0 0 0 ${u(1)} ${C.hair}, 0 ${u(14)} ${u(30)} rgba(110,26,26,0.28)`, transform: 'rotate(-1.5deg)' }}>
+                  <span style={{ width: u(38), height: u(38), borderRadius: u(10), background: C.redBtn, color: C.cream, display: 'grid', placeItems: 'center', flex: 'none' }}><Newspaper {...ic(18)} /></span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: u(11), fontWeight: 800, color: C.red }}>Crisis update · TASS</span>
+                    <b style={{ display: 'block', fontSize: u(13.5), lineHeight: 1.25 }}>Soviet Ships Slow Near the Quarantine Line</b>
                   </span>
-                  <span style={{ padding: `${u(6)} ${u(10)}`, borderRadius: u(9), background: C.greenBtn, color: '#fff', fontSize: u(12), fontWeight: 700, whiteSpace: 'nowrap' }}>Publish</span>
                 </div>
               </div>
             </div>
 
-            {/* The map and Needs Attention */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: u(14), minWidth: 0 }}>
-              <div style={{ ...CARD, padding: `${u(12)} ${u(14)} ${u(14)}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: u(10), marginBottom: u(10) }}>
-                  <span style={{ color: C.red, lineHeight: 0 }}><MapIcon {...ic(17)} /></span>
-                  <b style={{ fontSize: u(16), fontWeight: 800 }}>Map</b>
-                  <span style={{ width: u(32), height: u(32), borderRadius: '50%', display: 'grid', placeItems: 'center', boxShadow: `0 0 0 ${u(2)} ${C.ink}`, marginLeft: u(4) }}><Users {...ic(15)} /></span>
-                  <Disc src={EXCOMM_LOGO} size={26} />
-                  <Disc src={PRESIDIUM_LOGO} size={26} />
-                  <span style={{ flex: 1 }} />
-                  <Ghost>Open the full map</Ghost>
-                </div>
-                <MapArt />
-                <div style={{ display: 'flex', gap: u(8), marginTop: u(10) }}>
-                  {[['ExComm', EXCOMM], ['Soviet Presidium', PRESIDIUM]].map(([n, c]) => (
-                    <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: u(6), padding: `${u(3)} ${u(10)}`, borderRadius: u(999), background: '#fff',
-                      boxShadow: `0 0 0 ${u(1)} ${C.hair}`, fontSize: u(12), fontWeight: 600 }}>
-                      <i style={{ width: u(9), height: u(9), borderRadius: '50%', background: c, display: 'block' }} />{n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div style={{ ...CARD, padding: u(16) }}>
-                <CardHead icon={<BellRing {...ic(17)} />} title="Needs Attention" />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: u(14) }}>
-                  <div>
-                    <span style={{ display: 'flex', alignItems: 'baseline', gap: u(8) }}><Clock {...ic(16)} color={C.inkSoft} /><b style={{ fontSize: u(26), fontWeight: 800 }}>3</b><span style={{ fontSize: u(14), fontWeight: 600 }}>Waiting long</span></span>
-                    <span style={{ display: 'block', marginTop: u(4), fontSize: u(13), color: C.inkSoft }}>Oldest, No. 9, 41 min</span>
-                  </div>
-                  <div>
-                    <span style={{ display: 'flex', alignItems: 'baseline', gap: u(8) }}><CalendarClock {...ic(16)} color={C.inkSoft} /><b style={{ fontSize: u(26), fontWeight: 800 }}>2</b><span style={{ fontSize: u(14), fontWeight: 600 }}>Meeting requests</span></span>
-                    <span style={{ display: 'block', marginTop: u(4), fontSize: u(13), color: C.inkSoft }}>Robert F. Kennedy and Dobrynin</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Front rooms and Cabinet Resources */}
-            <div className={styles.dColC} style={{ display: 'flex', flexDirection: 'column', gap: u(14) }}>
-              <div style={{ ...CARD, padding: `${u(4)} ${u(14)} ${u(16)}`, background: 'linear-gradient(180deg, #F8EEE8, #FFFFFF 200px)' }}>
-                <FrontRoom logo={EXCOMM_LOGO} name="ExComm" label="General Speakers' List" who="Dean Rusk" file="rusk" clock="1:12" />
-                <FrontRoom logo={PRESIDIUM_LOGO} name="Presidium" label="Moderated caucus" who="Andrei Gromyko" file="gromyko" clock="0:48" />
-              </div>
-              <div style={{ ...CARD, padding: u(14) }}>
-                <CardHead icon={<Landmark {...ic(17)} />} title="Cabinet Resources" right={<Ghost>See all</Ghost>} />
+            {/* The front rooms and Cabinet Resources */}
+            <div className={styles.dColC} style={{ display: 'flex', flexDirection: 'column', alignSelf: 'stretch' }}>
+              <FrontRoom logo={EXCOMM_LOGO} name="ExComm" context="General Speakers' List" who="Dean Rusk" file="rusk" left="" right="1:12 left" pct={null}
+                next={{ label: "Speakers' list", files: ['mcnamara', 'bundy', 'stevenson'] }} present="6/6" wps={2} drs={1} chair="Lena" />
+              <FrontRoom logo={PRESIDIUM_LOGO} name="Presidium" context="Moderated caucus" topic="Ships at the quarantine line" who="Andrei Gromyko" file="gromyko"
+                left="2 in the caucus queue" right="4:10 left" pct={58} next={{ label: 'Caucus queue', files: ['khrushchev', 'dobrynin'] }} present="5/5" wps={1} drs={0} chair="Tomás" />
+              <div style={{ ...CARD, padding: u(14), flex: 1, marginTop: u(12) }}>
+                <CardHead icon={<Landmark {...ic(17)} />} title="Cabinet Resources" />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: u(8) }}>
-                  <div style={{ borderRadius: u(14), background: 'rgba(61,122,82,0.08)', padding: u(9), display: 'flex', flexDirection: 'column', gap: u(6), alignItems: 'flex-start' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: u(6), fontSize: u(12.5), fontWeight: 800, color: EXCOMM }}><Disc src={EXCOMM_LOGO} size={18} />ExComm</span>
-                    <Res icon={<Ship {...ic(14)} />} n="233" delta="30" up />
-                    <Res icon={<Plane {...ic(14)} />} n="1,290" />
-                    <Res icon={<ThumbsUp {...ic(14)} />} n="60" delta="10" up />
-                  </div>
-                  <div style={{ borderRadius: u(14), background: 'rgba(142,36,36,0.07)', padding: u(9), display: 'flex', flexDirection: 'column', gap: u(6), alignItems: 'flex-start' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: u(6), fontSize: u(12.5), fontWeight: 800, color: PRESIDIUM }}><Disc src={PRESIDIUM_LOGO} size={18} />Presidium</span>
-                    <Res icon={<Ship {...ic(14)} />} n="14" delta="4" />
-                    <Res icon={<Rocket {...ic(14)} />} n="42" />
-                    <Res icon={<ThumbsUp {...ic(14)} />} n="74" delta="2" up />
-                  </div>
+                  {[
+                    { name: 'ExComm', logo: EXCOMM_LOGO, color: EXCOMM, tint: 'rgba(61,122,82,0.08)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', '233', '30', true], [<Plane key="p" {...ic(14)} />, 'Aircraft', '1,290'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', '60', '10', true]] },
+                    { name: 'Presidium', logo: PRESIDIUM_LOGO, color: PRESIDIUM, tint: 'rgba(142,36,36,0.07)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', '14', '4', false], [<Rocket key="r" {...ic(14)} />, 'Missiles', '42'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', '74', '2', true]] },
+                  ].map((cab) => (
+                    <div key={cab.name} style={{ borderRadius: u(14), background: cab.tint, padding: `${u(9)} ${u(10)}` }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: u(6), fontSize: u(13), fontWeight: 800, color: cab.color, marginBottom: u(6) }}><Disc src={cab.logo} size={20} />{cab.name}</span>
+                      {cab.res.map(([icon, label, n, delta, up], k) => (
+                        <span key={k} style={{ display: 'flex', alignItems: 'center', gap: u(6), marginTop: u(4), fontSize: u(12), color: C.inkSoft, fontWeight: 600 }}>
+                          <span style={{ lineHeight: 0 }}>{icon as ReactNode}</span>
+                          <span style={{ flex: 1 }}>{label as string}</span>
+                          <b style={{ color: C.ink, fontSize: u(14), fontVariantNumeric: 'tabular-nums' }}>{n as string}</b>
+                          {delta && <small style={{ fontSize: u(10.5), fontWeight: 800, color: up ? C.ok : C.danger }}>{up ? '↑' : '↓'}{delta as string}</small>}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

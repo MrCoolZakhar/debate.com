@@ -17,9 +17,9 @@ const ic = (n = 16, extra?: CSSProperties) => ({ size: 24, strokeWidth: 1.5, sty
 const CARD: CSSProperties = { background: C.card, borderRadius: u(20), boxShadow: C.shadow, minWidth: 0 };
 
 /** A redraw at most `w` px wide that scales down with its column. */
-export function Mini({ w, children }: { w: number; children: ReactNode }) {
+export function Mini({ w, max, children }: { w: number; max?: number; children: ReactNode }) {
   return (
-    <div className={styles.miniBox} style={{ maxWidth: w }} aria-hidden="true">
+    <div className={styles.miniBox} style={{ maxWidth: max ?? w }} aria-hidden="true">
       <div className={styles.miniCanvas} style={{ '--w': w } as CSSProperties}>{children}</div>
     </div>
   );

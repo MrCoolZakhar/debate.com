@@ -1,24 +1,22 @@
 'use client';
 // The price on /crisis, read from crisis_price() (src/lib/crisis/price.ts). Until the read lands (and in the server HTML) it shows the
-// same words the database gives today, so the page always has real text. Once Crisis is no longer free the crossed-out line goes.
+// same words the database gives today, so the page always has real text. Once Crisis is no longer free the crossed-out part goes.
 
 import { crisisPriceLines, useCrisisPrice } from '@/lib/crisis/price';
 import styles from './landing.module.css';
 
 const FALLBACK = { was: '2 credits per delegate per day', now: 'Free until 24 February 2027' };
 
+/** One line in the hero: the price after the launch crossed out, then what it costs today. */
 export default function PriceLine() {
   const price = useCrisisPrice();
   const lines = price ? crisisPriceLines(price) : FALLBACK;
   const free = price ? price.free_now : true;
-  const [first, ...rest] = lines.now.split(' ');
   return (
-    <>
-      {free && <span className={styles.priceWas}>{lines.was}</span>}
-      <h2 className={styles.priceNow}>
-        {free ? <><b>{first}</b> {rest.join(' ')}</> : lines.now}
-      </h2>
-    </>
+    <p className={styles.heroPrice}>
+      {free && <s>{lines.was}</s>}
+      <b>{lines.now}</b>
+    </p>
   );
 }
 
