@@ -876,7 +876,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // nearest neighbour. The scale starts at RATING_MIN, not 0 (0 reads as "never rated").
   const metricStack = (item: FeedItem, rs: RowState, interactive: boolean) => (
     <div className={compact ? 'grid gap-x-3 gap-y-1 mt-2 px-1' : 'grid gap-x-4 gap-y-1.5'}
-      style={compact ? { gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))' } : { width: GRID_COL, gridTemplateColumns: '1fr 1fr' }}>
+      style={compact ? { gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' } : { width: GRID_COL, gridTemplateColumns: '1fr 1fr' }}>
       {factors.map((f) => {
         const v = rs.scores[f.id] ?? 0;
         const rated = v >= RATING_MIN;
@@ -891,8 +891,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
         return (
           <div key={f.id}>
             <div className="flex items-baseline justify-between gap-1">
-              <span className={`${factorLabelClass} font-bold`} style={{ color: '#6A5A4A' }}>{factorName(f, language)}</span>
-              <span className="text-xs font-black shrink-0" style={{ color: rated ? '#1B3828' : '#B8AE9C' }}>{rated ? v : t('fb_not_rated')}</span>
+              <span className={compact ? 'text-[10px] leading-tight min-w-0 [overflow-wrap:break-word] font-bold' : `${factorLabelClass} font-bold`} style={{ color: '#6A5A4A' }}>{factorName(f, language)}</span>
+              <span className={compact ? 'text-[10px] font-black shrink-0 tabular-nums' : 'text-xs font-black shrink-0'} style={{ color: rated ? '#1B3828' : '#B8AE9C' }}>{rated ? v : (compact ? '–' : t('fb_not_rated'))}</span>
             </div>
             <input
               type="range" min={RATING_MIN} max={maxScale} step={1}
@@ -903,7 +903,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
               // Releasing the control commits the bottom of the scale, which fires no change.
               onPointerUp={(e) => { if (!rated) setScore(item, f.id, parseInt((e.currentTarget as HTMLInputElement).value)); }}
               onKeyUp={(e) => { if (!rated) setScore(item, f.id, parseInt((e.currentTarget as HTMLInputElement).value)); }}
-              className={compact ? 'w-full fb-range-sm' : 'w-full'} style={{ accentColor: '#1B3828', height: compact ? 10 : 14, opacity: rated ? 1 : 0.65 }}
+              className={compact ? 'w-full fb-range-sm' : 'w-full'} style={compact ? { opacity: rated ? 1 : 0.65 } : { accentColor: '#1B3828', height: 14, opacity: rated ? 1 : 0.65 }}
             />
           </div>
         );
@@ -1097,7 +1097,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
 
   return (
     <div className="flex-1 min-h-0 flex flex-col" style={{ fontFamily: "'Poppins',var(--font-brand), sans-serif" }}>
-      <style>{`.fb-dock-scroll::-webkit-scrollbar{display:none}.fb-range-sm::-webkit-slider-thumb{width:12px;height:12px}.fb-range-sm::-moz-range-thumb{width:12px;height:12px}`}</style>
+      <style>{`.fb-dock-scroll::-webkit-scrollbar{display:none}.fb-range-sm{-webkit-appearance:none;appearance:none;height:4px;border-radius:9999px;background:#E4DCC8;margin:6px 0 4px}.fb-range-sm::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:9999px;background:#1B3828;border:2px solid #fff;box-shadow:0 1px 3px rgba(28,20,16,.3)}.fb-range-sm::-moz-range-thumb{width:10px;height:10px;border-radius:9999px;background:#1B3828;border:2px solid #fff}`}</style>
       {unmodNotes && (
         <CaucusNotesPanel
           committeeId={committee.id}
