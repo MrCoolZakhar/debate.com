@@ -25,6 +25,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   conferences_tbd_not_public: "Add your conference dates before publishing. A conference with dates to be decided stays private.",
   conferences_no_test_public: "A conference with \"test\", \"demo\" or a similar word in its name can't be published. Give it its real name in Settings, then publish.",
   name_not_allowed: "Use your own real name. Gavelling doesn't allow famous people's names, insults or swear words.",
+  crisis_demo_text_not_allowed: 'Please keep it clean. Swear words and insults are not allowed in the demo.',
   text_not_allowed: "Please keep it clean. Swear words and insults aren't allowed in conference names, descriptions or committee names.",
   spotlight_not_ready: "Spotlights are for real, published conferences. Publish your page with a logo and at least one committee, keep its wording clean, then book again.",
   conferences_external_payment_url_https: "Payment links must start with https://",

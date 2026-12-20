@@ -2,6 +2,7 @@
 // Gavelling Crisis shell: resolves the viewer, then draws the dark red rail and the top bar
 // around every page of one crisis. Pages read the shared state with useCrisis().
 
+import { DEMO_HREF } from '../../landing/demo';
 import PressRedirect from '../../components/news/PressRedirect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -326,6 +327,14 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   }
   if (gate.state === 'not_found') {
     return <GateScreen title="Crisis Not Found" body="This link does not lead to a crisis. Check the address with your Crisis Director."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
+  }
+  if (gate.state === 'denied' && !user && `/crisis/${conf}/${crisisSlug}` === DEMO_HREF) {
+    // The shared demo (Try it now on /crisis): any signed-in account can open it.
+    return (
+      <GateScreen title="Sign In to Try the Demo" body="Sign in or make a free Gavelling account, then play the Cuban Missile Crisis as anyone in it.">
+        <Btn onClick={() => openAuth({ next: DEMO_HREF, variant: 'crisis' })}>Sign in</Btn>
+      </GateScreen>
+    );
   }
   if (gate.state === 'denied') {
     return (

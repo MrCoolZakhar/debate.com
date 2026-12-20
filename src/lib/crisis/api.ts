@@ -33,6 +33,8 @@ const RPC_MESSAGES: Record<string, string> = {
   crisis_not_a_crisis_committee: 'Only a crisis committee can run a crisis. Change the committee type to Crisis in Manage, Committees first.',
   crisis_name_is_test: 'Give the crisis a real name. A name with test, demo or sample in it cannot be used.',
   crisis_demo_no_email: 'The demo crisis sends no emails. Invites work in your own crisis.',
+  crisis_demo_text_not_allowed: 'Please keep it clean. Swear words and insults are not allowed in the demo.',
+  crisis_demo_slow_down: 'You are going fast. Wait a few minutes, then try again.',
 };
 
 export function crisisError(error: unknown, fallback = 'Something went wrong. Try again.'): string {
