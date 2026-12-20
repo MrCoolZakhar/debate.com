@@ -11,7 +11,7 @@ import { openAuth } from '@/lib/authModal';
 import { FlagImg } from '@/components/FlagImg';
 import ConferencePickStep from '@/components/auth/ConferencePickStep';
 import { KIT_CSS } from '@/components/auth/authModalKit';
-import { countryNamesFromCodes, type PickConference } from '@/lib/conferencePicks';
+import { countryNamesFromCodes, type ChosenPick } from '@/lib/conferencePicks';
 import { NEU, OUTFIT } from '@/components/neu';
 
 const SAMPLE = ['SK', 'DE', 'GB', 'US', 'IN', 'TR', 'NL', 'PH', 'BR', 'KE'];
@@ -19,13 +19,13 @@ const SAMPLE = ['SK', 'DE', 'GB', 'US', 'IN', 'TR', 'NL', 'PH', 'BR', 'KE'];
 export default function PickPreviewClient() {
   const { session, loading } = useAuth();
   const [codes, setCodes] = useState<string[]>(['SK']);
-  const [done, setDone] = useState<PickConference[] | null>(null);
+  const [done, setDone] = useState<ChosenPick[] | null>(null);
   const names = useMemo(() => countryNamesFromCodes(codes), [codes]);
 
   return (
     <main style={{ minHeight: '100dvh', background: NEU.base, fontFamily: OUTFIT, color: NEU.ink, padding: '32px 16px 64px' }}>
       <style>{KIT_CSS}</style>
-      <div style={{ maxWidth: 568, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <p style={{ fontSize: 13, fontWeight: 700, color: NEU.inkSoft, margin: '0 0 10px' }}>
           Preview on localhost. Nothing here is saved.
         </p>
@@ -60,7 +60,7 @@ export default function PickPreviewClient() {
             <div className="gv-auth-screen">
               <p className="gv-auth-count">4 of 4</p>
               <h2 className="gv-auth-qtitle">Pick 3 or more conferences</h2>
-              <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you have been to or would love to go to.</p>
+              <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you want to go to, and ones you have been to.</p>
               <ConferencePickStep key={codes.join(',')} countryNames={names} onDone={(p) => setDone(p)} preview />
             </div>
           )}
@@ -70,8 +70,12 @@ export default function PickPreviewClient() {
           <div role="status" style={{ marginTop: 20, fontSize: 14, lineHeight: 1.6 }}>
             <p style={{ fontWeight: 800, margin: '0 0 6px' }}>What Finish would save</p>
             {done.length === 0 ? <p style={{ margin: 0 }}>Nothing (skipped).</p> : done.map((c) => (
-              <p key={c.id} style={{ margin: 0, overflowWrap: 'anywhere' }}>
-                <strong>{c.full_name}</strong>: {c.past ? 'has been (starts a MUN CV entry)' : c.open ? 'wants to go (already taking applications, so no email later)' : 'wants to go (one email when applications open)'}
+              <p key={c.key} style={{ margin: 0, overflowWrap: 'anywhere' }}>
+                <strong>{c.name}</strong>: {c.kind === 'attended'
+                  ? 'been to (starts a MUN CV entry)'
+                  : !c.conference ? 'want to go (typed in, we do not list it)'
+                  : c.conference.open ? 'want to go (already taking applications, so no email later)'
+                  : 'want to go (one email when applications open)'}
               </p>
             ))}
           </div>

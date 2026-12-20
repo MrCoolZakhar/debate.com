@@ -76,9 +76,11 @@ const CARD: React.CSSProperties = {
 
 /** One row of admin_user_conference_picks. */
 interface UserPick {
-  id: string; slug: string; acronym: string | null; full_name: string; listed_by: string | null;
-  city: string | null; country: string | null; start_date: string | null; end_date: string | null;
-  kind: 'attended' | 'want'; picked_at: string; emailed_at: string | null; applied: boolean;
+  id: string; slug: string | null; acronym: string | null; full_name: string; listed_by?: string | null;
+  city?: string | null; country?: string | null; start_date?: string | null; end_date?: string | null;
+  kind: 'attended' | 'want'; picked_at: string; emailed_at?: string | null; applied: boolean;
+  /** Typed in because we do not list it. */
+  typed?: boolean;
 }
 
 // ── Types mirroring admin_user_record ───────────────────────────────────────
@@ -706,16 +708,17 @@ export function UserRecordView({ userId, onClose, onBack }: { userId: string; on
                   return (
                     <Row
                       key={k.id}
-                      href={`/conferences/${k.slug}`}
+                      href={k.slug ? `/conferences/${k.slug}` : undefined}
                       lead={<LogoWithBadge src={null} text={short} size={38}
                         badge={k.country && getCountryByName(k.country) ? <CircleFlag country={k.country} size={16} ring={false} decorative /> : undefined} />}
                       title={<span>{short}</span>}
                       detail={[
                         k.kind === 'attended' ? 'Has been' : 'Wants to go',
+                        k.typed ? 'Typed in, not on Gavelling' : null,
                         [k.city, k.country].filter(Boolean).join(', '),
                         k.applied ? 'Applied' : k.emailed_at && k.kind === 'want' ? `Told it opened ${fmtDate(k.emailed_at)}` : null,
                       ].filter(Boolean).join(' · ')}
-                      trail={k.start_date ? dayLabel(k.start_date) : 'Dates to be decided'}
+                      trail={k.start_date ? dayLabel(k.start_date) : k.typed ? undefined : 'Dates to be decided'}
                     />
                   );
                 })}

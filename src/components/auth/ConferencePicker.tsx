@@ -1,55 +1,81 @@
 'use client';
 
-// The conference picker of the sign-up pop-up (owner: Peter, 19 Dec 2026):
-// circles with each conference's logo, its name, dates, city and flag. A person
-// picks ones they have been to or would like to go to. What is offered, and in
-// which order (Harvard WorldMUN first, then spotlights, then conferences in the
-// countries they chose), is the database's call: src/lib/conferencePicks.ts.
-// This component only draws and reports presses; the parent owns the chosen
-// list and the save.
+// The conference picker of the sign-up step (owner: Peter, 19 Dec 2026;
+// redesigned 20 Dec 2026 from his notes: it was cramped, too wordy, long names
+// spilled out, and it never said whether a pick was "been to" or "want to go").
+//
+// Two tabs, Want to go and Been to, so every pick says which it is. Each
+// conference is a logo circle with ONE name (the acronym with its edition year,
+// or the full name with its year when there is no acronym) and ONE line: the
+// dates and a round flag with the city. Nothing else. A name we do not list is
+// typed in the search box and added with Enter.
+//
+// What is offered, and in which order (WorldMUN, then the person's own country,
+// then spotlights, then their continent), is the database's call
+// (src/lib/conferencePicks.ts). This component draws, searches and reports
+// presses; ConferencePickStep owns the chosen list and the save.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, CornerDownLeft, X } from 'lucide-react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { LogoDisc } from '@/components/LogoDisc';
 import { CircleFlag } from '@/components/CircleFlag';
-import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark';
 import { conferenceImageSrc } from '@/lib/listingImage';
+import { conferenceLabels } from '@/lib/conferenceLabels';
 import { DATES_TO_BE_DECIDED, formatConferenceDates, hasNoDates } from '@/lib/conferenceDates';
-import { fetchPickSuggestions, pickPlace, type PickConference } from '@/lib/conferencePicks';
-import { FloatInput, FOCUS, FOREST, INK, INK_SOFT, HAIR, OUTFIT, TextButton } from './authModalKit';
+import {
+  fetchPickSuggestions, typedKey, type ChosenPick, type PickConference, type PickKind,
+} from '@/lib/conferencePicks';
+import { FOCUS, FOREST, INK, INK_SOFT, HAIR, OUTFIT, TextButton } from './authModalKit';
 
-const DISC = 72;
+const DISC = 76;
 
 const CSS = `
-.gv-cp-scroll{max-height:min(50svh,430px);overflow-y:auto;margin:0 -6px;padding:8px 6px 4px;overscroll-behavior:contain}
-.gv-cp-h{margin:14px 0 10px;font-family:${OUTFIT};font-size:13px;font-weight:700;color:${INK}}
-.gv-cp-h:first-child{margin-top:0}
-.gv-cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 6px}
-.gv-cp-cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;border:none;border-radius:14px;background:none;cursor:pointer;font-family:${OUTFIT};color:${INK};text-align:center;transition:transform 120ms ease,background-color 140ms ease}
+.gv-cp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#F2F2F0}
+.gv-cp-tab{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:none;border-radius:11px;background:transparent;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK_SOFT};cursor:pointer;transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
+.gv-cp-tab[aria-selected="true"]{background:#FFFFFF;color:${INK};box-shadow:0 1px 3px rgba(0,0,0,0.12)}
+.gv-cp-count{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:${FOREST};color:#FFFFFF;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.gv-cp-search{position:relative}
+.gv-cp-search input{display:block;width:100%;box-sizing:border-box;height:52px;padding:0 16px;border:1px solid ${HAIR};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:16px;color:${INK};outline:none;transition:border-color 140ms ease,box-shadow 140ms ease}
+.gv-cp-search input:focus{border-color:${INK};box-shadow:inset 0 0 0 1px ${INK}}
+.gv-cp-search input::placeholder{color:${INK_SOFT}}
+.gv-cp-chosen{display:flex;flex-wrap:wrap;gap:8px}
+.gv-cp-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:3px 11px 3px 4px;border:1px solid ${INK};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13.5px;font-weight:600;color:${INK};cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.gv-cp-chip:hover{background:#F6F6F4}
+.gv-cp-scroll{max-height:min(54svh,520px);overflow-y:auto;margin:0 -8px;padding:6px 8px 4px;overscroll-behavior:contain}
+.gv-cp-h{margin:16px 0 12px;font-family:${OUTFIT};font-size:15px;font-weight:700;color:${INK}}
+.gv-cp-h:first-child{margin-top:2px}
+.gv-cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 10px}
+.gv-cp-cell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:8px 6px 6px;border:none;border-radius:16px;background:none;cursor:pointer;font-family:${OUTFIT};color:${INK};text-align:center;transition:transform 120ms ease,background-color 140ms ease}
 .gv-cp-cell:hover{background:#F6F6F4}
 .gv-cp-cell:active{transform:scale(0.97)}
-.gv-cp-disc{position:relative;width:${DISC}px;height:${DISC}px;margin-bottom:5px;border-radius:999px;transition:box-shadow 140ms ease}
+.gv-cp-disc{position:relative;width:${DISC}px;height:${DISC}px;margin-bottom:6px;border-radius:999px;transition:box-shadow 140ms ease}
 .gv-cp-on .gv-cp-disc{box-shadow:0 0 0 3px #FFFFFF,0 0 0 6px ${FOREST}}
-.gv-cp-tick{position:absolute;top:-5px;right:-5px;width:26px;height:26px;border-radius:999px;background:${FOREST};color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;transform:scale(0);transition:transform 160ms cubic-bezier(0.2,0.8,0.2,1)}
+.gv-cp-tick{position:absolute;top:-4px;right:-4px;width:28px;height:28px;border-radius:999px;background:${FOREST};color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;transform:scale(0);transition:transform 160ms cubic-bezier(0.2,0.8,0.2,1)}
 .gv-cp-on .gv-cp-tick{transform:scale(1)}
-.gv-cp-name{font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.gv-cp-full{font-size:11.5px;line-height:1.3;color:${INK_SOFT};overflow-wrap:anywhere}
-.gv-cp-date{font-size:11.5px;line-height:1.3;font-weight:600;color:${INK}}
-.gv-cp-place{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;line-height:1.3;color:${INK_SOFT};overflow-wrap:anywhere}
-.gv-cp-open{font-size:11px;line-height:1.3;font-weight:700;color:${FOREST}}
-.gv-cp-skel{width:${DISC}px;height:${DISC}px;border-radius:999px;background:#ECECEA;margin:6px auto 8px;animation:gvCpPulse 1.1s ease-in-out infinite alternate}
-.gv-cp-skel-line{height:10px;border-radius:5px;background:#ECECEA;margin:0 auto 6px;animation:gvCpPulse 1.1s ease-in-out infinite alternate}
-.gv-cp-chosen{display:flex;flex-wrap:wrap;gap:8px}
-.gv-cp-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px 3px 4px;border:1px solid ${HAIR};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13px;font-weight:600;color:${INK};cursor:pointer;text-align:left;overflow-wrap:anywhere}
-.gv-cp-chip:hover{border-color:${INK}}
+.gv-cp-mark{position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.18);display:inline-flex;align-items:center;justify-content:center}
+.gv-cp-name{max-width:100%;font-weight:700;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
+.gv-cp-meta{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;max-width:100%;font-size:12.5px;line-height:1.35;color:${INK_SOFT};overflow-wrap:anywhere}
+.gv-cp-meta b{font-weight:600;color:${INK}}
+.gv-cp-add{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 14px;border:1px dashed ${HAIR};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:14.5px;color:${INK};cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.gv-cp-add:hover{border-color:${INK}}
+.gv-cp-add kbd{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid ${HAIR};border-radius:6px;font-family:${OUTFIT};font-size:12px;color:${INK_SOFT}}
+.gv-cp-skel{width:${DISC}px;height:${DISC}px;border-radius:999px;background:#ECECEA;margin:8px auto 10px;animation:gvCpPulse 1.1s ease-in-out infinite alternate}
+.gv-cp-skel-line{height:11px;border-radius:6px;background:#ECECEA;margin:0 auto 7px;animation:gvCpPulse 1.1s ease-in-out infinite alternate}
 @keyframes gvCpPulse{from{opacity:1}to{opacity:0.55}}
-@media (prefers-reduced-motion:reduce){.gv-cp-cell,.gv-cp-tick,.gv-cp-disc{transition:none}.gv-cp-skel,.gv-cp-skel-line{animation:none}}
-@media (max-width:743px){.gv-cp-scroll{max-height:none;overflow:visible}}
+@media (prefers-reduced-motion:reduce){.gv-cp-cell,.gv-cp-tick,.gv-cp-disc,.gv-cp-tab{transition:none}.gv-cp-skel,.gv-cp-skel-line{animation:none}}
+@media (max-width:743px){.gv-cp-scroll{max-height:none;overflow:visible}.gv-cp-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 `;
 
-function shortName(c: PickConference): string {
-  return (c.acronym ?? '').trim() || c.full_name;
+/** The one name on a card: acronym + edition year, else the full name + year. */
+export function pickName(c: PickConference): string {
+  return conferenceLabels(c).primary || c.full_name;
+}
+
+/** Long names step down instead of spilling out (never cut with an ellipsis). */
+function nameSize(name: string): number {
+  const n = name.length;
+  return n <= 16 ? 15.5 : n <= 26 ? 14.5 : n <= 42 ? 13.5 : 12.5;
 }
 
 function dateLine(c: PickConference): string {
@@ -58,33 +84,39 @@ function dateLine(c: PickConference): string {
 }
 
 function Cell({ c, on, onToggle }: { c: PickConference; on: boolean; onToggle: () => void }) {
-  const short = shortName(c);
-  const place = pickPlace(c);
-  const showFull = short !== c.full_name;
+  const name = pickName(c);
+  const city = (c.city ?? '').trim() || (c.country ?? '').trim();
+  const listing = c.listed_by === 'gavelling';
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${c.full_name}, ${dateLine(c)}${place ? `, ${place}` : ''}`}
+      aria-label={`${c.full_name}, ${dateLine(c)}${city ? `, ${city}` : ''}${listing ? ', added by Gavelling' : ''}`}
       className={`gv-cp-cell${on ? ' gv-cp-on' : ''} ${FOCUS}`}
       onClick={onToggle}
     >
       <span className="gv-cp-disc">
-        <LogoDisc src={conferenceImageSrc(c, 'logo', c.logo_url)} alt="" size={DISC} fallbackText={short.slice(0, 3)} />
-        <span className="gv-cp-tick" aria-hidden><Check size={14} strokeWidth={3.2} /></span>
+        <LogoDisc src={conferenceImageSrc(c, 'logo', c.logo_url)} alt="" size={DISC} fallbackText={name.slice(0, 3)} />
+        <span className="gv-cp-tick" aria-hidden><Check size={15} strokeWidth={3.2} /></span>
+        {/* A Gavelling listing carries the gavel mark (CLAUDE.md, Listings). */}
+        {listing && !on && (
+          <span className="gv-cp-mark" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static brand mark */}
+            <img src="/gavelling-mark.webp" alt="" width={15} height={15} style={{ display: 'block' }} />
+          </span>
+        )}
       </span>
-      <span className="gv-cp-name">{short}</span>
-      {showFull && <span className="gv-cp-full">{c.full_name}</span>}
-      <span className="gv-cp-date">{dateLine(c)}</span>
-      {place && (
-        <span className="gv-cp-place">
-          {c.country && <CircleFlag country={c.country} size={14} decorative />}
-          <span>{place}</span>
-        </span>
-      )}
-      {c.open && !c.past && <span className="gv-cp-open">Applications open</span>}
-      {c.listed_by === 'gavelling' && <NotOnGavellingMark size="xs" />}
+      <span className="gv-cp-name" style={{ fontSize: nameSize(name) }}>{name}</span>
+      <span className="gv-cp-meta">
+        <b>{dateLine(c)}</b>
+        {city && (
+          <span className="inline-flex items-center gap-1">
+            {c.country && <CircleFlag country={c.country} size={14} decorative />}
+            {city}
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -92,102 +124,176 @@ function Cell({ c, on, onToggle }: { c: PickConference; on: boolean; onToggle: (
 function Skeleton() {
   return (
     <div className="gv-cp-grid" aria-hidden>
-      {Array.from({ length: 8 }, (_, i) => (
+      {Array.from({ length: 10 }, (_, i) => (
         <div key={i}>
           <div className="gv-cp-skel" />
-          <div className="gv-cp-skel-line" style={{ width: 70 }} />
-          <div className="gv-cp-skel-line" style={{ width: 92 }} />
+          <div className="gv-cp-skel-line" style={{ width: 84 }} />
+          <div className="gv-cp-skel-line" style={{ width: 110 }} />
         </div>
       ))}
     </div>
   );
 }
 
+const TABS: { kind: PickKind; label: string }[] = [
+  { kind: 'want', label: 'Want to go' },
+  { kind: 'attended', label: 'Been to' },
+];
+
 export default function ConferencePicker({
-  countryNames, chosen, onToggle, onLoadFailed,
+  countryNames, chosen, onChange, onLoadFailed,
 }: {
   /** The countries the person said they do MUN in, as conferences store them. */
   countryNames: string[];
-  chosen: PickConference[];
-  onToggle: (c: PickConference) => void;
+  chosen: ChosenPick[];
+  onChange: (next: ChosenPick[]) => void;
   /** The offer could not be read at all (the parent then lets the person move on). */
   onLoadFailed: (failed: boolean) => void;
 }) {
-  const [offer, setOffer] = useState<PickConference[] | null>(null);
-  // Search results, kept with the term they answer: another term's rows never show.
-  const [found, setFound] = useState<{ term: string; rows: PickConference[] } | null>(null);
+  const [tab, setTab] = useState<PickKind>('want');
+  const [offers, setOffers] = useState<Partial<Record<PickKind, PickConference[] | 'failed'>>>({});
+  const [found, setFound] = useState<{ key: string; rows: PickConference[] } | null>(null);
   const [query, setQuery] = useState('');
-  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const searchSeq = useRef(0);
   const namesKey = countryNames.join('|');
+  const names = useMemo(() => (namesKey ? namesKey.split('|') : []), [namesKey]);
 
+  // Each tab's offer is read once, when it is first shown.
+  const offer = offers[tab];
   useEffect(() => {
+    if (offer !== undefined) return;
     let cancelled = false;
-    void fetchPickSuggestions(supabaseAuthClient, namesKey ? namesKey.split('|') : []).then((rows) => {
+    void fetchPickSuggestions(supabaseAuthClient, names, tab).then((rows) => {
       if (cancelled) return;
-      setOffer(rows ?? []);
-      setFailed(rows === null);
+      setOffers((p) => ({ ...p, [tab]: rows ?? 'failed' }));
       onLoadFailed(rows === null);
     });
     return () => { cancelled = true; };
-  }, [namesKey, attempt, onLoadFailed]);
+  }, [offer, tab, names, attempt, onLoadFailed]);
 
   const term = query.trim();
+  const searchKey = `${tab}|${term}`;
   useEffect(() => {
     if (term.length < 2) return;
     const seq = ++searchSeq.current;
     const id = window.setTimeout(() => {
-      void fetchPickSuggestions(supabaseAuthClient, namesKey ? namesKey.split('|') : [], term).then((rows) => {
-        if (seq === searchSeq.current) setFound({ term, rows: rows ?? [] });
+      void fetchPickSuggestions(supabaseAuthClient, names, tab, term).then((rows) => {
+        if (seq === searchSeq.current) setFound({ key: `${tab}|${term}`, rows: rows ?? [] });
       });
-    }, 280);
+    }, 260);
     return () => window.clearTimeout(id);
-  }, [term, namesKey]);
+  }, [term, tab, names]);
+  const results = term.length >= 2 && found?.key === searchKey ? found.rows : null;
 
-  const results = found && found.term === term ? found.rows : null;
+  const byKey = useMemo(() => new Map(chosen.map((c) => [c.key, c])), [chosen]);
+  const mine = chosen.filter((c) => c.kind === tab);
+  const count = (k: PickKind) => chosen.filter((c) => c.kind === k).length;
 
-  const chosenIds = useMemo(() => new Set(chosen.map((c) => c.id)), [chosen]);
+  function toggle(c: PickConference) {
+    const had = byKey.get(c.id);
+    if (had && had.kind === tab) { onChange(chosen.filter((x) => x.key !== c.id)); return; }
+    const kind: PickKind = c.past ? 'attended' : tab;
+    const next = chosen.filter((x) => x.key !== c.id);
+    onChange([...next, { key: c.id, kind, name: c.full_name, conference: c }]);
+  }
+
+  /** Enter or the add row: a conference we do not list, as the person typed it. */
+  function addTyped() {
+    const name = term.replace(/\s+/g, ' ').slice(0, 120);
+    if (name.length < 2) return;
+    const key = typedKey(name);
+    onChange([...chosen.filter((x) => x.key !== key), { key, kind: tab, name, conference: null }]);
+    setQuery('');
+  }
+
+  const typedExists = byKey.has(typedKey(term));
+  const exactMatch = (results ?? []).some((c) => [c.full_name, c.acronym, pickName(c)].some((n) => (n ?? '').trim().toLowerCase() === term.toLowerCase()));
+  const canAdd = term.length >= 2 && results !== null && !exactMatch && !typedExists;
 
   const sections = useMemo(() => {
-    const list = offer ?? [];
+    if (!Array.isArray(offer)) return [];
     return [
-      { title: 'Recommended for You', rows: list.filter((c) => !c.past && (c.tier ?? 4) <= 3) },
-      { title: 'More Conferences', rows: list.filter((c) => !c.past && (c.tier ?? 4) > 3) },
-      { title: 'Been to Any of These?', rows: list.filter((c) => c.past) },
+      { title: 'Recommended for You', rows: offer.filter((c) => (c.tier ?? 4) <= 2) },
+      { title: 'Nearby', rows: offer.filter((c) => c.tier === 3) },
+      { title: 'More Conferences', rows: offer.filter((c) => (c.tier ?? 4) >= 4) },
     ].filter((s) => s.rows.length > 0);
   }, [offer]);
 
   const grid = (rows: PickConference[]) => (
     <div className="gv-cp-grid">
-      {rows.map((c) => <Cell key={c.id} c={c} on={chosenIds.has(c.id)} onToggle={() => onToggle(c)} />)}
+      {rows.map((c) => <Cell key={c.id} c={c} on={byKey.get(c.id)?.kind === tab} onToggle={() => toggle(c)} />)}
     </div>
   );
 
   return (
     <>
       <style>{CSS}</style>
-      <FloatInput id="gv-q-conference" label="Search conferences" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
-      {chosen.length > 0 && (
-        <div className="gv-cp-chosen" aria-label="Your picks">
-          {chosen.map((c) => (
-            <button key={c.id} type="button" className={`gv-cp-chip ${FOCUS}`} onClick={() => onToggle(c)} aria-label={`Remove ${c.full_name}`}>
-              <LogoDisc src={conferenceImageSrc(c, 'logo', c.logo_url)} alt="" size={26} fallbackText={shortName(c).slice(0, 2)} />
-              <span>{shortName(c)}</span>
-              <X size={13} strokeWidth={2.4} aria-hidden />
-            </button>
-          ))}
+      <div className="gv-cp-tabs" role="tablist" aria-label="Which conferences">
+        {TABS.map((t) => (
+          <button
+            key={t.kind}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.kind}
+            className={`gv-cp-tab ${FOCUS}`}
+            onClick={() => { setTab(t.kind); setQuery(''); }}
+          >
+            {t.label}
+            {count(t.kind) > 0 && <span className="gv-cp-count">{count(t.kind)}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="gv-cp-search">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (canAdd) addTyped(); } }}
+          placeholder={tab === 'want' ? 'Search, or type a conference and press Enter' : 'Search conferences you have been to'}
+          aria-label="Search conferences"
+          autoComplete="off"
+          enterKeyHint="done"
+        />
+      </div>
+
+      {mine.length > 0 && (
+        <div className="gv-cp-chosen" aria-label={tab === 'want' ? 'Want to go' : 'Been to'}>
+          {mine.map((c) => {
+            const label = c.conference ? pickName(c.conference) : c.name;
+            return (
+              <button key={c.key} type="button" className={`gv-cp-chip ${FOCUS}`} onClick={() => onChange(chosen.filter((x) => x.key !== c.key))} aria-label={`Remove ${label}`}>
+                {c.conference
+                  ? <LogoDisc src={conferenceImageSrc(c.conference, 'logo', c.conference.logo_url)} alt="" size={28} fallbackText={label.slice(0, 2)} />
+                  : <LogoDisc src={null} alt="" size={28} fallbackText={label.slice(0, 2)} />}
+                <span>{label}</span>
+                <X size={14} strokeWidth={2.4} aria-hidden />
+              </button>
+            );
+          })}
         </div>
       )}
+
       <div className="gv-cp-scroll">
         {term.length >= 2 ? (
-          results === null ? <Skeleton /> : results.length > 0 ? grid(results) : (
-            <p className="gv-hint" style={{ padding: '10px 4px' }}>No conference matches that. You can add it to your MUN CV later.</p>
+          results === null ? <Skeleton /> : (
+            <>
+              {results.length > 0 && grid(results)}
+              {canAdd && (
+                <button type="button" className={`gv-cp-add ${FOCUS}`} onClick={addTyped}>
+                  <span>{results.length > 0 ? 'Not here? Add' : 'Add'} <b>{term}</b></span>
+                  <kbd aria-hidden><CornerDownLeft size={12} strokeWidth={2} /> Enter</kbd>
+                </button>
+              )}
+            </>
           )
-        ) : offer === null ? <Skeleton /> : failed ? (
+        ) : offer === undefined ? <Skeleton /> : offer === 'failed' ? (
           <p className="gv-hint" style={{ padding: '10px 4px' }}>
-            We could not load conferences. <TextButton onClick={() => { setOffer(null); setAttempt((n) => n + 1); }}>Try again</TextButton>
+            We could not load conferences. <TextButton onClick={() => { setOffers((p) => ({ ...p, [tab]: undefined })); setAttempt((n) => n + 1); }}>Try again</TextButton>
           </p>
+        ) : sections.length === 0 ? (
+          <p className="gv-hint" style={{ padding: '10px 4px' }}>Search for a conference, or type its name and press Enter.</p>
         ) : (
           sections.map((s) => (
             <div key={s.title}>

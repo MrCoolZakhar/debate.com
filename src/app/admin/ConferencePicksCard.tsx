@@ -27,6 +27,8 @@ interface PickRow {
 interface Picks {
   totals: { people: number; picks: number; want: number; attended: number; last_7_days: number; waiting_for_open: number };
   conferences: PickRow[];
+  /** Names typed in because we do not list them, most picked first. */
+  typed?: { name: string; picks: number; want: number; attended: number }[];
 }
 
 function QuietLine({ children, tone }: { children: React.ReactNode; tone?: string }) {
@@ -145,6 +147,21 @@ export default function ConferencePicksCard() {
           })}
         </div>
       </div>
+
+      {(d.typed ?? []).length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.inkSoft, marginBottom: 6 }}>
+            Typed in, not on Gavelling (worth listing)
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+            {(d.typed ?? []).slice(0, expanded ? 100 : 20).map(t => (
+              <span key={t.name} style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.ink, overflowWrap: 'anywhere', ...NUM }}>
+                <strong>{t.name}</strong> <span style={{ color: NEU.inkSoft }}>{int(t.picks)} ({int(t.want)} want to go, {int(t.attended)} been)</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </NeuCard>
   );
 }
