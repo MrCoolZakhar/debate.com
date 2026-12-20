@@ -48,7 +48,7 @@ import {
   AuthSideImage, BORDER, ErrorLine, FOCUS, FloatInput, FloatPassword, GreenButton, Hint, INK, INK_SOFT,
   KIT_CSS, OUTFIT, TermsLine, TextButton,
 } from './authModalKit';
-import AuthQuestionnaire, { CV_QUESTION } from './AuthQuestionnaire';
+import AuthQuestionnaire, { CV_QUESTION, QUESTION_COUNT } from './AuthQuestionnaire';
 import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
@@ -412,7 +412,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="gv-auth-title"
-        className={`gv-auth-panel gv-split${inQuestions ? ' gv-wide' : ''}${crisis ? ' gv-crisis' : ''}`}
+        className={`gv-auth-panel gv-split${inQuestions ? ' gv-wide' : ''}${inQuestions && q === QUESTION_COUNT - 1 ? ' gv-picks' : ''}${crisis ? ' gv-crisis' : ''}`}
         data-step={step}
         data-hero={longStep ? '0' : '1'}
         data-cta={longStep ? 'sticky' : undefined}

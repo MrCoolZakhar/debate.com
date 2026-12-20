@@ -198,7 +198,7 @@ export default function AuthQuestionnaire({
 
       {q === 3 && (
         <>
-          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you have been to or would love to go to.</p>
+          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you want to go to, and ones you have been to.</p>
           <ConferencePickStep countryNames={countryNames} onDone={finish} />
         </>
       )}

@@ -431,8 +431,9 @@ export default function OnboardingPage() {
           <WizardShell
             step={4}
             total={TOTAL_STEPS}
+            maxWidth={1080}
             title="Pick 3 or more conferences"
-            sub="Ones you have been to or would love to go to."
+            sub="Ones you want to go to, and ones you have been to."
             onBack={() => setStep(3)}
           >
             {/* The same step as the sign-up pop-up (Peter, 19 Dec 2026): it saves the

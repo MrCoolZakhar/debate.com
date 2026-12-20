@@ -237,6 +237,9 @@ export const KIT_CSS = `
 @media (min-width:${AUTH_SPLIT_MIN_WIDTH}px){
   .gv-auth-panel.gv-split{max-width:880px;min-height:min(560px,calc(100dvh - 48px));flex-direction:row;border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.55)}
   .gv-auth-panel.gv-split.gv-wide{max-width:968px}
+  .gv-auth-panel.gv-split.gv-picks{max-width:1080px}
+  .gv-split.gv-picks .gv-auth-side{display:none}
+  .gv-split.gv-picks .gv-auth-body{padding:4px 40px 28px}
   .gv-split .gv-auth-side{display:block;position:relative;flex:0 0 400px;background:${FOREST}}
   .gv-split .gv-auth-side img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
   .gv-split .gv-auth-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}

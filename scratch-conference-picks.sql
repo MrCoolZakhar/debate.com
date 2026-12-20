@@ -334,3 +334,15 @@ revoke all on function public.queue_conference_pick_open_emails(boolean, int, te
 -- 8. Cron (hourly at :40), SCHEDULED 19 Dec 2026. Stop with: select cron.unschedule('conference-pick-open-emails');
 select cron.schedule('conference-pick-open-emails', '40 * * * *', $c$select public.queue_conference_pick_open_emails(false, 40)$c$);
 -- One test copy went to info@gavelling.com on 19 Dec 2026: select public.queue_conference_pick_open_emails(true, 40, 'info@gavelling.com');
+
+-- 9. 20 Dec 2026 (Peter): two tabs, Want to go and Been to, and conferences typed in by hand.
+-- APPLIED as migrations `conference_picks_tabs_and_custom` and `conference_picks_save_twice_safe`.
+--  * conference_pick_custom (user_id, name, kind, source, cv_entry_id): names we do not list, added with Enter.
+--    A 'attended' typed name starts a MUN CV entry with no conference_id.
+--  * conference_pick_suggestions(p_countries, p_search, p_kind): 'want' = upcoming only, ordered
+--    pinned (WorldMUN), the person's countries, spotlights, continent, rest; 'attended' = past
+--    conferences of the last ~3 years, the person's countries first (a search also finds upcoming ones).
+--  * set_my_conference_picks(p_picks jsonb, p_source): {"conferences":[{"id","kind"}],"custom":[{"name","kind"}]};
+--    the kind is the tab's, a conference that is over is always 'attended'. Replaces the uuid[] version.
+--  * my_conference_picks, admin_conference_picks ('typed' list) and admin_user_conference_picks include typed names.
+-- The live definitions are the truth; read them with pg_get_functiondef before changing anything.
