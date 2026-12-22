@@ -11,12 +11,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, Check, X, Globe, MapPin,
-  LayoutGrid, Rows3,
+  LayoutGrid, Rows3, SlidersHorizontal,
 } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CircleFlag } from '@/components/CircleFlag';
 import { LogoDisc } from '@/components/LogoDisc';
-import { DATE_OPTIONS, ROLE_OPTIONS, parseDateOnly, type DateFilter, type RoleKey } from './exploreFilters';
+import { DATE_OPTIONS, ROLE_OPTIONS, parseDateOnly, type DateFilter, type ExploreSort, type RoleKey } from './exploreFilters';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
@@ -208,9 +208,14 @@ export function SearchPill({
   chosenCountryNames,
   dateFilter, dateFrom, dateTo, onDate, whenLabel, whenOptions,
   roles, onToggleRole, onClearRoles,
-  onSubmit,
+  onSubmit, onFilters, filterCount = 0, maxWidth = 940,
   countrySuggestions = [], conferenceSuggestions = [], onPickCountry, countryLimitReached = false,
 }: {
+  /** Opens All Filters (the button inside the pill, Peter, 22 Dec 2026). */
+  onFilters: () => void;
+  /** How many filters are on, beside the word. */
+  filterCount?: number;
+  maxWidth?: number;
   /** Five countries are chosen: country suggestions show but cannot be added. */
   countryLimitReached?: boolean;
   /** Countries matching the typed text (the page ranks them). */
@@ -281,7 +286,7 @@ export function SearchPill({
     ? 'Up to 5 countries'
     : continent || chosenCountryNames.length > 0
     ? 'Add another country'
-    : 'Search conferences or places';
+    : 'Conferences or places';
   const whenSummary = whenLabel
     ? whenLabel
     : dateFrom || dateTo
@@ -294,12 +299,12 @@ export function SearchPill({
       : ROLE_OPTIONS.filter(r => roles.has(r.key)).map(r => r.label).join(', ');
 
   const segBase = (active: boolean): React.CSSProperties => ({
-    borderRadius: 9999, padding: '10px 22px', textAlign: 'left', minWidth: 0,
+    borderRadius: 9999, padding: '11px 24px', textAlign: 'left', minWidth: 0,
     backgroundColor: active ? '#F3EFE6' : 'transparent', border: 'none', cursor: 'pointer',
     fontFamily: FONT, transition: 'background-color 140ms ease',
   });
-  const label: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 800, color: INK, lineHeight: 1.3 };
-  const value: React.CSSProperties = { display: 'block', fontSize: 14, fontWeight: 500, color: INK_SOFT, lineHeight: 1.35, overflowWrap: 'anywhere' };
+  const label: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 800, color: INK, lineHeight: 1.3 };
+  const value: React.CSSProperties = { display: 'block', fontSize: 16, fontWeight: 500, color: INK_SOFT, lineHeight: 1.35, overflowWrap: 'anywhere' };
   const divider = <span aria-hidden className="hidden sm:block" style={{ width: 1, alignSelf: 'stretch', margin: '14px 0', backgroundColor: 'rgba(28,20,16,0.12)' }} />;
 
   return (
@@ -309,10 +314,8 @@ export function SearchPill({
       aria-label="Search conferences"
       className="flex items-center w-full"
       style={{
-        // Hugs the left edge of the content (27 Sep 2026), at most 880px wide.
-        maxWidth: 880, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999,
-        boxShadow: '0 1px 2px rgba(27,56,40,0.08), 0 10px 28px rgba(27,56,40,0.12)',
-        border: '1px solid rgba(27,56,40,0.08)', padding: 6,
+        maxWidth, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999, padding: 9,
+        boxShadow: '0 1px 2px rgba(60,44,20,0.12), 0 16px 34px -14px rgba(60,44,20,0.34)',
       }}
     >
       {/* Where: the name / city / country search, and the regions */}
@@ -385,6 +388,16 @@ export function SearchPill({
       </button>
       <button
         type="button"
+        data-explore-filters
+        onClick={() => { setOpen(null); onFilters(); }}
+        className="hidden sm:inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+        style={{ gap: 9, height: 50, padding: '0 20px', marginLeft: 8, borderRadius: 9999, border: 'none', cursor: 'pointer', flexShrink: 0, backgroundColor: filterCount > 0 ? '#1B3828' : '#F1ECE0', color: filterCount > 0 ? '#FFFFFF' : INK, fontFamily: FONT, fontSize: 16, fontWeight: 700, transition: 'background-color 150ms ease' }}
+      >
+        <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden />
+        Filters{filterCount > 0 && <span style={{ fontVariantNumeric: 'tabular-nums', color: '#EED98A' }}>{filterCount}</span>}
+      </button>
+      <button
+        type="button"
         onClick={() => { setOpen(null); onSubmit(); }}
         aria-label="Show conferences"
         title="Show conferences"
@@ -393,7 +406,7 @@ export function SearchPill({
         // disc and the dark ink magnifier, lighter gold with a 1px lift on
         // hover, so the forest Organise button is the one strong green here.
         style={{
-          width: 48, height: 48, borderRadius: 9999, flexShrink: 0, marginLeft: 6, padding: 0,
+          width: 60, height: 60, borderRadius: 9999, flexShrink: 0, marginLeft: 10, padding: 0,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer',
           backgroundColor: '#EED98A', color: '#14100B',
           transition: 'transform 160ms ease, background-color 160ms ease',
@@ -401,7 +414,7 @@ export function SearchPill({
         onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.backgroundColor = '#F3E3A1'; }}
         onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#EED98A'; }}
       >
-        <Search size={20} strokeWidth={2.75} aria-hidden />
+        <Search size={23} strokeWidth={2.6} aria-hidden />
       </button>
 
       {open && pos && (
@@ -610,12 +623,13 @@ export function CheckBox({ on }: { on: boolean }) {
 
 // ── Sort: a plain text menu ─────────────────────────────────────────────────
 
-export function SortMenu({ sort, onChange }: { sort: 'asc' | 'desc'; onChange: (v: 'asc' | 'desc') => void }) {
+export function SortMenu({ sort, onChange, view, onView }: { sort: ExploreSort; onChange: (v: ExploreSort) => void; view: ExploreView; onView: (v: ExploreView) => void }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const pos = useAnchoredLayer(open, btn as React.RefObject<HTMLElement | null>, 200, 'end');
-  const options: { key: 'asc' | 'desc'; label: string }[] = [
+  const options: { key: ExploreSort; label: string }[] = [
+    { key: 'best', label: 'Recommended' },
     { key: 'asc', label: 'Soonest first' },
     { key: 'desc', label: 'Latest first' },
   ];
@@ -641,7 +655,7 @@ export function SortMenu({ sort, onChange }: { sort: 'asc' | 'desc'; onChange: (
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded-md"
-        style={{ position: 'relative', gap: 4, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 14, color: INK_SOFT, padding: '6px 2px', whiteSpace: 'nowrap' }}
+        style={{ position: 'relative', gap: 4, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 15.5, color: INK_SOFT, padding: '6px 2px', whiteSpace: 'nowrap' }}
       >
         <HitArea />
         Sort: <span style={{ fontWeight: 800, color: INK }}>{current}</span>
@@ -662,6 +676,22 @@ export function SortMenu({ sort, onChange }: { sort: 'asc' | 'desc'; onChange: (
               >
                 {o.label}
                 {o.key === sort && <Check size={15} strokeWidth={2.6} style={{ color: FOREST }} aria-hidden />}
+              </button>
+            ))}
+            {/* Photos or a list by month: kept here so the page has one control, not two. */}
+            <div aria-hidden style={{ height: 1, background: 'rgba(28,20,16,0.10)', margin: '6px 10px' }} />
+            {([['grid', 'Photos', LayoutGrid], ['list', 'List by month', Rows3]] as const).map(([k, label, Icon]) => (
+              <button
+                key={k}
+                type="button"
+                role="menuitemradio"
+                aria-checked={view === k}
+                onClick={() => { onView(k); setOpen(false); btn.current?.focus(); }}
+                className="w-full flex items-center focus:outline-none"
+                style={{ gap: 9, padding: '9px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: view === k ? 800 : 500, color: INK, backgroundColor: view === k ? '#EEF3EC' : 'transparent' }}
+              >
+                <Icon size={16} strokeWidth={2.2} aria-hidden />
+                {label}
               </button>
             ))}
           </div>

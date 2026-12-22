@@ -7,7 +7,9 @@ paths:
 # Screens, Design and Copy
 
 ## Where the design stands
-On 22 Dec 2026 Peter asked for a **fresh visual direction**: a proposal he votes on before anything changes. Until then, live pages keep their look, and a new screen matches the pages around it. The look of today's site is described in `docs/history/design-rules-2026-12-22.md`: a reference, not rules for the new direction.
+On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4 of the drawings (https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r4). Built so far: the homepage top, Explore, the organiser's frame (top bar and menu), the dashboard, the committees step and Team. Those pages are the reference: white cards of radius 20 with a soft brown shadow on `#E9E1D1`, one big number or picture per card, `CrispButton`, underlined "See all". Pages he has not talked about keep their look until he does. The old look is described in `docs/history/design-rules-2026-12-22.md`.
+
+**Words (22 Dec 2026):** never "seat" on any organiser or participant screen: an *allocation* is a committee and country given to a person, a *place* is room for one delegate. A Spotlight card always names the city and the country, at least its code (Karachi, PK).
 
 **Fixed, whatever the direction**
 - The logo: always the image (`/gavelling-lockup.webp`, the gavel mark in square spots), never typed or redrawn.
@@ -47,7 +49,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction**: a proposal he votes
 | Dropdown | `GSelect` |
 | Popover, menu | `Portal`, at fixed coordinates, flipped near edges, never clipped |
 | Hint | `HoverHint` / `InfoHint`, opening on hover, not the browser's `title` |
-| Main gold button | `GoldButton` |
+| Any button on a new screen | `CrispButton` (gold, forest, line); `GoldButton` on pages not redrawn yet |
 | Logo in a circle | `LogoDisc` (small copies in `logoSize.ts`) |
 | Organiser's rich text | `RichDescriptionText`; plain text through `descriptionPlainText` |
 
