@@ -431,7 +431,14 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **Every cabinet holds the same resources.** Adding one adds it to every cabinet, each with its own starting amount. "Copy a cabinet", the plus on a cabinet and the row of suggestions at the bottom are gone. A resource a cabinet has no amount for yet is a "Not set" tile for whoever may set it (never filled with 0 by us).
 - **The change log is one row at the top** (`resources/ChangeStrip.tsx`); "See all" opens the whole list.
 - **The pie column has room for three.** With one or two, the free place says "Add a pie chart" and opens the shared totals. More than three scroll inside the column.
-- **Two resources in a row, and every tile has its graph**: under the amount on a tall screen, beside it on a short one or a phone. An odd first tile takes the whole row.
+- The even two-in-a-row tiles lasted one evening: see Part 69.
 - **Pies are never flat colour**: a gradient with grain, the biggest slice pulled out, the cabinets' logos over the rim, hatching for "Nobody" (`resources/SharePie.tsx`, used by staff, chairs and delegates).
 - **Command compares the cabinets**: one named row per resource, one column per cabinet, up to four cabinets.
 - No green dot in the red status strip.
+
+## Part 69: Irregular resources, pins and Forces (Peter, 22 Dec 2026)
+
+- **The tiles differ in size on purpose**: one wide, one tall, small ones beside it, then uneven pairs (`src/lib/crisis/forces.ts`, `mosaic`). The same layout in every cabinet, so the two sides compare. Never make them all equal again.
+- **Pins**: whoever may change resources pins up to three; the pinned ones are the big tiles for everyone and come first in every list (`crisis_resource_types.pinned_at`, SQL 083). Until two are pinned, the first plain amounts fill the big places.
+- **A small percentage is a ring**, not a graph. Pressing any tile still opens its history.
+- **Forces**: ships, aircraft, troops and missiles sit in one band at the bottom of the cabinet. A typed amount and the units of that kind on the map are ONE entry ("193", "3 on the map"); what is only on the map shows up by itself. So "Ships on the map" and the other map-unit resources are no longer offered in Add a resource.

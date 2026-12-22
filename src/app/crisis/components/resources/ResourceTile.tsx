@@ -1,21 +1,24 @@
 'use client';
 // Gavelling Crisis: one resource tile (round 2, 14 Dec 2026): the name and the amount, a small graph of how it changed, the last change,
 // and for staff with the power a pencil that opens the stepper and the reason in place (the tile then takes the whole row).
-// Two tiles stand in a row and EVERY one has its graph (Peter, 22 Dec 2026): under the amount when the tile is tall, beside it when it is
-// low (the page's CSS decides). A percentage has its bar as well. A number the map sets has no pencil.
+// Tiles come in different sizes on purpose (Peter, 22 Dec 2026): the pinned ones wide or tall with a big graph, the rest small. A percentage is
+// a ring instead of a small graph. A force (ships, aircraft) sits in the Forces band with what the map shows. Pins are the backroom's.
 // A resource this cabinet has no amount for yet says "Not set", with a button to set it.
 
 import { useState } from 'react';
-import { Minus, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { Map as MapIcon, Minus, Pencil, Pin, PinOff, Plus, TriangleAlert } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { amount } from '@/lib/crisis/format';
 import { isFromMap } from '@/lib/crisis/resourceKinds';
-import { adjustResource, createResource, crisisError, type CrisisRef } from '@/lib/crisis/api';
+import { adjustResource, createResource, crisisError, saveResourceType, type CrisisRef } from '@/lib/crisis/api';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Avatar, Btn, CK, fieldStyle, resourceIcon } from '../../crisisKit';
 import ResourceHistoryDialog from './ResourceHistoryDialog';
 import { FromMap } from './PieCard';
+import { PercentRing } from './SharePie';
+import { OnMap } from './ForcesBand';
+import { forceOf, MAX_PINS, type Place } from '@/lib/crisis/forces';
 import ResourceSpark, { type Series } from './ResourceSpark';
 
 /** A resource with no amount yet has an empty graph. */
@@ -31,7 +34,7 @@ export function fmt(n: number): string {
 }
 export function signed(n: number): string { return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`; }
 
-export default function ResourceTile({ refx, type, resource, target, last, canEdit: mayEdit, who, series, barColor, onClose }: {
+export default function ResourceTile({ refx, type, resource, target, last, canEdit: mayEdit, who, series, barColor, onClose, place, onMap, pins }: {
   refx: CrisisRef; type: ResourceType; resource: Resource | null;
   target: { cabinet_id?: string; character_id?: string };
   last: LastChange | null; canEdit: boolean;
@@ -40,6 +43,12 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
   who?: { name: string; picture_url: string | null; color: string };
   /** The cabinet's colour, for the bar of a percentage. */
   barColor?: string;
+  /** Its place in the irregular layout, or 'force' in the Forces band; left out: a plain tile (a character's). */
+  place?: Place | 'force';
+  /** A force: how many stand on the map. */
+  onMap?: number;
+  /** How many resources are pinned; given only where this one can be pinned. */
+  pins?: number;
   /** The editor was left: by Save (true) or Back (false). */
   onClose?: (saved: boolean) => void;
 }) {
@@ -85,10 +94,28 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
   const belowZero = !!resource && delta !== 0 && after < 0;
 
   const isBar = type.unit === '%' && now >= 0 && now <= 100;
+  const look = place === 'force' ? 'force' : place?.look ?? 'plain';
+  const force = look === 'force';
+  const pinned = !!type.pinned_at;
+  const canPin = mayEdit && pins !== undefined && !open;
+  const pin = async () => {
+    if (!pinned && (pins ?? 0) >= MAX_PINS) { notifyErr('Three are pinned already. Unpin one first.', 'crisis-resource'); return; }
+    setBusy(true);
+    try { await saveResourceType(refx, type.id, { pinned_at: pinned ? null : new Date().toISOString() }); onClose?.(true); }
+    catch (e) { notifyErr(crisisError(e, 'Could not pin the resource.'), 'crisis-resource'); }
+    finally { setBusy(false); }
+  };
+  // A small tile that stands alone beside the tall one has room for a big ring and number.
+  const roomy = look === 'small' && place !== 'force' && (place?.rows ?? 0) > 2;
+  const size = roomy ? 40 : { wide: 44, tall: 38, small: 28, plain: 28, force: 22 }[look];
+  // A force nobody typed an amount for is simply what the map shows.
+  const auto = force && !resource && !!onMap;
+  const name = auto ? forceOf(type)?.label ?? type.name : type.name;
+  const ring = isBar && !!resource;
   const tint = barColor ?? who?.color ?? CK.red;
 
   return (
-    <div className={open ? 'res-t res-t-open' : 'res-t'} style={{ position: 'relative', display: 'flex', flexDirection: 'column', ...(open ? { gridColumn: '1 / -1', gridRow: 'auto' } : {}), background: `linear-gradient(165deg, ${CK.card} 45%, color-mix(in oklab, ${tint} 11%, ${CK.card}))`, borderRadius: 16, boxShadow: CK.shadow, padding: '12px 14px', minWidth: 0 }}>
+    <div className={`${force ? 'res-force' : 'res-t'}${open ? ' res-t-open' : ''}`} data-look={look} style={{ ...(place && place !== 'force' && !open ? { gridColumn: `span ${place.cols}`, gridRow: `span ${place.rows}` } : {}), position: 'relative', display: 'flex', flexDirection: 'column', ...(open ? { gridColumn: '1 / -1', gridRow: 'auto' } : {}), minWidth: 0, ...(force ? {} : { background: `linear-gradient(165deg, ${CK.card} 45%, color-mix(in oklab, ${tint} 11%, ${CK.card}))`, borderRadius: 16, boxShadow: CK.shadow, padding: look === 'wide' ? '14px 18px' : '12px 14px' }) }}>
       {/* Clicking the name or the amount opens the history graph. */}
       <button
         type="button"
@@ -98,37 +125,51 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
         style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', width: '100%', border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: resource ? 'pointer' : 'default', fontFamily: CK.font, color: 'inherit', borderRadius: 10 }}
       >
-      <span className="flex items-center gap-2" style={{ color: CK.red, paddingRight: canEdit && resource && !open ? 30 : 0 }}>
-        {who ? <Avatar name={who.name} src={who.picture_url} size={26} color={who.color} /> : <span style={{ flex: 'none', lineHeight: 0 }}>{resourceIcon(type.name, 18)}</span>}
-        <span style={{ minWidth: 0, display: 'block' }}>
+      <span className="res-t-title flex items-center gap-2" style={{ color: CK.red, paddingRight: open || (!canEdit && !canPin) ? 0 : force || look !== 'wide' || !pinned ? 32 : 68 }}>
+        {who ? <Avatar name={who.name} src={who.picture_url} size={26} color={who.color} /> : <span style={{ flex: 'none', lineHeight: 0 }}>{resourceIcon(type.name, look === 'wide' || look === 'tall' ? 20 : 18)}</span>}
+        <span style={{ minWidth: 0, display: 'block', overflowWrap: 'break-word' }}>
           {who && <span style={{ display: 'block', margin: 0, fontSize: 12.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{who.name}</span>}
-          <span className="flex items-center gap-1.5" style={{ margin: 0, fontSize: who ? 11.5 : 13, fontWeight: 700, color: who ? CK.inkSoft : CK.ink, overflowWrap: 'anywhere' }}>
-            {who && <span style={{ color: CK.red, lineHeight: 0 }}>{resourceIcon(type.name, 14)}</span>}{type.name}
+          <span className="flex items-center gap-1.5" style={{ margin: 0, fontSize: who ? 11.5 : look === 'wide' || look === 'tall' ? 15 : 13, fontWeight: who || look === 'small' || force ? 700 : 800, color: who ? CK.inkSoft : CK.ink, overflowWrap: 'break-word' }}>
+            {who && <span style={{ color: CK.red, lineHeight: 0 }}>{resourceIcon(type.name, 14)}</span>}{name}
           </span>
         </span>
       </span>
       <span className="res-t-main">
       <span className="res-t-words" style={{ lineHeight: 1 }}>
         {resource ? (
-          <><b style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(resource.amount)}</b><span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{type.unit === '%' ? '%' : unit}</span></>
+          <><b className="res-t-num" style={{ fontSize: size, fontWeight: 800, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(resource.amount)}</b><span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{type.unit === '%' ? '%' : unit}</span></>
+        ) : auto ? (
+          <span className="inline-flex items-center" style={{ gap: 6 }}><b style={{ fontSize: size, fontWeight: 800, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(onMap ?? 0)}</b><MapIcon size={14} strokeWidth={1.5} role="img" aria-label="From the map" style={{ color: CK.red }} /></span>
         ) : <span style={{ fontSize: 13, color: CK.muted, fontWeight: 600 }}>Not set</span>}
+        {force && last && <b className="res-force-last" style={{ marginLeft: 6, fontSize: 12, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: last.delta < 0 ? CK.danger : CK.ok }}>{signed(last.delta)}</b>}
       </span>
-      <span className="res-t-graph" style={resource ? undefined : { opacity: 0.5 }}><ResourceSpark values={resource ? series : NONE} height={30} fill /></span>
+      {ring && <PercentRing pct={now} color={tint} size={look === 'wide' ? 76 : look === 'tall' || roomy ? 84 : 46}>{resourceIcon(type.name, look === 'wide' || look === 'tall' || roomy ? 28 : 18)}</PercentRing>}
+      {!force && (!ring || look === 'wide') && <span className="res-t-graph" style={resource ? undefined : { opacity: 0.5 }}><ResourceSpark values={resource ? series : NONE} height={30} fill /></span>}
       </span>
-      {resource && isBar && (
-        <span aria-hidden style={{ display: 'block', height: 8, borderRadius: 99, marginTop: 8, flex: 'none', background: CK.well, overflow: 'hidden' }}>
-          <span style={{ display: 'block', height: '100%', width: `${now}%`, borderRadius: 99, background: `linear-gradient(90deg, color-mix(in oklab, ${tint} 72%, #fff), ${tint})`, transition: 'width 400ms' }} />
+      </button>
+      {((!auto && !!onMap) || (last && !fromMap && !force)) && (
+        <span className="flex items-center flex-wrap" style={{ gap: '1px 12px', marginTop: 4 }}>
+          {!auto && !!onMap && <OnMap n={onMap} />}
+          {last && !fromMap && !force && (
+            <span style={{ fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}><b style={{ color: last.delta < 0 ? CK.danger : CK.ok, fontVariantNumeric: 'tabular-nums' }}>{signed(last.delta)}</b>{last.reason ? `, ${last.reason}` : ''}</span>
+          )}
         </span>
       )}
-      </button>
       {fromMap && <span style={{ marginTop: 5 }}><FromMap /></span>}
-      {last && !fromMap && (
-        <p style={{ margin: '4px 0 0', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
-          <b style={{ color: last.delta < 0 ? CK.danger : CK.ok, fontVariantNumeric: 'tabular-nums' }}>{signed(last.delta)}</b>{last.reason ? `, ${last.reason}` : ''}
-        </p>
+      {canPin && (
+        <span className="res-pin" data-on={pinned ? '' : undefined} style={{ position: 'absolute', right: force ? -4 : 8, zIndex: 1, ...(look === 'wide' ? { top: 8, marginRight: canEdit && resource ? 36 : 0 } : { top: (force ? -4 : 8) + (canEdit && (resource || force) ? 34 : 0) }) }}>
+          <HoverHint text={pinned ? 'Unpin' : 'Pin: show it big'}>
+            <button type="button" disabled={busy} onClick={() => { void pin(); }} aria-pressed={pinned} aria-label={`${pinned ? 'Unpin' : 'Pin'} ${type.name}`}
+              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.96] transition-transform"
+              style={{ border: 0, cursor: 'pointer', width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', background: pinned && !force ? 'transparent' : '#F8F0F0', color: CK.red }}>
+              {pinned ? <Pin size={14} strokeWidth={1.5} fill="currentColor" aria-hidden className="res-pin-on" /> : <Pin size={14} strokeWidth={1.5} aria-hidden />}
+              {pinned && <PinOff size={14} strokeWidth={1.5} aria-hidden className="res-pin-off" />}
+            </button>
+          </HoverHint>
+        </span>
       )}
-      {canEdit && !open && resource && (
-        <span style={{ position: 'absolute', top: 8, right: 8 }}>
+      {canEdit && !open && (resource || force) && (
+        <span className={force ? 'res-force-edit' : undefined} style={{ position: 'absolute', top: force ? -4 : 8, right: force ? -4 : 8 }}>
           <HoverHint text="Change">
             <button
               type="button"
@@ -142,7 +183,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
           </HoverHint>
         </span>
       )}
-      {canEdit && !open && !resource && (
+      {canEdit && !open && !resource && !force && (
         <div style={{ marginTop: 8 }}>
           <Btn tone="ghost" size="sm" onClick={() => setOpen(true)}>Set amount</Btn>
         </div>

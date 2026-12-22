@@ -6,7 +6,16 @@ import { crisisError, loadResources, type CrisisRef } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { Cabinet, Character, Resource, ResourceType } from '@/lib/crisis/types';
 import { UserFacingError } from '@/lib/friendlyError';
+import type { MapUnitRow } from '@/lib/crisis/forces';
 import type { TemplateScope } from '@/lib/crisis/resourceTemplates';
+
+/** What stands on the map, for the forces of each cabinet (a delegate reads only what the map shows them). */
+export async function loadMapUnits(ref: CrisisRef): Promise<MapUnitRow[]> {
+  const client = await getCrisisClient(ref.conf, ref.crisis);
+  const res = await client.from('crisis_units').select('owner_cabinet_id, kind, strength').eq('crisis_id', ref.id).not('owner_cabinet_id', 'is', null).limit(1000);
+  if (res.error) throw new UserFacingError(crisisError(res.error, 'Could not read the units on the map.'));
+  return res.data as MapUnitRow[];
+}
 
 const BATCH = 100;
 

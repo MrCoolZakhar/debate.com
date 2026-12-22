@@ -765,12 +765,14 @@ export async function loadResources(ref: CrisisRef): Promise<{ types: ResourceTy
       client.from('crisis_resource_types').select('*').eq('crisis_id', ref.id).order('sort'),
       client.from('crisis_resources').select('*').eq('crisis_id', ref.id),
     ]);
-    return { types: must(t, 'Could not load the resources.') as ResourceType[], resources: must(r, 'Could not load the resources.') as Resource[] };
+    // Pinned resources come first wherever resources are listed (083).
+    const types = (must(t, 'Could not load the resources.') as ResourceType[]).sort((a, b) => (a.pinned_at ? 0 : 1) - (b.pinned_at ? 0 : 1) || (a.pinned_at ?? '').localeCompare(b.pinned_at ?? '') || a.sort - b.sort);
+    return { types, resources: must(r, 'Could not load the resources.') as Resource[] };
   });
 }
 
-/** Rename a resource type or change its measure (unit); the new unit shows on every tile of that type. */
-export async function saveResourceType(ref: CrisisRef, id: string, patch: { name?: string; unit?: string | null }): Promise<void> {
+/** Rename a resource type, pin it, or change its measure (unit); the new unit shows on every tile of that type. */
+export async function saveResourceType(ref: CrisisRef, id: string, patch: { name?: string; unit?: string | null; pinned_at?: string | null }): Promise<void> {
   const client = await c(ref);
   const res = await client.from('crisis_resource_types').update(patch).eq('id', id).eq('crisis_id', ref.id).select('id');
   if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not save the resource.'));

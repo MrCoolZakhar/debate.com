@@ -362,6 +362,8 @@ export interface ResourceType {
   total?: number | null;
   /** units: which units on the map are added up. */
   unit_kinds?: UnitKind[] | null;
+  /** Pinned by the backroom (083): drawn big. */
+  pinned_at?: string | null;
 }
 
 export type ResourceKind = 'count' | 'shared' | 'land' | 'units';

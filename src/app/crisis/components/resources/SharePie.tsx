@@ -105,6 +105,20 @@ export function MiniPie({ pct, color, size = 26 }: { pct: number; color: string;
   );
 }
 
+/** A percentage as a thin ring that fills up, with the resource's icon inside. */
+export function PercentRing({ pct, color, size, children }: { pct: number; color: string; size: number; children?: ReactNode }) {
+  const p = Math.min(100, Math.max(0, pct));
+  return (
+    <span aria-hidden style={{ position: 'relative', width: size, height: size, flex: 'none', display: 'grid', placeItems: 'center', color: CK.red }}>
+      <svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+        <circle cx={50} cy={50} r={44} fill="none" stroke={color} strokeOpacity={0.16} strokeWidth={10} />
+        <circle cx={50} cy={50} r={44} fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" pathLength={100} strokeDasharray={`${p} 100`} opacity={p > 0 ? 1 : 0} style={{ transitionProperty: 'stroke-dasharray', transitionDuration: '500ms' }} />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
 /** Who has what: the share big, the name under it, a bar in the cabinet's colour. With `onOpen`, a line opens how that share changed. */
 export function PieLegend({ pie, onOpen, small, hot, onHot }: { pie: Pie; onOpen?: (resourceId: string) => void; small?: boolean; hot?: string | null; onHot?: (key: string | null) => void }) {
   const inPercent = pie.type.unit === '%' && pie.total === 100;
