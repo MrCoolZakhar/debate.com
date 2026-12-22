@@ -5,7 +5,8 @@
  * else the same monogram disc the committee editor draws) with its short name
  * under it and the full name small beneath, never cut off. A press on a circle
  * opens the same editor the Committees tab uses (CommitteeEditorModal); the
- * last circle, "+", opens it empty (owner, 17 Dec 2026: no chair password, no
+ * last circle, "Make your own", opens it empty, and a press on a popular one opens it
+ * filled in (Round 4, 22 Dec 2026). (Owner, 17 Dec 2026: no chair password, no
  * full card; "if we have a flow for something already, then have that flow for
  * the same thing"). The live room of a new committee is made by the database
  * in the same step as the committee, so nothing here creates one. Delete and
@@ -14,27 +15,60 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
-import { CommitteeEditorModal, MonogramMedallion, medallionTone } from '@/components/CommitteeEditorModal';
+import { CommitteeEditorModal, MonogramMedallion, medallionTone, type CommitteeStart } from '@/components/CommitteeEditorModal';
+import { CONFERENCE_COMMITTEE_PRESETS, type CommitteePreset } from '@/components/ConferenceRosterPicker';
+import { usePressCommitteesAvailable } from '@/lib/press';
+import { matchPresetEmblem } from '@/lib/presetNames';
 import { COMMITTEE_ROW_SELECT, type CommitteeRow } from '@/app/manage/[slug]/committees/committeeTypes';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NextStepButton } from './launchKit';
 import type { LaunchData } from './launchTypes';
 
 export const COMMITTEES_CSS = `
-.lt-cmrow{display:flex;flex-wrap:wrap;gap:22px 18px;align-items:flex-start}
-.lt-cmi{width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:none;border:0;padding:6px 4px;border-radius:16px;cursor:pointer;font-family:inherit;color:#1C1410;transition:background .2s,transform .2s;animation:lt-popin .3s both}
-.lt-cmi:hover{background:rgba(255,255,255,.7);transform:translateY(-2px)}
+.lt-cmrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:22px 8px;align-items:start}
+.lt-cmi{display:flex;flex-direction:column;align-items:center;text-align:center;background:none;border:0;padding:4px 4px 6px;border-radius:16px;cursor:pointer;font-family:inherit;color:#1C1410;min-width:0;animation:lt-popin .3s both}
+.lt-cmi .lt-cmd{width:84px;height:84px;display:grid;place-items:center;flex:none;transition:transform .18s var(--lt-ease)}
+.lt-cmi:hover .lt-cmd{transform:translateY(-3px)}
 .lt-cmi:focus{outline:none}
 .lt-cmi:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
-.lt-cmi .lt-cmd{width:76px;height:76px;display:grid;place-items:center;flex:none}
-.lt-cmi .lt-cmd img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(27,56,40,.24))}
-.lt-cmi b{font-size:14px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
-.lt-cmi small{font-size:11px;font-weight:500;color:var(--lt-soft);line-height:1.3;overflow-wrap:anywhere}
-.lt-cmsk{width:76px;height:76px;border-radius:50%;background:#EDE7D8;animation:lt-popin .3s both;margin:6px 21px}
-.lt-cadd .lt-cmd{border-radius:50%;border:2px dashed rgba(27,56,40,.35);background:rgba(255,255,255,.5);color:#1B3828}
-.lt-cadd .lt-cmd svg{width:28px;height:28px;stroke-width:1.5}
+.lt-cmi .lt-cmd img{width:80px;height:80px;object-fit:contain;filter:drop-shadow(0 6px 9px rgba(60,44,20,.2))}
+.lt-cmi b{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.01em;margin-top:8px;overflow-wrap:anywhere}
+.lt-cmi small{font-size:13.5px;font-weight:500;color:#5C5248;line-height:1.3;margin-top:3px;overflow-wrap:anywhere;text-wrap:balance}
+.lt-cmsk{width:84px;height:84px;border-radius:50%;background:#F0EADB;animation:lt-popin .3s both;margin:4px auto}
+.lt-cadd .lt-cmd{border-radius:50%;border:2px dashed rgba(28,20,16,.3);color:#1B3828}
+.lt-cadd .lt-cmd svg{width:28px;height:28px;stroke-width:2.2}
 .lt-cadd b{color:#1B3828}
+.lt-pop9{margin-top:26px;padding-top:22px;border-top:1px solid rgba(28,20,16,.1)}
+.lt-pop9 h3{margin:0 0 16px;font-size:18px;font-weight:800;letter-spacing:-.015em}
+.lt-pop9 .g{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:14px 4px}
+.lt-pp{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:2px 0;cursor:pointer;font:700 15px var(--font-brand),sans-serif;color:#1C1410;border-radius:14px;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.lt-pp:focus{outline:none}
+.lt-pp:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.lt-pp .o{position:relative;width:74px;height:74px;border-radius:50%;background:#FAF8F3;box-shadow:inset 0 0 0 1px rgba(28,20,16,.12);display:grid;place-items:center;transition:transform .18s var(--lt-ease)}
+.lt-pp:hover .o{transform:translateY(-3px)}
+.lt-pp .o img{width:50px;height:50px;object-fit:contain}
+.lt-pp .o i{position:absolute;right:-6px;bottom:-3px;width:28px;height:28px;border-radius:50%;background:#EED98A;box-shadow:0 0 0 3px #fff;display:grid;place-items:center;color:#1C1410}
+.lt-pp:hover .o i{background:#F3E3A1}
+@media (max-width:1100px){.lt-pop9 .g{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+@media (max-width:699px){.lt-cmrow{grid-template-columns:repeat(2,minmax(0,1fr))}.lt-pop9 .g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-height:839px) and (min-width:1101px){
+  .lt-cmrow{gap:14px 4px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.lt-cmi .lt-cmd,.lt-cmsk{width:70px;height:70px}.lt-cmi .lt-cmd img{width:68px;height:68px}.lt-cmi b{font-size:15.5px;margin-top:6px}.lt-cmi small{font-size:12.5px}
+  .lt-pop9{margin-top:14px;padding-top:14px}.lt-pop9 h3{margin-bottom:10px;font-size:16.5px}.lt-pp{font-size:14px;gap:6px}.lt-pp .o{width:62px;height:62px}.lt-pp .o img{width:42px;height:42px}
+}
 `;
+
+/** What most conferences run, in the order they are offered. A press opens the real editor
+ *  filled in (name, emblem and, where the body has a fixed membership, its countries), so the
+ *  organiser only checks it and saves. One that is already added is not offered again. */
+const POPULAR: { short: string; preset: CommitteePreset; press?: boolean }[] = ([
+  ['UNSC', 'UNSC'], ['DISEC', 'DISEC'], ['WHO', 'WHO'], ['UNHRC', 'UNHRC'], ['SOCHUM', 'SOCHUM'],
+  ['ECOFIN', { name: 'Economic and Financial Committee', acronym: 'ECOFIN', logoPath: '/logos/un.svg', members: [] }],
+  ['UNICEF', 'UNICEF'], ['UNESCO', 'UNESCO'], ['ICJ', 'ICJ'], ['NATO', 'NATO'], ['EU', 'EU'], ['G20', 'G20'], ['IMF', 'IMF'],
+  ['Press', 'IPC'], ['UNEP', 'UNEP'], ['Arab League', 'LAS'], ['African Union', 'AU'], ['ECOSOC', 'ECOSOC'], ['World Bank', 'WB'], ['FAO', 'FAO'],
+] as [string, string | CommitteePreset][]).flatMap(([short, p]) => {
+  const preset = typeof p === 'string' ? CONFERENCE_COMMITTEE_PRESETS.find(x => x.acronym === p) : p;
+  return preset ? [{ short, preset, press: short === 'Press' }] : [];
+});
 
 /** The committees' own rows: the same read the Committees tab starts from. */
 function useCommitteeRows(conferenceId: string, signature: string) {
@@ -69,10 +103,14 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
   onSkip: () => void;
   renderFooter: (primary: ReactNode, secondary?: ReactNode) => ReactNode;
 }) {
-  const [editor, setEditor] = useState<{ committee: CommitteeRow | null } | null>(null);
+  const [editor, setEditor] = useState<{ committee: CommitteeRow | null; start?: CommitteeStart } | null>(null);
+  const pressAvailable = usePressCommitteesAvailable();
   const signature = data.committees.map(c => c.id).join(',');
   const { rows, reload } = useCommitteeRows(data.conference.id, signature);
   const count = rows ? rows.length : data.committees.length;
+
+  const have = new Set((rows ?? data.committees).flatMap(c => [flat(c.name), flat(c.abbreviation ?? '')]));
+  const popular = rows ? POPULAR.filter(p => (!p.press || pressAvailable) && !have.has(flat(p.short)) && !have.has(flat(p.preset.acronym)) && !have.has(flat(p.preset.name))).slice(0, 9) : [];
 
   return (
     <>
@@ -84,9 +122,9 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
               return (
                 <button key={c.id} type="button" className="lt-cmi" onClick={() => setEditor({ committee: c })} aria-label={`Edit ${c.name}`}>
                   <span className="lt-cmd">
-                    {c.logo_url
+                    {c.logo_url || matchPresetEmblem(c.name, c.abbreviation)
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={c.logo_url} alt="" />
+                      ? <img src={c.logo_url || matchPresetEmblem(c.name, c.abbreviation)!} alt="" />
                       : <MonogramMedallion text={short} tone={medallionTone(c.committee_type)} size={72} />}
                   </span>
                   <b>{short}</b>
@@ -97,9 +135,27 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
           : data.committees.map(c => <div key={c.id} className="lt-cmsk" aria-hidden />)}
         <button type="button" className="lt-cmi lt-cadd" onClick={() => setEditor({ committee: null })}>
           <span className="lt-cmd"><Plus aria-hidden /></span>
-          <b>Add a committee</b>
+          <b>Make your own</b>
         </button>
       </div>
+      {popular.length > 0 && (
+        <div className="lt-pop9">
+          <h3>Popular Ones</h3>
+          <div className="g">
+            {popular.map(p => (
+              <button key={p.short} type="button" className="lt-pp" aria-label={`Add ${p.preset.name}`}
+                onClick={() => setEditor({ committee: null, start: { type: p.press ? 'press' : 'general-assembly', preset: p.preset } })}>
+                <span className="o">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.preset.logoPath} alt="" />
+                  <i><Plus size={17} strokeWidth={2.6} aria-hidden /></i>
+                </span>
+                {p.short}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {renderFooter(
         <NextStepButton onClick={onDone} />,
@@ -110,6 +166,7 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
         <CommitteeEditorModal
           conference={data.conference}
           committee={editor.committee}
+          start={editor.start}
           onClose={() => setEditor(null)}
           onSaved={() => { setEditor(null); reload(); data.reload(); }}
         />

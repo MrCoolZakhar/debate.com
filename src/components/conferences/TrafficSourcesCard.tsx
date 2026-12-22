@@ -38,7 +38,7 @@ type Row = TrafficSource | 'unknown';
 
 /** Identity colours, one per source; every one clears 3:1 on the cream surface
  *  and the label always sits beside the bar, so colour is never the only cue. */
-const SOURCE_COLOR: Record<Row, string> = {
+export const SOURCE_COLOR: Record<Row, string> = {
   google: '#2F63B0',
   gavelling: '#1B3828',
   social: '#A83E73',
@@ -51,7 +51,7 @@ const SOURCE_COLOR: Record<Row, string> = {
 
 const DAY_MS = 86_400_000;
 const dayNum = (iso: string) => Math.floor(Date.parse(iso + 'T00:00:00Z') / DAY_MS);
-const fmtPct = (num: number, den: number) =>
+export const fmtPct = (num: number, den: number) =>
   den > 0 ? `${(Math.round((num / den) * 1000) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 })}%` : 'None';
 const fmtInt = (n: number) => n.toLocaleString('en-GB');
 
@@ -245,7 +245,7 @@ export function TrafficSourcesView({ summary, inDialog = false }: { summary: Tra
 // Headline conversion, visits and submitted over the last 30 days, and one
 // stacked bar of visits by source. The full table opens in a pop-up.
 
-function last30(summary: TrafficSummary) {
+export function last30(summary: TrafficSummary) {
   const today = dayNum(summary.today);
   const first = summary.first_day ? dayNum(summary.first_day) : today;
   const from = Math.max(today - 29, first);
@@ -259,7 +259,7 @@ function last30(summary: TrafficSummary) {
   return { visits, submitted, segs };
 }
 
-function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; onClose: () => void }) {
+export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; onClose: () => void }) {
   useScrollLock(true);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -273,7 +273,7 @@ function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; onClose:
     <Portal>
       <div
         className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 80, background: 'rgba(28,20,16,0.38)', padding: 16 }}
+        style={{ zIndex: 80, background: 'rgba(28,20,16,0.45)', padding: 16 }}
         onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
       >
         <div role="dialog" aria-modal="true" aria-label="Where applicants come from" className="relative w-full" style={{ maxWidth: 680, maxHeight: '90%', overflowY: 'auto', borderRadius: 22 }}>

@@ -319,7 +319,7 @@ export default function DelegationSeatsView({ conference, initialSocietyId, onSi
 
   const shell = (body: React.ReactNode) => (
     <div
-      className="flex flex-col lg:h-[calc(100dvh-56px)] lg:min-h-[640px]"
+      className="flex flex-col lg:h-[calc(100dvh-var(--gv-mtop))] lg:min-h-[640px]"
       style={{ padding: 'clamp(20px, 2.4vw, 32px) clamp(16px, 3vw, 48px)', gap: 18, boxSizing: 'border-box' }}
     >
       {header}

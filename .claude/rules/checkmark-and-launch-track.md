@@ -14,19 +14,20 @@ paths:
 - The dashboard's "step done" cards (`SetupCompletionNotices`) take their baseline only once the checklist data has loaded and show once per browser (`gv-setup-notices-shown`).
 - `intentRank` reorders pending rows and never removes one.
 
-- **The launch track** (Peter, 4 Dec 2026, Option C of https://claude.ai/artifact/1NTkEmaKBvtqq6tDq5qVrM): the organiser dashboard is `src/app/manage/[slug]/_launch/LaunchDashboard.tsx`, mounted by `manage/[slug]/page.tsx` behind `LAUNCH_TRACK_LIVE` (false restores the old grid).
+- **The launch track** (Peter, 4 Dec 2026, Option C of https://claude.ai/artifact/1NTkEmaKBvtqq6tDq5qVrM): the organiser dashboard is `src/app/manage/[slug]/_launch/LaunchDashboard.tsx`, mounted by `manage/[slug]/page.tsx`. The old checklist grid is gone (22 Dec 2026).
 - Six steps walked in order (Peter, 17-18 Dec 2026): page, committees, applications, payments, share, chairs.
 - A new conference always opens at step 1, the big button is "Next step", every step saves as you go and nothing in a step leaves the dashboard.
 - Page: logo (Settings' upload helpers), banner, colours and the description in a large white bubble.
-- Committees: circles (emblem and short name) opening the real `CommitteeEditorModal`; never a launch-only committee pop-up.
+- Committees: circles (emblem and short name) opening the real `CommitteeEditorModal`; "Make your own" opens it empty, a press on one of the "Popular Ones" opens it filled in (its `start` prop). Never a launch-only committee pop-up.
 - Applications: Settings' role sheet rendered inline (`settings/useRoleSetup.tsx`, `roleSetupShared.tsx`, `RoleSheet inline`), delegates open first; never a launch-only role form.
 - Payments: Christian's `PaymentFlow inline` (skips the extra registration fee step inline).
-- Share: refused while the page is private (Publish first).
+- Share: refused while the page is private (Publish first). Every Share button opens `manage/[slug]/ShareModal.tsx`.
 - Chairs: one invite row per committee with + for more, or open chair applications.
-- The stats and the header money show only once every step is done.
+- **The finished dashboard** (Peter, 22 Dec 2026, Round 4) is `_home/OrganiserHome.tsx`, for a verified conference and for a track whose steps are all done or moved past. One screen from 1280x800. Its main number is the delegate places PAID FOR (settled `role_fee` invoices of live delegates, "covered by" lines left out, plus settled pledged places; never `payment_status`); a free conference counts accepted delegates. Then who still needs an allocation, not paid yet, and places free. The date strip says how much the fee moves and shows each closing date only when roles close on different days. Offers and prices come from `marketing_catalog` and `spotlight_placements`. `homeModel.ts` holds the sums, `useHomeData.ts` the reads (only while it shows, never on a timer).
+- The money in the top bar shows only to owners and people with Financials access.
 - The phone is the live public page in an iframe named by `src/lib/previewFrame.ts`: inside it no site pop-up, nav, footer or view counting, links do not navigate, and colours, description, banner and logo arrive live by postMessage; it reloads only after other saved changes, never while hidden.
 - The tour step is gone: after the founders' welcome (main button "Book a call with us", `src/lib/contactLinks.ts`) one walkthrough lights the left menu, and "Got it" stamps `mark_organiser_visit('tour')`.
-- Each step is done right in the next-move card beside a phone showing the live page; a verified conference sees the road, "Fill Your N Seats" and three moves.
+- Each step is done right in the next-move card beside a white card with the live page on a phone and "Share your page".
 - Done is the checklist above; Share and the steps an organiser moved past ("Add them later") are stored in `conferences.shared_at` / `launch_skipped` through `mark_organiser_visit` (17 Dec 2026; localStorage stays as a fallback); the checklist keys switch with `store_flags.launch_track_keys` (section 10).
 - Free conferences open delegate applications on Publish in the wizard, and a blank description is written from the wizard's answers (Peter, 17 Dec 2026); paid ones set their fee first.
 - The public page shows "Open until <date>" on an open role with a close date (`RoleApplyCards` `closesLabel`).

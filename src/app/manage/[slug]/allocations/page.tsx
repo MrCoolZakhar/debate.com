@@ -3441,7 +3441,7 @@ export default function AssignmentPage() {
 
   return (
     <AllocationTrailsContext.Provider value={trails}>
-    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-56px)] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
+    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
       {/* Header */}
       <div className="flex items-center justify-between gap-4 mb-4 flex-wrap flex-none">
         <div>
@@ -3630,7 +3630,7 @@ export default function AssignmentPage() {
                   seated delegate is dropped to take them out of their seat. */}
               <div
                 data-drop={dropAttr({ kind: 'rail' })}
-                className="w-full xl:w-[320px] flex-shrink-0 xl:sticky xl:top-[72px] xl:max-h-[calc(100dvh-88px)] xl:flex xl:flex-col"
+                className="w-full xl:w-[320px] flex-shrink-0 xl:sticky xl:top-[96px] xl:max-h-[calc(100dvh-112px)] xl:flex xl:flex-col"
                 style={{
                   borderRadius: 22,
                   boxShadow: drag?.payload.kind === 'alloc'

@@ -15,7 +15,7 @@ import { getAuthedClient } from '@/lib/supabase-auth';
 import { sessionClient } from '@/lib/sessionClient';
 import { useAuth } from '@/components/AuthProvider';
 import { getCountryByName } from '@/lib/countries';
-import { type RosterEntry } from '@/components/ConferenceRosterPicker';
+import { entry, type CommitteePreset, type RosterEntry } from '@/components/ConferenceRosterPicker';
 import {
   CommitteeIdentityPreview,
   EmblemChangeButton,
@@ -62,6 +62,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 import { readLiveSeatUse, liveSeatUseLines, clearFloorOfSeats, type LiveSeatUse } from '@/lib/liveSeatRemoval';
 import { notifyErr } from '@/lib/appNotify';
+import { matchPresetEmblem } from '@/lib/presetNames';
 
 // A seat's code: the country's code, else the seat's own name (characters, custom seats).
 const seatCode = (name: string): string => getCountryByName(name)?.code ?? name;
@@ -131,6 +132,9 @@ export interface CommitteeDraftMode {
   /** Returns an error sentence to show in the modal, or null to accept and close. */
   onSave: (draft: CommitteeDraft) => string | null;
 }
+/** A new committee that opens already filled in (Peter, 22 Dec 2026): the same fields the
+ *  name box fills when a suggestion is picked, so the type chooser is skipped. */
+export interface CommitteeStart { type: CommitteeType; preset: CommitteePreset }
 
 // ── Fallback emblem, gradient monogram disc with grain, matching the public card
 // Moved to @/components/MonogramMedallion (23 Sep 2026) so the committee set-up
@@ -672,8 +676,9 @@ async function compactSeats(supabase: ReturnType<typeof getAuthedClient>, commit
   return true;
 }
 
-function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster, initialDelegationSize = 1, initialGroups, initialLanguage = null, onClose, onSaved, draftMode }: {
+function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster, initialDelegationSize = 1, initialGroups, initialLanguage = null, onClose, onSaved, draftMode, startPreset = null }: {
   conferenceId: string;
+  startPreset?: CommitteePreset | null;
   /** See CommitteeDraftMode. Undefined on every database-backed call site. */
   draftMode?: CommitteeDraftMode;
   committeeType: CommitteeType;
@@ -690,8 +695,10 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   const isEdit = !!existing || !!draftInitial;
   const effectiveType = existing ? existing.committee_type : committeeType;
   const isCustom = effectiveType === 'custom';
-  const [name, setName] = useState(existing?.name ?? draftInitial?.name ?? '');
-  const [abbreviation, setAbbreviation] = useState(existing?.abbreviation ?? draftInitial?.abbreviation ?? '');
+  // A suggested body whose emblem the name does not find by itself (ECOFIN) brings its own.
+  const startEmblem = startPreset && !matchPresetEmblem(startPreset.name, startPreset.acronym) ? startPreset.logoPath : null;
+  const [name, setName] = useState(existing?.name ?? draftInitial?.name ?? startPreset?.name ?? '');
+  const [abbreviation, setAbbreviation] = useState(existing?.abbreviation ?? draftInitial?.abbreviation ?? startPreset?.acronym ?? '');
   const [topics, setTopics] = useState<string[]>(existing?.topics ?? draftInitial?.topics ?? []);
   const [difficulty, setDifficulty] = useState(existing?.difficulty ?? draftInitial?.difficulty ?? 'intermediate');
   // conference_committees.working_language (src/lib/committeeLanguage.ts).
@@ -719,12 +726,12 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // Removed seats that are in use in the live room: the sentences shown in place above
   // Save, and whether double delegation was already confirmed off on the way here.
   const [liveRemoval, setLiveRemoval] = useState<{ lines: string[]; forceDoubleOff: boolean } | null>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(existing?.logo_url ?? draftInitial?.logoUrl ?? null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(existing?.logo_url ?? draftInitial?.logoUrl ?? startEmblem);
   const [logoUploading, setLogoUploading] = useState(false);
   // Once the organiser uploads, clears, or picks an emblem, we stop auto-filling
   // the default from the name. An existing committee that already has an emblem
   // counts as manually set.
-  const [emblemManuallySet, setEmblemManuallySet] = useState<boolean>(draftInitial ? draftInitial.emblemManuallySet : !!existing?.logo_url);
+  const [emblemManuallySet, setEmblemManuallySet] = useState<boolean>(draftInitial ? draftInitial.emblemManuallySet : !!(existing?.logo_url ?? startEmblem));
   // The picked file, held while the organiser frames it in LogoCropModal — the
   // same drag-to-fit step the conference logo upload uses. Nothing is uploaded
   // until they save the crop.
@@ -738,7 +745,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // A selected preset can force the roster path (ICC/ICJ/Crisis/HoC/Senate/Press
   // roster free-text seats even under a non-crisis type). Null → fall back to the
   // committee_type default. Cleared to 'country'/'character' on preset select.
-  const [presetRosterMode, setPresetRosterMode] = useState<'country' | 'character' | null>(draftInitial?.presetRosterMode ?? null);
+  const [presetRosterMode, setPresetRosterMode] = useState<'country' | 'character' | null>(draftInitial?.presetRosterMode ?? (startPreset ? startPreset.rosterMode ?? 'country' : null));
   // Draft mode only: the chairs to invite once the committee exists, and
   // whether the email field holds an address that was typed but not added.
   const [chairInvites, setChairInvites] = useState<DraftChairInvite[]>(draftInitial?.chairInvites ?? []);
@@ -1721,7 +1728,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
 // committee = null → create flow (opens with the MUN / Crisis / Custom / Press
 // type picker); committee set → edit flow (self-loads the committee's slots).
 
-export function CommitteeEditorModal({ conference, committee, onSaved, onClose, draft }: {
+export function CommitteeEditorModal({ conference, committee, onSaved, onClose, draft, start }: {
   /** In draft mode, the id the caller minted for the conference it has not
    *  created yet: only used as the storage folder for an emblem upload. */
   conference: { id: string };
@@ -1730,6 +1737,8 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   onClose: () => void;
   /** Draft mode, see CommitteeDraftMode. Pass `committee={null}` with it. */
   draft?: CommitteeDraftMode;
+  /** A new committee already filled in. Pass `committee={null}` with it. */
+  start?: CommitteeStart;
 }) {
   const { session } = useAuth();
   // Press committees need scratch-press.sql; until it is applied the card is not offered,
@@ -1738,11 +1747,11 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   const draftInitial = draft?.initial ?? null;
   const isEdit = !!committee || !!draftInitial;
   const [pendingType, setPendingType] = useState<CommitteeType | null>(
-    committee ? (committee.committee_type as CommitteeType) : draftInitial ? draftInitial.type : null
+    committee ? (committee.committee_type as CommitteeType) : draftInitial ? draftInitial.type : start?.type ?? null
   );
   // Edit flow: null until the committee's current slots are fetched. A draft
   // is already in hand, so it never waits.
-  const [initialRoster, setInitialRoster] = useState<RosterEntry[] | null>(committee ? null : (draftInitial?.roster ?? []));
+  const [initialRoster, setInitialRoster] = useState<RosterEntry[] | null>(committee ? null : (draftInitial?.roster ?? start?.preset.members.map((m) => entry(m)) ?? []));
   // Edit flow: null until the committee's current delegation_size is fetched.
   const [initialDelegationSize, setInitialDelegationSize] = useState<number | null>(committee ? null : (draftInitial ? draftDelegationSize(draftInitial) : 1));
   // Edit flow: seat groups off the committee row, fetched with the slots.
@@ -1831,6 +1840,7 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
       onClose={onClose}
       onSaved={onSaved}
       draftMode={draft}
+      startPreset={start?.preset}
     />
   );
 }

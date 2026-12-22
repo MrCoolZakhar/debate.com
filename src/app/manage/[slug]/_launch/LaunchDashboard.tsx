@@ -39,14 +39,11 @@
  * (conferences.shared_at and launch_skipped, written only by
  * mark_organiser_visit 'share' and 'skip:<key>') and are merged with this
  * browser's copy, which stays as the instant tick and the fallback.
- *
- * LAUNCH_TRACK_LIVE = false restores the previous dashboard grid.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import {
-  ArrowRight, Briefcase, Building2, Check, Palette, Share2, Vote, Wallet,
+  Check, Wallet,
 } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { useManage } from '@/app/manage/[slug]/layout';
@@ -56,83 +53,83 @@ import type { ConferenceMoney } from '@/lib/conferenceMoney';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
 import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
-import { useLaunchData, type LaunchAppRow, type LaunchReceived } from './useLaunchData';
+import { useLaunchData, type LaunchAppRow } from './useLaunchData';
 import { PageStep, PAGE_CSS } from './PageStep';
 import { CommitteesStep, COMMITTEES_CSS } from './CommitteesStep';
 import { ApplicationsStep, APPS_CSS } from './ApplicationsStep';
 import { ShareStep, SHARE_CSS } from './ShareStep';
 import { ChairsStep, CHAIRS_CSS } from './ChairsStep';
 import { SidebarWalkthrough } from './SidebarWalkthrough';
-import { PhoneCard, PHONE_CSS } from './PhonePreview';
-import { LaunchCards, CARDS_CSS } from './LaunchCards';
-import { LaunchEnding, ENDING_CSS } from './LaunchEnding';
+import { PagePhone, PhoneCard, PHONE_CSS } from './PhonePreview';
+import ShareModal from '../ShareModal';
+import OrganiserHome from '../_home/OrganiserHome';
+import type { ActivityEvent } from '../_home/activity';
+import { DAY_MS, dayStart, isComing, isDelegate, milestonesOf, parseDay, placesOf, seriesOf, type HomeCommittee } from '../_home/homeModel';
+import { useHomeData } from '../_home/useHomeData';
+import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
+import { committeeShort } from '@/app/manage/[slug]/applications/delegations/kit';
+import { activePhaseFee } from '@/lib/finance';
 
-/** The kill switch: false shows the dashboard as it was before 4 Dec 2026. */
-export const LAUNCH_TRACK_LIVE = true;
-
-const STEPS: { k: LaunchStepKey; short: string; title: string; line: string; icon: typeof Palette }[] = [
-  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'This is what delegates see first. It saves as you go.', icon: Palette },
-  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Press the plus to add one. You can add more any time.', icon: Building2 },
-  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Delegates first. Set the dates, the price and the questions right here.', icon: Vote },
-  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency and how people pay you.', icon: Wallet },
-  { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.', icon: Share2 },
-  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.', icon: Briefcase },
+const STEPS: { k: LaunchStepKey; short: string; title: string; line: string }[] = [
+  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'This is what delegates see first. It saves as you go.' },
+  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Press one below, or make your own. You can add more any time.' },
+  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Delegates first. Set the dates, the price and the questions right here.' },
+  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency and how people pay you.' },
+  { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.' },
+  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.' },
 ];
 const STEP_KEYS = STEPS.map(s => s.k);
 const isStepKey = (v: string | null): v is LaunchStepKey => !!v && (STEP_KEYS as string[]).includes(v);
 
 const SHELL_CSS = `
-.lt-track{padding:14px 22px 12px;margin-bottom:14px;display:flex;align-items:flex-start;flex:none}
-.lt-cst{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font:600 12px var(--font-brand),sans-serif;color:#7A6E5E;text-align:center;background:none;border:0;padding:0;cursor:pointer}
+.lt-track{padding:18px 22px 14px;margin-bottom:12px;display:flex;align-items:flex-start;flex:none}
+.lt-cst{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;font:600 14px var(--font-brand),sans-serif;color:#5C5248;text-align:center;background:none;border:0;padding:0;cursor:pointer}
 .lt-cst:focus{outline:none}
 .lt-cst:focus-visible .lt-dsc{outline:2px solid #B6871F;outline-offset:3px}
-.lt-cst:before{content:"";position:absolute;top:18px;right:50%;width:100%;height:4px;background:#E2DACA;border-radius:2px;z-index:0}
+.lt-cst:before{content:"";position:absolute;top:18px;right:50%;width:100%;height:4px;background:#E5DCC8;border-radius:2px;z-index:0}
 .lt-cst:first-child:before{display:none}
-.lt-cst.lt-d:before,.lt-cst.lt-c:before{background:linear-gradient(90deg,#EED98A,#B6871F)}
-.lt-dsc{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;background:#EDE7D8;box-shadow:var(--lt-inSm),0 0 0 4px #FAF8F3;color:#9A8A78;font-weight:800;font-size:13px}
-.lt-cst.lt-d .lt-dsc{background:linear-gradient(135deg,#EED98A,#B6871F);color:#1C1410;box-shadow:0 0 0 4px #FAF8F3}
+.lt-cst.lt-d:before,.lt-cst.lt-c:before{background:#EED98A}
+.lt-dsc{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;background:#F0EADB;box-shadow:0 0 0 5px #fff;color:#5C5248;font-weight:800;font-size:16px}
+.lt-cst.lt-d .lt-dsc{background:#EED98A;color:#1C1410}
+.lt-cst.lt-d{color:#1C1410}
 .lt-cst.lt-d .lt-dsc svg{width:17px;height:17px;stroke-width:2.6}
-.lt-cst.lt-c .lt-dsc{background:#1B3828;color:#EED98A;animation:lt-pulse 2.4s infinite}
-.lt-cst.lt-c{color:#1C1410;font-weight:700}
-.lt-cst.lt-p .lt-dsc{box-shadow:var(--lt-inSm),0 0 0 4px #FAF8F3,0 0 0 6px #EED98A}
+.lt-cst.lt-c .lt-dsc{background:#1B3828;color:#EED98A}
+.lt-cst.lt-c{color:#1C1410;font-weight:800}
+.lt-cst.lt-p .lt-dsc{box-shadow:inset 0 0 0 2px #EED98A,0 0 0 5px #fff}
 .lt-cst.lt-v{cursor:default}
-.lt-cst.lt-v .lt-dsc{background:#FAF8F3}
-.lt-rcv{display:flex;align-items:center;gap:18px;padding:10px 22px;margin-bottom:14px;flex:none;text-decoration:none;color:#1C1410;transition:transform .15s}
-.lt-rcv:active{transform:scale(.99)}
-.lt-rcv:focus{outline:none}
-.lt-rcv:focus-visible{outline:3px solid #B6871F;outline-offset:2px}
-.lt-rcv .big{font-size:30px;font-weight:800;color:#1B3828;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.lt-rcv .wd{font-size:14.5px;font-weight:700}
-.lt-rcv .wk{font-size:12.5px;font-weight:600;color:var(--lt-soft);font-variant-numeric:tabular-nums}
-.lt-rcv .go{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#1B3828;text-decoration:underline;text-underline-offset:3px}
-.lt-rcv .go svg{width:14px;height:14px}
-.lt-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr) auto;gap:14px;min-height:0}
-.lt-hero{grid-column:1;grid-row:1;padding:22px 26px 16px;display:flex;flex-direction:column;min-height:0}
-.lt-hd{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(27,56,40,.09);flex:none}
-.lt-stp{font-size:13px;font-weight:700;color:#8A6614;display:flex;align-items:center;gap:8px}
+.lt-cst.lt-v .lt-dsc{background:#fff}
+.lt-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 314px;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
+.lt-hero{grid-column:1;grid-row:1;padding:28px 36px 26px;display:flex;flex-direction:column;min-height:0}
+.lt-hd{margin-bottom:22px;flex:none}
+.lt-stp{font-size:15px;font-weight:700;color:#8A6614;display:flex;align-items:center;gap:8px}
 .lt-stp i{font-style:normal;color:#1d6b3c}
-.lt-hero h2{margin:6px 0 0;font-size:clamp(26px,2.4vw,32px);font-weight:800;letter-spacing:-.015em;line-height:1.15;display:flex;align-items:center;gap:12px}
-.lt-hero h2 svg{width:26px;height:26px;stroke-width:1.5;color:#1B3828;flex:none}
-.lt-hero .lt-sb{font-size:clamp(14.5px,1.15vw,16px);line-height:1.55;color:color-mix(in srgb,#1C1410 80%,#FAF8F3);margin:10px 0 0;max-width:68ch;text-wrap:pretty}
-.lt-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -8px;padding:2px 8px 6px}
-.lt-foot{display:flex;align-items:center;gap:16px;padding-top:12px;flex:none;flex-wrap:wrap}
-.lt-rk{margin-left:auto;font-size:12px;color:var(--lt-soft);display:flex;gap:6px;align-items:center}
-.lt-rk svg{width:14px;height:14px}
-.lt-right{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0}
-.lt-cards{grid-column:1;grid-row:2}
+.lt-hero h2{margin:4px 0 0;font-size:clamp(28px,3vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.1}
+.lt-hero .lt-sb{font-size:clamp(15px,1.25vw,17.5px);line-height:1.45;color:#5C5248;margin:8px 0 0;max-width:68ch;text-wrap:pretty}
+.lt-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -8px;padding:2px 8px 0;display:flex;flex-direction:column}
+.lt-body>*{flex-shrink:0}
+.lt-foot{display:flex;align-items:center;gap:20px;padding:18px 0 2px;margin-top:auto;flex:none;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;z-index:5}
+.lt-rk{margin-left:auto;font-size:15.5px;color:#5C5248}
+.lt-rk b{color:#1C1410;font-weight:700}
+.lt-right{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0;padding:20px 22px}
+.lt-left{margin:0;font-size:15px;line-height:1.5;color:#5C5248;flex:none}
+.lt-left b{color:#1C1410;font-weight:800;margin-inline-end:4px}
 @media (min-width:1101px){.lt-grid.lt-solo{grid-template-rows:minmax(0,1fr)}.lt-grid.lt-solo .lt-right{grid-row:1}}
 .lt-rise{animation:lt-rise .3s var(--lt-ease) both}
 @keyframes lt-rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 .lt-bone{border-radius:10px;background:linear-gradient(90deg,#EDE7D8 30%,#F6F1E6 50%,#EDE7D8 70%);background-size:300% 100%;animation:lt-shim 1.5s ease-in-out infinite}
 @keyframes lt-shim{from{background-position:100% 0}to{background-position:0 0}}
-.lt-skph{position:absolute;left:50%;top:44px;width:268px;height:620px;margin-left:-134px;border-radius:48px}
+.lt-skph{position:absolute;left:50%;top:60px;width:240px;bottom:80px;margin-left:-120px;border-radius:44px}
 .lt-skcst{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
 @media (max-width:1100px){
   .lt-grid{grid-template-columns:1fr;grid-template-rows:auto}
   .lt-hero,.lt-right,.lt-cards{grid-column:1;grid-row:auto}
   .lt-right{min-height:640px}
   .lt-track{overflow-x:auto}
-  .lt-cst{min-width:72px}
+  .lt-cst{min-width:88px}
+  .lt-hero{padding:22px 20px 20px}
+}
+@media (max-height:839px) and (min-width:1101px){
+  .lt-track{padding:14px 22px 11px}.lt-hero{padding:20px 28px 18px}.lt-hero h2{font-size:32px}.lt-hd{margin-bottom:16px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
 }
 `;
 
@@ -176,7 +173,7 @@ export function LaunchSkeleton({ withHeader = false }: { withHeader?: boolean })
       <TrackBones />
       <div className="lt-grid lt-solo">
         <section className="lt-card lt-hero"><HeroBones /></section>
-        <div className="lt-right"><span className="lt-bone lt-skph" aria-hidden /></div>
+        <div className="lt-card lt-right"><span className="lt-bone lt-skph" aria-hidden /></div>
       </div>
     </div>
   );
@@ -209,12 +206,14 @@ const PENDING_WORDS: Record<string, string> = {
 };
 
 export default function LaunchDashboard({
-  conference, slug, apps, acceptedChairs, money, truth, statusKeys, statusLoaded, onChairsProgress, onFinishedChange,
+  conference, slug, apps, acceptedChairs, also, money, truth, statusKeys, statusLoaded, onChairsProgress, onFinishedChange, activity, now,
 }: {
   conference: Conference;
   slug: string;
   apps: LaunchAppRow[];
   acceptedChairs: number;
+  /** Accepted people who are not delegates, for the finished dashboard. */
+  also: { chairs: number; advisors: number; observers: number };
   money: ConferenceMoney | null;
   truth: LaunchStepTruth;
   /** The server's answer per checklist key, read once by the page (conference_setup_status). */
@@ -224,6 +223,9 @@ export default function LaunchDashboard({
   onChairsProgress?: () => void | Promise<void>;
   /** True once every step is done or moved past: the page shows the money then. */
   onFinishedChange?: (finished: boolean) => void;
+  /** The "Just Now" feed, null until read, and the page's clock. */
+  activity: ActivityEvent[] | null;
+  now: number;
 }) {
   const { refreshConferenceQuiet, refreshVerification, financialsReadOnly, verification } = useManage();
   const publicUrl = useConferencePublicUrl(conference);
@@ -372,14 +374,60 @@ export default function LaunchDashboard({
   }, [current, payFlow, done.financials]);
   const payRunning = payFlow === 'welcome' || payFlow === 'payment';
 
-  const css = <style>{LAUNCH_CSS + SHELL_CSS + PAGE_CSS + COMMITTEES_CSS + APPS_CSS + SHARE_CSS + CHAIRS_CSS + PHONE_CSS + CARDS_CSS + ENDING_CSS}</style>;
+  const css = <style>{LAUNCH_CSS + SHELL_CSS + PAGE_CSS + COMMITTEES_CSS + APPS_CSS + SHARE_CSS + CHAIRS_CSS + PHONE_CSS}</style>;
   const chairsProgress = useCallback(() => {
     void onChairsProgress?.();
     void refreshVerification();
   }, [onChairsProgress, refreshVerification]);
 
-  // The Share step has its own Copy, and a private page has nothing to share: the phone's pill has none then.
-  const phone = <PhoneCard data={data} ready={ready} onCopied={markShared} hideCopy={!conference.is_public || current === 'share'} />;
+  // The finished dashboard (Round 4, 22 Dec 2026): for a verified conference, and for one whose
+  // steps are all done or moved past. Its own reads run only when it shows.
+  const homeOn = ready && (conference.is_verified || current === null);
+  const home = useHomeData(conference.id, slug, homeOn);
+  const [sharing, setSharing] = useState(false);
+  const homeView = useMemo(() => {
+    const today = dayStart(new Date(nowMs));
+    const start = conference.dates_tbd ? null : parseDay(conference.start_date);
+    const delegates = apps.filter(a => isDelegate(a.role));
+    const role = data.roles.find(r => r.role === 'delegate');
+    const committees: HomeCommittee[] = data.committees.map(c => ({
+      id: c.id, name: c.name, short: committeeShort(c.name, c.abbreviation), emblem: committeeEmblemSrc(c.logo_url, c.name, c.abbreviation),
+      given: home.given && home.given !== 'none' ? home.given[c.id] ?? 0 : 0, places: c.seats,
+    }));
+    const bills = home.bills === 'none' ? { paid: 0, open: 0 } : home.bills;
+    const year = start ? ` ${start.getFullYear()}` : '';
+    const acronym = conference.acronym || conference.full_name;
+    return {
+      committees,
+      days: start ? Math.round((start.getTime() - today.getTime()) / DAY_MS) : null,
+      marks: milestonesOf({
+        roles: data.roles, start: conference.start_date, tbd: !!conference.dates_tbd, currency: conference.fee_currency, verified: conference.is_verified, today,
+        name: year && !acronym.includes(year.trim()) ? `${acronym}${year}` : acronym,
+      }),
+      places: bills && placesOf({
+        accepted: delegates.filter(a => isComing(a.status)).length,
+        // The same people the menu's Allocations count shows.
+        toAllocate: delegates.filter(a => a.status === 'accepted' && a.attending !== false).length,
+        paid: bills.paid, open: bills.open, priced: !!role && activePhaseFee(role).amount > 0,
+        committees: data.committees, expected: conference.expected_delegates ?? 0,
+      }),
+      series: seriesOf(delegates),
+    };
+  }, [apps, data.roles, data.committees, conference, home.given, home.bills, nowMs]);
+  const shareBox = sharing && <ShareModal conference={conference} onClose={() => { setSharing(false); reloadServer(); void refreshVerification(); }} />;
+  const homeScreen = (lead?: ReactNode) => (
+    <>
+      <OrganiserHome
+        slug={slug} name={conference.acronym || conference.full_name} logoUrl={conference.logo_url} isVerified={conference.is_verified}
+        {...homeView} lead={lead} also={also} committeesReady={!!home.given && home.given !== 'none'}
+        events={activity} now={now} week={received?.week ?? 0} traffic={home.traffic} offers={home.offers}
+        phone={<PagePhone slug={slug} />} onShare={conference.is_public ? () => setSharing(true) : null}
+      />
+      {shareBox}
+    </>
+  );
+
+  const phone = <PhoneCard data={data} ready={ready} onEdit={current === 'page' ? undefined : () => go('page')} onShare={conference.is_public ? () => setSharing(true) : null} />;
 
   // The first time a conference is opened (after the founders' welcome is closed).
   const walk = !conference.is_verified && ready && !tourDone && !payRunning && (
@@ -396,8 +444,7 @@ export default function LaunchDashboard({
     return (
       <div className="lt-root">
         {css}
-        <ReceivedStrip received={received} slug={slug} />
-        <LaunchEnding data={data} slug={slug} phone={phone} />
+        {homeScreen()}
       </div>
     );
   }
@@ -411,7 +458,7 @@ export default function LaunchDashboard({
       {primary}
       {secondary}
       <span className="lt-rk">
-        {nextUp ? <>Next up: {nextUp.short}<ArrowRight strokeWidth={1.5} /></> : 'Then: your blue checkmark'}
+        {nextUp ? <>Next: <b>{nextUp.short}</b></> : <>Then: <b>your blue checkmark</b></>}
       </span>
     </div>
   );
@@ -453,7 +500,7 @@ export default function LaunchDashboard({
             <div className="lt-foot">
               <button type="button" className="lt-link" onClick={onNext}>{done.financials ? 'Finish later' : 'Set up payments later'}</button>
               <span className="lt-rk">
-                {nextUp ? <>Next up: {nextUp.short}<ArrowRight strokeWidth={1.5} /></> : 'Then: your blue checkmark'}
+                {nextUp ? <>Next: <b>{nextUp.short}</b></> : <>Then: <b>your blue checkmark</b></>}
               </span>
             </div>
           </>
@@ -491,12 +538,10 @@ export default function LaunchDashboard({
     : pending.length > 0
       ? { stp: 'Not quite finished', title: 'Almost There', line: `Still needed for your blue checkmark: ${missingList}. Open a step in the bar above to finish it.` }
       : { stp: 'Every step is done', title: 'Your Blue Checkmark Is on Its Way', line: 'The checkmark appears as soon as the last step is counted. Open any step in the bar above to change it.' };
-  const StepIcon = step?.icon;
 
   return (
     <div className="lt-root">
       {css}
-      {finished && <div className="lt-rise"><ReceivedStrip received={received} slug={slug} /></div>}
       {!ready ? <TrackBones /> : <nav className="lt-card lt-track" aria-label="Your launch steps">
         {STEPS.map((s, i) => {
           const isDone = done[s.k];
@@ -515,7 +560,7 @@ export default function LaunchDashboard({
         </span>
       </nav>}
 
-      <div className={`lt-grid${finished ? '' : ' lt-solo'}`}>
+      {homeOn ? homeScreen(<p className="lt-left"><b>{endTitle.title}</b> {endTitle.line}</p>) : <div className="lt-grid lt-solo">
         <section className="lt-card lt-hero lt-newfill" key={current ?? (ready ? 'end' : 'wait')} aria-labelledby="lt-step-title">
           {!ready ? (
             <HeroBones />
@@ -523,39 +568,19 @@ export default function LaunchDashboard({
             <>
               <div className="lt-hd">
                 <div className="lt-stp">Step {idx + 1} of {STEPS.length}{done[step.k] && <i>Done</i>}</div>
-                <h2 id="lt-step-title">{StepIcon && <StepIcon aria-hidden />}{step.title}</h2>
+                <h2 id="lt-step-title">{step.title}</h2>
                 <p className="lt-sb">{step.line}</p>
               </div>
               <div className="lt-body">{body}</div>
             </>
-          ) : (
-            <div className="lt-hd" style={{ borderBottom: 0 }}>
-              <div className="lt-stp">{endTitle.stp}</div>
-              <h2 id="lt-step-title">{endTitle.title}</h2>
-              <p className="lt-sb">{endTitle.line}</p>
-            </div>
-          )}
+          ) : null}
         </section>
-        <div className="lt-right">{phone}</div>
-        {finished && <div className="lt-cards lt-rise"><LaunchCards data={data} big={false} slug={slug} /></div>}
-      </div>
+        <div className="lt-card lt-right">{phone}</div>
+      </div>}
 
       {walk}
-
+      {!homeOn && shareBox}
     </div>
-  );
-}
-
-/** How many applications have come in: a big number with the word beside it. */
-function ReceivedStrip({ received, slug }: { received: LaunchReceived | null; slug: string }) {
-  if (!received || received.total <= 0) return null;
-  return (
-    <Link href={`/manage/${slug}/applications`} className="lt-card lt-rcv" aria-label="Open your applications">
-      <span className="big">{received.total}</span>
-      <span className="wd">{received.total === 1 ? 'application' : 'applications'}</span>
-      {received.week > 0 && <span className="wk">{received.week} this week</span>}
-      <span className="go">See them<ArrowRight strokeWidth={1.8} /></span>
-    </Link>
   );
 }
 
@@ -563,7 +588,7 @@ function ReceivedStrip({ received, slug }: { received: LaunchReceived | null; sl
 function Rosette({ verified }: { verified: boolean }) {
   const fill = verified ? '#2F63B0' : '#CFC5B3';
   return (
-    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden>
+    <svg width="40" height="40" viewBox="0.6 0 22.8 21.2" aria-hidden>
       <path fill={fill} d="M12 1.5l2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.9-3-.2L12 19.7l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.9 3 .2z" />
       <path d="M8.2 10.6l2.6 2.6 5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>

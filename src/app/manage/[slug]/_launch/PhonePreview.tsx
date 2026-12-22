@@ -6,9 +6,8 @@
  * It is an iframe at a phone's width (390 css px) scaled down to the frame, so
  * what the organiser sees is exactly what a delegate sees, not a drawing of it.
  *
- * It floats: no card behind it, rising from under the bottom edge of the
- * screen (the bottom of the phone is cut off by the viewport), lightly over
- * the heading above it, with a forest-tinted shadow; the page scrolls inside.
+ * It stands whole in its own white card (Round 4, 22 Dec 2026), with the button
+ * to share the page under it; the page scrolls inside.
  *
  * The frame is named PREVIEW_FRAME_NAME (src/lib/previewFrame.ts), so inside
  * it the page is just the page: no site-wide pop-up, nothing counted, the
@@ -29,8 +28,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Smartphone, Copy } from 'lucide-react';
-import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { Share2 } from 'lucide-react';
+import CrispButton from '@/components/CrispButton';
 import { PREVIEW_FRAME_NAME, PREVIEW_FRAME_NEXT_NAME, sendPreviewMessage } from '@/lib/previewFrame';
 import type { LaunchData } from './launchTypes';
 
@@ -46,31 +45,20 @@ const PAGE_H = Math.round((PHONE_H - BEZEL * 2 - BAR_H) / PAGE_SCALE);
 /** Reload this long after the LAST saved change, and keep the old copy up until the new one has had time to fetch its data. */
 const RELOAD_AFTER_MS = 2500;
 const SWAP_AFTER_LOAD_MS = 1500;
-/** How far the phone rises over the heading above it, and how much of its bottom the screen's edge cuts off (side by side layout only). */
-const OVERLAP = 10;
-const CUT = 64;
 const MAX_K = 1.25;
 
 export const PHONE_CSS = `
 .lt-right,.lt-endphone{position:relative}
-@media (min-width:1101px){
-  /* The phone's bottom is the bottom of the screen: the column reaches down over the dashboard's own padding and clips there. */
-  .lt-right,.lt-endphone{margin-bottom:-16px;clip-path:inset(-90px -90px 0 -90px)}
-}
-.lt-phone{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;padding:2px 2px 0;position:relative}
-.lt-cpch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex:none;position:relative;z-index:0}
-.lt-cpch .lt-eb{display:flex;align-items:center;gap:6px;color:#B6871F;letter-spacing:0;font-size:12.5px}
-.lt-cpch .lt-eb svg{width:15px;height:15px}
-.lt-lnk{display:flex;align-items:center;gap:6px;min-width:0;background:#FAF8F3;box-shadow:var(--lt-outSm);border-radius:10px;padding:4px 4px 4px 10px;font-size:12px;font-weight:600}
-.lt-lnk span.u{min-width:0;overflow-wrap:anywhere;line-height:1.2}
-.lt-lnk button{margin-left:auto;height:26px;padding:0 9px;border-radius:9px;border:0;background:linear-gradient(135deg,#1B3828,#2A5A3C);color:#EED98A;font:600 11px var(--font-brand),sans-serif;display:flex;align-items:center;gap:5px;cursor:pointer;flex:none}
-.lt-lnk button svg{width:12px;height:12px}
-.lt-lnk button:focus{outline:none}
-.lt-lnk button:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
-.lt-prv{margin:-6px 0 12px;font-size:12px;line-height:1.4;color:var(--lt-soft);flex:none}
+.lt-phone{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;height:100%;position:relative}
+.lt-cpch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex:none}
+.lt-cpch h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.015em}
+.lt-ed{font:700 14.5px var(--font-brand),sans-serif;color:#1C1410;background:none;border:0;padding:0 0 1px;cursor:pointer;box-shadow:0 2px 0 #1C1410}
+.lt-ed:focus{outline:none}
+.lt-ed:focus-visible{outline:2px solid #B6871F;outline-offset:4px;border-radius:4px}
+.lt-prv{margin:0;font-size:13.5px;line-height:1.4;color:#5C5248;flex:none;text-align:center}
 .lt-cpw{flex:1;min-height:0;position:relative;z-index:1}
 .lt-phw{position:absolute;left:50%;width:${PHONE_W}px;height:${PHONE_H}px;transform-origin:top center}
-.lt-iph{position:relative;width:${PHONE_W}px;height:${PHONE_H}px;border-radius:48px;background:linear-gradient(145deg,#3a3a3e,#0d0d0f 40%,#1c1c1f);padding:${BEZEL}px;box-shadow:0 34px 60px -20px color-mix(in srgb,#1B3828 58%,transparent),0 12px 28px -12px color-mix(in srgb,#1B3828 38%,transparent),inset 0 0 0 1.5px #55555a;animation:lt-phoneup .7s var(--lt-ease) both}
+.lt-iph{position:relative;width:${PHONE_W}px;height:${PHONE_H}px;border-radius:48px;background:linear-gradient(145deg,#3a3a3e,#0d0d0f 40%,#1c1c1f);padding:${BEZEL}px;box-shadow:0 16px 26px -16px rgba(60,44,20,.5),inset 0 0 0 1.5px #55555a;animation:lt-phoneup .7s var(--lt-ease) both}
 @keyframes lt-phoneup{from{opacity:0;transform:translateY(80px)}to{opacity:1;transform:none}}
 .lt-iph .lt-hb{position:absolute;width:3px;border-radius:2px;background:#2a2a2d}
 .lt-scr{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;background:#fff;display:flex;flex-direction:column;font-family:var(--font-brand),sans-serif;color:#1C1410}
@@ -132,18 +120,17 @@ function pageSignature(data: LaunchData): string {
 
 const STACKED = '(max-width:1100px)';
 
-export function PhoneCard({ data, ready, onCopied, hideCopy }: {
+export function PhoneCard({ data, ready, onEdit, onShare }: {
   data: LaunchData;
   /** The dashboard's own reads are in: the page as it is NOW is the baseline, so loading them is not a change. */
   ready: boolean;
-  /** The link was copied from here: the Share step counts it. */
-  onCopied?: () => void;
-  /** No Copy button here (the Share step has its own, and a private page has nothing to share). */
-  hideCopy?: boolean;
+  /** Opens the step that edits the page; left out while that step is open. */
+  onEdit?: () => void;
+  /** Opens the share pop-up; null while the page is private (nothing to share yet). */
+  onShare: (() => void) | null;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [k, setK] = useState(1);
-  const [lift, setLift] = useState(OVERLAP);
   // The copy on screen and the newest copy asked for. They differ only while a
   // fresh load is waiting behind the old one.
   const [shown, setShown] = useState(0);
@@ -152,22 +139,17 @@ export function PhoneCard({ data, ready, onCopied, hideCopy }: {
   const sig = useMemo(() => pageSignature(data), [data]);
   const baseline = useRef<string | null>(null);
   const owed = useRef(false);
-  const isPublic = data.conference.is_public;
 
-  // Size: the phone fills the column's height plus the part the screen's edge
-  // cuts off, never wider than the column. Stacked (narrow window): whole, no cut.
+  // Size: as tall as the card allows, never wider than it.
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
     const measure = () => {
       const stacked = window.matchMedia(STACKED).matches;
-      const over = stacked ? 0 : OVERLAP;
-      const cut = stacked ? 0 : CUT;
-      const byHeight = (el.clientHeight + over + cut) / PHONE_H;
+      const byHeight = el.clientHeight / PHONE_H;
       const byWidth = (el.clientWidth - 4) / PHONE_W;
-      const next = Math.min(stacked ? 1 : MAX_K, byWidth, Math.max(0.6, byHeight));
+      const next = Math.min(stacked ? 1 : MAX_K, byWidth, Math.max(0.5, byHeight));
       setK(prev => (Math.abs(prev - next) < 0.005 ? prev : next));
-      setLift(prev => (prev === over ? prev : over));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -223,31 +205,13 @@ export function PhoneCard({ data, ready, onCopied, hideCopy }: {
     window.setTimeout(() => setShown(s => Math.max(s, copy)), copy === 0 ? 0 : SWAP_AFTER_LOAD_MS);
   };
 
-  const shortUrl = data.publicUrl.replace(/^https?:\/\//, '');
   const copies = shown === asked ? [shown] : [shown, asked];
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(data.publicUrl);
-      notifyOk('Link copied', 'launch-copy');
-      onCopied?.();
-    } catch {
-      notifyErr('Could not copy the link. Select it and copy it yourself.', 'launch-copy');
-    }
-  };
 
   return (
     <div className="lt-phone">
-      <div className="lt-cpch">
-        <span className="lt-eb"><Smartphone strokeWidth={1.5} />Your page</span>
-        <div className="lt-lnk">
-          <span className="u">{shortUrl}</span>
-          {!hideCopy && <button type="button" onClick={copy}><Copy strokeWidth={1.8} />Copy</button>}
-        </div>
-      </div>
-      {!isPublic && <p className="lt-prv">Only you can see this page until you publish it.</p>}
+      <div className="lt-cpch"><h2>Your Page</h2>{onEdit && <button type="button" className="lt-ed" onClick={onEdit}>Edit</button>}</div>
       <div className="lt-cpw" ref={boxRef}>
-        <div className="lt-phw" style={{ top: -lift, transform: `translateX(-50%) scale(${k})` }}>
+        <div className="lt-phw" style={{ top: 0, transform: `translateX(-50%) scale(${k})` }}>
           <div className="lt-iph">
             <span className="lt-hb" style={{ left: -3, top: 112, height: 26 }} />
             <span className="lt-hb" style={{ left: -3, top: 152, height: 48 }} />
@@ -275,6 +239,48 @@ export function PhoneCard({ data, ready, onCopied, hideCopy }: {
           </div>
         </div>
       </div>
+      {onShare
+        ? <CrispButton size={42} onClick={onShare} style={{ width: '100%', flex: 'none' }}><Share2 size={18} />Share your page</CrispButton>
+        : <p className="lt-prv">Only you can see this until you publish it</p>}
+    </div>
+  );
+}
+
+/** The same live page on the finished dashboard's small card: the phone's width is the card's,
+ *  and the card cuts its bottom. Drawn only where that card shows (1100 px and wider), so a
+ *  phone or tablet never loads a page nobody sees. */
+export function PagePhone({ slug }: { slug: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const wide = window.matchMedia('(min-width:1100px)').matches && el.clientWidth > 0;
+      setK(wide ? Math.min(0.92, (el.clientWidth - 30) / PHONE_W) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={boxRef} style={{ position: 'absolute', inset: 0 }}>
+      {k > 0 && (
+        <div className="lt-phw" style={{ top: 2, transform: `translateX(-50%) scale(${k})` }}>
+          <div className="lt-iph" style={{ animation: 'none', boxShadow: 'inset 0 0 0 1.5px #55555a' }}>
+            <div className="lt-scr">
+              <div className="lt-isl" />
+              <div className="lt-stb"><b>9:41</b><StatusIcons /></div>
+              <div className="lt-isc">
+                <div className="lt-ifw">
+                  <iframe name={PREVIEW_FRAME_NAME} src={`/conferences/${slug}`} title="Your conference page, as a phone shows it" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

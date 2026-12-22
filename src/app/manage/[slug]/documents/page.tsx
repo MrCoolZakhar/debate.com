@@ -326,7 +326,7 @@ const PAGE_CSS = `
   .gv-docs-committees .gv-docs-ccard{grid-template-columns:minmax(0,1fr);grid-template-areas:"id" "lines" "act"}
 }
 @media (min-width:1100px){
-  .gv-docs-page{height:calc(100dvh - 56px);overflow:hidden}
+  .gv-docs-page{height:calc(100dvh - var(--gv-mtop));overflow:hidden}
   .gv-docs-grid{flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:4px}
   .gv-docs-committees{flex:1 1 auto;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr));align-content:stretch}
   .gv-docs-right{height:100%}

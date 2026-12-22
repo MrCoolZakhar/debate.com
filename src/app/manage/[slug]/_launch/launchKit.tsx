@@ -31,18 +31,22 @@ export const LT = {
 
 export const LAUNCH_CSS = `
 .lt-root{--lt-out:inset 0 1px 0 rgba(255,255,255,.75),0 0 0 1px rgba(27,56,40,.07),6px 7px 18px color-mix(in srgb,#1B3828 17%,transparent),0 1px 2px color-mix(in srgb,#1B3828 6%,transparent);--lt-outSm:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px color-mix(in srgb,#1B3828 12%,transparent),0 3px 7px -2px color-mix(in srgb,#1B3828 17%,transparent);--lt-inSm:inset 2px 2px 5px color-mix(in srgb,#1B3828 13%,transparent),inset -2px -2px 5px rgba(255,255,255,.7);--lt-soft:color-mix(in srgb,#1C1410 72%,#FAF8F3);--lt-ease:cubic-bezier(.22,1,.36,1);font-family:var(--font-brand),sans-serif;color:#1C1410;display:flex;flex-direction:column;flex:1;min-height:0}
-.lt-card{background:#FAF8F3;border-radius:22px;border:1px solid color-mix(in srgb,#1B3828 10%,transparent);box-shadow:var(--lt-out);position:relative}
+.lt-card{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);position:relative}
 .lt-eb{font-size:11px;font-weight:700;letter-spacing:.14em;color:#B6871F}
 .lt-h2{font-size:15px;font-weight:800;line-height:1.2;margin:0}
 .lt-soft{color:var(--lt-soft)}
-.lt-go{height:42px;padding:0 18px;border-radius:10px;border:0;font:600 14px var(--font-brand),sans-serif;color:#EED98A;background:linear-gradient(135deg,#1B3828,#2A5A3C);box-shadow:var(--lt-outSm);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none;transition:transform .15s,opacity .15s}
+.lt-go{height:42px;padding:0 18px;border-radius:12px;border:0;font:700 15px var(--font-brand),sans-serif;color:#fff;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px rgba(16,34,24,.4);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none;transition:transform .15s,opacity .15s}
 .lt-go svg{width:16px;height:16px;stroke-width:1.8}
 .lt-go:active{transform:scale(.97)}
 .lt-go:focus{outline:none}
 .lt-go:focus-visible{outline:3px solid #B6871F;outline-offset:2px}
 .lt-go[disabled],.lt-go[aria-disabled="true"]{opacity:.55;cursor:default}
 .lt-go.sm{height:32px;font-size:12.5px;padding:0 12px}
-.lt-go.alt{background:#FAF8F3;color:#1C1410;box-shadow:var(--lt-outSm),0 0 0 1px rgba(27,56,40,.12)}
+.lt-go:hover{background:#234733}
+.lt-go.big{height:54px;padding:0 23px;border-radius:15px;font-size:18px}
+.lt-go.big svg{width:20px;height:20px;stroke-width:2.2}
+.lt-go.alt{background:#fff;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,.18),0 1px 1px rgba(28,20,16,.06)}
+.lt-go.alt:hover{background:#FAF8F3}
 .lt-link{font-size:13px;font-weight:700;color:#1B3828;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
 .lt-link:focus{outline:none}
 .lt-link:focus-visible{outline:2px solid #B6871F;outline-offset:2px;border-radius:4px}
@@ -88,7 +92,7 @@ export function GoButton({ children, className = '', ...rest }: ButtonHTMLAttrib
 /** The primary button of every step (owner, 17 Dec 2026): "Next step" moves on. */
 export function NextStepButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
-    <GoButton onClick={onClick} disabled={disabled} aria-disabled={disabled}>
+    <GoButton className="big" onClick={onClick} disabled={disabled} aria-disabled={disabled}>
       Next step
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </GoButton>

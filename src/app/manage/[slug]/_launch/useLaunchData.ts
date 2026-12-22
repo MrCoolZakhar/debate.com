@@ -16,7 +16,7 @@ import type { LaunchCommittee, LaunchCounts, LaunchData, LaunchRole } from './la
 type SlotRow = { country_code: string | null; country_name: string | null; delegation_size: number | null };
 type CommitteeRow = Omit<LaunchCommittee, 'seats' | 'countries'> & { committee_country_slots: SlotRow[] | null };
 
-export interface LaunchAppRow { role: string; status: string }
+export interface LaunchAppRow { role: string; status: string; submitted_at: string | null; attending: boolean | null }
 
 /** What the database knows about the launch track beyond the old checklist. */
 export interface LaunchServerState {
