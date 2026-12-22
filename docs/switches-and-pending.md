@@ -66,3 +66,5 @@ Client constants:
 - Before production: new share pictures for the homepage, Explore and `/munillion`.
 - The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
 - `check:indexability` still lists three known, older leftovers: two public CVs that no longer exist linked from old conference pages, and one blog link to `/conferences/organise` that redirects.
+- **Conference page, three drawings (23 Dec 2026)** await Peter's vote: https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6. The page keeps its look until then.
+- `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.

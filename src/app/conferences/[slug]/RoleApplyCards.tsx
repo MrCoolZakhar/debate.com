@@ -12,7 +12,7 @@
  *
  * 18 Oct 2026 (owner): the order is Head Delegate, Delegate, Faculty Advisor,
  * Observer, then every other role in the order given (`orderRoleTiles`). On a
- * phone (below md) the rows become small square tiles, three a row from 360px
+ * phone (below md) the rows become small tiles, as tall as their words need, three a row from 360px
  * (two below), the glyph on top and the name beneath, wrapping, never cut;
  * from md the stacked rows are unchanged.
  */
@@ -123,7 +123,7 @@ export function RoleApplyCards({ tiles: given, onPick }: { tiles: RoleTile[]; on
             <li key={t.role} className="min-w-0">
               <button
                 type="button"
-                className="gv-role-tile w-full h-full aspect-square flex flex-col items-center justify-center gap-1.5 text-center rounded-[12px] focus:outline-none"
+                className="gv-role-tile w-full h-full min-h-[104px] flex flex-col items-center justify-center gap-1.5 text-center rounded-[12px] focus:outline-none"
                 data-open={open ? 'true' : 'false'}
                 disabled={!open}
                 aria-label={open ? `Apply as ${t.label}, ${t.price}` : `${t.label}: ${stateLine}`}
