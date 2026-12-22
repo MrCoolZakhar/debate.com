@@ -19,7 +19,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { activePhaseFee, type FeePhase } from '@/lib/finance';
+import { X } from 'lucide-react';
+import { DatePicker } from '@/components/DatePicker';
+import { activePhaseFee, roundMoney, type FeePhase } from '@/lib/finance';
 import type { Conference } from '@/app/manage/[slug]/layout';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -27,6 +29,7 @@ import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyOk } from '@/lib/appNotify';
 import { normalizeBlocks, questionsOf } from '@/lib/customQuestions';
 import { STORE_CSS } from '../store/storeKit';
+import { addDays, fmtDay, isoDay } from '../store/storeApi';
 import { DASH_CSS, READ_ONLY_LINE } from './dashboardKit';
 import { formatMoney, ROLE_ORDER_FULL, roleLabelFull } from './shared';
 import {
@@ -47,6 +50,9 @@ export interface SpecialFee {
   reach: { matched: number; already_paid: number; locked: number };
   /** 1, or 2 for a fee paid in two parts (special_fees_list; set only by the chat, never sent back). */
   instalments?: number;
+  /** Price changes by date (prompt 120), and the price that applies today. */
+  phases?: FeePhase[] | null;
+  price_today?: number;
 }
 
 export async function readSpecialFees(conferenceId: string): Promise<{ ok: true; currency: string; fees: SpecialFee[] } | { ok: false; error: string }> {
@@ -65,7 +71,9 @@ export async function readSpecialFees(conferenceId: string): Promise<{ ok: true;
 }
 
 type Step = 'list' | 'role' | 'fee' | 'who' | 'pick' | 'addq' | 'remove' | 'offer';
-interface Draft { id: string | null; role: string; name: string; amount: string; targets: SpecialTarget[] }
+/** A price change while it is edited: the price stays as typed, so an empty one is not a 0. */
+interface PhaseRow { label: string; start_date: string; end_date: string; amount: string }
+interface Draft { id: string | null; role: string; name: string; amount: string; targets: SpecialTarget[]; phases: PhaseRow[] }
 interface RoleRow { role: string; is_enabled: boolean; fee_amount: number | null; fee_currency: string | null; fee_phases: FeePhase[] | null; custom_questions: unknown; preference_mode: string | null }
 
 /** The roles people pay for (prompt 12): chair, secretariat and staff are never offered. */
@@ -74,6 +82,39 @@ const PAID_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'];
 const priceSetUp = (r: RoleRow) => Number(r.fee_amount ?? 0) > 0 || (Array.isArray(r.fee_phases) && r.fee_phases.length > 0);
 
 const SAVE_FALLBACK = 'The special fee could not be saved. Try again.';
+
+const MAX_PHASES = 10; // special_fee_save's own limit
+const byStart = <T extends { start_date: string }>(rows: T[]): T[] => [...rows].sort((a, b) => a.start_date.localeCompare(b.start_date));
+
+/** The first problem in the price changes, or null: the same rules as special_fee_save. */
+function phasesProblem(rows: PhaseRow[]): string | null {
+  if (rows.some(p => !p.start_date || !p.end_date || !p.amount.trim() || !Number.isFinite(Number(p.amount)))) {
+    return 'Give every price change both dates and a price.';
+  }
+  if (rows.some(p => Number(p.amount) < 0)) return 'Give every price change a price of 0 or more.';
+  if (rows.some(p => p.start_date > p.end_date)) return 'A price change ends before it starts.';
+  const sorted = byStart(rows);
+  if (sorted.some((p, i) => i > 0 && p.start_date <= sorted[i - 1].end_date)) return 'Two price changes overlap. Make them follow each other.';
+  return null;
+}
+
+/** What special_fee_save is sent. ALWAYS sent: a save without p_phases wipes the ones the fee has. */
+const phasesToSave = (rows: PhaseRow[]): FeePhase[] => byStart(rows)
+  .map(p => ({ label: p.label.trim(), start_date: p.start_date, end_date: p.end_date, amount: roundMoney(Number(p.amount)) }));
+
+/** The fee's price: today's when it changes by date, else its one price. */
+const priceText = (f: SpecialFee, currency: string) => (f.phases?.length
+  ? `${formatMoney(f.price_today ?? f.amount, currency)} today` : formatMoney(f.amount, currency));
+
+/** One plain line per price change, under the price. */
+function PhaseLines({ fee, currency }: { fee: SpecialFee; currency: string }) {
+  if (!fee.phases?.length) return null;
+  return byStart(fee.phases).map((p, i) => (
+    <p key={i} className="[overflow-wrap:anywhere]" style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
+      {p.label || 'From'} {fmtDay(p.start_date)} to {fmtDay(p.end_date)}: {formatMoney(p.amount, currency)}
+    </p>
+  ));
+}
 
 export default function SpecialFeesPopup({ conference, readOnly, onClose, startEditFeeId, onChanged }: {
   conference: Conference; readOnly: boolean; onClose: () => void;
@@ -86,7 +127,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
   const [currency, setCurrency] = useState<string>(conference.fee_currency ?? 'USD');
   const [loadErr, setLoadErr] = useState('');
   const [step, setStep] = useState<Step>('list');
-  const [draft, setDraft] = useState<Draft>({ id: null, role: '', name: '', amount: '', targets: [] });
+  const [draft, setDraft] = useState<Draft>({ id: null, role: '', name: '', amount: '', targets: [], phases: [] });
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [societies, setSocieties] = useState<Society[] | null>(null);
@@ -94,12 +135,12 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
   const [query, setQuery] = useState('');
   const [openQ, setOpenQ] = useState<string | null>(null);
   const [reach, setReach] = useState<Reach | null>(null);
-  const [errs, setErrs] = useState<{ role?: string; name?: string; amount?: string; targets?: string; save?: string }>({});
+  const [errs, setErrs] = useState<{ role?: string; name?: string; amount?: string; phases?: string; targets?: string; save?: string }>({});
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [removeErr, setRemoveErr] = useState('');
-  const [offer, setOffer] = useState<{ name: string; amount: number; targets: SpecialTarget[] } | null>(null);
+  const [offer, setOffer] = useState<{ name: string; amount: number; targets: SpecialTarget[]; phases: FeePhase[] } | null>(null);
   const [offerErr, setOfferErr] = useState('');
   const topRef = useRef<HTMLDivElement | null>(null);
 
@@ -219,13 +260,14 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
   const hasTarget = (t: SpecialTarget) => draft.targets.some(x => targetKey(x) === targetKey(t));
 
   const startNew = () => {
-    setDraft({ id: null, role: '', name: '', amount: '', targets: [] });
+    setDraft({ id: null, role: '', name: '', amount: '', targets: [], phases: [] });
     setWhoKind(null); setErrs({}); setStep('role');
   };
   // Only state setters inside, so one stable function (Things to do opens it from an effect, prompt 63).
   const startEdit = useCallback((f: SpecialFee) => {
     const targets = f.targets.map(t => ({ ...t, label: t.label ?? undefined }) as SpecialTarget);
-    setDraft({ id: f.id, role: f.role, name: f.name, amount: String(f.amount), targets });
+    const phases = byStart(f.phases ?? []).map(p => ({ label: p.label ?? '', start_date: p.start_date, end_date: p.end_date, amount: String(p.amount) }));
+    setDraft({ id: f.id, role: f.role, name: f.name, amount: String(f.amount), targets, phases });
     setErrs({}); setQuery(''); setOpenQ(null);
     const kinds = new Set(targets.map(kindOf));
     // A fee made before the three ways were kept apart opens on step 4 of its first target's kind, every target kept.
@@ -261,7 +303,10 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
     if (!draft.role) { setErrs({ role: 'Choose a role.' }); setStep('role'); return; }
     if (!draft.name.trim()) { setErrs({ name: 'Give this fee a name.' }); setStep('fee'); return; }
     if (!Number.isFinite(amount) || amount <= 0) { setErrs({ amount: 'Enter a fee above zero.' }); setStep('fee'); return; }
+    const phaseErr = phasesProblem(draft.phases);
+    if (phaseErr) { setErrs({ phases: phaseErr }); setStep('fee'); return; }
     if (draft.targets.length === 0) { setErrs({ targets: 'Choose who gets this fee.' }); return; }
+    const phases = phasesToSave(draft.phases);
     busyRef.current = true;
     setBusy(true);
     setErrs({});
@@ -270,14 +315,14 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
       if (!c) { setErrs({ save: 'Your session has expired. Please sign in again.' }); return; }
       const { data, error } = await c.rpc('special_fee_save', {
         p_conference_id: conference.id, p_fee_id: draft.id, p_role: draft.role, p_name: draft.name.trim(),
-        p_amount: amount, p_targets: draft.targets.map(stripLabel),
+        p_amount: amount, p_targets: draft.targets.map(stripLabel), p_phases: phases,
       });
       if (error) { setErrs({ save: friendlyError(error, SAVE_FALLBACK) }); return; }
       const d = (data ?? {}) as { ok?: boolean; field?: string; error?: string };
       if (d.ok !== true) {
         const msg = plainOrFallback(d.error, SAVE_FALLBACK);
         if (d.field === 'role') { setErrs({ role: msg }); setStep('role'); }
-        else if (d.field === 'name' || d.field === 'amount') { setErrs({ [d.field]: msg }); setStep('fee'); }
+        else if (d.field === 'name' || d.field === 'amount' || d.field === 'phases') { setErrs({ [d.field]: msg }); setStep('fee'); }
         else setErrs({ targets: msg });
         return;
       }
@@ -285,7 +330,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
       onChanged?.();
       await load();
       if (offerFits(draft)) {
-        setOffer({ name: draft.name.trim(), amount, targets: draft.targets });
+        setOffer({ name: draft.name.trim(), amount, targets: draft.targets, phases });
         setOfferErr('');
         setStep('offer');
       } else {
@@ -309,7 +354,7 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
       if (!c) { setOfferErr('Your session has expired. Please sign in again.'); return; }
       const { data, error } = await c.rpc('special_fee_save', {
         p_conference_id: conference.id, p_fee_id: null, p_role: 'head-delegate', p_name: offer.name,
-        p_amount: offer.amount, p_targets: offer.targets.map(stripLabel),
+        p_amount: offer.amount, p_targets: offer.targets.map(stripLabel), p_phases: offer.phases,
       });
       if (error) { setOfferErr(friendlyError(error, SAVE_FALLBACK)); return; }
       const d = (data ?? {}) as { ok?: boolean; error?: string };
@@ -352,6 +397,17 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
     }
   }
 
+  // Price changes by date, on the "Name your fee" step (prompt 120).
+  const setPhase = (i: number, patch: Partial<PhaseRow>) => setDraft(d => ({ ...d, phases: d.phases.map((p, x) => (x === i ? { ...p, ...patch } : p)) }));
+  const addPhase = () => setDraft(d => {
+    const last = d.phases[d.phases.length - 1];
+    return { ...d, phases: [...d.phases, { label: '', start_date: last?.end_date ? addDays(last.end_date, 1) : isoDay(new Date()), end_date: '', amount: '' }] };
+  });
+  const removePhase = (i: number) => {
+    setErrs(e => (e.phases ? { ...e, phases: undefined } : e));
+    setDraft(d => ({ ...d, phases: d.phases.filter((_, x) => x !== i) }));
+  };
+
   const roleName = roleLabelFull(draft.role);
   // Step 1: only the roles people pay for, priced in the conference currency (prompt 12).
   const offered = roles.filter(r => PAID_ROLES.includes(r.role));
@@ -374,10 +430,11 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
                   <div className="min-w-0" style={{ flex: '1 1 220px' }}>
                     <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontSize: 15, fontWeight: 800, color: INK }}>{f.name}</p>
                     <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
-                      {roleLabelFull(f.role)} · {formatMoney(f.amount, currency)}
+                      {roleLabelFull(f.role)} · {priceText(f, currency)}
                       {/* Two-part fees are set by the chat only (AUMUN X); shown here, never changed (prompt 69). */}
                       {f.instalments === 2 ? ` · paid in two parts of ${formatMoney(f.amount / 2, currency)}` : ''}
                     </p>
+                    <PhaseLines fee={f} currency={currency} />
                     <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
                       {countWord(f.reach?.matched ?? 0)}{(f.reach?.already_paid ?? 0) > 0 ? `, ${f.reach.already_paid} already paid the normal fee` : ''}
                     </p>
@@ -410,7 +467,8 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
         {f && (
           <div style={{ border: `1px solid ${LINE}`, borderRadius: 14, padding: '12px 14px', background: '#FFFFFF' }}>
             <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontSize: 15, fontWeight: 800, color: INK }}>{f.name}</p>
-            <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{roleLabelFull(f.role)} · {formatMoney(f.amount, currency)}</p>
+            <p style={{ margin: '2px 0 0', fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{roleLabelFull(f.role)} · {priceText(f, currency)}</p>
+            <PhaseLines fee={f} currency={currency} />
           </div>
         )}
         <FieldErr m={removeErr} />
@@ -495,7 +553,47 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
         <input id="sf-amount" style={inputStyle} type="number" inputMode="decimal" min={0} step="any" value={draft.amount}
           onChange={(e) => setDraft(d => ({ ...d, amount: e.target.value }))} />
         <FieldErr m={errs.amount} />
-        <div style={{ marginTop: 16 }}>
+        <h4 style={{ ...labelStyle, margin: '22px 0 2px' }}>Price changes by date</h4>
+        <p style={{ margin: 0, fontFamily: FONT, fontSize: 13.5, lineHeight: 1.5, color: INK_SOFT }}>Optional. Between these dates the price below replaces the fee above.</p>
+        {draft.phases.map((p, i) => (
+          <div key={i} role="group" aria-label={`Price change ${i + 1}`} className="flex items-start gap-2" style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${LINE}` }}>
+            {/* One line on a wide screen, wrapping on a phone. */}
+            <div className="flex flex-wrap gap-2 min-w-0" style={{ flex: 1 }}>
+              <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                <label htmlFor={`sf-ph-name-${i}`} style={labelStyle}>Name</label>
+                <input id={`sf-ph-name-${i}`} style={inputStyle} maxLength={40} placeholder="Early bird" value={p.label}
+                  onChange={(e) => setPhase(i, { label: e.target.value })} />
+              </div>
+              <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                <label htmlFor={`sf-ph-from-${i}`} style={labelStyle}>From</label>
+                <DatePicker id={`sf-ph-from-${i}`} value={p.start_date} placeholder="Pick a day"
+                  onChange={(iso) => setPhase(i, { start_date: iso, ...(p.end_date && iso > p.end_date ? { end_date: '' } : {}) })} />
+              </div>
+              <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                <label htmlFor={`sf-ph-to-${i}`} style={labelStyle}>To</label>
+                <DatePicker id={`sf-ph-to-${i}`} value={p.end_date} min={p.start_date || undefined} placeholder="Pick a day"
+                  onChange={(iso) => setPhase(i, { end_date: iso })} />
+              </div>
+              <div style={{ flex: '1 1 110px', minWidth: 0 }}>
+                <label htmlFor={`sf-ph-price-${i}`} style={labelStyle}>Price ({currency.toUpperCase()})</label>
+                <input id={`sf-ph-price-${i}`} style={inputStyle} type="number" inputMode="decimal" min={0} step="any" value={p.amount}
+                  onChange={(e) => setPhase(i, { amount: e.target.value })} />
+              </div>
+            </div>
+            <button type="button" aria-label="Remove this price change" onClick={() => removePhase(i)}
+              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/40 flex-shrink-0"
+              style={{ marginTop: 26, padding: 10, border: 'none', borderRadius: 10, background: 'none', cursor: 'pointer', color: INK_SOFT, lineHeight: 0 }}>
+              <X size={18} strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
+        ))}
+        <FieldErr m={errs.phases} />
+        {draft.phases.length < MAX_PHASES && (
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="gv-st-link" onClick={addPhase}>Add a price change</button>
+          </div>
+        )}
+        <div style={{ marginTop: 20 }}>
           <button
             type="button"
             className="gv-st-btn gv-st-forest"
@@ -503,6 +601,9 @@ export default function SpecialFeesPopup({ conference, readOnly, onClose, startE
               const amount = Number(draft.amount);
               if (!draft.name.trim()) { setErrs({ name: 'Give this fee a name.' }); return; }
               if (!Number.isFinite(amount) || amount <= 0) { setErrs({ amount: 'Enter a fee above zero.' }); return; }
+              const phaseErr = phasesProblem(draft.phases);
+              if (phaseErr) { setErrs({ phases: phaseErr }); return; }
+              setDraft(d => ({ ...d, phases: byStart(d.phases) }));
               setErrs({});
               setStep('who');
             }}
