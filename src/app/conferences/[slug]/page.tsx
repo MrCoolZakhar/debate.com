@@ -120,6 +120,8 @@ interface ConfMeta {
   dates_tbd: boolean | null;
   timezone: string | null;
   website_url: string | null;
+  /** A partner that takes applications on its own site (prompt 124). */
+  external_apply_url: string | null;
   published_at: string | null;
   show_committees: boolean | null;
   instagram_url: string | null;
@@ -141,7 +143,7 @@ interface ConfMeta {
 const readConference = cache((slug: string): Promise<ConfMeta | null> => withOneRetry(async () => {
   const { data, error } = await cachedSupabase
     .from('conferences')
-    .select('id, fee_currency, full_name, acronym, description, banner_url, logo_url, city, country, start_date, end_date, is_public, format, dates_tbd, timezone, website_url, published_at, show_committees, instagram_url, listed_by, listing_meta')
+    .select('id, fee_currency, full_name, acronym, description, banner_url, logo_url, city, country, start_date, end_date, is_public, format, dates_tbd, timezone, website_url, external_apply_url, published_at, show_committees, instagram_url, listed_by, listing_meta')
     .eq('slug', slug)
     .maybeSingle();
   if (error) throw new Error(`Conference read failed: ${error.code ?? 'unknown'}`);
@@ -172,7 +174,7 @@ const CONFERENCE_COLUMNS = `
   id, slug, full_name, acronym, country, city, format, student_level,
   start_date, end_date, dates_tbd, fee_amount, fee_currency, expected_delegates,
   description, logo_url, banner_url, is_public, status,
-  instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url,
+  instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, external_apply_url,
   contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
   connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
   financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
@@ -511,7 +513,7 @@ function eventSchema(
           offers: {
             '@type': 'Offer',
             name: 'Delegate',
-            url: `${pageUrl}/apply`,
+            url: conf.external_apply_url || `${pageUrl}/apply`,
             price: price.kind === 'free' ? 0 : price.amount,
             priceCurrency: price.kind === 'paid' ? price.currency : (conf.fee_currency || 'USD'),
             ...(availability ? { availability } : {}),

@@ -26,6 +26,8 @@ export interface ConferenceSeoInput {
   end_date: string | null;
   dates_tbd?: boolean | null;
   timezone?: string | null;
+  /** A partner's own application site: applications are not on Gavelling (prompt 124). */
+  external_apply_url?: string | null;
 }
 
 /** The delegate application window as public pages see it (listedConferences.windowState). */
@@ -252,7 +254,7 @@ export function conferenceSeoDescription(
   // The most committees that still fit, named; else the bare count.
   const sentence = [2, 1, 0].map((k) => committeesSentence(committees, k)).find((s) => s && `${out} ${s}`.length <= DESCRIPTION_MAX);
   if (sentence) add(sentence);
-  if (!over && !opts?.listing && w.state === 'open') add('Apply on Gavelling.');
+  if (!over && !opts?.listing && w.state === 'open') add(c.external_apply_url ? 'Apply on its own website.' : 'Apply on Gavelling.');
   return out;
 }
 

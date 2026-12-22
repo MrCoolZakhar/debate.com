@@ -96,13 +96,13 @@ export interface ConferenceAboutContent {
   rolesNote: string | null;
   /** The apply steps and the line about Gavelling; empty once it has ended. */
   steps: string[];
-  /** "How to Apply on Gavelling", or "How to Apply" on a listing. */
+  /** "How to Apply on Gavelling", or "How to Apply" when that happens on the conference's own site. */
   stepsHeading: string;
   gavellingLine: string;
   /** '' when there is nowhere to send the reader (a listing with no website). */
   applyHref: string;
   applyLabel: string;
-  /** True when applyHref is the conference's own site (a listing), opened in a new tab. */
+  /** True when applyHref is the conference's own site (a listing or a partner), opened in a new tab. */
   applyExternal: boolean;
   concluded: boolean;
   faq: FaqEntry[];
@@ -253,6 +253,8 @@ export function buildConferenceAbout(
   const says = SAYS_MUN.test(`${tidy(conf.acronym)} ${tidy(conf.full_name)}`);
   const v = variantOf(conf.id || conf.slug, 3);
   const listing = conf.listing ?? null;
+  // A partner's own application site (prompt 124): applied to there, then imported here.
+  const externalApply = listing ? null : (conf.external_apply_url || null);
   const where = wherePhrase(conf);
   const when = whenPhrase(conf);
 
@@ -330,7 +332,8 @@ export function buildConferenceAbout(
       ? (v === 1 ? `Applications for ${short} run on its own website.` : `You apply to ${short} on its own website.`)
       : `${short} takes applications through its organisers, not on Gavelling.`);
   } else if (!past && roles.length) {
-    first.push(v === 1 ? `Applications for ${short} run on Gavelling.` : `You can apply to ${short} on Gavelling.`);
+    if (externalApply) first.push(`You apply to ${short} on its own website.`);
+    else first.push(v === 1 ? `Applications for ${short} run on Gavelling.` : `You can apply to ${short} on Gavelling.`);
   }
 
   /* ── Committees list ───────────────────────────────────────────────── */
@@ -365,7 +368,13 @@ export function buildConferenceAbout(
           listing.outboundUrl ? `Visit the official website of ${short}.` : `Find the official pages of ${short}.`,
           'Follow the application steps, deadlines and fees the organisers publish there.',
         ]
-      : [
+      : externalApply
+        ? [
+          `Apply on the ${short} website.`,
+          `${short} imports you to Gavelling and you get an email to join.`,
+          'Your place, seat and documents then live on Gavelling.',
+        ]
+        : [
         'Create a free Gavelling account, or sign in to yours.',
         `Open the Apply page for ${short}, choose your role and fill in the application.`,
         anyPaid || !roles.length
@@ -407,6 +416,12 @@ export function buildConferenceAbout(
       question: `How do I apply to ${short}?`,
       answer: `${short} takes applications on its own website. Its roles, fees and deadlines are published there.`,
     });
+  } else if (!past && externalApply && roles.length) {
+    const window = delegate ? delegateWindowSentence(conf, delegate.window) : '';
+    faq.push({
+      question: `How do I apply to ${short}?`,
+      answer: `${short} takes applications on its own website. Once the organisers import you, you get an email to join on Gavelling.${window ? ` ${window}` : ''}`,
+    });
   } else if (!past && !listing && roles.length) {
     const window = delegate ? delegateWindowSentence(conf, delegate.window) : '';
     faq.push({
@@ -431,17 +446,17 @@ export function buildConferenceAbout(
     roles: roleItems,
     rolesNote,
     steps,
-    stepsHeading: listing ? 'How to Apply' : 'How to Apply on Gavelling',
+    stepsHeading: listing || externalApply ? 'How to Apply' : 'How to Apply on Gavelling',
     gavellingLine,
     // Owner, 31 Oct 2026: the link went to the bare apply page, which opens the delegate form even
     // when only another role is open. It now opens the first OPEN role (then one opening later),
     // and the conference page itself when none is set up.
-    applyHref: listing ? (listing.outboundUrl ?? '') : (() => {
+    applyHref: listing ? (listing.outboundUrl ?? '') : externalApply ?? (() => {
       const pick = rolesIn.find(r => r.window.state === 'open') ?? rolesIn.find(r => r.window.state === 'not_open');
       return pick ? `/conferences/${conf.slug}/apply?role=${encodeURIComponent(pick.role)}` : `/conferences/${conf.slug}`;
     })(),
-    applyLabel: listing ? `Visit the ${short} website` : `Apply to ${short}`,
-    applyExternal: !!listing,
+    applyLabel: listing ? `Visit the ${short} website` : externalApply ? `Apply on the ${short} website` : `Apply to ${short}`,
+    applyExternal: !!listing || !!externalApply,
     concluded: past,
     faq,
   };

@@ -152,6 +152,8 @@ interface Conference {
   tiktok_url: string | null;
   whatsapp_url: string | null;
   website_url: string | null;
+  /** A partner that takes applications on its own site (prompt 124, set by us only): every Apply opens it. */
+  external_apply_url?: string | null;
   contact_email: string | null;
   organizer_id: string;
   min_age: number | null;
@@ -1058,11 +1060,18 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // Perceived-perf: warm the apply route's JS chunk + loading UI so the "Apply"
   // CTA (which navigates via router.push) feels instant. Prefetch is a no-op in
   // dev and safe/idempotent in prod; does not change any data semantics.
+  const conferenceKnown = !!conference;
+  const externalApplyUrl = conference?.external_apply_url ?? null;
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || !conferenceKnown || externalApplyUrl) return; // applications on their own site: the form is never opened
     if (isPreviewFrame()) return; // the dashboard's phone: nothing is warmed for a page nobody applies on
     router.prefetch(`/conferences/${slug}/apply`);
-  }, [slug, router]);
+  }, [slug, router, conferenceKnown, externalApplyUrl]);
+  /** THE one way a role card opens an application: our form, or the partner's own site. */
+  const openApply = (role: string) => {
+    if (externalApplyUrl) window.open(externalApplyUrl, '_blank', 'noopener,noreferrer');
+    else router.push(`/conferences/${slug}/apply?role=${role}`);
+  };
   // Stripe checkout return (?payment=success|cancelled from create-checkout's
   // success_url/cancel_url, still targets the plain landing URL). Off the
   // participant tab, switch to it in place so the confirmation banner below
@@ -1285,7 +1294,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
         id, slug, full_name, acronym, country, city, format, student_level,
         start_date, end_date, dates_tbd, fee_amount, fee_currency, expected_delegates,
         description, logo_url, banner_url, is_public, status,
-        instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url,
+        instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, external_apply_url,
         contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
         connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
         financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
@@ -1304,7 +1313,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             id, slug, full_name, acronym, country, city, format, student_level,
             start_date, end_date, dates_tbd, fee_amount, fee_currency, expected_delegates,
             description, logo_url, banner_url, is_public, status,
-            instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url,
+            instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, external_apply_url,
             contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
             connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
             financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
@@ -1964,7 +1973,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
         };
       })}
-      onPick={(role) => { router.push(`/conferences/${slug}/apply?role=${role}`); }}
+      onPick={openApply}
     />
   );
 
@@ -2768,6 +2777,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   roleConfigs={roleConfigs}
                   myAllocation={myAllocation}
                   committees={committees}
+                  externalApplyUrl={externalApplyUrl}
                   allocationSwapMode={conference.allocation_swap_mode}
                   financialAidEnabled={conference.financial_aid_enabled}
                   aidBlocks={normalizeBlocks(conference.aid_questions)}
@@ -3185,10 +3195,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
                             };
                           })}
-                          onPick={(role) => {
-                            router.push(`/conferences/${slug}/apply?role=${role}`);
-                          }}
+                          onPick={openApply}
                         />
+                        {externalApplyUrl && (
+                          <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
+                            Applications for {conference.acronym || conference.full_name} are on their website. You&apos;ll join on Gavelling once they import you.
+                          </p>
+                        )}
                         {bell && <div className="mt-4">{bell}</div>}
                       </>
                     )}

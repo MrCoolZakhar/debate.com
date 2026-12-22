@@ -30,6 +30,7 @@ Who uses it: chairs on one laptop in front of a room, often on bad Wi-Fi; delega
 - Check your work: `npm run build` once, `npx eslint` on the files you touched, and read your diff. If the change shows on screen, look at it at desktop and phone size, fix what is wrong, then stop the server.
 - Delete a block of code by exact lines, never with a multi-line regex.
 - When code makes a doc or rule wrong, fix it in the same commit. Put the rule in the rule file and the story in the commit message, not here.
+- Cost is a standing check (Christian, 21 Dec 2026): every change says whether it raises or lowers what we pay Supabase, Vercel or Resend, and flags cheaper ways that keep performance.
 
 ## Traps in this codebase
 - **Silent failures.** supabase-js does not throw. A write that matches no rows returns no error, so every write that matters uses `.select('id')` and counts rows. A failed read looks like an empty answer, so check `error` before treating null as "nothing there".
