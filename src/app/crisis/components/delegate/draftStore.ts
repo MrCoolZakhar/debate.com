@@ -123,6 +123,18 @@ export function requestOpenDraft(crisisId: string, memberId: string | null, id: 
   try { window.sessionStorage.setItem(pendingOpenKey(crisisId, memberId), id); } catch { /* the event below still works on the home page */ }
   try { window.dispatchEvent(new CustomEvent(OPEN, { detail: { listKey: draftListKey(crisisId, memberId), id } })); } catch { /* nothing to tell */ }
 }
+/** Keeps this text as a new draft and opens it in the Send a Directive form ("Edit and send again" from another page). False = this browser keeps nothing. */
+export function openAsNewDraft(crisisId: string, memberId: string | null, draft: Draft): boolean {
+  const listKey = draftListKey(crisisId, memberId);
+  try {
+    const st = readStore(listKey, draftOldKey(crisisId, memberId));
+    const id = newDraftId();
+    window.localStorage.setItem(listKey, JSON.stringify({ v: 1, active: st.active, items: upsertDraft(st.items, id, draft) }));
+    announceDraftsChanged(listKey);
+    requestOpenDraft(crisisId, memberId, id);
+    return true;
+  } catch { return false; }
+}
 export function onOpenDraftRequest(listKey: string, fn: (id: string) => void): () => void {
   const h = (e: Event) => {
     const d = (e as CustomEvent<{ listKey?: string; id?: string }>).detail;

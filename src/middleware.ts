@@ -102,8 +102,8 @@ async function keepSessionFresh(req: NextRequest): Promise<NextResponse> {
 async function aliasRedirect(req: NextRequest): Promise<NextResponse | null> {
   const { pathname, search } = req.nextUrl;
 
-  // /conferences/<seg>/... or /manage/<seg>/...
-  const m = /^\/(conferences|manage)\/([^/]+)(\/.*)?$/.exec(pathname);
+  // /conferences/<seg>/..., /manage/<seg>/... or /crisis/<seg>/<crisis>... (/crisis/<seg> alone is no page)
+  const m = /^\/(conferences|manage|crisis)\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!m) return null;
 
   const [, section, rawSegment, rest = ''] = m;
@@ -135,7 +135,7 @@ export const config = {
   //      @supabase/ssr splits it). keepSessionFresh returns at once without that cookie, so skipping those
   //      requests changes nothing.
   matcher: [
-    { source: '/(conferences|manage)/((?!.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)' },
+    { source: '/(conferences|manage|crisis)/((?!.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)' },
     { source: '/((?!_next/|api/|auth/callback|chair/|delegate/|voting/|r/|favicon|icon|apple-icon|robots\\.txt|sitemap|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)', has: [{ type: 'cookie', key: 'sb-luruhkwrgisytejswlas-auth-token' }] },
     { source: '/((?!_next/|api/|auth/callback|chair/|delegate/|voting/|r/|favicon|icon|apple-icon|robots\\.txt|sitemap|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|pdf|txt|xml|js|css|woff2?|ttf)$).*)', has: [{ type: 'cookie', key: 'sb-luruhkwrgisytejswlas-auth-token.0' }] },
   ],

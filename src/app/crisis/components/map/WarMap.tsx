@@ -1623,7 +1623,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   }, [ref, run]);
 
   /** `quiet`: a card that keeps its changes as they are made does not announce each one. */
-  const submitUnit = useCallback(async (dd: UnitDraft, existing: MapUnit | null, quiet = false) => {
+  const submitUnit = useCallback(async (dd: UnitDraft, existing: MapUnit | null, quiet = false): Promise<boolean> => {
+    let landed = true;
     const before = rawRef.current;
     const patch = {
       name: dd.name.trim(), kind: dd.kind, strength: dd.strength, owner_cabinet_id: dd.owner,
@@ -1649,7 +1650,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           await applyEdits(set, `You updated ${patch.name}`, () => back, null, { fail: 'Could not save the unit.' });
           if (!quiet) notifyOk('Unit saved to the unsent changes', 'crisis-map');
         }
-        return;
+        return true;
       }
       if (newUnit) {
         const lng = round5(clampLng(newUnit.lng)); const lat = round5(clampLat(newUnit.lat));
@@ -1661,7 +1662,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         await applyEdits(set, `You added ${patch.name}`, () => back, null, { fail: 'Could not add the unit.' });
         notifyOk('Unit added to the unsent changes', 'crisis-map');
       }
-      return;
+      return true;
     }
     if (existing && before) setData({ ...before, units: before.units.map((u) => (u.id === existing.id ? { ...u, ...patch } : u)) });
     await run(async () => {
@@ -1680,10 +1681,12 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         if (!quiet) notifyOk(existing ? 'Unit saved' : 'Unit added', 'crisis-map');
         if (!existing) changeTool('select');
       } catch (e) {
+        landed = false;
         if (before) setData(before);
         notifyErr(crisisError(e, 'Could not save the unit.'), 'crisis-map');
       }
     });
+    return landed;
   }, [ref, run, newUnit, changeTool, applyEdits, isStage, pushHistory, revertUnit, dropUnit]);
 
   const removeUnit = useCallback(async (u: MapUnit) => {

@@ -82,10 +82,17 @@ const asRecord = (x: unknown): Record<string, unknown> | null => {
 /** The map history, newest first. Throws a plain sentence on failure. */
 export async function crisisHistory(ref: CrisisRef, q: HistoryQuery = {}): Promise<HistoryRow[]> {
   const client = await getCrisisClient(ref.conf, ref.crisis);
-  const res = await client.rpc('crisis_history', { p_crisis: ref.id, p_ref: q.ref ?? null, p_until: q.until ?? null, p_limit: q.limit ?? 200 });
-  if (res.error) throw new UserFacingError(crisisError(res.error, 'Could not load the history.'));
-  const raw = res.data as unknown;
-  const list: unknown[] = Array.isArray(raw) ? raw : Array.isArray((raw as { rows?: unknown })?.rows) ? (raw as { rows: unknown[] }).rows : [];
+  // The API answers at most 1,000 rows a call, so a longer history is read in pages.
+  const want = q.limit ?? 200;
+  const list: unknown[] = [];
+  for (let from = 0; from < want; from += 1000) {
+    const to = Math.min(from + 999, want - 1);
+    const res = await client.rpc('crisis_history', { p_crisis: ref.id, p_ref: q.ref ?? null, p_until: q.until ?? null, p_limit: want }).range(from, to);
+    if (res.error) throw new UserFacingError(crisisError(res.error, 'Could not load the history.'));
+    const page = Array.isArray(res.data) ? (res.data as unknown[]) : [];
+    list.push(...page);
+    if (page.length < to - from + 1) break;
+  }
   const out: HistoryRow[] = [];
   list.forEach((r, i) => {
     // One damaged row is skipped; it never costs the page the rows around it.

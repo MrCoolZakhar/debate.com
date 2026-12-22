@@ -1,4 +1,5 @@
 'use client';
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import Loader from '@/components/Loader';
 import { openAuth } from '@/lib/authModal';
 import { tl } from '@/lib/inlineLocale';
@@ -2231,7 +2232,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             reissuePendingRoomWrites(found.id, found.code, found.dbChairJoinSuffix ?? undefined, pendingRoom);
             notify({ key: 'room-writes-restored', kind: 'info', title: t('cc_unsaved_restored_title'), body: t('cc_unsaved_restored_body'), ttlMs: NOTIFY_TTL.notice, urgent: true });
           } else if (live && pendingRoomWriteCount(pendingRoom) > 0) {
-            const holder = found.dbHeadChair || found.chairNames?.[0] || '';
+            const holder = found.dbHeadChair || firstChairName(found.chairNames) || '';
             notify({
               key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
               body: role.heldElsewhere || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
@@ -2710,7 +2711,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const gavelCardAtRef = useRef(0);
   useEffect(() => {
     if (!committee?.id || accessState !== 'allowed' || !myChairName) return;
-    const holder = (committee.dbHeadChair || committee.chairNames?.[0] || '').trim();
+    const holder = (committee.dbHeadChair || firstChairName(committee.chairNames) || '').trim();
     if (!holder) return;
     const prev = gavelHolderRef.current;
     gavelHolderRef.current = holder;
@@ -2757,7 +2758,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       const hadUnsent = hasOfflineWrites() || (hasPendingRoomWrites(committee.code) && connection !== 'live');
       dropParkedWrites(committee.id, committee.code);
       if (hadUnsent && !deviceLock.kicked) {
-        const holder = committee.dbHeadChair || committee.chairNames?.[0] || '';
+        const holder = committee.dbHeadChair || firstChairName(committee.chairNames) || '';
         notify({
           key: 'room-writes-lost', kind: 'info', level: 'error', title: t('cc_unsaved_lost_title'),
           body: roleFlip.device || !holder || holder === myChairName ? t('cc_unsaved_lost_device') : t('cc_unsaved_lost_gavel', { name: holder }),
@@ -2777,7 +2778,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     // Release the debounce immediately — whatever this device wrote is no longer the truth.
     localUpdateTime.current = 0;
 
-    const newHead = committee?.dbHeadChair || committee?.chairNames?.[0] || '';
+    const newHead = committee?.dbHeadChair || firstChairName(committee?.chairNames) || '';
     // Kicked by the account rule: the modal says it, a toast under it would only linger.
     // A NAME change is already announced by the "who is moderating" card (every device, top
     // right), so the toast is kept only for a same-name DEVICE move, which that card cannot

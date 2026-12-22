@@ -28,7 +28,7 @@ function loadTally(key: string): Tally | null {
   try {
     const raw = localStorage.getItem(key);
     const p = raw ? (JSON.parse(raw) as Tally) : null;
-    if (!p || !Array.isArray(p.order) || typeof p.votes !== 'object' || !p.votes) return null;
+    if (!p || !Array.isArray(p.order) || p.order.length === 0 || typeof p.votes !== 'object' || !p.votes) return null;
     return { order: p.order.filter((x) => typeof x === 'string'), votes: p.votes };
   } catch { return null; }
 }
@@ -68,7 +68,8 @@ export default function CrisisDirectiveVote({ code, directiveId, delegates, onRe
   const { order, votes } = tally;
 
   // The first save (a fresh vote has no stored copy yet).
-  useEffect(() => { saveTally(key, tally); }, [key, tally]);
+  // Never an empty one: a vote opened before the roll call would stay empty for good.
+  useEffect(() => { if (tally.order.length) saveTally(key, tally); }, [key, tally]);
 
   const counts = useMemo(() => {
     let f = 0; let a = 0; let s = 0;

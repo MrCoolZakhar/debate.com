@@ -42,7 +42,7 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
       const [seatsRes, msgRes] = await Promise.all([
         anonClient.from('delegates').select('country').eq('committee_id', sid),
         anonClient.from('messages').select('id, sender, content, created_at, is_private, recipient')
-          .eq('committee_id', sid).eq('is_private', true).order('created_at', { ascending: false }).limit(3000),
+          .eq('committee_id', sid).eq('is_private', true).neq('recipient', '__log__').order('created_at', { ascending: false }).limit(3000),
       ]);
       if (seatsRes.error || msgRes.error) throw new Error('read failed');
       const seats = ((seatsRes.data ?? []) as Array<{ country: string }>).map((d) => d.country);

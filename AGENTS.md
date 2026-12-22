@@ -445,12 +445,12 @@ Long form: docs/sessions/settings.md
 
 ### Role derivation (`deriveGavelRole`, `src/lib/gavelDevice.ts`)
 ```
-const head = committee?.dbHeadChair || committee?.chairNames?.[0] || myChairName || null;
+const head = committee?.dbHeadChair || firstChairName(committee?.chairNames) || myChairName || null;
 const nameHolds = !(!!head && head !== myChairName);
 const heldElsewhere = nameHolds && !!headChairDevice && headChairDevice !== thisDeviceId;
 isModerator = nameHolds && !heldElsewhere;   // setIsViewOnly(!isModerator)
 ```
-- Unset `headChair` → the creator holds it. No `?chairName=` → `heldElsewhere` is false and `claimGavelForThisDevice` refuses to write. **The comment dock needs a REAL Commenter**: `isViewOnly && myChairName && !nameHolds`. **Every** "am I the Moderator" question goes through `gavelRoleOf(committee)`; never compare `head === myChairName` alone.
+- Unset `headChair` → the creator holds it; the crisis team's chat name ("Crisis Team") never counts (`firstChairName`, `src/lib/crisis/staffChatName.ts`, 22 Dec 2026). No `?chairName=` → `heldElsewhere` is false and `claimGavelForThisDevice` refuses to write. **The comment dock needs a REAL Commenter**: `isViewOnly && myChairName && !nameHolds`. **Every** "am I the Moderator" question goes through `gavelRoleOf(committee)`; never compare `head === myChairName` alone.
 
 ### ONE DEVICE holds the gavel
 - `settings.headChairDevice` records WHICH device holds the gavel for the name in `headChair`: a random id per device and code (`localStorage gavelling-gavel-device:<CODE>`, `getGavelDeviceId`), published raw, confers nothing. **Newest wins.** A device claims only when: its page first loads and its name holds the gavel; the gavel reaches its name with NO device recorded; it joins as Moderator; "Take the gavel"; "Use this device". A re-check or realtime event NEVER steals it back: the older device drops to Commenter with `GavelDeviceBanner`. The claim pins the id for 4 s (`gavelPinRef`); the role baseline is taken only once `accessState === 'allowed'`. Stripped on hydrate like `headChair`.

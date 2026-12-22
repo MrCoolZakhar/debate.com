@@ -28,13 +28,14 @@ export default function AddCabinetDialog({ onClose }: { onClose: () => void }) {
     (async () => {
       try {
         const client = await getCrisisClient(ref.conf, ref.crisis);
-        const r = await client.from('conference_committees').select('id, name, abbreviation, committee_type').eq('conference_id', conference.id).order('name');
+        const r = await client.from('conference_committees').select('id, name, abbreviation, committee_type').eq('conference_id', conference.id).eq('committee_type', 'crisis').order('name');
         if (cancelled) return;
         if (r.error) { setFailed(true); return; }
-        const taken = new Set(core.cabinets.map((c) => c.conference_committee_id).filter(Boolean));
+        // Not this crisis' own committees, and not one that already belongs to another crisis.
+        const other = await client.from('crisis_cabinets').select('conference_committee_id').in('conference_committee_id', (r.data ?? []).map((c) => c.id as string));
+        if (cancelled) return;
+        const taken = new Set([...core.cabinets, ...((other.data ?? []) as Array<{ conference_committee_id: string | null }>)].map((c) => c.conference_committee_id).filter(Boolean));
         const list = ((r.data ?? []) as CommitteeRow[]).filter((c) => !taken.has(c.id));
-        // Crisis committees first: they are the ones people mean.
-        list.sort((a, b) => Number(b.committee_type === 'crisis') - Number(a.committee_type === 'crisis') || a.name.localeCompare(b.name));
         setRows(list);
       } catch { if (!cancelled) setFailed(true); }
     })();
@@ -61,12 +62,12 @@ export default function AddCabinetDialog({ onClose }: { onClose: () => void }) {
   return (
     <CrisisDialog title="Add a Cabinet" onClose={onClose} width={520}>
       <div className="flex flex-col" style={{ gap: 12, fontFamily: CK.font }}>
-        <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>A cabinet is one committee of your conference. Pick the committee to add.</p>
+        <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>A cabinet is one crisis committee of your conference. Pick the committee to add.</p>
         {rows === null && !failed && <div className="flex flex-col" style={{ gap: 8 }}><Skeleton h={46} /><Skeleton h={46} /></div>}
         {failed && <p role="alert" style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: CK.danger }}>Could not load the committees. Close this and try again.</p>}
         {rows !== null && rows.length === 0 && (
           <p style={{ margin: 0, fontSize: 13.5, color: CK.ink }}>
-            Every committee is already a cabinet. Create another one in{' '}
+            Every crisis committee is already in a crisis. Create another one, with the type Crisis, in{' '}
             <Link href={committeesHref} style={{ fontWeight: 700, color: CK.forest, textDecoration: 'underline' }}>Manage, Committees</Link>.
           </p>
         )}

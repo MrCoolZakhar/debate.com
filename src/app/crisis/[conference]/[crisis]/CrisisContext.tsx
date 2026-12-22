@@ -94,7 +94,10 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
     try {
       const c = await loadCore(ref);
       setCore(c);
-    } catch { /* keep what we have; the next ping or poll retries */ } finally {
+    } catch (e) {
+      // Taken off the crisis, archived, or the test token ran out: say so now. Anything else keeps what we have; the next ping or poll retries.
+      if (e instanceof CrisisAccessLost) setRemoved(true);
+    } finally {
       // Kept on purpose: with a plain try/catch the React compiler lint starts analysing this hook and reports the presence refs
       // below (a false alarm that the old try/finally here also hid).
     }
@@ -110,7 +113,8 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
   const characterId = ownRow ? ownRow.character_id : resolved?.character_id ?? null;
 
   // Pings about another cabinet's directives, resources and news are not for this viewer: drop them before any page reads again.
-  const viewerRole = resolved?.role ?? null;
+  // The role too follows the live row: a person promoted or moved to the dais gets their new screens without a reload.
+  const viewerRole = ownRow?.role ?? resolved?.role ?? null;
   // A chair sees both cabinets when the Crisis Director allows it, so no cabinet's pings are dropped for them then.
   const chairSeesAll = viewerRole === 'chair' && !!core && readSettings(core.crisis.settings).chairsSeeAllCabinets;
   useEffect(() => {
@@ -167,8 +171,8 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
   }, []);
 
   const value = useMemo<CrisisContextValue | null>(() => {
-    if (!ref || !resolved?.role || !resolved.conference || !core) return null;
-    const role = resolved.role;
+    if (!ref || !viewerRole || !resolved?.conference || !core) return null;
+    const role = viewerRole;
     return {
       ref, role,
       memberId, cabinetId, characterId,
@@ -182,7 +186,7 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
       reloadCore,
       watchPresence,
     };
-  }, [ref, resolved, core, live, reloadCore, watchPresence, memberId, cabinetId, characterId]);
+  }, [ref, resolved, viewerRole, core, live, reloadCore, watchPresence, memberId, cabinetId, characterId]);
 
   let gate: CrisisGate;
   if (removed) gate = { state: 'removed' };

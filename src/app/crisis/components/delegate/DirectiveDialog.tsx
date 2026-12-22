@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Pencil, Send, Undo2, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { addNote, crisisError, editDirective, editNote, respondCoauthor, sendWithoutCoauthors, withdrawDirective, type CrisisRef } from '@/lib/crisis/api';
+import { addNote, crisisError, editDirective, editNote, resendDirective, respondCoauthor, sendWithoutCoauthors, withdrawDirective, type CrisisRef } from '@/lib/crisis/api';
 import { CHAIR_SEND_BACK_WORD, dirNumber, isChairSendBack } from '@/lib/crisis/format';
 import type { Directive, DirectiveNote } from '@/lib/crisis/types';
 import { Avatar, Btn, cabinetTint, CK, ThemeTag } from '../../crisisKit';
@@ -69,12 +69,14 @@ export default function DirectiveDialog({
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   // Until the crisis team answers it, its author can take it back.
-  const editable = isAuthor && (d.status === 'awaiting_coauthors' || d.status === 'awaiting_chair' || d.status === 'queued' || d.status === 'claimed' || d.status === 'clarify');
+  const editable = isAuthor && (d.status === 'awaiting_coauthors' || d.status === 'awaiting_chair' || d.status === 'changes_requested' || d.status === 'queued' || d.status === 'claimed' || d.status === 'clarify');
   // Edit only while the backroom has not replied (owner, 2 Nov 2026): never once it asked for detail or answered. A directive that
   // went back to the queue after a clarification already carries the backroom's reply, so it is not editable either. A cabinet
   // directive can also be changed only until the chair approved it (owner, 1 Nov 2026).
   const backroomReplied = d.status === 'clarify' || d.status === 'answered' || (d.status !== 'awaiting_chair' && d.status !== 'changes_requested' && !!d.answered_at);
   const canEdit = isAuthor && !backroomReplied && (isCabinetDirective(d) ? (d.status === 'awaiting_chair' || d.status === 'changes_requested') : (d.status === 'awaiting_chair' || d.status === 'changes_requested' || d.status === 'queued' || d.status === 'claimed'));
+  // The chair asked for changes: saving the edit sends it again (an edit alone would leave it with the delegate for good).
+  const returned = d.status === 'changes_requested';
   const withdrawn = d.status === 'withdrawn';
 
   // Editing in place: the title and the text become fields where they are shown.
@@ -109,11 +111,16 @@ export default function DirectiveDialog({
     setSaving(true);
     setProblem(null);
     try {
-      const er = await editDirective(cref, d.id, {
-        title: eTitle.trim(), body: withAttached(eBody, editAttach.url), themes: d.themes, receiver: d.receiver, covert: d.covert,
-      });
+      const fields = { title: eTitle.trim(), body: withAttached(eBody, editAttach.url), themes: d.themes, receiver: d.receiver, covert: d.covert };
+      const er = returned ? await resendDirective(cref, d.id, fields) : await editDirective(cref, d.id, fields);
       if (er.ok) {
-        notifyOk(`Directive ${dirNumber(d)} changed`);
+        notifyOk(`Directive ${dirNumber(d)} ${returned ? 'sent again' : 'changed'}`);
+        setEditing(false);
+        onChanged();
+      } else if (er.reason === 'paused') {
+        setProblem(`Directives are paused right now${er.note ? `: ${er.note}` : ''}. Your text is kept, so send it again when they open.`);
+      } else if (er.reason === 'not_returned') {
+        notifyErr('This directive has already been sent again.');
         setEditing(false);
         onChanged();
       } else if (er.reason === 'being_answered') {
@@ -258,7 +265,7 @@ export default function DirectiveDialog({
     const out: Bubble[] = [{ key: 'directive', mine: true, who: isAuthor ? 'You' : author.name, at: d.created_at, body: d.body, sort: t0 }];
     if (d.reply) {
       const at = d.answered_at ?? null;
-      out.push({ key: 'reply', mine: false, who: sentBack ? 'Your chair' : answeredBy ?? 'Backroom', at, body: d.reply, sort: at ? new Date(at).getTime() : t0 + 1 });
+      out.push({ key: 'reply', mine: false, who: sentBack || returned ? 'Your chair' : answeredBy ?? 'Backroom', at, body: d.reply, sort: at ? new Date(at).getTime() : t0 + 1 });
     }
     for (const n of notes) {
       const ov = noteEdits[n.id];
@@ -274,7 +281,7 @@ export default function DirectiveDialog({
       });
     }
     return out.sort((a, b) => a.sort - b.sort);
-  }, [d, notes, isAuthor, author.name, answeredBy, myMemberId, sentBack, noteEdits, core.members]);
+  }, [d, notes, isAuthor, author.name, answeredBy, myMemberId, sentBack, returned, noteEdits, core.members]);
   const lastBubble = thread[thread.length - 1];
   const lastNote = lastBubble ? notes.find((n) => n.id === lastBubble.key) : undefined;
   const editableNoteId = canReply && !sentBack && !withdrawn && !showEdit && lastNote && lastNote.member_id === myMemberId
@@ -369,7 +376,7 @@ export default function DirectiveDialog({
                   </>
                 ) : (
                   <>
-                    {canEdit && <Btn tone="ghost" size="sm" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={startEdit}>Edit</Btn>}
+                    {canEdit && <Btn tone="ghost" size="sm" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={startEdit}>{returned ? 'Edit and send again' : 'Edit'}</Btn>}
                     {editable && <Btn tone="danger" size="sm" icon={<Undo2 size={13} strokeWidth={1.5} />} onClick={() => setConfirmWithdraw(true)}>Withdraw</Btn>}
                   </>
                 )}
@@ -452,6 +459,7 @@ export default function DirectiveDialog({
                       <textarea
                         ref={noteEditBox}
                         id={`note-edit-${b.key}`}
+                        maxLength={3700}
                         value={noteDraft}
                         onChange={(e) => { setNoteProblem(null); setNoteDraft(e.target.value); }}
                         rows={3}
@@ -477,7 +485,7 @@ export default function DirectiveDialog({
         )}
         {isAuthor && !sentBack && !withdrawn && showEdit && (
           <div className="flex items-center flex-wrap" style={{ ...barStyle, gap: 10 }}>
-            <Btn tone="green" icon={<Check size={16} strokeWidth={1.6} />} disabled={!canSave} onClick={() => { void save(); }}>{saving ? 'Saving' : 'Save changes'}</Btn>
+            <Btn tone="green" icon={<Check size={16} strokeWidth={1.6} />} disabled={!canSave} onClick={() => { void save(); }}>{returned ? (saving ? 'Sending' : 'Send again') : saving ? 'Saving' : 'Save changes'}</Btn>
             <Btn tone="ghost" icon={<X size={15} strokeWidth={1.6} />} disabled={saving} onClick={cancelEdit}>Cancel</Btn>
           </div>
         )}
@@ -489,6 +497,7 @@ export default function DirectiveDialog({
                 <textarea
                   ref={noteBox}
                   id={`note-${d.id}`}
+                  maxLength={3700}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}

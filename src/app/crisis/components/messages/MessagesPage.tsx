@@ -31,7 +31,7 @@ export default function MessagesPage() {
 function GoHome() {
   const { ref } = useCrisis();
   const router = useRouter();
-  useEffect(() => { router.replace(crisisBase(ref)); }, [router, ref]);
+  useEffect(() => { router.replace(`${crisisBase(ref)}?chat=backroom`); }, [router, ref]);
   return null;
 }
 
@@ -83,7 +83,11 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
   const cabById = useMemo(() => new Map(core.cabinets.map((c) => [c.id, c])), [core.cabinets]);
   const memberName = useCallback((id: string | null) => (id ? core.members.find((m) => m.id === id)?.display_name ?? 'Crisis team' : 'Crisis team'), [core.members]);
 
-  const open = picked ?? box.threads[0]?.characterId ?? null;
+  // The first thread is picked once: a new message in another thread must not switch the page and wipe a reply being typed.
+  const [auto, setAuto] = useState<string | null>(null);
+  const first = box.threads[0]?.characterId ?? null;
+  if (!auto && first) setAuto(first);
+  const open = picked ?? auto;
   const thread = box.threads.find((t) => t.characterId === open) ?? null;
   const select = (id: string) => router.replace(`${pathname}?c=${id}`, { scroll: false });
 

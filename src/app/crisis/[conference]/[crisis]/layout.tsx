@@ -2,7 +2,8 @@
 // Gavelling Crisis shell: resolves the viewer, then draws the dark red rail and the top bar
 // around every page of one crisis. Pages read the shared state with useCrisis().
 
-import { DEMO_HREF } from '../../landing/demo';
+import { DEMO_HREF, DEMO_ID } from '../../landing/demo';
+import TryAsPanel from '../../components/command/TryAsPanel';
 import PressRedirect from '../../components/news/PressRedirect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -326,7 +327,7 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
     );
   }
   if (gate.state === 'not_found') {
-    return <GateScreen title="Crisis Not Found" body="This link does not lead to a crisis. Check the address with your Crisis Director."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
+    return <GateScreen title="Crisis Not Found" body="This link does not lead to a crisis. Check the address with your Crisis Director."><Btn onClick={() => router.push('/crisis')}>Go to Gavelling Crisis</Btn></GateScreen>;
   }
   if (gate.state === 'denied' && !user && `/crisis/${conf}/${crisisSlug}` === DEMO_HREF) {
     // The shared demo (Try it now on /crisis): any signed-in account can open it.
@@ -334,6 +335,14 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
       <GateScreen title="Sign In to Try the Demo" body="Sign in or make a free Gavelling account, then play the Cuban Missile Crisis as anyone in it.">
         <Btn onClick={() => openAuth({ next: DEMO_HREF, variant: 'crisis' })}>Sign in</Btn>
       </GateScreen>
+    );
+  }
+  if ((gate.state === 'denied' || gate.state === 'removed') && user && `/crisis/${conf}/${crisisSlug}` === DEMO_HREF) {
+    // Signed in: pick who to be. Also where an expired two-hour test token lands.
+    return (
+      <main className="min-h-screen grid place-items-center" style={{ background: CK.pageBg, fontFamily: CK.font, padding: 16 }}>
+        <div style={{ width: '100%', maxWidth: 760 }}><TryAsPanel demo cref={{ conf, crisis: crisisSlug, id: DEMO_ID }} /></div>
+      </main>
     );
   }
   if (gate.state === 'denied') {
@@ -348,10 +357,10 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
     );
   }
   if (gate.state === 'archived') {
-    return <GateScreen title="This Crisis Is Archived" body="This crisis has ended and was put away by its organisers. Ask your Crisis Director if you need something from it."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
+    return <GateScreen title="This Crisis Is Archived" body="This crisis has ended and was put away by its organisers. Ask your Crisis Director if you need something from it."><Btn onClick={() => router.push('/crisis')}>Go to Gavelling Crisis</Btn></GateScreen>;
   }
   if (gate.state === 'removed') {
-    return <GateScreen title="You No Longer Have Access" body="You were taken off this crisis, or it was closed. Ask your Crisis Director if you think this is a mistake."><Btn onClick={() => router.push('/crisis')}>Go to my crises</Btn></GateScreen>;
+    return <GateScreen title="You No Longer Have Access" body="You were taken off this crisis, or it was closed. Ask your Crisis Director if you think this is a mistake."><Btn onClick={() => router.push('/crisis')}>Go to Gavelling Crisis</Btn></GateScreen>;
   }
   if (gate.state === 'error') {
     return <GateScreen title="Could Not Open the Crisis" body={gate.message}><Btn onClick={retry}>Try again</Btn></GateScreen>;

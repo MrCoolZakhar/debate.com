@@ -1,5 +1,6 @@
 'use client';
 
+import { realChairNames } from '@/lib/crisis/staffChatName';
 import BrandLogo from '@/components/BrandLogo';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -132,7 +133,7 @@ function JoinPageInner() {
   // "new name" field (13 Oct 2026, Omni MUNC'26 HY62XX: the Join button never turned on,
   // because the button and the join still read the empty pick list in 'select' mode).
   // Derived, never stored: the mode is 'new' whenever there is nothing to select.
-  const effectiveNameMode: 'select' | 'new' = foundCommittee && foundCommittee.chairNames.length === 0 ? 'new' : chairNameMode;
+  const effectiveNameMode: 'select' | 'new' = foundCommittee && realChairNames(foundCommittee.chairNames).length === 0 ? 'new' : chairNameMode;
   // Moderator (holds the gavel) vs Commenter (view-only, writes feedback). Asked FIRST in
   // the chair tab, as two big cards (26 Sep 2026, owner), so it starts unanswered (null):
   // nothing below it (name, chair code) shows and Join stays off until it is answered.
@@ -337,7 +338,11 @@ function JoinPageInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [foundCommittee?.code, foundCommittee?.endedAt, mode, user?.id]);
 
+  // The code last looked up: a slower answer about an earlier one is dropped.
+  const codeNowRef = useRef('');
+
   function doLookup(upper: string, currentMode: JoinMode = mode, suffix: string | null = null) {
+    codeNowRef.current = upper;
     setLookingUp(true);
     setError('');
     setLookupFailed(false);
@@ -390,7 +395,7 @@ function JoinPageInner() {
     getCommitteeRosterByCode(upper).then(async (remote) => {
       if (remote) {
         setFoundCommittee(remote);
-        void crisisForRoom(upper).then(setCrisisRoom);
+        void crisisForRoom(upper).then((r) => { if (codeNowRef.current === upper) setCrisisRoom(r); });
         await checkConferenceSession(remote);
       } else {
         setFoundCommittee(null);
@@ -678,7 +683,7 @@ function JoinPageInner() {
   const chairRoleNeeded = !!foundCommittee && !foundCommittee.endedAt;
   const chairRoleMissing = mode === 'chair' && chairRoleNeeded && chairRole === null;
   // Nobody holds the gavel and nobody has chaired yet: whoever arrives starts with it.
-  const gavelFree = !!foundCommittee && !(foundCommittee.dbHeadChair ?? '').trim() && foundCommittee.chairNames.length === 0;
+  const gavelFree = !!foundCommittee && !(foundCommittee.dbHeadChair ?? '').trim() && realChairNames(foundCommittee.chairNames).length === 0;
   const pickChairRole = (r: ChairRoleKey) => {
     setError('');
     if (r === 'head') {
@@ -1169,9 +1174,9 @@ function JoinPageInner() {
                   {showRoleFlow && mode === 'chair' && !chairRoleMissing && (
                     <div>
                       <FieldLabel>{t('join_chair_label')}</FieldLabel>
-                      {foundCommittee.chairNames.length > 0 && (
+                      {realChairNames(foundCommittee.chairNames).length > 0 && (
                         <div className="mb-2.5 flex flex-wrap gap-2">
-                          {foundCommittee.chairNames.map((n) => {
+                          {realChairNames(foundCommittee.chairNames).map((n) => {
                             const on = chairNameMode === 'select' && chairName === n;
                             const live = activeChairNames.has(n);
                             return (
@@ -1213,12 +1218,12 @@ function JoinPageInner() {
                           </button>
                         </div>
                       )}
-                      {(chairNameMode === 'new' || foundCommittee.chairNames.length === 0) && (
+                      {(chairNameMode === 'new' || realChairNames(foundCommittee.chairNames).length === 0) && (
                         <TextInput
                           value={newChairName}
                           onChange={setNewChairName}
                           placeholder={t('join_name_placeholder')}
-                          autoFocus={chairNameMode === 'new' && foundCommittee.chairNames.length > 0}
+                          autoFocus={chairNameMode === 'new' && realChairNames(foundCommittee.chairNames).length > 0}
                           icon={<UserRound size={16} strokeWidth={2.3} />}
                         />
                       )}

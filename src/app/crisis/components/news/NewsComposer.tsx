@@ -105,7 +105,7 @@ export default function NewsComposer({ form, setForm, discard, savedAt, hasConte
           )}
           <div>
             <FieldLabel htmlFor="news-title">Headline</FieldLabel>
-            <input id="news-title" value={form.title} onChange={(e) => setForm({ title: e.target.value })} maxLength={200} style={fieldStyle} placeholder="What happened?" />
+            <input id="news-title" value={form.title} onChange={(e) => setForm({ title: e.target.value })} maxLength={160} style={fieldStyle} placeholder="What happened?" />
           </div>
           <div>
             <FieldLabel htmlFor="news-body">Story</FieldLabel>

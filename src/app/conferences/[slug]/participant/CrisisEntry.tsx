@@ -45,7 +45,7 @@ export default function CrisisEntry({ conferenceSlug, show }: {
           <div className="min-w-0 flex-1" style={{ minWidth: 200 }}>
             <h3 className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 19, fontWeight: 600, color: INK, margin: 0, lineHeight: 1.25 }}>{c.crisis_name}</h3>
             <p style={{ fontFamily: OUTFIT, fontSize: 14, color: INK_SOFT, margin: '4px 0 0 0', lineHeight: 1.5 }}>
-              Your crisis is open. Sign in with your Gavelling account
+              Your crisis is ready
             </p>
           </div>
           <Link href={`/crisis/${c.conference_slug}/${c.crisis_slug}`} className={BTN_CLASS} style={secondaryBtn}>

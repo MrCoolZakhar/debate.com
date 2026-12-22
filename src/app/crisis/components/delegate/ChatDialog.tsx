@@ -22,7 +22,9 @@ import type { CrisisRoom } from './useCrisisRoom';
 const BACKROOM_KEY = 'crisis:backroom';
 
 /** `box` is the delegate's backroom messages (null when they have no character, then there is only the committee room). */
-export default function ChatDialog({ room, box, onClose }: {
+export default function ChatDialog({ room, box, openOnBackroom = false, onClose }: {
+  /** From a message notification: land on the Backroom conversation. */
+  openOnBackroom?: boolean;
   room: CrisisRoom; box: ReturnType<typeof useBackroomMessages> | null; onClose: () => void;
 }) {
   const { characterId } = useCrisis();
@@ -42,7 +44,7 @@ export default function ChatDialog({ room, box, onClose }: {
   } : null;
   const extras = backroom ? [backroom] : undefined;
   // Open on the Backroom only when it has the news and the committee room has none.
-  const initialConversation = backroom && backroom.unread > 0 && room.unread === 0 ? BACKROOM_KEY : undefined;
+  const initialConversation = backroom && (openOnBackroom || (backroom.unread > 0 && room.unread === 0)) ? BACKROOM_KEY : undefined;
 
   const readyRoom = !!committee && !!seat;
   const chatOffEmpty = readyRoom && room.chatOff && room.broadcasts.length === 0;

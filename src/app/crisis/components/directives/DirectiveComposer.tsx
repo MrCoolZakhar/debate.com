@@ -117,7 +117,7 @@ export default function DirectiveComposer({ d, reply, who, effectsButton, onNote
 
       {answeredView && (
         <textarea
-          value={message} onChange={(e) => setMessage(e.target.value)} rows={2} maxLength={8000}
+          value={message} onChange={(e) => setMessage(e.target.value)} rows={2} maxLength={3700}
           aria-label={`Message ${who}`} placeholder={`Message ${who}. The answer stays as it is`}
           style={{ ...fieldStyle, resize: 'none', background: CK.page }}
         />

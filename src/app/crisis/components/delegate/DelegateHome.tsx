@@ -25,6 +25,7 @@ import MyDirectives, { type PersonRef } from './MyDirectives';
 import RoomActions from './RoomActions';
 import CharacterDialog from './CharacterDialog';
 import ChatDialog from './ChatDialog';
+import ParamDeepLink from '../notifications/ParamDeepLink';
 import { useBackroomMessages } from '../messages/useBackroomMessages';
 import NewsDialog from './NewsDialog';
 import ProfileCard from './ProfileCard';
@@ -60,6 +61,9 @@ export default function DelegateHome() {
   const [world, setWorld] = useState<WorldCharacter[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'character' | 'news' | 'chat' | null>(null);
+  // Which conversation the chat opens on, from a notification (?chat=backroom).
+  const [chatAt, setChatAt] = useState<string | null>(null);
+  const openChatAt = useCallback((v: string) => { setChatAt(v); setDialog('chat'); }, []);
   const [story, setStory] = useState<News | null>(null);
   const [prefill, setPrefill] = useState<DirectivePrefill | null>(null);
   const [resend, setResend] = useState<DirectiveResend | null>(null);
@@ -172,6 +176,7 @@ export default function DelegateHome() {
   .dh-col { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 3px 3px; margin: -12px -3px 0; }
   .dh-col::-webkit-scrollbar { display: none; }
 }`}</style>
+      <ParamDeepLink name="chat" onValue={openChatAt} />
       {loadError && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: CK.danger }}>{loadError}</p>}
 
       {inactive && (
@@ -198,7 +203,7 @@ export default function DelegateHome() {
               <ProfileCard me={me} cabinet={cabinet} color={myColor} onOpen={() => setDialog('character')} />
             </section>
             <section aria-label="Actions">
-              <RoomActions room={room} onChat={openChat} extraUnread={box.unreadTotal} hasBackroom={!!characterId} />
+              <RoomActions room={room} onChat={() => { setChatAt(null); openChat(); }} extraUnread={box.unreadTotal} hasBackroom={!!characterId} />
             </section>
           </div>
           <div className="order-4 xl:order-none min-w-0">
@@ -272,7 +277,7 @@ export default function DelegateHome() {
         <CharacterDialog me={me} color={myColor} goals={goals} goalsLoaded={goalsFresh} onClose={() => setDialog(null)} />
       )}
       {dialog === 'news' && <NewsDialog items={news.items} error={news.error} initial={story} onClose={() => setDialog(null)} />}
-      {dialog === 'chat' && <ChatDialog room={room} box={characterId ? box : null} onClose={() => setDialog(null)} />}
+      {dialog === 'chat' && <ChatDialog room={room} openOnBackroom={chatAt === 'backroom'} box={characterId ? box : null} onClose={() => setDialog(null)} />}
     </div>
   );
 }

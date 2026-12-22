@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { FileText, Newspaper, Pencil, Radio, Send, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { UserFacingError } from '@/lib/friendlyError';
 import { crisisError, publishNews, rejectPressRelease, saveNews } from '@/lib/crisis/api';
 import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -47,7 +48,12 @@ function NewsPageBody() {
   const drafts = (items ?? []).filter((n) => n.status === 'draft');
   const pressIds = useMemo(() => new Set(v.core.members.filter((m) => m.role === 'press').map((m) => m.id)), [v.core.members]);
 
-  const edit = (n: News) => {
+  const edit = async (n: News) => {
+    // Something else is being written: it is saved as a draft first, never replaced.
+    if (draft.hasContent && form.editingId !== n.id) {
+      try { await save(); await reload(); }
+      catch (e) { notifyErr(crisisError(e, 'Save or discard what you are writing first.')); return; }
+    }
     draft.replace({
       editingId: n.id, title: n.title, body: n.body, source: n.source_label ?? '', audience: n.audience_cabinet_id ?? ALL_ROOMS,
       bannerUrl: n.banner_url, fileUrl: n.attachment_url, fileName: n.attachment_name,
@@ -61,7 +67,10 @@ function NewsPageBody() {
       audience_cabinet_id: form.audience === ALL_ROOMS ? null : form.audience,
       banner_url: form.bannerUrl, attachment_url: form.fileUrl, attachment_name: form.fileUrl ? form.fileName : null,
     });
-    if (!id) throw new Error('not saved');
+    if (!id) {
+      draft.setForm({ editingId: null });
+      throw new UserFacingError('That draft was already published or removed. Press again to keep your text as a new one.');
+    }
     draft.setForm({ editingId: id });
     return id;
   };
@@ -157,7 +166,7 @@ function NewsPageBody() {
             <p style={{ margin: '4px 0 8px', fontSize: 13, color: CK.inkSoft, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 180, overflowY: 'auto' }}>{n.body}</p>
             {n.attachment_url && <div style={{ margin: '0 0 8px' }}><AttachmentView url={n.attachment_url} name={n.attachment_name} /></div>}
             <div className="flex flex-wrap gap-2">
-              <Btn size="sm" tone="ghost" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={() => edit(n)}>Edit</Btn>
+              <Btn size="sm" tone="ghost" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={() => { void edit(n); }}>Edit</Btn>
               {canPublish && <Btn size="sm" tone="green" icon={<Send size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => publishDraft(n)}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Approve and send' : 'Publish'}</Btn>}
               {v.director && n.author_member_id && pressIds.has(n.author_member_id) && <Btn size="sm" tone="danger" icon={<X size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => rejectDraft(n)}>Reject</Btn>}
             </div>

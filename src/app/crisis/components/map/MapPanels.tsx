@@ -93,7 +93,7 @@ export function redoPanelEdit(): boolean {
 const keyWith = <T,>(norm: ((v: T) => T) | undefined, v: T): string => JSON.stringify(norm ? norm(v) : v);
 
 function useAutoSave<T>(initial: T, o: {
-  enabled: boolean; save: (v: T) => void | Promise<void>; ready?: (v: T) => boolean;
+  enabled: boolean; save: (v: T) => void | boolean | Promise<void | boolean>; ready?: (v: T) => boolean;
   /** The form as it is kept (text trimmed, lists in one order): two forms with the same kept look are the same, so a trailing space being typed is never taken away. */
   norm?: (v: T) => T;
 }) {
@@ -121,9 +121,13 @@ function useAutoSave<T>(initial: T, o: {
       if (k === saved.current) { forget(); return; }
       if (opts.current.ready && !opts.current.ready(v)) return;
       forget();
+      const was = saved.current;
       busy.current = true; saved.current = k; setStatus('saving');
-      try { await opts.current.save(v); } catch { /* the caller said why */ }
+      let landed = true;
+      try { landed = (await opts.current.save(v)) !== false; } catch { landed = false; /* the caller said why */ }
       busy.current = false;
+      // Not saved: never say it was, and the next change (or closing the card) tries again.
+      if (!landed) { saved.current = was; again.current = false; setStatus('idle'); return; }
       if (again.current) { again.current = false; void flushRef.current(); return; }
       setStatus('saved');
     };
@@ -406,7 +410,7 @@ export function UnitEditor({
 }: {
   isNew: boolean; initial: UnitDraft; cabinets: PanelCabinet[]; busy: boolean;
   customTypes?: CustomUnitType[]; onUploadPicture?: (file: File) => Promise<string>;
-  onSubmit: (d: UnitDraft) => void | Promise<void>; onDelete?: () => void; onClose: () => void;
+  onSubmit: (d: UnitDraft) => void | Promise<void | boolean>; onDelete?: () => void; onClose: () => void;
 }) {
   const form = useAutoSave<UnitForm>(unitFormOf(initial), {
     enabled: !isNew,

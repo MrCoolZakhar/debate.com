@@ -1,5 +1,6 @@
 'use client';
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import React, { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react';
 import Portal from '@/components/Portal';
 import GrowDialog from '@/components/GrowDialog';
@@ -729,7 +730,7 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
   /** A REAL Commenter: view-only with a name, and another NAME holds the gavel (the same rule
    *  as the comment dock; a device view-only only because the same name moderates elsewhere
    *  would write notes under the Moderator's own name). */
-  const gavelName = committee.dbHeadChair || committee.chairNames?.[0] || '';
+  const gavelName = committee.dbHeadChair || firstChairName(committee.chairNames) || '';
   const canTakeNotes = isViewOnly && !!chairName && gavelName !== chairName;
   /** Both belong to the introduction, not to a stage, so moving between Reading, Presentation
    *  and Q&A leaves the paper exactly as the chair set it. Zoom is remembered per device. */

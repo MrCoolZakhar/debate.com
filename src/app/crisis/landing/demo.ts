@@ -64,3 +64,4 @@ export const MAILTO = 'mailto:info@gavelling.com?subject=Gavelling%20Crisis';
 export const SETUP_HREF = '/conferences/new';
 /** Try it now: the shared demo crisis (any signed-in account can open it and try it as anyone in it). */
 export const DEMO_HREF = '/crisis/gavelling-test-mun-2027/jcc';
+export const DEMO_ID = 'a752264b-2a6f-4719-b71d-992a2d6423c4';

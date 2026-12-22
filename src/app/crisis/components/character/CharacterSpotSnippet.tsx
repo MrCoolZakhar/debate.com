@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import type { Geometry } from 'geojson';
 import { CK } from '../../crisisKit';
+import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import { baseMapFile } from '../map/baseMap';
 import { loadWorldData } from '../map/mapData';
 
 const TOP = 84;            // degrees of latitude at the top of the picture
@@ -28,23 +30,27 @@ function geometryPath(g: Geometry): string {
   return '';
 }
 
-let landCache: Promise<string> | null = null;
-function landPath(): Promise<string> {
-  if (!landCache) {
-    landCache = loadWorldData()
+const landCache = new Map<string, Promise<string>>();
+function landPath(file: string): Promise<string> {
+  let hit = landCache.get(file);
+  if (!hit) {
+    hit = loadWorldData(file)
       .then((w) => w.collection.features.map((f) => geometryPath(f.geometry)).join(''))
-      .catch((e) => { landCache = null; throw e; });
+      .catch((e) => { landCache.delete(file); throw e; });
+    landCache.set(file, hit);
   }
-  return landCache;
+  return hit;
 }
 
 export default function CharacterSpotSnippet({ lng, lat, width = 168, picture }: { lng: number; lat: number; width?: number; picture?: string | null }) {
+  const { settings } = useCrisis();
+  const file = baseMapFile(settings.baseMap);
   const [land, setLand] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    landPath().then((d) => { if (alive) setLand(d); }).catch(() => { /* the pin and the label still tell the story */ });
+    landPath(file).then((d) => { if (alive) setLand(d); }).catch(() => { /* the pin and the label still tell the story */ });
     return () => { alive = false; };
-  }, []);
+  }, [file]);
 
   const x = lng + 180;
   const y = TOP - lat;

@@ -567,7 +567,7 @@ export function AddPersonDialog({ initialRole = 'backroomer', onDone, onAdded, o
         </Labelled>
         <Labelled
           label={invite ? 'Email' : 'Email (optional)'}
-          hint={invite ? 'They get an email invite and join on their Gavelling account.' : 'An email that matches a Gavelling account links that account. Without one, make a personal code afterwards.'}
+          hint={invite ? 'They get an email invite and join on their Gavelling account.' : 'An email that matches a Gavelling account links that account. Otherwise open their card afterwards and send them an invite.'}
         >
           <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" style={fieldStyle} aria-label="Email" required={invite} />
         </Labelled>
@@ -633,7 +633,7 @@ function AddSpareDelegate({ onDone, onAdded }: { onDone: () => void; onAdded: ()
       <Labelled label="Name">
         <input value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} maxLength={120} aria-label="Name" autoFocus />
       </Labelled>
-      <Labelled label="Email (optional)" hint="An email that matches a Gavelling account links that account. Without one, make a personal code afterwards.">
+      <Labelled label="Email (optional)" hint="An email that matches a Gavelling account links that account. Otherwise open their card afterwards and send them an invite.">
         <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" style={fieldStyle} aria-label="Email" />
       </Labelled>
       {core.cabinets.length > 0 && (

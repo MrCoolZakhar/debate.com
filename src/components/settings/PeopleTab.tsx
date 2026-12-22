@@ -1,5 +1,6 @@
 'use client';
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Gavel, MessageSquareText, RefreshCw, Search, Smartphone, UserX } from 'lucide-react';
 import { getCountryByName, getCountryDisplayName } from '@/lib/countries';
@@ -73,7 +74,7 @@ export default function PeopleTab({ committee, t, language, isModerator, myChair
   // presence channel but not in chair_names: show them too.
   const chairNames = [...listedChairs, ...[...(onlineChairs ?? [])].filter((n) => n && !listedChairs.includes(n))];
   if (myChairName && !chairNames.includes(myChairName)) chairNames.push(myChairName);
-  const head = committee.dbHeadChair || chairNames[0] || '';
+  const head = committee.dbHeadChair || firstChairName(chairNames) || '';
 
   // ── Delegations ─────────────────────────────────────────────────────────────
   const claimsBySeat = useMemo(() => {

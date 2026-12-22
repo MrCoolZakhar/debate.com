@@ -123,11 +123,12 @@ export default function MapStep({ onContinue }: { onContinue: () => void }) {
     setUploading(true);
     try {
       const res = await uploadCrisisFile(ref, file);
+      if (localObjectUrl.current !== url) return; // another picture was picked meanwhile
       setUploaded(res.url);
     } catch (e) {
-      setUploadError(crisisError(e, 'Could not upload the image. Try again.'));
+      if (localObjectUrl.current === url) setUploadError(crisisError(e, 'Could not upload the image. Try again.'));
     } finally {
-      setUploading(false);
+      if (localObjectUrl.current === url) setUploading(false);
     }
   };
 

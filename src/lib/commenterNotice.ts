@@ -11,6 +11,7 @@
 // of attempts restarts the same card instead of stacking; urgent, so it shows during a
 // running speech (a refused click the chair cannot explain reads as a broken button).
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import { notify } from '@/lib/sessionNotifications';
 import type { TranslationKey } from '@/lib/translations';
 
@@ -20,7 +21,7 @@ export const COMMENTER_NOTICE_KEY = 'commenter-only';
 
 /** The gavel holder's name as the chair page derives it (`dbHeadChair`, else the creator). */
 export function moderatorNameOf(committee: { dbHeadChair?: string | null; chairNames?: string[] } | null | undefined): string {
-  return committee?.dbHeadChair || committee?.chairNames?.[0] || '';
+  return committee?.dbHeadChair || firstChairName(committee?.chairNames) || '';
 }
 
 export function notifyCommenterOnly(t: Translate, moderatorName: string): void {

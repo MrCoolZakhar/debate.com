@@ -35,16 +35,18 @@ function centerOf(g: Geometry): LngLat {
   return c;
 }
 
-let cache: Promise<CountryOption[]> | null = null;
+const cache = new Map<string, Promise<CountryOption[]>>();
 
-/** Every country by name (A to Z) with a point to send a unit to. Loaded once, only when asked. */
-export function loadCountries(): Promise<CountryOption[]> {
-  if (!cache) {
-    cache = loadWorldData().then((w) => {
+/** Every country by name (A to Z) of one border file, with a point to send a unit to. Loaded once, only when asked. */
+export function loadCountries(file: string): Promise<CountryOption[]> {
+  let hit = cache.get(file);
+  if (!hit) {
+    hit = loadWorldData(file).then((w) => {
       const out: CountryOption[] = [];
       for (const [key, v] of w.byKey) out.push({ key, name: v.name, center: centerOf(v.geometry) });
       return out.sort((a, b) => a.name.localeCompare(b.name));
-    }).catch((e) => { cache = null; throw e; });
+    }).catch((e) => { cache.delete(file); throw e; });
+    cache.set(file, hit);
   }
-  return cache;
+  return hit;
 }

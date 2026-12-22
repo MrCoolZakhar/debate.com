@@ -18,6 +18,12 @@ export function isChairSendBack(d: Pick<Directive, 'status'>): boolean {
   return d.status === 'rejected';
 }
 
+/** True once a directive reached the backroom and was not taken back. One waiting for co-authors or the chair does not count yet:
+ *  not every viewer can read those, so counting them gave the same person different points on different screens. */
+export function reachedBackroom(d: Pick<Directive, 'status'>): boolean {
+  return !['withdrawn', 'rejected', 'awaiting_chair', 'changes_requested', 'awaiting_coauthors'].includes(d.status);
+}
+
 /** A real denial: the backroom said no (a chair's send-back does not count). */
 export function isRealDenial(d: Pick<Directive, 'status' | 'outcome'>): boolean {
   return d.outcome === 'denied' && !isChairSendBack(d);

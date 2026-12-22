@@ -44,7 +44,7 @@ export default function InternalNote({ crisisRef, directiveId, onAdded, fill = f
       </div>
       {open && (
         <>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={fill ? 6 : 2} maxLength={8000} aria-label="Internal note" autoFocus={!fill}
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={fill ? 6 : 2} maxLength={3700} aria-label="Internal note" autoFocus={!fill}
             placeholder="Write a note for the crisis team"
             style={{ ...fieldStyle, resize: 'none', background: CK.page, fontSize: 13, flex: fill ? 1 : 'none', minHeight: fill ? 120 : undefined }} />
           <div className="flex justify-end" style={{ gap: 6 }}>

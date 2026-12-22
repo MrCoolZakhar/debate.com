@@ -1,5 +1,6 @@
 'use client';
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import { useState } from 'react';
 import { Ban, BellRing, Check, Timer, Copy, DoorOpen, Eye, Gavel, KeyRound, Lock, MessageCircle, MessageSquareText, Smartphone, Volume2, Users } from 'lucide-react';
 import { clampGavelSeconds, primeGavelAudio, playGavelKnock, GAVEL_MIN_SECONDS, GAVEL_MAX_SECONDS, GAVEL_DEFAULT_SECONDS } from '@/lib/gavelSound';
@@ -225,7 +226,7 @@ export default function AccessTab({ committee, s, upd, isViewOnly, myChairName, 
   /** Chair names on the chair-presence channel. Undefined on the voting page (no channel). */
   onlineChairs?: ReadonlySet<string>;
 }) {
-  const headChair = committee.dbHeadChair || committee.chairNames?.[0] || '';
+  const headChair = committee.dbHeadChair || firstChairName(committee.chairNames) || '';
   const gavelAt = clampGavelSeconds(s.gavelSoundAtSeconds ?? GAVEL_DEFAULT_SECONDS);
   const [knocking, setKnocking] = useState(false);
   const dim = isViewOnly ? { opacity: 0.55, pointerEvents: 'none' as const } : undefined;
