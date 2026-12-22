@@ -18,7 +18,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mail, Info, Send, Repeat, ListChecks, Check, Search, X, ChevronDown, CircleSlash, CheckCircle2,
 } from 'lucide-react';
-import { turnOnDefaultEmail } from '@/lib/emailEvents';
 import type { AllocationQueueResult } from '@/lib/allocationEmail';
 import type { getAuthedClient } from '@/lib/supabase-auth';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -40,29 +39,34 @@ export { queueAllocationEmails, ALLOCATION_EVENT_KEY } from '@/lib/allocationEma
  * used by the Allocation tab's switch and by the Allocation Assigned editor in
  * Communications (prompt 145), so there is never a second copy of the setting.
  * A verified write: the row must come back, otherwise nothing is reported as saved.
- * Turning automatic sending ON also turns an explicitly switched-off Allocation
- * Assigned email back on (`templateOff`), exactly as the Allocation tab always did;
- * it queues nothing by itself.
+ * It never touches the Allocation Assigned email itself: one the organiser switched
+ * off stays off, and Automatic then shows each seat without an email (Peter, 22 Dec 2026).
  */
 export async function saveAllocationEmailAuto(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
   next: boolean,
-  templateOff: boolean,
-): Promise<{ ok: boolean; templateTurnedOn: boolean }> {
+): Promise<{ ok: boolean }> {
   const { data, error } = await supabase
     .from('conferences')
     .update({ allocation_email_auto: next })
     .eq('id', conferenceId)
     .select('id, allocation_email_auto');
   const row = (data ?? [])[0] as { allocation_email_auto?: boolean } | undefined;
-  if (error || !data || data.length !== 1 || row?.allocation_email_auto !== next) return { ok: false, templateTurnedOn: false };
-  let templateTurnedOn = false;
-  if (next && templateOff) {
-    const res = await turnOnDefaultEmail(supabase, conferenceId, 'allocation_assigned');
-    templateTurnedOn = res.ok;
+  if (error || !data || data.length !== 1 || row?.allocation_email_auto !== next) return { ok: false };
+  return { ok: true };
+}
+
+/** What both pages say once the switch is saved. `emailOff`: the Allocation Assigned email is switched off. */
+export function allocationAutoSavedMessage(next: boolean, emailOff: boolean): string {
+  if (emailOff) {
+    return next
+      ? 'Each delegate will now see their seat on Gavelling as you seat them. No email is sent, because it is off in Communications.'
+      : 'Allocations are on manual release. Nobody sees their seat until you show it.';
   }
-  return { ok: true, templateTurnedOn };
+  return next
+    ? 'Allocation emails will now send automatically as you seat delegates.'
+    : 'Allocation emails are on manual release. Nobody is emailed until you send.';
 }
 
 /** Delegates who turned application emails off get no email but still see their seat (prompt 122). */
@@ -484,8 +488,8 @@ export function AllocationEmailBar({
             className="inline-flex"
             style={{ gap: 2, padding: 2.5, borderRadius: 11, background: '#F1ECE1', opacity: templateOff ? 0.6 : 1 }}
           >
-            {mode('auto', 'Automatic', 'Each delegate is emailed the moment you seat them')}
-            {mode('manual', 'Manual', 'Nobody is emailed until you send')}
+            {mode('auto', 'Automatic', templateOff ? 'Each delegate sees their seat the moment you seat them' : 'Each delegate is emailed the moment you seat them')}
+            {mode('manual', 'Manual', templateOff ? 'Nobody sees their seat until you show it' : 'Nobody is emailed until you send')}
           </span>
 
           {templateOff && onTurnOnTemplate && (

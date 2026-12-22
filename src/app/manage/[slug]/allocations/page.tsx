@@ -31,7 +31,7 @@ import { useConferenceMoney, moneyState } from '@/lib/applicationMoney';
 import { allocationBufferSendAfter, cancelBufferedAllocationEmails } from '@/lib/allocationEmail';
 import { serverNow, ensureServerClock } from '@/lib/serverClock';
 import {
-  queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, type AllocationTarget,
+  queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, allocationAutoSavedMessage, type AllocationTarget,
 } from '@/app/manage/[slug]/allocations/allocationEmails';
 import { sendChairInvite, findChairInviteRoleConflict } from '@/lib/chairInvites';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
@@ -2776,7 +2776,7 @@ export default function AssignmentPage() {
     setPendingAuto(false);
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const res = await saveAllocationEmailAuto(supabase, conference.id, false, false);
+      const res = await saveAllocationEmailAuto(supabase, conference.id, false);
       if (!res.ok) {
         setPendingAuto(null);
         showFlash('err', 'Could not switch to manual release. Nothing was allocated.');
@@ -2830,8 +2830,8 @@ export default function AssignmentPage() {
   const autoAllocationEmail = pendingAuto ?? conference?.allocation_email_auto ?? true;
 
   // The Allocation Assigned TEMPLATE has its own on/off under Communications,
-  // and an explicit off wins over the automatic toggle above: queueEventEmail
-  // answers 'off' and queues nothing, SILENTLY. SISMUN (23 Sep 2026) had the
+  // and an explicit off stops the email whatever the toggle above says (the
+  // seat is still shown, prompt 121): queueEventEmail answers 'off', SILENTLY. SISMUN (23 Sep 2026) had the
   // toggle on "Sending automatically" and the template off, so 138 seated
   // delegates were never emailed while the bar claimed otherwise. The bar now
   // reads the template too. null = unknown / no row (a missing row self-heals
@@ -2885,25 +2885,18 @@ export default function AssignmentPage() {
     const conferenceId = conference.id;
     (async () => {
       // The one shared save (allocationEmails.tsx, also used by Communications).
-      // One state: automatic sending with the Allocation Assigned email
-      // switched off under Communications is exactly the SISMUN conflict (the
-      // bar said "Sending automatically" and nothing went out). Turning
-      // automatic on turns the email on too. It queues nothing by itself.
-      // Only an EXPLICIT off row is flipped: a missing row already sends our
-      // default copy (eventOnWhenMissing), and must stay missing rather than
-      // become a row with empty content.
-      const res = await saveAllocationEmailAuto(supabase, conferenceId, next, allocTemplateEnabled === false);
+      // An Allocation Assigned email switched off under Communications stays
+      // off (Peter, 22 Dec 2026): Automatic then shows each seat without one,
+      // and the bar says "Email off in Communications" beside its Turn on.
+      const res = await saveAllocationEmailAuto(supabase, conferenceId, next);
       if (!res.ok) {
         showFlash('err', 'Could not change how allocation emails are sent.');
         return;
       }
-      if (res.templateTurnedOn) setAllocTemplateEnabled(true);
       // The assign modals read conference.allocation_email_auto straight off
       // the manage context, so the context has to learn about this too.
       await refreshConferenceQuiet();
-      showFlash('ok', next
-        ? 'Allocation emails will now send automatically as you seat delegates.'
-        : 'Allocation emails are on manual release. Nobody is emailed until you send.');
+      showFlash('ok', allocationAutoSavedMessage(next, allocTemplateEnabled === false));
     })().catch(() => {
       showFlash('err', 'Could not change how allocation emails are sent.');
     }).finally(() => setPendingAuto(null));

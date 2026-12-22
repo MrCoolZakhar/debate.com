@@ -27,7 +27,7 @@ Nothing sends inline. Every email is an `email_outbox` row, rendered by a trigge
 - One action, emails in order: a second email from the same action waits a day and is dropped if no longer true (database: email_followups, release_email_followups every 5 minutes, queue_email_later for the page).
 - A pledge sends nothing; Fee Covered (spot_received) goes when the delegation pays.
 - Copy with a field the person does not have yet goes out as our default copy, flagged to the organiser (email_outbox.fallback_fields).
-- Allocation emails have two switches; the template's OFF stops only the email: Send and Automatic still show the seat on Gavelling without one (prompt 121, GMC 4.0, 20 Dec 2026).
+- Allocation emails have two switches; the template's OFF stops only the email: Send and Automatic still show the seat on Gavelling without one (prompt 121, GMC 4.0, 20 Dec 2026). Switching to Automatic never turns that email back on (Peter, 22 Dec 2026).
 - A delegate who turned off application emails on their profile still has their allocation shown (allocation_sent) when the organiser sends; only the email is skipped (prompt 122).
 - Emailing "everyone" reaches imported people who never registered; the unsubscribe link must never be removed from a broadcast.
 - Cron-only edge functions verify the DB-held `x-cron-secret`, failing closed; `send-emails` is deliberately not gated.
