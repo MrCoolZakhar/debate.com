@@ -71,10 +71,14 @@ import OtherRolesBlock from './OtherRolesBlock';
 import { useFitSticky } from './useFitSticky';
 import { ContactOrganisers, conferenceContactEmails, copyEmailWithToast } from './ContactOrganisers';
 import { BottomToastHost } from './BottomToast';
-import { isGavellingListing, isPastListing, listingMeta } from '@/lib/listings';
+import { isGavellingListing, listingMeta } from '@/lib/listings';
+import { editionIsOver, todayUtcIso, type NextEdition } from '@/lib/nextEdition';
+import { isTestConference } from '@/lib/publicConferences';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark';
 import { ListingCta, ListingSourceNote } from './ListingParts';
+import EndedEdition from './EndedEdition';
+import RemindMeBell from './RemindMeBell';
 import JoinTheTeam from './JoinTheTeam';
 import ConferenceReviewGate from '@/components/reviews/ConferenceReviewGate';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
@@ -701,9 +705,17 @@ export interface ConferenceDetailClientProps {
   aboutFallback?: React.ReactNode;
   /** The same About facts without a card or heading, drawn inside the description card. */
   aboutInline?: React.ReactNode;
+  /** The UTC day the server drew this page ('YYYY-MM-DD'), so the first paint agrees with it on
+   *  whether the conference is over. Only the landing page passes it and `nextEdition`. */
+  renderedOn?: string;
+  /** Where a finished conference points (src/lib/nextEdition.ts). */
+  nextEdition?: NextEdition | null;
 }
 
-export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], overviewFooter = null, placeLinks = null, aboutFallback = null, aboutInline = null }: ConferenceDetailClientProps) {
+/** The roles whose opening sends the reminder email (_conference_taking_applications). */
+const REMINDER_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'];
+
+export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], overviewFooter = null, placeLinks = null, aboutFallback = null, aboutInline = null, renderedOn, nextEdition = null }: ConferenceDetailClientProps) {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
   const router = useRouter();
@@ -770,6 +782,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const [conference, setConference] = useState<Conference | null>(initialConference);
   const [committees, setCommittees] = useState<Committee[]>(initialCommittees);
   const [roleConfigs, setRoleConfigs] = useState<RoleConfig[]>([]);
+  // The roles were really read: "nothing is open" from a failed read must not offer a reminder.
+  const [rolesRead, setRolesRead] = useState(false);
+  const [today, setToday] = useState(() => renderedOn ?? todayUtcIso());
+  useEffect(() => { setToday(todayUtcIso()); }, []);
   /* Pricing read through the RLS-bypassing fees view, so an unpublished
      conference still shows its real price to a visitor holding the link. */
   const [viewPrice, setViewPrice] = useState<DelegatePrice | null>(null);
@@ -1341,6 +1357,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
     setCommittees((committeesRes.data as Committee[]) ?? []);
     setRoleConfigs((roleConfigsRes.data as RoleConfig[]) ?? []);
+    setRolesRead(!roleConfigsRes.error);
 
     /* Only needed when the role-config read was refused — i.e. an unpublished
        conference seen by someone who is not an organiser. Skipping it when the
@@ -1955,6 +1972,29 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const hasOpenRoles = openRoles.length > 0;
 
   const isOnline = conference.format === 'online';
+
+  // Over (owner, 22 Dec 2026): the rail says so and offers the next edition, nothing else.
+  const isOver = editionIsOver(conference, today);
+  // "Remind me" only while the email can still come: public, not started, delegates not closed, and
+  // none of the roles that send it open already (the database would count the person as told).
+  const reminderRoles = enabledRoles.filter(r => REMINDER_ROLES.includes(r.role));
+  const bellShown = conference.is_public && !isOver && !isTestConference(conference)
+    && (conference.dates_tbd || !conference.start_date || conference.start_date.slice(0, 10) > today)
+    && (isListing || (rolesRead
+      && reminderRoles.every(r => !isRoleOpen(r))
+      && !reminderRoles.some(r => r.role === 'delegate' && getRoleWindowStatus(r) === 'closed')));
+  const someRoleOpensSoon = enabledRoles.some(r => getRoleWindowStatus(r) === 'opens-soon');
+  const bell = bellShown ? (
+    <RemindMeBell
+      listing={isListing}
+      disabled={inFrame}
+      conference={{
+        id: conference.id, slug: conference.slug, acronym: conference.acronym, full_name: conference.full_name,
+        logo_url: conference.logo_url, listed_by: conference.listed_by ?? null, city: conference.city, country: conference.country,
+        start_date: conference.start_date, end_date: conference.end_date, dates_tbd: !!conference.dates_tbd, past: false, open: false,
+      }}
+    />
+  ) : null;
 
   // Role-aware sidebar state
   // In the dashboard's phone the organiser sees what a delegate sees: no edit pencils, no pop-ups to edit with.
@@ -2857,16 +2897,32 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
               <div ref={railRef} className="flex flex-col gap-4 md:sticky md:top-3 lg:top-[84px]">
 
-                {/* A listing: "Visit their website" and "Claim it free" instead of Apply, and no prices
-                    (its roles are closed and its fees are not ours to show). */}
-                {isListing ? (
+                {isOver && (
+                  <EndedEdition key={conference.id} conference={conference} initialNext={nextEdition}>
+                    {isListing && (
+                      <ListingCta
+                        past
+                        fullName={conference.full_name}
+                        shortName={conferenceAcronymLabel(conference) || conference.full_name}
+                        slug={conference.slug}
+                        website_url={conference.website_url}
+                        instagram_url={conference.instagram_url}
+                      />
+                    )}
+                  </EndedEdition>
+                )}
+                {/* A listing: the bell, "Visit their website" and the claim instead of Apply, and no prices
+                    (its roles are closed and its fees are not ours to show). Once it is over, only
+                    someone who organises or took part keeps their own card below the one above. */}
+                {isOver && (isListing || !(isOrganizerViewer || myApplications[0])) ? null : isListing ? (
                   <ListingCta
                     fullName={conference.full_name}
                     shortName={conferenceAcronymLabel(conference) || conference.full_name}
                     slug={conference.slug}
                     website_url={conference.website_url}
                     instagram_url={conference.instagram_url}
-                    past={isPastListing(conference)}
+                    past={false}
+                    bell={bell}
                   />
                 ) : (<>
                 {/* Apply CTA, always first */}
@@ -3053,12 +3109,20 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               View your dashboard
                             </a>
                             {/* Several roles per person (9 Nov 2026): the other roles they can still apply for. */}
-                            {otherRolesFor(myApp.role, 'main')}
+                            {!isOver && otherRolesFor(myApp.role, 'main')}
                           </>
                         );
                       })()
                     ) : enabledRoles.length === 0 ? (
-                      !user ? (
+                      bell ? (
+                        <>
+                          <div className="flex items-start justify-between gap-2 mb-4">
+                            <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>Applications Are Not Open Yet</p>
+                            {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
+                          </div>
+                          {bell}
+                        </>
+                      ) : !user ? (
                         /* 4, Signed out, nothing set up yet: one Apply now through sign-in */
                         <>
                           <div className="flex items-center justify-between gap-2 mb-1">
@@ -3095,11 +3159,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       <>
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>
-                            {hasOpenRoles ? 'Choose how you apply' : 'Applications are closed'}
+                            {hasOpenRoles ? 'Choose how you apply' : someRoleOpensSoon ? 'Applications Open Soon' : 'Applications are closed'}
                           </p>
                           {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
                         </div>
-                        {!hasOpenRoles && (
+                        {!hasOpenRoles && !bell && (
                           <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '6px 0 0 0' }}>
                             Check back when applications open.
                           </p>
@@ -3125,6 +3189,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                             router.push(`/conferences/${slug}/apply?role=${role}`);
                           }}
                         />
+                        {bell && <div className="mt-4">{bell}</div>}
                       </>
                     )}
                     {/* The organisers' email (18 Oct 2026): straight under
@@ -3981,7 +4046,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               })()}
 
               {/* Join the Team: this conference's live Job Board listings; renders nothing when there are none. */}
-              {!isListing && <JoinTheTeam conferenceId={conference.id} />}
+              {!isListing && !isOver && <JoinTheTeam conferenceId={conference.id} />}
 
               {overviewFooter}
 

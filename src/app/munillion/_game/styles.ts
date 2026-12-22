@@ -342,6 +342,23 @@ export const MUNILLION_CSS = `
 .mn-near-full { color: #B9B09A; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
 .mn-near-meta { display: flex; align-items: center; gap: 6px; color: #B9B09A; font-size: 17px; line-height: 1.2; }
 
+/* "Conferences for You" on the end screen (ForYouConferences.tsx): a column left of the end screen on wide
+   screens, mirroring the scoreboard on the right, and inside the end screen where there is no room for it */
+.mn-fy h2 { margin: 0 0 10px; color: #EED98A; font-size: 9px; line-height: 1.6; }
+.mn-fy-list { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.mn-fy .mn-near-card { min-height: 0; padding: 10px; gap: 10px; }
+.mn-fy .mn-near-card.is-skeleton { min-height: 92px; }
+.mn-fy .mn-flag { flex: none; margin-right: 0; }
+.mn-fy.is-inline { margin-top: 2.4vh; text-align: left; }
+.mn-fy.is-inline h2 { text-align: center; }
+.mn-fy.is-side { position: absolute; top: 0; left: 0; width: min(370px, calc((100vw - 700px) / 2 - 44px)); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 14px 16px 12px; scrollbar-width: thin; scrollbar-color: #EED98A transparent; }
+@media (min-width: 720px) and (max-width: 1339px) {
+  .mn-fy.is-inline .mn-fy-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mn-fy.is-inline .mn-near-card { flex-direction: column; align-items: center; text-align: center; }
+  .mn-fy.is-inline .mn-near-text { justify-items: center; }
+}
+
 /* phones: while a game is in play the site's bars step aside and the game takes the whole screen */
 @media (max-width: 1023px) {
   html.mn-playing .mn-nav, html.mn-playing .gv-salebar { display: none !important; }

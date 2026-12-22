@@ -54,6 +54,7 @@ import RevealList from './RevealList';
 import Leaderboard, { SideBoard } from './Leaderboard';
 import { RUNG_TIERS, buildClimb, climbAt, rungFor } from './suspense';
 import AddConferenceButton from './AddConferenceButton';
+import ForYouConferences, { useForYou } from './ForYouConferences';
 import CompetitiveBanner from './CompetitiveBanner';
 import CompetitiveSignupPopup, { rememberCompStartAfterAuth, takeCompStartAfterAuth, hasCompStartAfterAuth } from './CompetitiveSignupPopup';
 import {
@@ -603,6 +604,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, busy, goNext, addPrompt]);
 
+  // Conferences for You: only once today's game is finished, never before or during play.
+  const forYou = useForYou(phase === 'summary' && !!game, userId);
+
   const tiersInOrder = useMemo(() => questions.map((x) => answers[x.position]?.tier ?? null), [questions, answers]);
 
   const share = useCallback(async () => {
@@ -1140,6 +1144,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           ) : null}
         </div>
         <Countdown prefix="Next game in" />
+        {wide ? null : <ForYouConferences rows={forYou} side={false} />}
         <RevealList reveal={reveal} />
       </div>
     );
@@ -1190,6 +1195,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       <div className="mn-main">
         <section className="mn-centre" aria-label="MUNillion">{centre}</section>
         {side}
+        {wide && phase === 'summary' && game ? <ForYouConferences rows={forYou} side /> : null}
       </div>
       <div className="mn-bar-zone">{bar}</div>
       {addPopup}

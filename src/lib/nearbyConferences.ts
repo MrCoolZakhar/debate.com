@@ -145,16 +145,18 @@ export function recommendNearby<T extends NearbyCandidate>(
  * added by Gavelling"). Nearness comes first, always: own country, neighbours, sub-region,
  * continent, anywhere. Within one distance, a conference on Gavelling comes before a Gavelling
  * listing, then the ones taking applications, then the soonest. `isListing` tells the two apart.
+ * Several visitor countries (where a player does MUN) count the nearest of them.
  */
 export function rankNearbyMixed<T extends NearbyCandidate>(
   conferences: readonly T[],
-  visitorCode: string | null,
+  visitorCode: string | readonly string[] | null,
   isListing: (c: T) => boolean,
   n: number,
 ): { picks: T[]; tier: number } {
-  const v = visitorCode ? visitorCode.toUpperCase() : null;
+  const codes = (typeof visitorCode === 'string' ? [visitorCode] : visitorCode ?? []).map(c => c.toUpperCase());
+  const nearest = (conf: string | null) => Math.min(4, ...codes.map(v => tierOf(conf, v)));
   const ranked = conferences
-    .map(c => ({ c, tier: tierOf(countryCodeOf(c.country), v), listing: isListing(c), w: windowRank(c.window) }))
+    .map(c => ({ c, tier: nearest(countryCodeOf(c.country)), listing: isListing(c), w: windowRank(c.window) }))
     .sort((a, b) =>
       a.tier - b.tier
       || Number(a.listing) - Number(b.listing)

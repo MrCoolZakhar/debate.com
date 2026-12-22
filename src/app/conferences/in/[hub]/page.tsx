@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { fetchListedConferences, type ListedConference } from '@/lib/listedConferences';
-import { hubPath, HUB_INDEX_PATH, isRecentOn, isUpcomingOn, MONTH_NAMES, resolveHub, todayUtc, type Hub } from '@/lib/countryHubs';
-import { getCountryByName } from '@/lib/countries';
+import { countrySlug, hubPath, HUB_INDEX_PATH, ONLINE_HUB_SLUG, isRecentOn, isUpcomingOn, MONTH_NAMES, resolveHub, todayUtc, type Hub } from '@/lib/countryHubs';
+import { getCountryByName, UN_COUNTRIES } from '@/lib/countries';
 import { isGavellingListing } from '@/lib/listings';
 import ConferenceLinkList, { conferenceTitle } from '../ConferenceLinkList';
+import CountryBoard from '../CountryBoard';
+import { countryBoard } from '../countryBoardData';
 import {
-  Breadcrumbs, breadcrumbSchema, countPhrase, H2, HubGrid, HubShell, HubTitle, INLINE_LINK, INK_SOFT, JsonLd, Lead, RectFlag, sayList,
+  Breadcrumbs, breadcrumbSchema, countPhrase, H2, HubGrid, HubShell, HubTitle, INLINE_LINK, INK_SOFT, JsonLd, Lead, sayList,
 } from '../hubKit';
 
 // /conferences/in/<hub>: one hub page, a country (/in/india), online
@@ -94,11 +96,25 @@ function yearSpan(confs: ListedConference[], today: string): string {
   return lo === hi ? String(lo) : `${lo}–${hi}`;
 }
 
-/** The <title> (the root template adds "| Gavelling"): a country or the
- *  online hub carries the years it has upcoming conferences in. */
+/** The <title> (the root template adds "| Gavelling"). People search for
+ *  "MUN conferences in <country>", so that is how it reads; the h1 keeps
+ *  "Model UN". A country or the online hub carries its upcoming years. */
 function pageTitle(hub: Hub, upcoming: ListedConference[], today: string): string {
-  if ((hub.kind === 'country' || hub.kind === 'online') && hub.count > 0) return `${hub.heading} ${yearSpan(upcoming, today)}`;
-  return hub.heading;
+  const span = hub.count > 0 ? ` ${yearSpan(upcoming, today)}` : '';
+  if (hub.kind === 'country') return `MUN Conferences in ${hub.name}${span}`;
+  if (hub.kind === 'online') return `Online MUN Conferences${span}`;
+  if (hub.kind === 'year') return `MUN Conferences ${hub.name}`;
+  return `MUN Conferences in ${hub.name}`;
+}
+
+/** A hub address that once existed, or could: a country, a year or a month.
+ *  When its last conference goes it moves to the country list, never a 404
+ *  (Search Console, 22 Dec 2026: emptied hubs listed as dead pages). */
+function isHubShaped(slug: string): boolean {
+  const key = slug.toLowerCase();
+  if (/^20\d\d$/.test(key) || key === ONLINE_HUB_SLUG) return true;
+  if (MONTH_NAMES.some(m => new RegExp(`^${m.toLowerCase()}-20\\d\\d$`).test(key))) return true;
+  return UN_COUNTRIES.some(c => countrySlug(c.name) === key);
 }
 
 /** The server-written paragraph of facts. Plain sentences, no em dashes. */
@@ -211,7 +227,10 @@ export async function generateMetadata({ params }: { params: Promise<{ hub: stri
 export default async function HubPage({ params }: { params: Promise<{ hub: string }> }) {
   const { hub: slug } = await params;
   const data = await load(slug);
-  if (!data) notFound();
+  if (!data) {
+    if (isHubShaped(slug)) redirect(HUB_INDEX_PATH);
+    notFound();
+  }
   const { hub, hubs, upcoming, past, all, today } = data;
   const url = `${SITE_URL}${hubPath(hub.slug)}`;
   const lines = intro(hub, upcoming, past);
@@ -264,11 +283,14 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
       <JsonLd data={collection} />
       <JsonLd data={crumbs} />
       <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country', href: HUB_INDEX_PATH }, { label: hub.name }]} />
-      <div className="flex items-center gap-3">
-        {hub.kind === 'country' && hub.code && <RectFlag code={hub.code} name={hub.name} size={40} />}
-        <HubTitle>{hub.heading}</HubTitle>
-      </div>
-      <Lead>{lines.join(' ')}</Lead>
+      {hub.kind === 'country' && hub.code ? (
+        <CountryBoard name={hub.name} code={hub.code} {...countryBoard(hub, upcoming)} />
+      ) : (
+        <>
+          <HubTitle>{hub.heading}</HubTitle>
+          <Lead>{lines.join(' ')}</Lead>
+        </>
+      )}
 
       {yearMonths.length > 0 && (
         <section aria-labelledby="hub-months" style={{ marginTop: 32 }}>
@@ -277,7 +299,7 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
         </section>
       )}
 
-      {upcoming.length > 0 && (
+      {hub.kind !== 'country' && upcoming.length > 0 && (
         <section aria-labelledby="hub-upcoming" style={{ marginTop: 36 }}>
           <h2 id="hub-upcoming" style={H2}>Upcoming Conferences</h2>
           <ConferenceLinkList conferences={upcoming} wide />

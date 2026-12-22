@@ -27,6 +27,7 @@ import { buildConferenceAbout, type AboutRole } from '@/lib/conferenceAbout';
 import { isGavellingListing, listingMeta } from '@/lib/listings';
 import { descriptionPlainText } from '@/lib/richDescription';
 import { listingOutboundLink } from './ListingParts';
+import { editionIsOver, findNextEdition, todayUtcIso } from '@/lib/nextEdition';
 
 // ISR (19 Oct 2026). Server-rendered shell only; the client always does its
 // own live fetch on mount (ConferenceDetailClient's fetchAll, unconditional)
@@ -565,6 +566,11 @@ export default async function ConferenceDetailPage({ params }: { params: Promise
         listing ? Promise.resolve([] as AboutRole[]) : getAboutRoles(conf.id, conf.fee_currency),
       ])
     : [[], { price: TBD_PRICE as DelegatePrice, window: NO_WINDOW }, [] as Hub[], [] as AboutRole[]];
+  // A finished edition links to the next one (src/lib/nextEdition.ts), in the HTML for Google.
+  const renderedOn = todayUtcIso();
+  const nextEdition = full && editionIsOver(conf, renderedOn)
+    ? (await findNextEdition(cachedSupabase, conf, renderedOn)) ?? null
+    : null;
   const countryHub = placeHubs.find((h) => h.kind === 'country') ?? null;
   const onlineHub = placeHubs.find((h) => h.kind === 'online') ?? null;
   const typedCommittees = committees as { name: string; abbreviation: string | null; topics: unknown }[];
@@ -608,6 +614,8 @@ export default async function ConferenceDetailPage({ params }: { params: Promise
         initialView="overview"
         initialConference={full as never}
         initialCommittees={committees as never}
+        renderedOn={renderedOn}
+        nextEdition={nextEdition}
         placeLinks={full ? {
           country: countryHub ? { href: hubPath(countryHub.slug), label: `Model UN conferences in ${countryHub.name}` } : null,
           online: onlineHub ? { href: hubPath(onlineHub.slug), label: 'Online Model UN conferences' } : null,

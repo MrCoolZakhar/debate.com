@@ -1,6 +1,6 @@
 // The pieces the public conference page shows only on a Gavelling LISTING (a conference we list from
 // its own public website; `conferences.listed_by = 'gavelling'`, src/lib/listings.ts). Owner,
-// 19 Oct 2026: no Apply, the main button is "Visit their website"; claims are manual (ClaimListingButton: signed in, organiser only, proof required) to
+// 19 Oct 2026: no Apply; since 22 Dec 2026 the main button is the "Remind me" bell, then "Visit their website"; claims are manual (ClaimListingButton: signed in, organiser only, proof required) to
 // the team inbox; every listing says where it came from and how to correct or remove it.
 // Pure presentation, no hooks: safe in the client view and in server components.
 
@@ -10,7 +10,6 @@ import { normalizeSocialUrl } from '@/lib/socialLinks';
 import type { BannerCredit, ListingMeta } from '@/lib/listings';
 
 const FONT = "var(--font-brand), sans-serif";
-const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
 /** The team inbox. Claims, corrections and removals all come here and are handled by hand. */
 export const LISTINGS_INBOX = 'info@gavelling.com';
@@ -73,47 +72,53 @@ export function formatCheckedDate(iso: string): string | null {
 
 const linkStyle: React.CSSProperties = { color: 'inherit', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 };
 
-/** The sidebar card that replaces Apply on a listing. */
-export function ListingCta({ fullName, shortName, slug, website_url, instagram_url, past }: {
+/** The rail of a listing: the bell (the one main button), their website, then the claim in a card of
+ *  its own. Without a bell (it has started, or it is over) the website is the main button. */
+export function ListingCta({ fullName, shortName, slug, website_url, instagram_url, past, bell = null }: {
   fullName: string;
   shortName: string;
   slug: string;
   website_url: string | null;
   instagram_url: string | null;
   past: boolean;
+  /** The "Remind me" bell, when a reminder can still be promised. */
+  bell?: React.ReactNode;
 }) {
   const out = listingOutboundLink({ website_url, instagram_url });
   return (
-    <div
-      className="relative rounded-[20px] p-6 overflow-hidden"
-      style={{ backgroundColor: 'var(--gv-main)', boxShadow: '0 16px 40px color-mix(in srgb, var(--gv-main) 28%, transparent)' }}
-    >
-      <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
-        {past ? 'This Edition Has Ended' : 'How to Apply'}
-      </p>
-      <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: FONT, lineHeight: 1.55, margin: '6px 0 14px 0' }}>
-        {past
-          ? `See ${shortName}'s own website for the next edition.`
-          : `${shortName} takes applications on its own website, not on Gavelling.`}
-      </p>
-      {out && (
-        <a
-          href={out.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full rounded-xl py-3 font-bold text-sm focus:outline-none"
-          style={{
-            backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: FONT,
-            boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none',
-            transition: `background-color 200ms ${EASE}`,
-          }}
-        >
-          <ExternalLink size={15} strokeWidth={2.2} aria-hidden />
-          {out.label}
-        </a>
-      )}
+    <>
+      <div
+        className="relative rounded-[20px] p-6"
+        style={{ backgroundColor: 'var(--gv-main)', boxShadow: '0 16px 40px color-mix(in srgb, var(--gv-main) 28%, transparent)' }}
+      >
+        <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
+          {past ? 'This Edition Has Ended' : 'How to Apply'}
+        </p>
+        {(!past || out) && (
+          <p style={{ color: 'color-mix(in srgb, var(--gv-on-main) 78%, transparent)', fontFamily: FONT, fontSize: 13, lineHeight: 1.55, margin: '6px 0 16px 0' }}>
+            {past
+              ? `See ${shortName}'s own website for the next edition.`
+              : `${shortName} takes applications on its own website, not on Gavelling.`}
+          </p>
+        )}
+        {bell}
+        {out && (
+          <a
+            href={out.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex items-center justify-center gap-2 w-full rounded-xl font-bold transition-[filter,transform] hover:brightness-105 active:scale-[0.98] focus:outline-none focus-visible:ring-2 ${bell ? 'mt-4 py-3 text-sm' : 'py-3.5 text-[15px]'}`}
+            style={bell
+              ? { color: 'var(--gv-on-main)', fontFamily: FONT, textDecoration: 'none', border: '1px solid color-mix(in srgb, var(--gv-on-main) 45%, transparent)' }
+              : { backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: FONT, boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none' }}
+          >
+            <ExternalLink size={17} strokeWidth={1.5} aria-hidden />
+            {out.label}
+          </a>
+        )}
+      </div>
       <ClaimListingButton fullName={fullName} shortName={shortName} slug={slug} outbound={out} />
-    </div>
+    </>
   );
 }
 

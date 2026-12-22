@@ -17,7 +17,8 @@ import { MetadataRoute } from 'next';
 //   - /unsubscribe, /drafts/...?stop=1 and /conferences/new?draft=...&stop=1
 //     act on GET for a real person.
 //   - /r/<token>/<key> (campaign email links) counts a click on GET.
-//   - /api/ is not pages (except the OG cards, which image crawlers may fetch).
+//   - /api/ is not pages (except the OG cards and listing pictures, which image
+//     crawlers may fetch: blocked, Google listed 1,026 listing pictures bare).
 // Never add a private PAGE here: add it to NOINDEX_ROUTES in next.config.ts.
 // `npm run check:indexability` fails if a known private page is disallowed.
 export default function robots(): MetadataRoute.Robots {
@@ -25,7 +26,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/api/og/'],
+        allow: ['/', '/api/og/', '/api/listing-image/'],
         disallow: [
           '/chair/',
           '/delegate/',
