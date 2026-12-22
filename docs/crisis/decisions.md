@@ -380,3 +380,12 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - The lock holds in the database too (077, `_crisis_need_character`, error `crisis_character_locked`): notes, edits, co-signing, meetings and backroom messages. Declining a meeting or a co-signature, and withdrawing, stay possible.
 - Second audit (078): allocations moved from Crisis run with `app.trusted_write` so the application's assigned seat follows even when the director is no conference organiser (payment and status are not touched); a removed cabinet's private news becomes drafts; a past character shows only the messages of the time the person played it.
 - Reads (076): `crisis_my_access()` works the viewer out once per query (directives and notes). A new policy on those tables uses it, never a chain of `crisis_*` functions per row. Notification pings name their people (`m`), live re-reads are spread over 0.25 to 1 s, and a hidden tab reads nothing until it is seen again. Demo visitors: 40 new writes per 10 minutes, "Try it as" included.
+
+## Part 64: the demo cleaned, three questions answered (Peter, 22 Dec 2026)
+
+- **Cabinet directives in the room are decided by anyone with the chair password.** No account lock; never add one unasked.
+- **A crisis invite opens only for the account whose email was invited.** A different signed-in email stays refused.
+- **"#1 MUN Crisis Tool in the World" stays** on /crisis.
+- **The demo is clean** (079): test directives, news, broadcasts, notifications, spare characters, map paint and joke replies are gone; everyone is alive; the US is ExComm's; the test players carry made-up names. Five directives wait for a reply, one waits for the ExComm chair and one meeting waits for approval, so a visitor always has something to do.
+- **Every reset re-dates the demo**: `_crisis_demo_shift` moves the times in the `baseline` copy by the copy's age, so waiting times start at 4 to 18 minutes. Change the demo on purpose, then run `crisis_demo_take_snapshot(demo, 'baseline')` right after a reset, never hours later (the waiting times would be stored as hours).
+- The demo as it was: snapshot `before-cleanup-2026-12-22`.
