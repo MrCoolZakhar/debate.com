@@ -15,6 +15,7 @@ import { getPendingMotionsList, requestGslSpot } from '@/lib/committeeService';
 import { readDelegateAllowance, recordDelegateAllowance, type DelegateAllowance } from '@/lib/delegateAllowance';
 import type { Committee, Delegate } from '@/lib/types';
 import { Btn, CK } from '../../crisisKit';
+import { LOCK_LINE, LOCK_TITLE, useCharacterLock } from './characterLock';
 import { sameSeat, type CrisisRoom } from './useCrisisRoom';
 import { HoverHint } from '@/components/HoverHint';
 
@@ -74,6 +75,7 @@ function RequestToSpeak({ committee, seat }: { committee: Committee; seat: Deleg
   const over = !!committee.endedAt;
   const paused = !over && (!!committee.suspendedAt || committee.phase === 'adjourned');
   const absent = seat.status === 'absent';
+  const lock = useCharacterLock();
 
   // Cooldowns (persisted, per committee AND seat; shared with the delegate phone).
   const [cooldown, setCooldown] = useState<GslCooldown>(() => readCooldown(committee.id, country));
@@ -187,6 +189,7 @@ function RequestToSpeak({ committee, seat }: { committee: Committee; seat: Deleg
   const req = (() => {
     if (iHaveFloor) return { label: 'You have the floor', hint: undefined as string | undefined, off: true };
     if (onList) return { label: 'You are on the list', hint: undefined, off: true };
+    if (lock) return { label: 'Request to speak', hint: `${LOCK_TITLE}. ${LOCK_LINE}`, off: true };
     if (over) return { label: 'Request to speak', hint: 'The session has ended', off: true };
     if (paused) return { label: 'Request to speak', hint: 'The session is suspended', off: true };
     if (closedPhase) return { label: 'Request to speak', hint: 'Open again on the speakers list', off: true };

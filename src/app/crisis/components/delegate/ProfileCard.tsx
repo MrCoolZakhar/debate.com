@@ -3,7 +3,7 @@
 // the card's top edge like the organiser Live Status emblem (one third outside, never clipped), the name,
 // title and cabinet (logo and name) sit under it, and a click opens My Character.
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, UserRound } from 'lucide-react';
 import type { Cabinet, Character } from '@/lib/crisis/types';
 import { Card, CK, OverhangCard } from '../../crisisKit';
 import { STATUS_WORD } from '../character/characterStatus';
@@ -13,7 +13,13 @@ export const AVATAR_SIZE = 96;
 export default function ProfileCard({ me, cabinet, color, onOpen }: { me: Character | null; cabinet: Cabinet | null; color: string; onOpen: () => void }) {
   if (!me) {
     return (
-      <Card><p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>You have no character yet. Ask your Crisis Director to give you one.</p></Card>
+      <Card warm style={{ textAlign: 'center', padding: '18px 16px' }}>
+        <span aria-hidden className="inline-grid place-items-center" style={{ width: 72, height: 72, borderRadius: '50%', border: `1.5px dashed ${CK.red}`, color: CK.red }}>
+          <UserRound size={34} strokeWidth={1.5} />
+        </span>
+        <b style={{ display: 'block', marginTop: 10, fontSize: 17, lineHeight: 1.25, fontWeight: 800, color: CK.ink }}>No character right now</b>
+        <span style={{ display: 'block', marginTop: 3, fontSize: 13.5, color: CK.inkSoft }}>The crisis team will assign one soon.</span>
+      </Card>
     );
   }
   return (

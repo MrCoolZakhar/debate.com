@@ -3,9 +3,10 @@
 //    At the deepest zoom, where zooming cannot separate them any more, they fan out around their spot instead.
 // 2. Country names step aside from tokens and from each other, and hide when there is no room. A character's name
 //    hides when it would sit under a token or another name; it comes back on hover.
-// Only DOM reads, then DOM writes, once per call. No React state.
+// Only DOM reads, then DOM writes, once per call. No React state. Screen grids keep every comparison to neighbours.
 
 import type { Map as MLMap, Marker as MLMarker } from 'maplibre-gl';
+import { createBoxGrid, createPointGrid, type GridBox } from './spatialGrid';
 
 export interface MarkerRec { marker: MLMarker; el: HTMLElement }
 
@@ -22,8 +23,7 @@ export interface DeclutterInput {
   tokenPx: number;
 }
 
-type Box = { x1: number; y1: number; x2: number; y2: number };
-const hit = (a: Box, b: Box, pad = 2) => a.x1 < b.x2 + pad && a.x2 + pad > b.x1 && a.y1 < b.y2 + pad && a.y2 + pad > b.y1;
+type Box = GridBox;
 const boxOf = (r: DOMRect, ox: number, oy: number): Box => ({ x1: r.left - ox, y1: r.top - oy, x2: r.right - ox, y2: r.bottom - oy });
 
 /** The member ids of every group, keyed by the unit that stands for it. Read by a click on the group. */
@@ -45,6 +45,8 @@ export function declutter(inp: DeclutterInput): Groups {
   }
   list.sort((a, b) => b.strength - a.strength || (a.id < b.id ? -1 : 1));
   const near = tokenPx * 0.9;
+  const grid = createPointGrid(near);
+  list.forEach((u, i) => grid.add(i, u.x, u.y));
   const taken = new Set<string>();
   const plan: Array<{ lead: U; members: U[] }> = [];
   for (const a of list) {
@@ -52,7 +54,8 @@ export function declutter(inp: DeclutterInput): Groups {
     taken.add(a.id);
     const members = [a];
     if (!keepAlone.has(a.id) && !a.m.el.dataset.drag) {
-      for (const b of list) {
+      for (const i of grid.near(a.x, a.y)) {
+        const b = list[i];
         if (taken.has(b.id) || keepAlone.has(b.id) || b.m.el.dataset.drag || b.owner !== a.owner) continue;
         if (Math.hypot(a.x - b.x, a.y - b.y) < near) { members.push(b); taken.add(b.id); }
       }
@@ -84,11 +87,11 @@ export function declutter(inp: DeclutterInput): Groups {
   });
 
   // ── 3. write: groups ──
-  // A token leaving a group gets its own name back as its tooltip.
+  // A token leaving a group gets its own name back (aria-label, which the hover hint reads).
   const ungroup = (el: HTMLElement) => {
     el.querySelector('.wm-count')?.remove();
     el.classList.remove('wm-hid');
-    if (el.dataset.group && el.dataset.title0) { el.title = el.dataset.title0; el.setAttribute('aria-label', el.dataset.title0); }
+    if (el.dataset.group && el.dataset.title0) el.setAttribute('aria-label', el.dataset.title0);
     delete el.dataset.group;
     delete el.dataset.title0;
   };
@@ -112,15 +115,14 @@ export function declutter(inp: DeclutterInput): Groups {
     groups.set(lead.id, members.map((g) => g.id));
     el.querySelector('.wm-count')?.remove();
     el.classList.remove('wm-hid');
-    if (!el.dataset.group) el.dataset.title0 = el.title;
+    if (!el.dataset.group) el.dataset.title0 = el.getAttribute('aria-label') ?? '';
     el.dataset.group = String(members.length);
     const count = document.createElement('span');
     count.className = 'wm-count';
     count.textContent = String(members.length);
     el.appendChild(count);
     const names = members.map((g) => g.name).join(', ');
-    el.title = `${members.length} units: ${names}. Click to see them apart.`;
-    el.setAttribute('aria-label', el.title);
+    el.setAttribute('aria-label', `${members.length} units: ${names}. Click to see them apart.`);
     for (const g of members.slice(1)) {
       ungroup(g.m.el);
       g.m.el.classList.add('wm-hid');
@@ -129,17 +131,17 @@ export function declutter(inp: DeclutterInput): Groups {
   }
 
   // Obstacles for names: every token still drawn, and every character's portrait.
-  const obstacles: Box[] = [];
+  const obstacles = createBoxGrid();
   const half = tokenPx / 2;
   for (const { lead, members } of plan) {
     if (members.length >= 2 && deepest) {
-      for (const g of members) { const o = g.m.marker.getOffset(); obstacles.push({ x1: g.x + o.x - half, y1: g.y + o.y - half, x2: g.x + o.x + half, y2: g.y + o.y + half }); }
-    } else obstacles.push({ x1: lead.x - half, y1: lead.y - half, x2: lead.x + half, y2: lead.y + half });
+      for (const g of members) { const o = g.m.marker.getOffset(); obstacles.add({ x1: g.x + o.x - half, y1: g.y + o.y - half, x2: g.x + o.x + half, y2: g.y + o.y + half }); }
+    } else obstacles.add({ x1: lead.x - half, y1: lead.y - half, x2: lead.x + half, y2: lead.y + half });
   }
-  for (const c of charRecs) obstacles.push(c.disc);
+  for (const c of charRecs) obstacles.add(c.disc);
 
   // ── 4. write: country names, the big ones first ──
-  const placed: Box[] = [];
+  const placed = createBoxGrid();
   const steps = [0, -1, 1, -2, 2];
   labelRecs.sort((a, b) => Number(b.big) - Number(a.big));
   for (const l of labelRecs) {
@@ -148,10 +150,10 @@ export function declutter(inp: DeclutterInput): Groups {
     for (const s of steps) {
       const dy = s * (h + 4);
       const b = { x1: l.base.x1, y1: l.base.y1 + dy, x2: l.base.x2, y2: l.base.y2 + dy };
-      if (obstacles.some((o) => hit(b, o)) || placed.some((o) => hit(b, o, 4))) continue;
+      if (obstacles.overlaps(b) || placed.overlaps(b, 4)) continue;
       l.mk.setOffset([0, dy]);
       l.el.classList.remove('wm-lab-off');
-      placed.push(b);
+      placed.add(b);
       done = true;
       break;
     }
@@ -162,10 +164,9 @@ export function declutter(inp: DeclutterInput): Groups {
   for (const c of charRecs) {
     if (!c.nameEl) continue;
     if (!c.name) { c.nameEl.classList.remove('wm-name-off'); continue; }
-    const others = obstacles.filter((o) => o !== c.disc);
-    const blocked = others.some((o) => hit(c.name as Box, o)) || placed.some((o) => hit(c.name as Box, o));
+    const blocked = obstacles.overlaps(c.name, 2, c.disc) || placed.overlaps(c.name);
     c.nameEl.classList.toggle('wm-name-off', blocked);
-    if (!blocked) placed.push(c.name);
+    if (!blocked) placed.add(c.name);
   }
 
   // Names fade when the whole world is in view.

@@ -7,6 +7,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { serverNowIso } from '@/lib/serverClock';
 import { getCrisisClient, saveCrisisToken, anonClient } from './client';
+import { sharedReadKey, sharedRead, forgetSharedReads, tickRead } from './shared';
+import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { maxBytesFor, resolveFileType } from './mediaTypes';
 import {
@@ -23,6 +25,7 @@ export interface CrisisRef { conf: string; crisis: string; id: string }
 
 const RPC_MESSAGES: Record<string, string> = {
   crisis_forbidden: 'You do not have access to do that in this crisis.',
+  crisis_character_locked: 'Locked. Wait for another character. The crisis team will assign it soon.',
   crisis_not_found: 'That could not be found. It may have been removed.',
   crisis_bad_outcome: 'Pick an outcome before sending.',
   crisis_reply_required: 'Write a reply before sending.',
@@ -52,42 +55,7 @@ async function c(ref: Pick<CrisisRef, 'conf' | 'crisis'>): Promise<SupabaseClien
 }
 
 // ─────────── Shared reads (20 Nov 2026, crisis load hotfix) ───────────
-// Several components on one page read the same list on the same ping (a delegate's page read crisis_directives 8 times per ping).
-// sharedRead runs a read once: a caller with the same key gets the read in flight, or its result if it finished under
-// SHARED_READ_KEEP_MS ago. A failed read is never kept. Every write to directives, co-authors, notes or notifications calls
-// forgetSharedReads before and after it, so a page that writes and re-reads never sees a result from before its own write.
-const SHARED_READ_KEEP_MS = 1_500;
-interface SharedReadEntry { refId: string; promise: Promise<unknown>; doneAt: number | null }
-const sharedReads = new Map<string, SharedReadEntry>();
-// Each Supabase client gets its own number, so an account user and a personal-code user in one tab never share a result.
-const clientIds = new WeakMap<object, number>();
-let nextClientId = 1;
-/** A stable id for the client a read uses (part of every shared-read key). */
-export function crisisClientKey(client: object): number {
-  let id = clientIds.get(client);
-  if (id === undefined) { id = nextClientId++; clientIds.set(client, id); }
-  return id;
-}
-/** The shared-read key: the function name, the crisis, the conference and crisis slugs, and the client used. */
-export function sharedReadKey(name: string, ref: CrisisRef, client: object): string {
-  return `${name}|${ref.id}|${ref.conf}|${ref.crisis}|${crisisClientKey(client)}`;
-}
-export function sharedRead<T>(key: string, refId: string, run: () => Promise<T>): Promise<T> {
-  const hit = sharedReads.get(key);
-  if (hit && (hit.doneAt === null || Date.now() - hit.doneAt < SHARED_READ_KEEP_MS)) return hit.promise as Promise<T>;
-  const entry: SharedReadEntry = { refId, promise: Promise.resolve(), doneAt: null };
-  const promise = run().then(
-    (v) => { if (sharedReads.get(key) === entry) entry.doneAt = Date.now(); return v; },
-    (e) => { if (sharedReads.get(key) === entry) sharedReads.delete(key); throw e; },
-  );
-  entry.promise = promise;
-  sharedReads.set(key, entry);
-  return promise;
-}
-/** Drop every kept or in-flight shared read of this crisis (callers already holding a promise keep it). */
-export function forgetSharedReads(refId: string): void {
-  for (const [k, e] of sharedReads) if (e.refId === refId) sharedReads.delete(k);
-}
+export { crisisClientKey, sharedReadKey, sharedRead, forgetSharedReads } from './shared';
 
 function must<T>(res: { data: T | null; error: unknown }, fallback: string): T {
   if (res.error) throw new UserFacingError(crisisError(res.error, fallback));
@@ -172,15 +140,16 @@ export async function setCrisisArchived(crisisId: string, archived: boolean): Pr
   must(res, archived ? 'Could not archive the crisis.' : 'Could not restore the crisis.');
 }
 
-/** Whether this account may switch Gavelling Crisis on (part 47: Peter only for now). Asked once per page load; a failed read is "no". */
+/** Whether this account may switch Gavelling Crisis on (part 47: Peter only until 24 Dec 2026 00:00 UTC). A failed read is "no". */
 let canCreateAsk: Promise<boolean> | null = null;
 export function crisisCanCreate(): Promise<boolean> {
   if (!canCreateAsk) {
     canCreateAsk = (async () => {
       const client = await getCrisisClient('', '');
       const res = await client.rpc('crisis_can_create');
-      if (res.error) { canCreateAsk = null; return false; }
-      return res.data === true;
+      // Only a yes is kept: "no" turns into "yes" at the public opening (24 Dec 2026), and a tab already open asks again.
+      if (res.error || res.data !== true) canCreateAsk = null;
+      return !res.error && res.data === true;
     })().catch(() => { canCreateAsk = null; return false; });
   }
   return canCreateAsk;
@@ -210,7 +179,8 @@ export async function loadCore(ref: CrisisRef): Promise<CrisisCore> {
     client.from('crises').select('*').eq('id', ref.id).single(),
     client.from('crisis_cabinets').select('*').eq('crisis_id', ref.id).order('sort'),
     client.from('crisis_members').select(MEMBER_COLUMNS).eq('crisis_id', ref.id).order('display_name'),
-    client.from('crisis_characters').select('*').eq('crisis_id', ref.id).order('sort').order('name'),
+    // Staff and chairs get whole rows; a delegate gets their own whole and their cabinet's without powers, guide or hidden position (docs/crisis/sql/075).
+    client.rpc('crisis_cast', { p_crisis: ref.id }),
   ]);
   // The crisis row is gone from this person's view: they were taken off it, or it was closed (prompt 56).
   const crErr = cr.error as { code?: string } | null;
@@ -252,11 +222,43 @@ export async function loadMyGoals(ref: CrisisRef): Promise<string | null> {
   return typeof res.data === 'string' && res.data.trim() ? res.data : null;
 }
 
+/** A character this person played before, with the private conversation of that time (read only; docs/crisis/sql/074). */
+export interface PastCharacter {
+  character_id: string; name: string; title: string | null; picture_url: string | null; bio: string | null; status: Character['status'];
+  cabinet: string | null; color: string | null; from: string; to: string;
+  messages: Array<{ id: string; mine: boolean | null; from_staff: boolean; body: string; created_at: string }>;
+}
+export async function loadMyPast(ref: CrisisRef): Promise<PastCharacter[]> {
+  const client = await c(ref);
+  return must(await client.rpc('crisis_my_past', { p_crisis: ref.id }), 'Could not load your earlier characters.') as PastCharacter[];
+}
+
+/** Takes a cabinet out of the crisis (Directors; docs/crisis/sql/075). Its committee and seats in Manage stay. */
+export type RemoveCabinetResult = { ok: true; characters: number; people_kept: number } | { ok: false; reason: 'last' | 'draft' | 'demo' };
+export async function removeCabinet(ref: CrisisRef, cabinetId: string): Promise<RemoveCabinetResult> {
+  forgetSharedReads(ref.id);
+  const client = await c(ref);
+  const res = await client.rpc('crisis_remove_cabinet', { p_cabinet: cabinetId });
+  forgetSharedReads(ref.id);
+  return must(res, 'Could not remove the cabinet.') as RemoveCabinetResult;
+}
+
+/** Joins two crises of one conference: everything of `from` moves into `into`, and the emptied one is archived. */
+export type MergeCrisesResult = { ok: true; slug: string } | { ok: false; reason: 'same' | 'other_conference' | 'archived' | 'draft' | 'demo' };
+export async function mergeCrises(intoId: string, fromId: string): Promise<MergeCrisesResult> {
+  const client = await getCrisisClient('', '');
+  const res = await client.rpc('crisis_merge', { p_into: intoId, p_from: fromId });
+  forgetSharedReads(intoId); forgetSharedReads(fromId);
+  return must(res, 'Could not join the crises.') as MergeCrisesResult;
+}
+
 /** Characters of other cabinets as this viewer may see them (names only or full, per settings). */
 export async function loadWorld(ref: CrisisRef): Promise<Array<Pick<Character, 'id' | 'cabinet_id' | 'name' | 'status' | 'title' | 'bio' | 'picture_url'>>> {
   const client = await c(ref);
-  const res = await client.rpc('crisis_world', { p_crisis: ref.id });
-  return must(res, 'Could not load the characters.') as Array<Pick<Character, 'id' | 'cabinet_id' | 'name' | 'status' | 'title' | 'bio' | 'picture_url'>>;
+  return tickRead('loadWorld', ref, client, async () => {
+    const res = await client.rpc('crisis_world', { p_crisis: ref.id });
+    return must(res, 'Could not load the characters.') as Array<Pick<Character, 'id' | 'cabinet_id' | 'name' | 'status' | 'title' | 'bio' | 'picture_url'>>;
+  });
 }
 
 export async function loadSecrets(ref: CrisisRef): Promise<CharacterSecret[]> {
@@ -515,7 +517,7 @@ export type SubmitResult =
   | { ok: false; reason: 'paused'; note?: string | null }
   | { ok: false; reason: 'cooldown'; wait_seconds: number }
   | { ok: false; reason: 'too_long'; limit: number }
-  | { ok: false; reason: 'inactive'; status: 'dead' | 'arrested' | 'missing' };
+  | { ok: false; reason: 'inactive'; status: 'dead' | 'arrested' | 'missing' | 'waiting' };
 
 /** A co-author signs a joint directive (accept) or steps out of it (decline) (docs/crisis/sql/054). `sent` = it went to the backroom. */
 export async function respondCoauthor(ref: CrisisRef, directiveId: string, accept: boolean): Promise<{ ok: boolean; sent?: boolean; reason?: 'not_pending' }> {
@@ -568,6 +570,7 @@ export async function requestDirectiveChanges(ref: CrisisRef, directiveId: strin
 export type ResendResult =
   | { ok: true; id: string; awaiting_chair: boolean }
   | { ok: false; reason: 'not_returned' }
+  | { ok: false; reason: 'inactive'; status: 'dead' | 'arrested' | 'missing' | 'waiting' }
   | { ok: false; reason: 'paused'; note?: string | null }
   | { ok: false; reason: 'too_long'; limit: number };
 
@@ -612,12 +615,14 @@ export type AnswerResult =
 /** A delegate's cabinet directives, every one in their cabinet, approved or not (crisis_cabinet_directives; owner, 4 Dec 2026). Empty for anyone else. */
 export async function listCabinetDirectives(ref: CrisisRef): Promise<Directive[]> {
   const client = await c(ref);
-  const res = await client.rpc('crisis_cabinet_directives', { p_crisis: ref.id });
-  if (res.error) {
-    if (res.error.code === 'PGRST202') return []; // not applied yet
-    throw res.error;
-  }
-  return (Array.isArray(res.data) ? res.data : []) as Directive[];
+  return tickRead('listCabinetDirectives', ref, client, async () => {
+    const res = await client.rpc('crisis_cabinet_directives', { p_crisis: ref.id });
+    if (res.error) {
+      if (res.error.code === 'PGRST202') return []; // not applied yet
+      throw res.error;
+    }
+    return (Array.isArray(res.data) ? res.data : []) as Directive[];
+  });
 }
 
 /** The status of some directives, by id (the bell hides "new directive" notices once the directive is dealt with). */
@@ -655,7 +660,7 @@ export async function answerDirective(ref: CrisisRef, directiveId: string, outco
   return must(res, 'Could not send the reply. It is kept, try again.') as AnswerResult;
 }
 
-export type EditDirectiveResult = { ok: true } | { ok: false; reason: 'answered' | 'being_answered' | 'approved' } | { ok: false; reason: 'too_long'; limit: number };
+export type EditDirectiveResult = { ok: true } | { ok: false; reason: 'answered' | 'being_answered' | 'approved' | 'joint' } | { ok: false; reason: 'too_long'; limit: number };
 
 /** The author edits their directive until staff answer it (docs/crisis/sql/030). */
 export async function editDirective(ref: CrisisRef, directiveId: string, d: Partial<Pick<DirectiveDraft, 'title' | 'body' | 'themes' | 'receiver' | 'covert'>>): Promise<EditDirectiveResult> {
@@ -719,8 +724,10 @@ export async function addNote(ref: CrisisRef, directiveId: string, body: string,
 
 export async function listNews(ref: CrisisRef): Promise<News[]> {
   const client = await c(ref);
-  const res = await client.from('crisis_news').select('*').eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(500);
-  return must(res, 'Could not load the news.') as News[];
+  return tickRead('listNews', ref, client, async () => {
+    const res = await client.from('crisis_news').select('*').eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(500);
+    return must(res, 'Could not load the news.') as News[];
+  });
 }
 
 export async function saveNews(ref: CrisisRef, id: string | null, n: { title: string; body: string; source_label?: string | null; image_url?: string | null; banner_url?: string | null; attachment_url?: string | null; attachment_name?: string | null; audience_cabinet_id?: string | null }): Promise<string> {
@@ -746,11 +753,13 @@ export async function rejectPressRelease(ref: CrisisRef, newsId: string): Promis
 
 export async function loadResources(ref: CrisisRef): Promise<{ types: ResourceType[]; resources: Resource[] }> {
   const client = await c(ref);
-  const [t, r] = await Promise.all([
-    client.from('crisis_resource_types').select('*').eq('crisis_id', ref.id).order('sort'),
-    client.from('crisis_resources').select('*').eq('crisis_id', ref.id),
-  ]);
-  return { types: must(t, 'Could not load the resources.') as ResourceType[], resources: must(r, 'Could not load the resources.') as Resource[] };
+  return tickRead('loadResources', ref, client, async () => {
+    const [t, r] = await Promise.all([
+      client.from('crisis_resource_types').select('*').eq('crisis_id', ref.id).order('sort'),
+      client.from('crisis_resources').select('*').eq('crisis_id', ref.id),
+    ]);
+    return { types: must(t, 'Could not load the resources.') as ResourceType[], resources: must(r, 'Could not load the resources.') as Resource[] };
+  });
 }
 
 export async function addResourceType(ref: CrisisRef, t: { name: string; unit?: string | null; scope: 'character' | 'cabinet' }): Promise<string> {
@@ -796,17 +805,23 @@ const MEETING_COLUMNS = 'id, crisis_id, requested_by_member, requested_by_charac
 
 export async function loadMap(ref: CrisisRef): Promise<{ regions: MapRegion[]; units: MapUnit[]; shapes: MapShape[] }> {
   const client = await c(ref);
-  const [rg, un, sh, notes] = await Promise.all([
-    client.from('crisis_map_regions').select('*').eq('crisis_id', ref.id),
-    client.from('crisis_units').select(UNIT_COLUMNS).eq('crisis_id', ref.id),
-    client.from('crisis_shapes').select('*').eq('crisis_id', ref.id),
+  // Paged: one request stops at 1,000 rows without a word, so a big map silently lost the rest.
+  const PAGE = 1000;
+  const paged = async <T,>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
+    const out: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const rows = must(await page(from, from + PAGE - 1), 'Could not load the map.') as T[];
+      out.push(...rows);
+      if (rows.length < PAGE) return out;
+    }
+  };
+  const [regions, units, shapes, notes] = await Promise.all([
+    paged<MapRegion>((a, b) => client.from('crisis_map_regions').select('*').eq('crisis_id', ref.id).order('region_key').range(a, b)),
+    paged<Omit<MapUnit, 'note'>>((a, b) => client.from('crisis_units').select(UNIT_COLUMNS).eq('crisis_id', ref.id).order('created_at').order('id').range(a, b)),
+    paged<MapShape>((a, b) => client.from('crisis_shapes').select('*').eq('crisis_id', ref.id).order('created_at').order('id').range(a, b)),
     staffNotes(client, ref),
   ]);
-  return {
-    regions: must(rg, 'Could not load the map.') as MapRegion[],
-    units: (must(un, 'Could not load the map.') as Array<Omit<MapUnit, 'note'>>).map((u) => ({ ...u, note: notes.units[u.id] ?? null })),
-    shapes: must(sh, 'Could not load the map.') as MapShape[],
-  };
+  return { regions, units: units.map((u) => ({ ...u, note: notes.units[u.id] ?? null })), shapes };
 }
 
 export async function setRegionOwner(ref: CrisisRef, regionKey: string, ownerCabinetId: string | null): Promise<void> {
@@ -897,6 +912,19 @@ export async function saveMapDraftVersioned(ref: CrisisRef, payload: Record<stri
   return must(res, 'Could not save the unsent map changes.') as MapDraftSave;
 }
 
+export type MapSend =
+  | { ok: true; added: string[]; addedUnits: string[] }
+  | { ok: false; reason: 'already_sent' }
+  | { ok: false; reason: 'newer'; version: number; payload: unknown; updated_by: string | null };
+
+/** Sends the team's unsent map changes ONCE: the changes and the clearing of the draft are one transaction under a lock, so two
+ *  people pressing at the same moment send one set (docs/crisis/sql/075). `set` is the draft as read at version `base`. */
+export async function sendMapDraft(ref: CrisisRef, set: Record<string, unknown>, base: number): Promise<MapSend> {
+  const client = await c(ref);
+  const res = await client.rpc('crisis_send_map_draft', { p_crisis: ref.id, p_base: base, p_set: set });
+  return must(res, 'Could not send the changes.') as MapSend;
+}
+
 /** After a send: clears the draft only if it is still the version that was sent; a newer one is kept. */
 export async function clearMapDraftVersioned(ref: CrisisRef, base: number): Promise<{ ok: boolean; kept?: boolean; version?: number }> {
   const client = await c(ref);
@@ -923,9 +951,10 @@ export async function saveMapDraft(ref: CrisisRef, payload: Record<string, unkno
 const BANNER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 
-async function upload(ref: CrisisRef, path: string, file: File, contentType: string = file.type): Promise<string> {
+// Every path carries its own time stamp and is never overwritten, so a browser may keep a copy for a year.
+async function upload(ref: CrisisRef, path: string, file: Blob, contentType: string = file.type): Promise<string> {
   const client = await c(ref);
-  const res = await client.storage.from('crisis-media').upload(path, file, { contentType, upsert: false });
+  const res = await client.storage.from('crisis-media').upload(path, file, { contentType, cacheControl: ONE_YEAR_CACHE, upsert: false });
   if (res.error) throw new UserFacingError(crisisError(res.error, 'Could not upload the file. Try again.'));
   return client.storage.from('crisis-media').getPublicUrl(path).data.publicUrl;
 }
@@ -935,16 +964,16 @@ async function upload(ref: CrisisRef, path: string, file: File, contentType: str
 export async function uploadCrisisBanner(ref: CrisisRef, file: File): Promise<string> {
   if (!BANNER_TYPES.includes(file.type)) throw new UserFacingError('Use a JPG, PNG, WebP or GIF image.');
   if (file.size > MAX_MEDIA_BYTES) throw new UserFacingError('The image is over 20 MB.');
-  const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-  return upload(ref, `${ref.id}/news/${Date.now()}-banner.${ext}`, file);
+  const small = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
+  return upload(ref, `${ref.id}/news/${Date.now()}-banner.${small.ext}`, small.blob, small.contentType);
 }
 
 /** A picture attached to a directive or a clarification: JPG, PNG, WebP or GIF up to 20 MB. Returns the public address. */
 export async function uploadCrisisImage(ref: CrisisRef, file: File): Promise<string> {
   if (!BANNER_TYPES.includes(file.type)) throw new UserFacingError('Use a JPG, PNG, WebP or GIF image.');
   if (file.size > MAX_MEDIA_BYTES) throw new UserFacingError('The image is over 20 MB.');
-  const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-  return upload(ref, `${ref.id}/directives/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`, file);
+  const small = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
+  return upload(ref, `${ref.id}/directives/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${small.ext}`, small.blob, small.contentType);
 }
 
 /** Any attached file: audio (mp3, m4a, wav, ogg), video (mp4, webm, mov), PDF, Word, PowerPoint, Excel, text, csv, zip or an image.
@@ -992,11 +1021,13 @@ export async function crisisForRoom(code: string): Promise<{ conference_slug: st
 
 export async function listMeetings(ref: CrisisRef): Promise<Meeting[]> {
   const client = await c(ref);
-  const [res, notes] = await Promise.all([
-    client.from('crisis_meetings').select(MEETING_COLUMNS).eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(1000),
-    staffNotes(client, ref),
-  ]);
-  return (must(res, 'Could not load the meetings.') as Array<Omit<Meeting, 'outcome_note'>>).map((m) => ({ ...m, outcome_note: notes.meetings[m.id] ?? null }));
+  return tickRead('listMeetings', ref, client, async () => {
+    const [res, notes] = await Promise.all([
+      client.from('crisis_meetings').select(MEETING_COLUMNS).eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(1000),
+      staffNotes(client, ref),
+    ]);
+    return (must(res, 'Could not load the meetings.') as Array<Omit<Meeting, 'outcome_note'>>).map((m) => ({ ...m, outcome_note: notes.meetings[m.id] ?? null }));
+  });
 }
 
 /** An invited delegate accepts or declines a meeting request (docs/crisis/sql/029e). */
@@ -1009,8 +1040,10 @@ export async function respondMeeting(ref: CrisisRef, meetingId: string, accept: 
 /** Who answered an invitation so far. */
 export async function listMeetingResponses(ref: CrisisRef): Promise<Array<{ meeting_id: string; character_id: string; response: 'accepted' | 'declined'; responded_at: string }>> {
   const client = await c(ref);
-  const res = await client.from('crisis_meeting_responses').select('meeting_id, character_id, response, responded_at').eq('crisis_id', ref.id);
-  return must(res, 'Could not load the answers.') as Array<{ meeting_id: string; character_id: string; response: 'accepted' | 'declined'; responded_at: string }>;
+  return tickRead('listMeetingResponses', ref, client, async () => {
+    const res = await client.from('crisis_meeting_responses').select('meeting_id, character_id, response, responded_at').eq('crisis_id', ref.id);
+    return must(res, 'Could not load the answers.') as Array<{ meeting_id: string; character_id: string; response: 'accepted' | 'declined'; responded_at: string }>;
+  });
 }
 
 /** Pause or reopen directives for one cabinet (the crisis-wide switch still pauses every cabinet). */
@@ -1068,10 +1101,11 @@ export async function decideMeeting(ref: CrisisRef, meetingId: string, status: M
   must(res, 'Could not save that meeting decision.');
 }
 
-export async function cancelMeeting(ref: CrisisRef, meetingId: string): Promise<void> {
+/** False when the crisis team had already decided it. */
+export async function cancelMeeting(ref: CrisisRef, meetingId: string): Promise<boolean> {
   const client = await c(ref);
   const res = await client.rpc('crisis_cancel_meeting', { p_meeting: meetingId });
-  must(res, 'Could not cancel the meeting.');
+  return must(res, 'Could not cancel the meeting.') === true;
 }
 
 // ─────────── Notifications (the bell) ───────────
@@ -1105,15 +1139,19 @@ export interface BackroomContact { id: string; name: string; role: 'director' | 
 
 export async function listBackroomMessages(ref: CrisisRef): Promise<BackroomMessage[]> {
   const client = await c(ref);
-  const rows = await readAllRows<BackroomMessage>((from, to) => client.from('crisis_backroom_messages').select('*').eq('crisis_id', ref.id)
-    .order('created_at', { ascending: false }).order('id').range(from, to), 'Could not load the messages.');
-  return rows.reverse();
+  return tickRead('listBackroomMessages', ref, client, async () => {
+    const rows = await readAllRows<BackroomMessage>((from, to) => client.from('crisis_backroom_messages').select('*').eq('crisis_id', ref.id)
+      .order('created_at', { ascending: false }).order('id').range(from, to), 'Could not load the messages.');
+    return rows.reverse();
+  });
 }
 
 export async function listBackroomReads(ref: CrisisRef): Promise<BackroomRead[]> {
   const client = await c(ref);
-  const res = await client.from('crisis_backroom_message_reads').select('member_id, character_id, read_at').eq('crisis_id', ref.id);
-  return must(res, 'Could not load the messages.') as BackroomRead[];
+  return tickRead('listBackroomReads', ref, client, async () => {
+    const res = await client.from('crisis_backroom_message_reads').select('member_id, character_id, read_at').eq('crisis_id', ref.id);
+    return must(res, 'Could not load the messages.') as BackroomRead[];
+  });
 }
 
 export async function backroomContacts(ref: CrisisRef): Promise<BackroomContact[]> {

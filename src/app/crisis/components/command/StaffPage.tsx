@@ -323,7 +323,10 @@ export function PersonDialog({ memberId, invite, now, onInvited, onClose }: {
   return (
     <CrisisDialog title={m.display_name} onClose={onClose} width={640}>
       <div className="flex flex-col" style={{ gap: 12, fontFamily: CK.font }}>
+        {/* Keyed on what Save writes: after "Give a spare" or a change made elsewhere the pickers start from the new values,
+            so Save can never put the old character back. */}
         <PersonPanel
+          key={`${m.role}|${m.cabinet_id ?? ''}|${m.character_id ?? ''}`}
           m={m}
           isMe={m.id === me}
           invite={invite}
@@ -809,7 +812,8 @@ function PersonPanel({ m, isMe, invite, onInvited, onClose, picture, info, headA
 
         {ask === 'remove' && (
           <ConfirmInline
-            text={`Remove ${m.display_name} from this crisis? Their directives stay, but they can no longer get in.`}
+            text={`Remove ${m.display_name} from this crisis? Their directives stay, but they can no longer get in.${
+              m.user_id && (m.role === 'delegate' || m.role === 'chair') ? ' Also remove them in Manage, or they are added back.' : ''}`}
             confirmLabel="Remove"
             busy={busy === 'remove'}
             onConfirm={remove}

@@ -34,6 +34,7 @@ export default function MeetingsPage() {
   const seq = useRef(0);
   const loaded = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
   const [now, setNow] = useState(() => serverNow());
   const isDelegate = role === 'delegate';
   const { responses, reload: reloadResponses } = useMeetingResponses(ref, true, !!fetched?.some((m) => m.status === 'awaiting_delegates'));
@@ -85,7 +86,9 @@ export default function MeetingsPage() {
   const answered = () => { void load(); void reloadResponses(); };
 
   const cancel = async (m: Meeting) => {
-    try { await cancelMeeting(ref, m.id); notifyOk('Meeting cancelled', 'crisis-meeting'); void load(); } catch (e) { notifyErr(crisisError(e, 'Could not cancel the meeting.'), 'crisis-meeting'); }
+    if (cancelling) return;
+    setCancelling(m.id);
+    try { if (await cancelMeeting(ref, m.id)) notifyOk('Meeting cancelled', 'crisis-meeting'); else notifyErr('This meeting was already decided.', 'crisis-meeting'); await load(); } catch (e) { notifyErr(crisisError(e, 'Could not cancel the meeting.'), 'crisis-meeting'); } finally { setCancelling(null); }
   };
 
   if (error && !meetings) return <Card style={{ marginTop: 8 }}><p role="alert" style={{ margin: 0, color: CK.red, fontWeight: 700 }}>{error}</p></Card>;
@@ -154,7 +157,7 @@ export default function MeetingsPage() {
                 {m.status === 'awaiting_delegates' && <AnswerList m={m} responses={responses} people={people} cabinets={core.cabinets} />}
                 {m.staff_note && <p style={{ margin: '10px 0 0', fontSize: 13, color: CK.inkSoft }}><b>Note from the backroom: </b>{m.staff_note}</p>}
                 {m.requested_by_member === memberId && isActive(m) && (
-                  <div style={{ marginTop: 12 }}><Btn tone="danger" size="sm" icon={<X size={14} strokeWidth={1.5} aria-hidden />} onClick={() => cancel(m)}>Cancel</Btn></div>
+                  <div style={{ marginTop: 12 }}><Btn tone="danger" size="sm" icon={<X size={14} strokeWidth={1.5} aria-hidden />} disabled={!!cancelling} onClick={() => cancel(m)}>{cancelling === m.id ? 'Cancelling' : 'Cancel'}</Btn></div>
                 )}
               </div>
             ))}

@@ -35,7 +35,7 @@ const articleSchema = {
   description: 'Comparing the best Model UN committee management tools in 2027.',
   url: 'https://gavelling.com/blog/best-mun-software-2027',
   datePublished: '2026-06-01',
-  dateModified: '2026-11-14',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -157,12 +157,16 @@ export default function Article2() {
         <p>
           Gavelling Conferences adds end-to-end conference management at no cost: delegate applications, <Link href="/blog/mun-country-allocation" style={{ color: '#1B3828', fontWeight: 600 }}>smart country-role allocations</Link>, delegation management for schools, <Link href="/blog/mun-conference-registration-payments" style={{ color: '#1B3828', fontWeight: 600 }}>payments and financial aid</Link>, study guide distribution, position paper review, chair and staff recruitment, awards that chairs nominate and the secretariat approves and publishes, each one landing as a verified entry on the delegate&rsquo;s shareable MUN CV, and a public conference directory where delegates <Link href="/conferences/explore" style={{ color: '#1B3828', fontWeight: 600 }}>find and apply to conferences worldwide</Link>.
         </p>
+        <H3>Crisis and press committees (live)</H3>
+        <p>
+          <Link href="/crisis" style={{ color: '#1B3828', fontWeight: 600 }}>Gavelling Crisis</Link> covers directives, a backroom, a live map, resources and crisis updates. It is open to every conference from 24 December 2026, free until 24 February 2027 and then 2 credits per delegate per day. Press committees are live too: reporters send releases that reach every committee room.
+        </p>
         <H3>Limitations</H3>
         <p>
-          Gavelling is a newer platform. Press committees are live: reporters send releases that reach every committee room. A dedicated crisis tool with directives and a crisis map is running with selected conferences rather than open to everyone, so if your conference is mostly crisis committees, ask us about it before you plan around it.
+          Gavelling is a newer platform.
         </p>
         <p><strong>Best for:</strong> any conference running standard GA, UNSC, or specialised committees that want a professional digital setup at zero cost.</p>
-        <p><strong>Price:</strong> Free.</p>
+        <p><strong>Price:</strong> Free. Gavelling Crisis is priced as above.</p>
 
         <H2>4. Option 2: MUN Command (mymun.com)</H2>
         <p>

@@ -16,9 +16,10 @@ import {
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, News, Resource, ResourceType } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import { UserX } from 'lucide-react';
 import { Card, CK } from '../../crisisKit';
-import DirectiveForm, { inactiveBanner, type DirectivePrefill, type DirectiveResend, type WorldCharacter } from './DirectiveForm';
+import DirectiveForm, { type DirectivePrefill, type DirectiveResend, type WorldCharacter } from './DirectiveForm';
+import { useCharacterLock } from './characterLock';
+import PastCharacters, { usePastCharacters } from './PastCharacters';
 import { splitAttached } from '../directives/attachedImage';
 import { dirNumber } from '@/lib/crisis/format';
 import MyDirectives, { type PersonRef } from './MyDirectives';
@@ -47,6 +48,9 @@ export default function DelegateHome() {
   const cabinetId = liveMember ? liveMember.cabinet_id : v.cabinetId;
   const crisis = core.crisis;
   const room = useCrisisRoom();
+  // No usable character (waiting, dead, arrested or missing): every composer is locked until there is one.
+  const lock = useCharacterLock();
+  const past = usePastCharacters(ref, characterId);
 
   const me = useMemo(() => core.characters.find((c) => c.id === characterId) ?? null, [core.characters, characterId]);
   const cabinetNames = useMemo(() => Object.fromEntries(core.cabinets.map((c) => [c.id, c.name])), [core.cabinets]);
@@ -70,6 +74,7 @@ export default function DelegateHome() {
   // When the cooldown before the next directive ends (told by the form), for the glance card.
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const news = useCrisisNews(ref);
+  const reloadNews = news.reload;
   // The delegate's one thread with the backroom: one more conversation in the Chat's list.
   const box = useBackroomMessages(ref, { enabled: !!characterId, staff: false, memberId });
   const openChat = () => setDialog('chat');
@@ -100,6 +105,20 @@ export default function DelegateHome() {
     const t = window.setTimeout(() => { void readDirectives(ref); void readResources(ref); void readWorld(ref); }, 0);
     return () => window.clearTimeout(t);
   }, [ref, readDirectives, readResources, readWorld]);
+  // Moved to another character or cabinet (the core's live member row says so): read what that seat may see. The pings for the new
+  // cabinet were filtered out until now, so nothing else would ask.
+  const seat = `${characterId ?? ''}|${cabinetId ?? ''}`;
+  const seatRead = useRef(seat);
+  useEffect(() => {
+    if (seatRead.current === seat) return undefined;
+    const t = window.setTimeout(() => {
+      seatRead.current = seat;
+      forgetSharedReads(ref.id);
+      setCabinetDirs(null);
+      void readDirectives(ref); void readResources(ref); void readWorld(ref); void reloadNews();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [seat, ref, readDirectives, readResources, readWorld, reloadNews]);
   // Goals are read again whenever I play someone else.
   useEffect(() => {
     const t = window.setTimeout(() => { void readGoals(ref, characterId); }, 0);
@@ -133,9 +152,11 @@ export default function DelegateHome() {
   const personOf = useCallback((id: string | null): PersonRef => {
     const c = id ? everyone.find((x) => x.id === id) : undefined;
     if (c) return { name: c.name, picture_url: c.picture_url ?? null, color: (c.cabinet_id && cabinetColor[c.cabinet_id]) || CK.red };
-    if (me) return { name: me.name, picture_url: me.picture_url, color: myColor };
+    const was = id ? past.find((x) => x.character_id === id) : undefined;
+    if (was) return { name: was.name, picture_url: was.picture_url, color: was.color ?? CK.red };
+    if (!id && me) return { name: me.name, picture_url: me.picture_url, color: myColor };
     return { name: '?', picture_url: null, color: CK.red };
-  }, [everyone, cabinetColor, me, myColor]);
+  }, [everyone, past, cabinetColor, me, myColor]);
   const memberName = useCallback((id: string | null) => (id ? core.members.find((m) => m.id === id)?.display_name ?? null : null), [core.members]);
 
   // "Edit and send again": a directive the chair sent back is copied into the form, and the form comes into view.
@@ -163,8 +184,6 @@ export default function DelegateHome() {
   // Paused for everyone, or for my cabinet only (the crisis-wide note wins when both are paused).
   const open = crisis.directives_open && cabinet?.directives_open !== false;
   const pausedNote = !crisis.directives_open ? crisis.directives_paused_note : cabinet?.directives_paused_note ?? null;
-  // A dead, arrested or missing character cannot send; the page says so and the form is locked.
-  const inactive = me && (me.status === 'dead' || me.status === 'arrested' || me.status === 'missing') ? inactiveBanner(me.status, me.status_note) : null;
 
   return (
     <div className="dh-page" style={{ paddingTop: 4 }}>
@@ -179,22 +198,6 @@ export default function DelegateHome() {
       <ParamDeepLink name="chat" onValue={openChatAt} />
       {loadError && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: CK.danger }}>{loadError}</p>}
 
-      {inactive && (
-        <section
-          role="status"
-          aria-label="Your character"
-          className="flex items-start"
-          style={{ gap: 12, background: CK.redGrad, color: '#FFF4E6', borderRadius: 20, boxShadow: CK.shadow, padding: '14px 18px', margin: '0 0 16px', flex: 'none' }}
-        >
-          <span aria-hidden style={{ lineHeight: 0, paddingTop: 2 }}><UserX size={22} strokeWidth={1.5} /></span>
-          <div style={{ minWidth: 0 }}>
-            <b style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>{inactive.title}</b>
-            {inactive.note && <p style={{ margin: '3px 0 0', fontSize: 14, fontWeight: 600, opacity: 0.95, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{inactive.note}</p>}
-            <p style={{ margin: '3px 0 0', fontSize: 13.5, opacity: 0.9 }}>The crisis team will give you a new character. You cannot send directives until then.</p>
-          </div>
-        </section>
-      )}
-
       <div className="dh-grid flex flex-col gap-6 xl:grid xl:items-start xl:gap-5 xl:grid-cols-[320px_minmax(0,6fr)_minmax(0,5fr)]">
         {/* Left: the character, the buttons, the tiny speakers list, the glance under it, then the resources (last on a phone). */}
         <div className="dh-col contents xl:flex xl:flex-col xl:gap-4 xl:min-w-0">
@@ -202,6 +205,7 @@ export default function DelegateHome() {
             <section aria-label="My profile">
               <ProfileCard me={me} cabinet={cabinet} color={myColor} onOpen={() => setDialog('character')} />
             </section>
+            <PastCharacters past={past} />
             <section aria-label="Actions">
               <RoomActions room={room} onChat={() => { setChatAt(null); openChat(); }} extraUnread={box.unreadTotal} hasBackroom={!!characterId} />
             </section>
@@ -235,7 +239,7 @@ export default function DelegateHome() {
             askVisibility={settings.publicPrivateDirectives}
             open={open}
             pausedNote={pausedNote}
-            blockedReason={inactive ? inactive.title : null}
+            lock={lock}
             onSent={() => { void readDirectives(ref); }}
             prefill={prefill}
             cabinet={cabinet ? { name: cabinet.name, logo_url: cabinet.logo_url, color: cabinet.color } : null}
@@ -274,7 +278,7 @@ export default function DelegateHome() {
       </div>
 
       {dialog === 'character' && me && (
-        <CharacterDialog me={me} color={myColor} goals={goals} goalsLoaded={goalsFresh} onClose={() => setDialog(null)} />
+        <CharacterDialog key={me.id} me={me} color={myColor} goals={goals} goalsLoaded={goalsFresh} onClose={() => setDialog(null)} />
       )}
       {dialog === 'news' && <NewsDialog items={news.items} error={news.error} initial={story} onClose={() => setDialog(null)} />}
       {dialog === 'chat' && <ChatDialog room={room} openOnBackroom={chatAt === 'backroom'} box={characterId ? box : null} onClose={() => setDialog(null)} />}

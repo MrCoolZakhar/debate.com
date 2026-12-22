@@ -7,7 +7,7 @@ import { H2, H3, Callout } from '@/components/blog/prose';
 export const metadata: Metadata = pageMetadata({
   title: 'MUN Crisis Committee Guide: How Crisis Committees Work',
   description:
-    'A complete guide to MUN crisis committees: how crisis arcs work, directive writing, the crisis staff, backroom vs frontroom, and how to perform well as a delegate.',
+    'A complete guide to MUN crisis committees: crisis arcs, directive writing, the crisis staff, backroom and frontroom, and how to do well as a delegate.',
   path: '/blog/mun-crisis-committee-guide',
   ogDescription:
     'Master crisis committees in Model UN with this complete guide.',
@@ -21,7 +21,7 @@ const articleSchema = {
   description: 'Complete guide to MUN crisis committees.',
   url: 'https://gavelling.com/blog/mun-crisis-committee-guide',
   datePublished: '2026-06-07',
-  dateModified: '2026-06-07',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -45,7 +45,7 @@ export default function Article() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <ArticleLayout
         slug="mun-crisis-committee-guide"
-        pitch="Run your MUN sessions, crisis or GA, with Gavelling's real-time committee management platform."
+        pitch="Keep your crisis committee's speakers, motions and voting in one free session."
       >
 
         <p>Crisis committees are the most dynamic format in Model UN. Where General Assembly committees debate policy over hours or days, crisis committees react to rapidly evolving fictional scenarios in real time. They demand faster thinking, stronger individual character play, and a completely different set of skills from standard MUN. Here is everything you need to know. If you are chairing or staffing one, read <Link href="/blog/how-to-run-crisis-committee">how to run a crisis committee</Link>.</p>
@@ -64,7 +64,8 @@ export default function Article() {
 
         <H2>What Is a Directive?</H2>
         <p>A directive is a written order submitted to the crisis staff, either as a collective committee directive (voted on like a resolution) or as a personal backroom directive. Directives typically instruct specific assets or officials to take actions: &quot;Deploy the 3rd Infantry Division to the northern border,&quot; or &quot;Transfer $2M from the discretionary fund to the offshore account.&quot;</p>
-        <p>The crisis staff responds to directives by updating the scenario. A well-written directive is specific, realistic within the scenario&apos;s rules, and accounts for potential failure. Vague directives (&quot;deal with the situation in the north&quot;) get vague results.</p>
+        <p>The crisis staff responds to directives by updating the scenario. A well-written directive is specific, realistic within the scenario&apos;s rules, and accounts for potential failure. Vague directives (&quot;deal with the situation in the north&quot;) get vague results. Practise with our <Link href="/blog/mun-crisis-directive-guide">worked directive examples</Link> and <Link href="/blog/mun-crisis-notes">crisis note examples</Link>.</p>
+        <p>Some conferences take directives on phones and laptops. On <Link href="/crisis"><strong>Gavelling Crisis</strong></Link>, which opens to every organiser on 24 December 2026, delegates send them from their own screen and read the reply there.</p>
 
         <H2>How Crisis Arcs Work</H2>
         <p>The crisis staff pre-plans a broad narrative arc: an escalating series of events designed to challenge the committee. But skilled crisis directors adapt the arc in real time based on how delegates respond. If the committee makes an unexpectedly brilliant move, the arc adjusts. If delegates miss a key signal, the crisis escalates. The best crisis scenarios feel genuinely unpredictable because they partially are.</p>
@@ -84,7 +85,7 @@ export default function Article() {
           <li><strong>Cabinet crisis:</strong> The committee is a national cabinet managing a domestic or international emergency.</li>
           <li><strong>Historical crisis:</strong> A council set in a historical moment (the Cuban Missile Crisis, a WWII-era cabinet, a Cold War intelligence committee).</li>
           <li><strong>Corporate crisis:</strong> A board of directors navigating a scandal, merger, or market collapse.</li>
-          <li><strong>Joint crisis (JCC):</strong> Two or more linked committees, Joint Crisis Committees, that interact with each other through the crisis staff, often representing opposing sides of a conflict.</li>
+          <li><strong>Joint crisis (JCC):</strong> Two or more linked committees, Joint Crisis Committees, that interact with each other through the crisis staff, often representing opposing sides of a conflict. Staff can read <Link href="/blog/mun-joint-crisis-committee">how to run a JCC</Link>.</li>
         </ul>
       </ArticleLayout>
     </>

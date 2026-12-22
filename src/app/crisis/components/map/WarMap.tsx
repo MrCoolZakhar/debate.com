@@ -21,7 +21,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { amount as fmtAmount } from '@/lib/crisis/format';
 import { readMapFocus, type MapFocus } from '@/lib/crisis/mapFocus';
 import {
-  addThirdParty, clearMapDraftVersioned, crisisError, editThirdParty, loadMap, loadMapDraftVersioned, removeThirdParty, saveCharacter, saveMapDraftVersioned, saveUnit, uploadCrisisImage,
+  addThirdParty, crisisError, editThirdParty, loadMap, loadMapDraftVersioned, removeThirdParty, saveCharacter, saveMapDraftVersioned, saveUnit, sendMapDraft, uploadCrisisImage,
 } from '@/lib/crisis/api';
 import { customTypeOf, unitPictureOf } from '@/lib/crisis/unitTypes';
 import type { UnitPreset } from '@/lib/crisis/unitPresets';
@@ -34,7 +34,7 @@ import {
 } from '@/lib/crisis/geo';
 import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
 import {
-  applyLocal, diffData, emptySet, isEmptySet, ownersInSet, parseSet, saveSet, sendSet, setSize, tidySet,
+  applyLocal, diffData, emptySet, isEmptySet, ownersInSet, parseSet, saveSet, setPayload, setSize, tidySet,
   type CharMove, type EditSet, type MapData, type ShapeInfo, type StageOptions, type UnitChange,
 } from './mapEdits';
 import type { BaseMap, Cabinet, MapShape, MapUnit, ThirdParty, UnitKind } from '@/lib/crisis/types';
@@ -89,6 +89,9 @@ import {
   MAP_CSS, PEN_CURSOR, makeCorner, makeCountryLabel, makeGhost, makeMidpoint, makeShapeLabel, makeSightHandle, makeVertex,
   paintCharacter, paintToken, safeColor,
 } from './tokens';
+import { loadMapEngine, rememberMapFile } from './preload';
+import { createMarkerTip } from './markerTip';
+import { createPointGrid } from './spatialGrid';
 
 type TerrRef = { kind: 'country'; key: string } | { kind: 'area'; id: string };
 
@@ -266,6 +269,41 @@ function shareData(prev: MapData | null, next: MapData): MapData {
   return regions === prev.regions && units === prev.units && shapes === prev.shapes ? prev : { regions, units, shapes };
 }
 
+/**
+ * The same object for as long as its contents are the same. The crisis settings and lists arrive as new arrays with every
+ * read of the crisis (and every "who is online" poll), which would otherwise redraw every token, label and layer.
+ */
+function useSameValue<T>(value: T): T {
+  const key = JSON.stringify(value);
+  return useMemo(() => JSON.parse(key) as T, [key]);
+}
+
+/** The changed country outlines as one string: it only differs when an outline differs, not when an owner does. */
+function outlineSig(regions: MapData['regions'] | undefined): string {
+  const list = (regions ?? []).flatMap((r) => (r.geometry ? [[r.region_key, r.geometry] as const] : []));
+  list.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return JSON.stringify(list);
+}
+
+function overridesFrom(sig: string): Map<string, Multi> {
+  const list = JSON.parse(sig) as Array<[string, NonNullable<MapData['regions'][number]['geometry']>]>;
+  return new Map(list.map(([key, g]) => [key, toMulti(g)]));
+}
+
+/** The world's countries with a crisis's changed outlines laid over them (an outline with nothing left drops the country). */
+function withOverrides(world: WorldData, overrides: Map<string, Multi>): WorldData['collection'] {
+  if (!overrides.size) return world.collection;
+  return {
+    type: 'FeatureCollection' as const,
+    features: world.collection.features.flatMap((f) => {
+      const o = overrides.get(f.properties.key);
+      if (!o) return [f];
+      if (!o.length) return [];
+      return [{ ...f, geometry: toGeometry(o) as unknown as Geometry }];
+    }),
+  };
+}
+
 /** The draft's character moves with a new move laid over them; a character put back where it is saved needs no entry. */
 function mergeChars(prev: CharMove[] | undefined, incoming: CharMove[] | undefined, sentAt: (id: string) => LngLat | null): CharMove[] {
   const m = new Map((prev ?? []).map((c) => [c.id, c]));
@@ -329,19 +367,20 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const canMap = stage ? stage.canMap : staff && (director || settings.backroomPowers.map);
   const canUnits = stage ? stage.canUnits : staff && (director || settings.backroomPowers.units);
 
-  const cabinets = useMemo<PanelCabinet[]>(
+  const cabinets = useSameValue<PanelCabinet[]>(useMemo(
     () => core.cabinets.map((c) => ({ id: c.id, name: c.name, short: c.short_name || c.name, color: safeColor(c.color) })),
     [core.cabinets],
-  );
+  ));
   // Third parties (docs/crisis/sql/037) own land, areas, zones and units like a cabinet does. `madeHere` keeps the ones added
   // on this screen until the settings reload shows them. cabById resolves every owner (cabinets and parties) to a name and colour;
   // `cabinets` stays the real cabinets, for everything that is not an owner (who sees what, the view-as list).
   const [madeHere, setMadeHere] = useState<Map<string, ThirdParty>>(() => new Map());
+  const thirdParties = useSameValue(settings.thirdParties);
   const allParties = useMemo<PanelCabinet[]>(() => {
     const m = new Map<string, ThirdParty>(madeHere);
-    for (const p of settings.thirdParties) m.set(p.id, p);
+    for (const p of thirdParties) m.set(p.id, p);
     return [...m.values()].map((p) => ({ id: p.id, name: p.name, short: p.name, color: safeColor(p.color), party: true }));
-  }, [madeHere, settings.thirdParties]);
+  }, [madeHere, thirdParties]);
   const cabById = useMemo(() => new Map<string, PanelCabinet>([...cabinets, ...allParties].map((c) => [c.id, c])), [cabinets, allParties]);
 
   // ── data ──
@@ -376,7 +415,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const draftMode = staff && !isStage && settings.mapChangesWait && (canMap || canUnits || canChars);
   // The old map of France underneath, and the places the crisis names (both are crisis settings).
   const oldMapOn = settings.historicalMap === 'etatmajor';
-  const landmarks = settings.landmarks;
+  const landmarks = useSameValue(settings.landmarks);
   // The base map: today's world (the default), a year's borders, or the organiser's own picture (setting baseMap).
   const baseMapKey = JSON.stringify(settings.baseMap);
   const baseMap = useMemo(() => JSON.parse(baseMapKey) as BaseMap, [baseMapKey]);
@@ -385,6 +424,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const baseFileRef = useRef(baseFile);
   const loadedFileRef = useRef(baseFile);
   useEffect(() => { baseFileRef.current = baseFile; });
+  useEffect(() => { rememberMapFile(baseFile); }, [baseFile]);
   const draftModeRef = useRef(false);
   useEffect(() => { draftModeRef.current = draftMode; draftRef.current = draftSet; });
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -445,7 +485,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     }
   }, [ref, isStage, staff, queueAnim]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  // Again when a delegate is moved to another cabinet: they see what that cabinet sees.
+  useEffect(() => { void reload(); }, [reload, cabinetId]);
 
   // One re-read a second at most, never while the tab is hidden: the staff's unsent map pings on every save.
   const liveReload = useThrottledRead(() => { void reload(); });
@@ -495,11 +536,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   useEffect(() => { baseRef.current = baseShapes; }, [baseShapes]);
 
   /** Countries whose outline this crisis changed (an empty list: all their land was taken). */
-  const overrides = useMemo(() => {
-    const m = new Map<string, Multi>();
-    for (const r of data?.regions ?? []) if (r.geometry) m.set(r.region_key, toMulti(r.geometry));
-    return m;
-  }, [data]);
+  const dataRegions = data?.regions;
+  const outlineKey = useMemo(() => outlineSig(dataRegions), [dataRegions]);
+  const overrides = useMemo(() => overridesFrom(outlineKey), [outlineKey]);
+  const outlineRef = useRef(outlineKey);
+  useEffect(() => { outlineRef.current = outlineKey; }, [outlineKey]);
+  /** What the countries layer was last given, so the whole world is never sent (and cut into tiles) twice for nothing. */
+  const countriesSent = useRef<{ world: WorldData; outline: string } | null>(null);
 
   const countryMulti = useCallback((key: string): Multi => overrides.get(key) ?? baseShapes.get(key)?.multi ?? [], [overrides, baseShapes]);
 
@@ -543,21 +586,23 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // their land or inside their sight range (the database enforces the same in crisis_units RLS).
   // The same rule is applied here for a delegate too: the database already filters, and this keeps the screen right even
   // for the moment between a sight range changing and the next read (never a unit the viewer's own units no longer see).
+  const dataUnits = data?.units;
   const shownUnits = useMemo(() => {
-    const all = data?.units ?? [];
+    const all = dataUnits ?? [];
     if (!viewer) return all;
     const own = all.filter((u) => u.owner_cabinet_id === viewer);
     return all.filter((u) => u.owner_cabinet_id === viewer || u.revealed_to.includes(viewer)
       || (u.kind !== 'spy' && own.some((o) => kmBetween([o.lng, o.lat], [u.lng, u.lat]) <= sightKmOf(o))));
-  }, [data, viewer]);
+  }, [dataUnits, viewer]);
 
+  const dataShapes = data?.shapes;
   const shownShapes = useMemo(
-    () => (data?.shapes ?? []).filter((s) => !viewer || s.public || s.owner_cabinet_id === viewer || s.revealed_to.includes(viewer)),
-    [data, viewer],
+    () => (dataShapes ?? []).filter((s) => !viewer || s.public || s.owner_cabinet_id === viewer || s.revealed_to.includes(viewer)),
+    [dataShapes, viewer],
   );
 
-  const zoneTypes = settings.zoneTypes;
-  const customTypes = settings.customUnitTypes;
+  const zoneTypes = useSameValue(settings.zoneTypes);
+  const customTypes = useSameValue(settings.customUnitTypes);
   const zones = useMemo(() => shownShapes.filter((s) => s.kind === 'zone'), [shownShapes]);
 
   // ── tools and selection ──
@@ -918,6 +963,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
 
   /** The shared draft is written one request at a time, in order, so the last change is the one that stays. */
   const draftChain = useRef<Promise<void>>(Promise.resolve());
+  /** How many sends this screen has made: a save that fails after one must not bring the sent changes back. */
+  const sends = useRef(0);
   /**
    * Saves this screen's draft on the version it last saw. When the database answers that someone saved in between, their
    * draft is merged with ours (what we changed since our base wins, everything else comes from theirs) and saved again.
@@ -995,6 +1042,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       const next = diffData(sent, shown);
       next.chars = mergeChars(draftRef.current?.chars, set.chars, sentCharAt);
       const prev = draftRef.current;
+      const sendsBefore = sends.current;
       draftRef.current = isEmptySet(next) ? null : next;
       setDraftSet(draftRef.current);
       await run(async () => {
@@ -1002,8 +1050,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           await persistDraft();
           record(set.addShapes.map((a) => a.id));
         } catch (e) {
-          draftRef.current = prev;
-          setDraftSet(prev);
+          if (sends.current === sendsBefore) {
+            draftRef.current = prev;
+            setDraftSet(prev);
+          }
           notifyErr(crisisError(e, fail), 'crisis-map');
         }
       });
@@ -1749,83 +1799,79 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     setSending(true);
     await run(async () => {
       try {
-        // Send what the team shares now (another member may have added to it), once.
-        const loaded = await loadMapDraftVersioned(ref);
-        const fresh = parseSet(loaded.payload);
-        draftBase.current = fresh; draftVersion.current = loaded.version;
-        if (!fresh) {
-          draftRef.current = null; setDraftSet(null); setDraftBy(null); clearHistory();
-          notifyOk('Those changes were already sent', 'crisis-map');
-          return;
-        }
-        const res = await sendSet(ref, fresh);
-        if (res.error) {
-          // Part may have gone through: what is left stays as the unsent changes, so nothing is sent twice.
-          const left = res.remaining && !isEmptySet(res.remaining) ? res.remaining : null;
-          const partial = !!left && !sameJson(left, tidySet(fresh));
-          if (partial) {
-            draftRef.current = left; setDraftSet(left);
-            try { await persistDraft(); } catch { /* the next read shows what the team holds */ }
-          }
-          notifyErr(`${crisisError(res.error, 'Could not send the changes.')}${partial ? ' Some changes went through; the rest are still unsent.' : ''}`, 'crisis-map');
-          return;
-        }
-        // Show the sent map before the unsent copy goes, so nothing jumps back to how it was and then forward.
-        const sentRaw = rawRef.current;
-        const shapeIds = new Map<string, string>();
-        fresh.addShapes.forEach((a, i) => { if (res.added[i]) shapeIds.set(a.id, res.added[i]); });
-        const unitIds = new Map<string, string>();
-        (fresh.unitAdds ?? []).forEach((a, i) => { if (res.addedUnits[i]) unitIds.set(a.id, res.addedUnits[i]); });
-        // What a draft still adds once `fresh` is sent: it is measured against the map as sent, so a copy of the same
-        // changes (the team's newer draft, or edits made while this was sending) shrinks to what is really new.
-        let residualOf: (s: EditSet | null) => EditSet | null = (s) => s;
-        if (sentRaw) {
-          const next = renameLocalIds(applyLocal(sentRaw, fresh, ref.id), shapeIds, unitIds);
-          // The unsent copy was already on screen: the units go back to where the sent map had them, then glide.
-          queueAnim(sentRaw, next, { fromSent: true });
-          rawRef.current = next;
-          setData(next);
-          residualOf = (s) => {
-            if (!s) return null;
-            const r = diffData(next, renameLocalIds(applyLocal(sentRaw, s, ref.id), shapeIds, unitIds));
-            r.chars = (s.chars ?? []).filter((c) => !(fresh.chars ?? []).some((f) => f.id === c.id && Math.abs(f.lng - c.lng) < 1e-6 && Math.abs(f.lat - c.lat) < 1e-6));
-            return isEmptySet(r) ? null : r;
-          };
-        }
-        setSelUnit((cur) => (cur && unitIds.get(cur)) || cur);
-        setSelTerr((cur) => (cur && cur.kind === 'area' && shapeIds.has(cur.id) ? { kind: 'area', id: shapeIds.get(cur.id) as string } : cur));
-        for (const c of fresh.chars ?? []) {
-          charOverride.current.set(c.id, [c.lng, c.lat]);
-          // The marker goes back to the sent spot and glides to the new one, the way the units do.
-          const was = sentCharAt(c.id);
-          if (was) {
-            charGlider.targets.set(c.id, [c.lng, c.lat]);
-            charGlider.expect(c.id, [c.lng, c.lat], 'ran');
-            charGlider.start([{ id: c.id, from: was, to: [c.lng, c.lat] }]);
-          }
-        }
-        // Edits made on this screen while the send ran stay as the unsent changes.
-        const mineLeft = residualOf(draftRef.current);
-        draftRef.current = mineLeft; setDraftSet(mineLeft); clearHistory(); setDraftBy(null);
-        setLast({ at: new Date().getTime(), text: 'You sent the map changes to delegates' });
-        try {
-          const cleared = await clearMapDraftVersioned(ref, loaded.version);
-          const now = await loadMapDraftVersioned(ref);
-          if (cleared.kept) {
-            // The team changed the draft while it was sending: keep that, minus what has just gone out.
-            const merged = mergeDrafts(null, mineLeft, residualOf(parseSet(now.payload)));
-            draftBase.current = parseSet(now.payload); draftVersion.current = now.version;
-            draftRef.current = merged; setDraftSet(merged);
-            const by = whoSaved(now.updated_by);
-            if (by) setDraftBy(by);
-            if (!sameJson(merged, draftBase.current)) await persistDraft();
-          } else {
+        // The send is one link in the chain of draft saves: an edit made on this screen while it runs is saved after it,
+        // on top of what is left.
+        const job = draftChain.current.then(async (): Promise<EditSet | null> => {
+          const base = draftBase.current;   // what this screen's own edits are measured against
+          let loaded = await loadMapDraftVersioned(ref);
+          for (let attempt = 0; ; attempt++) {
+            // Always the newest team draft. The database applies it and clears it in one go, so it is only ever sent once.
+            const fresh = parseSet(loaded.payload);
+            const res = fresh ? await sendMapDraft(ref, setPayload(tidySet(fresh)), loaded.version) : null;
+            if (!fresh || !res || (!res.ok && res.reason === 'already_sent')) {
+              const mine = mergeDrafts(base, draftRef.current, null);
+              draftBase.current = null; draftVersion.current = res ? 0 : loaded.version;
+              draftRef.current = mine; setDraftSet(mine); setDraftBy(null); clearHistory();
+              notifyOk('Those changes were already sent', 'crisis-map');
+              return null;
+            }
+            if (!res.ok) {
+              // Someone changed the draft since it was read: send theirs instead.
+              if (attempt >= 3) throw new UserFacingError('The team is changing the unsent map right now. Try that again.');
+              loaded = res;
+              continue;
+            }
+            sends.current += 1;
+            // Show the sent map before the unsent copy goes, so nothing jumps back to how it was and then forward.
+            const sentRaw = rawRef.current;
+            const shapeIds = new Map<string, string>();
+            fresh.addShapes.forEach((a, i) => { if (res.added[i]) shapeIds.set(a.id, res.added[i]); });
+            const unitIds = new Map<string, string>();
+            (fresh.unitAdds ?? []).forEach((a, i) => { if (res.addedUnits[i]) unitIds.set(a.id, res.addedUnits[i]); });
+            // What stays unsent: edits made on this screen while the send ran, measured against the map as sent, so a
+            // copy of what has just gone out shrinks to what is really new.
+            const mine = mergeDrafts(base, draftRef.current, fresh);
+            let left = mergeDrafts(fresh, mine, null);
+            if (sentRaw) {
+              const next = renameLocalIds(applyLocal(sentRaw, fresh, ref.id), shapeIds, unitIds);
+              // The unsent copy was already on screen: the units go back to where the sent map had them, then glide.
+              queueAnim(sentRaw, next, { fromSent: true });
+              rawRef.current = next;
+              setData(next);
+              if (mine) {
+                const r = diffData(next, renameLocalIds(applyLocal(sentRaw, mine, ref.id), shapeIds, unitIds));
+                r.chars = (mine.chars ?? []).filter((c) => !(fresh.chars ?? []).some((f) => f.id === c.id && Math.abs(f.lng - c.lng) < 1e-6 && Math.abs(f.lat - c.lat) < 1e-6));
+                left = isEmptySet(r) ? null : r;
+              } else left = null;
+            }
+            setSelUnit((cur) => (cur && unitIds.get(cur)) || cur);
+            setSelTerr((cur) => (cur && cur.kind === 'area' && shapeIds.has(cur.id) ? { kind: 'area', id: shapeIds.get(cur.id) as string } : cur));
+            for (const c of fresh.chars ?? []) {
+              charOverride.current.set(c.id, [c.lng, c.lat]);
+              // The marker goes back to the sent spot and glides to the new one, the way the units do.
+              const was = sentCharAt(c.id);
+              if (was) {
+                charGlider.targets.set(c.id, [c.lng, c.lat]);
+                charGlider.expect(c.id, [c.lng, c.lat], 'ran');
+                charGlider.start([{ id: c.id, from: was, to: [c.lng, c.lat] }]);
+              }
+            }
             draftBase.current = null; draftVersion.current = 0;
-            adoptDraftRef.current(now);
+            draftRef.current = left; setDraftSet(left); clearHistory(); setDraftBy(null);
+            setLast({ at: new Date().getTime(), text: 'You sent the map changes to delegates' });
+            return fresh;
           }
-        } catch { notifyErr('Sent, but the unsent copy could not be cleared. Press Undo all changes.', 'crisis-map'); return; }
-        if (fresh.chars?.length) {
-          try { await v.reloadCore(); } finally { for (const c of fresh.chars) charOverride.current.delete(c.id); }
+        });
+        draftChain.current = job.then(() => undefined, () => undefined);
+        const sent = await job;
+        if (!sent) return;
+        if (draftRef.current) {
+          try { await persistDraft(); } catch (e) { notifyErr(crisisError(e, 'Sent, but your newer changes could not be shared with the team.'), 'crisis-map'); }
+        }
+        if (sent.chars?.length) {
+          try { await v.reloadCore(); }
+          catch { /* the next read of the crisis shows the new spots */ }
+          finally { for (const c of sent.chars) charOverride.current.delete(c.id); }
         }
         // Sent: back to Select, with no brush stroke or drawing left in hand.
         changeTool('select');
@@ -1835,7 +1881,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       }
     });
     setSending(false);
-  }, [ref, run, sending, canMap, canUnits, canChars, clearHistory, persistDraft, v, queueAnim, whoSaved, sentCharAt, charGlider, changeTool]);
+  }, [ref, run, sending, canMap, canUnits, canChars, clearHistory, persistDraft, v, queueAnim, sentCharAt, charGlider, changeTool]);
 
   /** Throws the unsent changes away. Go back brings them back (with the steps Go back had before). */
   const discardDraft = useCallback(async () => {
@@ -2006,7 +2052,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // Characters standing on one spot are packed tightly around it so none covers another; zooming in separates them.
   // A crowd never becomes a big ring: the more people stand together, the smaller their circles (down to half size)
   // and the closer they pack, in a sunflower pattern centred on the spot. Inside a crowd the name labels hide; the full
-  // name stays in each circle's tooltip.
+  // name shows in the hint over each circle (markerTip.ts).
   // ── readability: nearby units grouped, names out from under tokens, token size by zoom (./declutter.ts) ──
   const [zoomScale, setZoomScale] = useState(1);
   const markerScale = Math.round(zoomScale * (settings.mapMarkerSize === 'small' ? 0.8 : settings.mapMarkerSize === 'large' ? 1.25 : 1) * 20) / 20;
@@ -2062,14 +2108,17 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         const lab = m.el.querySelector<HTMLElement>('.wm-char-name');
         if (lab) lab.style.display = scale < 1 ? 'none' : '';
       };
-      // Crowds: everyone within reach of anyone already in the crowd joins it.
+      // Crowds: everyone within reach of anyone already in the crowd joins it. The grid keeps this to neighbours.
+      const grid = createPointGrid(near);
+      items.forEach((it, i) => grid.add(i, it.p.x, it.p.y));
       const done = new Set<string>();
       for (const a of items) {
         if (done.has(a.id)) continue;
         const group = [a];
         done.add(a.id);
         for (let i = 0; i < group.length; i++) {
-          for (const b of items) {
+          for (const n of grid.near(group[i].p.x, group[i].p.y)) {
+            const b = items[n];
             if (done.has(b.id)) continue;
             if (Math.hypot(group[i].p.x - b.p.x, group[i].p.y - b.p.y) < near) { group.push(b); done.add(b.id); }
           }
@@ -2480,6 +2529,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   useEffect(() => {
     let cancelled = false;
     let map: MLMap | null = null;
+    let killTip: (() => void) | null = null;
     const labelMarkers = new Map<string, { mk: MLMarker; at: LngLat }>();
     countryLabelsRef.current = labelMarkers;
     const release = () => liveRef.current?.onRelease();
@@ -2489,11 +2539,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     (async () => {
       try {
         const file = baseFileRef.current;
-        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData(file)]);
+        const [ml, w] = await Promise.all([loadMapEngine(), loadWorldData(file)]);
         loadedFileRef.current = file;
         if (cancelled || !hostRef.current) return;
-        // The worker script is served from our own origin (public/maplibre), never a CDN.
-        ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         mlRef.current = ml;
         map = new ml.Map({
           container: hostRef.current,
@@ -2519,6 +2567,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         const m = map;
         mapRef.current = m;
         labelsRef.current = w.labels;
+        killTip = createMarkerTip(hostRef.current);
 
         const syncLabels = () => {
           const z = m.getZoom();
@@ -2544,7 +2593,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         m.on('load', () => {
           if (cancelled) return;
           m.addSource(SRC_BASE, { type: 'geojson', data: emptyFc });
-          m.addSource(SRC_COUNTRIES, { type: 'geojson', data: w.collection, promoteId: 'key' });
+          // The changed outlines go in with the first load when the crisis data is already here.
+          const outline = outlineRef.current;
+          m.addSource(SRC_COUNTRIES, { type: 'geojson', data: withOverrides(w, overridesFrom(outline)) as FeatureCollection, promoteId: 'key' });
+          countriesSent.current = { world: w, outline };
           m.addSource(SRC_SHAPES, { type: 'geojson', data: emptyFc });
           m.addSource(SRC_DRAFT, { type: 'geojson', data: emptyFc });
           m.addSource(SRC_SEL, { type: 'geojson', data: emptyFc });
@@ -2610,6 +2662,13 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
           syncLabels();
           setWorld(w);
           liveRef.current?.zoomEnd();
+          // The "Loading the map" cover lifts as soon as the borders are drawn; cities, water and the rest follow underneath.
+          const shown = () => {
+            if (!cancelled && !m.isSourceLoaded(SRC_COUNTRIES)) return;
+            m.off('render', shown);
+            if (!cancelled) setMapReady(true);
+          };
+          m.on('render', shown);
           m.once('idle', () => { if (!cancelled) setMapReady(true); });
           // Re-measure and draw once the page has settled: the first frame was sometimes never painted.
           m.resize(); m.triggerRepaint();
@@ -2628,6 +2687,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       window.removeEventListener('mouseup', release);
       window.removeEventListener('touchend', release);
       window.removeEventListener('touchcancel', release);
+      killTip?.();
+      countriesSent.current = null;
       for (const l of labelMarkers.values()) l.mk.remove();
       labelMarkers.clear();
       syncLabelsRef.current = null;
@@ -2713,22 +2774,18 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   }, []);
 
   // ── countries: changed outlines, labels and owner colours ──
-  const countriesFc = useMemo(() => {
-    if (!world) return null;
-    if (!overrides.size) return world.collection;
-    return {
-      type: 'FeatureCollection' as const,
-      features: world.collection.features.flatMap((f) => {
-        const o = overrides.get(f.properties.key);
-        if (!o) return [f];
-        if (!o.length) return [];
-        return [{ ...f, geometry: toGeometry(o) as unknown as Geometry }];
-      }),
-    };
-  }, [world, overrides]);
   useEffect(() => {
-    if (!world || !countriesFc) return;
-    setSource(SRC_COUNTRIES, countriesFc as FeatureCollection);
+    if (!world) return;
+    const sent = countriesSent.current;
+    if (!sent || sent.world !== world || sent.outline !== outlineKey) {
+      const src = mapRef.current?.getSource(SRC_COUNTRIES) as GeoJSONSource | undefined;
+      try {
+        if (src) {
+          src.setData(withOverrides(world, overrides) as FeatureCollection);
+          countriesSent.current = { world, outline: outlineKey };
+        }
+      } catch { /* the style is still loading: the next change sets it */ }
+    }
     labelsRef.current = world.labels.flatMap((l) => {
       const o = overrides.get(l.key);
       if (!o) return [l];
@@ -2741,7 +2798,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       return out;
     });
     syncLabelsRef.current?.();
-  }, [world, countriesFc, overrides, baseShapes, setSource]);
+  }, [world, outlineKey, overrides, baseShapes]);
 
   // Where to open: a link from a notification or a history row names a unit, a country or an area
   // (src/lib/crisis/mapFocus.ts). The small map on Command ignores it.
@@ -2779,9 +2836,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   const applied = useRef(new Map<string, string>());
   const ownerOf = useMemo(() => {
     const m = new Map<string, string>();
-    for (const r of data?.regions ?? []) if (r.owner_cabinet_id) m.set(r.region_key, r.owner_cabinet_id);
+    for (const r of dataRegions ?? []) if (r.owner_cabinet_id) m.set(r.region_key, r.owner_cabinet_id);
     return m;
-  }, [data]);
+  }, [dataRegions]);
   useEffect(() => {
     const map = mapRef.current;
     if (!world || !map) return;
@@ -2811,7 +2868,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   useEffect(() => { tintShownRef.current = (cab) => territoryOn && !hiddenSides.includes(cab); }, [territoryOn, hiddenSides]);
 
   // ── shapes ──
-  const shapeLabels = useRef(new Map<string, MLMarker>());
+  const shapeLabels = useRef(new Map<string, { mk: MLMarker; sig: string }>());
   const editingZoneId = draft?.kind === 'zone' && !draft.infoOnly ? draft.editId ?? null : null;
   useEffect(() => {
     const map = mapRef.current; const ml = mlRef.current;
@@ -2845,13 +2902,17 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       wanted.add(s.id);
       const color = colorOf(s);
       const at = centroidOf(shapePoints(s.geometry));
-      const old = shapeLabels.current.get(s.id);
-      if (old) old.remove();
       const ctl = controllerOf(s);
-      shapeLabels.current.set(s.id, new ml.Marker({ element: makeShapeLabel(s.label, color, ctl ? { text: ctl.short, color: ctl.color } : undefined), anchor: 'center' }).setLngLat(at).addTo(map));
+      // Only a label that reads or looks different is made again; a moved shape just moves its label.
+      const sig = `${s.label}|${color}|${ctl?.short ?? ''}|${ctl?.color ?? ''}`;
+      const old = shapeLabels.current.get(s.id);
+      if (old && old.sig === sig) { old.mk.setLngLat(at); continue; }
+      old?.mk.remove();
+      const mk = new ml.Marker({ element: makeShapeLabel(s.label, color, ctl ? { text: ctl.short, color: ctl.color } : undefined), anchor: 'center' }).setLngLat(at).addTo(map);
+      shapeLabels.current.set(s.id, { mk, sig });
     }
-    for (const [id, mk] of [...shapeLabels.current]) {
-      if (!wanted.has(id)) { mk.remove(); shapeLabels.current.delete(id); }
+    for (const [id, l] of [...shapeLabels.current]) {
+      if (!wanted.has(id)) { l.mk.remove(); shapeLabels.current.delete(id); }
     }
   }, [world, shownShapes, cabById, setSource, zonesOn, zoneTypes, editingZoneId, territoryOn, hiddenSides, isStage]);
 
@@ -3000,7 +3061,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
     const live: LngLat[] = pts.map((p) => [p[0], p[1]]);
     pts.forEach((p, i) => {
       const el = makeVertex();
-      if (i === 0 && phase === 'draw' && pts.length >= MIN_POINTS) el.title = 'Click to close the shape';
+      if (i === 0 && phase === 'draw' && pts.length >= MIN_POINTS) el.setAttribute('aria-label', 'Click to close the shape');
       const mk = new ml.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(p).addTo(map);
       mk.on('drag', () => {
         const ll = mk.getLngLat();
@@ -3362,10 +3423,10 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
   // The crisis team sees them all. A cabinet sees its own characters, and the other cabinets' only when the setting
   // "Delegates see other cabinets' characters" is on. Staff looking as a cabinet get the same rule. This is a
   // client rule: the database already limits what a delegate can read of other cabinets' characters.
-  const placedChars = useMemo(
+  const placedChars = useSameValue(useMemo(
     () => core.characters.filter((c) => typeof c.location_lng === 'number' && typeof c.location_lat === 'number'),
     [core.characters],
-  );
+  ));
   const charViewer = staff ? staffViewer : cabinetId;
   const seeOtherChars = settings.delegatesSeeOtherCharacters;
   // "Delegates see where their own cabinet stands" off: a delegate sees only their own character of their cabinet.
@@ -3447,7 +3508,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       markers.clear();
       for (const m of chars.values()) m.marker.remove();
       chars.clear();
-      for (const m of labels.values()) m.remove();
+      for (const l of labels.values()) l.mk.remove();
       labels.clear();
       owners.clear();
     };

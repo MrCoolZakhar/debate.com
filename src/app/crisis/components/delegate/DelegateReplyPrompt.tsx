@@ -60,9 +60,10 @@ function bannerWord(d: Directive): string {
   return 'Reply Received!';
 }
 
-/** A dialog or pop-up is open and visible right now. */
+/** A dialog or pop-up is open and visible right now. This reply goes first: the meeting invitation and the gift card wait
+ *  for it, so it does not wait for them (two prompts that each wait for the other blink on and off for good). */
 function otherDialogOpen(): boolean {
-  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-reply-prompt]), [role="dialog"]:not([data-reply-prompt])'))
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-reply-prompt]):not([data-meeting-invite]):not([data-gift]), [role="dialog"]:not([data-reply-prompt]):not([data-meeting-invite]):not([data-gift])'))
     .some((el) => el.getClientRects().length > 0);
 }
 

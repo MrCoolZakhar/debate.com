@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CrisisAccessLost, crisisError, heartbeat, loadCore, readPresence, resolveCrisis, type CrisisCore, type CrisisRef } from '@/lib/crisis/api';
 import { ensureServerClock } from '@/lib/serverClock';
-import { createFlight, setLiveViewerCabinet, useCrisisLive } from '@/lib/crisis/live';
+import { createFlight, setLiveViewerCabinet, setLiveViewerMember, useCrisisLive } from '@/lib/crisis/live';
 import { readSettings, isDirector, isStaff, type CrisisRole, type CrisisSettings, type ResolvedCrisis } from '@/lib/crisis/types';
 
 export interface CrisisContextValue {
@@ -122,6 +122,11 @@ export function useCrisisGate(conf: string, crisis: string, identityKey: string)
     setLiveViewerCabinet(crisisId, isStaff(viewerRole) || chairSeesAll ? null : cabinetId);
     return () => setLiveViewerCabinet(crisisId, null);
   }, [crisisId, viewerRole, cabinetId, chairSeesAll]);
+  useEffect(() => {
+    if (!crisisId || !memberId) return;
+    setLiveViewerMember(crisisId, memberId);
+    return () => setLiveViewerMember(crisisId, null);
+  }, [crisisId, memberId]);
 
   const live = useCrisisLive(crisisId, ['crises', 'crisis_cabinets', 'crisis_members', 'crisis_characters'], () => { void reloadCore(); });
 

@@ -111,6 +111,12 @@ export function useDirectiveReply(ref: CrisisRef, d: Directive, who: string, pow
 
   const send = async () => {
     if (!outcome || busy) return;
+    // A newsflash with words or a file but no title would be left out of the answer and then cleared: ask for the title instead.
+    const n = effects.news;
+    if (!(editing && d.status === 'answered') && n && !n.title.trim() && (n.body.trim() || n.bannerUrl || n.fileUrl)) {
+      notifyErr('The newsflash has no title. Add one or remove its card', 'crisis-directive');
+      return;
+    }
     const words = reply.trim() || OUTCOME_LABEL[outcome];
     setBusy(true);
     try {

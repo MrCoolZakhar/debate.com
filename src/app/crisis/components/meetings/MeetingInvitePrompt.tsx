@@ -18,6 +18,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useMeetingPeople } from './MeetingRequestsStrip';
 import { useMeetingResponses } from './useMeetingResponses';
 import { AvatarStack, Fact, InviteButtons, NameList, cabinetColor, dueClock, requesterName, useMyCharacterId, hasWhen, whenText, type MeetingX } from './meetingKit';
+import { useCharacterLock } from '../delegate/characterLock';
 import { HoverHint } from '@/components/HoverHint';
 
 const WATCH_MS = 1500;
@@ -37,17 +38,20 @@ function writeHandled(key: string, ids: Set<string>): void {
   try { window.localStorage.setItem(key, JSON.stringify([...ids].slice(-KEEP_HANDLED))); } catch { /* it may come back after a reload; nothing else breaks */ }
 }
 
-/** A dialog or pop-up (anything but this card) is open right now. */
+/** A dialog or pop-up (anything but this card) is open right now. The gift card waits for this one, never the other way round
+ *  (two prompts that each wait for the other blink on and off for good). The reply prompt still wins over this one. */
 function otherDialogOpen(): boolean {
   // Only visible ones: another prompt waiting its turn stays in the page hidden, and two of them hid each other for good.
-  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-meeting-invite]), [role="dialog"]:not([data-meeting-invite])'))
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-meeting-invite]):not([data-gift]), [role="dialog"]:not([data-meeting-invite]):not([data-gift])'))
     .some((el) => el.getClientRects().length > 0);
 }
 
 export default function MeetingInvitePrompt() {
   const { ref, core, memberId, role } = useCrisis();
   const myChar = useMyCharacterId();
-  const enabled = role === 'delegate' && !!myChar;
+  // A dead, arrested or missing character is not asked: they cannot answer.
+  const lock = useCharacterLock();
+  const enabled = role === 'delegate' && !!myChar && !lock;
   const key = enabled ? storageKey(ref.id, memberId ?? 'me') : '';
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);

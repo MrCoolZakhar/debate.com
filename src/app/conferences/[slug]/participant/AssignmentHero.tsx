@@ -13,6 +13,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import ProfileLink from '@/components/ProfileLink';
 import { useSeatCrest } from './AllocationCard';
 import { useAllocationPartner, effectiveReleaseTime, formatReleaseDate, OUTFIT } from './shared';
+import { SeatTrail, useMyAllocationTrail } from '@/lib/crisis/allocationTrails';
 import { DashCard, CardHeading, CommitteeEmblem, TwoRowName, ForestLink, IconWord, INK, INK_SOFT, committeeShort } from './dashboardKit';
 import type { ParticipantAllocation, ParticipantCommittee } from './types';
 
@@ -31,6 +32,8 @@ export default function AssignmentHero({ committee, myAllocation, conferenceStar
 }) {
   const crest = useSeatCrest(myAllocation);
   const partner = useAllocationPartner(myAllocation);
+  // A crisis seat: the characters this person played before, "Old Name - New Name".
+  const earlier = useMyAllocationTrail(committee?.committee_type === 'crisis' ? myAllocation?.conference_committee_id : null);
 
   if (!committee || !myAllocation) {
     return (
@@ -70,7 +73,7 @@ export default function AssignmentHero({ committee, myAllocation, conferenceStar
           <div className="min-w-0">
             <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: INK_SOFT, margin: '0 0 2px 0' }}>Representing</p>
             <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, color: INK, margin: 0, lineHeight: 1.2 }}>
-              {myAllocation.country_name}
+              <SeatTrail trail={earlier} current={myAllocation.country_name}>{myAllocation.country_name}</SeatTrail>
             </p>
             {partner?.name && (
               <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: INK_SOFT, margin: '4px 0 0 0' }}>

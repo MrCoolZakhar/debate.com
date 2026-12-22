@@ -188,9 +188,9 @@ export default function PayPage() {
           financial_aid_enabled, aid_questions, aid_intro, theme
         `)
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
       if (cancelled) return;
-      if (!confData) { setLoading(false); return; }
+      if (!confData?.id) { setLoading(false); return; }
       const conf = confData as PayConference;
       setConference(conf);
 

@@ -21,8 +21,9 @@ export default function ViewingAsBanner() {
   if (!on) return null;
   // A small rounded pill floating at the very top of the window (owner, 3 Dec 2026): it never pushes the page down, the sidebar
   // (z 25) passes over it, and "Back to my account" stays in the top bar.
+  // On a phone the top bar has no room for it, so it is the first line of the page there.
   return (
-    <div role="status" className="inline-flex items-center"
+    <div role="status" className="inline-flex items-center max-md:!static max-md:!flex max-md:!transform-none max-md:w-fit max-md:mx-auto max-md:mb-2"
       style={{ position: 'fixed', top: 'calc(3px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 24, pointerEvents: 'none',
         gap: 6, padding: '3px 11px 3px 9px', borderRadius: 999, background: CK.redGrad, color: '#FFE8D6', fontFamily: CK.font, fontSize: 11.5, fontWeight: 700,
         lineHeight: 1.3, whiteSpace: 'nowrap', maxWidth: 'calc(100vw - 24px)', boxShadow: '0 3px 10px rgba(58,14,15,0.25)' }}>

@@ -33,9 +33,7 @@ export async function placeDelegate(ref: CrisisRef, member: Pick<Member, 'id'>, 
 
 /**
  * Swapping two delegates' characters (the target character is played by someone else) is ONE atomic database call,
- * crisis_swap_delegate_characters (docs/crisis/sql/hultmun-map-characters.sql, section B). It is NOT applied yet: keep this false
- * until Peter's chat has applied the SQL. While false, a character someone else plays cannot be picked in Staff and Access;
- * the director gives it to a free character instead (a delegate moves to ANY free character in any cabinet without it).
+ * crisis_swap_delegate_characters (docs/crisis/sql/hultmun-map-characters.sql, section B; live).
  */
 export const SWAP_DELEGATES_DB = true;
 

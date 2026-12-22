@@ -232,7 +232,7 @@ function writeHandled(key: string, ids: Set<string>): void {
 /** A dialog or pop-up (anything but this card) is open right now. */
 function otherDialogOpen(): boolean {
   // Only visible ones: another prompt waiting its turn stays in the page hidden, and two of them hid each other for good.
-  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-chair-prompt]), [role="dialog"]:not([data-chair-prompt])'))
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-chair-prompt]):not([data-gift]), [role="dialog"]:not([data-chair-prompt]):not([data-gift])'))
     .some((el) => el.getClientRects().length > 0);
 }
 
@@ -246,7 +246,8 @@ export default function ChairDirectivePrompt() {
   const [rows, setRows] = useState<Directive[]>([]);
   const [version, setVersion] = useState(0);
   const [blocked, setBlocked] = useState(false);
-  const [cursor, setCursor] = useState(0);
+  // The directive on screen, by id: a new or re-sent one that sorts ahead never swaps the card while the chair is typing.
+  const [pinned, setPinned] = useState<string | null>(null);
   const [dir, setDir] = useState<'next' | 'prev'>('next'); // which way the "1 of N" card arrives from
   const panel = useRef<HTMLDivElement>(null);
 
@@ -282,7 +283,8 @@ export default function ChairDirectivePrompt() {
   // A directive a page asked for wins over the waiting queue; its row is read fresh when this pop-up has it.
   const forced = enabled ? requested : null;
   const forcedNow = useMemo(() => (forced ? rows.find((r) => r.id === forced.id) ?? forced : null), [forced, rows]);
-  const auto = pending.length ? pending[cursor % pending.length] : null;
+  const auto = pending.find((x) => x.id === pinned) ?? pending[0] ?? null;
+  if ((auto?.id ?? null) !== pinned) setPinned(auto?.id ?? null);
   const current = forcedNow ?? auto;
   const shown = !!current && !blocked;
   useScrollLock(shown);
@@ -335,8 +337,8 @@ export default function ChairDirectivePrompt() {
   const author = directiveAuthor(d, core.characters, core.members, core.cabinets);
   const cabinet = d.cabinet_id ? core.cabinets.find((c) => c.id === d.cabinet_id) ?? null : null;
   const queue = forcedNow ? 1 : pending.length;
-  const at = queue > 1 ? cursor % queue : 0;
-  const step = (by: number) => { setDir(by < 0 ? 'prev' : 'next'); setCursor((at + by + queue) % queue); };
+  const at = queue > 1 ? Math.max(0, pending.findIndex((x) => x.id === d.id)) : 0;
+  const step = (by: number) => { setDir(by < 0 ? 'prev' : 'next'); setPinned(pending[(at + by + queue) % queue].id); };
   const navBtn = { border: 0, background: CK.well, color: CK.inkSoft, borderRadius: 999, width: 30, height: 30, cursor: 'pointer', flex: 'none' } as const;
 
   const topBar = (
@@ -367,7 +369,8 @@ export default function ChairDirectivePrompt() {
           .chair-pop { animation: chair-pop-in 220ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .chair-pop { animation: none; } }
         `}</style>
-        <div aria-hidden className="cm-fade" onMouseDown={() => close(d)} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
+        {/* A stray click beside the card never throws away a note or an answer being typed. */}
+        <div aria-hidden className="cm-fade" onMouseDown={() => { if (!Array.from(panel.current?.querySelectorAll('textarea') ?? []).some((t) => t.value.trim())) close(d); }} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
         <div
           ref={panel}
           data-chair-prompt=""
@@ -379,7 +382,7 @@ export default function ChairDirectivePrompt() {
           style={{ position: 'relative', width: 'min(620px, 100%)', maxHeight: 'calc(100dvh - 56px)' }}
         >
           {canAnswer ? <PopBanner icon={<HelpCircle size={26} strokeWidth={1.6} />}>More Detail Needed!</PopBanner> : !readOnly && <PopBanner icon={<ScrollText size={26} strokeWidth={1.6} />}>New Cabinet Directive!</PopBanner>}
-          <div key={stamp(d)} className={queue > 1 ? (dir === 'prev' ? 'cm-prev' : 'cm-next') : undefined}>
+          <div key={d.status === 'clarify' ? `clarify:${d.id}@${d.answered_at ?? ''}` : d.id} className={queue > 1 ? (dir === 'prev' ? 'cm-prev' : 'cm-next') : undefined}>
             <ChairDirectiveCard
               d={d}
               author={author}

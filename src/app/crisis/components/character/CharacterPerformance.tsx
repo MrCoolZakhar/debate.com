@@ -12,8 +12,10 @@
 // DelegateProfile: ratings and the timeline of speeches and events). Chair notes and ratings are private to staff and chairs.
 //
 // The seat is the committee-room seat NAMED like the character, looked for in the character's cabinet room first
-// and then in the crisis's other rooms (a character can sit in another cabinet's room). Read only; the room is
-// re-read every 30 seconds while the tab is visible. Nothing here writes.
+// and then in the crisis's other rooms (a character can sit in another cabinet's room). Read only; nothing here writes.
+// The rooms come from the one shared cache (performance.ts) and useRoomScope decides which and how often: the crisis team
+// every room, at most once a minute; a delegate only their own character's room (a chair only their cabinet's, unless
+// chairs see every cabinet), every 5 minutes, with no crisis-wide Impact or rank.
 // The total's room part counts EVERY seat of every character the person played, in every room, for the time they played
 // it (owner, 15 Nov 2026): a character moved to another cabinet keeps what it earned in the old room, and a character that
 // changed hands gives each person only their own part (performance.ts personRoomSlices).
@@ -23,18 +25,14 @@ import { ListChecks, Presentation } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { SeatArtProvider } from '@/components/SeatFlag';
 import DelegateProfile from '@/components/scoreboard/DelegateProfile';
-import { getCommitteeByCode, getFeedbackForCommittee, type FeedbackEntry } from '@/lib/committeeService';
+import type { FeedbackEntry } from '@/lib/committeeService';
 import { buildSessionScoreboardRows, sessionPointSlices } from '@/lib/sessionScoreboard';
 import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
 import { motionNames } from '@/lib/committeeFlags';
-import { readStatusHistory } from '@/lib/attendanceHistory';
-import { everPresentFromHistory } from '@/lib/scoring';
-import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { rankByHeadline, speechesByCountryOf } from '@/app/manage/[slug]/live/SessionBoard';
 import type { CrisisRef } from '@/lib/crisis/api';
 import { isChairSendBack, isRealDenial } from '@/lib/crisis/format';
-import { getCrisisClient } from '@/lib/crisis/client';
-import { blendPerformance, findSeat, fmtPts, personRoomSlices, pointsRules, type Blend, type PlayWindow } from '@/lib/crisis/performance';
+import { blendPerformance, fmtPts, loadRoomNotes, personRoomSlices, pointsRules, seatOf, type Blend, type PlayWindow } from '@/lib/crisis/performance';
 import { IMPACT_HINT, percent, speakingLabel, type ImpactRow } from '@/lib/crisis/impact';
 import { readPoints, type PointsResult, type PointsRow } from '@/lib/crisis/points';
 import type { Cabinet, Character, Directive, Meeting } from '@/lib/crisis/types';
@@ -42,74 +40,47 @@ import type { Committee } from '@/lib/types';
 import { BigCount, CK, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { OUT_COLOR, ROOM_COLOR, SplitBar, SplitLegend } from '../command/blendKit';
-import { useImpact } from '../command/useImpact';
+import { useImpact, useRoomScope, type ImpactState } from '../command/useImpact';
 import { InfoHint } from '@/components/HoverHint';
 
 type Room =
   | { kind: 'loading' }
   | { kind: 'none' }
   | { kind: 'failed' }
-  | { kind: 'nobody'; code: string }
+  | { kind: 'elsewhere' }
+  | { kind: 'nobody' }
   | { kind: 'ok'; committee: Committee; feedback: FeedbackEntry[]; seat: string; everPresent: Set<string> | null };
 
-const REFRESH_MS = 30_000;
+const NO_NOTES: FeedbackEntry[] = [];
 
-/** Finds the character's seat and reads its room. A failed re-read keeps what is on screen. */
-function useCharacterRoom(ref: CrisisRef, char: Character, cabinets: Cabinet[], withNotes: boolean): Room {
-  const [state, setState] = useState<Room>({ kind: 'loading' });
-  // The character's own cabinet first, then the others; a stable key so the effect does not restart on every render.
-  const order = useMemo(() => {
-    const own = cabinets.filter((c) => c.id === char.cabinet_id);
-    const rest = cabinets.filter((c) => c.id !== char.cabinet_id);
-    return [...own, ...rest].map((c) => c.conference_committee_id).filter((x): x is string => !!x);
-  }, [cabinets, char.cabinet_id]);
-  const orderKey = order.join(',');
-  const name = char.name;
-
+/** The character's seat among the rooms this viewer reads, with the chair notes for staff and chairs. */
+function useCharacterRoom(impact: ImpactState, char: Character, cabinets: Cabinet[], withNotes: boolean): Room {
+  const { role, cabinetId } = useCrisis();
+  const scope = useRoomScope(cabinets);
+  const { maxAgeMs } = scope;
+  const boards = impact.boards;
+  const found = useMemo(() => (boards ? seatOf(boards, char) : null), [boards, char]);
+  const committee = found?.board.committee ?? null;
+  const [notes, setNotes] = useState<{ id: string; list: FeedbackEntry[] } | null>(null);
   useEffect(() => {
+    // Chair notes and ratings are read only for staff and chairs; everyone else never even asks for them.
+    if (!withNotes || !committee) return;
     let alive = true;
-    let inFlight = false;
-    const load = async () => {
-      if (inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try {
-        if (!order.length) { if (alive) setState({ kind: 'none' }); return; }
-        const client = await getCrisisClient(ref.conf, ref.crisis);
-        const r = await client.from('conference_committees').select('id, session_code').in('id', order);
-        if (r.error) throw new Error('rooms');
-        const codeOf = new Map(((r.data ?? []) as Array<{ id: string; session_code: string | null }>).map((x) => [x.id, x.session_code]));
-        const codes = order.map((id) => codeOf.get(id)).filter((x): x is string => !!x);
-        if (!codes.length) { if (alive) setState({ kind: 'none' }); return; }
-        let anyRead = false;
-        for (const code of codes) {
-          const committee = await getCommitteeByCode(code);
-          if (!committee) continue;
-          anyRead = true;
-          const seat = findSeat(committee, name);
-          if (!seat) continue;
-          const [feedback, history] = await Promise.all([
-            // Chair notes and ratings are read only for staff and chairs; everyone else never even asks for them.
-            withNotes ? getFeedbackForCommittee(committee.id, { code: committee.code, chairSuffix: committee.dbChairJoinSuffix ?? undefined }).catch(() => []) : Promise.resolve([] as FeedbackEntry[]),
-            getFreshAuthedClient().then((c) => readStatusHistory(c, committee.id)).catch(() => null),
-          ]);
-          if (alive) setState({ kind: 'ok', committee, feedback, seat, everPresent: everPresentFromHistory(history) });
-          return;
-        }
-        if (!anyRead) throw new Error('read');
-        if (alive) setState({ kind: 'nobody', code: codes[0] });
-      } catch {
-        if (alive) setState((p) => (p.kind === 'ok' ? p : { kind: 'failed' }));
-      } finally { inFlight = false; }
-    };
-    const first = window.setTimeout(() => { void load(); }, 0);
-    const poll = window.setInterval(() => { void load(); }, REFRESH_MS);
-    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; window.clearTimeout(first); window.clearInterval(poll); document.removeEventListener('visibilitychange', onVisible); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref, orderKey, name, withNotes]);
+    void loadRoomNotes(committee, maxAgeMs).then((list) => { if (alive) setNotes({ id: committee.id, list }); });
+    return () => { alive = false; };
+    // `boards` changes on every look, which is when the notes may be due again.
+  }, [boards, committee, withNotes, maxAgeMs]);
 
-  return state;
+  const feedback = withNotes && notes && notes.id === committee?.id ? notes.list : NO_NOTES;
+  const linked = scope.cabinets.some((c) => c.conference_committee_id);
+  const own = scope.wide || role !== 'chair' || char.cabinet_id === cabinetId;
+  return useMemo<Room>(() => {
+    if (found) return { kind: 'ok', committee: found.board.committee, feedback, seat: found.row.country, everPresent: found.board.everPresent };
+    if (impact.failed) return { kind: 'failed' };
+    if (!boards) return { kind: 'loading' };
+    if (!own) return { kind: 'elsewhere' };
+    return linked && boards.length ? { kind: 'nobody' } : { kind: 'none' };
+  }, [found, feedback, impact.failed, boards, own, linked]);
 }
 
 function span(ms: number): string {
@@ -344,7 +315,6 @@ export default function CharacterPerformance({ crisisRef, char, cabinet, cabinet
   canSeeNotes?: boolean;
 }) {
   const { core } = useCrisis();
-  const room = useCharacterRoom(crisisRef, char, cabinets ?? (cabinet ? [cabinet] : []), !!canSeeNotes);
 
   const back = useMemo(() => {
     if (person) {
@@ -381,19 +351,21 @@ export default function CharacterPerformance({ crisisRef, char, cabinet, cabinet
   }, [directives, char.id, person]);
 
   const held = points.lines.find((l) => l.label === 'Meetings held')?.count ?? meetings.filter((m) => m.status === 'held' && m.character_ids.includes(char.id)).length;
+  // The room part of the total: every seat of every character this person played, in every room, for the time they played
+  // it; a character nobody plays shows everything its own seats earned. Until the rooms are read, this seat's points.
+  const cabs = cabinets ?? (cabinet ? [cabinet] : []);
+  // The same read as the Statistics table: its rooms feed the seat and the blend below, and its Impact row is shown first
+  // (only for someone who reads the whole crisis: a rank means nothing from one room).
+  const impact = useImpact(crisisRef, cabs, core.characters, core.members, true);
+  const room = useCharacterRoom(impact, char, cabs, !!canSeeNotes);
+  const boards = impact.boards;
+  const impactRow = impact.byCharacter.get(char.id) ?? null;
   // The seat's row and its point slices, from the same functions a regular session uses (roll-call history included).
   const live = useMemo(() => {
     if (room.kind !== 'ok') return null;
     const row = buildSessionScoreboardRows(room.committee, [], 'en', { everPresent: room.everPresent }).find((r) => r.country === room.seat) ?? null;
     return row ? { row, slices: sessionPointSlices(room.committee, row.ledger, 'en', 'Manual points') } : null;
   }, [room]);
-  // The room part of the total: every seat of every character this person played, in every room, for the time they played
-  // it; a character nobody plays shows everything its own seats earned. Until the rooms are read, this seat's points.
-  const cabs = cabinets ?? (cabinet ? [cabinet] : []);
-  // The same read as the Statistics table: its rooms feed the blend below and its Impact row is shown first (staff and chairs, who see every character).
-  const impact = useImpact(crisisRef, cabs, core.characters, core.members, true, !!(staff || canSeeNotes));
-  const boards = impact.boards;
-  const impactRow = (staff || canSeeNotes) ? impact.byCharacter.get(char.id) ?? null : null;
   const personRoom = useMemo(() => {
     if (!boards) return null;
     const chars = person ? [char, ...person.others] : [char];
@@ -413,6 +385,7 @@ export default function CharacterPerformance({ crisisRef, char, cabinet, cabinet
     : room.kind === 'nobody' ? `No seat named ${char.name} in the committee room yet`
     : room.kind === 'failed' ? 'Could not read the committee room. Trying again'
     : room.kind === 'none' ? 'This cabinet has no committee room yet'
+    : room.kind === 'elsewhere' ? 'Committee room points show for your own cabinet only'
     : null;
 
   const spread = !!person && person.others.length > 0;

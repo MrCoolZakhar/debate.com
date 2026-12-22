@@ -61,6 +61,13 @@ const KEY = 'crisis-character';
 const PIC = 104;
 const nul = (s: string): string | null => (s.trim() ? s.trim() : null);
 
+const FORM_KEYS = ['name', 'title', 'bio', 'powers', 'location', 'status_note', 'owner'] as const;
+type CharacterForm = Record<(typeof FORM_KEYS)[number], string>;
+const formOf = (c: Character): CharacterForm => ({
+  name: c.name, title: c.title ?? '', bio: c.bio ?? '', powers: c.powers ?? '', location: c.location ?? '',
+  status_note: c.status_note ?? '', owner: c.owner_member_id ?? '',
+});
+
 const isImage = (url: string) => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url);
 const isPdf = (url: string, name: string | null) => /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name ?? '');
 const dateLabel = (iso: string) => timeAgo(iso);
@@ -70,7 +77,7 @@ export default function CharacterModal({ characterId, onClose, initialTab, fallb
   const v = useCrisis();
   const char = v.core.characters.find((c) => c.id === characterId) ?? fallback ?? null;
   if (!char) return null;
-  return <ModalBody char={char} onClose={onClose} initialTab={initialTab} />;
+  return <ModalBody key={char.id} char={char} onClose={onClose} initialTab={initialTab} />;
 }
 
 function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: () => void; initialTab?: Tab }) {
@@ -101,12 +108,20 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   const guideInput = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // The form. Saved with the Save button; the picture, guide, status and map pick save at once.
-  const [d, setD] = useState({
-    name: char.name, title: char.title ?? '', bio: char.bio ?? '', powers: char.powers ?? '', location: char.location ?? '',
-    status_note: char.status_note ?? '', owner: char.owner_member_id ?? '',
-  });
-  const set = <K extends keyof typeof d>(k: K, val: (typeof d)[K]) => setD((p) => ({ ...p, [k]: val }));
+  // The form. Saved with the Save button; the picture, guide, status and map pick save at once. `base` is what the character
+  // held when a field was last in step with it: an untouched field follows a change made elsewhere, and only a field changed
+  // here is written, so Save never puts a stale value back over a teammate's (or a directive reply's) edit.
+  const [form, setForm] = useState(() => { const now = formOf(char); return { d: now, base: now }; });
+  const latest = formOf(char);
+  if (FORM_KEYS.some((k) => latest[k] !== form.base[k])) {
+    const next = { ...form.d };
+    for (const k of FORM_KEYS) if (form.d[k] === form.base[k]) next[k] = latest[k];
+    setForm({ d: next, base: latest });
+  }
+  const { d, base } = form;
+  const set = (k: keyof CharacterForm, val: string) => setForm((p) => ({ ...p, d: { ...p.d, [k]: val } }));
+  /** Asked in place before closing over unsaved words. */
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   // Secret goals and staff notes (staff only).
   const [secret, setSecret] = useState<CharacterSecret | null | undefined>(v.staff ? undefined : null);
@@ -161,7 +176,6 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   const stepRef = useRef(step);
   const closeRef = useRef(onClose);
   useScrollLock();
-  useEffect(() => { stepRef.current = step; closeRef.current = onClose; });
   useEffect(() => {
     const el = panel.current;
     const before = document.activeElement as HTMLElement | null;
@@ -268,10 +282,18 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
   const hasSpot = typeof char.location_lng === 'number' && typeof char.location_lat === 'number';
 
   const dirty =
-    d.name.trim() !== char.name || d.title.trim() !== (char.title ?? '') || d.bio.trim() !== (char.bio ?? '').trim()
-    || d.powers.trim() !== (char.powers ?? '').trim() || d.location.trim() !== (char.location ?? '')
-    || d.status_note.trim() !== (char.status_note ?? '') || (v.director && d.owner !== (char.owner_member_id ?? ''))
+    FORM_KEYS.some((k) => (k !== 'owner' || v.director) && d[k].trim() !== base[k].trim())
     || (goals !== null && goals.trim() !== (secret?.goals ?? '').trim()) || (notes !== null && notes.trim() !== (secret?.staff_notes ?? '').trim());
+
+  // The X, Close, Escape and a press outside all come here: unsaved words are never thrown away without asking.
+  const leave = () => {
+    if (!dirty || !canEdit) { if (!busy) onClose(); return; }
+    setStep({ kind: 'main' });
+    setTab('profile');
+    setConfirmDelete(false);
+    setConfirmLeave(true);
+  };
+  useEffect(() => { stepRef.current = step; closeRef.current = leave; });
 
   const save = async () => {
     if (busy || !dirty) return;
@@ -281,9 +303,9 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     try {
       // Only what was changed here, so two people editing different parts of one character keep both changes.
       const row: Partial<Character> = {};
-      if (name !== char.name) row.name = name;
-      for (const k of ['title', 'bio', 'powers', 'location', 'status_note'] as const) if (nul(d[k]) !== nul(char[k] ?? '')) row[k] = nul(d[k]);
-      if (v.director && d.owner !== (char.owner_member_id ?? '')) row.owner_member_id = d.owner || null;
+      if (name !== base.name.trim()) row.name = name;
+      for (const k of ['title', 'bio', 'powers', 'location', 'status_note'] as const) if (nul(d[k]) !== nul(base[k])) row[k] = nul(d[k]);
+      if (v.director && d.owner !== base.owner) row.owner_member_id = d.owner || null;
       if (Object.keys(row).length) await saveCharacter(ref, { ...row, id: char.id });
       const sp: Partial<Pick<CharacterSecret, 'goals' | 'staff_notes'>> = {};
       if (goals !== null && goals.trim() !== (secret?.goals ?? '').trim()) sp.goals = nul(goals);
@@ -361,7 +383,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
           @media (max-width: 640px) { .crisis-char-recent { grid-template-columns: 1fr; } }
           @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; position: relative; } .crisis-char-close { position: absolute; top: 12px; right: 12px; width: 40px !important; height: 40px !important; } }
         `}</style>
-        <div aria-hidden onMouseDown={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
+        <div aria-hidden onMouseDown={leave} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
         <div
           ref={panel}
           role="dialog"
@@ -452,7 +474,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                   )}
                 </div>
               </div>
-              <button type="button" onClick={onClose} aria-label="Close" className="crisis-char-close focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
+              <button type="button" onClick={leave} aria-label="Close" className="crisis-char-close focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={iconBtn}>
                 <X size={18} strokeWidth={1.6} />
               </button>
             </div>
@@ -606,10 +628,19 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
             {/* One row of actions for editors on the Profile tab: the picture, the guide and the exact spot on the left, Delete, Close and Save on the right. */}
             {step.kind === 'main' && tab === 'profile' && canEdit && (
               <div className="flex items-center justify-between flex-wrap gap-2" style={{ padding: '10px 20px', borderTop: `1px solid ${CK.hair}`, background: CK.card, flex: 'none' }}>
-                {confirmDelete ? (
+                {confirmLeave && dirty ? (
                   <ConfirmInline
                     style={{ flex: '1 1 100%' }}
-                    text={`Delete ${char.name}? Their goals and resources go with them. Anyone playing this character is left without one. This cannot be undone.`}
+                    text="Your changes are not saved yet."
+                    confirmLabel="Close without saving"
+                    keepLabel="Keep editing"
+                    onConfirm={onClose}
+                    onCancel={() => setConfirmLeave(false)}
+                  />
+                ) : confirmDelete ? (
+                  <ConfirmInline
+                    style={{ flex: '1 1 100%' }}
+                    text={`Delete ${char.name}? Their goals, resources and private backroom messages go with them. Anyone playing this character is left without one. This cannot be undone.`}
                     confirmLabel="Delete character"
                     busy={busy}
                     onConfirm={remove}
@@ -641,7 +672,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                     )}
                   </div>
                   <div className="flex gap-2">
-                    <Btn tone="ghost" onClick={onClose} disabled={busy}>Close</Btn>
+                    <Btn tone="ghost" onClick={leave} disabled={busy}>Close</Btn>
                     <Btn onClick={save} disabled={busy || !dirty || !d.name.trim()}>{busy ? 'Saving' : 'Save'}</Btn>
                   </div>
                 </>)}

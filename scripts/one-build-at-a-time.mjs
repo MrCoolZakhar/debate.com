@@ -61,9 +61,9 @@ function release() {
 // Node's default heap on an 8 GB Mac is about 2 GB, and the build's TypeScript
 // check outgrew it (1 Dec 2026: "JavaScript heap out of memory" after
 // "Running TypeScript"). Locally, unless NODE_OPTIONS already sets a limit,
-// give it 3 GB; only the type-check worker inherits it (Next strips the flag
+// give it 4.5 GB (3 GB ran out on 22 Dec 2026); only the type-check worker inherits it (Next strips the flag
 // from its page workers), and the lock keeps it to one build at a time.
-const LOCAL_HEAP_MB = 3072;
+const LOCAL_HEAP_MB = 4608;
 
 function childEnv(local) {
   const env = { ...process.env };

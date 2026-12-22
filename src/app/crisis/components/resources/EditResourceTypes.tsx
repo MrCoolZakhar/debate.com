@@ -20,6 +20,13 @@ function TypeRow({ refx, type, amounts, onChanged }: { refx: CrisisRef; type: Re
   const [unit, setUnit] = useState(type.unit ?? '');
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
+  // A saved or changed type refreshes the untouched boxes only: the row is never remounted under someone typing in it.
+  const [seen, setSeen] = useState({ name: type.name, unit: type.unit ?? '' });
+  if (seen.name !== type.name || seen.unit !== (type.unit ?? '')) {
+    setSeen({ name: type.name, unit: type.unit ?? '' });
+    if (name === seen.name || name.trim() === type.name) setName(type.name);
+    if (unit === seen.unit || unit.trim() === (type.unit ?? '')) setUnit(type.unit ?? '');
+  }
 
   const save = async () => {
     const n = name.trim();
@@ -114,8 +121,8 @@ export default function EditResourceTypes({ refx, types, resources, onClose, onC
     <Card warm style={{ marginBottom: 14 }}>
       <CardTitle icon={<Ruler size={17} strokeWidth={1.5} aria-hidden />} right={<Btn tone="ghost" size="sm" onClick={onClose}>Done</Btn>}>Names and Measures</CardTitle>
       {types.length === 0 ? <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resource types yet.</p> : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(440px, 1fr))', maxHeight: 'calc(100dvh - 240px)', overflowY: 'auto' }}>
-          {types.map((t) => <TypeRow key={`${t.id}:${t.name}:${t.unit ?? ''}`} refx={refx} type={t} amounts={resources.filter((r) => r.type_id === t.id).length} onChanged={onChanged} />)}
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 440px), 1fr))', maxHeight: 'calc(100dvh - 240px)', overflowY: 'auto' }}>
+          {types.map((t) => <TypeRow key={t.id} refx={refx} type={t} amounts={resources.filter((r) => r.type_id === t.id).length} onChanged={onChanged} />)}
         </ul>
       )}
     </Card>

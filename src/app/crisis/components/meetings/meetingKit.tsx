@@ -9,6 +9,7 @@ import type { Cabinet, Character, Meeting, MeetingStatus, Member } from '@/lib/c
 import { Avatar, Btn, CK } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { CharacterName } from '../character/CharacterProfileHost';
+import { LockedNotice, useCharacterLock } from '../delegate/characterLock';
 
 /** A meeting row as the database now sends it: while the others are asked first it also carries the time it moves on by itself. */
 export type MeetingX = Meeting & { delegates_due_at?: string | null };
@@ -124,6 +125,7 @@ export function dueClock(m: MeetingX): string {
 /** Accept and Decline for one invitation. The database refuses an answer to a meeting that was already decided. */
 export function InviteButtons({ refx, meetingId, onAnswered, size = 'sm' }: { refx: CrisisRef; meetingId: string; onAnswered: () => void; size?: 'sm' | 'md' }) {
   const [busy, setBusy] = useState<null | 'accept' | 'decline'>(null);
+  const lock = useCharacterLock();
   const answer = async (accept: boolean) => {
     if (busy) return;
     setBusy(accept ? 'accept' : 'decline');
@@ -136,6 +138,7 @@ export function InviteButtons({ refx, meetingId, onAnswered, size = 'sm' }: { re
       notifyErr(crisisError(e, 'Could not save your answer. Try again.'), 'crisis-meeting');
     } finally { setBusy(null); }
   };
+  if (lock) return <LockedNotice lock={lock} compact />;
   return (
     <div className="flex flex-wrap" style={{ gap: 8 }}>
       <Btn tone="green" size={size} icon={<Check size={size === 'sm' ? 14 : 16} strokeWidth={1.6} aria-hidden />} disabled={!!busy} onClick={() => answer(true)}>{busy === 'accept' ? 'Accepting' : 'Accept'}</Btn>

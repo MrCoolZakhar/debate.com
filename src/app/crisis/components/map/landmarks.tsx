@@ -117,7 +117,6 @@ export function createLandmarkLayer(map: MLMap, ml: typeof import('maplibre-gl')
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', lm.name);
-    el.title = lm.name;
     el.appendChild(landmarkIcon(12));
     const name = document.createElement('span');
     name.className = 'wm-lm-name';

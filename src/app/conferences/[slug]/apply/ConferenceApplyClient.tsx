@@ -2363,9 +2363,9 @@ function ConferenceApplyInner() {
       .from('conferences')
       .select('id, slug, full_name, acronym, fee_amount, fee_currency, start_date, min_age, max_age, logo_url, banner_url, credits_sponsored, theme, theme_draft')
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
 
-    if (!confData) {
+    if (!confData?.id) {
       setNotFound(true);
       setLoading(false);
       return;

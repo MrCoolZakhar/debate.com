@@ -42,12 +42,14 @@ export function paintToken(el: HTMLElement, t: TokenSpec): void {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
   const label = t.revealed ? `${t.name} (${t.revealed})` : t.name;
-  el.title = label;
   el.setAttribute('aria-label', label);
+  // The grouping (declutter.ts) remembers a token's own name; a repaint starts that over, so an old name never returns.
+  delete el.dataset.group;
+  delete el.dataset.title0;
   const c = safeColor(t.color);
   const pic = t.picture && /^(https?:\/\/[^\s"'<>]+|\/[^/\s"'<>][^\s"'<>]*)$/.test(t.picture) ? t.picture : null;
   const mark = t.revealed
-    ? `<span class="wm-rev" title="${t.revealed.replace(/[<>&"]/g, '')}">${glyphSvg('spy', Math.round(size * 0.36), '#1B3828')}</span>`
+    ? `<span class="wm-rev">${glyphSvg('spy', Math.round(size * 0.36), '#1B3828')}</span>`
     : '';
   el.innerHTML =
     `<div class="wm-tok${pic ? ' wm-tok-pic' : ''}" style="width:${size}px;height:${size}px;background:${c}${pic ? `;border-color:${c}` : ''}">` +
@@ -84,7 +86,6 @@ export function paintCharacter(el: HTMLElement, c: CharacterSpec): void {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
   const full = c.title ? `${c.name}, ${c.title}` : c.name;
-  el.title = full;
   el.setAttribute('aria-label', full);
   el.replaceChildren();
   const disc = document.createElement('div');
@@ -140,21 +141,21 @@ export function makeShapeLabel(text: string, color: string, badge?: { text: stri
 export function makeVertex(): HTMLElement {
   const el = document.createElement('div');
   el.className = 'wm-marker wm-vtx';
-  el.title = 'Drag to move. Double-click to remove.';
+  el.setAttribute('aria-label', 'Drag to move. Double-click to remove.');
   return el;
 }
 
 export function makeCorner(): HTMLElement {
   const el = document.createElement('div');
   el.className = 'wm-marker wm-corner';
-  el.title = 'Drag to move this corner. Double-click to remove it.';
+  el.setAttribute('aria-label', 'Drag to move this corner. Double-click to remove it.');
   return el;
 }
 
 export function makeMidpoint(): HTMLElement {
   const el = document.createElement('div');
   el.className = 'wm-marker wm-mid';
-  el.title = 'Drag to add a corner here';
+  el.setAttribute('aria-label', 'Drag to add a corner here');
   return el;
 }
 
@@ -162,7 +163,7 @@ export function makeMidpoint(): HTMLElement {
 export function makeSightHandle(): { el: HTMLElement; tip: HTMLElement } {
   const el = document.createElement('div');
   el.className = 'wm-marker wm-sighth';
-  el.title = 'Drag to change how far it sees';
+  el.setAttribute('aria-label', 'Drag to change how far it sees');
   const dot = document.createElement('div');
   dot.className = 'wm-sighth-dot';
   const tip = document.createElement('div');

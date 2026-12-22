@@ -16,6 +16,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { SRC_COUNTRIES, BLANK_STYLE, FOREST, LAND, LAND_LINE } from '../map/mapStyle';
 import { MODERN_WORLD_FILE, loadWorldData } from '../map/mapData';
 import { setCustomMap } from '../map/baseMap';
+import { loadMapEngine } from '../map/preload';
 
 type Mode = 'year' | 'custom';
 type Bounds = [number, number, number, number];
@@ -347,9 +348,8 @@ function PreviewMap({ file, hover, custom, attribution, view, mapRef }: {
     (async () => {
       try {
         const first = fileRef.current;
-        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData(first)]);
+        const [ml, w] = await Promise.all([loadMapEngine(), loadWorldData(first)]);
         if (cancelled || !host.current) return;
-        ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         map = new ml.Map({
           container: host.current, style: BLANK_STYLE, bounds: toView(viewRef.current ?? CHART_BOUNDS), fitBoundsOptions: { padding: 0 },
           minZoom: 0, maxZoom: 8, renderWorldCopies: false, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxPitch: 0,

@@ -187,7 +187,7 @@ export function useCrisisRoom(): CrisisRoom {
 
   let status: RoomStatus;
   let reason: string | null = null;
-  if (!character) { status = 'no_seat'; reason = 'You have no character yet. Ask your Crisis Director'; }
+  if (!character) { status = 'no_seat'; reason = 'Wait for another character. The crisis team will assign it soon.'; }
   else if (!ready) status = 'loading';
   else if (!code) { status = 'no_room'; reason = 'Your committee room opens on the conference days'; }
   else if (!room.loaded) status = 'loading';

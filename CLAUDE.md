@@ -29,6 +29,7 @@ This file holds rules, limits and pointers. The history behind every rule (owner
 | Job board (/jobs, listings, screening) | `docs/conferences/job-board.md` |
 | The advent calendar (Dec 2026 daily pop-up, scratch cards) | `docs/conferences/advent-calendar.md` |
 | MUNillion (the daily game, questions, answers, competitive games) | `docs/munillion.md` ("Building a Game") |
+| Gavelling Crisis (`src/app/crisis`, `src/lib/crisis`, `src/components/crisisRoom`, Manage's Crisis tab) | `docs/crisis/README.md`, `docs/crisis/decisions.md` (newest part last), SQL records in `docs/crisis/sql/` |
 
 ---
 

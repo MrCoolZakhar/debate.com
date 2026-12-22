@@ -39,6 +39,7 @@ import { BTN_CLASS, cardStyle, CommitteeDisc, committeeEmblemSrc, FONT, INK, INK
 import { guideState, useCommitteeGuides, useOpenStudyGuide } from '../committee/useCommitteeGuides';
 import DocTile, { TileAction } from './DocTile';
 import { committeeDisplayName } from '@/lib/presetNames';
+import { SeatTrail, useMyAllocationTrail } from '@/lib/crisis/allocationTrails';
 import { dayOf, dayWords, relativeWords, todayStart } from './overviewDates';
 
 /** A main button in the conference's own colour. */
@@ -101,6 +102,8 @@ export default function SeatCard({ seat, committee, payments, paperTile, emptyAc
   const crest = useSeatCrest(seat);
   const partner = useAllocationPartner(seat);
   const ccId = seat?.conference_committee_id ?? null;
+  // A crisis character swapped or replaced: "Old - New" (owner, 22 Dec 2026).
+  const earlier = useMyAllocationTrail(committee?.committee_type === 'crisis' ? ccId : null);
 
   if (!seat || !committee) {
     return (
@@ -142,7 +145,7 @@ export default function SeatCard({ seat, committee, payments, paperTile, emptyAc
           style={{ flexShrink: 0, filter: 'drop-shadow(0 10px 18px color-mix(in srgb, var(--gv-main) 22%, transparent))' }}
         />
         <p className="[overflow-wrap:anywhere] max-w-full" style={{ fontFamily: FONT, fontSize: 26, fontWeight: 700, color: INK, margin: '4px 0 0 0', lineHeight: 1.15, letterSpacing: '-0.01em' }}>
-          {seat.country_name}
+          <SeatTrail trail={earlier} current={seat.country_name}>{seat.country_name}</SeatTrail>
         </p>
         <div className="flex items-center justify-center gap-2.5 min-w-0 max-w-full">
           <CommitteeDisc src={committeeEmblemSrc(committee.logo_url, committee.name, committee.abbreviation)} size={32} />

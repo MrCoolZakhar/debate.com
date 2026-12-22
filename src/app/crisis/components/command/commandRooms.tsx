@@ -36,11 +36,13 @@ export function useRoomStates(cref: CrisisRef, cabinets: Cabinet[]): { rooms: Ro
 
   useEffect(() => {
     const first = window.setTimeout(() => { void read(); }, 0);
-    const poll = window.setInterval(() => { if (document.visibilityState === 'visible') void read(); }, 10_000);
+    // Many people have the public demo open at once, so it asks less often there.
+    const every = cref.id === 'a752264b-2a6f-4719-b71d-992a2d6423c4' ? 30_000 : 10_000;
+    const poll = window.setInterval(() => { if (document.visibilityState === 'visible') void read(); }, every);
     const onVisible = () => { if (document.visibilityState === 'visible') void read(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearTimeout(first); window.clearInterval(poll); document.removeEventListener('visibilitychange', onVisible); };
-  }, [read, key]);
+  }, [read, key, cref.id]);
 
   return { rooms, failed };
 }

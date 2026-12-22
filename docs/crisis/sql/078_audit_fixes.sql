@@ -1,0 +1,12 @@
+-- 078 APPLIED 22 Dec 2026 (migration crisis_078_audit_fixes): what the second audit found in 074 and 075. The live function text is
+-- the truth; the changes were:
+-- 1. _trg_crisis_member_to_manage, _crisis_swap_allocations, _trg_crisis_character_slot, _crisis_character_room_move: every update of
+--    conference_allocations runs with app.trusted_write on (restored right after), so the allocation's own sync of the application's
+--    assigned committee and country is not reverted by guard_application_write when a director who is no organiser acts.
+-- 2. crisis_remove_cabinet: the cabinet's private news becomes drafts (before, it became public to everyone).
+-- 3. crisis_my_past: only messages from the periods the caller really played the character.
+-- 4. crisis_give_spare: with a double delegation the partner keeps the old room seat, and nobody is told the character is out.
+-- 5. _crisis_swap_allocations: works when one of the two seats is a triple. crisis_swap_delegate_characters: with one person
+--    without an account the ordinary follow trigger does the move.
+-- 6. directives_read: a directive with no cabinet is read by staff and by chairs who see everything, not by every chair.
+-- 7. _crisis_character_room_move retotals both committees; index committee_country_slots_name2_idx.

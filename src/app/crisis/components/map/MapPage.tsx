@@ -10,9 +10,13 @@ import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext
 import HistoryPage from '../history/HistoryPage';
 import MapChangesDialog, { readChangesStamp } from './MapChangesDialog';
 import type { FocusRequest } from './mapFocusFly';
+import { warmMap } from './preload';
 import WarMap from './WarMap';
 
 type Tab = 'map' | 'history';
+
+// The map engine and borders start downloading as soon as this page's code arrives, while the crisis itself is still loading.
+warmMap();
 
 export default function MapPage() {
   const params = useSearchParams();

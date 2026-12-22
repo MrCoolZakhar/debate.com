@@ -1231,7 +1231,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
         show_committees, show_committee_counts, show_taken_countries, listed_by, listing_meta
       `)
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
 
     if (!confData) {
       // Retry with authed client, may be a private conference the logged-in user owns
@@ -1250,7 +1250,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             show_committees, show_committee_counts, show_taken_countries, listed_by, listing_meta
           `)
           .eq('slug', slug)
-          .single();
+          .maybeSingle();
         if (!privateConfData) {
           setNotFound(true);
           setLoading(false);
@@ -1266,6 +1266,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     }
 
     const conf = confData as Conference;
+    // Some clients rewrite the Accept header and `.single()` then answers with a list: never read on with no id.
+    if (!conf.id) { setLoadError('Something went wrong while loading it.'); setLoading(false); setParticipantDataLoading(false); return; }
 
     setConference(conf);
 

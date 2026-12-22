@@ -53,7 +53,6 @@ const SELECTION_LAYERS = ['sel-fill', 'sel-halo', 'sel-line'];
 function makeMoveHandle(): { el: HTMLElement; grab: (on: boolean) => void } {
   const el = document.createElement('div');
   el.className = 'wm-marker wm-shape-handle';
-  el.title = 'Drag to move the whole shape';
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', 'Move the whole shape');
   Object.assign(el.style, { width: '34px', height: '34px', zIndex: '3', cursor: 'move', userSelect: 'none', touchAction: 'none' });

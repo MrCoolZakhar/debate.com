@@ -20,7 +20,7 @@ const articleSchema = {
   description: 'Design the arc, staff the backroom, and keep a crisis committee moving.',
   url: 'https://gavelling.com/blog/how-to-run-crisis-committee',
   datePublished: '2026-09-20',
-  dateModified: '2026-09-20',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -44,7 +44,7 @@ export default function Article() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <ArticleLayout
         slug="how-to-run-crisis-committee"
-        pitch="Gavelling runs the front room while your backroom writes: timers, speakers, motions and documents in one place, free."
+        pitch="Running the front room? Keep speakers, motions, documents and voting in one free session."
       >
         <p>Someone has handed you a crisis committee. This guide is for the staff side of the wall: designing an arc before the conference, dividing the three jobs, pacing updates so the room neither stalls nor drowns, and recovering when the story dies on Saturday afternoon. If you want the delegate&rsquo;s view of the same room, read <Link href="/blog/mun-crisis-committee-guide">how crisis committees work</Link> first.</p>
 
@@ -60,6 +60,7 @@ export default function Article() {
           Reads every individual directive, writes the responses and the updates, and plays the characters delegates write to. Two to four per committee. Their work is covered in detail in <Link href="/blog/mun-crisis-backroom-guide">the crisis backroom guide</Link>.
         </FactCard>
         <p>The rule that prevents most arguments: the chair owns procedure, the director owns the world, and neither overrules the other in front of delegates. If a delegate claims the front room voted to make something true that the backroom says is not, the answer is that the committee can decide what it does and the world decides what results. Agree that sentence with your chair before the conference and use it verbatim.</p>
+        <p>If your conference runs on Gavelling, both sides can live in one place. From 24 December 2026 <Link href="/crisis"><strong>Gavelling Crisis</strong></Link> gives the backroom a directive queue, a live map, resources and crisis updates, beside the chair&rsquo;s own committee room. The director&rsquo;s job is covered in full in our <Link href="/blog/mun-crisis-director-guide">crisis director guide</Link>, and there are ready formats in <Link href="/blog/mun-crisis-update-examples">crisis update examples</Link>.</p>
 
         <H2>Designing the arc before the conference</H2>
         <p>An arc is not a plot. It is a set of pressures and a small number of prepared turns, designed so that the room always has something to argue about and delegates always have something to act on.</p>
@@ -163,7 +164,7 @@ export default function Article() {
         <p>What does not work: a long speakers list, or a caucus on a topic the committee has already settled. Both read as marking time, and crisis delegates notice immediately.</p>
 
         <H2>Joint crisis committees</H2>
-        <p>Two rooms, one world. The coordination cost is much higher than most conferences expect, and the failure mode is specific: the two rooms end up in inconsistent worlds, delegates compare notes at lunch, and the whole simulation loses credibility.</p>
+        <p>Two rooms, one world. The coordination cost is much higher than most conferences expect, and the failure mode is specific: the two rooms end up in inconsistent worlds, delegates compare notes at lunch, and the whole simulation loses credibility. Our <Link href="/blog/mun-joint-crisis-committee">joint crisis committee guide</Link> has the planning checklist.</p>
         <p>What makes it work:</p>
         <ul>
           <li><strong>One director over both rooms,</strong> or two directors who sit in the same physical space for the whole conference. Not two directors in two buildings coordinating by message.</li>

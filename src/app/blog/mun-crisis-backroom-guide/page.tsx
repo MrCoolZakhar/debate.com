@@ -20,7 +20,7 @@ const articleSchema = {
   description: 'Triage, updates, characters and the world bible: inside a MUN crisis backroom.',
   url: 'https://gavelling.com/blog/mun-crisis-backroom-guide',
   datePublished: '2026-09-20',
-  dateModified: '2026-09-20',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -44,7 +44,7 @@ export default function Article() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <ArticleLayout
         slug="mun-crisis-backroom-guide"
-        pitch="Gavelling keeps the front room on procedure and on the clock, so your backroom can write."
+        pitch="Keep the front room on procedure and on the clock with a free Gavelling session."
       >
         <p>You hand a directive up to the dais and it disappears. Twenty minutes later something happens in the world and you cannot tell whether it was because of you. This guide is about the room on the other side of that wall: what crisis staff do with your note, how they decide which ones get an answer, and what separates a backroom that makes a weekend from one that produces confusion and silence.</p>
         <p>It is written for people about to staff a backroom for the first time, and for crisis delegates who want to understand what they are actually writing to. If you are running the whole committee rather than working in it, start with <Link href="/blog/how-to-run-crisis-committee">how to run a crisis committee</Link>.</p>
@@ -79,7 +79,7 @@ export default function Article() {
         <FactCard title="The four-part update">
           <p><strong>1. What happened,</strong> in one sentence, concrete and dated. <strong>2. Who is affected,</strong> naming portfolios in the room where possible. <strong>3. What is now impossible or newly possible.</strong> <strong>4. A deadline or a question</strong> the committee has to answer.</p>
         </FactCard>
-        <p>Around 120 to 180 words. Longer than that and the middle is lost. Write it as a dispatch rather than as narration: a wire report, an intelligence summary, a message from a named official. The register does half the work.</p>
+        <p>Around 120 to 180 words. Longer than that and the middle is lost. Write it as a dispatch rather than as narration: a wire report, an intelligence summary, a message from a named official. The register does half the work. For eight worked formats, see <Link href="/blog/mun-crisis-update-examples">crisis update examples</Link>.</p>
         <p>Two things that make an update land. First, name people in the room. &ldquo;The Ministry of the Interior has been unable to confirm&rdquo; is abstract until the Minister of the Interior is sitting in chair eleven. Second, always close the loop on something a delegate did, even glancingly: &ldquo;following the redeployment ordered last night&rdquo; tells four people their directives are real.</p>
         <p>Two things that kill one. Contradicting an earlier update without acknowledging it, which the room will catch. And an update that is purely bad news with no decision attached, which produces a committee that feels acted upon rather than acting.</p>
 
@@ -145,6 +145,7 @@ export default function Article() {
           <li><strong>A way of seeing the front room.</strong> Knowing who is speaking, what motion is on the floor and how long is left in the caucus tells you when an update will land well. In a <Link href="/create/sessions">Gavelling session</Link> the committee page is open on any device with the code, so a backroom in the next room can watch the speakers list, the motions and the clock without sending anybody to look.</li>
         </ul>
         <p>Paper directives work fine and many conferences prefer them, because a physical note is easy to hand up mid-session and easy to sort into piles. Whatever the medium, timestamp on arrival. Without a timestamp you will argue about who acted first, and in crisis that matters.</p>
+        <p>If you would rather not build that yourself, <Link href="/crisis"><strong>Gavelling Crisis</strong></Link> opens to every organiser on 24 December 2026. It holds the directive queue, who is writing each reply, the map, resources and crisis updates for a conference run on Gavelling. We compare it with paper, spreadsheets and other tools in <Link href="/blog/mun-crisis-software">MUN crisis software</Link>.</p>
 
         <H2>Response times, and what to do when you cannot keep up</H2>
         <p>Delegates judge the backroom almost entirely on whether they hear back. A reasonable target is that nobody waits more than one session for an answer of some kind, even if the answer is two lines.</p>

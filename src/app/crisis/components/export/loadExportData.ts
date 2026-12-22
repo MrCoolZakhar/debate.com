@@ -19,10 +19,12 @@ export interface ExportData {
 
 /** The whole map history: a big read can be refused (the rows are heavy), so smaller ones follow. */
 async function readMapHistory(ref: CrisisRef): Promise<HistoryRow[]> {
+  let last: unknown;
   for (const limit of [10000, 3000, 800, 200]) {
-    try { return await crisisHistory(ref, { limit }); } catch { /* try a smaller read */ }
+    try { return await crisisHistory(ref, { limit }); } catch (e) { last = e; }
   }
-  return [];
+  // Never hand over a "full record" with the map sheets silently empty.
+  throw last;
 }
 
 export async function loadExportData(ref: CrisisRef): Promise<ExportData> {
