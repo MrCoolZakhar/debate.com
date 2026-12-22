@@ -1,148 +1,221 @@
-// /crisis, right under the hero (owner, 15 Dec 2026): how a crisis is run today, across a spreadsheet, a map app, a form and a
-// group chat, drawn as a pile of tilted app windows each stamped REPLACED, and the one Gavelling Crisis card that does all of it.
-// The app names are only named (no logos); every window is a plain drawing. aria-hidden drawing beside a real heading and list.
+// /crisis, right under the hero (reworked by Peter, 22 Dec 2026): the four apps a crisis is run on today, drawn like the real
+// ones (a sheet, a map, a form, a group chat) with their own icons, tucked behind the one browser tab that does all of it.
+// Two arrangements of the same pieces, one for wide screens and one for phones. aria-hidden drawings beside a real heading and list.
 
+/* eslint-disable @next/next/no-img-element */
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowRight, Check, ClipboardList, Landmark, Map as MapIcon, MessagesSquare, Mic } from 'lucide-react';
-import { crisisDisplay } from '../displayFont';
+import { Check, ChevronDown, Menu, MoveRight, Plus, Search, Send, Smile, Star, X } from 'lucide-react';
 import { Mini } from './Minis';
 import { u } from './CommandRedraw';
 import { C, CRISIS_EMBLEM } from './demo';
+import { FormsIcon, MapsIcon, SheetsIcon, WhatsAppIcon } from './AppIcons';
 import styles from './landing.module.css';
 
-const ic = (n = 16, extra?: CSSProperties) => ({ size: 24, strokeWidth: 1.6, style: { width: u(n), height: u(n), flex: 'none', ...extra } as CSSProperties });
-const SHADOW = `0 0 0 ${u(1)} rgba(28,20,16,0.1), 0 ${u(24)} ${u(46)} ${u(-12)} rgba(110,26,26,0.4)`;
+const ic = (n = 16, extra?: CSSProperties) => ({ size: 24, strokeWidth: 1.7, style: { width: u(n), height: u(n), flex: 'none', ...extra } as CSSProperties });
+const px = (n: number): CSSProperties => ({ width: u(n), height: u(n), flex: 'none', display: 'block' });
+const APP_FONT = 'Roboto, Arial, sans-serif';
+const SHADOW = `0 0 0 ${u(1)} rgba(28,20,16,0.09), 0 ${u(26)} ${u(48)} ${u(-14)} rgba(60,20,14,0.42)`;
+const row: CSSProperties = { display: 'flex', alignItems: 'center' };
 
-function Win({ title, app, tint, style, children }: { title: string; app: string; tint: string; style: CSSProperties; children: ReactNode }) {
+/** One app window with its icon hanging over the corner. */
+function App({ icon, side = 'left', style, children }: { icon: ReactNode; side?: 'left' | 'right'; style: CSSProperties; children: ReactNode }) {
   return (
-    <div style={{ position: 'absolute', background: '#fff', borderRadius: u(12), boxShadow: SHADOW, overflow: 'hidden', ...style }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: u(6), padding: `${u(7)} ${u(10)}`, background: '#F3F1EC', borderBottom: `${u(1)} solid rgba(28,20,16,0.08)` }}>
-        {['#E2655B', '#E9B949', '#67B26B'].map((c) => <i key={c} style={{ width: u(8), height: u(8), borderRadius: '50%', background: c, display: 'block' }} />)}
-        <span style={{ marginLeft: u(6), fontSize: u(11.5), fontWeight: 700, color: '#5B544B', whiteSpace: 'nowrap' }}>{title}</span>
-        <span style={{ flex: 1 }} />
-        <span style={{ fontSize: u(10.5), fontWeight: 800, color: tint, whiteSpace: 'nowrap' }}>{app}</span>
-      </div>
-      <div style={{ position: 'relative' }}>{children}</div>
+    <div style={{ position: 'absolute', ...style }}>
+      <div style={{ background: '#fff', borderRadius: u(12), overflow: 'hidden', boxShadow: SHADOW, fontFamily: APP_FONT, color: '#202124' }}>{children}</div>
+      <span style={{ position: 'absolute', top: u(-30), [side]: u(-16), filter: 'drop-shadow(0 6px 10px rgba(28,20,16,0.28))' }}>{icon}</span>
     </div>
   );
 }
 
-function Stamp({ style }: { style?: CSSProperties }) {
-  return (
-    <span className={crisisDisplay.className} style={{ position: 'absolute', zIndex: 3, fontSize: u(17), letterSpacing: '0.12em', padding: `${u(3)} ${u(9)} ${u(2)}`,
-      borderRadius: u(6), border: `${u(2.5)} solid ${C.danger}`, color: C.danger, background: 'rgba(255,255,255,0.9)', lineHeight: 1.1, ...style }}>REPLACED</span>
-  );
-}
+const SHEET = [['Cabinet', 'Ships', 'Planes', 'Support'], ['ExComm', '229', '1,290', '50'], ['Presidium', '18', '?', '72'], ['ExComm', '233 (ask Sam)', '', ''], ['Presidium', '14 or 18??', '', '#REF!'], ['', '', '', '']];
 
 function Sheet() {
-  const rows = [['Cabinet', 'Ships', 'Planes', 'Support'], ['ExComm', '229', '1,290', '50'], ['Presidium', '18', '?', '72'], ['ExComm', '233 (ask Sam)', '', ''], ['', '', '', '']];
+  const cell: CSSProperties = { padding: `${u(5)} ${u(6)}`, borderRight: `${u(1)} solid #E1E3E6`, borderBottom: `${u(1)} solid #E1E3E6`, whiteSpace: 'nowrap', minHeight: u(25) };
+  const head: CSSProperties = { ...cell, background: '#F8F9FA', color: '#5F6368', textAlign: 'center', fontSize: u(10.5) };
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `${u(26)} repeat(4, 1fr)`, fontSize: u(11), color: '#3A342D' }}>
-      {rows.map((r, i) => [
-        <span key={`n${i}`} style={{ padding: `${u(5)} ${u(4)}`, background: '#F3F1EC', borderRight: `${u(1)} solid #E4E0D7`, borderBottom: `${u(1)} solid #E4E0D7`, textAlign: 'center', color: '#8A8275' }}>{i + 1}</span>,
-        ...r.map((c, j) => <span key={`${i}-${j}`} style={{ padding: `${u(5)} ${u(6)}`, borderRight: `${u(1)} solid #E4E0D7`, borderBottom: `${u(1)} solid #E4E0D7`, fontWeight: i === 0 ? 800 : 500,
-          background: i === 3 && j === 1 ? '#FFF2B8' : '#fff', whiteSpace: 'nowrap' }}>{c}</span>),
-      ])}
-    </div>
+    <>
+      <div style={{ padding: `${u(10)} ${u(12)} ${u(6)} ${u(52)}` }}>
+        <span style={{ ...row, gap: u(6), fontSize: u(15) }}>Resources FINAL v3 (do not edit)<Star {...ic(13, { color: '#5F6368' })} /></span>
+        <span style={{ ...row, gap: u(10), marginTop: u(4), fontSize: u(11), color: '#444746' }}>{['File', 'Edit', 'View', 'Insert', 'Format', 'Data', 'Tools'].map((m) => <span key={m}>{m}</span>)}</span>
+      </div>
+      <div style={{ ...row, gap: u(10), margin: `0 ${u(8)} ${u(6)}`, padding: `${u(5)} ${u(12)}`, borderRadius: u(20), background: '#EDF2FA', fontSize: u(11), color: '#444746' }}>
+        <span>100%</span><ChevronDown {...ic(11)} /><span>Arial</span><span>10</span><b>B</b><i>I</i><s>S</s><span style={{ borderBottom: `${u(2)} solid #202124`, lineHeight: 1 }}>A</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `${u(30)} 1.1fr 1.35fr 1fr 1fr`, fontSize: u(12), borderTop: `${u(1)} solid #E1E3E6` }}>
+        {['', 'A', 'B', 'C', 'D'].map((c) => <span key={`h${c}`} style={head}>{c}</span>)}
+        {SHEET.map((r, i) => [
+          <span key={`n${i}`} style={head}>{i + 1}</span>,
+          ...r.map((c, j) => <span key={`${i}-${j}`} style={{ ...cell, fontWeight: i === 0 ? 700 : 400, color: c === '#REF!' ? '#D93025' : undefined,
+            background: i === 4 && j === 1 ? '#FFF2CC' : undefined, boxShadow: i === 3 && j === 1 ? `inset 0 0 0 ${u(2)} #1A73E8` : undefined }}>{c}</span>),
+        ])}
+      </div>
+      <div style={{ ...row, gap: u(4), padding: `0 ${u(10)}`, background: '#F8F9FA', fontSize: u(11), color: '#444746' }}>
+        <Plus {...ic(13)} /><Menu {...ic(12, { margin: `0 ${u(6)}` })} />
+        <b style={{ padding: `${u(7)} ${u(10)}`, background: '#E1E9F7', color: '#188038' }}>Ships</b><span style={{ padding: `${u(7)} ${u(10)}` }}>Ships (old)</span>
+      </div>
+    </>
   );
 }
 
-function MapApp() {
+function Pin({ x, y }: { x: number; y: number }) {
   return (
-    <div style={{ height: u(150), background: 'linear-gradient(180deg, #E8EEE6, #DCE6DE)', position: 'relative', overflow: 'hidden' }}>
-      <svg viewBox="0 0 300 150" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-        <path d="M0 40 C 60 30, 90 60, 150 50 S 260 30, 300 45 L300 0 L0 0 Z" fill="#F2EEE3" />
-        <path d="M40 110 C 80 96, 120 100, 170 104 C 200 106, 220 98, 250 100 L 250 108 C 220 108, 200 116, 170 114 C 120 110, 80 108, 40 118 Z" fill="#F2EEE3" />
-        <path d="M0 80 L300 70 M120 0 L140 150 M220 0 L200 150" stroke="#fff" strokeWidth="3" />
-      </svg>
-      {[[34, 46], [62, 72], [80, 40]].map(([x, y]) => (
-        <span key={x} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: u(16), height: u(16), borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', background: '#D9443A', boxShadow: '0 2px 4px rgba(0,0,0,0.25)' }} />
-      ))}
-      <span style={{ position: 'absolute', left: u(8), bottom: u(8), padding: `${u(4)} ${u(8)}`, borderRadius: u(8), background: '#fff', fontSize: u(10.5), fontWeight: 700, color: '#5B544B', boxShadow: '0 1px 3px rgba(0,0,0,0.15)' }}>Where are the ships now?</span>
+    <svg viewBox="0 0 24 34" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: u(20), height: u(28), transform: 'translate(-50%, -100%)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.3))' }}>
+      <path d="M12 1C5.900 1 1 5.800 1 11.800 1 19.500 9.700 24 12 33c2.300-9 11-13.500 11-21.200C23 5.800 18.100 1 12 1Z" fill="#EA4335" stroke="#B31412" strokeWidth="0.8" /><circle cx="12" cy="11.800" r="4" fill="#B31412" />
+    </svg>
+  );
+}
+
+function MapWindow() {
+  return (
+    <div style={{ position: 'relative', height: u(262), overflow: 'hidden', background: '#90DAEE' }}>
+      <img src="/crisis/landing-cuba.svg" alt="" style={{ position: 'absolute', left: 0, top: 0, width: '144%', height: '100%', maxWidth: 'none', objectFit: 'cover' }} />
+      <span style={{ position: 'absolute', left: '53%', top: '63%', fontSize: u(15), fontWeight: 500, color: '#3C4043', textShadow: '0 0 3px #fff, 0 0 3px #fff' }}>Cuba</span>
+      <span style={{ position: 'absolute', left: '64%', top: '30%', fontSize: u(11), fontStyle: 'italic', color: '#2C7A97' }}>Atlantic Ocean</span>
+      <Pin x={33} y={55} /><Pin x={62} y={57} /><Pin x={80} y={76} /><Pin x={44} y={36} />
+      <span style={{ ...row, position: 'absolute', left: u(12), right: u(70), top: u(12), gap: u(10), padding: `${u(10)} ${u(14)}`, borderRadius: u(24), background: '#fff', boxShadow: '0 2px 4px rgba(0,0,0,0.2)', fontSize: u(13.5), color: '#3C4043' }}>
+        <span style={{ flex: 1, whiteSpace: 'nowrap' }}>where are the ships now</span><Search {...ic(16, { color: '#5F6368' })} /><X {...ic(16, { color: '#5F6368' })} />
+      </span>
+      <span style={{ position: 'absolute', right: u(12), bottom: u(24), display: 'grid', borderRadius: u(8), background: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,0.3)', fontSize: u(20), lineHeight: 1, color: '#5F6368', textAlign: 'center' }}>
+        <span style={{ padding: `${u(6)} ${u(10)}`, borderBottom: `${u(1)} solid #E1E3E6` }}>+</span><span style={{ padding: `${u(6)} ${u(10)}` }}>−</span>
+      </span>
+      <span style={{ position: 'absolute', right: 0, bottom: 0, padding: `${u(2)} ${u(8)}`, background: 'rgba(255,255,255,0.75)', fontSize: u(9.5), color: '#3C4043' }}>100 km</span>
     </div>
   );
 }
 
 function Form() {
+  const card: CSSProperties = { background: '#fff', borderRadius: u(8), border: `${u(1)} solid #DADCE0`, padding: `${u(12)} ${u(16)}` };
   return (
-    <div style={{ padding: u(12), background: '#F4F1FA' }}>
-      <div style={{ background: '#fff', borderRadius: u(8), borderTop: `${u(5)} solid #7A5CC0`, padding: u(10) }}>
-        <b style={{ display: 'block', fontSize: u(14) }}>Directive submission</b>
-        {['Your character', 'Directive text', 'Personal or joint?'].map((l) => (
-          <span key={l} style={{ display: 'block', marginTop: u(8) }}>
-            <span style={{ display: 'block', fontSize: u(10.5), fontWeight: 700, color: '#5B544B' }}>{l}</span>
-            <i style={{ display: 'block', height: u(1.5), marginTop: u(8), background: '#D9D3E6' }} />
+    <div style={{ padding: u(14), background: '#F0EBF8', display: 'grid', gap: u(9) }}>
+      <div style={{ ...card, borderTop: `${u(8)} solid #673AB7` }}>
+        <span style={{ display: 'block', fontSize: u(21) }}>Directive Submission</span>
+        <span style={{ display: 'block', marginTop: u(4), fontSize: u(11), color: '#D93025' }}>* Indicates required question</span>
+      </div>
+      <div style={card}>
+        <span style={{ fontSize: u(13) }}>Your character <span style={{ color: '#D93025' }}>*</span></span>
+        <span style={{ display: 'block', width: '55%', marginTop: u(10), paddingBottom: u(4), borderBottom: `${u(1)} solid #BDC1C6`, fontSize: u(12), color: '#70757A' }}>Your answer</span>
+      </div>
+      <div style={card}>
+        <span style={{ fontSize: u(13) }}>Personal or joint? <span style={{ color: '#D93025' }}>*</span></span>
+        {['Personal', 'Joint'].map((o, i) => (
+          <span key={o} style={{ ...row, gap: u(9), marginTop: u(8), fontSize: u(12) }}>
+            <i style={{ ...px(14), borderRadius: '50%', border: `${u(2)} solid ${i ? '#5F6368' : '#673AB7'}`, boxShadow: i ? undefined : `inset 0 0 0 ${u(2)} #fff, inset 0 0 0 ${u(8)} #673AB7` }} />{o}
           </span>
+        ))}
+      </div>
+      <span style={{ justifySelf: 'start', padding: `${u(7)} ${u(18)}`, borderRadius: u(4), background: '#673AB7', color: '#fff', fontSize: u(12.5), fontWeight: 500 }}>Submit</span>
+    </div>
+  );
+}
+
+function Chat() {
+  const msgs: Array<{ who?: string; tint?: string; text: string; at: string }> = [
+    { who: 'Sam', tint: '#C4532D', text: 'did anyone answer directive 12??', at: '14:02' },
+    { who: 'Lena', tint: '#1F7AEC', text: 'which sheet has the ships', at: '14:03' },
+    { text: 'update goes out in 5, hold the map', at: '14:03' },
+    { who: 'Sam', tint: '#C4532D', text: 'wait who is moving the submarine', at: '14:04' },
+  ];
+  return (
+    <>
+      <div style={{ ...row, gap: u(10), padding: `${u(9)} ${u(14)} ${u(9)} ${u(20)}`, background: '#F0F2F5' }}>
+        <span style={{ ...px(34), borderRadius: '50%', background: '#DFE5E7', display: 'grid', placeItems: 'center', fontSize: u(16) }}><img src={CRISIS_EMBLEM} alt="" style={px(34)} /></span>
+        <span><span style={{ display: 'block', fontSize: u(14.5) }}>JCC Backroom</span><span style={{ display: 'block', fontSize: u(11), color: '#667781' }}>Lena, Sam, Tomás, You</span></span>
+        <b style={{ marginLeft: 'auto', marginRight: u(40), padding: `${u(2)} ${u(7)}`, borderRadius: u(12), background: '#25D366', color: '#fff', fontSize: u(11) }}>47</b>
+      </div>
+      <div style={{ padding: `${u(12)} ${u(14)}`, background: '#EFEAE2', display: 'flex', flexDirection: 'column', gap: u(5) }}>
+        {msgs.map((m) => (
+          <span key={m.text} style={{ alignSelf: m.who ? 'flex-start' : 'flex-end', padding: `${u(5)} ${u(9)}`, borderRadius: u(8), background: m.who ? '#fff' : '#D9FDD3', fontSize: u(12.5), lineHeight: 1.35, boxShadow: '0 1px 1px rgba(11,20,26,0.13)' }}>
+            {m.who && <span style={{ display: 'block', fontSize: u(11), fontWeight: 600, color: m.tint }}>{m.who}</span>}
+            {m.text}<span style={{ marginLeft: u(8), fontSize: u(9.5), color: '#667781' }}>{m.at}{!m.who && <span style={{ color: '#53BDEB' }}> ✓✓</span>}</span>
+          </span>
+        ))}
+      </div>
+      <div style={{ ...row, gap: u(10), padding: `${u(8)} ${u(12)}`, background: '#F0F2F5', color: '#54656F' }}>
+        <Smile {...ic(18)} /><span style={{ flex: 1, padding: `${u(7)} ${u(12)}`, borderRadius: u(8), background: '#fff', fontSize: u(12), color: '#667781' }}>Type a message</span><Send {...ic(17)} />
+      </div>
+    </>
+  );
+}
+
+const ROWS = [
+  { what: 'Every cabinet’s resources', was: 'Google Sheets', Icon: SheetsIcon },
+  { what: 'The map, troops and fog of war', was: 'Google Maps', Icon: MapsIcon },
+  { what: 'Directives and their answers', was: 'Google Forms', Icon: FormsIcon },
+  { what: 'Chat, crisis news and meetings', was: 'WhatsApp', Icon: WhatsAppIcon },
+];
+
+function OneTab({ style }: { style: CSSProperties }) {
+  return (
+    <div style={{ position: 'absolute', borderRadius: u(18), overflow: 'hidden', background: '#fff', boxShadow: `0 0 0 ${u(1)} rgba(58,14,15,0.4), 0 ${u(50)} ${u(90)} ${u(-20)} rgba(110,26,26,0.7), 0 ${u(10)} ${u(24)} rgba(58,14,15,0.25)`, ...style }}>
+      <div style={{ ...row, gap: u(7), padding: `${u(9)} ${u(14)} 0`, background: C.redGrad }}>
+        {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => <i key={c} style={{ ...px(11), borderRadius: '50%', background: c }} />)}
+        <span style={{ ...row, gap: u(8), marginLeft: u(10), padding: `${u(10)} ${u(14)}`, borderRadius: `${u(11)} ${u(11)} 0 0`, background: '#fff', fontSize: u(13.5), fontWeight: 700, whiteSpace: 'nowrap' }}>
+          <img src={CRISIS_EMBLEM} alt="" style={px(18)} />Gavelling Crisis<X {...ic(13, { color: C.muted, marginLeft: u(18) })} />
+        </span>
+        <Plus {...ic(17, { color: C.cream, marginLeft: u(4) })} />
+      </div>
+      <div style={{ margin: `${u(10)} ${u(14)} 0`, padding: `${u(8)} ${u(16)}`, borderRadius: u(20), background: '#F4EEE8', fontSize: u(13), color: C.inkSoft }}>gavelling.com/crisis</div>
+      <div style={{ padding: `${u(12)} ${u(26)} ${u(20)}` }}>
+        {ROWS.map(({ what, was, Icon }, i) => (
+          <div key={was} style={{ ...row, gap: u(14), padding: `${u(16)} 0`, borderTop: i ? `${u(1)} solid ${C.hair}` : undefined }}>
+            <Icon style={{ ...px(38), opacity: 0.95 }} />
+            <MoveRight {...ic(20, { color: C.red })} />
+            <b style={{ flex: 1, fontSize: u(18), lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.015em' }}>{what}</b>
+            <span style={{ ...px(26), borderRadius: '50%', background: C.ok, color: '#fff', display: 'grid', placeItems: 'center' }}><Check {...ic(16, { strokeWidth: 2.4 })} /></span>
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-function Chat() {
-  const msgs: Array<[string, boolean]> = [['did anyone answer directive 12??', false], ['which sheet has the ships', false], ['update goes out in 5, hold the map', true], ['wait who is moving the submarine', false]];
+function Apps({ at }: { at: Record<'sheet' | 'map' | 'form' | 'chat', CSSProperties> }) {
   return (
-    <div style={{ padding: u(10), background: '#ECE5DA', display: 'flex', flexDirection: 'column', gap: u(6) }}>
-      {msgs.map(([t, me]) => (
-        <span key={t} style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%', padding: `${u(6)} ${u(9)}`, borderRadius: u(9), background: me ? '#D9F2C7' : '#fff',
-          fontSize: u(11.5), lineHeight: 1.3, color: '#2C2620', boxShadow: '0 1px 1px rgba(0,0,0,0.08)' }}>{t}</span>
-      ))}
-    </div>
+    <>
+      <App icon={<SheetsIcon style={px(66)} />} style={at.sheet}><Sheet /></App>
+      <App icon={<MapsIcon style={px(66)} />} side="right" style={at.map}><MapWindow /></App>
+      <App icon={<FormsIcon style={px(66)} />} style={at.form}><Form /></App>
+      <App icon={<WhatsAppIcon style={px(58)} />} side="right" style={at.chat}><Chat /></App>
+    </>
   );
 }
-
-export const TOOL_ROWS: Array<{ icon: ReactNode; what: string; was: string }> = [
-  { icon: <Mic {...ic(17)} />, what: 'The front room', was: 'Gavelling, as today' },
-  { icon: <Landmark {...ic(17)} />, what: 'The backroom and every resource', was: 'instead of Google Sheets' },
-  { icon: <MapIcon {...ic(17)} />, what: 'The map, troops and fog of war', was: 'instead of Google Maps or a printed map' },
-  { icon: <ClipboardList {...ic(17)} />, what: 'Directives and their answers', was: 'instead of Google Forms or Discord' },
-  { icon: <MessagesSquare {...ic(17)} />, what: 'Chat, crisis updates and meetings', was: 'instead of a WhatsApp group' },
-];
 
 export default function Tools() {
   return (
     <section className={`${styles.wrap} ${styles.toolsSection}`} aria-labelledby="crisis-tools">
-      <div className={styles.sectionHead}>
-        <h2 id="crisis-tools" className={`${styles.h2} ${styles.h2Big}`}>Four Apps Today. One Tab on Gavelling.</h2>
+      <div className={`${styles.sectionHead} ${styles.sectionHeadBig}`}>
+        <h2 id="crisis-tools" className={`${styles.h2} ${styles.h2Big}`}>One Tab for All Crisis</h2>
       </div>
-      <Mini w={1160} max={1240}>
-        <div style={{ position: 'relative', height: u(500) }}>
-          <Win title="Resources (do not edit!!)" app="Google Sheets" tint="#1E8E3E" style={{ left: u(0), top: u(10), width: u(360), transform: 'rotate(-4deg)' }}>
-            <Sheet /><Stamp style={{ right: u(14), bottom: u(-6), transform: 'rotate(-8deg)' }} />
-          </Win>
-          <Win title="Crisis map" app="Google Maps" tint="#1A73E8" style={{ left: u(300), top: u(40), width: u(300), transform: 'rotate(3deg)' }}>
-            <MapApp /><Stamp style={{ left: u(16), top: u(14), transform: 'rotate(6deg)' }} />
-          </Win>
-          <Win title="Directives (responses)" app="Google Forms" tint="#7A5CC0" style={{ left: u(40), top: u(236), width: u(300), transform: 'rotate(2.5deg)' }}>
-            <Form /><Stamp style={{ right: u(18), top: u(40), transform: 'rotate(-6deg)' }} />
-          </Win>
-          <Win title="JCC Backroom" app="WhatsApp" tint="#1FA855" style={{ left: u(330), top: u(240), width: u(300), transform: 'rotate(-2.5deg)' }}>
-            <Chat /><Stamp style={{ left: u(20), bottom: u(10), transform: 'rotate(5deg)' }} />
-          </Win>
-
-          <span style={{ position: 'absolute', left: u(652), top: u(214), width: u(64), height: u(64), borderRadius: '50%', background: C.redGrad, color: C.cream, display: 'grid', placeItems: 'center',
-            boxShadow: `0 ${u(14)} ${u(30)} ${u(-6)} rgba(142,36,36,0.6)` }}><ArrowRight {...ic(30)} /></span>
-
-          <div style={{ position: 'absolute', left: u(740), top: u(30), width: u(420), background: '#fff', borderRadius: u(24), boxShadow: `0 0 0 ${u(2)} ${C.red}, ${SHADOW}`, padding: `${u(30)} ${u(22)} ${u(20)}` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={CRISIS_EMBLEM} alt="" style={{ position: 'absolute', top: u(-30), left: u(22), width: u(60), height: u(60) }} />
-            <b style={{ display: 'block', marginTop: u(10), fontSize: u(22), fontWeight: 800, letterSpacing: '-0.02em' }}>Gavelling Crisis</b>
-            <span style={{ display: 'block', fontSize: u(13.5), color: C.muted, fontWeight: 600 }}>One tab for everyone in the crisis</span>
-            {TOOL_ROWS.map((r) => (
-              <div key={r.what} style={{ display: 'flex', alignItems: 'center', gap: u(12), marginTop: u(12), padding: `${u(10)} ${u(12)}`, borderRadius: u(14), background: C.well }}>
-                <span style={{ color: C.red, lineHeight: 0 }}>{r.icon}</span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b style={{ display: 'block', fontSize: u(15), fontWeight: 800 }}>{r.what}</b>
-                  <span style={{ display: 'block', fontSize: u(12), color: C.muted, fontWeight: 600 }}>{r.was}</span>
-                </span>
-                <span style={{ width: u(24), height: u(24), borderRadius: '50%', background: C.ok, color: '#fff', display: 'grid', placeItems: 'center', flex: 'none' }}><Check {...ic(14)} /></span>
-              </div>
-            ))}
+      <div className={styles.onWide}>
+        <Mini w={1260} max={1392}>
+          <div style={{ position: 'relative', height: u(690) }}>
+            <Apps at={{
+              sheet: { left: u(24), top: u(44), width: u(420), transform: 'rotate(-3deg)' },
+              map: { right: u(24), top: u(38), width: u(420), transform: 'rotate(3deg)' },
+              form: { left: u(56), top: u(346), width: u(370), transform: 'rotate(2.5deg)' },
+              chat: { right: u(30), top: u(372), width: u(385), transform: 'rotate(-2.5deg)' },
+            }} />
+            <OneTab style={{ left: u(412), top: u(110), width: u(440) }} />
           </div>
-        </div>
-      </Mini>
+        </Mini>
+      </div>
+      <div className={styles.onPhone}>
+        <Mini w={660} max={660}>
+          <div style={{ position: 'relative', height: u(560) }}>
+            <Apps at={{
+              sheet: { left: u(18), top: u(34), width: u(400), transform: 'rotate(-3deg)' },
+              map: { right: u(14), top: u(150), width: u(340), transform: 'rotate(3deg)' },
+              form: { left: u(26), top: u(300), width: u(330), transform: 'rotate(2deg)' },
+              chat: { right: u(16), top: u(380), width: u(350), transform: 'rotate(-2deg)' },
+            }} />
+          </div>
+        </Mini>
+        <Mini w={440} max={600}>
+          <div style={{ position: 'relative', height: u(410) }}><OneTab style={{ left: u(8), right: u(8), top: 0 }} /></div>
+        </Mini>
+      </div>
       <ul className="sr-only">
-        {TOOL_ROWS.map((r) => <li key={r.what}>{r.what}, {r.was}</li>)}
+        {ROWS.map((r) => <li key={r.was}>{r.what}, instead of {r.was}</li>)}
       </ul>
     </section>
   );

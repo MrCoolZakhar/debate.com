@@ -1,6 +1,7 @@
 /* The /crisis landing page. Crisis red on an ivory page; the hero and the closing band are the launch film's dark red set. */
 
 .page {
+  position: relative;
   background: #FAF8F3;
   color: #1C1410;
   font-family: var(--font-brand), Inter, system-ui, sans-serif;
@@ -104,7 +105,7 @@
   padding-top: clamp(74px, 9svh, 104px);
   padding-bottom: 0;
   /* Everything above the dashboard; the dashboard takes what is left of the screen. */
-  --above: clamp(280px, calc(33svh + 26px), 372px);
+  --above: clamp(250px, calc(33svh - 6px), 340px);
 }
 .heroTitle {
   margin: 0 auto;
@@ -124,30 +125,9 @@
   color: rgba(255, 240, 226, 0.8);
   text-wrap: pretty;
 }
-.heroPrice {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin: clamp(10px, 1.8svh, 20px) 0 clamp(14px, 2.2svh, 24px);
-  font-size: clamp(16px, min(1.5vw, 2.6svh), 24px);
-  line-height: 1.2;
-}
-.heroPrice s {
-  font-weight: 600;
-  color: rgba(255, 240, 226, 0.55);
-  text-decoration-thickness: 2px;
-  text-decoration-color: rgba(255, 120, 110, 0.75);
-}
-.heroPrice b {
-  font-weight: 800;
-  color: #FFF4E6;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(214, 48, 48, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(255, 150, 140, 0.35), 0 0 24px rgba(214, 48, 48, 0.35);
-}
+.heroInner .ctas { margin-top: clamp(16px, 2.8svh, 30px); }
+.priceNow { padding: 0 6px; font-size: 16px; font-weight: 700; color: rgba(255, 240, 226, 0.88); }
+@media (max-width: 640px) { .priceNow { width: 100%; text-align: center; } }
 
 .stage {
   position: relative;
@@ -199,9 +179,12 @@
   align-items: stretch;
 }
 .dWide { display: inline-flex; }
+.dMap { min-height: 0; }
 @container (max-width: 720px) {
   .canvas { --u: calc(100cqw / 660); }
   .dGrid { grid-template-columns: minmax(0, 1fr); }
+  /* Alone in its row the map has no side columns to stretch to. */
+  .dMap { min-height: calc(var(--u) * 430); }
   .dColA, .dColC, .dWide { display: none !important; }
 }
 
@@ -225,6 +208,7 @@
   font-weight: 800;
   text-wrap: balance;
 }
+.sectionHeadBig { max-width: none; }
 .h2Big { font-size: clamp(34px, 4.2vw, 66px); letter-spacing: -0.045em; max-width: 22em; margin: 0 auto; }
 .lead {
   margin: 12px auto 0;
@@ -347,52 +331,72 @@
   .miniStage { --shift: 0px !important; }
 }
 
-/* Roles: a staggered collage, no cards */
-.rolesSection {
+/* Drawings that need two arrangements */
+.onPhone { display: none; }
+@media (max-width: 760px) { .onWide { display: none; } .onPhone { display: block; } }
+
+/* Act straight from the reply: the dark red set again, the reply glowing in the middle */
+.act {
   position: relative;
-  padding: clamp(56px, 6vw, 110px) 0 clamp(64px, 7vw, 130px);
+  overflow: hidden;
+  text-align: center;
+  color: #FFF4E6;
+  margin-top: clamp(20px, 3vw, 48px);
+  padding: clamp(60px, 6.5vw, 116px) 0 clamp(52px, 5vw, 90px);
   background:
-    radial-gradient(45% 55% at 15% 40%, rgba(142, 36, 36, 0.09), transparent 70%),
-    radial-gradient(40% 50% at 90% 70%, rgba(142, 36, 36, 0.08), transparent 70%),
-    linear-gradient(180deg, #FAF8F3 0%, #F4EEE4 40%, #F4EEE4 70%, #FAF8F3 100%);
+    radial-gradient(48% 55% at 50% 62%, rgba(226, 52, 52, 0.45), transparent 72%),
+    linear-gradient(180deg, #2A0A0A 0%, #1A0606 100%);
 }
-.roles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(18px, 2.4vw, 40px);
-  align-items: start;
+.actTitle {
+  margin: 0;
+  font-size: clamp(42px, 6.6vw, 116px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+  text-wrap: balance;
 }
-.role { min-width: 0; text-align: left; }
-.role:nth-child(2) { margin-top: clamp(0px, 5vw, 80px); }
-.role:nth-child(3) { margin-top: clamp(0px, 1.5vw, 24px); }
-.role:nth-child(4) { margin-top: clamp(0px, 7vw, 112px); }
+.actLine {
+  margin: clamp(14px, 1.6vw, 24px) auto clamp(16px, 2vw, 32px);
+  max-width: 44em;
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.5;
+  color: rgba(255, 240, 226, 0.8);
+  text-wrap: balance;
+}
+
+/* Roles: one full-width band each, the name massive, its screen hanging over it */
+.rolesHead { text-align: center; padding-top: clamp(64px, 7vw, 124px); padding-bottom: clamp(36px, 4vw, 68px); }
+.role { position: relative; overflow: hidden; padding: clamp(40px, 4.5vw, 84px) 0 clamp(48px, 5vw, 92px); }
+.roleName {
+  margin: 0;
+  font-size: clamp(68px, 13vw, 248px);
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+  font-weight: 900;
+}
+.roleRow { display: flex; align-items: flex-start; justify-content: space-between; gap: clamp(24px, 5vw, 100px); }
+.roleRow p { margin: clamp(22px, 3vw, 52px) 0 0; max-width: 19em; font-size: clamp(18px, 1.9vw, 32px); line-height: 1.32; font-weight: 600; letter-spacing: -0.015em; text-wrap: pretty; }
 .roleArt {
-  position: relative;
-  margin-bottom: 18px;
-  transform: rotate(var(--rot, -1.5deg));
-  filter: drop-shadow(0 22px 30px rgba(142, 36, 36, 0.22)) drop-shadow(0 3px 6px rgba(110, 26, 26, 0.12));
+  flex: none;
+  width: clamp(300px, 31vw, 520px);
+  margin-top: clamp(-16px, -0.6vw, 0px);
+  margin-right: clamp(0px, 3vw, 60px);
+  transform: rotate(2.5deg);
+  filter: drop-shadow(0 30px 40px rgba(20, 4, 4, 0.4));
 }
-.role:nth-child(even) .roleArt { --rot: 2deg; }
-.role h3 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-.role h3::before {
-  content: '';
-  display: block;
-  width: 34px;
-  height: 4px;
-  border-radius: 4px;
-  margin-bottom: 12px;
-  background: linear-gradient(90deg, #A83030, #741C1C);
-  box-shadow: 0 0 14px rgba(214, 48, 48, 0.45);
-}
-.role p { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #4E463C; }
-@media (max-width: 1180px) {
-  .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; }
-  .role:nth-child(n) { margin-top: 0; }
-  .role:nth-child(even) { margin-top: 48px; }
-}
-@media (max-width: 640px) {
-  .roles { grid-template-columns: minmax(0, 1fr); }
-  .role:nth-child(even) { margin-top: 0; }
+.roleArt > div { max-width: none !important; }
+.role:nth-of-type(even) .roleName { text-align: right; }
+.role:nth-of-type(even) .roleRow { flex-direction: row-reverse; }
+.role:nth-of-type(even) .roleArt { margin-right: 0; margin-left: clamp(0px, 3vw, 60px); transform: rotate(-2.5deg); }
+.roleDirector { color: #FFF4E6; background: linear-gradient(165deg, #9A2A2A, #6A1919 60%, #4A1212); }
+.roleBackroom { color: #FFF4E6; background: radial-gradient(50% 80% at 20% 60%, rgba(214, 48, 48, 0.28), transparent 70%), #120606; }
+.roleChair { color: #1C1410; background: #F0E3D2; }
+.roleDelegate { color: #FFF4E6; background: linear-gradient(165deg, #E04A3A, #C22B2B); }
+@media (max-width: 760px) {
+  .role:nth-of-type(n) .roleName { text-align: left; font-size: 18vw; }
+  .role:nth-of-type(n) .roleRow { flex-direction: column; align-items: stretch; gap: 26px; }
+  .roleRow p { margin-top: 18px; max-width: none; }
+  .role:nth-of-type(n) .roleArt { width: min(100%, 360px); margin: 0 auto; }
 }
 
 /* Guide: a heading on the left, one simple list of questions on the right */
@@ -483,6 +487,24 @@
 }
 .faces img:first-child { margin-left: 0; }
 @media (max-width: 440px) { .faces img { width: 44px; height: 44px; margin-left: -12px; } }
+
+/* Get in touch: the pop-up, and the same button as an underlined link inside text */
+.contactLink { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: #8E2424; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; outline: none; }
+.contactLink:focus-visible { box-shadow: 0 0 0 2px #8E2424; border-radius: 4px; }
+button.ctaGhost { border: 0; font-family: inherit; cursor: pointer; }
+.contactBack { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(20, 8, 8, 0.6); font-family: var(--font-brand), Inter, system-ui, sans-serif; color: #1C1410; }
+.contactCard { position: relative; width: 100%; max-width: 480px; padding: 28px; border-radius: 22px; background: linear-gradient(180deg, #FBEDE7 0%, #FFFFFF 150px); box-shadow: 0 30px 80px rgba(58, 14, 15, 0.5); }
+.contactCard h2 { margin: 0 32px 18px 0; font-size: 26px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 800; }
+.contactCard label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 700; }
+.contactCard textarea { display: block; width: 100%; padding: 12px 14px; border: 1px solid rgba(110, 30, 30, 0.25); border-radius: 12px; background: #FFF; font: inherit; font-size: 16px; line-height: 1.5; color: inherit; resize: vertical; outline: none; }
+.contactCard textarea:focus { border-color: #8E2424; box-shadow: 0 0 0 3px rgba(142, 36, 36, 0.15); }
+.contactCard p { margin: 12px 0 18px; font-size: 14px; line-height: 1.5; color: #4E463C; overflow-wrap: anywhere; }
+.contactCard p.contactError { margin: 8px 0 0; font-weight: 700; color: #A3412F; }
+.contactClose { position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #4E463C; cursor: pointer; outline: none; }
+.contactClose:focus-visible { box-shadow: 0 0 0 2px #8E2424; }
+.contactSend { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #A83030, #741C1C); color: #FFF4E6; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; outline: none; }
+.contactSend:disabled { opacity: 0.6; }
+.contactSend:focus-visible { box-shadow: 0 0 0 3px #EED98A; }
 
 /* "Your crises" strip */
 .strip {

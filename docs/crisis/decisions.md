@@ -404,3 +404,14 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **The demo has no wait between directives** (`cooldownSeconds` 0, in the `baseline` copy): every visitor who picks Kennedy is the same Kennedy, so one visitor's directive blocked the next one for three minutes. The write limit per visitor (076) still holds.
 - City dots come with their names (`map/cities.ts`), and a resource's graph starts at its starting amount, never at zero.
 - An EMPTY field with the cursor in it never holds the room pop-up back: the "Add to speakers list" field has the cursor most of the time.
+
+## Part 66: the demo opens early, the public page reworked (Peter, 22 Dec 2026)
+
+- **The demo is on production since 22 Dec 2026**, two days before every organiser can create a crisis. It resets every hour until the end of the 24th (081). 073 was applied right after that push: staff-only notes left the network data, and a delegate reads only their own row of `crisis_characters` (colleagues come from `crisis_cast`).
+- **/crisis**: no crossed-out price and no pill; "Free until 24 February 2027" is plain text beside Get in touch. The price after the launch is only in the guide's answer.
+- **Get in touch is a pop-up for signed-in people** (`landing/ContactCrisis.tsx`): one message, sent through `/api/contact` with the account's email. Never a mailto.
+- "One Tab for All Crisis": the four apps drawn like the real ones with their real icons, behind one browser tab. No REPLACED stamps.
+- "How a Crisis Runs" stays on one line.
+- "Act Straight From the Reply": exactly the six actions the reply offers (`directives/EffectsPanel.tsx`); change both together.
+- The four roles are full-width bands, each with a massive name and its own colour.
+- **The site nav is a direct child of the page, never inside a section.** It was inside the hero, whose own stacking (`isolation`) let every later section draw over the top bar and the phone's bottom bar.

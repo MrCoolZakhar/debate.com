@@ -1,4 +1,4 @@
--- 073 NOT APPLIED. Apply only once production runs the client that names its columns (22 Dec 2026): the older one reads
+-- 073 APPLIED 22 Dec 2026 (migration crisis_073_staff_only_columns), right after production got the client that names its columns: the older one read
 -- select('*') on both tables and would lose the map and the meetings. Closes the staff-only notes in the network data.
 begin;
 revoke select on public.crisis_units from anon, authenticated;
@@ -12,8 +12,8 @@ commit;
 
 -- With the same production push (added 22 Dec 2026): a delegate reads colleagues through crisis_cast only, so the table itself
 -- stops giving away powers, guides and hidden positions.
--- drop policy characters_read on public.crisis_characters;
--- create policy characters_read on public.crisis_characters for select using (
---   crisis_is_staff(crisis_id) or crisis_chair_sees_all(crisis_id)
---   or (crisis_role(crisis_id) = 'chair' and cabinet_id = crisis_my_cabinet(crisis_id))
---   or id = (crisis_me(crisis_id)).character_id);
+drop policy characters_read on public.crisis_characters;
+create policy characters_read on public.crisis_characters for select using (
+  crisis_is_staff(crisis_id) or crisis_chair_sees_all(crisis_id)
+  or (crisis_role(crisis_id) = 'chair' and cabinet_id = crisis_my_cabinet(crisis_id))
+  or id = (crisis_me(crisis_id)).character_id);

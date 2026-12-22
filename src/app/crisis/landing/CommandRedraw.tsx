@@ -262,7 +262,7 @@ export default function CommandRedraw() {
                 <span style={{ flex: 1 }} />
                 <Ghost>Open the full map</Ghost>
               </div>
-              <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: u(14), overflow: 'hidden' }}>
+              <div className={styles.dMap} style={{ position: 'relative', flex: 1, borderRadius: u(14), overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', inset: 0 }}><WorldArt fill radius={0} view="110 230 440 330" /></div>
                 {/* A crisis update arriving over the map */}
                 <div style={{ position: 'absolute', right: u(12), top: u(12), width: u(290), display: 'flex', gap: u(10), alignItems: 'center', padding: u(9),
