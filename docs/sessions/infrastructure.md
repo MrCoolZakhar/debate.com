@@ -1,11 +1,9 @@
-<!-- Moved verbatim from AGENTS.md on 17 Oct 2026 (the full file is docs/history/AGENTS.md.2026-10-17.md). Long-form reference for this area: history, owner quotes, verification notes. The rules that must hold are in AGENTS.md. -->
+<!-- Full current rules for this area (moved from AGENTS.md on 22 Dec 2026). Short version: .claude/rules/live-sessions.md. Older history: docs/history/. -->
 
 ## INFRASTRUCTURE
 
-- **Supabase project:** `luruhkwrgisytejswlas` (us-west-2)
+- **Supabase project:** `luruhkwrgisytejswlas` (us-west-2). There is no `supabase/` directory in git: inspect the live schema before assuming a column exists.
 - **Repo:** `github.com/MrCoolZakhar/debate.com`
-- **Deploy branch:** `claude/muncommand-recreation-9yjin` → auto-deploys to gavelling.com via Vercel
-- **Stack:** Next.js 15, TypeScript, Tailwind CSS v4, Supabase
-- **Workflow:** Always `git pull` before starting. Always `npm run build` before committing. Always commit + push to deploy branch.
-
----
+- **Branches:** all work lands on `feature/conferences-auth`. Production deploys from `claude/muncommand-recreation-9yjin` (Vercel, gavelling.com) and is touched ONLY when Peter says "push to production".
+- **Stack:** Next.js 15, TypeScript, Tailwind CSS v4, Supabase.
+- **Workflow:** `git pull` before starting, `npm run build` before committing, commit and push to `feature/conferences-auth`.

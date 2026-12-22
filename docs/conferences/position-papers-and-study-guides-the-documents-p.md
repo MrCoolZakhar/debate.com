@@ -1,4 +1,4 @@
-<!-- Moved verbatim from CLAUDE.md on 17 Oct 2026 (the full file is docs/history/CLAUDE.md.2026-10-17.md). Long-form reference for this area: history, owner quotes, verification notes. The rules that must hold are in CLAUDE.md. -->
+<!-- Moved verbatim from CLAUDE.md on 17 Oct 2026 (the full file is docs/history/CLAUDE.md.2026-10-17.md). Long-form reference for this area: history, owner quotes, verification notes. Background only: the current rules are in .claude/rules/. -->
 
 ## 5f. Position papers and study guides: the Documents page (16 Oct 2026, prompt 129)
 

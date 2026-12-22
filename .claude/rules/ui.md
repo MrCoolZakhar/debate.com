@@ -1,0 +1,58 @@
+---
+paths:
+  - "src/**/*.tsx"
+  - "src/**/*.css"
+---
+
+# Screens, Design and Copy
+
+## Where the design stands
+On 22 Dec 2026 Peter asked for a **fresh visual direction**: a proposal he votes on before anything changes. Until then, live pages keep their look, and a new screen matches the pages around it. The look of today's site is described in `docs/history/design-rules-2026-12-22.md`: a reference, not rules for the new direction.
+
+**Fixed, whatever the direction**
+- The logo: always the image (`/gavelling-lockup.webp`, the gavel mark in square spots), never typed or redrawn.
+- The main colours: forest `#1B3828`, ivory `#EDE7D8`, gold `#EED98A`, ink `#1C1410`.
+- Pages under `/conferences/[slug]` wear the conference's own colours (`var(--gv-main)` and its family), never Gavelling's.
+- The chair console and the delegate phone keep their layout.
+
+**He hates**
+- Forest-green bands or cards; white fades over photos; empty bands and half-empty cards.
+- Icons inside rounded square tiles; native emoji; count or status pills; status dots.
+- All-capitals or serif headings; captions under titles; rows of three short phrases.
+- Dense tables and rows split only by hairlines.
+- "Simple" done as bland: thin grey icons, no colour, no picture, nothing to look at first.
+- Invented interface in pictures: show the real product.
+
+**What has worked with him**: Airbnb, one clear focal point (a big number, a picture), white cards with soft depth, a logo or avatar slightly overlapping its card's edge, round flags, real photos and logos. Change one section at a time: he reverted a full homepage rebuild.
+
+## Always
+- **Names are never cut off.** No `truncate`, ellipsis or `line-clamp` on a person, committee, country, delegation, conference or email. Two rows instead: the short form big, the full name smaller beneath, wrapping. Use `SeatName` and `committeeDisplayName`. A country's usual short form ("USA") may stand alone.
+- A country name has its flag beside it, a committee its round logo. Circles use `CircleFlag` / `SeatCircleFlag`, rectangles `getFlagUrl`; never mix them.
+- A person's avatar opens their public MUN CV (`ProfileLink`, `CvAvatar`).
+- Delegations list advisors first, then head delegates, then delegates.
+- Dashboards and consoles fit one screen from 1280x800. Page content fills its width at 1440 and 1920; only long text gets a reading width. Delegate and applicant screens are phone-first.
+- A pop-up never opens on top of another: replace its content, with a back button, and ask confirmations in place.
+- Outcomes use `notifyOk` / `notifyErr`, never a banner. Loading is grey skeletons, and a refresh of data never brings back a full-page loader.
+- No SEO blocks (directories, FAQ cards, link rows) on the homepage, Explore or a conference page unless Peter asks.
+
+## Copy
+- Plain words. Sentence-case buttons, Title Case titles, no full stop after either, no em dashes.
+- One short title and at most one plain line under it.
+- English everywhere except live sessions, which are translated (`i18n.md`).
+
+## Use these, never a native or new one
+| Need | Component |
+|---|---|
+| Date | `DatePicker` |
+| Dropdown | `GSelect` |
+| Popover, menu | `Portal`, at fixed coordinates, flipped near edges, never clipped |
+| Hint | `HoverHint` / `InfoHint`, opening on hover, not the browser's `title` |
+| Main gold button | `GoldButton` |
+| Logo in a circle | `LogoDisc` (small copies in `logoSize.ts`) |
+| Organiser's rich text | `RichDescriptionText`; plain text through `descriptionPlainText` |
+
+- Images: shrink before upload with `shrinkImage`, never link Supabase's `/render/image/` (each one costs money), and do not lazy-load.
+- Global element styles go inside `@layer base`: unlayered CSS beats every Tailwind utility and has broken pages.
+- The font is Inter, loaded as `var(--font-brand)`. Never name a font that is not loaded.
+- URL-only changes use `replaceUrlInPlace`. Never `location.reload()` to refresh data.
+- Every button gets `focus:outline-none` and a visible focus state of our own.

@@ -1,0 +1,32 @@
+---
+paths:
+  - "src/app/manage/*/*.tsx"
+  - "src/app/manage/*/_launch/**"
+  - "src/lib/{organiserVisits,previewFrame,usePreviewFrame,conferenceIntent}.ts"
+---
+
+# The Checkmark and the Launch Track
+
+- **The checkmark.** The organiser checklist is exactly 7 steps with stable keys, in this order (21 Oct 2026, Financial information before Applications): `page`, `committees`, `financials`, `applications`, `communications`, `chairs` (titled "List Chair, Secretariat or Staff Positions", it opens the Job Board and is done by a chair invited or assigned, a published job listing, or "Do it Later", `conferences.jobs_later_at`), `store`; the blue checkmark is all seven since 20 Oct 2026 (owner); the 22 conferences verified that day keep theirs without a Store visit (`checkmark_store_exempt`, record `scratch-checkmark-store-and-email-copy.sql`).
+- `conference_setup_status()` is the truth; `refresh_conference_verification()` stores the mark; a guard trigger rejects any direct write to `conferences.is_verified`.
+- Visit stamps are written ONLY by `mark_organiser_visit`.
+- A verified (or store-exempt) conference counts the Store step as done (`conference_setup_status`, and every verified one was stamped `store_visited_at` on 1 Nov 2026).
+- The dashboard's "step done" cards (`SetupCompletionNotices`) take their baseline only once the checklist data has loaded and show once per browser (`gv-setup-notices-shown`).
+- `intentRank` reorders pending rows and never removes one.
+
+- **The launch track** (Peter, 4 Dec 2026, Option C of https://claude.ai/artifact/1NTkEmaKBvtqq6tDq5qVrM): the organiser dashboard is `src/app/manage/[slug]/_launch/LaunchDashboard.tsx`, mounted by `manage/[slug]/page.tsx` behind `LAUNCH_TRACK_LIVE` (false restores the old grid).
+- Six steps walked in order (Peter, 17-18 Dec 2026): page, committees, applications, payments, share, chairs.
+- A new conference always opens at step 1, the big button is "Next step", every step saves as you go and nothing in a step leaves the dashboard.
+- Page: logo (Settings' upload helpers), banner, colours and the description in a large white bubble.
+- Committees: circles (emblem and short name) opening the real `CommitteeEditorModal`; never a launch-only committee pop-up.
+- Applications: Settings' role sheet rendered inline (`settings/useRoleSetup.tsx`, `roleSetupShared.tsx`, `RoleSheet inline`), delegates open first; never a launch-only role form.
+- Payments: Christian's `PaymentFlow inline` (skips the extra registration fee step inline).
+- Share: refused while the page is private (Publish first).
+- Chairs: one invite row per committee with + for more, or open chair applications.
+- The stats and the header money show only once every step is done.
+- The phone is the live public page in an iframe named by `src/lib/previewFrame.ts`: inside it no site pop-up, nav, footer or view counting, links do not navigate, and colours, description, banner and logo arrive live by postMessage; it reloads only after other saved changes, never while hidden.
+- The tour step is gone: after the founders' welcome (main button "Book a call with us", `src/lib/contactLinks.ts`) one walkthrough lights the left menu, and "Got it" stamps `mark_organiser_visit('tour')`.
+- Each step is done right in the next-move card beside a phone showing the live page; a verified conference sees the road, "Fill Your N Seats" and three moves.
+- Done is the checklist above; Share and the steps an organiser moved past ("Add them later") are stored in `conferences.shared_at` / `launch_skipped` through `mark_organiser_visit` (17 Dec 2026; localStorage stays as a fallback); the checklist keys switch with `store_flags.launch_track_keys` (section 10).
+- Free conferences open delegate applications on Publish in the wizard, and a blank description is written from the wizard's answers (Peter, 17 Dec 2026); paid ones set their fee first.
+- The public page shows "Open until <date>" on an open role with a close date (`RoleApplyCards` `closesLabel`).
