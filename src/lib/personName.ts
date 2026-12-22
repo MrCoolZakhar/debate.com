@@ -7,13 +7,16 @@
 //
 // ONE rule, used by sign-up ("Finish signing up" in the auth pop-up), the
 // profile page and the "What's Your Name?" gate (src/components/NameGate.tsx).
-// The read-only SQL count in CLAUDE.md mirrors it; change both together.
+// Since 22 Dec 2026 (Peter) a name is a real first AND last name. The database
+// has the same rule as person_name_problem(text) and refuses a bad name on a
+// person's own change, application and publish; change both together.
 //
 // What is refused (case-insensitive, WHOLE words only, so "Chairez" or
 // "Clubb" pass):
 //   email     an '@' anywhere
 //   too_short fewer than 2 letters in total
 //   digits    any digit (0-9 or any other script's digits)
+//   symbols   anything but letters, spaces, periods, apostrophes and hyphens
 //   role      chair, co-chair, chairperson, secretariat, secretary, president,
 //             presidency, admin, official, moderator, delegate, delegation, ...
 //   org       society, club, association, school, university, college,
@@ -27,11 +30,19 @@
 // family name (문), and "Mun Ji-ho" must pass. Lower-case "mun" alone is not
 // refused for the same reason.
 //
-// What is NOT refused: one-word names (mononyms exist) and all-capitals names.
-// An all-capitals name gets a "Use Title Case" suggestion (titleCaseSuggestion),
-// never a block.
+//   username  one word with a capital after a small letter ("TrickyOtter"),
+//             or with an underscore
+//   one_word  a single word: a first and a last name are both needed
+//
+// Names with Chinese, Japanese or Korean characters are never 'username' or
+// 'one_word': they are written without spaces. All-capitals names are not
+// refused; they get a "Use Title Case" suggestion (titleCaseSuggestion).
+// Swear words, insults and famous or joke names are the database's list only
+// (nameAllowed below).
 
-export type NameProblem = 'org' | 'role' | 'digits' | 'email' | 'too_short';
+export type NameProblem = 'org' | 'role' | 'digits' | 'email' | 'too_short' | 'symbols' | 'username' | 'one_word';
+
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 /** Trim, and collapse every run of whitespace (tabs, newlines, NBSP) to one space. */
 export function tidyName(name: string | null | undefined): string {
@@ -81,6 +92,8 @@ export function nameProblem(name: string | null | undefined): NameProblem | null
   if (clean.includes('@')) return 'email';
   if (letterCount(clean) < 2) return 'too_short';
   if (/\p{Nd}/u.test(clean)) return 'digits';
+  // Combining marks (\p{M}) are part of a letter in many scripts.
+  if (/[^\p{L}\p{M} .'’-]/u.test(clean)) return 'symbols';
   const words = wordsOf(clean);
   const lower = words.map((w) => w.toLowerCase());
   // "co chair" / "co-chair" / "vice chair" are all caught by "chair";
@@ -90,7 +103,16 @@ export function nameProblem(name: string | null | undefined): NameProblem | null
   if (ORG_PHRASES.some((p) => spaced.includes(` ${p} `))) return 'org';
   if (lower.some((w) => ORG_WORDS.has(w))) return 'org';
   if (hasMunWord(words)) return 'org';
+  if (CJK.test(clean)) return null;
+  if (!clean.includes(' ')) return /\p{Ll}\p{Lu}|_/u.test(clean) ? 'username' : 'one_word';
   return null;
+}
+
+/** For pointing at a field: what is wrong with a first OR last name on its own.
+ *  The rules about the whole name (length, one word, username) do not apply. */
+export function namePartProblem(part: string): NameProblem | null {
+  const p = nameProblem(part);
+  return p === 'too_short' || p === 'one_word' || p === 'username' ? null : p;
 }
 
 /** The sentence shown under the field for each problem. */
@@ -102,6 +124,12 @@ export function nameProblemMessage(problem: NameProblem): string {
       return 'Enter your name. It needs at least 2 letters.';
     case 'digits':
       return "Names don't have numbers in them. Use your own name, the way you'd sign a certificate.";
+    case 'symbols':
+      return "Use only letters in your name, the way you'd sign a certificate.";
+    case 'username':
+      return 'Use your real first and last name, not a username.';
+    case 'one_word':
+      return 'Add your last name too. Gavelling needs your first and last name.';
     case 'role':
       return "Use your own name, not your role. The conference shows your role as chair or secretariat on its own.";
     case 'org':
@@ -141,7 +169,7 @@ export function titleCaseSuggestion(name: string | null | undefined): string | n
 }
 
 /** Joins a first and last name the way sign-up stores them: "First Last",
- *  tidied. A blank last name gives the first name alone (mononyms). */
+ *  tidied. */
 export function joinName(first: string, last: string): string {
   return tidyName(`${tidyName(first)} ${tidyName(last)}`);
 }

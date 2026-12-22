@@ -72,6 +72,11 @@ export function pickName(c: PickConference): string {
   return conferenceLabels(c).primary || c.full_name;
 }
 
+/** The chosen-list key of a card: the conference id, or the typed key of a known conference not on Gavelling. */
+function pickKey(c: PickConference): string {
+  return c.listed_by === 'catalog' ? typedKey(pickName(c)) : c.id;
+}
+
 /** Long names step down instead of spilling out (never cut with an ellipsis). */
 function nameSize(name: string): number {
   const n = name.length;
@@ -79,6 +84,8 @@ function nameSize(name: string): number {
 }
 
 function dateLine(c: PickConference): string {
+  // A known conference that is not on Gavelling: its year is already in the name.
+  if (c.listed_by === 'catalog') return '';
   if (hasNoDates(c)) return DATES_TO_BE_DECIDED;
   return formatConferenceDates(c.start_date, c.end_date, { fallback: DATES_TO_BE_DECIDED });
 }
@@ -92,7 +99,7 @@ function Cell({ c, on, onToggle }: { c: PickConference; on: boolean; onToggle: (
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${c.full_name}, ${dateLine(c)}${city ? `, ${city}` : ''}${listing ? ', added by Gavelling' : ''}`}
+      aria-label={`${c.full_name}${dateLine(c) ? `, ${dateLine(c)}` : ''}${city ? `, ${city}` : ''}${listing ? ', added by Gavelling' : ''}`}
       className={`gv-cp-cell${on ? ' gv-cp-on' : ''} ${FOCUS}`}
       onClick={onToggle}
     >
@@ -109,7 +116,7 @@ function Cell({ c, on, onToggle }: { c: PickConference; on: boolean; onToggle: (
       </span>
       <span className="gv-cp-name" style={{ fontSize: nameSize(name) }}>{name}</span>
       <span className="gv-cp-meta">
-        <b>{dateLine(c)}</b>
+        {dateLine(c) && <b>{dateLine(c)}</b>}
         {city && (
           <span className="inline-flex items-center gap-1">
             {c.country && <CircleFlag country={c.country} size={14} decorative />}
@@ -191,11 +198,14 @@ export default function ConferencePicker({
   const count = (k: PickKind) => chosen.filter((c) => c.kind === k).length;
 
   function toggle(c: PickConference) {
-    const had = byKey.get(c.id);
-    if (had && had.kind === tab) { onChange(chosen.filter((x) => x.key !== c.id)); return; }
+    const key = pickKey(c);
+    const had = byKey.get(key);
+    if (had && had.kind === tab) { onChange(chosen.filter((x) => x.key !== key)); return; }
+    const next = chosen.filter((x) => x.key !== key);
+    // A known conference that is not on Gavelling is saved as a typed name, "<acronym> <year>".
+    if (c.listed_by === 'catalog') { onChange([...next, { key, kind: tab, name: pickName(c), conference: null }]); return; }
     const kind: PickKind = c.past ? 'attended' : tab;
-    const next = chosen.filter((x) => x.key !== c.id);
-    onChange([...next, { key: c.id, kind, name: c.full_name, conference: c }]);
+    onChange([...next, { key, kind, name: c.full_name, conference: c }]);
   }
 
   /** Enter or the add row: a conference we do not list, as the person typed it. */
@@ -222,7 +232,7 @@ export default function ConferencePicker({
 
   const grid = (rows: PickConference[]) => (
     <div className="gv-cp-grid">
-      {rows.map((c) => <Cell key={c.id} c={c} on={byKey.get(c.id)?.kind === tab} onToggle={() => toggle(c)} />)}
+      {rows.map((c) => <Cell key={c.id} c={c} on={byKey.get(pickKey(c))?.kind === tab} onToggle={() => toggle(c)} />)}
     </div>
   );
 

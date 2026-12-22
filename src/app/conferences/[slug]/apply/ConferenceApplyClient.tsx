@@ -24,6 +24,7 @@ import { computeCheckout, activePhaseFee, type VoucherInput, type FeePhase } fro
 import { queueParticipantEventEmail } from '@/lib/emailEvents';
 import { reportBlocked } from '@/lib/reportCrash';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
+import { ensureRealName, isNameRefusal, openNameGateOnRefusal } from '@/lib/requireName';
 import { roleWindowState, useServerNow, isApplicationWindowRefusal, formatWindowInstant } from '@/lib/applicationWindow';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import {
@@ -3209,6 +3210,15 @@ function ConferenceApplyInner() {
         return;
       }
     }
+    // A real first and last name, asked before anything is written or bought
+    // (Peter, 22 Dec 2026). Every answer stays; they press Submit again.
+    if (session && user && !submittedAppIdRef.current) {
+      setSubmitting(true);
+      if (!(await ensureRealName(getAuthedClient(session.access_token), user.id, 'apply'))) {
+        setSubmitting(false);
+        return;
+      }
+    }
     // No credit, no Unlimited, no sponsorship, not exempt, not pool-covered:
     // nothing is written. The credits pop-up opens instead, and once the
     // balance has been re-read the application submits itself (autoSubmitRef).
@@ -3442,7 +3452,7 @@ function ConferenceApplyInner() {
             if ((appError as { hint?: string }).hint === 'basics_required') {
               setMyNationality(null);
               setMyDob(null);
-            } else if (!isApplicationWindowRefusal(appError)) {
+            } else if (!isApplicationWindowRefusal(appError) && !isNameRefusal(appError, 'apply')) {
               reportBlocked('submit application', appError, { conferenceSlug: slug, role });
             }
             throw appError;
@@ -3602,6 +3612,11 @@ function ConferenceApplyInner() {
       const timingParam = roleConfig?.payment_timing ? `&timing=${roleConfig.payment_timing}` : '';
       router.push(`/conferences/${slug}/apply/confirmation?role=${role}${timingParam}`);
     } catch (err: unknown) {
+      if (openNameGateOnRefusal(err, supabase, user!.id, 'apply')) {
+        setSubmitting(false);
+        draftOffRef.current = false;
+        return;
+      }
       setSubmitError(isApplicationWindowRefusal(err)
         ? friendlyError(err, 'Applications for this role are closed. Your answers are saved.')
         : friendlyError(err, 'Something went wrong. Please try again.'));

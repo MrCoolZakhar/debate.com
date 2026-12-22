@@ -48,6 +48,7 @@ import { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
 import { friendlyError } from '@/lib/friendlyError';
 import { checkPublishReady } from '@/lib/publishReadiness';
+import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
 import { useConferenceTimezone } from './timelineUi';
 import ProfileLink from '@/components/ProfileLink';
 import { useNow } from '@/lib/useNow';
@@ -1731,6 +1732,11 @@ export default function SettingsPage() {
           notifyErr(ready.sentence ?? friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'settings-privacy');
           return;
         }
+        // And the publisher a real first and last name.
+        if (user && !(await ensureRealName(supabase, user.id, 'publish'))) {
+          setPublicToggleSaving(false);
+          return;
+        }
       }
       const { data, error } = await supabase.from('conferences').update({
         is_public: next,
@@ -1738,6 +1744,7 @@ export default function SettingsPage() {
       }).eq('id', conference.id).select('id');
       if (error || !data || data.length !== 1) {
         setPublicToggleSaving(false);
+        if (user && openNameGateOnRefusal(error, supabase, user.id, 'publish')) return;
         notifyErr(saveFailMessage(error), 'settings-privacy');
         return;
       }

@@ -12,6 +12,8 @@ import { friendlyError } from '@/lib/friendlyError';
 import { NEU, OUTFIT } from '@/components/neu';
 import Portal from '@/components/Portal';
 import { useScrollLock } from '@/hooks/useScrollLock';
+import { useAuth } from '@/components/AuthProvider';
+import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
 
 const RED = '#A8442F';
 
@@ -26,6 +28,7 @@ export default function PublishModal({
 }) {
   // Modal: freeze the dashboard behind it.
   useScrollLock(true);
+  const { user } = useAuth();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState('');
 
@@ -43,12 +46,16 @@ export default function PublishModal({
       setPublishError('Your session has expired. Please refresh the page and sign in again.');
       return;
     }
+    // The publisher needs a real first and last name. This pop-up closes first,
+    // so the name pop-up never sits on top of it.
+    if (user && !(await ensureRealName(supabase, user.id, 'publish'))) { onClose(); return; }
     const { data, error } = await supabase
       .from('conferences')
       .update({ is_public: true, status: 'public' })
       .eq('id', conference.id)
       .select('id');
     if (error || !data || data.length !== 1) {
+      if (user && openNameGateOnRefusal(error, supabase, user.id, 'publish')) { onClose(); return; }
       setPublishing(false);
       setPublishError(error
         ? friendlyError(error, "Couldn't publish your conference. Please try again.")

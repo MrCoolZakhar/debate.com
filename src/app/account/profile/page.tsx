@@ -20,7 +20,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { DatePicker } from '@/components/DatePicker';
 import Portal from '@/components/Portal';
 import Loader from '@/components/Loader';
-import { plainOrFallback } from '@/lib/friendlyError';
+import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { nameError, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, tidyName, titleCaseSuggestion } from '@/lib/personName';
 import { fetchPendingReviews, REVIEW_SUBMITTED_EVENT, type ReviewConference } from '@/lib/conferenceReviews';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
@@ -315,7 +315,9 @@ export default function ProfilePage() {
     const { data, error } = await supabase
       .from('profiles')
       .update({
-        display_name: cleanName,
+        // Only a changed name is sent: the database refuses a bad one on change,
+        // and an old stored name must not block saving the other fields.
+        ...(cleanName !== loadedName ? { display_name: cleanName } : {}),
         nationality:  country.name,
         date_of_birth: dateOfBirth,
       })
@@ -323,7 +325,8 @@ export default function ProfilePage() {
       .select('id');
     setSaving(false);
     if (error || !data || data.length === 0) {
-      setSaveError('We could not save your profile. Please check your connection and try again.');
+      const fallback = 'We could not save your profile. Please check your connection and try again.';
+      setSaveError(error ? friendlyError(error, fallback) : fallback);
       return;
     }
     setDisplayName(cleanName);
@@ -738,7 +741,7 @@ export default function ProfilePage() {
           <div className="space-y-5">
             {/* Display name */}
             <label className="block">
-              <span className="block mb-1.5">{label(User, 'Display name')}</span>
+              <span className="block mb-1.5">{label(User, 'First and last name')}</span>
               <input
                 type="text"
                 value={displayName}

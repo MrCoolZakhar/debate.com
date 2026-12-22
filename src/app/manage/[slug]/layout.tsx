@@ -1371,6 +1371,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
       {mobileMenuOpen && (
         <div
           className="md:hidden fixed inset-0 z-40"
+          data-gv-drawer
           style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
           onClick={() => setMobileMenuOpen(false)}
         >

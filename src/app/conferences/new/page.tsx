@@ -68,6 +68,7 @@ import { effectiveEmblem, draftDelegationSize } from '@/components/committeeSetu
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 // Drafts (12 Oct 2026) and signing in to publish (19 Oct 2026).
 import { openAuth } from '@/lib/authModal';
+import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
 import { useBasicsGateBlocking } from '@/lib/basicsGateState';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { descriptionVisibleLength } from '@/lib/richDescription';
@@ -851,6 +852,13 @@ export default function NewConferencePage() {
     try {
       const supabase = getAuthedClient();
 
+      // Publishing needs a real first and last name (Peter, 22 Dec 2026). Asked
+      // before anything is written; every answer stays for the next press.
+      if (mode === 'publish' && !(await ensureRealName(supabase, user.id, 'publish'))) {
+        setSubmitting(false);
+        return;
+      }
+
       // Minted client-side (at mount) so the logo/banner uploads earlier in the
       // wizard, the role-config seeding insert below, and this row all share one
       // id without reading it back (see the RETURNING/RLS note just below).
@@ -1140,6 +1148,7 @@ export default function NewConferencePage() {
       //   stays private until it is published from the dashboard. A failure
       //   here is non-fatal.
       let publishFailed = false;
+      let conferenceNameRefused = false;
       if (mode === 'publish') {
         const { data: pubRows, error: pubError } = await supabase
           .from('conferences')
@@ -1149,6 +1158,9 @@ export default function NewConferencePage() {
         if (pubError || (pubRows ?? []).length !== 1) {
           publishFailed = true;
           console.error('Publish on create was refused:', pubError?.message ?? 'no row updated');
+          // The pop-up is site-wide, so it stays open on the dashboard.
+          openNameGateOnRefusal(pubError, supabase, user.id, 'publish');
+          conferenceNameRefused = !!pubError?.message.includes('conference_name_not_real');
         } else {
           // Ping search engines (IndexNow) like Publish on the dashboard does.
           void fetch('/api/indexnow', {
@@ -1200,7 +1212,7 @@ export default function NewConferencePage() {
       // while the route loads.
       const flags =
         (invitesFailed > 0 ? `&invites_failed=${invitesFailed}` : '') +
-        (publishFailed ? '&publish_failed=1' : '');
+        (publishFailed ? `&publish_failed=${conferenceNameRefused ? 'conference_name' : '1'}` : '');
       router.push('/manage/' + slug + '?welcome=1' + flags);
     } catch (err) {
       setSubmitting(false);
