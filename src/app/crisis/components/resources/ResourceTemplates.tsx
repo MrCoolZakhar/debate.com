@@ -10,8 +10,10 @@ import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
 import { RESOURCE_GROUPS, RESOURCE_PRESETS, type ResourcePreset, type TemplateScope } from '@/lib/crisis/resourceTemplates';
+import { isFromMap } from '@/lib/crisis/resourceKinds';
 import type { Cabinet, Character, Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, resourceIcon, Segmented } from '../../crisisKit';
+import SpecialResourcePanel from './SpecialResourcePanel';
 import { planLines, runTemplateLines, type PlanLine } from './resourceApi';
 
 type GroupFilter = 'all' | (typeof RESOURCE_GROUPS)[number];
@@ -40,6 +42,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
   const done = useMemo(() => {
     const set = new Set<string>();
     for (const preset of RESOURCE_PRESETS) {
+      if (preset.kind) { if (types.some((t) => t.name.trim().toLowerCase() === preset.name.toLowerCase())) set.add(preset.name); continue; }
       const line: PlanLine = { key: preset.name, name: preset.name, unit: preset.unit, scope: preset.scope, amount: preset.amount };
       const [pl] = planLines([line], types, resources, targetCabinets, characters);
       if (pl.existing && pl.rows.length === 0) set.add(preset.name);
@@ -134,7 +137,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <b style={{ display: 'block', fontSize: 13.5, fontWeight: 800, overflowWrap: 'anywhere' }}>{x.name}</b>
-                  <span style={{ display: 'block', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{x.amount.toLocaleString('en-US')} {x.unit}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{isFromMap(x) ? 'The map counts it' : `${x.amount.toLocaleString('en-US')}${x.unit === '%' ? '%' : ` ${x.unit}`}${x.kind === 'shared' ? ' to divide' : ''}`}</span>
                 </span>
               </button>
             );
@@ -144,6 +147,8 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
         <div style={{ flex: '1 1 280px', minWidth: 0, background: CK.card, borderRadius: 18, boxShadow: CK.shadowSm, padding: 14 }}>
           {!picked ? (
             <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>Pick a resource.</p>
+          ) : picked.kind && picked.kind !== 'count' ? (
+            <SpecialResourcePanel key={picked.name} refx={refx} preset={picked} types={types} cabinets={cabinets} onChanged={onChanged} />
           ) : (
             <div className="flex flex-col" style={{ gap: 10 }}>
               <div className="flex items-center" style={{ gap: 10 }}>

@@ -355,7 +355,16 @@ export interface ResourceType {
   unit: string | null;
   scope: 'character' | 'cabinet';
   sort: number;
+  /** docs/crisis/sql/082. count (or missing) = each holder's own amount; shared = `total` split between the cabinets;
+   *  land and units = set by the map, never typed. */
+  kind?: ResourceKind;
+  /** shared: the fixed total. */
+  total?: number | null;
+  /** units: which units on the map are added up. */
+  unit_kinds?: UnitKind[] | null;
 }
+
+export type ResourceKind = 'count' | 'shared' | 'land' | 'units';
 
 export interface Resource {
   id: string;

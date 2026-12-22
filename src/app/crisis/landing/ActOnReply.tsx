@@ -11,7 +11,7 @@ import { C, EXCOMM, MAP_SVG, NEWS_BANNER, PRESIDIUM, PRESIDIUM_LOGO, face } from
 import styles from './landing.module.css';
 
 const ic = (n = 16, extra?: CSSProperties) => ({ size: 24, strokeWidth: 1.6, style: { width: u(n), height: u(n), flex: 'none', ...extra } as CSSProperties });
-const CARD: CSSProperties = { position: 'absolute', background: '#fff', color: C.ink, borderRadius: u(20), textAlign: 'left', boxShadow: `0 0 0 ${u(1)} rgba(255,255,255,0.12), 0 ${u(30)} ${u(60)} rgba(0,0,0,0.5)` };
+const CARD: CSSProperties = { position: 'absolute', background: '#fff', color: C.ink, borderRadius: u(20), textAlign: 'left', boxShadow: `0 ${u(30)} ${u(60)} rgba(0,0,0,0.5)` };
 
 const ACTIONS = [
   { label: 'Resources', Icon: Coins }, { label: 'Move a unit', Icon: Ship }, { label: 'Change a border', Icon: Flag },
@@ -20,7 +20,7 @@ const ACTIONS = [
 
 function Reply({ style }: { style: CSSProperties }) {
   return (
-    <div style={{ ...CARD, padding: `${u(24)} ${u(24)} ${u(24)}`, boxShadow: `0 0 0 ${u(3)} rgba(255,120,110,0.55), 0 0 ${u(90)} rgba(226,52,52,0.55), 0 ${u(40)} ${u(80)} rgba(0,0,0,0.6)`, ...style }}>
+    <div style={{ ...CARD, padding: `${u(24)} ${u(24)} ${u(24)}`, ...style }}>
       <Disc src={face('khrushchev')} size={92} ring={PRESIDIUM} style={{ position: 'absolute', top: u(-40), left: u(22) }} />
       <span style={{ display: 'flex', alignItems: 'center', gap: u(6), marginLeft: u(106), fontSize: u(13.5), fontWeight: 700, color: C.inkSoft }}><Disc src={PRESIDIUM_LOGO} size={22} />Nikita Khrushchev</span>
       <b style={{ display: 'block', marginTop: u(22), fontSize: u(23), lineHeight: 1.18, fontWeight: 800, letterSpacing: '-0.02em' }}>14: Hold the Ships at the Quarantine Line</b>
@@ -95,7 +95,7 @@ export default function ActOnReply() {
         <p className={styles.actLine}>Move a ship, change a border, take resources, arrest someone and break the news, all without leaving the directive.</p>
         <div className={styles.onWide}>
           <Mini w={1240} max={1392}>
-            <div style={{ position: 'relative', height: u(600) }}>
+            <div className={styles.flock} style={{ position: 'relative', height: u(600) }}>
               <MapResult style={{ left: u(0), top: u(50), width: u(410), transform: 'rotate(-3deg)' }} />
               <ResourceResult style={{ left: u(110), top: u(370), width: u(290), transform: 'rotate(2.5deg)' }} />
               <NewsResult style={{ right: u(2), top: u(40), width: u(382), transform: 'rotate(3deg)' }} />
@@ -106,7 +106,7 @@ export default function ActOnReply() {
         </div>
         <div className={styles.onPhone}>
           <Mini w={440} max={560}>
-            <div style={{ position: 'relative', height: u(1030) }}>
+            <div className={styles.flock} style={{ position: 'relative', height: u(1030) }}>
               <MapResult style={{ left: u(6), top: u(452), width: u(400), transform: 'rotate(-2.5deg)' }} />
               <NewsResult style={{ right: u(4), top: u(672), width: u(330), transform: 'rotate(2.5deg)' }} />
               <ResourceResult style={{ left: u(4), top: u(912), transform: 'rotate(-3deg)' }} />

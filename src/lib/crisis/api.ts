@@ -12,6 +12,7 @@ import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { maxBytesFor, resolveFileType } from './mediaTypes';
 import {
+  type UnitKind,
   MEMBER_COLUMNS,
   type Cabinet, type Character, type CharacterSecret, type Crisis, type Directive, type DirectiveNote,
   type MapRegion, type MapShape, type MapUnit, type Member, type News, type Resource, type ResourceType,
@@ -41,6 +42,10 @@ const RPC_MESSAGES: Record<string, string> = {
   crisis_committee_taken: 'That committee is already a cabinet of a crisis.',
   crisis_meeting_decided: 'This meeting was already held, declined or cancelled.',
   crisis_demo_keep: 'The shared demo keeps its people, characters and committees. You can change them in your own crisis.',
+  crisis_from_the_map: 'The map sets this number. Change the map and it follows.',
+  crisis_share_short: 'There is not that much left to take.',
+  crisis_share_total: 'That is more than the whole total. Take it from another cabinet instead.',
+  crisis_share_bad: 'Pick two different sides and an amount above zero.',
   crisis_demo_slow_down: 'You are going fast. Wait a few minutes, then try again.',
 };
 
@@ -595,6 +600,8 @@ export async function assignDirective(ref: CrisisRef, directiveId: string, membe
 /** Everything a reply can also do in the same press (docs/crisis/sql/010). */
 export interface AnswerEffects {
   resources?: Array<{ id: string; delta: number }>;
+  /** Slices of a shared total: `amount` from one cabinet to another, '' = nobody (docs/crisis/sql/082). */
+  shares?: Array<{ type: string; from: string; to: string; amount: number }>;
   news?: { title: string; body?: string; source_label?: string; audience_cabinet_id?: string | null; banner_url?: string | null; attachment_url?: string | null; attachment_name?: string | null };
   /** Change any character's status (kill, arrest, missing, back to active). Any staff. */
   characters?: Array<{ id: string; status: CharacterStatus; status_note?: string | null }>;
@@ -787,6 +794,22 @@ export async function adjustResource(ref: CrisisRef, resourceId: string, delta: 
   const client = await c(ref);
   const res = await client.rpc('crisis_adjust_resource', { p_resource: resourceId, p_delta: delta, p_reason: reason ?? null });
   return must(res, 'Could not change the resource.') as number;
+}
+
+/** Makes a shared total, or a number the map sets (docs/crisis/sql/082). `start`: cabinet id to its first slice. */
+export async function addSpecialResource(ref: CrisisRef, r: { name: string; unit: string | null; kind: 'shared' | 'land' | 'units'; total?: number; unitKinds?: UnitKind[]; start?: Record<string, number> }): Promise<string> {
+  const client = await c(ref);
+  const res = await client.rpc('crisis_add_special_resource', {
+    p_crisis: ref.id, p_name: r.name, p_unit: r.unit, p_kind: r.kind, p_total: r.total ?? null, p_unit_kinds: r.unitKinds ?? null, p_start: r.start ?? {},
+  });
+  return must(res, 'Could not add the resource.') as string;
+}
+
+/** Moves a slice of a shared total from one cabinet to another; null = nobody. */
+export async function moveShare(ref: CrisisRef, typeId: string, from: string | null, to: string | null, amount: number, reason: string): Promise<number> {
+  const client = await c(ref);
+  const res = await client.rpc('crisis_move_share', { p_type: typeId, p_from: from, p_to: to, p_amount: amount, p_reason: reason });
+  return must(res, 'Could not move the share.') as number;
 }
 
 // ─────────── Notes only the crisis team reads ───────────

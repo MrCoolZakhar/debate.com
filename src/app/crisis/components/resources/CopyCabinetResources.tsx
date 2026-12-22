@@ -9,15 +9,19 @@ import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
 import { amount as fmtAmount } from '@/lib/crisis/format';
+import { isCount } from '@/lib/crisis/resourceKinds';
 import type { Cabinet, Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, cabinetTint, resourceIcon, Segmented } from '../../crisisKit';
 import { copyCabinetAmounts } from './resourceApi';
+
+/** A shared total and a number from the map are never copied: one is divided, the other counted. */
+const canCopy = (t: ResourceType | undefined): boolean => t?.scope === 'cabinet' && isCount(t);
 
 export default function CopyCabinetResources({ refx, types, resources, cabinets, onClose, onChanged }: {
   refx: CrisisRef; types: ResourceType[]; resources: Resource[]; cabinets: Cabinet[]; onClose: () => void; onChanged: () => void;
 }) {
   const typeById = useMemo(() => new Map(types.map((t) => [t.id, t])), [types]);
-  const withAny = cabinets.filter((c) => resources.some((r) => r.cabinet_id === c.id && typeById.get(r.type_id)?.scope === 'cabinet'));
+  const withAny = cabinets.filter((c) => resources.some((r) => r.cabinet_id === c.id && canCopy(typeById.get(r.type_id))));
   const [from, setFrom] = useState(withAny[0]?.id ?? '');
   const [to, setTo] = useState('all');
   const [keepAmounts, setKeepAmounts] = useState<'keep' | 'zero'>('keep');
@@ -26,7 +30,7 @@ export default function CopyCabinetResources({ refx, types, resources, cabinets,
 
   const targets = useMemo(() => cabinets.filter((c) => c.id !== from && (to === 'all' || c.id === to)), [cabinets, from, to]);
   const source = useMemo(
-    () => resources.filter((r) => r.cabinet_id === from && typeById.get(r.type_id)?.scope === 'cabinet')
+    () => resources.filter((r) => r.cabinet_id === from && canCopy(typeById.get(r.type_id)))
       .sort((a, b) => (typeById.get(a.type_id)?.sort ?? 0) - (typeById.get(b.type_id)?.sort ?? 0)),
     [resources, from, typeById],
   );

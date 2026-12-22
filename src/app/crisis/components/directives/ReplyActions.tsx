@@ -21,6 +21,9 @@ export function effectsToAnswer(effects: EffectsDraft, powers: ReplyPowers, opts
   if (powers.resources) {
     const rows = Object.entries(effects.resources).filter(([, delta]) => delta !== 0).map(([id, delta]) => ({ id, delta }));
     if (rows.length) out.resources = rows;
+    const shares = Object.values(effects.shares).filter((s) => s.delta !== 0)
+      .map((s) => ({ type: s.type, from: s.delta > 0 ? s.other : s.cabinet, to: s.delta > 0 ? s.cabinet : s.other, amount: Math.abs(s.delta) }));
+    if (shares.length) out.shares = shares;
   }
   if (live && powers.units) {
     const rows = Object.entries(effects.units).map(([id, u]) => ({

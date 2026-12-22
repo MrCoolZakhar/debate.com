@@ -1,4 +1,7 @@
-/* The /crisis landing page. Crisis red on an ivory page; the hero and the closing band are the launch film's dark red set. */
+/* The /crisis landing page. Crisis red on an ivory page; the hero and the closing band are the launch film's dark red set.
+   Peter's ten rules (22 Dec 2026): no small line over a title, no needless outlines, no pulsing dots, one loud title and button per
+   screen, room to breathe, real gradients instead of glows, grain on every gradient, numbers that move, parts that arrive one after
+   another, and a hero with depth. */
 
 .page {
   position: relative;
@@ -22,17 +25,18 @@
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 18px;
 }
 .cta,
 .ctaGhost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding: 0 26px;
-  border-radius: 12px;
-  font-size: 16px;
+  min-height: 64px;
+  padding: 0 34px;
+  border-radius: 16px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -40,17 +44,16 @@
   transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 .cta {
-  color: #FFF4E6;
-  background: linear-gradient(180deg, #A83030, #741C1C);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 4px rgba(214, 48, 48, 0.2), 0 0 30px rgba(214, 48, 48, 0.45);
+  color: #6A1515;
+  background: #FFF4E6;
+  box-shadow: 0 14px 34px rgba(20, 4, 4, 0.34);
 }
-.cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 4px rgba(214, 48, 48, 0.28), 0 0 40px rgba(214, 48, 48, 0.6); }
+.cta:hover { transform: translateY(-2px); background: #FFFFFF; box-shadow: 0 20px 44px rgba(20, 4, 4, 0.4); }
 .ctaGhost {
   color: #FFF4E6;
-  background: rgba(255, 244, 230, 0.07);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 244, 230, 0.3);
+  background: rgba(255, 244, 230, 0.13);
 }
-.ctaGhost:hover { background: rgba(255, 244, 230, 0.14); transform: translateY(-1px); }
+.ctaGhost:hover { background: rgba(255, 244, 230, 0.22); transform: translateY(-1px); }
 .cta:active,
 .ctaGhost:active { transform: scale(0.97); }
 .cta:focus-visible,
@@ -72,12 +75,21 @@
 .heroBg {
   position: absolute;
   z-index: -1;
-  inset: 0 0 -18svh 0;
+  inset: 0 0 -90px 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
   background: #1E0707;
 }
+/* Film grain over every gradient, so none of them looks flat. */
+.heroBg::after, .act::before, .closing::before, .role::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.02 0 0 0 0 0.02 1.9 0 0 0 -0.78'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+.heroBg::after { -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 98%); mask-image: linear-gradient(180deg, #000 70%, transparent 98%); }
+.act > *, .closing > *, .role > * { position: relative; }
 /* The war room: blurred, darkened and pushed toward red, so it reads as atmosphere under the title. */
 .heroVideo { position: absolute; inset: 0; }
 .heroVideoMove { position: absolute; inset: -24px; transform: scale(1.06); transition: transform 600ms cubic-bezier(0.23, 1, 0.32, 1); will-change: transform; }
@@ -89,12 +101,11 @@
   filter: blur(2px) saturate(1.2) brightness(1.15) contrast(1.05);
   opacity: 1;
 }
-.heroGlow {
+/* Night over the war room, breaking into a red morning behind the dashboard and ending in the page's own ivory. */
+.heroDawn {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(30, 7, 7, 0.35) 0%, rgba(30, 7, 7, 0.05) 40%, rgba(30, 7, 7, 0.15) 70%, rgba(30, 7, 7, 0.45) 100%),
-    radial-gradient(48% 40% at 50% 10%, rgba(226, 52, 52, 0.38), transparent 72%);
+  background: linear-gradient(180deg, rgba(20, 4, 5, 0.74) 0%, rgba(44, 9, 11, 0.7) 20%, rgba(98, 21, 22, 0.82) 38%, rgba(166, 47, 36, 0.96) 54%, #D9694A 68%, #F0B28C 81%, #F8E2CF 91%, #FAF8F3 100%);
 }
 @media (prefers-reduced-motion: reduce) { .heroVideoMove { transition: none; } }
 .heroInner {
@@ -102,54 +113,46 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: clamp(74px, 9svh, 104px);
+  padding-top: clamp(112px, 15svh, 176px);
   padding-bottom: 0;
-  /* Everything above the dashboard; the dashboard takes what is left of the screen. */
-  --above: clamp(250px, calc(33svh - 6px), 340px);
 }
 .heroTitle {
   margin: 0 auto;
-  max-width: 20em;
-  font-size: clamp(34px, min(5vw, 8.4svh), 84px);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  max-width: 10.5em;
+  font-size: clamp(46px, min(8.2vw, 14svh), 152px);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
   font-weight: 800;
   text-wrap: balance;
 }
-.heroLine {
-  margin: clamp(10px, 1.6svh, 18px) auto 0;
-  max-width: 40em;
-  font-size: clamp(15px, min(1.25vw, 2.1svh), 19px);
-  line-height: 1.5;
-  font-weight: 500;
-  color: rgba(255, 240, 226, 0.8);
-  text-wrap: pretty;
-}
-.heroInner .ctas { margin-top: clamp(16px, 2.8svh, 30px); }
+.heroInner .ctas { margin-top: clamp(28px, 4.6svh, 52px); }
+.word { display: inline-block; white-space: pre; animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.heroInner > .ctas { animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) 0.75s both; }
+@keyframes rise { from { opacity: 0; translate: 0 34px; } }
+.roll { animation: roll 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes roll { from { opacity: 0; translate: 0 0.7em; } }
 .priceNow { padding: 0 6px; font-size: 16px; font-weight: 700; color: rgba(255, 240, 226, 0.88); }
 @media (max-width: 640px) { .priceNow { width: 100%; text-align: center; } }
 
 .stage {
   position: relative;
-  /* As wide as the screen allows while the whole dashboard still fits under the text. */
-  width: min(100%, 1400px, calc((100svh - var(--above)) * 1.8));
-  margin: clamp(18px, 3svh, 36px) auto 0;
-  perspective: 1800px;
+  container-type: inline-size;
+  width: min(100%, 1360px);
+  margin: clamp(36px, 6.5svh, 72px) auto 0;
+  perspective: 1700px;
+  animation: rise 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) 1s both;
 }
+.rig { position: relative; transform-style: preserve-3d; will-change: transform; }
 .dash {
   position: relative;
-  container-type: inline-size;
   border-radius: clamp(14px, 1.8vw, 26px);
   overflow: hidden;
   background: #EFE3DA;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 60px 120px rgba(0, 0, 0, 0.42), 0 0 100px rgba(214, 48, 48, 0.22);
-  transform-origin: 50% 50%;
-  will-change: transform;
+  box-shadow: 0 60px 110px -20px rgba(74, 14, 12, 0.6), 0 18px 40px rgba(74, 14, 12, 0.25);
   text-align: left;
 }
 @media (max-width: 760px) {
-  .heroInner { --above: 0px; }
-  .stage { width: 100%; }
+  .heroInner { padding-top: 104px; }
 }
 .glare {
   position: absolute;
@@ -178,6 +181,27 @@
   gap: calc(var(--u) * 16);
   align-items: stretch;
 }
+.dGrid > * { animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) 1.45s both; }
+.dGrid > :nth-child(2) { animation-delay: 1.62s; }
+.dGrid > :nth-child(3) { animation-delay: 1.79s; }
+/* The newest crisis update, in front of the dashboard */
+.newsFloat {
+  position: absolute;
+  z-index: 2;
+  right: 32.3%;
+  top: 27%;
+  width: calc(var(--u) * 372);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 13);
+  padding: calc(var(--u) * 13);
+  border-radius: calc(var(--u) * 20);
+  background: #FFFFFF;
+  text-align: left;
+  box-shadow: 0 calc(var(--u) * 26) calc(var(--u) * 50) rgba(74, 14, 12, 0.38);
+  transform: translateZ(80px) rotate(-2deg);
+  animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) 2.3s both;
+}
 .dWide { display: inline-flex; }
 .dMap { min-height: 0; }
 @container (max-width: 720px) {
@@ -186,18 +210,19 @@
   /* Alone in its row the map has no side columns to stretch to. */
   .dMap { min-height: calc(var(--u) * 430); }
   .dColA, .dColC, .dWide { display: none !important; }
+  .newsFloat { --u: calc(100cqw / 520); right: 3%; top: 38%; }
 }
 
 /* ─────────── Sections ─────────── */
 .section {
   position: relative;
-  padding-top: clamp(48px, 5vw, 88px);
-  padding-bottom: clamp(48px, 5vw, 88px);
+  padding-top: clamp(72px, 9vw, 160px);
+  padding-bottom: clamp(72px, 9vw, 160px);
 }
 .sectionHead {
   position: relative;
   text-align: center;
-  margin: 0 auto clamp(28px, 3vw, 56px);
+  margin: 0 auto clamp(40px, 5vw, 92px);
   max-width: 44em;
 }
 .h2 {
@@ -209,7 +234,7 @@
   text-wrap: balance;
 }
 .sectionHeadBig { max-width: none; }
-.h2Big { font-size: clamp(34px, 4.2vw, 66px); letter-spacing: -0.045em; max-width: 22em; margin: 0 auto; }
+.h2Big { font-size: clamp(36px, 5.8vw, 100px); line-height: 1; letter-spacing: -0.045em; max-width: 18em; margin: 0 auto; }
 .lead {
   margin: 12px auto 0;
   font-size: 17px;
@@ -220,39 +245,8 @@
 }
 .lead a { color: #8E2424; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-.toolsSection { position: relative; padding-top: clamp(24px, 3vw, 48px); padding-bottom: clamp(32px, 3vw, 56px); }
-.howSection { padding-top: clamp(24px, 3vw, 48px); }
-
-/* Pieces of the product popping up around the sections */
-.pop {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px 10px 12px;
-  border-radius: 16px;
-  background: #FFFFFF;
-  color: #8E2424;
-  box-shadow: 0 0 0 1px rgba(142, 36, 36, 0.1), 0 18px 40px -8px rgba(142, 36, 36, 0.35);
-  font-size: 13px;
-  line-height: 1.3;
-  pointer-events: none;
-  animation: popFloat 7s ease-in-out infinite;
-}
-.pop b { display: block; color: #1C1410; font-weight: 800; font-size: 14px; }
-.pop small { display: block; color: #7A6E5E; font-size: 12px; font-weight: 600; }
-.popFaces { display: inline-flex; }
-.popFaces img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 2px solid #fff; margin-left: -9px; }
-.popFaces img:first-child { margin-left: 0; }
-.popA { top: clamp(20px, 4vw, 60px); left: clamp(12px, 6vw, 120px); transform: rotate(-4deg); }
-.popB { top: clamp(110px, 12vw, 170px); right: clamp(12px, 5vw, 110px); transform: rotate(3deg); animation-delay: -3s; }
-.popC { top: clamp(-30px, -2vw, -10px); right: clamp(16px, 12vw, 240px); transform: rotate(-2.5deg); animation-delay: -5s; }
-@keyframes popFloat {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -8px; }
-}
-@media (max-width: 900px) { .pop { display: none; } }
+.toolsSection { position: relative; padding-top: clamp(130px, 13vw, 220px); padding-bottom: clamp(56px, 6vw, 110px); }
+.howSection { padding-top: clamp(56px, 6vw, 110px); }
 
 /* How it works: no boxes. The redraws float with red shadows, turned a little, over a large faint number. */
 .steps {
@@ -260,7 +254,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: clamp(0px, 1vw, 12px);
+  gap: clamp(56px, 7vw, 128px);
 }
 .step {
   position: relative;
@@ -273,7 +267,6 @@
 .step:nth-child(even) .stepText { order: 2; }
 .step:nth-child(odd) .miniStage { --rot: 1.6deg; --shift: 0px; }
 .step:nth-child(even) .miniStage { --rot: -1.8deg; --shift: 0px; }
-.step:nth-child(3n + 2) .miniStage { --shift: clamp(0px, 4vw, 60px); }
 .stepText { position: relative; max-width: 34em; }
 .stepNum {
   position: absolute;
@@ -291,15 +284,15 @@
 .h3 {
   margin: 0;
   padding-top: clamp(28px, 3vw, 48px);
-  font-size: clamp(24px, 2.4vw, 38px);
-  line-height: 1.1;
+  font-size: clamp(28px, 3vw, 50px);
+  line-height: 1.06;
   letter-spacing: -0.025em;
   font-weight: 800;
 }
 .stepLine {
-  margin: 10px 0 0;
-  font-size: 16.5px;
-  line-height: 1.6;
+  margin: 18px 0 0;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.65;
   color: #4E463C;
   text-wrap: pretty;
 }
@@ -314,18 +307,10 @@
   transform: translateX(var(--shift, 0px)) rotate(var(--rot, 0deg));
   filter: drop-shadow(0 26px 34px rgba(142, 36, 36, 0.2)) drop-shadow(0 4px 8px rgba(110, 26, 26, 0.12));
 }
-.miniStage::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 8% 4%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(214, 48, 48, 0.16), transparent);
-  filter: blur(18px);
-}
 @media (max-width: 860px) {
   .step, .step:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .step:nth-child(even) .stepText { order: 0; }
+  .howSection .sectionHead { margin-bottom: 84px; }
   .stepText { max-width: none; text-align: center; }
   .stepNum { left: 50%; transform: translateX(-50%); }
   .miniStage { --shift: 0px !important; }
@@ -335,17 +320,15 @@
 .onPhone { display: none; }
 @media (max-width: 760px) { .onWide { display: none; } .onPhone { display: block; } }
 
-/* Act straight from the reply: the dark red set again, the reply glowing in the middle */
+/* Act straight from the reply: the dark red set again, the reply in the middle */
 .act {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   text-align: center;
   color: #FFF4E6;
   margin-top: clamp(20px, 3vw, 48px);
-  padding: clamp(60px, 6.5vw, 116px) 0 clamp(52px, 5vw, 90px);
-  background:
-    radial-gradient(48% 55% at 50% 62%, rgba(226, 52, 52, 0.45), transparent 72%),
-    linear-gradient(180deg, #2A0A0A 0%, #1A0606 100%);
+  padding: clamp(84px, 10vw, 180px) 0 clamp(76px, 8vw, 150px);
+  background: linear-gradient(180deg, #1C0607 0%, #571314 42%, #A93325 82%, #C9523A 100%);
 }
 .actTitle {
   margin: 0;
@@ -356,7 +339,7 @@
   text-wrap: balance;
 }
 .actLine {
-  margin: clamp(14px, 1.6vw, 24px) auto clamp(16px, 2vw, 32px);
+  margin: clamp(20px, 2.2vw, 36px) auto clamp(32px, 4vw, 72px);
   max-width: 44em;
   font-size: clamp(16px, 1.3vw, 20px);
   line-height: 1.5;
@@ -366,7 +349,7 @@
 
 /* Roles: one full-width band each, the name massive, its screen hanging over it */
 .rolesHead { text-align: center; padding-top: clamp(64px, 7vw, 124px); padding-bottom: clamp(36px, 4vw, 68px); }
-.role { position: relative; overflow: hidden; padding: clamp(40px, 4.5vw, 84px) 0 clamp(48px, 5vw, 92px); }
+.role { position: relative; overflow: clip; padding: clamp(60px, 7vw, 130px) 0 clamp(64px, 7.5vw, 140px); }
 .roleName {
   margin: 0;
   font-size: clamp(68px, 13vw, 248px);
@@ -389,8 +372,9 @@
 .role:nth-of-type(even) .roleRow { flex-direction: row-reverse; }
 .role:nth-of-type(even) .roleArt { margin-right: 0; margin-left: clamp(0px, 3vw, 60px); transform: rotate(-2.5deg); }
 .roleDirector { color: #FFF4E6; background: linear-gradient(165deg, #9A2A2A, #6A1919 60%, #4A1212); }
-.roleBackroom { color: #FFF4E6; background: radial-gradient(50% 80% at 20% 60%, rgba(214, 48, 48, 0.28), transparent 70%), #120606; }
-.roleChair { color: #1C1410; background: #F0E3D2; }
+.roleBackroom { color: #FFF4E6; background: linear-gradient(165deg, #120606, #2B0B0B 55%, #571414); }
+.roleChair { color: #1C1410; background: linear-gradient(165deg, #F7ECDD, #E9D5BD); }
+.roleChair::before { opacity: 0.14; }
 .roleDelegate { color: #FFF4E6; background: linear-gradient(165deg, #E04A3A, #C22B2B); }
 @media (max-width: 760px) {
   .role:nth-of-type(n) .roleName { text-align: left; font-size: 18vw; }
@@ -417,9 +401,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(142, 36, 36, 0.16);
 }
-.guideList > li { border-bottom: 1px solid rgba(142, 36, 36, 0.16); }
 .item summary {
   list-style: none;
   display: flex;
@@ -462,17 +444,15 @@
 .closing {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   text-align: center;
   color: #FFF4E6;
   margin-top: clamp(20px, 3vw, 40px);
-  background:
-    radial-gradient(50% 70% at 50% 100%, rgba(214, 48, 48, 0.3), transparent 70%),
-    radial-gradient(35% 50% at 8% 20%, rgba(214, 48, 48, 0.14), transparent 70%),
-    linear-gradient(172deg, #180909 0%, #0D0707 60%, #0A0606 100%);
-  padding-top: clamp(48px, 5vw, 88px);
-  padding-bottom: clamp(48px, 5vw, 88px);
+  background: linear-gradient(180deg, #1C0607 0%, #5B1415 55%, #B23A2A 100%);
+  padding-top: clamp(84px, 10vw, 170px);
+  padding-bottom: clamp(84px, 10vw, 170px);
 }
+.closing .h2 { font-size: clamp(38px, 6vw, 104px); line-height: 1; letter-spacing: -0.05em; }
 .faces { display: inline-flex; margin-bottom: 26px; }
 .faces img {
   width: 56px;
@@ -510,7 +490,6 @@ button.ctaGhost { border: 0; font-family: inherit; cursor: pointer; }
 .strip {
   min-height: 52px;
   background: #F4EEE4;
-  border-bottom: 1px solid rgba(110, 30, 30, 0.1);
 }
 .stripRow {
   display: flex;
@@ -529,7 +508,7 @@ button.ctaGhost { border: 0; font-family: inherit; cursor: pointer; }
   padding: 5px 14px 5px 5px;
   border-radius: 999px;
   background: #FFFFFF;
-  box-shadow: 0 0 0 1px rgba(110, 30, 30, 0.12), 0 2px 6px rgba(27, 56, 40, 0.08);
+  box-shadow: 0 2px 8px rgba(110, 30, 30, 0.14);
   color: #1C1410;
   text-decoration: none;
   outline: none;
@@ -554,9 +533,27 @@ button.ctaGhost { border: 0; font-family: inherit; cursor: pointer; }
 }
 .stripLink:focus-visible { box-shadow: 0 0 0 2px #8E2424; border-radius: 4px; }
 
+/* Each part arrives as it scrolls in, one after another. Browsers without scroll timelines simply show everything. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .sectionHead, .rolesHead h2, .actTitle, .actLine, .stepText, .miniStage, .roleName, .roleRow p, .roleArt, .guideHead, .closing .h2, .closing .lead, .closing .ctas, .flock > * {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .miniStage, .roleArt { animation-range: entry 8% entry 60%; }
+    .roleRow p { animation-range: entry 20% entry 130%; }
+    .flock > :nth-child(1) { animation-range: entry 10% entry 60%; }
+    .flock > :nth-child(2) { animation-range: entry 22% entry 72%; }
+    .flock > :nth-child(3) { animation-range: entry 34% entry 84%; }
+    .flock > :nth-child(4) { animation-range: entry 46% entry 96%; }
+    .flock > :nth-child(5) { animation-range: entry 0% entry 40%; }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .word, .stage, .dGrid > *, .newsFloat, .roll, .heroInner > .ctas { animation: none; }
   .cta, .ctaGhost, .chip, .chev, .item summary { transition: none; }
-  .pop { animation: none; }
 }
 
 /* Small UI redraws in How It Works and the role cards: drawn in units (--u) on a --w-unit wide canvas, never wider than --w px. */

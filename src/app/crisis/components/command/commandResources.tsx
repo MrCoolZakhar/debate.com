@@ -15,6 +15,8 @@ import CabinetResourcesDialog from './CabinetResourcesDialog';
 import { groupResourcesByCabinet } from './commandData';
 import { EmptyLine, LinkBtn } from './commandParts';
 import { HoverHint } from '@/components/HoverHint';
+import { bigAmount, pctText, shareOf } from '@/lib/crisis/resourceKinds';
+import { MiniPie } from '../resources/SharePie';
 
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
@@ -22,10 +24,13 @@ const PER_CABINET_TWO = 10;
 /** Three or more cabinets in two columns: fewer chips each, so the card stays short and the rooms above keep their height. */
 const PER_CABINET_MANY = 4;
 
-function Chip({ name, unit, value, change, color, onOpen }: {
+function Chip({ name, unit, value, change, color, share, onOpen }: {
   name: string; unit?: string | null; value: number; change?: number; color: string; onOpen: () => void;
+  /** The cabinet's slice of a pie, 0 to 100: drawn as a small pie, read as a percent. */
+  share?: number | null;
 }) {
   const up = (change ?? 0) > 0;
+  const shown = share !== null && share !== undefined ? pctText(share) : bigAmount(value);
   return (
     <HoverHint text={`${name}${unit ? ` (${unit})` : ''}: see how it changed`}><button
       type="button"
@@ -34,14 +39,16 @@ function Chip({ name, unit, value, change, color, onOpen }: {
       className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform hover:-translate-y-px active:scale-[0.97]"
       style={{ border: 0, cursor: 'pointer', background: CK.card, boxShadow: CK.shadowSm, borderRadius: 999, padding: '1px 8px 1px 1px', gap: 5, fontFamily: CK.font, color: CK.ink }}
     >
-      <span aria-hidden style={{ width: 26, height: 26, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', color, background: cabinetTint(color, 0.16) }}>
-        {resourceIcon(name, 15)}
-      </span>
-      <b style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(value)}</b>
+      {share !== null && share !== undefined ? <MiniPie pct={share} color={color} size={26} /> : (
+        <span aria-hidden style={{ width: 26, height: 26, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', color, background: cabinetTint(color, 0.16) }}>
+          {resourceIcon(name, 15)}
+        </span>
+      )}
+      <b style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{shown}</b>
       {change ? (
         <span className="inline-flex items-center" style={{ gap: 1, fontSize: 11, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: up ? CK.ok : CK.danger }}>
           {up ? <ArrowUp size={10} strokeWidth={2} aria-hidden /> : <ArrowDown size={10} strokeWidth={2} aria-hidden />}
-          {fmtAmount(Math.abs(change))}
+          {bigAmount(Math.abs(change))}
         </span>
       ) : null}
     </button></HoverHint>
@@ -101,7 +108,7 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
                   <span className="flex flex-wrap items-center" style={{ gap: '4px 5px', flex: 1, minWidth: 0 }}>
                     {shown.map((r) => {
                       const t = typeById.get(r.type_id);
-                      return <Chip key={r.id} name={t?.name ?? 'Resource'} unit={t?.unit} value={r.amount} change={changes.get(r.id)} color={cab.color} onOpen={() => setView({ kind: 'one', id: r.id })} />;
+                      return <Chip key={r.id} name={t?.name ?? 'Resource'} unit={t?.unit} value={r.amount} change={changes.get(r.id)} color={cab.color} share={shareOf(t, r, resources)} onOpen={() => setView({ kind: 'one', id: r.id })} />;
                     })}
                     {rows.length > shown.length && (
                       <button type="button" onClick={() => setView({ kind: 'all' })} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: CK.font, fontSize: 12, fontWeight: 700, color: CK.forest, textDecoration: 'underline', whiteSpace: 'nowrap' }}>

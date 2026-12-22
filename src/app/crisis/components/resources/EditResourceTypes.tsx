@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Trash2, Ruler } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, saveResourceType, type CrisisRef } from '@/lib/crisis/api';
+import { isFromMap } from '@/lib/crisis/resourceKinds';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, cabinetTint, resourceIcon } from '../../crisisKit';
 import { ConfirmInline } from '../command/setupKit';
@@ -85,7 +86,7 @@ function TypeRow({ refx, type, amounts, onChanged }: { refx: CrisisRef; type: Re
             style={{ ...plain, fontSize: 13.5, fontWeight: 600, background: CK.well }}
           />
         </div>
-        <span style={{ flex: 'none', fontSize: 12, fontWeight: 600, color: CK.inkSoft, whiteSpace: 'nowrap' }}>{type.scope === 'cabinet' ? 'Each cabinet' : 'Each character'}</span>
+        <span style={{ flex: 'none', fontSize: 12, fontWeight: 600, color: CK.inkSoft, whiteSpace: 'nowrap' }}>{isFromMap(type) ? 'From the map' : type.kind === 'shared' ? 'Shared total' : type.scope === 'cabinet' ? 'Each cabinet' : 'Each character'}</span>
         <button
           type="button"
           onClick={() => setAsk(true)}

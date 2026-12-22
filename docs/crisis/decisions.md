@@ -415,3 +415,13 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - "Act Straight From the Reply": exactly the six actions the reply offers (`directives/EffectsPanel.tsx`); change both together.
 - The four roles are full-width bands, each with a massive name and its own colour.
 - **The site nav is a direct child of the page, never inside a section.** It was inside the hero, whose own stacking (`isolation`) let every later section draw over the top bar and the phone's bottom bar.
+
+## Part 67: resources of different kinds and sizes, and the public page's ten rules (Peter, 22 Dec 2026)
+
+- **Resource tiles are never all one size**: a number that moved gets a big tile with its line, a percentage a wide low bar, a number that has not moved only the space it needs. What the whole crisis shares is a pie, bigger than any tile.
+- **Shared totals** (082, `kind = 'shared'`): one fixed amount divided between the cabinets (world opinion, seats, oil fields). The slices never add up to more; what is left is "Nobody". The backroom picks who loses; it starts on the biggest other cabinet. Works on the Resources page ("Move") and inside a reply ("Taken from" / "Goes to").
+- **Numbers from the map** (`kind = 'land'` or `'units'`): land held in km² and unit strength by kind. The map sets them, the change log says "From the map", and nobody can type them, the director included. Not "countries held".
+- **Delegates see the full pie**, every cabinet's slice. Unit counts stay with their own cabinet and the staff.
+- Country sizes live in `crisis_land_areas`, filled from `public/crisis/land-areas.json`; load it after the deploy (end of 082). A new map file needs its sizes there.
+- **A new NOT NULL column on a crisis table must also go into `crisis_demo_snapshots.data`**, or the demo's hourly reset fails.
+- **/crisis follows ten rules Peter picked from a reel** ("apply all of this for the crisis page"): no small line over a title; no needless outlines; no green dots; one loud title and button per screen; room to breathe; real gradients, never a glow; grain on every gradient; numbers that move (`landing/Live.tsx`); parts that arrive one after another; a hero with depth that follows the mouse (`landing/TiltStage.tsx`). The hero dashboard now runs past the first screen on purpose, which replaces the older "whole dashboard on one screen" on this page only.

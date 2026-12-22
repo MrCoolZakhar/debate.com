@@ -9,6 +9,7 @@ import { notifyErr } from '@/lib/appNotify';
 import { crisisError, loadResourceLastChanges, loadResources } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive, useThrottledRead } from '@/lib/crisis/live';
+import { isCount, isPie } from '@/lib/crisis/resourceKinds';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CardTitle, CK, Skeleton, cabinetTint, resourceIcon, waitLabel } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -16,6 +17,7 @@ import AddResourceType from './AddResourceType';
 import CopyCabinetResources from './CopyCabinetResources';
 import EditResourceTypes from './EditResourceTypes';
 import ResourceTemplates from './ResourceTemplates';
+import PieCard from './PieCard';
 import ResourceTile, { signed, type LastChange } from './ResourceTile';
 import { useResourceSeries } from './ResourceSpark';
 import { serverNow } from '@/lib/serverClock';
@@ -29,7 +31,11 @@ const PAGE_CSS = `
 .res-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .res-cabs { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; flex: 1 1 520px; min-width: 0; }
 .res-card { max-height: calc(100dvh - 170px); }
-.res-tiles { display: grid; gap: 10px; padding: 12px; overflow-y: auto; min-height: 0; align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.res-tiles { display: grid; gap: 10px; padding: 12px; overflow-y: auto; min-height: 0; align-content: start; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(min(46%, 132px), 1fr)); }
+.res-t { min-height: 78px; }
+.res-t-line { grid-column: span 2; grid-row: span 2; }
+.res-t-bar { grid-column: span 2; }
+.res-pies { display: flex; flex-direction: column; gap: 12px; flex: 1 1 300px; min-width: 0; }
 .res-log { flex: 0 1 300px; max-height: calc(100dvh - 170px); }
 @media (min-width: 1100px) {
   .res-page { height: calc(100dvh - 80px); min-height: 520px; padding-bottom: 0; display: flex; flex-direction: column; }
@@ -39,11 +45,17 @@ const PAGE_CSS = `
   .res-cabs[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
   .res-cabs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .res-fit .res-row { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; align-items: stretch; }
-  .res-fit .res-cabs { align-items: stretch; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
-  .res-fit .res-card { max-height: none; min-height: 0; }
-  .res-fit .res-tiles { flex: 1 1 0; grid-auto-rows: minmax(min-content, 250px); }
-  .res-fit .res-tiles[data-people] { grid-auto-rows: auto; }
+  .res-fit .res-cabs { align-items: start; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+  .res-fit .res-card { max-height: 100%; min-height: 0; }
+  .res-fit .res-tiles { flex: 0 1 auto; }
+  .res-t-line { min-height: 176px; }
+  .res-pies { flex: 0 0 clamp(270px, 22vw, 340px); }
+  .res-fit .res-pies { overflow-y: auto; margin: -4px; padding: 4px; scrollbar-width: thin; }
+  .res-row[data-pies] .res-log { flex: 0 1 240px; min-width: 210px !important; }
   .res-fit .res-log { max-height: 100%; align-self: flex-start; }
+}
+@media (max-width: 1099px) {
+  .res-log { flex: 1 1 300px; }
 }
 @media (min-width: 1600px) {
   .res-cabs[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -121,7 +133,9 @@ export default function ResourcesPage() {
   if (error && !data) return <Card style={{ marginTop: 8 }}><p role="alert" style={{ margin: 0, color: CK.red, fontWeight: 700 }}>{error}</p></Card>;
   if (!data) return <div className="flex flex-col" style={{ gap: 12, marginTop: 8 }}><Skeleton h={28} w={220} /><Skeleton h={130} r={22} /><Skeleton h={130} r={22} /></div>;
 
-  const cabinetTypes = data.types.filter((t) => t.scope === 'cabinet');
+  // A shared total and the land are one pie for the whole crisis, beside the cabinets; everything else is a tile in its cabinet's card.
+  const pieTypes = data.types.filter(isPie);
+  const cabinetTypes = data.types.filter((t) => t.scope === 'cabinet' && !isPie(t));
   const characterTypes = data.types.filter((t) => t.scope === 'character');
   const resById = new Map(data.resources.map((r) => [r.id, r]));
   const typeById = new Map(data.types.map((t) => [t.id, t]));
@@ -134,7 +148,7 @@ export default function ResourcesPage() {
   };
 
   // A delegate sees only the cabinets the database let through; staff see all.
-  const visibleCabinets = core.cabinets.filter((cab) => staff || data.resources.some((r) => r.cabinet_id === cab.id) || core.characters.some((ch) => ch.cabinet_id === cab.id && data.resources.some((r) => r.character_id === ch.id)));
+  const visibleCabinets = core.cabinets.filter((cab) => staff || data.resources.some((r) => r.cabinet_id === cab.id && cabinetTypes.some((t) => t.id === r.type_id)) || core.characters.some((ch) => ch.cabinet_id === cab.id && data.resources.some((r) => r.character_id === ch.id)));
   const hasAnyType = cabinetTypes.length > 0 || characterTypes.length > 0;
   const many = visibleCabinets.length > 2;
   const realLog = log.filter((l) => l.reason !== STARTING);
@@ -147,7 +161,7 @@ export default function ResourcesPage() {
         {canEdit && !mode && (
           <div className="flex items-center gap-2 flex-wrap">
             <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => { setTemplateCabinet(null); setMode('templates'); }}>Add a resource</Btn>
-            {cabinetTypes.length > 0 && core.cabinets.length > 1 && <Btn tone="ghost" icon={<CopyPlus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('copy')}>Copy a cabinet</Btn>}
+            {cabinetTypes.some(isCount) && core.cabinets.length > 1 && <Btn tone="ghost" icon={<CopyPlus size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('copy')}>Copy a cabinet</Btn>}
             {data.types.length > 0 && <Btn tone="ghost" icon={<Ruler size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('edit')}>Names and measures</Btn>}
           </div>
         )}
@@ -180,9 +194,14 @@ export default function ResourcesPage() {
         </Card>
       )}
 
-      {hasAnyType && (
-        <div className="res-row">
-          <div className="res-cabs" data-n={visibleCabinets.length}>
+      {(hasAnyType || pieTypes.length > 0) && (
+        <div className="res-row" data-pies={pieTypes.length > 0 && hasAnyType ? '' : undefined}>
+          {pieTypes.length > 0 && (
+            <div className="res-pies">
+              {pieTypes.map((t) => <PieCard key={t.id} refx={ref} type={t} resources={data.resources} cabinets={core.cabinets} canEdit={canEdit} size={pieTypes.length === 1 ? 230 : pieTypes.length === 2 ? 170 : 128} onChanged={refresh} />)}
+            </div>
+          )}
+          {hasAnyType && <div className="res-cabs" data-n={visibleCabinets.length}>
             {visibleCabinets.map((cab) => {
               const chars = core.characters.filter((c) => c.cabinet_id === cab.id && c.status !== 'spare');
               // What has an amount is a tile; what has none yet is one small press in the row at the bottom (only for who may set it).
@@ -192,7 +211,7 @@ export default function ResourcesPage() {
                 set: chars.flatMap((ch) => { const r = byKey.get(`${t.id}::${ch.id}`); return r ? [{ ch, r }] : []; }),
                 unset: canEdit ? chars.filter((ch) => !byKey.has(`${t.id}::${ch.id}`)) : [],
               }));
-              const unset = canEdit ? cabinetTypes.filter((t) => !byKey.has(`${t.id}:${cab.id}:`)) : [];
+              const unset = canEdit ? cabinetTypes.filter((t) => isCount(t) && !byKey.has(`${t.id}:${cab.id}:`)) : [];
               const nothingSet = !setTiles.length && people.every((p) => !p.set.length);
               const hasUnset = unset.length > 0 || people.some((p) => p.unset.length > 0);
               const hasPeople = people.some((p) => p.set.length > 0);
@@ -261,7 +280,7 @@ export default function ResourcesPage() {
                     <>
                       <div className="res-tiles" data-people={hasPeople ? '' : undefined}>
                         {setTiles.map(({ t, r }) => (
-                          <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={lastByResource.get(r.id) ?? null} canEdit={canEdit} series={series.get(r.id) ?? null} />
+                          <ResourceTile key={t.id} refx={ref} type={t} resource={r} target={{ cabinet_id: cab.id }} last={lastByResource.get(r.id) ?? null} canEdit={canEdit} series={series.get(r.id) ?? null} barColor={cab.color} />
                         ))}
                         {people.filter((p) => p.set.length > 0).map((p) => (
                           <Fragment key={p.t.id}>
@@ -284,7 +303,7 @@ export default function ResourcesPage() {
                 </Card>
               );
             })}
-          </div>
+          </div>}
 
           {staff && (
             <Card className="res-log" style={{ minWidth: 260, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '12px 14px' }}>

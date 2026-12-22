@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { crisisDisplay } from '../displayFont';
 import WorldArt from './WorldArt';
+import { Changing, CountDown, CrisisClock, RunningBar } from './Live';
 import styles from './landing.module.css';
 import {
   C, CASTRO_PIN, CRISIS_EMBLEM, EXCOMM, EXCOMM_LOGO, MAP_SVG, PRESIDIUM, PRESIDIUM_LOGO, UNITS, face,
@@ -34,7 +35,7 @@ function CardHead({ icon, title, right }: { icon: ReactNode; title: string; righ
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: u(8), marginBottom: u(12) }}>
       <span style={{ color: C.red, lineHeight: 0 }}>{icon}</span>
-      <b style={{ fontSize: u(16), fontWeight: 800, flex: 1 }}>{title}</b>
+      <b style={{ fontSize: u(16), fontWeight: 800, flex: 1, whiteSpace: 'nowrap', letterSpacing: '-0.015em' }}>{title}</b>
       {right}
     </div>
   );
@@ -126,7 +127,7 @@ export function MapArt({ radius = 13, tokens = true, all = false, children }: { 
  *  rail and word, the tinted Now Playing panel (portrait, stage in capitals, the speaker, the scrubber and its captions, who is
  *  waiting) and the facts row. */
 function FrontRoom({ logo, name, context, topic, who, file, left, right, pct, present, wps, drs, chair }: {
-  logo: string; name: string; context: string; topic?: string; who: string; file: string; left: string; right: string; pct: number | null;
+  logo: string; name: string; context: string; topic?: string; who: string; file: string; left: string; right: ReactNode; pct: number | null;
   next?: { label: string; files: string[] }; present: string; wps: number; drs: number; chair: string;
 }) {
   const GREEN_INK = '#2F6143';
@@ -140,7 +141,6 @@ function FrontRoom({ logo, name, context, topic, who, file, left, right, pct, pr
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: u(8), padding: `${u(7)} ${u(12)} 0 ${u(16)}`, marginLeft: u(50) }}>
           <b style={{ fontSize: u(17), lineHeight: 1.15, letterSpacing: '-0.015em' }}>{name}</b>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: u(6), paddingTop: u(2) }}>
-            <i style={{ width: u(8), height: u(8), borderRadius: '50%', background: '#3D7A52', display: 'block' }} />
             <span style={{ fontSize: u(11), fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: GREEN_INK }}>Live</span>
             <span style={{ display: 'inline-flex', borderRadius: u(9), padding: `${u(3)} ${u(6)}`, background: 'rgba(27,56,40,0.07)', color: C.forest, lineHeight: 0 }}><MessagesSquare {...ic(15)} /></span>
           </span>
@@ -157,7 +157,7 @@ function FrontRoom({ logo, name, context, topic, who, file, left, right, pct, pr
           </div>
           <div>
             <div style={{ height: u(6), borderRadius: u(6), overflow: 'hidden', background: 'rgba(27,56,40,0.08)', boxShadow: `inset 0 0 0 ${u(1)} rgba(27,56,40,0.06)`, opacity: pct === null ? 0.55 : 1 }}>
-              <div style={{ height: '100%', width: `${pct ?? 0}%`, borderRadius: u(6), background: 'linear-gradient(90deg, #4C8A62, #9CC1A8)' }} />
+              {pct !== null && <RunningBar start={pct} seconds={250} height="100%" radius={u(6)} />}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: u(10), marginTop: u(4) }}>
               <span style={{ fontSize: u(11), fontWeight: 600, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>{left}</span>
@@ -177,6 +177,29 @@ function FrontRoom({ logo, name, context, topic, who, file, left, right, pct, pr
 }
 
 const RAIL = [LayoutGrid, MapIcon, ScrollText, MessagesSquare, Newspaper, CalendarClock, Contact, Boxes, Users, Settings] as const;
+
+const HEADLINES: Array<[string, string]> = [
+  ['TASS', 'Soviet Ships Slow Near the Quarantine Line'],
+  ['Radio Havana', 'Cuba on Full Alert as Reservists Are Called Up'],
+  ['The New York Times', 'Navy Takes Station Around Cuba'],
+];
+
+/** The newest crisis update, floating in front of the dashboard (TiltStage gives it its depth). */
+export function NewsFloat() {
+  return (
+    <div className={`${styles.canvas} ${styles.newsFloat}`} aria-hidden="true">
+      <span style={{ width: u(46), height: u(46), borderRadius: u(12), background: C.redBtn, color: C.cream, display: 'grid', placeItems: 'center', flex: 'none' }}><Newspaper {...ic(22)} /></span>
+      <span style={{ minWidth: 0, flex: 1 }}>
+        <Changing every={5600} values={HEADLINES.map(([from, line]) => (
+          <span key={from}>
+            <span style={{ display: 'block', fontSize: u(12.5), fontWeight: 800, color: C.red }}>{from}</span>
+            <b style={{ display: 'block', fontSize: u(16), lineHeight: 1.25, letterSpacing: '-0.01em' }}>{line}</b>
+          </span>
+        ))} />
+      </span>
+    </div>
+  );
+}
 
 export default function CommandRedraw() {
   return (
@@ -221,14 +244,14 @@ export default function CommandRedraw() {
             </span>
             <div style={{ display: 'flex', background: C.redGrad, color: C.cream, borderRadius: u(16), boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 24px rgba(58,14,15,0.25)', flex: 'none' }}>
               {[
-                { k: 'Date', v: 'Wed 24 Oct 1962, 19:40', b: <><Pencil {...ic(11)} />Edit</>, wide: true },
-                { k: 'Directives', v: 'Open', b: <><Pause {...ic(11)} />Pause</>, dot: true },
+                { k: 'Date', v: <CrisisClock />, b: <><Pencil {...ic(11)} />Edit</>, wide: true },
+                { k: 'Directives', v: 'Open', b: <><Pause {...ic(11)} />Pause</> },
                 { k: 'Online', v: '24 of 26' },
               ].map((s, i) => (
                 <div key={s.k} className={s.wide ? styles.dWide : undefined} style={{ flexDirection: 'column', display: 'flex', gap: u(3), padding: `${u(9)} ${u(16)}`,
                   borderLeft: i ? `${u(1)} solid rgba(255,240,226,0.16)` : undefined }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: u(5), fontSize: u(11.5), fontWeight: 700, color: 'rgba(255,240,226,0.75)' }}>
-                    {s.dot && <i style={{ width: u(7), height: u(7), borderRadius: '50%', background: '#5DBB7A', display: 'block' }} />}{s.k}
+                    {s.k}
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: u(8), fontSize: u(15), fontWeight: 800, whiteSpace: 'nowrap' }}>
                     {s.v}
@@ -243,7 +266,7 @@ export default function CommandRedraw() {
             {/* Waiting for a Reply */}
             <div className={styles.dColA} style={{ ...CARD, padding: u(14), alignSelf: 'stretch' }}>
               <CardHead icon={<Hourglass {...ic(17)} />} title="Waiting for a Reply"
-                right={<span style={{ fontSize: u(13), color: C.inkSoft, fontWeight: 600 }}><b style={{ fontSize: u(22), color: C.ink, fontWeight: 800 }}>7</b> open</span>} />
+                right={<span style={{ fontSize: u(13), color: C.inkSoft, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}><b style={{ fontSize: u(22), color: C.ink, fontWeight: 800 }}><Changing values={[7, 8, 7, 6]} every={5200} /></b> open</span>} />
               <Directive color={PRESIDIUM} logo={PRESIDIUM_LOGO} cabinet="Soviet Presidium" stamp="CABINET" author="khrushchev"
                 title="14: Hold the Ships at the Quarantine Line" wait="12 min" />
               <Directive color={EXCOMM} logo={EXCOMM_LOGO} cabinet="ExComm" stamp="PERSONAL" author="stevenson"
@@ -263,31 +286,22 @@ export default function CommandRedraw() {
                 <Ghost>Open the full map</Ghost>
               </div>
               <div className={styles.dMap} style={{ position: 'relative', flex: 1, borderRadius: u(14), overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', inset: 0 }}><WorldArt fill radius={0} view="110 230 440 330" /></div>
-                {/* A crisis update arriving over the map */}
-                <div style={{ position: 'absolute', right: u(12), top: u(12), width: u(290), display: 'flex', gap: u(10), alignItems: 'center', padding: u(9),
-                  borderRadius: u(14), background: '#fff', boxShadow: `0 0 0 ${u(1)} ${C.hair}, 0 ${u(14)} ${u(30)} rgba(110,26,26,0.28)`, transform: 'rotate(-1.5deg)' }}>
-                  <span style={{ width: u(38), height: u(38), borderRadius: u(10), background: C.redBtn, color: C.cream, display: 'grid', placeItems: 'center', flex: 'none' }}><Newspaper {...ic(18)} /></span>
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: u(11), fontWeight: 800, color: C.red }}>Crisis update · TASS</span>
-                    <b style={{ display: 'block', fontSize: u(13.5), lineHeight: 1.25 }}>Soviet Ships Slow Near the Quarantine Line</b>
-                  </span>
-                </div>
+                <div style={{ position: 'absolute', inset: 0 }}><WorldArt fill moving dur={16} radius={0} view="110 230 440 330" /></div>
               </div>
             </div>
 
             {/* The front rooms and Cabinet Resources */}
             <div className={styles.dColC} style={{ display: 'flex', flexDirection: 'column', alignSelf: 'stretch' }}>
-              <FrontRoom logo={EXCOMM_LOGO} name="ExComm" context="General Speakers' List" who="Dean Rusk" file="rusk" left="" right="1:12 left" pct={null}
+              <FrontRoom logo={EXCOMM_LOGO} name="ExComm" context="General Speakers' List" who="Dean Rusk" file="rusk" left="" right={<CountDown from={72} />} pct={null}
                 next={{ label: "Speakers' list", files: ['mcnamara', 'bundy', 'stevenson'] }} present="6/6" wps={2} drs={1} chair="Lena" />
               <FrontRoom logo={PRESIDIUM_LOGO} name="Presidium" context="Moderated caucus" topic="Ships at the quarantine line" who="Andrei Gromyko" file="gromyko"
-                left="2 in the caucus queue" right="4:10 left" pct={58} next={{ label: 'Caucus queue', files: ['khrushchev', 'dobrynin'] }} present="5/5" wps={1} drs={0} chair="Tomás" />
+                left="2 in the caucus queue" right={<CountDown from={250} />} pct={58} next={{ label: 'Caucus queue', files: ['khrushchev', 'dobrynin'] }} present="5/5" wps={1} drs={0} chair="Tomás" />
               <div style={{ ...CARD, padding: u(14), flex: 1, marginTop: u(12) }}>
                 <CardHead icon={<Landmark {...ic(17)} />} title="Cabinet Resources" />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: u(8) }}>
                   {[
-                    { name: 'ExComm', logo: EXCOMM_LOGO, color: EXCOMM, tint: 'rgba(61,122,82,0.08)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', '233', '30', true], [<Plane key="p" {...ic(14)} />, 'Aircraft', '1,290'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', '60', '10', true]] },
-                    { name: 'Presidium', logo: PRESIDIUM_LOGO, color: PRESIDIUM, tint: 'rgba(142,36,36,0.07)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', '14', '4', false], [<Rocket key="r" {...ic(14)} />, 'Missiles', '42'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', '74', '2', true]] },
+                    { name: 'ExComm', logo: EXCOMM_LOGO, color: EXCOMM, tint: 'rgba(61,122,82,0.08)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', <Changing key="v" values={['233', '236', '234']} every={4300} />, '30', true], [<Plane key="p" {...ic(14)} />, 'Aircraft', '1,290'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', <Changing key="v" values={['60', '61', '63']} every={6100} />, '10', true]] },
+                    { name: 'Presidium', logo: PRESIDIUM_LOGO, color: PRESIDIUM, tint: 'rgba(142,36,36,0.07)', res: [[<Ship key="s" {...ic(14)} />, 'Ships', <Changing key="v" values={['14', '13', '14']} every={7300} />, '4', false], [<Rocket key="r" {...ic(14)} />, 'Missiles', '42'], [<ThumbsUp key="t" {...ic(14)} />, 'Support', '74', '2', true]] },
                   ].map((cab) => (
                     <div key={cab.name} style={{ borderRadius: u(14), background: cab.tint, padding: `${u(9)} ${u(10)}` }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: u(6), fontSize: u(13), fontWeight: 800, color: cab.color, marginBottom: u(6) }}><Disc src={cab.logo} size={20} />{cab.name}</span>
@@ -295,7 +309,7 @@ export default function CommandRedraw() {
                         <span key={k} style={{ display: 'flex', alignItems: 'center', gap: u(6), marginTop: u(4), fontSize: u(12), color: C.inkSoft, fontWeight: 600 }}>
                           <span style={{ lineHeight: 0 }}>{icon as ReactNode}</span>
                           <span style={{ flex: 1 }}>{label as string}</span>
-                          <b style={{ color: C.ink, fontSize: u(14), fontVariantNumeric: 'tabular-nums' }}>{n as string}</b>
+                          <b style={{ color: C.ink, fontSize: u(14), fontVariantNumeric: 'tabular-nums' }}>{n as ReactNode}</b>
                           {delta && <small style={{ fontSize: u(10.5), fontWeight: 800, color: up ? C.ok : C.danger }}>{up ? '↑' : '↓'}{delta as string}</small>}
                         </span>
                       ))}

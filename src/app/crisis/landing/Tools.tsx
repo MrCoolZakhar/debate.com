@@ -146,7 +146,7 @@ const ROWS = [
 
 function OneTab({ style }: { style: CSSProperties }) {
   return (
-    <div style={{ position: 'absolute', borderRadius: u(18), overflow: 'hidden', background: '#fff', boxShadow: `0 0 0 ${u(1)} rgba(58,14,15,0.4), 0 ${u(50)} ${u(90)} ${u(-20)} rgba(110,26,26,0.7), 0 ${u(10)} ${u(24)} rgba(58,14,15,0.25)`, ...style }}>
+    <div style={{ position: 'absolute', borderRadius: u(18), overflow: 'hidden', background: '#fff', boxShadow: `0 ${u(50)} ${u(90)} ${u(-20)} rgba(110,26,26,0.7), 0 ${u(10)} ${u(24)} rgba(58,14,15,0.25)`, ...style }}>
       <div style={{ ...row, gap: u(7), padding: `${u(9)} ${u(14)} 0`, background: C.redGrad }}>
         {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => <i key={c} style={{ ...px(11), borderRadius: '50%', background: c }} />)}
         <span style={{ ...row, gap: u(8), marginLeft: u(10), padding: `${u(10)} ${u(14)}`, borderRadius: `${u(11)} ${u(11)} 0 0`, background: '#fff', fontSize: u(13.5), fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -156,8 +156,8 @@ function OneTab({ style }: { style: CSSProperties }) {
       </div>
       <div style={{ margin: `${u(10)} ${u(14)} 0`, padding: `${u(8)} ${u(16)}`, borderRadius: u(20), background: '#F4EEE8', fontSize: u(13), color: C.inkSoft }}>gavelling.com/crisis</div>
       <div style={{ padding: `${u(12)} ${u(26)} ${u(20)}` }}>
-        {ROWS.map(({ what, was, Icon }, i) => (
-          <div key={was} style={{ ...row, gap: u(14), padding: `${u(16)} 0`, borderTop: i ? `${u(1)} solid ${C.hair}` : undefined }}>
+        {ROWS.map(({ what, was, Icon }) => (
+          <div key={was} style={{ ...row, gap: u(14), padding: `${u(16)} 0` }}>
             <Icon style={{ ...px(38), opacity: 0.95 }} />
             <MoveRight {...ic(20, { color: C.red })} />
             <b style={{ flex: 1, fontSize: u(18), lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.015em' }}>{what}</b>
@@ -188,7 +188,7 @@ export default function Tools() {
       </div>
       <div className={styles.onWide}>
         <Mini w={1260} max={1392}>
-          <div style={{ position: 'relative', height: u(690) }}>
+          <div className={styles.flock} style={{ position: 'relative', height: u(690) }}>
             <Apps at={{
               sheet: { left: u(24), top: u(44), width: u(420), transform: 'rotate(-3deg)' },
               map: { right: u(24), top: u(38), width: u(420), transform: 'rotate(3deg)' },

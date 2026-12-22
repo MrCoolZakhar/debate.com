@@ -1,7 +1,8 @@
 // /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026; reworked 15 Dec 2026). Server-rendered; only the visitor's own
 // crises, the price and the hero's tilt run on the client.
 //   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try it now, Get in touch and
-//      what it costs today beside them, then Crisis Command redrawn (CommandRedraw) leaning toward the pointer (TiltStage).
+//      what it costs today beside them, then Crisis Command redrawn (CommandRedraw), its numbers running (Live), leaning toward the
+//      pointer (TiltStage). It runs on past the first screen on purpose. The ten rules the page follows: decisions.md, Part 67.
 //      CodeFromLink opens the personal code card for /crisis?next= and ?code= links.
 //   2. One Tab for All Crisis (Tools): the four real apps behind the one browser tab.
 //   3. How a Crisis Runs (Features): directives, the map, meetings, live alerts, over a large step number.
@@ -15,7 +16,7 @@ import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import styles from './landing.module.css';
 import { DEMO_HREF, EXCOMM_PEOPLE, PRESIDIUM_PEOPLE, face } from './demo';
-import CommandRedraw from './CommandRedraw';
+import CommandRedraw, { NewsFloat } from './CommandRedraw';
 import TiltStage from './TiltStage';
 import PriceLine from './PriceLine';
 import CodeFromLink from './CodeFromLink';
@@ -36,6 +37,8 @@ function Ctas() {
     </div>
   );
 }
+
+const TITLE = 'The #1 MUN Crisis Tool in the World'.split(' ');
 
 const STEPS = [
   {
@@ -99,14 +102,14 @@ export default function CrisisLanding() {
         <section className={styles.hero} aria-labelledby="crisis-title">
           <div className={styles.heroBg}>
             <HeroVideo />
-            <div className={styles.heroGlow} />
+            <div className={styles.heroDawn} />
           </div>
           <div className={`${styles.wrap} ${styles.heroInner}`}>
             <h1 id="crisis-title" className={styles.heroTitle}>
-              The #1 MUN Crisis Tool in the World
+              {TITLE.map((w, i) => <span key={w} className={styles.word} style={{ animationDelay: `${i * 70}ms` }}>{w}{i < TITLE.length - 1 ? ' ' : ''}</span>)}
             </h1>
             <Ctas />
-            <TiltStage>
+            <TiltStage front={<NewsFloat />}>
               <CommandRedraw />
             </TiltStage>
           </div>

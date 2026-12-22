@@ -24,11 +24,16 @@ export type EffectCardKind = 'resources' | 'unit' | 'border' | 'character' | 'mo
  */
 export interface EffectCard { id: string; kind: EffectCardKind; target: string }
 
+export interface ShareStage { type: string; cabinet: string; other: string; delta: number }
+
 export interface EffectsDraft {
   /** The cards on the panel, in the order they were added. */
   cards: EffectCard[];
   /** Resource id to the CHANGE (not the new amount). */
   resources: Record<string, number>;
+  /** A slice of a shared total, by the resource id of the cabinet the card is about: how much it gains (minus = loses), and who the other
+   *  side is ('' = nobody). */
+  shares: Record<string, ShareStage>;
   /** Unit id to what changes about it. */
   units: Record<string, UnitStage>;
   /** Country key to the cabinet that holds it from now on; null is nobody. */
@@ -49,13 +54,13 @@ export interface ReplyDraft { outcome: DirectiveOutcome | null; reply: string; e
 
 export const STAGEABLE_STATUSES: CharacterStatus[] = ['active', 'arrested', 'dead', 'missing'];
 
-export const emptyEffects = (): EffectsDraft => ({ cards: [], resources: {}, units: {}, regions: {}, characters: {}, news: null, chars: {}, map: null });
+export const emptyEffects = (): EffectsDraft => ({ cards: [], resources: {}, shares: {}, units: {}, regions: {}, characters: {}, news: null, chars: {}, map: null });
 
 export const newCardId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 /** How many things the reply will change (a newsflash with no title is not one yet). */
 export function countChanges(e: EffectsDraft): number {
-  return Object.keys(e.resources).length + Object.keys(e.units).length + Object.keys(e.regions).length
+  return Object.keys(e.resources).length + Object.keys(e.shares).length + Object.keys(e.units).length + Object.keys(e.regions).length
     + Object.keys(e.characters).length + Object.keys(e.chars).length + (e.news && e.news.title.trim() ? 1 : 0) + setSize(e.map);
 }
 
@@ -92,6 +97,13 @@ function parseEffects(raw: unknown): EffectsDraft {
   const out = emptyEffects();
   if (!isObj(raw)) return out;
   if (isObj(raw.resources)) for (const [k, v] of Object.entries(raw.resources)) { const n = num(v); if (n !== undefined && n !== 0) out.resources[k] = n; }
+  if (isObj(raw.shares)) {
+    for (const [k, v] of Object.entries(raw.shares)) {
+      if (!isObj(v) || typeof v.type !== 'string' || typeof v.cabinet !== 'string' || typeof v.other !== 'string') continue;
+      const delta = num(v.delta);
+      if (delta) out.shares[k] = { type: v.type, cabinet: v.cabinet, other: v.other, delta };
+    }
+  }
   if (isObj(raw.units)) {
     for (const [k, v] of Object.entries(raw.units)) {
       if (!isObj(v)) continue;

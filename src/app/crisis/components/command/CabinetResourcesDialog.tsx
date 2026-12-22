@@ -11,6 +11,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import CrisisDialog from '../delegate/CrisisDialog';
 import ResourceDisc from '../resources/ResourceDisc';
 import { ResourceHistoryBody } from '../resources/ResourceHistoryDialog';
+import { shareOf } from '@/lib/crisis/resourceKinds';
 import { groupResourcesByCabinet } from './commandData';
 
 export default function CabinetResourcesDialog({ cabinets, types, resources, changes, onClose }: {
@@ -67,7 +68,7 @@ export default function CabinetResourcesDialog({ cabinets, types, resources, cha
               {rows.map((r) => {
                 const t = typeById.get(r.type_id);
                 return (
-                  <ResourceDisc key={r.id} name={t?.name ?? 'Resource'} unit={t?.unit} value={r.amount} change={changes.get(r.id)} color={cab.color} onOpen={() => setSelId(r.id)} />
+                  <ResourceDisc key={r.id} name={t?.name ?? 'Resource'} unit={t?.unit} value={r.amount} change={changes.get(r.id)} color={cab.color} share={shareOf(t, r, resources)} onOpen={() => setSelId(r.id)} />
                 );
               })}
             </div>

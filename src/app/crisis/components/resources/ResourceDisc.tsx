@@ -4,11 +4,12 @@
 // Clicking it opens the resource's history graph (the parent decides how: a pop-up, or a step inside one).
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { amount as fmtAmount } from '@/lib/crisis/format';
+import { bigAmount as fmtAmount, pctText } from '@/lib/crisis/resourceKinds';
+import { MiniPie } from './SharePie';
 import { cabinetTint, CK, resourceIcon } from '../../crisisKit';
 import { HoverHint } from '@/components/HoverHint';
 
-export default function ResourceDisc({ name, unit, value, change, color, onOpen, size = 'md' }: {
+export default function ResourceDisc({ name, unit, value, change, color, onOpen, size = 'md', share }: {
   name: string;
   unit?: string | null;
   value: number;
@@ -18,6 +19,8 @@ export default function ResourceDisc({ name, unit, value, change, color, onOpen,
   color: string;
   onOpen: () => void;
   size?: 'md' | 'sm';
+  /** The cabinet's slice of a pie, 0 to 100: the disc is then a small pie with the percent under it. */
+  share?: number | null;
 }) {
   const disc = size === 'sm' ? 38 : 46;
   const up = (change ?? 0) > 0;
@@ -32,7 +35,7 @@ export default function ResourceDisc({ name, unit, value, change, color, onOpen,
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, textAlign: 'center',
       }}
     >
-      <span
+      {share !== null && share !== undefined ? <MiniPie pct={share} color={color} size={disc} /> : <span
         aria-hidden
         style={{
           width: disc, height: disc, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', color,
@@ -40,9 +43,9 @@ export default function ResourceDisc({ name, unit, value, change, color, onOpen,
         }}
       >
         {resourceIcon(name, size === 'sm' ? 18 : 22)}
-      </span>
+      </span>}
       <span className="inline-flex items-baseline justify-center flex-wrap" style={{ gap: '0 5px', lineHeight: 1.1 }}>
-        <b style={{ fontSize: size === 'sm' ? 17 : 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(value)}</b>
+        <b style={{ fontSize: size === 'sm' ? 17 : 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{share !== null && share !== undefined ? pctText(share) : fmtAmount(value)}</b>
         {change ? (
           <span className="inline-flex items-center" style={{ gap: 1, fontSize: 11.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: up ? CK.ok : CK.danger }}>
             {up ? <ArrowUp size={11} strokeWidth={2} aria-hidden /> : <ArrowDown size={11} strokeWidth={2} aria-hidden />}

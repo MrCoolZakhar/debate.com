@@ -14,6 +14,7 @@ import {
   crisisError, forgetSharedReads, listCabinetDirectives, listDirectives, loadMyGoals, loadResources, loadWorld, type CrisisRef,
 } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
+import { isPie, pieOf } from '@/lib/crisis/resourceKinds';
 import type { Directive, DirectiveNote, News, Resource, ResourceType } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Card, CK } from '../../crisisKit';
@@ -180,6 +181,7 @@ export default function DelegateHome() {
   const goalsFresh = goalsRead !== null && goalsRead.forCharacter === characterId;
   const goals = goalsFresh ? goalsRead.text.trim() : '';
   const myResources = (res?.resources ?? []).filter((r) => (cabinetId && r.cabinet_id === cabinetId) || (characterId && r.character_id === characterId));
+  const pies = (res?.types ?? []).filter(isPie).map((t) => pieOf(t, res?.resources ?? [], core.cabinets));
   const cabinet = cabinetId ? core.cabinets.find((c) => c.id === cabinetId) ?? null : null;
   // Paused for everyone, or for my cabinet only (the crisis-wide note wins when both are paused).
   const open = crisis.directives_open && cabinet?.directives_open !== false;
@@ -222,7 +224,7 @@ export default function DelegateHome() {
             <GlanceCard scenarioAt={crisis.scenario_at} crisisOpen={crisis.directives_open} cabinetOpen={cabinet?.directives_open !== false} pausedNote={pausedNote} cooldownUntil={cooldownUntil} />
           </div>
           <div className="order-6 xl:order-none min-w-0">
-            <FactsCard types={res?.types ?? null} resources={myResources} characterId={characterId} color={myColor} />
+            <FactsCard types={res?.types ?? null} resources={myResources} pies={pies} characterId={characterId} color={myColor} />
           </div>
         </div>
 

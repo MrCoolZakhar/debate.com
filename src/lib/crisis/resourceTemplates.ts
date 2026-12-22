@@ -3,9 +3,11 @@
 // resource the old bundles (Military, Economy, Cold War, Napoleonic, Space Race and the rest) contained, each name once.
 // Plain data: the screen is resources/ResourceTemplates.tsx, the writes are resources/resourceApi.ts.
 
+import type { ResourceKind, UnitKind } from './types';
+
 export type TemplateScope = 'cabinet' | 'character';
 
-export const RESOURCE_GROUPS = ['Military', 'Money and supplies', 'People and politics', 'Intelligence', 'Science and health', 'Other'] as const;
+export const RESOURCE_GROUPS = ['Shared total', 'From the map', 'Military', 'Money and supplies', 'People and politics', 'Intelligence', 'Science and health', 'Other'] as const;
 export type ResourceGroup = (typeof RESOURCE_GROUPS)[number];
 
 export interface ResourcePreset {
@@ -17,11 +19,33 @@ export interface ResourcePreset {
   amount: number;
   scope: TemplateScope;
   group: ResourceGroup;
+  /** Missing = a plain amount for each holder. shared: `amount` is the fixed total that is divided. land, units: the map sets it (082). */
+  kind?: ResourceKind;
+  unitKinds?: UnitKind[];
 }
 
 const p = (group: ResourceGroup, name: string, unit: string, amount: number, scope: TemplateScope = 'cabinet'): ResourcePreset => ({ name, unit, amount, scope, group });
 
+const shared = (name: string, unit: string, amount: number): ResourcePreset => ({ name, unit, amount, scope: 'cabinet', group: 'Shared total', kind: 'shared' });
+const units = (name: string, unit: string, unitKinds: UnitKind[]): ResourcePreset => ({ name, unit, amount: 0, scope: 'cabinet', group: 'From the map', kind: 'units', unitKinds });
+
 export const RESOURCE_PRESETS: ResourcePreset[] = [
+  // One fixed total, divided between the cabinets
+  shared('World opinion', '%', 100),
+  shared('Support of the people', '%', 100),
+  shared('Seats in parliament', 'seats', 200),
+  shared('Population', 'million people', 50),
+  shared('Oil fields', 'fields', 20),
+  shared('Trade routes', 'routes', 12),
+
+  // Counted on the map, never typed
+  { name: 'Land held', unit: 'km²', amount: 0, scope: 'cabinet', group: 'From the map', kind: 'land' },
+  units('Ships on the map', 'ships', ['navy', 'sub']),
+  units('Troops on the map', 'troops', ['army']),
+  units('Aircraft on the map', 'aircraft', ['air']),
+  units('Missiles on the map', 'missiles', ['missile']),
+  units('All forces on the map', '', ['army', 'navy', 'air', 'missile', 'sub', 'custom']),
+
   // Military
   p('Military', 'Troops', 'thousand troops', 200),
   p('Military', 'Conventional troops', 'thousand troops', 400),
