@@ -3,7 +3,8 @@
 // The row menu on the leader card's People table. Every leader gets it, and
 // sees the full menu (owner, 20 Oct 2026); an item a flag still holds back is
 // shown disabled with a hover title saying why:
-//   Make head delegate / Make delegate        delegation_set_head (live)
+//   Make head delegate / Make delegate        delegation_set_head (live); greyed out with a note
+//                                             until the organiser accepts them (prompt 127)
 //   Allocate / Unallocate                     DELEGATIONS_V2_DB (v2.ts), else "Coming soon";
 //                                             Place lists the open seats in a second step
 //                                             (committee A to Z, country, seat: seat/seatOrder)
@@ -46,6 +47,8 @@ export interface MenuMember {
   role: MemberRole;
   is_me: boolean;
   user_id: string | null;
+  /** The organisers accepted them; the server refuses a role change before that. */
+  accepted: boolean;
   /** The seat they hold, when they hold one. */
   seat: { committee_id: string; country_code: string } | null;
 }
@@ -87,6 +90,7 @@ type Step = 'list' | 'place' | 'switch' | { confirm: Action };
 const MENU_W = 272;
 const SOON = 'Coming soon';
 const SOON_CHRISTIAN = 'Coming soon, waiting for Christian';
+const NOT_ACCEPTED = 'Waiting for the organiser to accept them';
 
 interface Item {
   key: string;
@@ -96,6 +100,8 @@ interface Item {
   danger?: boolean;
   /** Shown but not pressable; the hover title says why. */
   off?: string;
+  /** With `off`: the reason written under the label instead of on hover, so a phone shows it. */
+  note?: string;
 }
 
 export default function MemberMenu({ member, societyId, openSeats, conferenceId, onDone, ops, handleRef, swapMode }: {
@@ -261,8 +267,9 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
   const seats = sortOpenSeats(openSeats);
   const noop = () => {};
   const items: Item[] = [];
-  if (member.role === 'delegate') items.push({ key: 'up', icon: Crown, label: 'Make head delegate', onPress: () => { void doAction({ kind: 'head', head: true }); } });
-  if (member.role === 'head-delegate') items.push({ key: 'down', icon: UserRound, label: 'Make delegate', onPress: () => setStep({ confirm: { kind: 'head', head: false } }) });
+  const waiting = member.accepted ? {} : { off: NOT_ACCEPTED, note: NOT_ACCEPTED };
+  if (member.role === 'delegate') items.push({ key: 'up', icon: Crown, label: 'Make head delegate', onPress: () => { void doAction({ kind: 'head', head: true }); }, ...waiting });
+  if (member.role === 'head-delegate') items.push({ key: 'down', icon: UserRound, label: 'Make delegate', onPress: () => setStep({ confirm: { kind: 'head', head: false } }), ...waiting });
   if (!isAdvisor) {
     if (member.seat) {
       items.push(DELEGATIONS_V2_DB
@@ -427,6 +434,20 @@ export default function MemberMenu({ member, societyId, openSeats, conferenceId,
     const plain = items.filter(i => !i.danger);
     const row = (i: Item) => {
       const Icon = i.icon;
+      if (i.off && i.note) {
+        // Only the icon and the label are greyed: the reason stays readable.
+        return (
+          <button key={i.key} type="button" role="menuitem" aria-disabled="true" onClick={(e) => e.preventDefault()}
+            className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
+            style={{ ...itemStyle, color: i.danger ? DANGER : INK, cursor: 'default' }}>
+            <Icon size={18} strokeWidth={STROKE} aria-hidden style={{ opacity: 0.45, flexShrink: 0 }} />
+            <span style={{ minWidth: 0, whiteSpace: 'normal' }}>
+              <span style={{ display: 'block', opacity: 0.45 }}>{i.label}</span>
+              <span className="[overflow-wrap:anywhere]" style={{ display: 'block', fontSize: 12.5, fontWeight: 400, lineHeight: 1.4, color: INK_SOFT }}>{i.note}</span>
+            </span>
+          </button>
+        );
+      }
       if (i.off) {
         // aria-disabled, not disabled: a disabled button shows no hover title in every browser.
         return (
