@@ -5,6 +5,8 @@ import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import MunillionGame from './_game/MunillionGame';
 import NearbyConferences from './_game/NearbyConferences';
+import ExploreCard, { EXPLORE_CARD_CSS } from '@/app/conferences/explore/ExploreCard';
+import { fetchReadyConferences } from '@/lib/listedConferences';
 import { MUNILLION_CSS } from './_game/styles';
 
 const DESCRIPTION =
@@ -79,7 +81,12 @@ const faqSchema = {
 
 // The game fills exactly one screen (owner, 26 Nov 2026); the top bar floats over the hall.
 // Below it, out of the way of play, a short guide so search engines and new players know what this is.
-export default function GamesPage() {
+// On phones three real conferences sit under the game (Peter, 22 Dec 2026). Read once an hour for
+// everybody, never per visitor.
+export const revalidate = 3600;
+
+export default async function GamesPage() {
+  const real = await fetchReadyConferences(3);
   return (
     <div className="mn-page">
       <style dangerouslySetInnerHTML={{ __html: MUNILLION_CSS }} />
@@ -99,6 +106,21 @@ export default function GamesPage() {
           }
         />
       </div>
+
+      {real.length > 0 && (
+        <section className="mn-real" aria-labelledby="mn-real-title">
+          <style>{EXPLORE_CARD_CSS}</style>
+          <div className="mn-real-h">
+            <h2 id="mn-real-title">Now Debate for Real</h2>
+            <Link href="/conferences/explore">See all</Link>
+          </div>
+          <div className="mn-real-l">
+            {real.map((c) => (
+              <ExploreCard key={c.id} open conf={{ ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null }} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mn-about" aria-labelledby="mn-about-title">
         <div className="mn-about-inner">

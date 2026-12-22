@@ -965,7 +965,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     const boardTotal = pendingReplay ? pendingReplay.boardTotal : today?.board_total;
     centre = (
       <div className="mn-panel mn-card">
-        <div className="mn-kicker mn-px">MUNillion #{game.number} · {replay ? `Replay ${replay}` : formatDate(game.date)}</div>
+        <div className="mn-kicker mn-px mn-intro-kicker">MUNillion #{game.number} · {replay ? `Replay ${replay}` : formatDate(game.date)}</div>
         <h2 className="mn-h2 mn-px" style={{ marginTop: '1vh' }}>{started ? 'Pick Up Where You Left Off' : replay ? 'Play Again' : "Today's 7 Questions"}</h2>
         {replay ? (
           <p className="mn-p mn-tx">Just for fun this time. Your first score{typeof boardTotal === 'number' ? ` of ${boardTotal}` : ''} keeps your place on the leaderboard</p>
@@ -976,12 +976,12 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
           </p>
         )}
         {!signedIn ? (
-          <p className="mn-p mn-tx">
+          <p className="mn-p mn-tx mn-intro-sign">
             <button type="button" className="mn-link mn-tx focus:outline-none" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 'inherit' }} onClick={() => { if (competitive) { setCompAsk(true); return; } rememberSaveAfterAuth(); openAuth({ next: '/munillion' }); }}>
               Sign in
-            </button>{' '}{competitive ? "to play today's competitive game" : 'to keep your streak on every device'}
+            </button>{' '}{competitive ? "to play today's competitive game" : <>to keep your streak<span className="mn-wide-only"> on every device</span></>}
           </p>
-        ) : null}
+        ) : streak > 0 ? <p className="mn-p mn-tx mn-intro-sign mn-phone-only">{streak} day streak</p> : null}
         {!started ? (
           <div className="mn-row is-center">
             <button type="button" className="mn-btn mn-px is-gold is-small mn-board-btn focus:outline-none" onClick={() => setBoardOpen(true)}><Trophy size={14} strokeWidth={1.5} aria-hidden />Leaderboard</button>
@@ -1152,7 +1152,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
 
   return (
     // phones: before the first answer the empty Points and Streak boxes step aside to give the card room
-    <div className={`mn-stage${phase === 'intro' && streak === 0 && answeredCount === 0 ? ' is-quiet-hud' : ''}${phase === 'summary' ? ' is-done' : ''}`} ref={stageRef}>
+    <div className={`mn-stage${phase === 'intro' || phase === 'loading' || phase === 'error' || phase === 'nogame' ? ' is-door' : ''}${phase === 'intro' && streak === 0 && answeredCount === 0 ? ' is-quiet-hud' : ''}${phase === 'summary' ? ' is-done' : ''}`} ref={stageRef}>
       <div className="mn-bg" aria-hidden />
       <div className="mn-shade" aria-hidden />
       <div className="mn-motes" aria-hidden>

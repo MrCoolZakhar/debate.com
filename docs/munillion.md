@@ -64,6 +64,7 @@ The daily MUN trivia game (owner, 26 Nov 2026). It's modelled on Krillion's mech
 - **Client:**
   - `src/lib/munillion.ts`: calls, tiers and the token.
   - `src/components/munillion/PixelArt.tsx`: tier icons and the desk scene.
+  - Phones, before the first question (Peter, 22 Dec 2026, Round 4): `.is-door` in `_game/styles.ts` turns the opening screen into a rounded picture with one gold button, and three homepage conferences (`fetchReadyConferences`, read once an hour) sit under it. From the first question on it is the full pixel screen as before.
   - `src/app/games/*`: the page. It loads the Press Start 2P and VT323 fonts on /games only. The background is `public/games/munillion-hall.jpg`, a pixel-art General Assembly hall generated in Canva on 26 Nov 2026.
   - `src/app/account/games`: the profile Games tab.
   - `src/app/admin/munillion`: the review page.
