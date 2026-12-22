@@ -2921,7 +2921,12 @@ export default function AssignmentPage() {
     // have already had it.
     const idSet = new Set(ids);
     const alreadySent = allocationTargets.filter(t => t.sent && idSet.has(t.applicationId)).length;
-    const { confirmed } = await confirm({
+    // With the email switched off, this only shows the seats (prompt 121).
+    const { confirmed } = await confirm(allocTemplateEnabled === false ? {
+      title: `Show ${ids.length} Allocation${ids.length === 1 ? '' : 's'}?`,
+      body: `Each one sees their committee and country on Gavelling. No email is sent, because the Allocation Assigned email is off in Communications.${alreadySent > 0 ? ` ${alreadySent} of them already ${alreadySent === 1 ? 'sees' : 'see'} theirs.` : ''}`,
+      confirmLabel: 'Show',
+    } : {
       title: `Email ${ids.length} Delegate${ids.length === 1 ? '' : 's'}?`,
       body: alreadySent > 0
         ? `Each one is sent their own committee and country. ${alreadySent} of them ${alreadySent === 1 ? 'has' : 'have'} already had this email. They will get it again.`
