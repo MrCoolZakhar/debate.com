@@ -131,7 +131,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
     <div
       style={{
         position: 'relative', overflow: 'visible', background: CK.card, borderRadius: compact ? 14 : 18, border: '1px solid rgba(27,56,40,0.14)', minWidth: 0,
-        marginTop: compact ? 12 : 14, boxShadow: shadow, opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
+        marginTop: compact ? 10 : 14, boxShadow: shadow, opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
       }}
     >
       <CabinetBadge cabinet={cab} color={color} style={{ position: 'absolute', zIndex: 2, top: -10, left: 12 }} />

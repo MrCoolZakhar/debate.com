@@ -389,3 +389,18 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **The demo is clean** (079): test directives, news, broadcasts, notifications, spare characters, map paint and joke replies are gone; everyone is alive; the US is ExComm's; the test players carry made-up names. Five directives wait for a reply, one waits for the ExComm chair and one meeting waits for approval, so a visitor always has something to do.
 - **Every reset re-dates the demo**: `_crisis_demo_shift` moves the times in the `baseline` copy by the copy's age, so waiting times start at 4 to 18 minutes. Change the demo on purpose, then run `crisis_demo_take_snapshot(demo, 'baseline')` right after a reset, never hours later (the waiting times would be stored as hours).
 - The demo as it was: snapshot `before-cleanup-2026-12-22`.
+
+## Part 65: the chair's room pop-up, phones and the demo's first screen (Peter, 22 Dec 2026)
+
+- **A new cabinet directive pops up in the chair's live room like in the backroom, but never while a delegate speaks**: "you stop the timer of the delegate, and about 2 seconds later, the thing comes in." `RoomDirectivePopup` with `crisisHold` (AGENTS.md, DOCUMENTS). Cabinet directives only, the Moderator only. The old cards at the bottom covered Start and Right of Reply; never bring them back.
+- **Not deciding now sends it to Documents**, "and they can view it in the same way there": Documents > Directives lists the waiting ones first and opens the same card in place of the list. The Documents tab counts them.
+- **Request changes works from the room too** (`crisis_room_request_changes`, 080), so the room and the chair's crisis page offer the same three answers.
+- **The demo starts with "Who Do You Want to Be?"** (`command/DemoPicker.tsx`): five big choices, "Someone else" for the full list, and "Change person" in the top bar comes back to it.
+- The reply window's side panel shows its six choices big from the start; the red band keeps room for the overhanging portrait, so a picture never covers a title.
+- Resources with no amount are one small row of "add" buttons, never full tiles. On Command the resources card is as tall as its content and the queue shows whole cards only.
+- On the map a unit's or a character's name wins over a city's or a landmark's, which tries the other sides of its dot and then hides (`map/labelSides.ts`).
+- On phones every crisis field is 16px (iOS does not zoom) and every crisis button at least 38px tall (`crisisKit.tsx`); messages show the list or the thread, never both.
+- On a phone Send a Directive comes right under the character, above My Directives.
+- **The demo has no wait between directives** (`cooldownSeconds` 0, in the `baseline` copy): every visitor who picks Kennedy is the same Kennedy, so one visitor's directive blocked the next one for three minutes. The write limit per visitor (076) still holds.
+- City dots come with their names (`map/cities.ts`), and a resource's graph starts at its starting amount, never at zero.
+- An EMPTY field with the cursor in it never holds the room pop-up back: the "Add to speakers list" field has the cursor most of the time.

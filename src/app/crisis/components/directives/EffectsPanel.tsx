@@ -11,7 +11,7 @@
 // changes, a tiny mark for the kind, a small X); hovering it says the details, pressing it opens the card again (HultMUN, 23 Nov 2026).
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Map as MapIcon, Newspaper, Plus, X, Zap, type LucideIcon } from 'lucide-react';
+import { Map as MapIcon, Newspaper, Plus, X, type LucideIcon } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
 import { amount as fmtAmount } from '@/lib/crisis/format';
 import { Avatar, CK } from '../../crisisKit';
@@ -177,15 +177,20 @@ export default function EffectsPanel({ env }: { env: CardEnv }) {
   );
 
   return (
-    <div ref={root} className="flex flex-col" style={{ gap: 12, fontFamily: CK.font }}>
+    <div ref={root} className="flex flex-col" style={{ gap: 12, fontFamily: CK.font, minHeight: empty ? '100%' : undefined }}>
+      {/* Nothing added yet: the six choices ARE the panel, big and always there, so it never looks empty (Peter, 22 Dec 2026). */}
       {empty && (
-        <section className="flex flex-col" style={{ gap: 10, background: CK.card, borderRadius: 18, padding: '12px 13px', boxShadow: CK.shadowSm }}>
-          <p className="flex items-center" style={{ margin: 0, gap: 8 }}>
-            <Zap size={18} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />
-            <b style={{ fontSize: 15, color: CK.ink }}>Nothing changes yet</b>
-          </p>
-          {addMenu}
-        </section>
+        <div role="group" aria-label="What should happen" style={{ flex: 1, display: 'grid', gap: 10, gridTemplateColumns: '1fr 1fr', gridAutoRows: 'minmax(92px, 170px)' }}>
+          {menu.map((m) => (
+            <button key={m.kind} type="button" disabled={!!m.blocked} onClick={() => addCard(m.kind)}
+              className="flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.98] transition-transform disabled:cursor-not-allowed"
+              style={{ gap: 9, border: 0, borderRadius: 18, padding: '12px 8px', fontFamily: CK.font, cursor: 'pointer', background: CK.card, boxShadow: `inset 0 0 0 1px ${CK.hair}, ${CK.shadowSm}`, opacity: m.blocked ? 0.55 : 1 }}>
+              <m.Icon size={32} strokeWidth={1.4} aria-hidden style={{ color: CK.red }} />
+              <b style={{ fontSize: 14.5, lineHeight: 1.2, color: CK.ink, overflowWrap: 'anywhere' }}>{m.label}</b>
+              {m.blocked && <span style={{ fontSize: 12, fontWeight: 600, color: CK.muted }}>{m.blocked}</span>}
+            </button>
+          ))}
+        </div>
       )}
 
       {/* Cards that already change something are small discs side by side; the card being worked on is shown in full, on its own row. */}

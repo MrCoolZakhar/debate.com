@@ -280,6 +280,9 @@ export const MAP_CSS = `
 .wm-char-disc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .wm-char-disc span{color:#fff;font-weight:800;line-height:1}
 .wm-char-name{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font:800 10.5px/1.1 var(--font-brand),Inter,sans-serif;color:#1C1410;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff;pointer-events:none}
+.wm-char-name[data-side="above"]{top:auto;bottom:100%;margin:0 0 2px}
+.wm-char-name[data-side="right"]{top:50%;left:100%;transform:translateY(-50%);margin:0 0 0 3px}
+.wm-char-name[data-side="left"]{top:50%;left:auto;right:100%;transform:translateY(-50%);margin:0 3px 0 0}
 .wm-char:focus{outline:none}
 .wm-char:focus-visible .wm-char-disc,.wm-char.wm-sel .wm-char-disc{box-shadow:0 0 0 3px #EED98A,0 2px 9px rgba(0,0,0,0.4)}
 .wm-corner{width:14px;height:14px;border-radius:50%;background:#fff;border:2.5px solid #8E2424;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,0.35);cursor:grab}

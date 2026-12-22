@@ -69,6 +69,16 @@ async function loadTryAs(crisisId: string): Promise<Loaded> {
   return { members: (m.data ?? []) as unknown as Member[], characters: (ch.data ?? []) as Character[], cabinets, rooms, selfUserId };
 }
 
+/** Opens the crisis as one member, in THIS TAB only: the person's own session, their other tabs and any code sign-in on this device are
+ *  untouched, and closing the tab or "Back to my account" ends it. A full load, so every part of the page re-reads as the new person. */
+export async function enterAsMember(cref: CrisisRef, memberId: string): Promise<void> {
+  rememberTried(cref.id, memberId);
+  const before = peekDeviceToken(cref.conf, cref.crisis);
+  await viewAs(cref, memberId);
+  if (!keepViewTokenInThisTab(cref.conf, cref.crisis, before)) throw new Error('view token not kept');
+  window.location.assign(`/crisis/${cref.conf}/${cref.crisis}`);
+}
+
 function Chip({ onClick, href, icon, children, tone = 'plain', busy }: {
   onClick?: () => void; href?: string; icon: React.ReactNode; children: React.ReactNode; tone?: 'plain' | 'red'; busy?: boolean;
 }) {
@@ -111,14 +121,7 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
         window.location.assign(`/crisis/${cref.conf}/${cref.crisis}`);
         return;
       }
-      // The test token belongs to THIS TAB only: the director's own session, their other tabs and any code sign-in
-      // on this device are untouched, and closing the tab or "Back to my account" ends it.
-      rememberTried(cref.id, m.id);
-      const before = peekDeviceToken(cref.conf, cref.crisis);
-      await viewAs(cref, m.id);
-      if (!keepViewTokenInThisTab(cref.conf, cref.crisis, before)) throw new Error('view token not kept');
-      // A full load so every part of the page re-reads as the new person.
-      window.location.assign(`/crisis/${cref.conf}/${cref.crisis}`);
+      await enterAsMember(cref, m.id);
     } catch (e) {
       notifyErr(crisisError(e, 'Could not open the crisis as this person.'));
       setBusy(null);
@@ -149,7 +152,7 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
   return (
     <Card>
       <CardTitle icon={<Eye size={17} strokeWidth={1.5} />} sub={demo
-        ? 'Pick anyone to see the crisis as they do. This demo is shared, so other people trying it see what you write. Use Back to my account at the top to come back here.'
+        ? 'Pick anyone to see the crisis as they do. Change person at the top brings you back here.'
         : 'Look around as someone else in this tab, for testing. Nothing you do signs them out. Use Back to my account at the top to return.'}>
         Try It As
       </CardTitle>

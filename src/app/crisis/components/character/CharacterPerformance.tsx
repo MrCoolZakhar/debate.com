@@ -229,7 +229,7 @@ function ImpactCard({ row, total }: { row: ImpactRow; total: number }) {
         </span>
         <span style={{ fontSize: 13.5, fontWeight: 600, color: CK.inkSoft }}>Number {row.rank} of {total}</span>
       </div>
-      <div style={{ display: 'grid', gap: '12px 28px', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', marginTop: 12 }}>
+      <div style={{ display: 'grid', gap: '12px 28px', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', marginTop: 12 }}>
         {group('Frontroom', ROOM_COLOR, f ? (
           <>
             {cell('speaking', speakingLabel(f.speakingSeconds))}

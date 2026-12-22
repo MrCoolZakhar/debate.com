@@ -120,7 +120,8 @@ export default function ZoomSvg({ w, h, label, style, children }: {
       <svg
         ref={svgRef} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
-        style={{ display: 'block', width: '100%', height: 'auto', touchAction: 'none', cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none', ...style }}
+        // Not zoomed in, a finger on the picture scrolls the page as usual (two fingers still zoom it).
+        style={{ display: 'block', width: '100%', height: 'auto', touchAction: z.k > 1.0001 ? 'none' : 'pan-y', cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none', ...style }}
       >
         {children(z)}
       </svg>

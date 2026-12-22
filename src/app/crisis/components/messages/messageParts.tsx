@@ -2,7 +2,7 @@
 // Gavelling Crisis: the small pieces of a backroom conversation, shared by the crisis team's Messages page and the delegate's
 // "Backroom" tab in their chat: the message thread, the composer and the empty state.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MessagesSquare, Send } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, type BackroomMessage } from '@/lib/crisis/api';
@@ -10,6 +10,18 @@ import { serverNow } from '@/lib/serverClock';
 import { Avatar, Btn, CK, agoLabel, fieldStyle } from '../../crisisKit';
 
 export const MAX = 2000;
+
+const NARROW = '(max-width: 767px)';
+const watchNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+
+/** A phone: the list and the open conversation do not fit side by side, so a page shows one of them at a time. */
+export function useNarrowScreen(): boolean {
+  return useSyncExternalStore(watchNarrow, () => window.matchMedia(NARROW).matches, () => false);
+}
 
 export function Thread({ messages, mineSide, labelFor, toLabel, avatarFor, emptyText }: {
   messages: BackroomMessage[];

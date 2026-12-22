@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HoverHint } from '@/components/HoverHint';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Eye } from 'lucide-react';
+import { ArrowLeft, Eye } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { markBackroomRead, sendBackroomMessage } from '@/lib/crisis/api';
 import { serverNow } from '@/lib/serverClock';
@@ -16,9 +16,7 @@ import { Avatar, Btn, Card, CK, agoLabel } from '../../crisisKit';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useBackroomMessages, type BackroomThread } from './useBackroomMessages';
 import DelegateChatsViewer from './DelegateChatsViewer';
-import { Composer, Empty, Thread } from './messageParts';
-
-const PANE_H = 'calc(100dvh - 170px)';
+import { Composer, Empty, Thread, useNarrowScreen } from './messageParts';
 
 export default function MessagesPage() {
   const v = useCrisis();
@@ -87,7 +85,9 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
   const [auto, setAuto] = useState<string | null>(null);
   const first = box.threads[0]?.characterId ?? null;
   if (!auto && first) setAuto(first);
-  const open = picked ?? auto;
+  // On a phone the list and the conversation take turns, so nothing opens (or counts as read) until it is picked.
+  const narrow = useNarrowScreen();
+  const open = picked ?? (narrow ? null : auto);
   const thread = box.threads.find((t) => t.characterId === open) ?? null;
   const select = (id: string) => router.replace(`${pathname}?c=${id}`, { scroll: false });
 
@@ -110,6 +110,7 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
 
   return (
     <div style={{ fontFamily: CK.font }}>
+      <div className={picked ? 'hidden md:block' : undefined}>
       <Heading
         title="Messages"
         right={(
@@ -128,8 +129,9 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
           </span>
         )}
       />
+      </div>
       <div className="grid gap-3.5 md:grid-cols-[minmax(260px,340px)_1fr]">
-        <Card style={{ padding: 8, height: PANE_H, minHeight: 320, overflowY: 'auto' }}>
+        <Card className={`h-[calc(100dvh-230px)] md:h-[calc(100dvh-170px)] ${picked ? 'hidden md:block' : ''}`} style={{ padding: 8, minHeight: 320, overflowY: 'auto' }}>
           {!box.loaded ? (
             <Skeleton />
           ) : box.threads.length === 0 ? (
@@ -138,12 +140,15 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
             <ThreadRow key={t.characterId} t={t} ch={charById.get(t.characterId)} color={color(charById.get(t.characterId))} active={t.characterId === open} onClick={() => select(t.characterId)} />
           ))}
         </Card>
-        <Card style={{ padding: 0, height: PANE_H, minHeight: 320, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <Card className={`h-[calc(100dvh-140px)] md:h-[calc(100dvh-170px)] flex-col ${picked ? 'flex' : 'hidden md:flex'}`} style={{ padding: 0, minHeight: 320, overflow: 'hidden' }}>
           {!open ? (
             <Empty text="Pick a conversation, or write to a delegate." />
           ) : (
             <>
               <div className="flex items-center" style={{ gap: 10, padding: '12px 16px', borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
+                <button type="button" onClick={() => router.replace(pathname, { scroll: false })} aria-label="Back to all conversations" className="md:hidden grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ width: 40, height: 40, margin: '-2px -4px -2px -10px', flex: 'none', border: 0, borderRadius: 10, background: 'transparent', color: CK.forest, cursor: 'pointer' }}>
+                  <ArrowLeft size={20} strokeWidth={1.5} aria-hidden />
+                </button>
                 <Avatar name={ch?.name ?? '?'} src={ch?.picture_url} size={36} color={color(ch)} />
                 <div style={{ minWidth: 0 }}>
                   <b style={{ display: 'block', fontSize: 15, color: CK.ink, overflowWrap: 'anywhere' }}>{ch?.name ?? 'A delegate'}</b>

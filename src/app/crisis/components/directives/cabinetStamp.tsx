@@ -10,9 +10,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Landmark } from 'lucide-react';
 import type { Cabinet, Directive } from '@/lib/crisis/types';
-import { Avatar, CK } from '../../crisisKit';
+import { CK } from '../../crisisKit';
 import { crisisDisplay } from '../../displayFont';
-import { CharacterLink, CharacterName } from '../character/CharacterProfileHost';
 
 export const STAMP_RED = '#A3412F';
 
@@ -139,24 +138,6 @@ export function CabinetHead({ cabinet, sealSize = 32, nameSize = 13.5, after }: 
     </span>
   );
 }
-
-/** Who sent it: a small round portrait and the name ("Robert McNamara"), with "From" and the time ("From Robert McNamara · Sent 4 min ago")
- *  unless `from` is false. With `characterId` the portrait and the name open that character (leave it out inside a button). */
-export function SubmitterLine({ name, picture, color, when, size = 22, extra, characterId, from = true }: {
-  name: string; picture?: string | null; color?: string; when?: string; size?: number; extra?: ReactNode; characterId?: string | null; from?: boolean;
-}) {
-  const portrait = size > 0 ? <Avatar name={name} src={picture} size={size} color={color ?? CK.red} /> : null;
-  return (
-    <span className="flex items-center flex-wrap" style={{ gap: '3px 7px', fontSize: 12.5, fontWeight: 600, color: CK.muted, fontFamily: CK.font, lineHeight: 1.3 }}>
-      {portrait && (characterId ? <CharacterLink id={characterId} style={{ borderRadius: '50%', lineHeight: 0 }}>{portrait}</CharacterLink> : portrait)}
-      <span style={{ overflowWrap: 'break-word', minWidth: 0 }}>
-        {from ? 'From ' : ''}{characterId ? <CharacterName id={characterId}>{name}</CharacterName> : name}{when ? ` · ${when}` : ''}
-      </span>
-      {extra}
-    </span>
-  );
-}
-
 
 /** The room under a cabinet card: only normal spacing, so the cards sit close together. */
 export const CARD_GAP_BELOW = 4;

@@ -11,7 +11,7 @@
 // Nothing here runs per second and nothing writes the session (AGENTS.md RULES 3 to 5).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadRoomDirectives, reviewRoomDirective, type RoomDirectivesResult } from '@/lib/crisis/roomDirectives';
+import { loadRoomDirectives, requestRoomDirectiveChanges, reviewRoomDirective, type RoomDirective, type RoomDirectivesResult } from '@/lib/crisis/roomDirectives';
 import { createFlight, setLiveViewerCabinet, useCrisisLive } from '@/lib/crisis/live';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 
@@ -23,10 +23,30 @@ export interface CrisisRoom {
   data: CrisisRoomData | null;
   /** Approve or reject one directive that waits for the chair. Optimistic, rolled back with a card on failure. Resolves whether it landed. */
   review: (id: string, approve: boolean, note?: string) => Promise<boolean>;
+  /** Sends one back to its author with a note. The same optimistic write. */
+  requestChanges: (id: string, note?: string) => Promise<boolean>;
+  /** Directives this device put away ("Decide later", or read in Documents): they never pop up again, unless sent again. */
+  isPutAway: (d: RoomDirective) => boolean;
+  putAway: (list: RoomDirective[]) => void;
   /** The full-screen reader. `vote` opens it straight on the vote. */
   stage: { id: string; vote: boolean } | null;
   openStage: (id: string, vote?: boolean) => void;
   closeStage: () => void;
+}
+
+type Decision = 'approve' | 'changes' | 'reject';
+const AFTER: Record<Decision, string> = { approve: 'queued', changes: 'changes_requested', reject: 'rejected' };
+const SAID: Record<Decision, string> = { approve: 'Approved, now with the backroom', changes: 'Sent back to the author', reject: 'Directive rejected' };
+
+const awayKey = (code: string) => `gavelling-crisis-room-away:${code}`;
+/** A directive sent again keeps its id but changes `updated_at`, so it counts as new. */
+const stampOf = (d: RoomDirective) => `${d.id}@${d.updated_at ?? d.created_at}`;
+function loadAway(code: string | undefined): Set<string> {
+  if (!code || typeof window === 'undefined') return new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(awayKey(code)) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+  } catch { return new Set(); }
 }
 
 const MIN_GAP_MS = 1500;
@@ -142,29 +162,45 @@ export function useCrisisRoom(code: string | undefined, suffix: string | undefin
     return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(iv); };
   }, [crisisId, live, reload]);
 
-  const review = useCallback(async (id: string, approve: boolean, note?: string): Promise<boolean> => {
+  const decide = useCallback(async (id: string, kind: Decision, note?: string): Promise<boolean> => {
     const before = dataRef.current;
     const { code: c, suffix: s } = argsRef.current;
     const d = before?.directives.find((x) => x.id === id);
     if (!before || !c || !d || d.status !== 'awaiting_chair' || pendingRef.current.has(id)) return false;
-    pendingRef.current.set(id, approve ? 'queued' : 'rejected');
-    apply({ ...before, directives: before.directives.map((x) => (x.id === id ? { ...x, status: approve ? 'queued' : 'rejected' } : x)) });
-    const r = await reviewRoomDirective(c, s ?? '', id, approve, note);
+    pendingRef.current.set(id, AFTER[kind]);
+    apply({ ...before, directives: before.directives.map((x) => (x.id === id ? { ...x, status: AFTER[kind] } : x)) });
+    const r = kind === 'changes' ? await requestRoomDirectiveChanges(c, s ?? '', id, note) : await reviewRoomDirective(c, s ?? '', id, kind === 'approve', note);
     pendingRef.current.delete(id);
     if (r.ok) {
-      notifyOk(r.already ? 'Someone already decided this directive' : approve ? 'Directive approved and sent on' : 'Directive rejected', 'crisis-directive');
+      notifyOk(r.already ? 'Someone already decided this directive' : SAID[kind], 'crisis-directive');
       reload();
       return true;
     }
-    // Put it back at once, then let the next read settle the truth.
-    if (aliveRef.current) apply(before);
+    // Put it back at once (this one only: another may have been decided meanwhile), then let the next read settle the truth.
+    const now = dataRef.current;
+    if (aliveRef.current && now) apply({ ...now, directives: now.directives.map((x) => (x.id === id ? { ...x, status: 'awaiting_chair' } : x)) });
     notifyErr("Couldn't save. The directive is waiting again.", 'crisis-directive');
     reload();
     return false;
   }, [apply, reload]);
+  const review = useCallback((id: string, approve: boolean, note?: string) => decide(id, approve ? 'approve' : 'reject', note), [decide]);
+  const requestChanges = useCallback((id: string, note?: string) => decide(id, 'changes', note), [decide]);
+
+  // What this device put away, read once per room and written on each press.
+  const [away, setAway] = useState<{ code: string | undefined; set: Set<string> }>(() => ({ code: undefined, set: new Set() }));
+  if (away.code !== code) setAway({ code, set: loadAway(code) });
+  const isPutAway = useCallback((d: RoomDirective) => away.set.has(stampOf(d)), [away]);
+  const putAway = useCallback((list: RoomDirective[]) => {
+    const c = argsRef.current.code;
+    if (!c || list.length === 0) return;
+    const next = loadAway(c);
+    for (const d of list) next.add(stampOf(d));
+    try { localStorage.setItem(awayKey(c), JSON.stringify([...next].slice(-300))); } catch { /* it may pop up again after a reload; nothing else breaks */ }
+    setAway({ code: c, set: next });
+  }, []);
 
   const openStage = useCallback((id: string, vote = false) => setStage({ id, vote }), []);
   const closeStage = useCallback(() => setStage(null), []);
 
-  return { isCrisis: data !== null, data, review, stage, openStage, closeStage };
+  return { isCrisis: data !== null, data, review, requestChanges, isPutAway, putAway, stage, openStage, closeStage };
 }

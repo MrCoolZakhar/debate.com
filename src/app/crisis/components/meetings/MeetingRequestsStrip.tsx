@@ -131,7 +131,7 @@ function Row({ m, refx, people, cabinets, members, canDecide, compact, now, onDe
             placeholder="Note to the delegates (optional)"
             aria-label="Note to the delegates"
             autoFocus
-            style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0, padding: '9px 12px', fontSize: 14.5, minHeight: 42, borderRadius: 11 }}
+            style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0, padding: '9px 12px', fontSize: 'var(--crisis-field-size, 14.5px)', minHeight: 42, borderRadius: 11 }}
           />
           <Btn size="sm" tone="red" disabled={busy} onClick={() => decide('declined')}>Decline meeting</Btn>
           <Btn size="sm" tone="ghost" onClick={() => { setDeclining(false); setNote(''); }}>Back</Btn>

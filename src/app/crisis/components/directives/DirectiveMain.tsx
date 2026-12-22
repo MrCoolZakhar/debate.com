@@ -30,6 +30,7 @@ import { DirectiveBody } from './attachedImage';
 import type { DirectiveReply } from './useDirectiveReply';
 
 const PORTRAIT = 72;
+// The portrait hangs this far over the red band; the band keeps that much room under the title, so a picture never covers it.
 const OVERHANG = Math.round(PORTRAIT / 3);
 const SEAL = SEAL_POP;
 
@@ -99,7 +100,7 @@ export default function DirectiveMain({ directive: d, reply, notesVersion = 0, o
         {isCab
           ? <CabinetCrest cabinet={cabinet} sealSize={SEAL} left={22} sealTop="var(--dp-seal-top)" stamp="pop" stampTop="calc(var(--dp-badge-top) + 9px)" />
           : <div style={{ position: 'absolute', zIndex: 3, top: 'calc(var(--dp-badge-top) - 1px)', left: 22 }}><CabinetBadge cabinet={cabinet} /></div>}
-        <div style={{ background: CK.redGrad, color: '#FFF4E6', padding: isCab ? 'calc(var(--dp-pt) + var(--dp-crest-extra)) 18px 16px 22px' : 'var(--dp-pt) 18px 11px 22px', borderRadius: 'var(--dp-r) var(--dp-r) 0 0' }}>
+        <div style={{ background: CK.redGrad, color: '#FFF4E6', padding: isCab ? 'calc(var(--dp-pt) + var(--dp-crest-extra)) 18px 16px 22px' : `var(--dp-pt) 18px ${OVERHANG + 9}px 22px`, borderRadius: 'var(--dp-r) var(--dp-r) 0 0' }}>
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
             <p className="inline-flex items-center flex-wrap" style={{ margin: 0, gap: '2px 12px', fontSize: 12.5, fontWeight: 700, color: 'rgba(255,232,214,0.88)' }}>
               <span className="inline-flex items-center" style={{ gap: 6 }}><KindIcon size={15} strokeWidth={1.5} aria-hidden />{KIND_LABEL[d.kind]}</span>

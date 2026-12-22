@@ -348,7 +348,7 @@ export default function DirectiveDialog({
                 onChange={(e) => { setProblem(null); setETitle(e.target.value); }}
                 maxLength={160}
                 placeholder="A short name for it"
-                style={{ ...bigField, flex: 1, minWidth: 0, height: 40, minHeight: 40, fontSize: 15, fontWeight: 800, padding: '6px 12px' }}
+                style={{ ...bigField, flex: 1, minWidth: 0, height: 40, minHeight: 40, fontSize: 'var(--crisis-field-size, 15px)', fontWeight: 800, padding: '6px 12px' }}
               />
             </div>
           ) : (
@@ -443,7 +443,7 @@ export default function DirectiveDialog({
                   value={eBody}
                   readOnly={editClosed}
                   onChange={(e) => { setProblem(null); setEBody(e.target.value); }}
-                  style={{ ...bigField, fontSize: 14, lineHeight: 1.55, padding: '9px 12px', height: 'min(50dvh, 480px)', minHeight: 200, resize: 'vertical', paddingBottom: 46, boxShadow: over ? 'inset 0 0 0 2px rgba(163,65,47,0.6)' : bigField.boxShadow }}
+                  style={{ ...bigField, fontSize: 'var(--crisis-field-size, 14px)', lineHeight: 1.55, padding: '9px 12px', height: 'min(50dvh, 480px)', minHeight: 200, resize: 'vertical', paddingBottom: 46, boxShadow: over ? 'inset 0 0 0 2px rgba(163,65,47,0.6)' : bigField.boxShadow }}
                   placeholder="Say what you do, how, and when."
                 />
                 <div style={{ position: 'absolute', left: 10, bottom: 8 }}>
@@ -477,7 +477,7 @@ export default function DirectiveDialog({
                         value={noteDraft}
                         onChange={(e) => { setNoteProblem(null); setNoteDraft(e.target.value); }}
                         rows={3}
-                        style={{ ...bigField, fontSize: 14, lineHeight: 1.5, padding: '8px 12px', minHeight: 72, resize: 'none' }}
+                        style={{ ...bigField, fontSize: 'var(--crisis-field-size, 14px)', lineHeight: 1.5, padding: '8px 12px', minHeight: 72, resize: 'none' }}
                       />
                       {noteProblem && <p role="alert" style={{ margin: '4px 0 0', fontSize: 12.5, fontWeight: 600, color: CK.danger }}>{noteProblem}</p>}
                       <div className="flex items-center" style={{ gap: 8, marginTop: 6 }}>
@@ -519,7 +519,7 @@ export default function DirectiveDialog({
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
                   rows={3}
-                  style={{ ...bigField, fontSize: 14, lineHeight: 1.5, padding: '8px 12px', minHeight: 84, resize: 'none', paddingBottom: 40 }}
+                  style={{ ...bigField, fontSize: 'var(--crisis-field-size, 14px)', lineHeight: 1.5, padding: '8px 12px', minHeight: 84, resize: 'none', paddingBottom: 40 }}
                   placeholder={d.status === 'clarify' ? 'Add the detail the backroom asked for' : 'Add a clarification for the backroom'}
                 />
                 <div style={{ position: 'absolute', left: 8, bottom: 6 }}>

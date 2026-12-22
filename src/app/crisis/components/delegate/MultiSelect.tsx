@@ -43,7 +43,9 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
     const el = trigger.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom - 12;
+    // Above the phone's keyboard, not behind it.
+    const seen = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+    const below = seen - r.bottom - 12;
     const above = r.top - 12;
     const up = below < 240 && above > below;
     const width = Math.min(Math.max(r.width, 260), window.innerWidth - 16);
@@ -152,7 +154,7 @@ export default function MultiSelect({ id, ariaLabel, options, value, onChange, p
                   aria-label="Search"
                   placeholder="Search"
                   className="focus:outline-none"
-                  style={{ border: 0, background: 'transparent', width: '100%', fontSize: 14, fontFamily: CK.font, color: CK.ink }}
+                  style={{ border: 0, background: 'transparent', width: '100%', fontSize: 'var(--crisis-field-size, 14px)', fontFamily: CK.font, color: CK.ink }}
                 />
               </div>
             )}

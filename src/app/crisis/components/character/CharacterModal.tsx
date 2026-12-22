@@ -381,6 +381,8 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
           @media (prefers-reduced-motion: reduce) { .crisis-char-panel { animation: none; } }
           .crisis-char-recent { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
           @media (max-width: 640px) { .crisis-char-recent { grid-template-columns: 1fr; } }
+          /* A phone is too short for a fixed header and footer around a scrolling middle: there the whole profile scrolls, Save stays at the bottom. */
+          @media (max-width: 560px) { .crisis-char-col.is-main { overflow-y: auto !important; } .crisis-char-col.is-main .crisis-char-body { flex: none !important; overflow: visible !important; } .crisis-char-col.is-main .crisis-char-foot { position: sticky; bottom: 0; z-index: 2; } }
           @media (max-width: 560px) { .crisis-char-headrow { flex-direction: column; align-items: flex-start !important; position: relative; } .crisis-char-close { position: absolute; top: 12px; right: 12px; width: 40px !important; height: 40px !important; } }
         `}</style>
         <div aria-hidden onMouseDown={leave} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.42)' }} />
@@ -402,7 +404,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
             </>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 26, background: CK.surface, boxShadow: '0 24px 60px rgba(58,14,15,0.35)' }}>
+          <div className={`crisis-char-col${step.kind === 'main' ? ' is-main' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 26, background: CK.surface, boxShadow: '0 24px 60px rgba(58,14,15,0.35)' }}>
             {/* Header: the big picture, then the name and role, the cabinet and the status, and the few facts that matter. */}
             <div className="crisis-char-headrow flex items-start" style={{ gap: 16, padding: '16px 16px 12px 18px', background: CK.card, borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
               <div style={{ flex: 'none' }}>{portrait}</div>
@@ -412,7 +414,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
                     <input aria-label="Name" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={120} placeholder="Name"
                       style={{ ...fieldStyle, fontSize: 21, fontWeight: 800, padding: '6px 10px' }} />
                     <input aria-label="Title" value={d.title} onChange={(e) => set('title', e.target.value)} maxLength={160} placeholder="Title"
-                      style={{ ...fieldStyle, fontSize: 14, fontWeight: 600, padding: '5px 10px' }} />
+                      style={{ ...fieldStyle, fontSize: 'var(--crisis-field-size, 14px)', fontWeight: 600, padding: '5px 10px' }} />
                   </div>
                 ) : (
                   <>
@@ -511,7 +513,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
             )}
 
             {/* Body */}
-            <div key={step.kind === 'main' ? tab : `${step.kind}`} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 20px' }}>
+            <div key={step.kind === 'main' ? tab : `${step.kind}`} className="crisis-char-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 20px' }}>
               {step.kind === 'guide' && <GuideStep char={char} canEdit={canEdit} uploading={uploading === 'guide'} onReplace={() => guideInput.current?.click()} />}
               {step.kind === 'map' && <CharacterMapPicker name={char.name} picture={char.picture_url} color={cab?.color ?? null} lng={char.location_lng} lat={char.location_lat} label={d.location} busy={busy} onSave={(sp) => { void saveSpot(sp); }} onClear={() => { void clearSpot(); }} />}
               {step.kind === 'directive' && !restricted && (openStep ? <DirectiveView d={openStep} /> : <p style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>That directive is no longer here.</p>)}
@@ -627,7 +629,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
 
             {/* One row of actions for editors on the Profile tab: the picture, the guide and the exact spot on the left, Delete, Close and Save on the right. */}
             {step.kind === 'main' && tab === 'profile' && canEdit && (
-              <div className="flex items-center justify-between flex-wrap gap-2" style={{ padding: '10px 20px', borderTop: `1px solid ${CK.hair}`, background: CK.card, flex: 'none' }}>
+              <div className="crisis-char-foot flex items-center justify-between flex-wrap gap-2" style={{ padding: '10px 20px', borderTop: `1px solid ${CK.hair}`, background: CK.card, flex: 'none' }}>
                 {confirmLeave && dirty ? (
                   <ConfirmInline
                     style={{ flex: '1 1 100%' }}

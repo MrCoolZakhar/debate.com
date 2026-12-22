@@ -1,7 +1,7 @@
 'use client';
 // Gavelling Crisis: the delegate's speakers list, TINY (owner, 14 Dec 2026, round 3: "the speakers list should be TINY"). One row of small
 // round pictures: who has the floor first (a mic on it), then the next three, then the delegate's own place when it is further down
-// (gold ring). Names are on hover, plus one small line of words beneath. The room phase is a small label. Reads the shared room
+// (gold ring). Names are on hover, plus one small line of words beneath. The room phase is a small label (left out on the speakers list, which the card's title already says). Reads the shared room
 // (useCrisisRoom); writes nothing.
 
 import { useMemo } from 'react';
@@ -80,7 +80,8 @@ export default function SpeakersList({ room, characters }: { room: CrisisRoom; c
 
   return (
     <div>
-      <p style={{ margin: '0 0 4px', fontSize: 11.5, fontWeight: 800, color: CK.red }}>{phaseLabel(committee)}</p>
+      {/* The card above is titled Speakers List, so the phase is only named when it is something else. */}
+      {phaseLabel(committee) !== 'Speakers List' && <p style={{ margin: '0 0 4px', fontSize: 11.5, fontWeight: 800, color: CK.red }}>{phaseLabel(committee)}</p>}
       {unused ? (
         <p style={{ margin: 0, fontSize: 12.5, color: CK.inkSoft }}>The speakers list is not in use right now.</p>
       ) : (

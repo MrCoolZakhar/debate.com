@@ -125,4 +125,4 @@ export function themeIcon(theme: string, size = 16): ReactNode {
  * The delegate's writing fields (a directive's title and text, a clarification): 15.5px text and roomy padding, so everything typed is easy
  * to read (owner, 1 Nov 2026: small text fields are a mistake). One line fields are at least 46px tall; text boxes set their own height.
  */
-export const bigField: CSSProperties = { ...fieldStyle, fontSize: 15.5, lineHeight: 1.55, padding: '11px 14px', minHeight: 46, borderRadius: 14 };
+export const bigField: CSSProperties = { ...fieldStyle, fontSize: 'var(--crisis-field-size, 15.5px)', lineHeight: 1.55, padding: '11px 14px', minHeight: 46, borderRadius: 14 };

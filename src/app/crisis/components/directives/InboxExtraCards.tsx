@@ -180,7 +180,7 @@ function MeetingFront({ item, now, index, total, onPrev, onNext, onChanged }: Fr
                 placeholder="Note to the delegates (optional)"
                 aria-label="Note to the delegates"
                 autoFocus
-                style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0, padding: '9px 12px', fontSize: 14.5, minHeight: 42, borderRadius: 11 }}
+                style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0, padding: '9px 12px', fontSize: 'var(--crisis-field-size, 14.5px)', minHeight: 42, borderRadius: 11 }}
               />
               <Btn tone="red" disabled={busy} onClick={() => { void decide('declined'); }}>Decline meeting</Btn>
               <Btn tone="ghost" disabled={busy} onClick={() => { setDeclining(false); setNote(''); }}>Back</Btn>
@@ -519,7 +519,7 @@ export function MeetingTopRow({ item, now, onChanged }: { item: MeetingItem; now
               ) : (
                 <>
                   <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} placeholder="Note to the delegates (optional)" aria-label="Note to the delegates" autoFocus
-                    style={{ ...fieldStyle, flex: '1 1 180px', minWidth: 0, padding: '6px 10px', fontSize: 13.5, borderRadius: 10 }} />
+                    style={{ ...fieldStyle, flex: '1 1 180px', minWidth: 0, padding: '6px 10px', fontSize: 'var(--crisis-field-size, 13.5px)', borderRadius: 10 }} />
                   <Btn size="sm" tone="red" disabled={busy} onClick={() => { void decide('declined'); }}>Decline meeting</Btn>
                   <Btn size="sm" tone="ghost" disabled={busy} onClick={() => { setDeclining(false); setNote(''); }}>Back</Btn>
                 </>

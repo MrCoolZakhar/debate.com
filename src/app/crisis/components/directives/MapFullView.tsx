@@ -83,10 +83,10 @@ export default function MapFullView({ env, req, onBack }: { env: CardEnv; req: M
 
   return (
     <div className="dp-main dp-mapview" style={{ fontFamily: CK.font }}>
-      <div className="flex items-center" style={{ flex: 'none', gap: 12, padding: '12px 18px', background: CK.card, boxShadow: `0 1px 0 ${CK.hair}`, borderRadius: 'var(--dp-r) var(--dp-r) 0 0' }}>
+      <div className="flex items-center flex-wrap" style={{ flex: 'none', gap: 12, padding: '12px 18px', background: CK.card, boxShadow: `0 1px 0 ${CK.hair}`, borderRadius: 'var(--dp-r) var(--dp-r) 0 0' }}>
         <Btn tone="ghost" icon={<ArrowLeft size={15} strokeWidth={1.5} />} onClick={onBack}>Back to the directive</Btn>
         <MapIcon size={19} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
-        <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ minWidth: 0, flex: '1 1 220px' }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h2>
           <p style={{ margin: '1px 0 0', fontSize: 13, color: CK.inkSoft, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
             {sub} Nothing is applied until you send the reply.

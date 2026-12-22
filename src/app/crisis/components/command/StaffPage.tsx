@@ -220,8 +220,9 @@ function StaffBody() {
   // Chairs and delegates whose cabinet is not one of this crisis's: kept in a column of their own so nobody is lost.
   const looseChairs = byRole('chair').filter((m) => !m.cabinet_id || !cabinetIds.has(m.cabinet_id));
   const looseDelegates = byRole('delegate').filter((m) => !isSpareDelegate(m) && (!m.cabinet_id || !cabinetIds.has(m.cabinet_id)));
-  const colMax = 'calc(100dvh - 150px)';
-  const card = { background: CK.card, borderRadius: 22, boxShadow: CK.shadow, minWidth: 0, maxHeight: colMax, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as const;
+  // Side by side, each column scrolls inside itself; stacked on a phone the page is the only scroll.
+  const colMax = 'md:max-h-[calc(100dvh-150px)]';
+  const card = { background: CK.card, borderRadius: 22, boxShadow: CK.shadow, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as const;
 
   return (
     <div style={{ fontFamily: CK.font }}>
@@ -242,7 +243,7 @@ function StaffBody() {
       )}
 
       <div className="flex flex-wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
-        <div style={{ ...card, flex: '1 1 300px', maxWidth: 460, padding: '14px 16px' }}>
+        <div className={colMax} style={{ ...card, flex: '1 1 300px', maxWidth: 460, padding: '14px 16px' }}>
           <div className="flex flex-col" style={{ gap: 18, overflowY: 'auto', minHeight: 0 }}>
             <Section icon={<Landmark size={16} strokeWidth={1.5} />} title="Directors" count={directors.length} onAdd={() => add('assistant_director')} addHint="Add an assistant director" empty="No directors yet.">
               {directors.map(tile)}
@@ -274,7 +275,7 @@ function StaffBody() {
           const chairs = byRole('chair').filter((m) => m.cabinet_id === cab.id);
           const delegates = byRole('delegate').filter((m) => !isSpareDelegate(m) && m.cabinet_id === cab.id);
           return (
-            <div key={cab.id} style={{ ...card, flex: '1 1 340px', borderTop: `4px solid ${cab.color}` }}>
+            <div key={cab.id} className={colMax} style={{ ...card, flex: '1 1 340px', borderTop: `4px solid ${cab.color}` }}>
               <CabinetHead cab={cab} chairs={chairs} manageHref={`/manage/${conference.slug}/committees`} onOpenChair={(id) => { setInviteId(null); setPerson(id); }} />
               <div className="flex flex-col" style={{ gap: 18, padding: '14px 16px', overflowY: 'auto', minHeight: 0 }}>
                 <Section icon={<UsersRound size={16} strokeWidth={1.5} />} title="Delegates" count={delegates.length} onAdd={() => add('delegate')} addHint="Add a delegate" empty="No delegates with a character yet. Bring them in from Characters, or add them here.">
@@ -287,7 +288,7 @@ function StaffBody() {
         })}
 
         {(looseChairs.length > 0 || looseDelegates.length > 0) && (
-          <div style={{ ...card, flex: '1 1 300px', padding: '14px 16px' }}>
+          <div className={colMax} style={{ ...card, flex: '1 1 300px', padding: '14px 16px' }}>
             <div className="flex flex-col" style={{ gap: 18, overflowY: 'auto', minHeight: 0 }}>
               {looseChairs.length > 0 && <Section icon={<Gavel size={16} strokeWidth={1.5} />} title="Chairs, No Cabinet" count={looseChairs.length}>{looseChairs.map(tile)}</Section>}
               {looseDelegates.length > 0 && <Section icon={<UsersRound size={16} strokeWidth={1.5} />} title="Delegates, No Cabinet" count={looseDelegates.length}>{looseDelegates.map(tile)}</Section>}
@@ -776,10 +777,10 @@ function PersonPanel({ m, isMe, invite, onInvited, onClose, picture, info, headA
   return (
     <>
       {/* The picture, and beside it the role and the cabinet. */}
-      <div className="flex items-start" style={{ gap: 16 }}>
+      <div className="flex items-start flex-wrap" style={{ gap: 16 }}>
         <div style={{ flex: 'none' }}>{picture}</div>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+        <div style={{ flex: '1 1 180px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
             <Labelled label="Role">
               <GSelect value={role} onChange={(r) => { setRole(r as MemberRole); if (r !== 'delegate') setCharacter(''); }} options={ROLE_OPTIONS} aria-label="Role" disabled={isMe} />
             </Labelled>

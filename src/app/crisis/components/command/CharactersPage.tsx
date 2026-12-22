@@ -329,8 +329,9 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
     } catch (e) { notifyErr(crisisError(e, 'Could not save the cabinet.'), 'crisis-characters'); }
   };
 
+  // Side by side, each cabinet scrolls inside itself; stacked on a phone the page is the only scroll.
   return (
-    <Card style={{ padding: 0, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 150px)', overflow: 'hidden' }}>
+    <Card className="md:max-h-[calc(100dvh-150px)]" style={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div
         className="flex items-center flex-wrap"
         style={{ gap: '6px 12px', padding: '10px 14px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, flex: 'none' }}

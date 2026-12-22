@@ -60,7 +60,7 @@ export default function NewsPopup() {
           aria-label="Dismiss"
           onClick={() => setCard(null)}
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
-          style={{ position: 'absolute', top: 8, right: 8, border: 0, background: 'rgba(0,0,0,0.2)', color: '#FFF4E6', borderRadius: 999, width: 28, height: 28, display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+          style={{ position: 'absolute', top: 8, right: 8, border: 0, background: 'rgba(0,0,0,0.2)', color: '#FFF4E6', borderRadius: 999, width: 38, height: 38, display: 'grid', placeItems: 'center', cursor: 'pointer' }}
         >
           <X size={15} strokeWidth={1.5} />
         </button>

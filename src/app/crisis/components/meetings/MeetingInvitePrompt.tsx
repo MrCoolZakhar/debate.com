@@ -147,13 +147,13 @@ export default function MeetingInvitePrompt() {
   return (
     <Portal>
       {/* Hidden (not unmounted) while another dialog is open. */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 231, display: blocked ? 'none' : 'grid', placeItems: 'center', padding: '44px 12px 12px', fontFamily: CK.font }}>
+      <div style={{ position: 'fixed', inset: 0, zIndex: 231, display: blocked ? 'none' : 'grid', placeItems: 'center', padding: '44px 12px 12px', overflowY: 'auto', overflowX: 'hidden', fontFamily: CK.font }}>
         <style>{`
           @keyframes meeting-invite-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
           .meeting-invite { animation: meeting-invite-in 220ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .meeting-invite { animation: none; } }
         `}</style>
-        <div aria-hidden className="cm-fade" onMouseDown={() => dismiss(m)} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
+        <div aria-hidden className="cm-fade" onMouseDown={() => dismiss(m)} style={{ position: 'fixed', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
         <div
           ref={panel}
           data-meeting-invite=""
@@ -162,7 +162,7 @@ export default function MeetingInvitePrompt() {
           aria-label="Meeting invitation"
           tabIndex={-1}
           className="meeting-invite focus:outline-none"
-          style={{ position: 'relative', width: 'min(540px, 100%)', maxHeight: 'calc(100dvh - 56px)' }}
+          style={{ position: 'relative', width: 'min(540px, 100%)' }}
         >
           <PopBanner icon={<CalendarClock size={26} strokeWidth={1.6} />}>Meeting Request!</PopBanner>
           <div key={m.id} className={pending.length > 1 ? (dir === 'prev' ? 'cm-prev' : 'cm-next') : undefined}>

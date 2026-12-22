@@ -188,7 +188,7 @@ function CardShell({ kind, onRemove, children }: { kind: EffectCard['kind']; onR
         <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h3>
         <HoverHint text="Remove this card"><button type="button" onClick={onRemove} aria-label={`Remove: ${title}`}
           className="grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-          style={{ width: 28, height: 28, borderRadius: 9, border: 0, background: CK.well, color: CK.ink, cursor: 'pointer', flex: 'none' }}>
+          style={{ width: 34, height: 34, borderRadius: 10, border: 0, background: CK.well, color: CK.ink, cursor: 'pointer', flex: 'none' }}>
           <X size={15} strokeWidth={1.8} />
         </button></HoverHint>
       </div>

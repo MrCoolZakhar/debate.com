@@ -216,9 +216,9 @@ function FrontCard({ d, names, lane, now, index, total, onPrev, onNext, onRespon
               {waitClock}
             </p>
             <h2 style={{ margin: '8px 0 0', fontSize: 28, lineHeight: 1.18, fontWeight: 800, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</h2>
-            <div className="flex items-center" style={{ gap: 14, marginTop: 14 }}>
+            <div className="flex items-center flex-wrap" style={{ gap: 14, marginTop: 14 }}>
               <CharacterLink id={ch?.id} style={{ borderRadius: '50%', lineHeight: 0 }}><Avatar name={who} src={ch?.picture_url} size={58} color={color} /></CharacterLink>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ minWidth: 0, flex: '1 1 150px' }}>
                 <NameStack name={who} align="left" big={19} small={12.5} width={220} characterId={ch?.id} />
                 {ch?.title && <p style={{ margin: '2px 0 0', fontSize: 13, fontWeight: 600, color: CK.inkSoft, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{ch.title}</p>}
               </div>
@@ -362,6 +362,7 @@ export default function DirectiveReader({ queue, focusId, onFocus, onOpen, onTak
         @keyframes rd-front { from { opacity: 0.4; transform: translateX(26px) scale(0.97); } to { opacity: 1; transform: none; } }
         @keyframes rd-in { from { opacity: 0; } }
         @media (max-width: 899px) { .rd-stage { height: clamp(470px, calc(100dvh - 260px), 800px); } }
+        @media (max-width: 599px) { .rd-stage { height: clamp(560px, calc(100dvh - 200px), 800px); } }
         @media (prefers-reduced-motion: reduce) { .rd-next, .rd-front { animation: none; transition: none; } }
       `}</style>
       {isExtra(front) ? (

@@ -3,8 +3,9 @@
 // at a smaller size, built from the same pieces and the same model so it reads the same: the emblem straddling the top
 // edge, the status rail and status word, the tinted Now Playing panel (flag disc, stage in capitals, the topic, the
 // speaker, the scrubber with its two captions, who is waiting as round flags) and the quiet facts row (present, WP, DR,
-// chair). Read only; a click opens the room pop-up. When the card is short the small rows drop away (container query on
-// the slot), so every room always fits without scrolling. Nothing here writes.
+// chair). Read only; a click opens the room pop-up. When the card is short the small rows drop away, when it is narrow it
+// keeps the status dot without its word, and when it is tall the floor is drawn as a centred stage with a bigger portrait
+// (container queries on the slot). Nothing here writes.
 
 import { useMemo, type CSSProperties } from 'react';
 import { FileText, MessageCircle, ScrollText, UserRound, Users } from 'lucide-react';
@@ -27,10 +28,26 @@ export const ROOM_LOGO = 44;
 /** How far the emblem hangs over the card's top edge. The slot reserves this above the card. */
 export const ROOM_OVERHANG = 15;
 
-/** CSS for the cards: rows disappear as the slot gets short (container query on the slot), so every room always fits. */
+/** CSS for the cards: what a card shows follows the size of its slot (container queries), so every room always fits. */
 export const ROOM_CARD_CSS = `
-.rm-slot { container-type: size; container-name: rm; min-height: 150px; }
-@media (min-width: 1100px) { .rm-slot { min-height: 0; } .cmd-rooms-list { flex: 1 1 auto; min-height: 0; } }
+.rm-slot { container-type: size; container-name: rm; min-height: 150px; max-height: ${156 + ROOM_OVERHANG}px; }
+@media (min-width: 1100px) {
+  .rm-slot { min-height: 0; max-height: none; }
+  .cmd-rooms-list { flex: 1 1 auto; min-height: 0; }
+  .cmd-rooms-list[data-many] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(104px, 1fr); column-gap: 8px; }
+  .cmd-rooms-list[data-many] > .rm-slot:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cmd-rooms-list[data-crowd] { overflow-y: auto; padding: 0 4px 6px; margin: 0 -4px -6px; }
+}
+@container rm (max-width: 260px) { .rm-word, .rm-chat { display: none !important; } .rm-title { font-size: 14.5px !important; } }
+@container rm (min-height: 228px) { .rm-panel { justify-content: space-evenly; } }
+@container rm (min-height: 340px) {
+  .rm-now { flex-direction: column; align-items: center; text-align: center; gap: 12px !important; }
+  .rm-flag { scale: 2; margin: 20px 0; }
+  .rm-text { flex: none !important; width: 100%; }
+  .rm-headline { font-size: 24px !important; }
+  .rm-next { text-align: center; }
+  .rm-next > div { justify-content: center; }
+}
 @container rm (max-height: 227px) { .rm-foot { display: none !important; } }
 @container rm (max-height: 168px) { .rm-next { display: none !important; } }
 @container rm (max-height: 140px) { .rm-scrub { display: none !important; } }
@@ -110,7 +127,7 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
         <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: meta?.color ?? CARD_BORDER_COLOR }} />
 
         <div className="flex items-start justify-between" style={{ gap: 8, padding: '7px 12px 0 16px', marginInlineStart: ROOM_LOGO + 6, flex: 'none' }}>
-          <HoverHint text={cab.name}><b style={{ fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.015em', color: NEU.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{title}</b></HoverHint>
+          <HoverHint text={cab.name}><b className="rm-title" style={{ fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.015em', color: NEU.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{title}</b></HoverHint>
           <span className="inline-flex items-center" style={{ gap: 8, flex: 'none' }}>
             {meta && (
               <HoverHint text="Whether this room has shown a sign of life recently"><span className="inline-flex items-center" style={{ gap: 6, paddingTop: 2 }}>
@@ -118,7 +135,7 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
                   {floorGen > 0 && <span key={floorGen} aria-hidden className="cm-ping" />}
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color, boxShadow: status === 'not-started' ? `inset 0 0 0 1px ${meta.color}` : undefined }} />
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: meta.ink }}>{meta.label}</span>
+                <span className="rm-word" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: meta.ink }}>{meta.label}</span>
               </span></HoverHint>
             )}
             {onChat && (
@@ -139,6 +156,7 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
 
         {/* The Now Playing panel: the one band that carries the room. */}
         <div
+          className="rm-panel"
           style={{
             margin: '6px 6px 0', flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 6,
             background: 'rgba(27,56,40,0.045)', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.08)', borderRadius: 14, padding: '8px 10px 8px',
@@ -148,11 +166,11 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
             <p style={{ ...label, margin: 0, fontSize: 13, fontWeight: 600 }}>{placeholder}</p>
           ) : (
             <>
-              <div className="flex items-start" style={{ gap: 10, minWidth: 0 }}>
+              <div className="rm-now flex items-start" style={{ gap: 10, minWidth: 0 }}>
                 <span
                   key={floorGen}
                   aria-hidden
-                  className={floorGen > 0 ? 'cm-pop flex items-center justify-center' : 'flex items-center justify-center'}
+                  className={floorGen > 0 ? 'rm-flag cm-pop flex items-center justify-center' : 'rm-flag flex items-center justify-center'}
                   style={{
                     width: 40, height: 40, borderRadius: '50%', flex: 'none', overflow: 'hidden',
                     background: np.flag ? 'transparent' : 'rgba(27,56,40,0.06)', boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 6px 14px -6px rgba(27,56,40,0.30)',
@@ -160,12 +178,12 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
                 >
                   {np.flag ? <Mark country={np.flag} size={40} cabinetId={cab.id} /> : <UserRound size={20} strokeWidth={1.5} style={{ color: np.tone === 'off' ? SOFT : ink }} />}
                 </span>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="rm-text" style={{ minWidth: 0, flex: 1 }}>
                   <p style={{ margin: 0, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.075em', textTransform: 'uppercase', lineHeight: 1.25, color: ink, overflowWrap: 'anywhere' }}>{np.context}</p>
                   {np.contextTopic && (
                     <p className="rm-topic" style={{ ...label, margin: '1px 0 0', fontSize: 10.5, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{np.contextTopic}</p>
                   )}
-                  <p style={{ margin: '3px 0 0', fontSize: headlineSize(np.headline), fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.012em', color: np.dim ? SOFT : NEU.ink, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{np.headline}</p>
+                  <p className="rm-headline" style={{ margin: '3px 0 0', fontSize: headlineSize(np.headline), fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.012em', color: np.dim ? SOFT : NEU.ink, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{np.headline}</p>
                 </div>
               </div>
 

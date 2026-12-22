@@ -46,7 +46,7 @@ export default function InternalNote({ crisisRef, directiveId, onAdded, fill = f
         <>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={fill ? 6 : 2} maxLength={3700} aria-label="Internal note" autoFocus={!fill}
             placeholder="Write a note for the crisis team"
-            style={{ ...fieldStyle, resize: 'none', background: CK.page, fontSize: 13, flex: fill ? 1 : 'none', minHeight: fill ? 120 : undefined }} />
+            style={{ ...fieldStyle, resize: 'none', background: CK.page, fontSize: 'var(--crisis-field-size, 13px)', flex: fill ? 1 : 'none', minHeight: fill ? 120 : undefined }} />
           <div className="flex justify-end" style={{ gap: 6 }}>
             {!fill && !text && <Btn tone="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Btn>}
             <HoverHint text="Only staff see an internal note. The answer status is not used."><Btn tone="green" size="sm" icon={<Lock size={13} strokeWidth={1.5} />} onClick={add} disabled={!text.trim() || working}

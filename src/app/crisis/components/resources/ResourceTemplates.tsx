@@ -116,7 +116,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
       {/* Side by side on a wide screen; on a phone the chosen resource's panel drops below the list. */}
       <div className="flex flex-wrap" style={{ gap: 14, alignItems: 'flex-start' }}>
         {/* The list scrolls inside the card, so the page never grows with it. */}
-        <div className="grid" style={{ flex: '999 1 360px', minWidth: 0, gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', maxHeight: 'calc(100dvh - 330px)', minHeight: 220, overflowY: 'auto', padding: 2, alignContent: 'start' }}>
+        <div className="grid md:max-h-[calc(100dvh-330px)] md:overflow-y-auto" style={{ flex: '999 1 360px', minWidth: 0, gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', minHeight: 220, padding: 2, alignContent: 'start' }}>
           {shown.map((x) => {
             const on = picked?.name === x.name;
             const have = done.has(x.name);

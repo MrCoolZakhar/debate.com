@@ -165,7 +165,7 @@ export default function MapToolbar(p: MapToolbarProps) {
             >
               <Icon size={20} strokeWidth={1.5} aria-hidden />
               <span className="wm-tb-name">{label}</span>
-              <kbd className="wm-tb-key" aria-hidden>{key}</kbd>
+              <kbd className="wm-tb-key max-md:!hidden" aria-hidden>{key}</kbd>
             </button></HoverHint>
           ))}
         </div>
