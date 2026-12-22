@@ -3,26 +3,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // V1 · "Stagefront", the full composition (owner-approved evolution, restructured).
 //
-// The LIMUN theatre banner opens the show as a hero backdrop, constrained to
-// the hero zone: everything below sits on clean cream / ivory slabs so each
-// section reads as its own distinct band.
+// Composition, top to bottom (Peter's Round 4, 22 Dec 2026):
+//   1. Hero: the photo as a rounded card, two buttons, up to three promoted conferences
+//   2. "Chairing today?"        (HomeTop.tsx)
+//   3. MUNillion, today's game  (HomeTop.tsx; on a phone it comes before 2)
+//   4. "Running a conference?"  (HomeTop.tsx)
+//   5. The circuit in numbers
+//   6. Job Board (JobBoardSection.tsx), Learn MUN, the role carousel, Conferences near you
+//   7. "What is Model UN?" beside "What is Gavelling?" (HomeSections.tsx)
+//   8. The one site footer (src/components/SiteFooter.tsx)
 //
-// Composition, top to bottom (25 Sep 2026; Job Board added 19 Oct 2026):
-//   1. Hero, headline left, "up next" card rail right         , DARK (theatre photo)
-//   2. Sessions: laptop | "Run the room" + code field | phone  , CREAM (HomeSections.tsx)
-//   3. The circuit-in-numbers bar under Sessions               , CREAM
-//   4. "Job Board": always shown, the search left and six small tiles right, CREAM (JobBoardSection.tsx)
-//   5. "Learn MUN": guides from the blog                       , WHITE (HomeSections.tsx)
-//   6. "Find your seat" role carousel                          , CREAM
-//   7. "Conferences near you", three cards chosen by IP country , IVORY
-//   8. The production globe section, verbatim                  , FOREST
-//   9. "What is Model UN?" card beside "What is Gavelling?"    , CREAM (HomeSections.tsx)
-//  10. The one site footer (src/components/SiteFooter.tsx)
-//
-// The hero rail + the near-you row reuse the SHARED ConferenceCard
-// (../ConferenceCard), the same definition the explore directory renders;
-// the hero stack uses its photo-forward `heroCompact` tier (banner photo
-// fills the card) so three fit gracefully, pinned to the right screen edge.
+// The near-you row uses the shared ConferenceCard, the one Explore renders.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -31,28 +22,28 @@ import { useRouter } from 'next/navigation';
 import Link from '@/app/conferences/IntentLink';
 import Image from 'next/image';
 import { motion, type PanInfo } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { rankNearbyMixed } from '@/lib/nearbyConferences';
 import { ConferenceCard } from '../ConferenceCard';
-import { LogoDisc } from '@/components/LogoDisc';
 import SiteFooter from '@/components/SiteFooter';
 import { GoldWord } from '@/components/BrandHeading';
 import {
   LabConference, RatingSummary,
   CREAM, FOREST, GOLD, IVORY, PALE_GOLD, SANS,
-  isConcluded, pickHeadliner,
+  isConcluded,
 } from './shared';
 import { recordSpotlightClick, recordSpotlightView, type FeaturedRow } from '@/lib/spotlight';
 import { PREVIEW_CLICK_HINT, PreviewHint, SpotlightPreviewBar, previewFeaturedRow, useSpotlightPreview } from '@/lib/spotlightPreview';
-import { SessionsSection, AboutCards, LearnMunSection, type HomeGuide } from './HomeSections';
+import { AboutCards, LearnMunSection, type HomeGuide } from './HomeSections';
+import { ChairingSection, HOME_TOP_CSS, MunillionBanner, PromotedCard, RunningSection } from './HomeTop';
+import CrispButton from '@/components/CrispButton';
 import JobBoardSection from './JobBoardSection';
 import type { JobCard as JobCardData } from '@/lib/jobBoard';
 import { isGavellingListing } from '@/lib/listings';
-import { conferenceImageSrc } from '@/lib/listingImage';
 
 // Ink-on-cream tokens for the light slabs.
 const INK = '#1C1410';
@@ -60,7 +51,7 @@ const INK = '#1C1410';
 const NEAR_MAX = 24;
 const INK_55 = '#6B5F52';
 
-// "Find your seat" role carousel, one slide per way to be on the circuit.
+// The role carousel ("One platform, every role"), one slide per way to be on the circuit.
 // Recovered from the pre-neumorphic build (photo card, forest scrim, gold
 // primary pill), with one evolution: each slide LEADS with the ROLE as a
 // huge Outfit-900 uppercase wordmark, the dominant element on the slide —
@@ -100,7 +91,7 @@ const ROLE_SLIDES: RoleSlide[] = [
     role: 'Delegates',
     blurb: 'Browse the circuit, apply once with your Gavelling profile, and build a MUN CV that writes itself.',
     image: '/roles/delegate.webp',
-    imageAlt: 'A delegate speaking from their seat in committee',
+    imageAlt: 'A delegate speaking in committee',
     primary: { label: 'Explore conferences', href: '/conferences/explore' },
     secondary: { label: 'My conferences', href: '/account/conferences?tab=delegate' },
   },
@@ -118,19 +109,6 @@ interface GeoResult {
   code: string | null;    // ISO alpha-2
   country: string | null; // full name
   city: string | null;
-}
-
-// Landing-card conference title rule:
-//   • show the `acronym` when set, else the `full_name`
-//   • NEVER force/append "MUN"
-//   • append the edition year ONLY when the acronym/name does not already
-//     contain that same 4-digit year (so "Hult 2026" never becomes
-//     "Hult 2026 2026").
-function landingConfTitle(c: Pick<LabConference, 'acronym' | 'full_name' | 'start_date'>): string {
-  const base = ((c.acronym ?? '').trim() || (c.full_name ?? '').trim());
-  const year = c.start_date ? c.start_date.slice(0, 4) : '';
-  if (year && /^\d{4}$/.test(year) && !base.includes(year)) return `${base} ${year}`;
-  return base;
 }
 
 export default function VariantStagefront({
@@ -153,7 +131,6 @@ export default function VariantStagefront({
   jobs?: JobCardData[];
 }) {
   const router = useRouter();
-  const headliner = useMemo(() => pickHeadliner(conferences), [conferences]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Conference ids the signed-in viewer already applied to, cards show
@@ -168,7 +145,7 @@ export default function VariantStagefront({
   const [memberIds, setMemberIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (authLoading) return;
-    if (!user || !session) { setAppliedIds(new Set()); setMemberIds(new Set()); return; }
+    if (!user || !session) { void Promise.resolve().then(() => { setAppliedIds(new Set()); setMemberIds(new Set()); }); return; }
     let cancelled = false;
     (async () => {
       const authed = getAuthedClient(session.access_token);
@@ -277,191 +254,105 @@ export default function VariantStagefront({
     <div style={{ backgroundColor: CREAM, minHeight: '100vh', position: 'relative' }}>
       {spotPreview.preview && <SpotlightPreviewBar placement="homepage" preview={spotPreview.preview} onClose={spotPreview.close} />}
       <style>{`
-        /* Hero "up next" rail: horizontal snap on narrow screens, vertical stack ≥lg. */
         .sf-near-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .sf-near-row::-webkit-scrollbar { display: none; }
-        .sf-hero-rail { scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-        .sf-hero-rail::-webkit-scrollbar { display: none; }
-        /* Hero search field: translucent light-on-dark, muted cream placeholder. */
-        .sf-hero-search-input::placeholder { color: rgba(237,231,216,0.6); opacity: 1; }
-        .sf-hero-search-input::-webkit-input-placeholder { color: rgba(237,231,216,0.6); }
-        /* iOS Safari zooms the whole page in when a focused input is under
-           16px, and the hero clamp bottoms out at 15px on a phone — so the
-           first tap on the homepage threw the layout sideways. 16px only
-           below the desktop breakpoint; the clamp still governs desktop. */
-        @media (max-width: 767px) {
-          .sf-hero-search-input { font-size: 16px !important; }
-        }
-        /* Fluid hero aside: the trio grows with the viewport (356px was fixed —
-           at 1440/1920 the cards read undersized with dead space around them).
-           Width tracks ~23.5vw and the photo-card height tracks ~12.5vw so the
-           card keeps its ~1.9:1 stage-poster proportion at every size. */
-        .sf-hero-aside { width: 100%; }
+        .sf-near-row::-webkit-scrollbar, .sf-hero-rail::-webkit-scrollbar { display: none; }
+        ${HOME_TOP_CSS}
+        /* The hero. Phone: the photo card holds the words, the search hangs over its
+           lower edge, the promoted conferences slide beneath it. */
+        .sf-hero { position: relative; font-family: ${SANS}; }
+        .sf-hero-photo { position: absolute; left: 8px; right: 8px; top: 8px; height: 352px; border-radius: 28px; overflow: hidden; background: #111; }
+        .sf-hero-body { position: relative; }
+        .sf-hero-copy { padding: 98px 26px 0; height: 322px; box-sizing: border-box; }
+        .sf-hero h1 { margin: 0; font-weight: 800; font-size: clamp(46px, 14.4vw, 62px); line-height: 1.03; letter-spacing: -0.035em; color: #FFFFFF; }
+        .sf-hero-lead { display: none; margin: 14px 0 0; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.4; max-width: 300px; }
+        .sf-hero-lead.is-phone { display: block; }
+        .sf-hero-go { display: none; }
+        .sf-hero-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; scrollbar-width: none; padding: 92px 16px 22px; }
+        .sf-hero-rail > * { flex: 0 0 300px; scroll-snap-align: start; }
+        .sf-hero-rail .ht-prom { width: 100%; }
+        .sf-find { position: absolute; left: 16px; right: 16px; top: 322px; }
+        .sf-top { display: flex; flex-direction: column; padding-bottom: 40px; }
+        .sf-top-mun { order: -1; }
         @media (min-width: 1024px) {
-          .sf-hero-rail { scroll-snap-type: none; }
-          .sf-hero-aside { width: clamp(340px, 23.5vw, 476px); }
-          .sf-hero-rail .gv-photo-card { height: clamp(180px, 12.5vw, 252px) !important; }
+          .sf-hero { --u: clamp(0.72px, calc(100vw / 1440), 1.34px); padding: 10px 16px 0; }
+          .sf-hero-photo { left: 16px; right: 16px; top: 10px; bottom: 0; height: auto; border-radius: 32px; }
+          .sf-hero-body { display: flex; align-items: stretch; justify-content: space-between; gap: 40px; height: calc(100svh - 26px); min-height: 600px; max-height: calc(850 * var(--u)); padding: 92px 28px 22px calc(48 * var(--u)); box-sizing: border-box; }
+          .sf-hero-copy { padding: 0 0 24px; height: auto; display: flex; flex-direction: column; justify-content: center; }
+          .sf-hero h1 { font-size: min(calc(118 * var(--u)), 17svh); line-height: 1.02; letter-spacing: -0.037em; }
+          .sf-hero-lead { display: block; margin-top: 24px; max-width: calc(560 * var(--u)); font-size: clamp(18px, calc(21 * var(--u)), 27px); font-weight: 500; line-height: 1.45; }
+          .sf-hero-lead.is-phone { display: none; }
+          .sf-hero-go { display: flex; align-items: center; gap: 26px; margin-top: 36px; }
+          .sf-hero-link { color: #FFFFFF; font-size: 17px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; border-radius: 6px; padding: 10px 2px; }
+          .sf-hero-link:hover { color: ${PALE_GOLD}; }
+          .sf-hero-link:focus { outline: none; }
+          .sf-hero-link:focus-visible { outline: 2px solid ${PALE_GOLD}; outline-offset: 3px; }
+          .sf-hero-rail { flex: 0 0 auto; width: calc(356 * var(--u)); flex-direction: column; gap: 14px; overflow: visible; padding: 0; }
+          .sf-hero-rail > * { flex: 1 1 0; min-height: 0; }
+          .sf-find { display: none; }
+          .sf-top { padding-bottom: 24px; }
+          .sf-top-mun { order: 0; }
+          .sf-top-run { margin-top: 20px; }
         }
       `}</style>
 
       <div className="relative z-10">
-        {/* ── Hero, headline left, "up next" rail right ─────────────────────
-            Sized to EXACTLY one viewport. 100svh keeps the whole hero inside the
-            small (chrome-visible) viewport on mobile so nothing is clipped; the
-            backdrop covers the full screen and the fade-to-cream lands on the
-            hero's bottom edge, where the cream Sessions section begins. Everything —
-            headline, subcopy, CTAs and the three cards, fits with no scroll. */}
-        <section
-          className="relative"
-          style={{
-            height: '100svh',
-            minHeight: '620px',
-            maxHeight: '1080px',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          {/* Backdrop, sized to the hero zone exactly. A fixed podium-speaker
-              image (not a live conference banner, which used to pull whichever
-              conference happened to sort first and looked random). */}
-          {/* The backdrop DISSOLVES into the cream section below through a mask
-              (owner, 25 Sep 2026: "the white shadow gradient is still weird ...
-              completely blend it"): the photo and its darkening fade to
-              transparent over the cream page, so no pale film is painted over
-              the photo on the way down. */}
-          <div
-            className="absolute inset-0 z-0"
-            aria-hidden="true"
-            style={{
-              overflow: 'hidden',
-              WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 84.0%, rgba(0,0,0,0.985) 85.8%, rgba(0,0,0,0.94) 87.6%, rgba(0,0,0,0.86) 89.3%, rgba(0,0,0,0.75) 91.1%, rgba(0,0,0,0.61) 92.9%, rgba(0,0,0,0.45) 94.7%, rgba(0,0,0,0.31) 96.1%, rgba(0,0,0,0.17) 97.5%, rgba(0,0,0,0.07) 98.6%, rgba(0,0,0,0.02) 99.3%, rgba(0,0,0,0) 100.0%)',
-              maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 84.0%, rgba(0,0,0,0.985) 85.8%, rgba(0,0,0,0.94) 87.6%, rgba(0,0,0,0.86) 89.3%, rgba(0,0,0,0.75) 91.1%, rgba(0,0,0,0.61) 92.9%, rgba(0,0,0,0.45) 94.7%, rgba(0,0,0,0.31) 96.1%, rgba(0,0,0,0.17) 97.5%, rgba(0,0,0,0.07) 98.6%, rgba(0,0,0,0.02) 99.3%, rgba(0,0,0,0) 100.0%)',
-            }}
-          >
-            <Image
-              src="/landing/podium-speaker.webp"
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              style={{ objectFit: 'cover', objectPosition: 'center 32%' }}
-            />
-            {/* Darkening + a short fade to cream at the very bottom of the hero */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(to bottom, rgba(8,18,13,0.52) 0%, rgba(8,18,13,0.4) 30%, rgba(8,18,13,0.6) 55%, rgba(8,18,13,0.55) 100%)',
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'radial-gradient(ellipse 120% 80% at 50% 28%, transparent 40%, rgba(6,14,10,0.5) 76%, rgba(6,14,10,0.72) 100%)',
-              }}
-            />
+        {/* ── The hero: the photo as one rounded card, two buttons, the promoted
+            conferences (Peter's Round 4 drawing, 22 Dec 2026). The search lives in
+            Explore; a phone keeps a small one that opens it. */}
+        <section className="sf-hero">
+          <div className="sf-hero-photo" aria-hidden="true">
+            <Image src="/landing/podium-speaker.webp" alt="" fill priority sizes="100vw" style={{ objectFit: 'cover', objectPosition: 'center 24%' }} />
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(8,18,13,0.72), rgba(8,18,13,0.40) 55%, rgba(8,18,13,0.45)), linear-gradient(180deg, rgba(8,18,13,0.45), rgba(8,18,13,0) 20%)' }} />
           </div>
 
-          <SiteNav overlay brand="conferences" />
+          <SiteNav overlay drop={10} />
 
-          <div className="relative z-10 flex-1 min-h-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-14 px-6 md:px-14 pb-8 md:pb-9 pt-20 md:pt-24">
-            <div className="flex-1 flex flex-col justify-center" style={{ maxWidth: 'clamp(760px, 54vw, 940px)' }}>
-              <h1
-                style={{
-                  fontFamily: SANS,
-                  fontWeight: 800,
-                  fontSize: 'clamp(44px, 7.2vw, 122px)',
-                  lineHeight: 0.98,
-                  letterSpacing: '-0.02em',
-                  color: CREAM,
-                  margin: 0,
-                  textShadow: '0 2px 24px rgba(0,0,0,0.35)',
-                }}
-              >
-                Go where<br />the <GoldWord tone="dark">debate</GoldWord> is
-              </h1>
-              <p
-                style={{
-                  fontFamily: SANS,
-                  fontSize: 'clamp(15px, 1.4vw, 22px)',
-                  lineHeight: 1.55,
-                  color: 'rgba(237,231,216,0.82)',
-                  margin: '20px 0 0 0',
-                  maxWidth: 'clamp(460px, 36vw, 620px)',
-                }}
-              >
-                Real conferences, real committee rooms, from London to San Salvador. Pick your weekend
+          <div className="sf-hero-body">
+            <div className="sf-hero-copy">
+              <h1>Go where<br />the <GoldWord tone="dark">debate</GoldWord> is</h1>
+              <p className="sf-hero-lead">Real conferences, real committee rooms, from London to San Salvador. Pick your weekend</p>
+              <p className="sf-hero-lead is-phone">
+                {stats?.total_conferences && stats?.countries
+                  ? `${stats.total_conferences.toLocaleString('en-US')} conferences in ${stats.countries} countries. Pick your weekend`
+                  : 'Real conferences, real committee rooms. Pick your weekend'}
               </p>
-
-              <div className="flex flex-col gap-3" style={{ marginTop: '32px', maxWidth: 'clamp(460px, 40vw, 640px)' }}>
-                <HeroSearchBar conferences={conferences} total={stats?.total_conferences ?? null} />
-                <div className="flex justify-end">
-                  {/* Straight into creating (owner, 25 Sep 2026: the /organisers page in between "adds nothing"). */}
-                  <HeroTextLink href="/conferences/new" label="Organising one? List it free" />
-                </div>
+              <div className="sf-hero-go">
+                <CrispButton size={58} href="/conferences/explore">Explore conferences</CrispButton>
+                <Link href="/join" className="sf-hero-link">Join with a code</Link>
               </div>
             </div>
 
-            {/* Curated "up next" rail, three photo-forward shared cards
-                (heroCompact tier: the banner photo fills the card, name + four
-                facts overlaid on a forest scrim), each with the gold glow +
-                gavel-disc treatment and the gold APPLY pill. On lg the trio
-                aligns to the TOP of the hero body (self-start pulls it up
-                toward the nav band) and is pinned to the VERY RIGHT of the
-                screen: negative right margins eat most of the section's
-                md:px-14 padding, leaving ~20px (lg) / ~16px (xl) of breathing
-                room from the viewport edge. On narrow screens it becomes a
-                single-row snap rail so all three fit inside one viewport
-                height. */}
             {upcomingTrio.length > 0 && (
-              <aside className="sf-hero-aside flex-shrink-0 flex flex-col justify-center lg:justify-start lg:self-start lg:pt-3 lg:mr-[calc(5vw-56px)]">
-                {/* pt-3/-mt-3 is not spacing, it is clearance. Below lg this rail
-                    is a horizontal scroller, and `overflow-x: auto` clips the
-                    cross axis too — which sliced the top off the gold gavel disc
-                    that deliberately straddles each card's corner at -11px. The
-                    negative margin cancels the visual offset, so only the disc
-                    gains room. Above lg the rail is overflow-visible and needs
-                    neither. */}
-                <div className="sf-hero-rail flex flex-row lg:flex-col gap-3 lg:gap-2.5 overflow-x-auto lg:overflow-visible -mx-6 px-6 lg:mx-0 lg:px-0 pt-3 -mt-3 pb-2 lg:pt-0 lg:mt-0 lg:pb-0">
-                  {upcomingTrio.map(({ conf: c, spotlight, bookingId }) => (
-                    <div
-                      key={c.id}
-                      className="w-[280px] lg:w-auto flex-shrink-0 lg:flex-shrink"
-                      style={{ filter: 'drop-shadow(0 14px 30px rgba(0,0,0,0.40))', scrollSnapAlign: 'start' }}
-                    >
-                      {/* A booked Spotlight wears the tag and the bright gold
-                          edge; a filled slot is today's plain card. The
-                          previewed card carries the site's own tooltip. */}
-                      <PreviewHint text={PREVIEW_CLICK_HINT} style={{ display: 'block' }} disabled={c.id !== previewId}>
-                      <ConferenceCard
-                        conf={c}
-                        heroCompact
-                        goldGlow={spotlight}
-                        spotlight={spotlight}
-                        applied={appliedIds.has(c.id)}
-                        member={memberIds.has(c.id)}
-                        hovered={hoveredId === c.id}
-                        onHover={() => setHoveredId(c.id)}
-                        onLeave={() => setHoveredId(null)}
-                        onClick={() => {
-                          // The previewed card does nothing; no click is recorded during a preview.
-                          if (c.id === previewId) return;
-                          if (spotlight && !previewing) recordSpotlightClick(bookingId);
-                          goTo(c.slug);
-                        }}
-                      />
-                      </PreviewHint>
-                    </div>
-                  ))}
-                </div>
+              <aside className="sf-hero-rail" aria-label="Conferences coming up">
+                {upcomingTrio.map(({ conf: c, spotlight, bookingId }, i) => (
+                  <PreviewHint key={c.id} text={PREVIEW_CLICK_HINT} style={{ display: 'flex' }} disabled={c.id !== previewId}>
+                    <PromotedCard
+                      conf={c}
+                      promoted={spotlight}
+                      applied={appliedIds.has(c.id)}
+                      member={memberIds.has(c.id)}
+                      priority={i === 0}
+                      onOpen={() => {
+                        // The previewed card does nothing; no click is recorded during a preview.
+                        if (c.id === previewId) return false;
+                        if (spotlight && !previewing) recordSpotlightClick(bookingId);
+                      }}
+                    />
+                  </PreviewHint>
+                ))}
               </aside>
             )}
           </div>
+          <PhoneSearch />
         </section>
 
-        {/* ── Running a committee: laptop | Run the room + code field | phone.
-            Second on the page by the owner's instruction (24 Sep 2026). ──── */}
-        <SessionsSection />
+        {/* Chairing today?, MUNillion, Running a conference? (HomeTop.tsx). On a
+            phone MUNillion comes first, right under the promoted conferences. */}
+        <div className="ht sf-top">
+          <div className="sf-top-chair"><ChairingSection /></div>
+          <div className="sf-top-mun"><MunillionBanner /></div>
+          <div className="sf-top-run"><RunningSection /></div>
+        </div>
 
         {/* ── The circuit in numbers, a slim bar right under Run the room (owner, 25 Sep 2026):
             three plain figures, no cards, no chrome. Real data from the board. */}
@@ -512,7 +403,7 @@ export default function VariantStagefront({
             page by the owner's instruction (25 Sep 2026). ─────────────────── */}
         <LearnMunSection guides={guides} />
 
-        {/* ── Find your seat, role carousel, cream ──────────────────────────
+        {/* ── The role carousel, cream ──────────────────────────
             The photo carousel is back (recovered from the pre-neumorphic
             build): center-focus slides, dimmed side-peek neighbors, circular
             arrows, keyboard + drag support. Each slide leads with the ROLE
@@ -522,9 +413,6 @@ export default function VariantStagefront({
           className="px-6 md:px-14"
           style={{ backgroundColor: CREAM, paddingTop: 'clamp(40px, 4vw, 64px)', paddingBottom: 'clamp(32px, 3vw, 48px)' }}
         >
-          <p style={{ fontFamily: SANS, fontWeight: 700, fontSize: 'clamp(12px, 0.8vw, 14px)', letterSpacing: '0.14em', textTransform: 'uppercase', color: GOLD, margin: '0 0 8px 0', textAlign: 'center' }}>
-            Find your seat
-          </p>
           <h2
             style={{
               fontFamily: SANS,
@@ -626,194 +514,35 @@ export default function VariantStagefront({
 // ── Local pieces ─────────────────────────────────────────────────────────────
 
 
-// Prominent hero search field. Finds conferences by NAME or LOCATION the same
-// way the Explore directory does — on submit it navigates to /conferences/explore
-// with the query as `?search=`, which the Explore client reads to pre-fill and
-// filter (name · acronym · city · country). Empty query just opens Explore.
-function HeroSearchBar({ conferences, total }: { conferences: LabConference[]; total: number | null }) {
-  // The same platform total as the "conferences" figure under the hero (Gavelling listings
-  // included; owner, 22 Nov 2026). en-US so the server and the browser print it alike.
-  const searchPlaceholder = total && total > 0
-    ? `Search ${total.toLocaleString('en-US')} conferences`
-    : 'Search conferences';
+/** The phone's search, over the hero's lower edge: it opens Explore with what was typed. */
+function PhoneSearch() {
   const router = useRouter();
-  const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
-
-  const q = query.trim();
-  // Live typeahead: match conference name, acronym, city or country.
-  const matches = useMemo(() => {
-    if (!q) return [];
-    const n = q.toLowerCase();
-    return conferences
-      .filter(c =>
-        c.full_name.toLowerCase().includes(n) ||
-        (c.acronym ?? '').toLowerCase().includes(n) ||
-        (c.city ?? '').toLowerCase().includes(n) ||
-        (c.country ?? '').toLowerCase().includes(n),
-      )
-      .slice(0, 6);
-  }, [q, conferences]);
-
-  const open = focused && q.length > 0;
-
-  // Empty → "Discover all" (browse everything); typed → search that query.
-  const submit = () => {
-    router.push(q ? `/conferences/explore?search=${encodeURIComponent(q)}` : '/conferences/explore');
-  };
-
+  const [q, setQ] = useState('');
   return (
-    <div className="relative">
-      <div
-        className="flex items-center gap-2"
-        style={{
-          backgroundColor: focused ? 'rgba(237,231,216,0.20)' : 'rgba(237,231,216,0.13)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
-          border: `1px solid ${focused ? 'rgba(238,217,138,0.60)' : 'rgba(237,231,216,0.30)'}`,
-          borderRadius: '9999px',
-          padding: '7px 8px 7px clamp(16px, 1.4vw, 22px)',
-          boxShadow: focused
-            ? '0 18px 44px rgba(0,0,0,0.42), 0 0 0 3px rgba(238,217,138,0.16)'
-            : '0 14px 36px rgba(0,0,0,0.34)',
-          transition: 'border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease',
-        }}
-      >
-        <Search size={20} strokeWidth={2.25} style={{ color: 'rgba(237,231,216,0.72)', flexShrink: 0 }} aria-hidden="true" />
-        <input
-          type="text"
-          name="gv-home-q"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
-          onFocus={() => { setFocused(true); router.prefetch('/conferences/explore'); }}
-          onBlur={() => setTimeout(() => setFocused(false), 150)}
-          placeholder={searchPlaceholder}
-          aria-label="Search conferences by name or city"
-          className="sf-hero-search-input"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            background: 'transparent',
-            border: 'none',
-            outline: 'none',
-            fontFamily: SANS,
-            fontSize: 'clamp(15px, 1.05vw, 17px)',
-            fontWeight: 500,
-            color: CREAM,
-          }}
-        />
-        <button
-          type="button"
-          onClick={submit}
-          aria-label={q ? 'Search conferences' : 'Discover all conferences'}
-          title={q ? 'Search conferences' : 'Discover all conferences'}
-          className="inline-flex items-center justify-center flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] focus-visible:ring-offset-2"
-          style={{
-            width: 'clamp(44px, 3.2vw, 50px)',
-            height: 'clamp(44px, 3.2vw, 50px)',
-            color: '#14100B',
-            backgroundColor: PALE_GOLD,
-            border: 'none',
-            cursor: 'pointer',
-            borderRadius: '9999px',
-            padding: 0,
-            transition: 'transform 160ms ease, background-color 160ms ease',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.backgroundColor = '#F3E3A1'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = PALE_GOLD; }}
-        >
-          <Search size={20} strokeWidth={2.75} aria-hidden="true" />
-        </button>
-      </div>
-
-      {/* Typeahead dropdown — light card floating below the field */}
-      {open && (
-        <div
-          className="absolute left-0 right-0 z-50 overflow-hidden"
-          style={{
-            top: 'calc(100% + 8px)',
-            backgroundColor: 'rgba(250,248,243,0.98)',
-            border: '1px solid rgba(221,212,192,0.9)',
-            borderRadius: 18,
-            boxShadow: '0 22px 54px rgba(0,0,0,0.42)',
-          }}
-        >
-          {matches.length > 0 ? matches.map((c) => (
-            <Link
-              key={c.id}
-              href={`/conferences/${c.slug}`}
-              prefetch
-              onMouseDown={(e) => e.preventDefault()}
-              className="flex items-center gap-3 px-4 py-2.5"
-              style={{ textDecoration: 'none' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; router.prefetch(`/conferences/${c.slug}`); }}
-              onFocus={() => router.prefetch(`/conferences/${c.slug}`)}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-            >
-              <LogoDisc
-                src={conferenceImageSrc(c, 'logo', c.logo_url)}
-                size={34}
-                fallbackText={(c.acronym || c.full_name).slice(0, 3)}
-                style={{ boxShadow: 'none', border: '1px solid rgba(0,0,0,0.08)' }}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: SANS, fontWeight: 700, fontSize: 14.5, color: INK }}>
-                  {landingConfTitle(c)}
-                </span>
-                <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: SANS, fontWeight: 500, fontSize: 12.5, color: INK_55 }}>
-                  {[c.city, c.country].filter(Boolean).join(', ')}
-                </span>
-              </span>
-              <ArrowRight size={15} strokeWidth={2.2} style={{ color: INK_55, flexShrink: 0 }} aria-hidden="true" />
-            </Link>
-          )) : (
-            <Link
-              href={`/conferences/explore?search=${encodeURIComponent(q)}`}
-              onMouseDown={(e) => e.preventDefault()}
-              className="block px-4 py-3.5"
-              style={{ fontFamily: SANS, fontSize: 13.5, color: INK_55, textDecoration: 'none' }}
-            >
-              No conferences match &ldquo;{q}&rdquo;. <span style={{ color: FOREST, fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: '3px' }}>browse all &rarr;</span>
-            </Link>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function HeroTextLink({ href, label }: { href: string; label: string }) {
-  const [hover, setHover] = useState(false);
-  return (
-    <Link
-      href={href}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
-      style={{
-        fontFamily: SANS,
-        fontSize: '13.5px',
-        fontWeight: 800,
-        color: hover ? CREAM : 'rgba(237,231,216,0.82)',
-        textDecoration: 'underline',
-        textUnderlineOffset: '4px',
-        textDecorationThickness: '1.5px',
-        transition: 'color 160ms ease',
-        textShadow: '0 1px 6px rgba(0,0,0,0.4)',
-      }}
+    <form
+      role="search"
+      className="sf-find flex items-center"
+      onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? `/conferences/explore?search=${encodeURIComponent(q.trim())}` : '/conferences/explore'); }}
+      style={{ height: 72, borderRadius: 36, background: '#FFFFFF', padding: '0 9px 0 26px', boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 12px 28px rgba(27,56,40,0.16)' }}
     >
-      {label}
-      <ArrowUpRight size={13} strokeWidth={2.25} style={{ opacity: hover ? 1 : 0.6, transition: 'opacity 160ms ease' }} />
-    </Link>
+      <label className="flex-1 min-w-0" style={{ fontSize: 14, fontWeight: 800, color: INK, lineHeight: 1.3 }}>
+        Where
+        <input
+          type="text" name="gv-home-q" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
+          value={q} onChange={(e) => setQ(e.target.value)} placeholder="Conference or city"
+          className="block w-full focus:outline-none placeholder:text-[#5C5248] placeholder:opacity-100"
+          style={{ border: 0, background: 'none', padding: 0, fontFamily: SANS, fontSize: 17, fontWeight: 500, color: INK }}
+        />
+      </label>
+      <button type="submit" aria-label="Search conferences" className="inline-flex flex-shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ width: 54, height: 54, border: 0, background: PALE_GOLD, color: INK }}>
+        <Search size={21} strokeWidth={2.5} aria-hidden />
+      </button>
+    </form>
   );
 }
 
 /**
- * "Find your seat" carousel, Aceternity-style center-focus carousel,
+ * The role carousel, Aceternity-style center-focus carousel,
  * recovered from the pre-neumorphic build: large center slide, dimmed/scaled
  * side-peek neighbors, circular prev/next arrows below, keyboard + touch/drag
  * support, loops in both directions. Evolved so each slide leads with the

@@ -3,12 +3,11 @@
 // ── The logo ─────────────────────────────────────────────────────────────────
 // ONE wordmark everywhere a header or footer logo appears (owner, 25 Sep 2026):
 // `public/gavelling-logo.png`, the plain word "Gavelling". The "Gavelling
-// Conferences" and "Gavelling Sessions app" lockups are retired. Colour
-// variants are CSS filters over that one file, never new files:
+// Conferences" and "Gavelling Sessions app" lockups are retired. Two
+// versions of the same artwork:
 //
 //   tone="ink"    as drawn (dark on cream / white)
-//   tone="white"  on forest
-//   tone="gold"   on forest, the pale gold
+//   tone="white"  over a photo or on forest: the light-letters file
 //
 // THE FILE HAS PADDING. It is a 1920 x 1080 canvas and the visible word is a
 // 1679 x 416 box at (132, 340) inside it (measured with sharp, 25 Sep 2026).
@@ -35,14 +34,9 @@ const WORD = { x: 8, y: 13, w: 1660, h: 409 };
  *  plus the gavel, so it is drawn this much taller to keep GAVELLING about as big. */
 const LOCKUP_SCALE = 1.25; // was 1.75: the owner found it "way too big" (25 Sep 2026)
 
-// Always the original colours (owner, 25 Sep 2026: "it's white right now - can you
-// make it original colour"). `tone` is still accepted so callers compile, but no
-// surface recolours the logo any more.
-const FILTERS: Record<'ink' | 'white' | 'gold', string | undefined> = {
-  ink: undefined,
-  white: undefined,
-  gold: undefined,
-};
+// Over a photo or on forest the same lockup with light letters (Peter, 22 Dec 2026, "logo A"):
+// its own file, cropped to the artwork, never a box or a filter. Everywhere else the original.
+const LIGHT_LOGO = { src: '/gavelling-logo-ecosystem-light.webp', w: 720, h: 179 };
 
 export function BrandLogo({
   height = 32,
@@ -63,6 +57,7 @@ export function BrandLogo({
   priority?: boolean;
 }) {
   const boxH = Math.round(height * LOCKUP_SCALE);
+  const light = tone !== 'ink';
   const scale = boxH / WORD.h;
   const boxW = Math.round(WORD.w * scale);
   const img = (
@@ -80,23 +75,23 @@ export function BrandLogo({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={BRAND_LOGO_SRC}
+        src={light ? LIGHT_LOGO.src : BRAND_LOGO_SRC}
         alt="Gavelling"
-        width={Math.round(CANVAS.w * scale)}
-        height={Math.round(CANVAS.h * scale)}
+        width={light ? boxW : Math.round(CANVAS.w * scale)}
+        height={light ? boxH : Math.round(CANVAS.h * scale)}
         decoding="async"
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         draggable={false}
         style={{
           position: 'absolute',
-          left: -Math.round(WORD.x * scale),
-          top: -Math.round(WORD.y * scale),
-          width: Math.round(CANVAS.w * scale),
-          height: Math.round(CANVAS.h * scale),
+          left: light ? 0 : -Math.round(WORD.x * scale),
+          top: light ? 0 : -Math.round(WORD.y * scale),
+          width: light ? boxW : Math.round(CANVAS.w * scale),
+          height: light ? boxH : Math.round(CANVAS.h * scale),
+          objectFit: 'contain',
           maxWidth: 'none',
           display: 'block',
-          filter: FILTERS[tone],
         }}
       />
     </span>
