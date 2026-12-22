@@ -35,6 +35,10 @@ select slug, full_name, acronym, start_date, listed_by, is_public
 
 The upsert also refuses a duplicate of an organiser's conference (`reason: on_gavelling`) and updates an existing listing instead of making a second one (dedupe on acronym + year).
 
+**Next editions with no dates yet (22 Dec 2026).** A finished annual listing gets its next edition as a new listing with `dates_tbd: true` (no `id`, same logo, banner, place and links, a short summary saying the dates are not announced, no committees), so the finished page can send visitors on. Its match key ends in `:tbd`, so a later upsert that carries real dates does NOT find it and would make a second listing: **pass the `dates_tbd` row's `id`** when its dates come out. Before adding any dated listing, check for a `dates_tbd` row of the same conference (`where listed_by = 'gavelling' and dates_tbd`). This is the one exception to never touching an existing listing.
+
+**An upsert that answers `created: false` when you meant a new listing has overwritten another one** (same acronym and year). Put the city in the acronym when the acronym is taken by a different conference.
+
 ## What to send
 
 ```sql
@@ -99,3 +103,7 @@ Peter asked for the three hidden listings (CWMUN Paris, CWMUN Rome, IEUMUN) to b
 ## Never list
 
 Regional "Harvard World Model United Nations <country>" editions run with Learn with Leaders (owner, 22 Dec 2026: not legitimate). Seven listings were hidden that day; do not add them or their later years.
+
+## Check the match before writing
+
+`upsert_gavelling_listing` without an id matches on acronym and year only, never the country. On 22 Dec 2026 a Surat "WIN MUN" overwrote the Winchester `winmun2027`. Before a new listing, look for the same acronym in that year; if another conference has it, use a different acronym. Compare Instagram handles with organisers' conferences too (`ldmunkarachi2027` duplicated `ldmun2027`, hidden that day).
