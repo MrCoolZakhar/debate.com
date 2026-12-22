@@ -64,8 +64,16 @@ export async function saveAllocationEmailAuto(
   return { ok: true, templateTurnedOn };
 }
 
+/** Delegates who turned application emails off get no email but still see their seat (prompt 122). */
+function optedOutLine(n: number): string {
+  return n === 1
+    ? '1 has turned off application emails but can see their seat on Gavelling.'
+    : `${n} have turned off application emails but can see their seats on Gavelling.`;
+}
+
 export function allocationSendMessage(result: QueueEventEmailResult, attempted: number): { kind: 'ok' | 'err'; msg: string } {
   const queued = result.queued ?? 0;
+  const optedOut = result.optedOutApplicationIds?.length ?? 0;
   switch (result.outcome) {
     case 'off':
       return { kind: 'err', msg: 'Allocation emails are switched off for this conference. Turn them back on under Communications.' };
@@ -75,12 +83,21 @@ export function allocationSendMessage(result: QueueEventEmailResult, attempted: 
       return { kind: 'err', msg: 'No delegates to email.' };
     default:
       if (queued === 0) {
-        return { kind: 'err', msg: 'Nobody was emailed. Every delegate selected has turned off application emails.' };
+        // Everyone opted out: no email, but the seat is shown (prompt 122), so this is not a failure.
+        if (optedOut > 0 && optedOut >= attempted) {
+          return {
+            kind: 'ok',
+            msg: optedOut === 1
+              ? 'No email sent, because this delegate has turned off application emails. They can now see their seat on Gavelling.'
+              : 'No emails sent, because these delegates have turned off application emails. They can now see their seats on Gavelling.',
+          };
+        }
+        return { kind: 'err', msg: optedOut > 0 ? `Nobody was emailed. ${optedOutLine(optedOut)}` : 'Nobody was emailed.' };
       }
       return {
         kind: 'ok',
         msg: queued < attempted
-          ? `Emailed ${queued} of ${attempted} delegates. The rest have turned off application emails.`
+          ? `Emailed ${queued} of ${attempted} delegates.${optedOut > 0 ? ` ${optedOutLine(optedOut)}` : ''}`
           : `Allocation email sent to ${queued} delegate${queued === 1 ? '' : 's'}.`,
       };
   }
