@@ -45,6 +45,8 @@ Door 6 (opens 6 Dec, 06:00 UTC) is kind `discount_wheel` in `advent_special_door
 - Door 15: the Archive (not built yet; a normal scratch card until then). It takes the kraft-paper wrap door 12 had.
 - Door 16: Competitive MUNillion, round 2 (game 20, 16 Dec 2026; owners, 15 Dec 2026). Same card, rules and prizes as door 4.
 - Door 17: WhatsApp stickers (kind stickers, 17 Dec 2026). Peter's 30 stickers in the public bucket advent-stickers; 12 previews and one button for the whole pack. iPhones get the share sheet (save all to photos), everything else the zip. src/lib/adventStickers.ts, StickersDoorCard.tsx.
+- Door 23: the word game (kind `mun_wordle`, 23 Dec 2026). MUNordle, the answer is CRISIS; guesses are kept in the browser, no prize. src/lib/munWordle.ts, MunWordleDoorCard.tsx. Preview `?advent_preview=wordle`.
+- Door 24: Merry Crisis (kind `crisis_launch`, 24 Dec 2026). The Gavelling Crisis launch card, links to /crisis. MerryCrisisDoorCard.tsx. Preview `?advent_preview=crisis`.
 - Conference voucher winners ($10, $30, $50) email info@gavelling.com within 30 days to claim (owner, 15 Dec 2026).
 
 ## Phone layout

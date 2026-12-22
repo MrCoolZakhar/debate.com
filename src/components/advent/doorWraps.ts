@@ -88,8 +88,11 @@ export const DOOR_WRAPS: Record<number, DoorWrap> = {
     inside: '#7A6424', ribbons: ['v', 'h'], ribbon: '#FFF8EE', bow: { shape: 'bow', a: '#FFF8EE', b: '#E9DCB8' },
     extras: ['sheen'], sparkles: [[12, 22], [84, 18], [22, 74], [72, 78], [48, 88]], sparkle: '#FFF8EE', num: '#5A4108', light: true,
   },
-  // The light number on the dark box, like the other dark wraps (prompt 19: red on black did not read).
-  23: { bg: '#16181C', inside: '#0B0C0E', ribbons: ['tape'], num: '#FFF8EE' },
+  // Door 23, the word game (Christian, 22 Dec 2026): emerald with a gold glow, gold ribbons and bow.
+  23: {
+    bg: 'radial-gradient(90% 80% at 70% 15%, rgba(224,180,58,.28), transparent 60%), linear-gradient(160deg, #14563C, #0A2A1E)',
+    inside: '#06180F', ribbons: ['v', 'h'], ribbon: '#E0B43A', bow: { shape: 'bow', a: '#E0B43A', b: '#A67F1E' }, num: '#F6EEE3',
+  },
   24: {
     bg: 'radial-gradient(90% 80% at 50% 30%, #C8343A, #7A1A1D)',
     inside: '#4A0F11', ribbons: ['V', 'H'], ribbon: '#EED98A', bow: { shape: 'big', a: '#EED98A', b: '#B8952E' },
