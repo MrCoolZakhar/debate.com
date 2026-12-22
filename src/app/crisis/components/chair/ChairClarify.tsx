@@ -108,7 +108,7 @@ export default function ChairClarify({ d, cref, onSent }: { d: Directive; cref: 
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
         rows={4}
         placeholder="Add the detail the backroom asked for"
-        style={{ ...fieldStyle, fontSize: 15, padding: '10px 14px', minHeight: 100, resize: 'vertical' }}
+        style={{ ...fieldStyle, fontSize: 'var(--crisis-field-size, 15px)', padding: '10px 14px', minHeight: 100, resize: 'vertical' }}
       />
       <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
         <Btn tone="green" icon={<Send size={16} strokeWidth={1.5} aria-hidden />} disabled={!text.trim() || busy} onClick={() => { void send(); }}>

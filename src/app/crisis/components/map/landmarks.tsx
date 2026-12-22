@@ -2,13 +2,15 @@
 // Gavelling Crisis map: landmarks (the places a crisis names, e.g. the Jacobin Club in Paris). They come from the crisis
 // settings and are read-only here. Each is a small DOM marker (a round pin with a landmark icon, built with DOM calls from the
 // name, never markup), shown from LANDMARK_DOT_ZOOM; its name sits to the right from LANDMARK_NAME_ZOOM and drops out when it
-// would sit on a name already placed. The markers live right after the map canvas, so units and characters always draw above
-// them. Clicking one opens LandmarkPopover (a small card with the name and the description).
+// would sit on a name already placed. A unit or character there moves it to another side of the pin. The markers live
+// right after the map canvas, so units and characters always draw above them. Clicking one opens LandmarkPopover (a small card with the name and the description).
 
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { Map as MLMap, Marker as MLMarker } from 'maplibre-gl';
 import Portal from '@/components/Portal';
 import type { Landmark } from '@/lib/crisis/types';
+import { ALL_PINS, placeSide, readBoxes, type Side } from './labelSides';
+import { createBoxGrid } from './spatialGrid';
 
 /** The pin shows from this zoom; the name beside it from LANDMARK_NAME_ZOOM. */
 export const LANDMARK_DOT_ZOOM = 11;
@@ -24,6 +26,9 @@ export const LANDMARK_CSS = `
 .wm-lm:focus{outline:none}
 .wm-lm:focus-visible,.wm-lm[data-sel]{box-shadow:0 0 0 3px #EED98A,0 1px 5px rgba(27,56,40,0.45)}
 .wm-lm-name{display:none;position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:5px;white-space:nowrap;font:700 11px/1.1 var(--font-brand),Inter,system-ui,sans-serif;color:#1C1410;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff;pointer-events:none}
+.wm-lm-name[data-side="left"]{left:auto;right:100%;margin:0 5px 0 0}
+.wm-lm-name[data-side="above"]{left:50%;top:auto;bottom:100%;transform:translateX(-50%);margin:0 0 5px}
+.wm-lm-name[data-side="below"]{left:50%;top:100%;transform:translateX(-50%);margin:5px 0 0}
 .wm-map[data-lmz="name"] .wm-lm:not([data-clash]) .wm-lm-name,.wm-map[data-lmz="name"] .wm-lm[data-sel] .wm-lm-name{display:block}
 .wm-map[data-lmz="dot"] .wm-lm[data-sel] .wm-lm-name{display:block}
 .wm-lmpop{position:fixed;left:0;top:0;z-index:2000;width:272px;max-width:calc(100vw - 16px);box-sizing:border-box;background:rgba(255,255,255,0.99);border-radius:14px;padding:11px 13px 12px;font-family:var(--font-brand),Inter,system-ui,sans-serif;color:#1C1410;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),0 0 0 1px rgba(27,56,40,0.08),6px 8px 20px rgba(27,56,40,0.22)}
@@ -64,6 +69,8 @@ export interface LandmarkLayer {
   setLandmarks: (list: Landmark[]) => void;
   /** Shows or hides all of them (the "Landmarks" switch). */
   setOn: (on: boolean) => void;
+  /** Places the names again (the units or characters moved). */
+  refresh: () => void;
   /** Marks one as the open one (its name stays shown); null clears it. */
   setSelected: (id: string | null) => void;
   destroy: () => void;
@@ -92,14 +99,21 @@ export function createLandmarkLayer(map: MLMap, ml: typeof import('maplibre-gl')
   const collide = () => {
     timer = null;
     if (level() !== 'name') return;
-    const placed: Array<[number, number, number, number]> = [];
+    const pins = readBoxes(host, ALL_PINS);
+    const placed = createBoxGrid();
     const order = [...live.values()].sort((a, b) => (a.lm.id === selected ? -1 : b.lm.id === selected ? 1 : 0));
     for (const { el, lm } of order) {
       const p = map.project([lm.lng, lm.lat]);
-      const box: [number, number, number, number] = [p.x - 10, p.y - 9, p.x + 16 + lm.name.length * 6.4, p.y + 9];
-      const clash = placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]);
-      if (clash && lm.id !== selected) el.setAttribute('data-clash', '1');
-      else { el.removeAttribute('data-clash'); placed.push(box); }
+      const pin = { x1: p.x - 10, y1: p.y - 9, x2: p.x + 10, y2: p.y + 9 };
+      const name = el.querySelector<HTMLElement>('.wm-lm-name');
+      const spot = placed.overlaps(pin, 0) ? null : placeSide(pin, lm.name.length * 6.4, 14, 5, pins, placed, name?.dataset.side as Side | undefined);
+      if (name) { if (spot && spot.side !== 'right') name.dataset.side = spot.side; else delete name.dataset.side; }
+      if (!spot && lm.id !== selected) el.setAttribute('data-clash', '1');
+      else {
+        el.removeAttribute('data-clash');
+        placed.add(pin);
+        if (spot) placed.add(spot.box);
+      }
     }
   };
   const schedule = () => { if (timer === null) timer = window.setTimeout(collide, 90); };
@@ -153,6 +167,7 @@ export function createLandmarkLayer(map: MLMap, ml: typeof import('maplibre-gl')
       } catch { /* the map works without landmarks */ }
     },
     setOn(v) { on = v; syncLevel(); schedule(); },
+    refresh: schedule,
     setSelected(id) {
       selected = id;
       for (const [key, h] of live) { if (key === id) h.el.setAttribute('data-sel', '1'); else h.el.removeAttribute('data-sel'); }

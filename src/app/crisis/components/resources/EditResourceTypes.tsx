@@ -121,7 +121,7 @@ export default function EditResourceTypes({ refx, types, resources, onClose, onC
     <Card warm style={{ marginBottom: 14 }}>
       <CardTitle icon={<Ruler size={17} strokeWidth={1.5} aria-hidden />} right={<Btn tone="ghost" size="sm" onClick={onClose}>Done</Btn>}>Names and Measures</CardTitle>
       {types.length === 0 ? <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No resource types yet.</p> : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 440px), 1fr))', maxHeight: 'calc(100dvh - 240px)', overflowY: 'auto' }}>
+        <ul className="md:max-h-[calc(100dvh-240px)] md:overflow-y-auto" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 440px), 1fr))' }}>
           {types.map((t) => <TypeRow key={t.id} refx={refx} type={t} amounts={resources.filter((r) => r.type_id === t.id).length} onChanged={onChanged} />)}
         </ul>
       )}

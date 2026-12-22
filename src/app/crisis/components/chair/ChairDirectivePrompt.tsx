@@ -190,7 +190,7 @@ export function ChairDirectiveCard({ d, author, cabinet, cref, readOnly = false,
               maxLength={500}
               autoFocus
               placeholder={mode === 'changes' ? 'Say what to change' : 'Say why'}
-              style={{ ...fieldStyle, fontSize: 15.5, padding: '12px 14px', minHeight: 120, resize: 'vertical' }}
+              style={{ ...fieldStyle, fontSize: 'var(--crisis-field-size, 15.5px)', padding: '12px 14px', minHeight: 120, resize: 'vertical' }}
             />
             <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
               <Btn
@@ -363,14 +363,14 @@ export default function ChairDirectivePrompt() {
   return (
     <Portal>
       {/* Hidden (not unmounted) while another dialog is open, so a half-written note is not lost. */}
-      <div className="chair-pop-wrap" style={{ position: 'fixed', inset: 0, zIndex: 230, display: blocked ? 'none' : 'grid', placeItems: 'center', padding: '44px 12px 12px', fontFamily: CK.font }}>
+      <div className="chair-pop-wrap" style={{ position: 'fixed', inset: 0, zIndex: 230, display: blocked ? 'none' : 'grid', placeItems: 'center', padding: '44px 12px 12px', overflowY: 'auto', overflowX: 'hidden', fontFamily: CK.font }}>
         <style>{`
           @keyframes chair-pop-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
           .chair-pop { animation: chair-pop-in 220ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .chair-pop { animation: none; } }
         `}</style>
         {/* A stray click beside the card never throws away a note or an answer being typed. */}
-        <div aria-hidden className="cm-fade" onMouseDown={() => { if (!Array.from(panel.current?.querySelectorAll('textarea') ?? []).some((t) => t.value.trim())) close(d); }} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
+        <div aria-hidden className="cm-fade" onMouseDown={() => { if (!Array.from(panel.current?.querySelectorAll('textarea') ?? []).some((t) => t.value.trim())) close(d); }} style={{ position: 'fixed', inset: 0, background: 'rgba(58,14,15,0.5)' }} />
         <div
           ref={panel}
           data-chair-prompt=""
@@ -379,7 +379,7 @@ export default function ChairDirectivePrompt() {
           aria-label={canAnswer ? 'Cabinet directive needing more detail' : readOnly ? 'Cabinet directive' : 'Cabinet directive for your decision'}
           tabIndex={-1}
           className="chair-pop focus:outline-none"
-          style={{ position: 'relative', width: 'min(620px, 100%)', maxHeight: 'calc(100dvh - 56px)' }}
+          style={{ position: 'relative', width: 'min(620px, 100%)' }}
         >
           {canAnswer ? <PopBanner icon={<HelpCircle size={26} strokeWidth={1.6} />}>More Detail Needed!</PopBanner> : !readOnly && <PopBanner icon={<ScrollText size={26} strokeWidth={1.6} />}>New Cabinet Directive!</PopBanner>}
           <div key={d.status === 'clarify' ? `clarify:${d.id}@${d.answered_at ?? ''}` : d.id} className={queue > 1 ? (dir === 'prev' ? 'cm-prev' : 'cm-next') : undefined}>

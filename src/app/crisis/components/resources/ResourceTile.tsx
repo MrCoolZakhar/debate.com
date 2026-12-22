@@ -1,6 +1,8 @@
 'use client';
 // Gavelling Crisis: one resource tile (round 2, 14 Dec 2026): the name and the amount, a small graph of how it changed, the last change,
 // and for staff with the power a pencil that opens the stepper and the reason in place (the tile then takes the whole row).
+// The graph takes whatever height the tile is given. A resource with no amount yet is drawn only while its amount is being set
+// (`startOpen`, from the "not set" row at the bottom of a cabinet's card).
 
 import { useState } from 'react';
 import { Minus, Pencil, Plus, TriangleAlert } from 'lucide-react';
@@ -23,15 +25,19 @@ export function fmt(n: number): string {
 }
 export function signed(n: number): string { return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`; }
 
-export default function ResourceTile({ refx, type, resource, target, last, canEdit, who, series }: {
+export default function ResourceTile({ refx, type, resource, target, last, canEdit, who, series, startOpen, onClose }: {
   refx: CrisisRef; type: ResourceType; resource: Resource | null;
   target: { cabinet_id?: string; character_id?: string };
   last: LastChange | null; canEdit: boolean;
   /** The amounts over time for the small graph (undefined = still reading). */
   series?: Series | null;
   who?: { name: string; picture_url: string | null; color: string };
+  /** Start with the editor open. */
+  startOpen?: boolean;
+  /** The editor was left: by Save (true) or Back (false). */
+  onClose?: (saved: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!startOpen);
   // Kept as typed: a number field reads "" while only the minus sign is there, and turning that into 0 wiped the minus.
   const [deltaText, setDeltaText] = useState('');
   const delta = Number(deltaText) || 0;
@@ -57,6 +63,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
         notifyOk(`${type.name} changed`, 'crisis-resource');
       }
       setOpen(false); setDeltaText(''); setReason(''); setHint(null);
+      onClose?.(true);
     } catch (e) {
       notifyErr(crisisError(e, 'Could not change the resource.'), 'crisis-resource');
     } finally { setBusy(false); }
@@ -70,7 +77,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
   const belowZero = !!resource && delta !== 0 && after < 0;
 
   return (
-    <div style={{ position: 'relative', gridColumn: open ? '1 / -1' : undefined, background: CK.card, borderRadius: 16, boxShadow: CK.shadow, padding: '10px 12px', minWidth: 0, border: '1px solid rgba(27,56,40,0.08)' }}>
+    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gridColumn: open ? '1 / -1' : undefined, background: CK.card, borderRadius: 16, boxShadow: CK.shadow, padding: '10px 12px', minWidth: 0, border: '1px solid rgba(27,56,40,0.08)' }}>
       {/* Clicking the name or the amount opens the history graph. */}
       <button
         type="button"
@@ -78,7 +85,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
         onClick={() => setHistory(true)}
         aria-label={`${type.name}: see how it changed`}
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-        style={{ display: 'block', width: '100%', border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: resource ? 'pointer' : 'default', fontFamily: CK.font, color: 'inherit', borderRadius: 10 }}
+        style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', width: '100%', border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: resource ? 'pointer' : 'default', fontFamily: CK.font, color: 'inherit', borderRadius: 10 }}
       >
       <span className="flex items-center gap-2" style={{ color: CK.red, paddingRight: canEdit && resource && !open ? 30 : 0 }}>
         {who ? <Avatar name={who.name} src={who.picture_url} size={26} color={who.color} /> : resourceIcon(type.name, 18)}
@@ -94,7 +101,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
           <><b style={{ fontSize: 26, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: CK.ink }}>{fmt(resource.amount)}</b><span style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft }}>{unit}</span></>
         ) : <span style={{ fontSize: 13, color: CK.muted, fontWeight: 600 }}>Not set</span>}
       </span>
-      {resource && <span style={{ display: 'block', marginTop: 6 }}><ResourceSpark values={series} /></span>}
+      {resource && <span style={{ display: 'flex', flexDirection: 'column', flex: '1 1 36px', minHeight: 36, maxHeight: 150, marginTop: 6 }}><ResourceSpark values={series} fill /></span>}
       </button>
       {last && (
         <p style={{ margin: '4px 0 0', fontSize: 12, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
@@ -109,7 +116,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
               onClick={() => setOpen(true)}
               aria-label={`Change ${type.name}`}
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.94] transition-transform"
-              style={{ border: 0, cursor: 'pointer', width: 28, height: 28, borderRadius: 9, display: 'grid', placeItems: 'center', background: CK.well, color: CK.forest }}
+              style={{ border: 0, cursor: 'pointer', width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', background: CK.well, color: CK.forest }}
             >
               <Pencil size={14} strokeWidth={1.5} aria-hidden />
             </button>
@@ -161,12 +168,12 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
               </span>
             </>
           ) : (
-            <input type="number" value={initial} onChange={(e) => setInitial(e.target.value)} aria-label="Starting amount" style={fieldStyle} />
+            <input type="number" value={initial} autoFocus={startOpen} onFocus={(e) => e.target.select()} onChange={(e) => setInitial(e.target.value)} aria-label="Starting amount" style={fieldStyle} />
           )}
           {hint && <span role="alert" style={{ fontSize: 12, fontWeight: 700, color: CK.red }}>{hint}</span>}
           <div className="flex gap-2">
             <Btn tone="green" size="sm" disabled={busy} onClick={save}>{resource ? `Save ${delta ? signed(delta) : ''}`.trim() : 'Save'}</Btn>
-            <Btn tone="ghost" size="sm" onClick={() => { setOpen(false); setHint(null); setDeltaText(''); }}>Back</Btn>
+            <Btn tone="ghost" size="sm" onClick={() => { setOpen(false); setHint(null); setDeltaText(''); onClose?.(false); }}>Back</Btn>
           </div>
         </div>
       )}

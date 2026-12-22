@@ -1,7 +1,8 @@
 'use client';
 // Gavelling Crisis: "Front Rooms", every cabinet's live room as the organiser's Live Status card in a smaller size
-// (commandRoomCard.tsx), always on screen: the cards share the card's height and drop their small rows when short, so
-// nothing scrolls. A click opens the room pop-up (the organiser's live status for that room).
+// (commandRoomCard.tsx), always on screen: the cards share the card's height and drop their small rows when short (two
+// columns from three cabinets; only past four does the list scroll). A click opens the room pop-up (the organiser's live
+// status for that room).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CrisisRef } from '@/lib/crisis/api';
@@ -63,12 +64,12 @@ export function FrontRoomsCard({ cabinets, conferenceId, rooms, failed }: {
       {/* No header (review round 1): the cards are the cabinets' own rooms and say so. */}
       <h2 className="sr-only">Committee Rooms</h2>
       {cabinets.length === 0 ? <EmptyLine>No cabinets yet.</EmptyLine> : (
-        <div className="cmd-rooms-list flex flex-col" style={{ gap: 0 }}>
+        <div className="cmd-rooms-list flex flex-col" data-many={cabinets.length > 2 ? '' : undefined} data-crowd={cabinets.length > 4 ? '' : undefined} style={{ gap: 0 }}>
           {cabinets.map((cab, i) => {
             const r = byCab.get(cab.id);
             const linked = !!r?.live;
             return (
-              <div key={cab.id} className="rm-slot cm-rise" style={{ ['--i' as string]: i, flex: '1 1 152px', paddingTop: ROOM_OVERHANG + 6, maxHeight: 156 + ROOM_OVERHANG }}>
+              <div key={cab.id} className="rm-slot cm-rise" style={{ ['--i' as string]: i, flex: '1 1 152px', paddingTop: ROOM_OVERHANG + 6 }}>
                 <CrisisRoomCard
                   cab={cab}
                   live={r?.live ?? null}

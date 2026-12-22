@@ -16,9 +16,9 @@ import type { Character } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, Segmented, agoLabel } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { PageHeading } from '../command/setupKit';
+import { useNarrowScreen } from './messageParts';
 
 const POLL_MS = 60_000;
-const PANE_H = 'calc(100dvh - 170px)';
 
 interface Thread { key: string; kind: 'pair' | 'group'; title: string; members: string[]; messages: ChatMessage[]; last: ChatMessage }
 
@@ -90,10 +90,14 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
     return [...by.values()].sort((a, b) => b.last.timestamp.getTime() - a.last.timestamp.getTime());
   }, [data, cab?.id]);
 
-  const shown = threads.find((t) => t.key === open) ?? threads[0] ?? null;
+  // On a phone the list and the chat take turns: the first chat opens by itself only where both fit.
+  const narrow = useNarrowScreen();
+  const shown = threads.find((t) => t.key === open) ?? (narrow ? null : threads[0]) ?? null;
+  const reading = open !== null && shown !== null;
 
   return (
     <div style={{ fontFamily: CK.font }}>
+      <div className={reading ? 'hidden md:block' : undefined}>
       <PageHeading
         title="Delegate Chats"
         right={(
@@ -109,8 +113,9 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
       <p className="flex items-center" style={{ gap: 6, margin: '-6px 0 12px', fontSize: 13, color: CK.inkSoft }}>
         <Eye size={14} strokeWidth={1.6} aria-hidden />View only. Private chats and group chats between delegates in the committee room.
       </p>
+      </div>
       <div className="grid gap-3.5 md:grid-cols-[minmax(260px,340px)_1fr]">
-        <Card style={{ padding: 8, height: PANE_H, minHeight: 320, overflowY: 'auto' }}>
+        <Card className={`h-[calc(100dvh-230px)] md:h-[calc(100dvh-170px)] ${reading ? 'hidden md:block' : ''}`} style={{ padding: 8, minHeight: 320, overflowY: 'auto' }}>
           {!data && !failed ? (
             <div style={{ padding: 6 }}>{[0, 1, 2, 3].map((i) => <div key={i} style={{ height: 52, borderRadius: 12, background: CK.well, marginBottom: 8 }} />)}</div>
           ) : failed && !data ? (
@@ -148,14 +153,19 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
             );
           })}
         </Card>
-        <Card style={{ padding: 0, height: PANE_H, minHeight: 320, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <Card className={`h-[calc(100dvh-140px)] md:h-[calc(100dvh-170px)] flex-col ${reading ? 'flex' : 'hidden md:flex'}`} style={{ padding: 0, minHeight: 320, overflow: 'hidden' }}>
           {!shown ? (
             <p style={{ margin: 'auto', padding: 24, fontSize: 14, color: CK.inkSoft, textAlign: 'center' }}>Pick a chat to read it.</p>
           ) : (
             <>
-              <div style={{ padding: '12px 16px', borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
-                <b style={{ display: 'block', fontSize: 15, color: CK.ink, overflowWrap: 'anywhere' }}>{shown.title}</b>
-                {shown.kind === 'group' && <span style={{ display: 'block', fontSize: 12, color: CK.muted, overflowWrap: 'anywhere' }}>{shown.members.join(', ')}</span>}
+              <div className="flex items-center" style={{ gap: 10, padding: '12px 16px', borderBottom: `1px solid ${CK.hair}`, flex: 'none' }}>
+                <button type="button" onClick={() => setOpen(null)} aria-label="Back to all chats" className="md:hidden grid place-items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ width: 40, height: 40, margin: '-2px -4px -2px -10px', flex: 'none', border: 0, borderRadius: 10, background: 'transparent', color: CK.forest, cursor: 'pointer' }}>
+                  <ArrowLeft size={20} strokeWidth={1.5} aria-hidden />
+                </button>
+                <div style={{ minWidth: 0 }}>
+                  <b style={{ display: 'block', fontSize: 15, color: CK.ink, overflowWrap: 'anywhere' }}>{shown.title}</b>
+                  {shown.kind === 'group' && <span style={{ display: 'block', fontSize: 12, color: CK.muted, overflowWrap: 'anywhere' }}>{shown.members.join(', ')}</span>}
+                </div>
               </div>
               <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px' }}>
                 {shown.messages.map((m) => {

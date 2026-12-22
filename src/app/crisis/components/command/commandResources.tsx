@@ -19,6 +19,8 @@ import { HoverHint } from '@/components/HoverHint';
 /** Chips shown per cabinet on Command; "See all" opens everything. */
 const PER_CABINET = 8;
 const PER_CABINET_TWO = 10;
+/** Three or more cabinets in two columns: fewer chips each, so the card stays short and the rooms above keep their height. */
+const PER_CABINET_MANY = 4;
 
 function Chip({ name, unit, value, change, color, onOpen }: {
   name: string; unit?: string | null; value: number; change?: number; color: string; onOpen: () => void;
@@ -66,7 +68,7 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
 
   return (
     <Card className="cmd-card cmd-res" style={{ padding: '10px 12px 10px', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ marginBottom: -4 }}>
+      <div style={{ marginBottom: -4, flex: 'none' }}>
         <CardTitle
           icon={<Landmark size={16} strokeWidth={1.5} />}
           right={withRes.length > 0 ? <Btn size="sm" tone="ghost" onClick={() => setView({ kind: 'all' })}>See all</Btn> : undefined}
@@ -83,13 +85,15 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
         )
         : (
           <div className={two ? 'grid' : 'flex flex-col'} style={{ gap: 5, flex: '0 1 auto', minHeight: 0, overflowY: 'auto', ...(two ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignContent: 'start' } : {}) }}>
-            {withRes.map((cab) => {
+            {withRes.map((cab, i) => {
               const rows = cabinetRows(cab.id);
-              const shown = rows.slice(0, two ? PER_CABINET_TWO : PER_CABINET);
+              const shown = rows.slice(0, two ? (withRes.length > 2 ? PER_CABINET_MANY : PER_CABINET_TWO) : PER_CABINET);
+              // An odd last band in two columns takes the whole row.
+              const wide = two && withRes.length % 2 === 1 && i === withRes.length - 1;
               return (
                 // One tinted band per cabinet: the logo and name, then the chips packed close in rows. The card is as tall as its
                 // bands, so nothing is left empty.
-                <div key={cab.id} className={two ? 'flex flex-col' : 'flex items-center'} style={{ gap: two ? 6 : 10, minWidth: 0, padding: '5px 8px', borderRadius: 14, background: cabinetTint(cab.color, 0.07) }}>
+                <div key={cab.id} className={two ? 'flex flex-col' : 'flex items-center'} style={{ gap: two ? 6 : 10, minWidth: 0, padding: '5px 8px', borderRadius: 14, background: cabinetTint(cab.color, 0.07), gridColumn: wide ? '1 / -1' : undefined }}>
                   <span className="flex items-center" style={{ gap: 6, flex: 'none', ...(two ? {} : { width: 96 }), minWidth: 0 }}>
                     <CabinetLogo cabinet={cab} size={22} />
                     <b style={{ fontSize: 12.5, color: cab.color, overflowWrap: 'anywhere', lineHeight: 1.2 }}>{cab.short_name || cab.name}</b>

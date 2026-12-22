@@ -3,7 +3,7 @@
 // around every page of one crisis. Pages read the shared state with useCrisis().
 
 import { DEMO_HREF, DEMO_ID } from '../../landing/demo';
-import TryAsPanel from '../../components/command/TryAsPanel';
+import DemoPicker from '../../components/command/DemoPicker';
 import PressRedirect from '../../components/news/PressRedirect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -230,7 +230,8 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
   const signOutCode = async () => {
     try { await codeLogout(v.ref); } catch { /* the token is cleared below anyway */ }
     clearCrisisToken(v.ref.conf, v.ref.crisis);
-    if (viewingAs) window.location.assign(v.core.crisis.is_demo ? '/crisis' : `/crisis/${v.ref.conf}/${v.ref.crisis}`);
+    // In the demo this lands on "Who Do You Want to Be?" again.
+    if (viewingAs) window.location.assign(`/crisis/${v.ref.conf}/${v.ref.crisis}`);
     else router.replace('/crisis');
   };
   return (
@@ -251,7 +252,7 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
         </span>
         <NotificationBell />
         {viewingAs ? (
-          <Btn tone="red" size="sm" onClick={signOutCode} icon={<LogOut size={14} strokeWidth={1.6} />}>Back to my account</Btn>
+          <Btn tone="red" size="sm" onClick={signOutCode} icon={<LogOut size={14} strokeWidth={1.6} />}>{v.core.crisis.is_demo ? 'Change person' : 'Back to my account'}</Btn>
         ) : codeUser ? (
           <Btn tone="ghost" size="sm" onClick={signOutCode} icon={<LogOut size={14} strokeWidth={1.6} />}>Sign out</Btn>
         ) : (
@@ -343,7 +344,7 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
     // Signed in: pick who to be. Also where an expired two-hour test token lands.
     return (
       <main className="min-h-screen grid place-items-center" style={{ background: CK.pageBg, fontFamily: CK.font, padding: 16 }}>
-        <div style={{ width: '100%', maxWidth: 760 }}><TryAsPanel demo cref={{ conf, crisis: crisisSlug, id: DEMO_ID }} /></div>
+        <DemoPicker cref={{ conf, crisis: crisisSlug, id: DEMO_ID }} />
       </main>
     );
   }

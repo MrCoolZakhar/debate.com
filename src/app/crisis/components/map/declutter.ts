@@ -2,10 +2,13 @@
 // 1. Units of one side standing close together become ONE token with a count; zooming in (or a click on it) spreads them.
 //    At the deepest zoom, where zooming cannot separate them any more, they fan out around their spot instead.
 // 2. Country names step aside from tokens and from each other, and hide when there is no room. A character's name
-//    hides when it would sit under a token or another name; it comes back on hover.
-// Only DOM reads, then DOM writes, once per call. No React state. Screen grids keep every comparison to neighbours.
+//    tries the other sides of the portrait when it would sit under a token or another name, and hides when none is
+//    free; it comes back on hover.
+// Once per call, in batches: read, write the groups, read the pieces where they now stand, write the names. No React
+// state. Screen grids keep every comparison to neighbours.
 
 import type { Map as MLMap, Marker as MLMarker } from 'maplibre-gl';
+import { NAME_SIDES, UNIT_PINS, readBoxes, sideBox, sideOrder, type Side } from './labelSides';
 import { createBoxGrid, createPointGrid, type GridBox } from './spatialGrid';
 
 export interface MarkerRec { marker: MLMarker; el: HTMLElement }
@@ -63,7 +66,7 @@ export function declutter(inp: DeclutterInput): Groups {
     plan.push({ lead: a, members });
   }
 
-  // ── 2. read every box we need before writing anything ──
+  // ── 2. read the country labels ──
   const host = map.getContainer().getBoundingClientRect();
   const ox = host.left; const oy = host.top;
   const labelRecs = [...labels.values()].map((l) => {
@@ -73,17 +76,6 @@ export function declutter(inp: DeclutterInput): Groups {
     // Where the label would sit with no offset.
     const b = boxOf(r, ox, oy);
     return { mk: l.mk, el, big: el.classList.contains('wm-clabel-big'), base: { x1: b.x1 - off.x, y1: b.y1 - off.y, x2: b.x2 - off.x, y2: b.y2 - off.y } };
-  });
-  const charRecs = [...chars.values()].map((m) => {
-    const disc = m.el.querySelector<HTMLElement>('.wm-char-disc');
-    const name = m.el.querySelector<HTMLElement>('.wm-char-name');
-    const crowd = !!name && name.style.display === 'none';
-    return {
-      el: m.el,
-      disc: disc ? boxOf(disc.getBoundingClientRect(), ox, oy) : boxOf(m.el.getBoundingClientRect(), ox, oy),
-      name: name && !crowd ? boxOf(name.getBoundingClientRect(), ox, oy) : null,
-      nameEl: name,
-    };
   });
 
   // ── 3. write: groups ──
@@ -130,18 +122,37 @@ export function declutter(inp: DeclutterInput): Groups {
     }
   }
 
-  // Obstacles for names: every token still drawn, and every character's portrait.
-  const obstacles = createBoxGrid();
-  const half = tokenPx / 2;
-  for (const { lead, members } of plan) {
-    if (members.length >= 2 && deepest) {
-      for (const g of members) { const o = g.m.marker.getOffset(); obstacles.add({ x1: g.x + o.x - half, y1: g.y + o.y - half, x2: g.x + o.x + half, y2: g.y + o.y + half }); }
-    } else obstacles.add({ x1: lead.x - half, y1: lead.y - half, x2: lead.x + half, y2: lead.y + half });
-  }
-  for (const c of charRecs) obstacles.add(c.disc);
+  // Every character name is let back in before it is measured: a hidden one has no size, and would be placed blind.
+  const nameEls = [...chars.values()].map((m) => ({ m, nameEl: m.el.querySelector<HTMLElement>('.wm-char-name') }));
+  for (const { nameEl } of nameEls) nameEl?.classList.remove('wm-name-off');
 
-  // ── 4. write: country names, the big ones first ──
+  // ── 4. read the pieces as they now stand: tokens and their counts, portraits, name sizes ──
+  const obstacles = readBoxes(map.getContainer(), UNIT_PINS);
+  const charRecs = nameEls.map(({ m, nameEl }) => {
+    const disc = boxOf((m.el.querySelector<HTMLElement>('.wm-char-disc') ?? m.el).getBoundingClientRect(), ox, oy);
+    obstacles.add(disc);
+    const r = nameEl?.getBoundingClientRect();
+    return { disc, nameEl, w: r?.width ?? 0, h: r?.height ?? 0 };
+  });
+
+  // ── 5. write: characters' names (they win over country and place names) ──
   const placed = createBoxGrid();
+  for (const c of charRecs) {
+    // No size: the name is put away inside a crowd.
+    if (!c.nameEl || !c.w) continue;
+    let at: Side | null = null;
+    for (const side of sideOrder(NAME_SIDES, c.nameEl.dataset.side as Side | undefined)) {
+      const b = sideBox(side, c.disc, c.w, c.h, side === 'below' || side === 'above' ? 2 : 3);
+      if (obstacles.overlaps(b, 2, c.disc) || placed.overlaps(b)) continue;
+      at = side;
+      placed.add(b);
+      break;
+    }
+    c.nameEl.classList.toggle('wm-name-off', !at);
+    if (at && at !== 'below') c.nameEl.dataset.side = at; else delete c.nameEl.dataset.side;
+  }
+
+  // ── 6. write: country names, the big ones first ──
   const steps = [0, -1, 1, -2, 2];
   labelRecs.sort((a, b) => Number(b.big) - Number(a.big));
   for (const l of labelRecs) {
@@ -158,15 +169,6 @@ export function declutter(inp: DeclutterInput): Groups {
       break;
     }
     if (!done) { l.mk.setOffset([0, 0]); l.el.classList.add('wm-lab-off'); }
-  }
-
-  // ── 5. write: characters' names ──
-  for (const c of charRecs) {
-    if (!c.nameEl) continue;
-    if (!c.name) { c.nameEl.classList.remove('wm-name-off'); continue; }
-    const blocked = obstacles.overlaps(c.name, 2, c.disc) || placed.overlaps(c.name);
-    c.nameEl.classList.toggle('wm-name-off', blocked);
-    if (!blocked) placed.add(c.name);
   }
 
   // Names fade when the whole world is in view.

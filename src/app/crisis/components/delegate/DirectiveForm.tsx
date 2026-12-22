@@ -407,18 +407,22 @@ export default function DirectiveForm({
 
   const band = cabinet?.color || red;
 
-  // The Themes picker is one small square; the co-authors picker is a few overlapping portraits. Both sit on the Kind row.
+  // The Themes picker shows its icon and a word ("Add themes" until something is chosen); the co-authors picker is a few overlapping portraits.
+  // Both sit on the Kind row.
   const SQUARE = 36;
   const themeTrigger = (chosen: MultiOption[]) => {
     const n = chosen.length;
     return (
-      <span aria-hidden className="grid place-items-center" style={{ width: SQUARE, height: SQUARE, color: CK.red }}>
-        {n === 0 ? <Tags size={18} strokeWidth={1.5} /> : n === 1 ? themeIcon(chosen[0].value, 20) : (
-          <span className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 2, lineHeight: 0 }}>
-            {chosen.slice(0, n > 4 ? 3 : 4).map((o) => <span key={o.value}>{themeIcon(o.value, 12)}</span>)}
-            {n > 4 && <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: '12px', textAlign: 'center', color: CK.inkSoft }}>+{n - 3}</span>}
-          </span>
-        )}
+      <span className="inline-flex items-center" style={{ gap: 7, height: SQUARE, padding: '0 12px', color: CK.forest, fontSize: 12.5, fontWeight: 700, fontFamily: CK.font }}>
+        <span aria-hidden className="inline-flex items-center" style={{ color: CK.red, lineHeight: 0 }}>
+          {n === 0 ? <Tags size={16} strokeWidth={1.5} /> : n === 1 ? themeIcon(chosen[0].value, 18) : (
+            <span className="grid items-center" style={{ gridTemplateColumns: '1fr 1fr', gap: 2, lineHeight: 0 }}>
+              {chosen.slice(0, n > 4 ? 3 : 4).map((o) => <span key={o.value}>{themeIcon(o.value, 12)}</span>)}
+              {n > 4 && <span style={{ fontSize: 10.5, fontWeight: 800, lineHeight: '12px', textAlign: 'center', color: CK.inkSoft }}>+{n - 3}</span>}
+            </span>
+          )}
+        </span>
+        {n === 0 ? 'Add themes' : 'Themes'}
       </span>
     );
   };
@@ -570,7 +574,7 @@ export default function DirectiveForm({
 
       <div className="flex flex-col" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
       <div className="flex flex-col gap-2.5" style={{ flex: 1, minHeight: 0 }} inert={locked} aria-hidden={locked || undefined}>
-        {/* ONE compact row: the kind, the themes (one small square) and, for a joint directive, the co-authors. */}
+        {/* ONE compact row: the kind, the themes and, for a joint directive, the co-authors. */}
         <HoverHint text={isCab ? 'Sent in the name of the whole cabinet. Your chair may look at it first' : ''}><div className="flex flex-wrap items-center" style={{ gap: 8, flex: 'none' }}>
           {editing ? (
             <span className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 800, color: CK.red, height: SQUARE }}>
@@ -596,7 +600,7 @@ export default function DirectiveForm({
             onChange={(v) => set('themes', v)}
             placeholder="Pick any that fit"
             renderTrigger={themeTrigger}
-            triggerStyle={{ ...chipBg, width: SQUARE, height: SQUARE, padding: 0, justifyContent: 'center' }}
+            triggerStyle={{ ...chipBg, height: SQUARE, padding: 0 }}
             triggerTitle={d.themes.length ? `Themes: ${d.themes.join(', ')}` : 'Themes (optional)'}
           />
           {askVisibility && !editing && (

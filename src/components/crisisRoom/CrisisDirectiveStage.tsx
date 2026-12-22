@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import Portal from '@/components/Portal';
+import { DirectiveBody } from '@/app/crisis/components/directives/attachedImage';
 import type { Delegate } from '@/lib/types';
 import type { CrisisRoom } from './useCrisisRoom';
 import CrisisDirectiveVote, { hasStoredCrisisVote } from './CrisisDirectiveVote';
@@ -90,7 +91,7 @@ function StageBody({ room, code, role, delegates, directiveId, startVote }: {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-[clamp(24px,5vw,80px)] py-[clamp(16px,2.4vw,32px)]">
-          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(20px, 2.3vw, 36px)', lineHeight: 1.45 }}>{d.body}</p>
+          <DirectiveBody body={d.body} thumb={520} style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 'clamp(20px, 2.3vw, 36px)', lineHeight: 1.45 }} />
         </div>
 
         <div className="shrink-0 px-[clamp(24px,5vw,80px)] py-[clamp(14px,2vw,26px)]" style={{ borderTop: '1px solid rgba(27,56,40,0.14)', background: '#FFFFFF' }}>

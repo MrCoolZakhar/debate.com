@@ -196,13 +196,13 @@ export default function CabinetDirectivePrompt() {
   const arrived = agoLabel(d.waiting_since || d.created_at, now);
   return (
     <Portal>
-      <div className="cd-wrap" style={{ position: 'fixed', inset: 0, zIndex: 240, display: 'grid', placeItems: 'center', padding: '44px 12px 12px', fontFamily: CK.font }}>
+      <div className="cd-wrap" style={{ position: 'fixed', inset: 0, zIndex: 240, display: 'grid', placeItems: 'center', padding: '44px 12px 12px', overflowY: 'auto', overflowX: 'hidden', fontFamily: CK.font }}>
         <style>{`
           @keyframes cd-pop-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
           .cd-panel { animation: cd-pop-in 260ms cubic-bezier(0.22,1,0.36,1); }
           @media (prefers-reduced-motion: reduce) { .cd-panel { animation: none; } }
         `}</style>
-        <div aria-hidden className="cm-fade" onMouseDown={() => markHandled(d.id)} style={{ position: 'absolute', inset: 0, background: 'rgba(42,10,12,0.62)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
+        <div aria-hidden className="cm-fade" onMouseDown={() => markHandled(d.id)} style={{ position: 'fixed', inset: 0, background: 'rgba(42,10,12,0.62)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
         <div
           ref={panel}
           data-cd-prompt=""
@@ -211,7 +211,7 @@ export default function CabinetDirectivePrompt() {
           aria-label={picking ? 'Allocate this directive' : 'New cabinet directive'}
           tabIndex={-1}
           className="cd-panel focus:outline-none"
-          style={{ position: 'relative', width: 'min(620px, 100%)', maxHeight: 'calc(100dvh - 56px)' }}
+          style={{ position: 'relative', width: 'min(620px, 100%)' }}
         >
           {/* The banner sits OUTSIDE the card, above it, on one line: the same shape as the chair's prompt (owner, 2 Nov 2026). */}
           <PopBanner icon={<ScrollText size={26} strokeWidth={1.6} />}>New Cabinet Directive!</PopBanner>

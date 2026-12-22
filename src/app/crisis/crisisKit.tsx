@@ -46,8 +46,15 @@ export const CK = {
 // ─────────── Motion ───────────
 // One shared block of keyframes (src/app/crisis/motion.ts), mounted once by the crisis layout.
 
+// Phones: iOS zooms into any field under 16px (fieldStyle and the fields with their own size read --crisis-field-size,
+// pop-ups included), and every Btn gets a height a thumb can hit. Desktop is untouched.
+const PHONE_CSS = `
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) { :root { --crisis-field-size: 16px; } }
+@media (max-width: 767px) { .cm-btn { min-height: 38px; } }
+`;
+
 export function MotionStyles() {
-  return <style>{CRISIS_MOTION_CSS}</style>;
+  return <style>{CRISIS_MOTION_CSS + PHONE_CSS}</style>;
 }
 
 /** 0 until `value` changes, then counts up on every change. Use it as a React key (or to switch a class on) so a one-off
@@ -205,7 +212,7 @@ export function Segmented<T extends string>({ value, options, onChange, ariaLabe
 
 /** Text input / textarea styled for crisis pages. */
 export const fieldStyle: CSSProperties = {
-  width: '100%', border: 0, borderRadius: 12, padding: '10px 12px', fontSize: 14, lineHeight: 1.5,
+  width: '100%', border: 0, borderRadius: 12, padding: '10px 12px', fontSize: 'var(--crisis-field-size, 14px)', lineHeight: 1.5,
   background: CK.card, color: CK.ink, boxShadow: `inset 0 0 0 1px ${CK.hair}`, fontFamily: CK.font, outline: 'none',
 };
 

@@ -145,7 +145,7 @@ function CharacterTable({ rows, cabinets, members, sort, dir, onSort }: {
         </tr>
         <tr>
           <th style={{ position: 'sticky', top: H1, zIndex: 2, background: CK.surface, borderBottom: `1px solid ${CK.hair}`, fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>#</th>
-          <th style={{ position: 'sticky', top: H1, zIndex: 2, background: CK.surface, borderBottom: `1px solid ${CK.hair}`, textAlign: 'left', paddingLeft: 4, fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>Character</th>
+          <th style={{ position: 'sticky', top: H1, left: 0, zIndex: 3, background: CK.surface, borderBottom: `1px solid ${CK.hair}`, textAlign: 'left', paddingLeft: 4, fontSize: 12.5, fontWeight: 700, color: CK.inkSoft }}>Character</th>
           <th aria-sort={sort === 'impact' ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'} style={{ position: 'sticky', top: H1, zIndex: 2, background: CK.surface, padding: 0, borderBottom: `1px solid ${CK.hair}` }}>
             <span className="inline-flex items-center justify-center" style={{ gap: 2, width: '100%', height: 30 }}>
               <button type="button" onClick={() => onSort('impact')}
@@ -176,7 +176,8 @@ function CharacterTable({ rows, cabinets, members, sort, dir, onSort }: {
                   background: medal?.bg ?? 'transparent', color: medal?.ink ?? CK.muted,
                 }}>{r.rank}</b>
               </td>
-              <td style={{ borderTop: `1px solid ${CK.hair}`, padding: '7px 6px 7px 4px' }}>
+              {/* On a phone the table scrolls sideways: the name stays in view. */}
+              <td style={{ position: 'sticky', left: 0, zIndex: 1, background: CK.surface, borderTop: `1px solid ${CK.hair}`, padding: '7px 6px 7px 4px' }}>
                 <span className="flex items-center" style={{ gap: 10 }}>
                   <span style={{ position: 'relative', display: 'inline-flex', flex: 'none' }}>
                     <Avatar name={c.name} src={c.picture_url} size={40} color={cab?.color ?? CK.red} style={gone ? { filter: 'grayscale(1)', opacity: 0.7 } : undefined} />

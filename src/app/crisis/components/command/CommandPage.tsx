@@ -29,10 +29,12 @@ const WarMap = dynamic(() => import('../map/WarMap'), {
 
 // Layout (owner, 27 Oct 2026, asked three times: "it's not on one page anymore"). From 1100px wide the page is EXACTLY the
 // screen under the top bar and never scrolls: the page is a flex column (header strip, then the grid filling the rest).
-// Left: Waiting for a Reply (tall, its list scrolls inside) over Needs Your Approval. Middle: the Map card filling the
-// height, with Needs Attention (a short overview) directly under it. Right: Front Rooms (the organiser's Live Status cards,
-// smaller and much shorter since round 2, 14 Dec 2026; they drop their small rows when short, no header) over Cabinet Resources in two
-// columns, which takes ALL the space left (review round 1, 14 Dec 2026, the two cards swapped places). Every card is flex with min-height 0, so there are no empty bands. Below 1100px the cards stack
+// Left: Waiting for a Reply (tall) over Needs Your Approval (two short rows when nothing waits). The queue draws WHOLE cards only:
+// its list is a wrapping column, so a card that does not fit goes to a second column that is clipped away, and "See all in
+// Directives" leads to the rest (an opened meeting request turns the list back into a scrolling one). Middle: the Map card filling
+// the height, with Needs Attention (a short overview) directly under it. Right: Front Rooms over Cabinet Resources. Resources is
+// only as tall as its content (46% of the column at most, then it scrolls inside); Front Rooms takes all the rest, so the room
+// cards grow (two columns from three cabinets; see ROOM_CARD_CSS for what they show at each size). Below 1100px the cards stack
 // and the page scrolls. Height maths: 56px top bar + 4px main top padding + 18px main bottom padding = 78px, plus 2px of slack.
 const GRID_CSS = `
 .cmd-page { display: flex; flex-direction: column; padding-top: 8px; }
@@ -52,11 +54,15 @@ const GRID_CSS = `
   .cmd-col { min-height: 0; }
   .cmd-col > .cmd-card { min-height: 0; overflow: auto; }
   .cmd-wait { flex: 1 1 0; display: flex; flex-direction: column; overflow: hidden !important; }
-  .cmd-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 3px 4px; margin: -8px -3px 0; }
-  .cmd-approval { flex: 0 1 auto; max-height: 42%; min-height: 96px; }
+  .cmd-scroll { flex: 1 1 0; min-height: 0; flex-wrap: wrap; align-content: flex-start; column-gap: 24px !important; overflow: clip; padding: 4px 3px; margin: -4px -3px 0; }
+  .cmd-scroll > * { width: 100%; flex: none; }
+  .cmd-scroll > .cmd-spares { max-height: 100%; overflow-y: auto; }
+  .cmd-scroll:has(button.w-full[aria-expanded="true"]) { flex-wrap: nowrap; overflow-y: auto; }
+  .cmd-approval { flex: 0 1 auto; max-height: 42%; }
+  .cmd-col > .cmd-approval-empty { flex: none; }
   .cmd-mapcard { flex: 1 1 0; min-height: 0; height: auto; overflow: hidden; }
-  .cmd-col > .cmd-rooms { flex: 0 1 auto; overflow: hidden !important; }
-  .cmd-side > .cmd-res { flex: 1 1 0; min-height: 200px; max-height: none; overflow: auto; }
+  .cmd-col > .cmd-rooms { flex: 1 1 0; overflow: hidden !important; }
+  .cmd-side > .cmd-res { flex: 0 1 auto; max-height: 46%; overflow: auto; }
   .cmd-mapcol > .cmd-attn { flex: 0 1 auto; min-height: 84px; max-height: 38%; }
 }
 /* The map's header: no "See the map as" label (the switch says it), a side's name never wraps, no "N changes not sent yet" box here,
@@ -188,7 +194,7 @@ export default function CommandPage() {
 
         <section className="cmd-col cmd-side">
           <FrontRoomsCard cabinets={core.cabinets} conferenceId={v.conference.id} rooms={rooms} failed={roomsFailed} />
-          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} resourcesHref={`${base}/resources`} columns={2} />
+          <ResourcesStrip cabinets={core.cabinets} types={res?.types ?? []} resources={res?.resources ?? []} changes={changes} loaded={res !== null} resourcesHref={`${base}/resources`} columns={core.cabinets.length > 1 ? 2 : 1} />
         </section>
       </div>
 

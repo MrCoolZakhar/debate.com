@@ -40,7 +40,6 @@ import MotionFlightNotice from '@/components/MotionFlightNotice';
 import { logFloorSpeech, logTimedSpeech, cowTurnKey, floorSpeechSeconds, creditRoomOrderTour, logYield, cowFloorStartOf, cowHolderSecondsOf, logCowHolder } from '@/lib/floorSpeech';
 import YieldPopover from '@/components/YieldPopover';
 import DocumentsModal from '@/components/DocumentsModal';
-import CrisisRoomCards from '@/components/crisisRoom/CrisisRoomCards';
 import { useCrisisRoom } from '@/components/crisisRoom/useCrisisRoom';
 import { getCountryByName, getCountryDisplayName, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
 import { SeatArtProvider } from '@/components/SeatFlag';
@@ -173,6 +172,10 @@ import { overlayPendingRollCall } from '@/lib/pendingRollCall';
 import { serverNow, serverNowIso } from '@/lib/serverClock';
 import SaveStatusToast from '@/components/notifications/SaveStatusToast';
 import ClockSkewHint from '@/components/ClockSkewHint';
+import dynamic from 'next/dynamic';
+
+// Only a crisis cabinet's room downloads the crisis pop-ups (they wear the crisis site's design).
+const CrisisRoomCards = dynamic(() => import('@/components/crisisRoom/CrisisRoomCards'), { ssr: false });
 
 /** Below this console layout width (innerWidth x 820 / innerHeight) the sidebar starts folded. */
 const SIDEBAR_AUTO_COLLAPSE_BELOW = 800;
@@ -4613,6 +4616,11 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const isCommenter = isViewOnly && !sessionEnded && !!myChairName && !deriveGavelRole(committee, myChairName, gavelDeviceId, null).nameHolds;
   const commenterLock: ControlLock | null = isCommenter ? { reason: t('commenter_only_hint'), onAttempt: notifyCommenter } : null;
   const crisisRole = !isViewOnly ? 'moderator' : isCommenter ? 'commenter' : 'viewer';
+  // Nothing of the crisis comes up while someone is speaking (Peter, 22 Dec 2026): a running speaker clock, a right of reply,
+  // a yielded turn, a consultation's floor holder; nor in roll call, voting or a break. Press-driven values, never the tick atoms.
+  const crisisHold = timerRunning || rtrTimerActive || openPopovers.yield || (isViewOnly && !!committee.speakerStartedAt)
+    || (!!committee.caucus?.isConsultation && !!committee.caucus.currentSpeaker && !!committee.caucus.totalStartedAt)
+    || committee.phase === 'pre-session' || committee.phase === 'voting' || sessionSuspended || !!committee.suspendedAt;
 
   const present = committee.delegates.filter((d) => d.status !== 'absent' && !d.isObserver).length;
   const progress = committee.currentSpeaker ? (speakerTimeRemaining / committee.speakerTimeLimit) * 100 : 0;
@@ -5881,7 +5889,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             })()}
             <TopBarDivider />
             {(() => {
-              const n = (committee.documents ?? []).filter((d) => d.status === 'submitted').length;
+              // In a crisis cabinet's room the directives waiting for the chair count too.
+              const n = (committee.documents ?? []).filter((d) => d.status === 'submitted').length
+                + (crisisRoom.data?.directives ?? []).filter((d) => d.status === 'awaiting_chair').length;
               return (
                 <TopBarTab tutorial="tab-documents" label={t('tab_documents')} icon={<FileText size={19} strokeWidth={2.1} />} active={showDocuments} onClick={handleDocumentsClick}
                   count={n} countLabel={t('chair_hdr_tab_count', { label: t('tab_documents'), n })} />
@@ -6588,7 +6598,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           // Carried into /voting/[code] so its "Back to Session" can hand the identity
           // back here — ?chairName= is the only thing that identifies a chair.
           chairName={myChairName}
-          crisisRoom={crisisRoom.isCrisis ? { room: crisisRoom, history: broadcastHistory, role: crisisRole } : undefined}
+          crisisRoom={crisisRoom.isCrisis ? { room: crisisRoom, history: broadcastHistory, role: crisisRole, onCommenterAttempt: notifyCommenter } : undefined}
         />
       )}
       {showSettings && (
@@ -6679,8 +6689,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       {settingsSync.notice}
       {crisisRoom.isCrisis && !sessionEnded && (
         <CrisisRoomCards room={crisisRoom} code={committee.code} history={broadcastHistory} role={crisisRole}
-          onCommenterAttempt={notifyCommenter} delegates={committee.delegates} onSeen={markBroadcastReadInChat}
-          onOpenDocuments={isPreSession ? undefined : () => setShowDocuments(true)} />
+          hold={crisisHold} delegates={committee.delegates} onSeen={markBroadcastReadInChat} />
       )}
       <NotificationStack extras={broadcastExtras} topPx={(topBarTwoRows ? TOP_BAR_ROW_PX * 2 : TOP_BAR_ROW_PX) + 14 + 8} />
       {showTutorial && committee && (

@@ -2076,6 +2076,9 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
         unitInfo: (id) => unitInfoRef.current.get(id) ?? null,
         keepAlone: keepAloneRef.current, tokenPx: unitPxRef.current,
       });
+      // The pieces may have moved: city and landmark names make way for them again.
+      cityCtl.current?.refresh();
+      landmarkCtl.current?.refresh();
     });
   }, []);
   useEffect(() => () => { if (declutterFrame.current !== null) window.cancelAnimationFrame(declutterFrame.current); }, []);
@@ -3259,6 +3262,8 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       (id) => unitMarkers.current.get(id),
       (id) => { const u = unitNow(id); return u ? [u.lng, u.lat] : undefined; },
       (id) => { const o = unitNow(id)?.owner_cabinet_id; return safeColor(o ? cabById.get(o)?.color ?? NOBODY : NOBODY); },
+      // The names were placed while the tokens were still travelling: place them again where they stop.
+      { onDone: scheduleDeclutter },
     );
     animator.popUnits(diff.added.map((id) => unitMarkers.current.get(id)?.el), pa.ghosts);
     animator.pulseUnits(diff.changed.map((id) => unitMarkers.current.get(id)?.el));
@@ -3308,7 +3313,7 @@ export default function WarMap({ compact = false, title, actions, stage, focusRe
       grow.push({ from, to: toM, color: safeColor(color) });
     }
     animator.growAreas(grow.slice(0, 60));
-  }, [data, world, animator, cabById, baseShapes, viewer, shownShapes, zonesOn]);
+  }, [data, world, animator, cabById, baseShapes, viewer, shownShapes, zonesOn, scheduleDeclutter]);
 
   // ── a row of the "N changes to the map" pop-up: fly the real map to that item and pulse it ──
   const lastFocusN = useRef(0);

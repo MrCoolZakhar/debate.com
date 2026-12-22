@@ -5,7 +5,8 @@
 // Presentation only: nothing here reads or writes the session.
 
 import { useState, type CSSProperties } from 'react';
-import { Globe, Lock } from 'lucide-react';
+import { CheckCircle2, CircleHelp, Clock, Contrast, Gavel, Globe, Lock, PencilLine, Send, XCircle, type LucideIcon } from 'lucide-react';
+import { OUTCOME_LABEL, type DirectiveOutcome } from '@/lib/crisis/types';
 import type { RoomDirective } from '@/lib/crisis/roomDirectives';
 
 export const FOREST = '#1B3828';
@@ -33,6 +34,21 @@ export function directiveStatusWords(status: string): string {
     case 'rejected': return 'Not sent';
     default: return 'With the backroom';
   }
+}
+
+/** Where a directive stands, as an icon and words in its own colour. An answered one says what the backroom decided. */
+export function StatusMark({ d, size = 14 }: { d: Pick<RoomDirective, 'status' | 'outcome' | 'covert'>; size?: number }) {
+  const outcome = d.status === 'answered' && !d.covert && d.outcome && d.outcome in OUTCOME_LABEL ? (d.outcome as DirectiveOutcome) : null;
+  const [Icon, color]: [LucideIcon, string] = outcome
+    ? outcome === 'approved' ? [CheckCircle2, '#2E6B45'] : outcome === 'denied' ? [XCircle, RED] : outcome === 'clarify' ? [CircleHelp, '#2F5D8A'] : outcome === 'later' ? [Clock, '#6A5A4A'] : [Contrast, '#7A5A10']
+    : d.status === 'awaiting_chair' ? [Gavel, RED] : d.status === 'rejected' ? [XCircle, RED] : d.status === 'changes_requested' ? [PencilLine, '#7A5A10']
+      : d.status === 'answered' ? [CheckCircle2, '#2E6B45'] : [Send, FOREST];
+  return (
+    <span className="inline-flex items-center gap-1 font-bold" style={{ color }}>
+      <Icon size={size} strokeWidth={1.6} aria-hidden className="shrink-0" />
+      <span>{outcome ? OUTCOME_LABEL[outcome] : directiveStatusWords(d.status)}</span>
+    </span>
+  );
 }
 
 /** Public or Private, as an icon and a word. Renders nothing when the crisis does not mark directives. */

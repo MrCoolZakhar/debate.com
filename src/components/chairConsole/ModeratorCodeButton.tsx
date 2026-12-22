@@ -182,7 +182,8 @@ export default function ModeratorCodeButton({
         onClick={(e) => onShowCode(e.currentTarget.getBoundingClientRect())}
         className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
-          height: 30, borderRadius: 10, padding: '0 12px', maxWidth: '9rem',
+          // The code sits in the lower part of the button, clear of the tag on its top edge (22 Dec 2026: the tag covered it).
+          height: 34, borderRadius: 11, padding: '9px 12px 0', maxWidth: '9rem', lineHeight: 1,
           background: '#FFFFFF', color: '#1C1410',
           border: '1px solid rgba(27,56,40,.12)',
           boxShadow: '0 1px 2px rgba(27,56,40,.06), 0 6px 14px rgba(27,56,40,.08)',
@@ -203,8 +204,8 @@ export default function ModeratorCodeButton({
         onClick={() => setOpen((o) => !o)}
         className="absolute flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
-          top: -10, left: '50%', transform: 'translateX(-50%)',
-          height: 18, gap: 5, padding: '0 9px 0 4px', border: 'none', borderRadius: 999,
+          top: -9, left: '50%', transform: 'translateX(-50%)',
+          height: 17, gap: 5, padding: '0 9px 0 4px', border: 'none', borderRadius: 999,
           background: FOREST, color: GOLD, fontSize: 11, fontWeight: 800,
           whiteSpace: 'nowrap', cursor: 'pointer',
           boxShadow: open

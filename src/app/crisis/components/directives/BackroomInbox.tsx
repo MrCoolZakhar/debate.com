@@ -61,7 +61,7 @@ function Ghost({ r }: { r: number }) {
 function FilterBox({ icon, width, children }: { icon: LucideIcon; width: number; children: React.ReactNode }) {
   const I = icon;
   return (
-    <div className="flex items-center" style={{ width, gap: 6 }}>
+    <div className="flex items-center max-md:!w-[calc(50%-4px)]" style={{ width, gap: 6 }}>
       <I size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red, flex: 'none' }} />
       <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
     </div>
@@ -276,10 +276,10 @@ export default function BackroomInbox() {
         <FilterBox icon={UsersRound} width={195}><GSelect size="sm" aria-label="Backroomer" value={filters.backroomer} options={backroomerOptions} onChange={(v) => setF({ backroomer: v })} /></FilterBox>
         <FilterBox icon={Palette} width={175}><GSelect size="sm" aria-label="Theme" value={filters.theme} options={themeOptions} onChange={(v) => setF({ theme: v })} /></FilterBox>
         <FilterBox icon={Tag} width={195}><GSelect size="sm" aria-label="Kind" value={filters.kind} options={kindOptions} onChange={(v) => setF({ kind: v })} /></FilterBox>
-        <label className="relative" style={{ flex: '1 1 200px', maxWidth: 360 }}>
+        <label className="relative max-md:!max-w-none" style={{ flex: '1 1 200px', maxWidth: 360 }}>
           <Search size={15} strokeWidth={1.5} aria-hidden style={{ position: 'absolute', left: 10, top: 12, color: CK.muted }} />
           <input value={filters.search} onChange={(e) => setF({ search: e.target.value })} aria-label="Search directives"
-            placeholder="Search number, title, author, text" style={{ ...fieldStyle, padding: '8px 10px 8px 32px', fontSize: 14.5, minHeight: 38 }} />
+            placeholder="Search number, title, author, text" style={{ ...fieldStyle, padding: '8px 10px 8px 32px', fontSize: 'var(--crisis-field-size, 14.5px)', minHeight: 38 }} />
         </label>
         <span className="flex-1" />
         <Segmented ariaLabel="Queue order" value={order} onChange={(o) => { setOrder(o); setFocusId(null); }}
@@ -301,7 +301,7 @@ export default function BackroomInbox() {
         </Card>
       )}
       {directives !== null && queue.length === 0 && (
-        <Card style={{ height: 'clamp(470px, calc(100dvh - 232px), 800px)', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
+        <Card className="max-md:!h-[220px]" style={{ height: 'clamp(470px, calc(100dvh - 232px), 800px)', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
           <div>
             <ListChecks size={34} strokeWidth={1.5} aria-hidden style={{ color: CK.red, margin: '0 auto 10px' }} />
             <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: CK.ink }}>{emptyText[lane]}</p>

@@ -343,16 +343,27 @@ export function ApprovalCard({ news, cabinets, members, cref, now, onChanged }: 
     finally { setBusy(null); }
   };
 
+  // Nothing waiting: the card is two short rows, so the queue above gets the height.
+  const empty = news !== null && drafts.length === 0;
+  const newsButton = <Btn size="sm" tone="red" icon={<Newspaper size={13} strokeWidth={1.5} />} onClick={() => setComposer({ edit: null })}>Crisis news</Btn>;
+
   return (
-    <Card className="cmd-card cmd-approval">
-      <CardTitle
-        icon={<ClipboardCheck size={17} strokeWidth={1.5} />}
-        right={<Btn size="sm" tone="red" icon={<Newspaper size={13} strokeWidth={1.5} />} onClick={() => setComposer({ edit: null })}>Crisis news</Btn>}
-      >
-        Needs Your Approval
-      </CardTitle>
+    <Card className={empty ? 'cmd-card cmd-approval cmd-approval-empty' : 'cmd-card cmd-approval'} style={empty ? { padding: '10px 14px' } : undefined}>
+      {empty ? (
+        <>
+          <h2 className="flex items-center" style={{ gap: 7, margin: 0, fontSize: 15, fontWeight: 800, color: CK.ink }}>
+            <span style={{ color: CK.red, lineHeight: 0 }}><ClipboardCheck size={17} strokeWidth={1.5} aria-hidden /></span>
+            Needs Your Approval
+          </h2>
+          <div className="flex items-center justify-between flex-wrap" style={{ gap: '4px 8px', marginTop: 6 }}>
+            <span style={{ fontSize: 13, color: CK.inkSoft }}>Nothing waiting</span>
+            {newsButton}
+          </div>
+        </>
+      ) : (
+        <CardTitle icon={<ClipboardCheck size={17} strokeWidth={1.5} />} right={newsButton}>Needs Your Approval</CardTitle>
+      )}
       {news === null ? <div className="flex flex-col" style={{ gap: 8 }}><Skeleton h={36} /></div>
-        : drafts.length === 0 ? <EmptyLine>Nothing is waiting for you.</EmptyLine>
         : drafts.map((n, i) => {
           const aud = cabName(n.audience_cabinet_id);
           const by = authorOf(n.author_member_id);

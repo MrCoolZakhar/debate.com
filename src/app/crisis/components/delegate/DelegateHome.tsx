@@ -227,7 +227,7 @@ export default function DelegateHome() {
         </div>
 
         {/* Middle: the most important thing on the page, the Send a Directive form, at full height. */}
-        <div id="crisis-send-directive" className="dh-col order-3 xl:order-none min-w-0">
+        <div id="crisis-send-directive" className="dh-col order-2 xl:order-none min-w-0">
           <DirectiveForm
             cref={ref}
             memberId={memberId}
@@ -259,7 +259,7 @@ export default function DelegateHome() {
               onAll={() => { setStory(null); setDialog('news'); }}
             />
           </div>
-          <div className="order-2 xl:order-none min-w-0">
+          <div className="order-3 xl:order-none min-w-0">
             <MyDirectives
               cref={ref}
               directives={directives}

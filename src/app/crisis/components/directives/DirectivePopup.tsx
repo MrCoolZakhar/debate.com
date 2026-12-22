@@ -182,7 +182,7 @@ export default function DirectivePopup(props: DirectivePopupProps) {
           .dp-wrap { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; --dp-r: 24px; --dp-badge-top: -9px; --dp-pt: 16px; --dp-seal-top: -32px; --dp-crest-extra: 24px; }
           .dp-row { position: relative; display: flex; gap: 12px; width: min(1380px, calc(100vw - 32px)); height: min(860px, calc(100dvh - 72px)); }
           .dp-main { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: ${CK.surface}; border-radius: var(--dp-r); box-shadow: 0 24px 60px rgba(58,14,15,0.35); }
-          .dp-side { flex: 0 0 clamp(380px, 34%, 460px); }
+          .dp-side { flex: 0 0 clamp(340px, 29%, 400px); }
           @keyframes dp-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
           @keyframes dp-swap { from { opacity: 0; transform: translateX(14px) scale(0.99); } to { opacity: 1; transform: none; } }
           .dp-row { animation: dp-in 200ms cubic-bezier(0.22,1,0.36,1); }

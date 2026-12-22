@@ -32,8 +32,10 @@ export function useResourceSeries(ref: CrisisRef, resources: Resource[]): Map<st
           const rows = await resourceHistory(ref, r.id);
           if (cancelled) return;
           const first = rows[0];
-          // The line starts where the first change started from, then follows every change to the amount it is now.
-          const values: number[] = rows.length ? [first.amount_after - first.delta] : [];
+          // The line starts at the starting amount, then follows every change to the amount it is now. The first row usually IS the
+          // starting amount, written as a change from zero: that jump is no news, and it would flatten every real change after it.
+          const from = first ? first.amount_after - first.delta : 0;
+          const values: number[] = rows.length && from !== 0 ? [from] : [];
           for (const row of rows) values.push(row.amount_after);
           if (!values.length || values[values.length - 1] !== r.amount) values.push(r.amount);
           done.current.set(r.id, String(r.amount));
@@ -50,10 +52,13 @@ export function useResourceSeries(ref: CrisisRef, resources: Resource[]): Map<st
 }
 
 /** The graph itself: a thin line over a soft area, a dot on the last point. `values` null = still reading. */
-export default function ResourceSpark({ values, height = 36 }: { values: Series | null | undefined; height?: number }) {
+export default function ResourceSpark({ values, height = 36, fill }: { values: Series | null | undefined; height?: number;
+  /** Take all the height the parent (a flex column) gives, never less than `height`. */
+  fill?: boolean }) {
   const W = 200;
   const H = height;
-  if (!values) return <span aria-hidden style={{ display: 'block', height: H, borderRadius: 8, background: CK.well, opacity: 0.6 }} />;
+  const box = fill ? { flex: '1 1 auto', minHeight: H } : { height: H };
+  if (!values) return <span aria-hidden style={{ display: 'block', ...box, borderRadius: 8, background: CK.well, opacity: 0.6 }} />;
   const first = values[0];
   const last = values[values.length - 1];
   const flat = values.length < 2 || values.every((v) => v === first);
@@ -69,8 +74,8 @@ export default function ResourceSpark({ values, height = 36 }: { values: Series 
   const area = `${d} L ${x(values.length - 1)} ${H} L ${x(0)} ${H} Z`;
   const trend = flat ? 'No change yet' : last > first ? 'Went up over time' : last < first ? 'Went down over time' : 'Back where it began';
   return (
-    <span style={{ position: 'relative', display: 'block', height: H }}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={trend} style={{ display: 'block', width: '100%', height: H }}>
+    <span style={{ position: 'relative', display: 'block', ...box }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={trend} style={fill ? { position: 'absolute', inset: 0, width: '100%', height: '100%' } : { display: 'block', width: '100%', height: H }}>
         {flat ? (
           <line x1={pad} x2={W - pad} y1={H / 2} y2={H / 2} stroke={CK.hair} strokeWidth={2} strokeDasharray="3 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         ) : (
