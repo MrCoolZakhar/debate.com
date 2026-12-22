@@ -60,3 +60,8 @@ Client constants:
 - `www.gavelling.com` must 308 to `https://gavelling.com` at the Vercel domain level with a valid certificate (Peter or Christian).
 
 **Dead code to delete:** `SpotlightRow` in `ExploreFeed.tsx`, `awards/AwardsConsole.tsx`, the `BrandLogo` fallback, `src/app/_archive/*`, the old board component in `applications/DelegationsBoard.tsx` (only `PeopleDelegationsSwitch` is used), `CoDelegateCard`'s default export and `RosterGroup` / `RosterRow` in `participant/`.
+
+## Round 4 redesign (22 Dec 2026), on the branch, not in production
+- Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
+- Before production: new share pictures for the homepage, Explore and `/munillion`.
+- The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
