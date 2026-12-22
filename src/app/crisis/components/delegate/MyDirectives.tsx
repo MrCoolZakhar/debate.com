@@ -11,6 +11,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Undo2, Pencil } from 'lucide-react';
+import { LockedNotice, useCharacterLock } from './characterLock';
 import { dirNumber, isChairSendBack, timeAgo } from '@/lib/crisis/format';
 import type { Directive, DirectiveNote } from '@/lib/crisis/types';
 import type { CrisisRef } from '@/lib/crisis/api';
@@ -34,7 +35,9 @@ const CARD_HEIGHT = 104; // skeleton height only
  *  author's portrait with "number, title" and the first lines of the reply (or of the directive). A cabinet directive is ringed in its
  *  cabinet's colour and carries the cabinet's emblem at the foot (the emblem, never the name: owner, 14 Dec 2026). */
 export function DirectiveCard({ d, author, onOpen }: { d: Directive; author: PersonRef; onOpen: () => void }) {
-  const { core } = useCrisis();
+  const { core, memberId, characterId } = useCrisis();
+  // One of my own, written as a character I no longer play: the card says who.
+  const writtenAs = !!memberId && d.author_member_id === memberId && !!d.author_character_id && d.author_character_id !== characterId && author.name !== '?';
   const { color: tagColor, word: tagWord, icon: tagIcon } = verdictOf(d, 15);
   const sentBack = isChairSendBack(d);
   // A send-back's stored reply is only a notice; the card shows what the author wrote, and the chair's note is in the conversation.
@@ -49,7 +52,7 @@ export function DirectiveCard({ d, author, onOpen }: { d: Directive; author: Per
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${cab ? 'Cabinet directive' : 'Directive'} ${dirNumber(d)}: ${d.title}. ${tagWord}`}
+      aria-label={`${cab ? 'Cabinet directive' : 'Directive'} ${dirNumber(d)}: ${d.title}. ${tagWord}${writtenAs ? `, written as ${author.name}` : ''}`}
       className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.99]"
       style={{ display: 'block', padding: 0, margin: '0 0 12px', cursor: 'pointer', fontFamily: CK.font, color: CK.ink, background: CK.card, borderRadius: 18, border: 0, overflow: 'hidden', boxShadow: ring }}
     >
@@ -67,7 +70,7 @@ export function DirectiveCard({ d, author, onOpen }: { d: Directive; author: Per
           <HoverHint text={text}><span className="line-clamp-2" style={{ marginTop: 3, fontSize: 13, lineHeight: 1.42, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{text}</span></HoverHint>
           <span className="inline-flex items-center" style={{ gap: 6, marginTop: 7, fontSize: 12, fontWeight: 700, color: CK.muted }}>
             {cab ? <span role="img" aria-label={cabinet?.name ?? 'Cabinet'} style={{ lineHeight: 0 }}><CabinetSeal cabinet={cabinet} size={20} /></span> : kindIcon(d.kind, 14)}
-            {KIND_WORD[d.kind]}
+            {KIND_WORD[d.kind]}{writtenAs ? `, as ${author.name}` : ''}
           </span>
         </span>
       </span>
@@ -107,6 +110,7 @@ export default function MyDirectives({
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { drafts, remove: removeDraft } = useSavedDrafts(cref.id, myMemberId);
+  const lock = useCharacterLock();
   const { core, characterId: ctxCharacterId } = useCrisis();
   const liveMember = core.members.find((m) => m.id === myMemberId) ?? null;
   const myCharacterId = liveMember ? liveMember.character_id : ctxCharacterId;
@@ -156,7 +160,7 @@ export default function MyDirectives({
                 <p style={{ margin: '4px 0 0', fontSize: 13.5, lineHeight: 1.45, color: CK.inkSoft, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{d.reply.trim()}</p>
               )}
               <div style={{ marginTop: 10 }}>
-                <Btn tone="red" icon={<Pencil size={16} strokeWidth={1.5} />} onClick={() => onEditReturned(d)}>Edit and send again</Btn>
+                {lock ? <LockedNotice lock={lock} compact /> : <Btn tone="red" icon={<Pencil size={16} strokeWidth={1.5} />} onClick={() => onEditReturned(d)}>Edit and send again</Btn>}
               </div>
             </div>
           ))}

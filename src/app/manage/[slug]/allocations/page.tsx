@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
 import {
   X, Check, Sparkles, ChevronDown, ChevronUp, ArrowRight,
   MousePointerClick, Plus, Info, Layers, Gavel, UserRound, Users,
@@ -49,6 +49,7 @@ import SeatBoardIntro, { CLASSIC_BY_DEFAULT } from '@/app/manage/[slug]/allocati
 import {
   allocationToApp, allocateeName, TIER_RANK, TierBadge, ModalOverlay, NeuModalCard, CommitteeOverviewModal,
 } from '@/app/manage/[slug]/allocations/CommitteeDetailModal';
+import { AllocationTrailsContext, SeatTrail, earlierNames, useAllocationTrails } from '@/lib/crisis/allocationTrails';
 import { firstName, personName } from '@/app/manage/[slug]/allocations/seatBoardShared';
 import {
   type AcceptedApp, type AllocationRow, type SlotRow, type CommitteeData, type UserHistory, type Suggestion,
@@ -1286,7 +1287,11 @@ interface CommitteeBoardPanelProps {
 // One occupied-seat chip: holder name + its own deallocate X, exactly the
 // single-slot chip's look. Reused for both the delegation_size 1 case and
 // each occupied seat of a delegation_size 2 case.
-function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource }: { alloc: AllocationRow; onRemoveAllocation?: (a: AllocationRow) => void; dragSource?: DragSourceProps }) {
+function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource, crisis }: { alloc: AllocationRow; onRemoveAllocation?: (a: AllocationRow) => void; dragSource?: DragSourceProps; crisis?: boolean }) {
+  // Crisis seats only: the characters this person played before, "Old Name - New Name".
+  const trails = useContext(AllocationTrailsContext);
+  const trail = crisis && alloc.user_id ? trails[alloc.user_id] : undefined;
+  const moved = earlierNames(trail, alloc.country_name).length > 0;
   const isSociety = !!alloc.society_id && !alloc.user_id;
   const name = isSociety
     ? (alloc.delegation?.name?.trim() || 'Delegation')
@@ -1310,7 +1315,7 @@ function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource }: { alloc: Al
           The link goes INSIDE the truncating span, not around it, so the
           clipping/max-width geometry is untouched. A delegation-owned seat has
           no user_id, so ProfileLink renders it as bare text. */}
-      <span className="flex items-center" style={{ fontFamily: OUTFIT, maxWidth: 140, minWidth: 56, flex: '0 1 auto' }}>
+      <span className={moved ? 'flex flex-col items-start' : 'flex items-center'} style={{ fontFamily: OUTFIT, maxWidth: 140, minWidth: 56, flex: '0 1 auto' }}>
         {isSociety ? (
           <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: NEU.ink, overflowWrap: 'anywhere', lineHeight: 1.15 }}>
             <DelegationPopupLink societyId={alloc.society_id}>{name}</DelegationPopupLink>
@@ -1319,6 +1324,11 @@ function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource }: { alloc: Al
           <ProfileLink userId={alloc.user_id} name={name} nested>
             <StackedName name={name} size={12} weight={700} color={NEU.ink} restColor={NEU.inkSoft} />
           </ProfileLink>
+        )}
+        {moved && (
+          <span style={{ fontSize: 11, fontWeight: 600, color: NEU.inkSoft, lineHeight: 1.25, marginTop: 2 }}>
+            <SeatTrail trail={trail} current={alloc.country_name}>{alloc.country_name}</SeatTrail>
+          </span>
         )}
       </span>
       {removable && (
@@ -1415,7 +1425,7 @@ function CountrySlotGrid({
               {Array.from({ length: slot.delegation_size }, (_, i) => i + 1).map(seatNum => {
                 const alloc = bySeat.get(seatNum) ?? null;
                 if (alloc) {
-                  return <OccupiedSeatChip key={seatNum} alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} />;
+                  return <OccupiedSeatChip key={seatNum} alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} crisis={committee.committee_type === 'crisis'} />;
                 }
                 if (onAssignSlot) {
                   return (
@@ -1455,7 +1465,7 @@ function CountrySlotGrid({
               style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, borderRadius: 9999, padding: 3, maxWidth: '100%', boxSizing: 'border-box' }}
             >
               {flag}
-              <OccupiedSeatChip alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} />
+              <OccupiedSeatChip alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} crisis={committee.committee_type === 'crisis'} />
             </span>
           );
         }
@@ -2188,6 +2198,12 @@ export default function AssignmentPage() {
   const [loadedOk, setLoadedOk] = useState(false);
   // What each person owes and paid, from the invoices (src/lib/applicationMoney.ts).
   const { money, reload: reloadMoney } = useConferenceMoney(conference?.id);
+  // Crisis committees only: the characters each person played before (SQL 074). Read again when a crisis seat changes.
+  const crisisSeats = committees.filter(c => c.committee_type === 'crisis');
+  const trails = useAllocationTrails(
+    crisisSeats.length > 0 ? conference?.id : null,
+    crisisSeats.flatMap(c => c.conference_allocations.map(a => `${a.id}:${a.user_id}:${a.country_code}`)).join('|'),
+  );
   const [search, setSearch] = useState('');
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
   // Delegates board interactions
@@ -3426,6 +3442,7 @@ export default function AssignmentPage() {
   );
 
   return (
+    <AllocationTrailsContext.Provider value={trails}>
     <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-56px)] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
       {/* Header */}
       <div className="flex items-center justify-between gap-4 mb-4 flex-wrap flex-none">
@@ -4166,5 +4183,6 @@ export default function AssignmentPage() {
       {dragGhost}
 
     </div>
+    </AllocationTrailsContext.Provider>
   );
 }

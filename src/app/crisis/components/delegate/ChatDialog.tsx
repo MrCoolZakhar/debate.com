@@ -16,6 +16,7 @@ import { CHAT } from '@/components/chat/chatTokens';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import DelegateBackroom, { BackroomIcon } from '../messages/DelegateBackroom';
 import type { useBackroomMessages } from '../messages/useBackroomMessages';
+import { useCharacterLock } from './characterLock';
 import CrisisDialog from './CrisisDialog';
 import type { CrisisRoom } from './useCrisisRoom';
 
@@ -28,6 +29,8 @@ export default function ChatDialog({ room, box, openOnBackroom = false, onClose 
   room: CrisisRoom; box: ReturnType<typeof useBackroomMessages> | null; onClose: () => void;
 }) {
   const { characterId } = useCrisis();
+  // No usable character: the committee room is read only, like every other composer.
+  const lock = useCharacterLock();
   const { committee, seat } = room;
   const ended = !!committee?.endedAt;
 
@@ -92,7 +95,7 @@ export default function ChatDialog({ room, box, openOnBackroom = false, onClose 
             embedded
             readCounts={room.readCounts}
             onReadCountsChange={room.setReadCounts}
-            readOnly={ended}
+            readOnly={ended || !!lock}
             broadcasts={room.broadcasts}
             extraConversations={extras}
             initialConversation={initialConversation}

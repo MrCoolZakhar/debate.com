@@ -14,7 +14,10 @@
 // of every character they played, in EVERY committee room (a character moved to another cabinet keeps the points it earned
 // in the old room), counted only for the time they played that character (crisis_character_players, loadPlayWindows).
 
-import { getCommitteeByCode } from '@/lib/committeeService';
+import {
+  getCommitteeByCodeResult, getCommitteeRowById, getDelegatesList, getDocumentsList, getFeedbackForCommittee, getMessagesList, type FeedbackEntry,
+} from '@/lib/committeeService';
+import { mergeMessagesById } from '@/lib/chatConversations';
 import { everPresentFromHistory } from '@/lib/scoring';
 import { readStatusHistory } from '@/lib/attendanceHistory';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -44,28 +47,131 @@ export function findSeat(committee: Committee, name: string): string | null {
 /** A cabinet's committee room with its scoreboard rows (the regular session scoring, roll-call history included). */
 export interface RoomBoard { cabinetId: string; committee: Committee; rows: ScoreboardDelegateRow[]; everPresent: Set<string> | null }
 
-/** Reads every cabinet's committee room. A room that cannot be read is left out; throws only when none could be. */
-export async function loadRoomBoards(ref: CrisisRef, cabinets: Cabinet[]): Promise<RoomBoard[]> {
-  const linked = cabinets.filter((c) => c.conference_committee_id);
-  if (!linked.length) return [];
+// ─────────── The shared room reads ───────────
+//
+// ONE cache per page for every view that shows committee-room figures (Statistics, the Performance tab, the Characters hover),
+// so several open views cost one read. A room is read at most once per `maxAgeMs`, one read at a time. The first read is the
+// whole room; after it only the row, the seats, the documents and the messages newer than the last read (the roll-call
+// history only when a seat's status moved), with a whole read again every 15 minutes. Who may read which rooms, and how
+// often, is decided by useRoomScope (app/crisis/components/command/useImpact.ts).
+
+/** The crisis team: a room is read again at most once a minute. */
+export const ROOM_FRESH_MS = 60_000;
+/** Delegates, and chairs who see only their own cabinet: every 5 minutes. */
+export const OWN_ROOM_FRESH_MS = 300_000;
+/** A timer that fires a moment early still counts as due. */
+const SLACK_MS = 2_000;
+const WHOLE_EVERY_MS = 15 * 60_000;
+/** Messages are read again from this far before the newest one already held. */
+const OVERLAP_MS = 60_000;
+
+interface RoomEntry {
+  board: RoomBoard | null;
+  /** When the last read started. */
+  at: number;
+  wholeAt: number;
+  /** Newest message a read returned (database time). */
+  cursor: number | null;
+  /** The seats' statuses the roll-call history was last read for. */
+  roster: string;
+  flight: Promise<RoomBoard | null> | null;
+}
+const rooms = new Map<string, RoomEntry>();
+const roomCodes = new Map<string, { code: string | null; at: number }>();
+const roomNotes = new Map<string, { at: number; list: Promise<FeedbackEntry[]> }>();
+
+const newest = (messages: Committee['messages']) => messages.reduce<number | null>((max, m) => Math.max(max ?? 0, m.timestamp.getTime()), null);
+
+/** The session code of each committee room, kept for 15 minutes (a room with no code yet: one minute). */
+async function readRoomCodes(ref: CrisisRef, ids: string[]): Promise<void> {
+  const due = ids.filter((id) => { const hit = roomCodes.get(id); return !hit || Date.now() - hit.at >= (hit.code ? WHOLE_EVERY_MS : ROOM_FRESH_MS); });
+  if (!due.length) return;
   const client = await getCrisisClient(ref.conf, ref.crisis);
-  const r = await client.from('conference_committees').select('id, session_code').in('id', linked.map((c) => c.conference_committee_id as string));
+  const r = await client.from('conference_committees').select('id, session_code').in('id', due);
   if (r.error) throw new Error('rooms');
   const codeOf = new Map(((r.data ?? []) as Array<{ id: string; session_code: string | null }>).map((x) => [x.id, x.session_code]));
-  const out: RoomBoard[] = [];
-  let read = 0;
-  for (const cab of linked) {
-    const code = codeOf.get(cab.conference_committee_id as string);
-    if (!code) continue;
-    const committee = await getCommitteeByCode(code);
-    if (!committee) continue;
-    read += 1;
-    const history = await readStatusHistory(await getFreshAuthedClient(), committee.id).catch(() => null);
-    const everPresent = everPresentFromHistory(history);
-    out.push({ cabinetId: cab.id, committee, everPresent, rows: buildSessionScoreboardRows(committee, [], 'en', { everPresent }) });
+  for (const id of due) roomCodes.set(id, { code: codeOf.get(id) ?? null, at: Date.now() });
+}
+
+/** One read of one room into its entry. A failed read keeps what is held and makes the next one a whole read. */
+async function readRoom(entry: RoomEntry, cabinetId: string, code: string): Promise<RoomBoard | null> {
+  const prev = entry.board;
+  const whole = !prev || prev.committee.code !== code.toUpperCase() || Date.now() - entry.wholeAt >= WHOLE_EVERY_MS;
+  let committee: Committee;
+  if (whole) {
+    // Strict: a half-read room is never held as the base that later reads add to.
+    const r = await getCommitteeByCodeResult(code);
+    if (r.status === 'not_found') { entry.board = null; return null; }
+    if (r.status !== 'ok') { entry.wholeAt = 0; return prev; }
+    committee = r.committee;
+    entry.wholeAt = Date.now();
+    entry.cursor = newest(committee.messages);
+  } else {
+    const id = prev.committee.id;
+    const [row, delegates, documents, messages] = await Promise.all([
+      getCommitteeRowById(id), getDelegatesList(id), getDocumentsList(id),
+      getMessagesList(id, entry.cursor === null ? null : entry.cursor - OVERLAP_MS),
+    ]);
+    if (!row || !delegates || !documents || !messages) { entry.wholeAt = 0; return prev; }
+    // The lists, the floor and the motions on it are not part of any figure here: they stay as last read whole.
+    const { speakersList, caucusQueue, currentSpeaker, pendingMotions } = prev.committee;
+    committee = { ...row, speakersList, caucusQueue, currentSpeaker, pendingMotions, delegates, documents, messages: mergeMessagesById(prev.committee.messages, messages) };
+    entry.cursor = newest(messages) ?? entry.cursor;
   }
-  if (read === 0) throw new Error('read');
+  const roster = committee.delegates.map((d) => `${d.country}:${d.status}`).join('|');
+  let everPresent = prev?.everPresent ?? null;
+  if (whole || roster !== entry.roster) {
+    const history = await getFreshAuthedClient().then((c) => readStatusHistory(c, committee.id)).catch(() => null);
+    everPresent = everPresentFromHistory(history) ?? everPresent;
+    entry.roster = roster;
+  }
+  entry.board = { cabinetId, committee, everPresent, rows: buildSessionScoreboardRows(committee, [], 'en', { everPresent }) };
+  return entry.board;
+}
+
+function sharedRoom(key: string, cabinetId: string, code: string, maxAgeMs: number): Promise<RoomBoard | null> {
+  const entry = rooms.get(key) ?? { board: null, at: 0, wholeAt: 0, cursor: null, roster: '', flight: null };
+  rooms.set(key, entry);
+  if (entry.flight) return entry.flight;
+  // A room never read successfully is tried again after a minute.
+  const keep = entry.board ? maxAgeMs : Math.min(maxAgeMs, ROOM_FRESH_MS);
+  if (Date.now() - entry.at < keep - SLACK_MS) return Promise.resolve(entry.board);
+  entry.at = Date.now();
+  entry.flight = readRoom(entry, cabinetId, code)
+    .catch(() => { entry.wholeAt = 0; return entry.board; })
+    .finally(() => { entry.flight = null; });
+  return entry.flight;
+}
+
+/**
+ * The committee rooms of these cabinets, from the shared cache (each read again only when older than `maxAgeMs`). A room that
+ * cannot be read is left out; throws only when none could be.
+ */
+export async function loadRoomBoards(ref: CrisisRef, cabinets: Cabinet[], maxAgeMs: number = ROOM_FRESH_MS): Promise<RoomBoard[]> {
+  const linked = cabinets.filter((c) => c.conference_committee_id);
+  if (!linked.length) return [];
+  await readRoomCodes(ref, linked.map((c) => c.conference_committee_id as string));
+  // No session code yet: there is no room to read, which is not a failed read.
+  if (!linked.some((c) => roomCodes.get(c.conference_committee_id as string)?.code)) return [];
+  const out: RoomBoard[] = [];
+  for (const cab of linked) {
+    const ccId = cab.conference_committee_id as string;
+    const code = roomCodes.get(ccId)?.code;
+    if (!code) continue;
+    const board = await sharedRoom(`${ref.id}|${ccId}`, cab.id, code, maxAgeMs);
+    if (board) out.push(board.cabinetId === cab.id ? board : { ...board, cabinetId: cab.id });
+  }
+  if (!out.length) throw new Error('read');
   return out;
+}
+
+/** The chair notes and ratings of one room, shared the same way. Ask only for staff and chairs. */
+export function loadRoomNotes(committee: Committee, maxAgeMs: number): Promise<FeedbackEntry[]> {
+  const hit = roomNotes.get(committee.id);
+  if (hit && Date.now() - hit.at < maxAgeMs - SLACK_MS) return hit.list;
+  const list = getFeedbackForCommittee(committee.id, { code: committee.code, chairSuffix: committee.dbChairJoinSuffix ?? undefined }).catch(() => [] as FeedbackEntry[]);
+  roomNotes.set(committee.id, { at: Date.now(), list });
+  return list;
 }
 
 /** The character's seat row: the character's own cabinet room first, then the other rooms. */

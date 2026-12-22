@@ -113,9 +113,10 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
         })}
       </div>
 
-      <div className="grid" style={{ gap: 14, gridTemplateColumns: 'minmax(0, 1fr) minmax(260px, 320px)', alignItems: 'start' }}>
+      {/* Side by side on a wide screen; on a phone the chosen resource's panel drops below the list. */}
+      <div className="flex flex-wrap" style={{ gap: 14, alignItems: 'flex-start' }}>
         {/* The list scrolls inside the card, so the page never grows with it. */}
-        <div className="grid" style={{ gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', maxHeight: 'calc(100dvh - 330px)', minHeight: 220, overflowY: 'auto', padding: 2, alignContent: 'start' }}>
+        <div className="grid" style={{ flex: '999 1 360px', minWidth: 0, gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', maxHeight: 'calc(100dvh - 330px)', minHeight: 220, overflowY: 'auto', padding: 2, alignContent: 'start' }}>
           {shown.map((x) => {
             const on = picked?.name === x.name;
             const have = done.has(x.name);
@@ -140,7 +141,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
           })}
         </div>
 
-        <div style={{ background: CK.card, borderRadius: 18, boxShadow: CK.shadowSm, padding: 14 }}>
+        <div style={{ flex: '1 1 280px', minWidth: 0, background: CK.card, borderRadius: 18, boxShadow: CK.shadowSm, padding: 14 }}>
           {!picked ? (
             <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>Pick a resource.</p>
           ) : (

@@ -13,6 +13,7 @@ import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { baseMapAttribution, baseMapFile } from '../map/baseMap';
 import { clampLat, clampLng, loadWorldData } from '../map/mapData';
 import { BLANK_STYLE, L_LAND, SRC_COUNTRIES, mapLayers } from '../map/mapStyle';
+import { loadMapEngine } from '../map/preload';
 import { MAP_CSS, makeCountryLabel, paintCharacter, safeColor } from '../map/tokens';
 
 export interface PickedSpot { lng: number; lat: number; country: string | null }
@@ -119,9 +120,8 @@ export default function CharacterMapPicker({ lng, lat, label, onSave, onClear, b
     const labelMarkers = new Map<string, MLMarker>();
     (async () => {
       try {
-        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData(file)]);
+        const [ml, w] = await Promise.all([loadMapEngine(), loadWorldData(file)]);
         if (cancelled || !host.current) return;
-        ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         mlRef.current = ml;
         const s = start.current;
         const has = typeof s.lng === 'number' && typeof s.lat === 'number';

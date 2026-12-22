@@ -32,7 +32,7 @@ const articleSchema = {
     'Side-by-side comparison of MUN Command (mymun) and Gavelling for Model UN committee sessions and conference management.',
   url: 'https://gavelling.com/blog/muncommand-alternative',
   datePublished: '2026-07-21',
-  dateModified: '2026-11-14',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -125,7 +125,7 @@ export default function MunCommandAlternative() {
           <li><strong>Free.</strong> Committee sessions and conference management both. No per-user fees, no per-day fees, no feature-limited tier to outgrow mid-session.</li>
           <li><strong>No delegate accounts for sessions.</strong> Delegates join a live committee with a 6-character code on any device. Nothing to install, nothing to sign up for, nothing for 200 delegates to get stuck on during roll call.</li>
           <li><strong>Full session toolkit.</strong> Roll call with live quorum, General Speakers List with timer, moderated and unmoderated caucuses, Tour de Table, motion queue ranked by disruptiveness, voting with configurable thresholds and P5 veto mode, delegate-to-chair chat, document workflow, suspend/resume.</li>
-          <li><strong>Conference layer included.</strong> Public conference listing and discovery, delegate applications, <Link href="/blog/mun-country-allocation" style={{ color: '#1B3828', fontWeight: 600 }}>smart country-role allocation</Link>, delegation management for schools, <Link href="/blog/mun-conference-registration-payments" style={{ color: '#1B3828', fontWeight: 600 }}>payments and financial aid</Link>, study guides, position paper review, chair and staff recruitment, and a shareable MUN CV for every delegate. Awards are coming soon.</li>
+          <li><strong>Conference layer included.</strong> Public conference listing and discovery, delegate applications, <Link href="/blog/mun-country-allocation" style={{ color: '#1B3828', fontWeight: 600 }}>smart country-role allocation</Link>, delegation management for schools, <Link href="/blog/mun-conference-registration-payments" style={{ color: '#1B3828', fontWeight: 600 }}>payments and financial aid</Link>, study guides, position paper review, chair and staff recruitment, and a shareable MUN CV for every delegate. Awards are included.</li>
           <li><strong>Web-only by design.</strong> There is no native app to install. That is a limitation if you specifically want one, and an advantage on conference day when nobody has to.</li>
         </ul>
 
@@ -165,12 +165,15 @@ export default function MunCommandAlternative() {
 
         <H2>When MUN Command is the better pick</H2>
         <p>
-          Honest answer: if your conference is already deep in the mymun ecosystem, wants native mobile apps, or relies on a specific one of its 20+ debate modes that Gavelling does not replicate, MUN Command is a solid product and the budget may be worth it to you. Crisis-committee-heavy conferences should also compare carefully: Gavelling&apos;s crisis tooling is still on the roadmap.
+          Honest answer: if your conference is already deep in the mymun ecosystem, wants native mobile apps, or relies on a specific one of its 20+ debate modes that Gavelling does not replicate, MUN Command is a solid product and the budget may be worth it to you.
         </p>
 
         <H2>When Gavelling is the better pick</H2>
         <p>
           If you want the full stack (a professional live committee experience <em>and</em> applications, allocations, payments, and discovery) without software fees scaling per delegate per day, Gavelling gives you all of it free. Most conferences run on tight budgets; we think the software should not be the line item that eats them.
+        </p>
+        <p>
+          Crisis committees have their own tool. <Link href="/crisis" style={{ color: '#1B3828', fontWeight: 600 }}>Gavelling Crisis</Link> is open to every conference from 24 December 2026, free until 24 February 2027 and then 2 credits per delegate per day.
         </p>
 
         <p>

@@ -6,7 +6,8 @@
 // text; the fields while it is edited in place), then the clarifications as chat bubbles, and a compact note box that grows. There is no
 // "To:" line. The author can always write a clarification (addNote). Edit exists only while the backroom has NOT replied (awaiting the
 // chair, changes asked for by the chair, queued, claimed); once it asked for detail or answered, Edit is gone (the database refuses it too).
-// A CABINET directive can be edited only while it waits for the chair or the chair asked for changes. Withdraw is asked in place. The
+// A CABINET directive can be edited only while it waits for the chair or the chair asked for changes. A JOINT directive is never edited
+// once sent (others signed it). With no usable character nothing is written here; reading and Withdraw stay. Withdraw is asked in place. The
 // delegate may edit their own latest clarification until the backroom replies after it (crisis_edit_note, SQL part 36).
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -24,6 +25,7 @@ import type { PersonRef } from './MyDirectives';
 import { AttachBar, useImageAttach } from './ImageAttach';
 import { DirectiveBody, splitAttached, withAttached } from '../directives/attachedImage';
 import { countWords } from './DirectiveForm';
+import { LockedNotice, useCharacterLock } from './characterLock';
 import { bigField, KIND_WORD, kindIcon, verdictOf, whenLabel, whenTitle } from './directiveUi';
 import { HoverHint } from '@/components/HoverHint';
 
@@ -64,6 +66,7 @@ export default function DirectiveDialog({
 }) {
   const { settings, core } = useCrisis();
   const sentBack = isChairSendBack(d);
+  const lock = useCharacterLock();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
@@ -74,7 +77,7 @@ export default function DirectiveDialog({
   // went back to the queue after a clarification already carries the backroom's reply, so it is not editable either. A cabinet
   // directive can also be changed only until the chair approved it (owner, 1 Nov 2026).
   const backroomReplied = d.status === 'clarify' || d.status === 'answered' || (d.status !== 'awaiting_chair' && d.status !== 'changes_requested' && !!d.answered_at);
-  const canEdit = isAuthor && !backroomReplied && (isCabinetDirective(d) ? (d.status === 'awaiting_chair' || d.status === 'changes_requested') : (d.status === 'awaiting_chair' || d.status === 'changes_requested' || d.status === 'queued' || d.status === 'claimed'));
+  const canEdit = isAuthor && !lock && d.kind !== 'joint' && !backroomReplied && (isCabinetDirective(d) ? (d.status === 'awaiting_chair' || d.status === 'changes_requested') : (d.status === 'awaiting_chair' || d.status === 'changes_requested' || d.status === 'queued' || d.status === 'claimed'));
   // The chair asked for changes: saving the edit sends it again (an edit alone would leave it with the delegate for good).
   const returned = d.status === 'changes_requested';
   const withdrawn = d.status === 'withdrawn';
@@ -88,11 +91,13 @@ export default function DirectiveDialog({
   const savingRef = useRef(false);
   const editAttach = useImageAttach(cref);
   const editAttachSet = editAttach.setUrl;
-  const showEdit = editing && canEdit;
+  // If it can no longer be changed while its author is typing (approved, answered, locked), the words stay on screen with the reason.
+  const showEdit = editing;
+  const editClosed = editing && !canEdit;
   const wordLimit = settings.wordLimit;
   const words = countWords(withAttached(eBody, editAttach.url));
   const over = wordLimit > 0 && words > wordLimit;
-  const canSave = showEdit && eTitle.trim() !== '' && eBody.trim() !== '' && !over && !saving && !editAttach.uploading;
+  const canSave = showEdit && canEdit && eTitle.trim() !== '' && eBody.trim() !== '' && !over && !saving && !editAttach.uploading;
 
   const startEdit = () => {
     const { text: plain, image } = splitAttached(d.body);
@@ -132,6 +137,13 @@ export default function DirectiveDialog({
         onChanged();
       } else if (er.reason === 'answered') {
         setProblem('The crisis team already answered this directive, so it can\'t be changed.');
+        onChanged();
+      } else if (er.reason === 'joint') {
+        notifyErr('Others signed this directive, so it can\'t be changed. You can withdraw it.');
+        setEditing(false);
+        onChanged();
+      } else if (er.reason === 'inactive') {
+        setProblem('Your character cannot send directives right now. Your text is kept.');
         onChanged();
       } else {
         setProblem(`This is too long. The limit is ${'limit' in er ? er.limit : 300} words. Your text is kept, so shorten it and save again.`);
@@ -284,7 +296,7 @@ export default function DirectiveDialog({
   }, [d, notes, isAuthor, author.name, answeredBy, myMemberId, sentBack, returned, noteEdits, core.members]);
   const lastBubble = thread[thread.length - 1];
   const lastNote = lastBubble ? notes.find((n) => n.id === lastBubble.key) : undefined;
-  const editableNoteId = canReply && !sentBack && !withdrawn && !showEdit && lastNote && lastNote.member_id === myMemberId
+  const editableNoteId = !lock && canReply && !sentBack && !withdrawn && !showEdit && lastNote && lastNote.member_id === myMemberId
     && (!d.answered_at || new Date(d.answered_at).getTime() < new Date(lastNote.created_at).getTime())
     ? lastNote.id : null;
 
@@ -350,12 +362,12 @@ export default function DirectiveDialog({
               {isAuthor ? (
                 <>
                   <span style={{ flex: '1 1 200px' }}>Waiting for your co-authors to accept. It goes to the backroom once they have.</span>
-                  <Btn tone="ghost" size="sm" disabled={coBusy} onClick={() => { void coAction(() => sendWithoutCoauthors(cref, d.id), 'Sent to the backroom'); }}>Send without them</Btn>
+                  {!lock && <Btn tone="ghost" size="sm" disabled={coBusy} onClick={() => { void coAction(() => sendWithoutCoauthors(cref, d.id), 'Sent to the backroom'); }}>Send without them</Btn>}
                 </>
               ) : (
                 <>
                   <span style={{ flex: '1 1 200px' }}>You are asked to sign this joint directive.</span>
-                  <Btn tone="green" size="sm" disabled={coBusy} onClick={() => { void coAction(() => respondCoauthor(cref, d.id, true), 'Signed'); }}>Accept and sign</Btn>
+                  {!lock && <Btn tone="green" size="sm" disabled={coBusy} onClick={() => { void coAction(() => respondCoauthor(cref, d.id, true), 'Signed'); }}>Accept and sign</Btn>}
                   <Btn tone="ghost" size="sm" disabled={coBusy} onClick={() => { void coAction(() => respondCoauthor(cref, d.id, false), 'You are off this directive'); }}>Decline</Btn>
                 </>
               )}
@@ -429,6 +441,7 @@ export default function DirectiveDialog({
                 <textarea
                   id={`dd-body-${d.id}`}
                   value={eBody}
+                  readOnly={editClosed}
                   onChange={(e) => { setProblem(null); setEBody(e.target.value); }}
                   style={{ ...bigField, fontSize: 14, lineHeight: 1.55, padding: '9px 12px', height: 'min(50dvh, 480px)', minHeight: 200, resize: 'vertical', paddingBottom: 46, boxShadow: over ? 'inset 0 0 0 2px rgba(163,65,47,0.6)' : bigField.boxShadow }}
                   placeholder="Say what you do, how, and when."
@@ -437,6 +450,7 @@ export default function DirectiveDialog({
                   <AttachBar url={editAttach.url} uploading={editAttach.uploading} onPick={(f) => { setProblem(null); void editAttach.pick(f); }} onClear={() => editAttachSet(null)} disabled={saving} />
                 </div>
               </div>
+              {editClosed && !problem && <p role="alert" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: CK.danger }}>{lock ? 'Your character is locked, so this can\'t be changed now.' : 'This directive moved on while you were writing, so it can\'t be changed any more.'} Copy your text if you want to keep it.</p>}
               {problem && <p role="alert" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: CK.danger }}>{problem}</p>}
               {over && !problem && <p style={{ margin: '6px 0 0', fontSize: 13, color: CK.danger }}>That is {words - wordLimit} words over the limit.</p>}
             </div>
@@ -478,18 +492,21 @@ export default function DirectiveDialog({
           )}
         </section>
 
-        {isAuthor && sentBack && onSendAgain && (
+        {lock && !withdrawn && (canReply || waitingCo || (isAuthor && sentBack)) && (
+          <div style={barStyle}><LockedNotice lock={lock} compact /></div>
+        )}
+        {!lock && isAuthor && sentBack && onSendAgain && (
           <div style={barStyle}>
             <Btn tone="green" icon={<Pencil size={15} strokeWidth={1.5} />} onClick={onSendAgain}>Edit and send again</Btn>
           </div>
         )}
-        {isAuthor && !sentBack && !withdrawn && showEdit && (
+        {isAuthor && showEdit && (
           <div className="flex items-center flex-wrap" style={{ ...barStyle, gap: 10 }}>
             <Btn tone="green" icon={<Check size={16} strokeWidth={1.6} />} disabled={!canSave} onClick={() => { void save(); }}>{returned ? (saving ? 'Sending' : 'Send again') : saving ? 'Saving' : 'Save changes'}</Btn>
             <Btn tone="ghost" icon={<X size={15} strokeWidth={1.6} />} disabled={saving} onClick={cancelEdit}>Cancel</Btn>
           </div>
         )}
-        {canReply && !sentBack && !withdrawn && !showEdit && (
+        {!lock && canReply && !sentBack && !withdrawn && !showEdit && (
           <div style={barStyle}>
             <div className="flex items-end" style={{ gap: 8 }}>
               <label htmlFor={`note-${d.id}`} className="sr-only">Write to the backroom</label>

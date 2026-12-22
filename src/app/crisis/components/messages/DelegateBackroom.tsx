@@ -18,6 +18,10 @@ import { ROLE_LABEL } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import type { useBackroomMessages } from './useBackroomMessages';
 import { MAX } from './messageParts';
+import { LockedNotice, useCharacterLock } from '../delegate/characterLock';
+
+/** What is typed and not sent, per crisis and character, so opening another chat and coming back keeps it. */
+const unsent = new Map<string, string>();
 
 /** The Backroom's round icon, in the chat list (46) and the thread header (40): the crisis red with a gold glyph. */
 export function BackroomIcon({ size }: { size: number }) {
@@ -34,12 +38,16 @@ export function BackroomIcon({ size }: { size: number }) {
 
 export default function DelegateBackroom({ box, onBack }: { box: ReturnType<typeof useBackroomMessages>; onBack?: () => void }) {
   const { ref, characterId, core } = useCrisis();
+  // No usable character: the conversation is read, nothing is written.
+  const lock = useCharacterLock();
   const t = useT();
   const { language } = useLanguage();
   const locale = language === 'en' ? 'en-GB' : language;
   const [contacts, setContacts] = useState<BackroomContact[]>([]);
   const [to, setTo] = useState<string>('all');
-  const [text, setText] = useState('');
+  const draftKey = `${ref.id}:${characterId ?? ''}`;
+  const [text, setTextState] = useState(() => unsent.get(draftKey) ?? '');
+  const setText = (v: string) => { setTextState(v); if (v) unsent.set(draftKey, v); else unsent.delete(draftKey); };
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -111,7 +119,7 @@ export default function DelegateBackroom({ box, onBack }: { box: ReturnType<type
       </div>
 
       {!characterId ? (
-        <p className="m-0 p-6 text-center" style={{ flex: 1, fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft }}>Messages open once you have a character.</p>
+        <div className="p-4" style={{ flex: 1 }}>{lock && <LockedNotice lock={lock} compact />}</div>
       ) : (
         <>
           <div ref={scroller} role="log" aria-live="polite" className="relative flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3" style={{ overscrollBehavior: 'contain' }}>
@@ -150,6 +158,9 @@ export default function DelegateBackroom({ box, onBack }: { box: ReturnType<type
               );
             })}
           </div>
+          {lock ? (
+            <div className="shrink-0 px-3 py-2" style={{ background: CHAT.bar }}><LockedNotice lock={lock} compact /></div>
+          ) : (<>
           <div className="shrink-0 flex items-center gap-2 px-3 pt-2" style={{ background: CHAT.bar, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.inkSoft }}>
             To
             <GSelect value={to} onChange={setTo} options={options} aria-label="Send to" size="sm" style={{ minWidth: 200 }} />
@@ -163,6 +174,7 @@ export default function DelegateBackroom({ box, onBack }: { box: ReturnType<type
             attachError={problem}
             lang={language}
           />
+          </>)}
         </>
       )}
     </div>

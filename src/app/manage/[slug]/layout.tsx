@@ -996,7 +996,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
       .from('conferences')
       .select(CONFERENCE_COLUMNS)
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
 
     // `data` is null for BOTH "no such conference" and "the request failed",
     // and this used to redirect to the homepage on either. That threw an
@@ -1078,7 +1078,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
       .from('conferences')
       .select(CONFERENCE_COLUMNS)
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
     if (!confData) return;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { organizer_id: _oid, ...conf } = confData as unknown as { organizer_id?: unknown } & Record<string, unknown>;

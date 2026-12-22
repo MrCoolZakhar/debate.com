@@ -109,6 +109,10 @@ function labelZoom(area: number): number {
 /** The modern world (world-atlas 2.0.2 countries-50m, Natural Earth). */
 export const MODERN_WORLD_FILE = '/crisis/world-countries-50m.json';
 
+/** Bump when any data file under public/crisis changes: browsers keep a ?v= address for a week (next.config.ts headers). */
+const MAP_DATA_VERSION = '1';
+export const mapDataUrl = (file: string): string => `${file}${file.includes('?') ? '&' : '?'}v=${MAP_DATA_VERSION}`;
+
 const cache = new Map<string, Promise<WorldData>>();
 
 type RawProps = { name?: string; NAME?: string; key?: string | number; id?: string | number };
@@ -125,7 +129,7 @@ export function loadWorldData(file: string = MODERN_WORLD_FILE): Promise<WorldDa
       // The world is a static file on our own origin: importing the JSON as a module made the build run out of memory.
       const [{ feature }, atlas] = await Promise.all([
         import('topojson-client'),
-        fetch(file).then((r) => {
+        fetch(mapDataUrl(file)).then((r) => {
           if (!r.ok) throw new Error('The world map file did not load.');
           return r.json() as Promise<unknown>;
         }),
@@ -139,9 +143,9 @@ export function loadWorldData(file: string = MODERN_WORLD_FILE): Promise<WorldDa
         const obj = objects.countries ?? Object.values(objects)[0];
         raw = feature(topo, obj) as unknown as FeatureCollection<Geometry, RawProps>;
       }
-      const features: Array<Feature<Geometry, { key: string; name: string }>> = [];
-      const byKey = new Map<string, { name: string; geometry: Geometry }>();
-      const labels: CountryLabel[] = [];
+      // One entry per key. The modern file gives Ashmore and Cartier Islands the same id as Australia (036): the parts are
+      // joined into one country, named after its largest part, so painting, erasing and fog reach the mainland.
+      const countries = new Map<string, { name: string; geometry: Geometry; largest: number }>();
       for (const f of raw.features) {
         if (!f.geometry) continue;
         const name = f.properties?.name ?? f.properties?.NAME ?? 'Unnamed';
@@ -149,6 +153,16 @@ export function loadWorldData(file: string = MODERN_WORLD_FILE): Promise<WorldDa
         const id = f.properties?.key ?? f.id ?? f.properties?.id;
         const key = id !== undefined && id !== null ? String(id) : `x:${name}`;
         const geometry = fixAntimeridian(f.geometry);
+        const size = polygonsOf(geometry).reduce((t, poly) => t + Math.abs(ringArea(poly[0]).area), 0);
+        const had = countries.get(key);
+        if (!had) { countries.set(key, { name, geometry, largest: size }); continue; }
+        had.geometry = { type: 'MultiPolygon', coordinates: [...polygonsOf(had.geometry), ...polygonsOf(geometry)] };
+        if (size > had.largest) { had.name = name; had.largest = size; }
+      }
+      const features: Array<Feature<Geometry, { key: string; name: string }>> = [];
+      const byKey = new Map<string, { name: string; geometry: Geometry }>();
+      const labels: CountryLabel[] = [];
+      for (const [key, { name, geometry }] of countries) {
         features.push({ type: 'Feature', properties: { key, name }, geometry });
         byKey.set(key, { name, geometry });
         let total = 0; let best = 0; let center: LngLat = [0, 0];

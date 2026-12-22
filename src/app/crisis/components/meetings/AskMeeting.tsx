@@ -9,6 +9,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, requestMeeting, type CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, FieldLabel, fieldStyle } from '../../crisisKit';
+import { LockedNotice, useCharacterLock } from '../delegate/characterLock';
 import MultiSelect, { type MultiOption } from '../delegate/MultiSelect';
 import { MEETING_DEFAULT, MEETING_MAX, MEETING_MIN, type Person } from './meetingKit';
 
@@ -17,6 +18,7 @@ const clampMinutes = (n: number) => Math.min(MEETING_MAX, Math.max(MEETING_MIN, 
 export default function AskMeeting({ refx, people, pickable, cabinets, myCharacterId, onDone }: {
   refx: CrisisRef; people: Map<string, Person>; pickable: Set<string> | null; cabinets: Cabinet[]; myCharacterId: string | null; onDone: () => void;
 }) {
+  const lock = useCharacterLock();
   const [picked, setPicked] = useState<string[]>([]);
   const [intention, setIntention] = useState('');
   // Typed as text so it can be cleared while editing; read as a whole number of minutes when sent.
@@ -65,6 +67,15 @@ export default function AskMeeting({ refx, people, pickable, cabinets, myCharact
       notifyErr(crisisError(e, 'Could not ask for the meeting. Try again.'), 'crisis-meeting');
     } finally { setBusy(false); }
   };
+
+  if (lock) {
+    return (
+      <Card warm>
+        <CardTitle>Ask for a Meeting</CardTitle>
+        <LockedNotice lock={lock} compact />
+      </Card>
+    );
+  }
 
   return (
     <Card warm>

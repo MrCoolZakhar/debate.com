@@ -5,6 +5,7 @@
 // without a gap. Pure functions apart from the fetch.
 
 import { bboxHit, bboxOf, pointIn, toMulti, type Bbox, type Multi } from '@/lib/crisis/geo';
+import { mapDataUrl } from './mapData';
 
 export interface Province {
   /** Stable within the file, such as 'USA:Texas'. */
@@ -23,7 +24,7 @@ let cache: Promise<Province[]> | null = null;
 /** Every province as polygons; fetched once per page. A failure is not remembered, so the next click tries again. */
 export function loadProvinces(): Promise<Province[]> {
   if (!cache) {
-    cache = fetch('/crisis/world-region-shapes.json')
+    cache = fetch(mapDataUrl('/crisis/world-region-shapes.json'))
       .then((r) => {
         if (!r.ok) throw new Error('The provinces did not load.');
         return r.json() as Promise<ProvinceFile>;

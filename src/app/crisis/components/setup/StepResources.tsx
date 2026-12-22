@@ -113,7 +113,7 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
       {data.types.length === 0 && (
         <Panel><p style={{ margin: 0, fontSize: 14.5, color: CK.inkSoft }}>No resources yet. Add a template to get started, or skip this for now and add them later.</p></Panel>
       )}
-      <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
+      <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}>
         {cabinetTypes.length > 0 && core.cabinets.map((cab) => (
           <Panel key={cab.id}>
             <h2 className="flex items-center" style={{ gap: 9, margin: '0 0 8px', fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>

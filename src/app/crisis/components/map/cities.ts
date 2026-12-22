@@ -7,6 +7,7 @@
 import type { GeoJSONSource, Map as MLMap, Marker as MLMarker } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 import { SRC_CITIES } from './mapStyle';
+import { mapDataUrl } from './mapData';
 
 export interface City { key: string; name: string; lng: number; lat: number; cap: boolean; tier: 0 | 1 | 2 | 3; country: string }
 
@@ -21,7 +22,7 @@ let cache: Promise<City[]> | null = null;
 
 export function loadCities(): Promise<City[]> {
   if (!cache) {
-    cache = fetch('/crisis/world-cities.json')
+    cache = fetch(mapDataUrl('/crisis/world-cities.json'))
       .then((r) => {
         if (!r.ok) throw new Error('The city list did not load.');
         return r.json() as Promise<CityFile>;

@@ -171,6 +171,13 @@ const nextConfig: NextConfig = {
         source: '/:file((?!_next/|api/).+\\.(?:png|jpg|jpeg|webp|avif|gif|svg|ico|webmanifest))',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }],
       },
+      // The crisis map's data files and the map engine's worker, the same week, but only at a ?v= address (mapDataUrl and
+      // preload.ts in src/app/crisis/components/map), so a changed file is never held back by an old copy.
+      ...['/crisis/:file(.+\\.json)', '/maplibre/:path*'].map((source) => ({
+        source,
+        has: [{ type: 'query' as const, key: 'v' }],
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }],
+      })),
     ];
   },
   /* The share-card routes read four Outfit TTFs and the brand mark off disk at

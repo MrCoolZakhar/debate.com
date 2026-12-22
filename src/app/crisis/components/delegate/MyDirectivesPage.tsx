@@ -18,6 +18,7 @@ import DraftCard from './DraftCard';
 import { splitAttached } from '../directives/attachedImage';
 import { openAsNewDraft, requestOpenDraft, useSavedDrafts } from './draftStore';
 import { isCoauthorOf, listAllNotes, listCoauthors } from './delegateData';
+import { usePastCharacters } from './PastCharacters';
 import type { WorldCharacter } from './DirectiveForm';
 
 type FilterKey = 'waiting' | 'answered' | 'changes' | 'withdrawn' | 'drafts' | 'all';
@@ -44,12 +45,14 @@ const FILTERS: Array<{ key: FilterKey; label: string }> = [
 ];
 
 export default function MyDirectivesPage() {
-  const { ref, memberId, characterId, core } = useCrisis();
+  const { ref, memberId, characterId, cabinetId, core } = useCrisis();
   const router = useRouter();
   const { drafts, remove: removeDraft } = useSavedDrafts(ref.id, memberId);
   const liveMember = core.members.find((m) => m.id === memberId) ?? null;
   const myCharacterId = liveMember ? liveMember.character_id : characterId;
   const me = useMemo(() => core.characters.find((c) => c.id === myCharacterId) ?? null, [core.characters, myCharacterId]);
+  const myCabinetId = liveMember ? liveMember.cabinet_id : cabinetId;
+  const past = usePastCharacters(ref, myCharacterId);
 
   const [directives, setDirectives] = useState<Directive[] | null>(null);
   const [notes, setNotes] = useState<DirectiveNote[]>([]);
@@ -80,6 +83,20 @@ export default function MyDirectivesPage() {
     return () => window.clearTimeout(t);
   }, [ref, read]);
 
+  // Moved to another character or cabinet: what may be seen changed with it.
+  const seat = `${myCharacterId ?? ''}|${myCabinetId ?? ''}`;
+  const seatRead = useRef(seat);
+  useEffect(() => {
+    if (seatRead.current === seat) return undefined;
+    const t = window.setTimeout(() => {
+      seatRead.current = seat;
+      forgetSharedReads(ref.id);
+      setCabinetDirs(myCabinetId ? null : []);
+      void read(ref);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [seat, myCabinetId, ref, read]);
+
   useCrisisLive(ref.id, ['crisis_directives', 'crisis_directive_notes', 'crisis_directive_coauthors', 'crisis_characters', 'crisis_members'], (changed) => {
     if (changed?.has('crisis_directive_coauthors')) forgetSharedReads(ref.id);
     void read(ref);
@@ -95,9 +112,11 @@ export default function MyDirectivesPage() {
   const personOf = useCallback((id: string | null): PersonRef => {
     const c = id ? everyone.find((x) => x.id === id) : undefined;
     if (c) return { name: c.name, picture_url: c.picture_url ?? null, color: (c.cabinet_id && cabinetColor[c.cabinet_id]) || CK.red };
-    if (me) return { name: me.name, picture_url: me.picture_url, color: (me.cabinet_id && cabinetColor[me.cabinet_id]) || CK.red };
+    const was = id ? past.find((x) => x.character_id === id) : undefined;
+    if (was) return { name: was.name, picture_url: was.picture_url, color: was.color ?? CK.red };
+    if (!id && me) return { name: me.name, picture_url: me.picture_url, color: (me.cabinet_id && cabinetColor[me.cabinet_id]) || CK.red };
     return { name: '?', picture_url: null, color: CK.red };
-  }, [everyone, cabinetColor, me]);
+  }, [everyone, past, cabinetColor, me]);
   const memberName = useCallback((id: string | null) => (id ? core.members.find((m) => m.id === id)?.display_name ?? null : null), [core.members]);
 
   const all = useMemo(() => [...(directives ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)), [directives]);

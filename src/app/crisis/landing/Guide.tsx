@@ -10,10 +10,11 @@ import { PriceSentence } from './PriceLine';
 
 type Item = { title: string; answer: ReactNode };
 
-const ITEMS: Item[] = [
+// Exported for the FAQPage JSON-LD in ../page.tsx, which reads the same words.
+export const ITEMS: Item[] = [
   {
     title: 'How do I add a crisis committee?',
-    answer: <p>Open your conference in Manage, go to Committees and add a committee with the type Crisis. Its live room is made with it. Then press Set up the crisis on its card. If you do not see that button yet, <a href={MAILTO}>get in touch</a> and we switch it on for you.</p>,
+    answer: <p>Open your conference in Manage, go to Committees and add a committee with the type Crisis. Its live room is made with it. Then press Set up the crisis on its card. Every organiser has that button from 24 December 2026; before then, <a href={MAILTO}>get in touch</a> and we switch it on for you.</p>,
   },
   {
     title: 'What does the set-up ask for?',

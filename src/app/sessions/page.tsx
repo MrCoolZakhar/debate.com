@@ -81,7 +81,7 @@ const faqSchema = {
       name: 'What MUN committees does Gavelling support?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Gavelling supports all standard UN committee types including the Security Council (with veto logic), General Assembly, ECOSOC, SOCHUM, Human Rights Council, and custom committees. Crisis committee support is coming soon.',
+        text: 'Gavelling supports all standard UN committee types including the Security Council (with veto logic), General Assembly, ECOSOC, SOCHUM, Human Rights Council, and custom committees. Crisis committees run on Gavelling Crisis, with directives, a live map, resources and news.',
       },
     },
     {

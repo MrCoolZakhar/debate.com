@@ -20,7 +20,7 @@
 // The small pieces it is built from (the importance dashes, TierBadge, the
 // modal card, the row menu) stay shared with page.tsx through this file.
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, ChevronDown, ChevronUp, Plus, Users, Trash2, Repeat, MoreVertical, CheckCircle2,
@@ -28,6 +28,7 @@ import {
 import { NEU } from '@/components/neu';
 import { ModalOverlay as SharedModalOverlay } from '@/components/ModalOverlay';
 import { CountryName } from '@/app/manage/[slug]/allocations/displayNames';
+import { AllocationTrailsContext, SeatTrail } from '@/lib/crisis/allocationTrails';
 import {
   type AcceptedApp, type AllocationRow, type SlotRow, type CommitteeData, type UserHistory,
   slotLogoUrl, OUTFIT, MONO, CountryFlag, effectiveLevel,
@@ -407,6 +408,7 @@ export function CommitteeOverviewModal({
 }) {
   // Keyed by `${slot.id}-${seat}` since a shared slot shows one row per delegate.
   const [expandedSeatKey, setExpandedSeatKey] = useState<string | null>(null);
+  const trails = useContext(AllocationTrailsContext);
   const person = mode?.kind === 'person' ? mode : null;
   const filled = distinctCountryFilled(committee.conference_allocations);
   const total = committee.total_slots;
@@ -578,7 +580,9 @@ export function CommitteeOverviewModal({
                     <span className="flex flex-col flex-1 min-w-0" style={{ gap: 2 }}>
                       <NameAge name={name} app={app} size={15} />
                       <span className="[overflow-wrap:anywhere]" style={{ fontSize: 12, color: NEU.inkSoft, lineHeight: 1.25 }}>
-                        <CountryName name={slot.country_name} code={slot.country_code} />
+                        <SeatTrail trail={committee.committee_type === 'crisis' && alloc.user_id ? trails[alloc.user_id] : undefined} current={slot.country_name}>
+                          <CountryName name={slot.country_name} code={slot.country_code} />
+                        </SeatTrail>
                         {soc ? <> · {soc}</> : null}
                       </span>
                     </span>

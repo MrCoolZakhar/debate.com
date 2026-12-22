@@ -5,9 +5,10 @@
 // between them and deletes one; "Draft saved" says the current one is kept and "Discard draft" throws it away.
 // The same form edits a directive that has not been answered yet ("Save changes") and sends a returned one
 // again. Every SubmitResult is handled: ok clears the form; paused, cooldown and too_long keep the text.
+// No usable character (none yet, or dead, arrested, missing): the fields are blanked out and the drafts wait as they are.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Check, Landmark, Lock, Megaphone, NotebookPen, PauseCircle, Plus, Send, Tags, Timer, Trash2, UserPlus, UserX, X } from 'lucide-react';
+import { Check, Landmark, Lock, Megaphone, NotebookPen, PauseCircle, Plus, Send, Tags, Timer, Trash2, UserPlus, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, editDirective, resendDirective, submitDirective, type CrisisRef, type DirectiveDraft } from '@/lib/crisis/api';
 import { dirNumber, timeAgo } from '@/lib/crisis/format';
@@ -18,6 +19,7 @@ import { bigField, KIND_WORD, kindIcon, themeIcon } from './directiveUi';
 import { AttachBar, useImageAttach } from './ImageAttach';
 import { withAttached } from '../directives/attachedImage';
 import { HoverHint } from '@/components/HoverHint';
+import { LockedNotice, type CharacterLock } from './characterLock';
 import {
   announceDraftsChanged, draftLabel, draftListKey, draftOldKey, EMPTY, isEmptyDraft, newDraftId, onDraftsChanged, onOpenDraftRequest, readStore,
   takePendingOpenDraft, upsertDraft, type Draft, type DraftEntry, type FormKind,
@@ -52,12 +54,6 @@ export function countWords(text: string): number {
   return t ? t.split(/\s+/).length : 0;
 }
 
-/** The title and note of the banner for a character who cannot act (dead, arrested or missing). */
-export function inactiveBanner(status: 'dead' | 'arrested' | 'missing', note?: string | null): { title: string; note: string | null } {
-  const title = status === 'arrested' ? 'Your character has been arrested' : status === 'dead' ? 'Your character has died' : 'Your character is missing';
-  return { title, note: note?.trim() || null };
-}
-
 function clock(totalSeconds: number): string {
   const s = Math.max(0, totalSeconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -69,7 +65,7 @@ function linkStyle(onRed: boolean): CSSProperties {
 }
 
 export default function DirectiveForm({
-  cref, memberId, characterId, world, ownCabinetId, cabinetNames, wordLimit, open, pausedNote, blockedReason, onSent, prefill, cabinet, resend, onResendDone, onCooldown, askVisibility = false,
+  cref, memberId, characterId, world, ownCabinetId, cabinetNames, wordLimit, open, pausedNote, lock, onSent, prefill, cabinet, resend, onResendDone, onCooldown, askVisibility = false,
 }: {
   cref: CrisisRef;
   memberId: string | null;
@@ -80,8 +76,8 @@ export default function DirectiveForm({
   wordLimit: number;
   open: boolean;
   pausedNote: string | null;
-  /** Set when this delegate's character cannot send (dead, arrested, missing): the form is locked with this reason. */
-  blockedReason?: string | null;
+  /** Set when this delegate has no usable character (waiting, dead, arrested, missing): the fields are blanked out. */
+  lock?: CharacterLock | null;
   onSent: () => void;
   prefill?: DirectivePrefill | null;
   cabinet?: FormCabinet | null;
@@ -117,7 +113,7 @@ export default function DirectiveForm({
   // content changed since the failed try.
   const requestRef = useRef<{ id: string; sig: string } | null>(null);
   // The database said this character cannot send; it holds only for that character (a new one unlocks the form).
-  const [lockedFor, setLockedFor] = useState<{ character: string | null; text: string } | null>(null);
+  const [lockedFor, setLockedFor] = useState<{ character: string | null; status: CharacterLock['status'] } | null>(null);
   const [editing, setEditing] = useState<DirectiveResend | null>(null);
   const editingRef = useRef(false);
   editingRef.current = editing !== null;
@@ -125,18 +121,27 @@ export default function DirectiveForm({
   const attach = useImageAttach(cref);
   const attachSet = attach.setUrl;
 
-  const fixKind = useCallback((x: Draft): Draft => (x.kind === 'committee' && !ownCabinetId ? { ...x, kind: 'personal' } : x), [ownCabinetId]);
   useEffect(() => {
     const st = readStore(listKey, draftKey);
     // Back where the sender left off; if that was a blank new draft, the newest unsent one is shown instead.
     const act = st.items.find((e) => e.id === st.active) ?? [...st.items].sort((x, y) => y.at - x.at)[0] ?? null;
-    const saved = act ? fixKind(act.draft) : EMPTY;
+    const saved = act ? act.draft : EMPTY;
     setItems(st.items);
     setActiveId(act ? act.id : newDraftId());
     setD(saved);
     attachSet(saved.image);
     setLoaded(true);
-  }, [listKey, draftKey, fixKind, attachSet]);
+  }, [listKey, draftKey, attachSet]);
+  // A character outside every cabinet writes no cabinet directive, and nobody co-signs with themself. While there is no
+  // character at all the draft is left exactly as it was, so it comes back whole with the next one.
+  useEffect(() => {
+    if (!loaded || editing || !characterId) return;
+    setD((p) => {
+      const kind: FormKind = p.kind === 'committee' && !ownCabinetId ? 'personal' : p.kind;
+      const coauthors = p.coauthors.includes(characterId) ? p.coauthors.filter((id) => id !== characterId) : p.coauthors;
+      return kind === p.kind && coauthors === p.coauthors ? p : { ...p, kind, coauthors };
+    });
+  }, [loaded, editing, characterId, ownCabinetId, activeId, d.kind, d.coauthors]);
   // The latest list and active id, for handlers that run after a render.
   useEffect(() => { itemsRef.current = items; activeRef.current = activeId; });
   // A directive copied back in starts a NEW draft (the sender asked for it by pressing Edit and send again); the draft they were writing stays in the list.
@@ -163,12 +168,12 @@ export default function DirectiveForm({
   /** Puts the draft that was being written back in the form (after an edit ends). */
   const restoreActive = useCallback(() => {
     const e = itemsRef.current.find((x) => x.id === activeRef.current);
-    const saved = e ? fixKind(e.draft) : EMPTY;
+    const saved = e ? e.draft : EMPTY;
     setEditing(null);
     setProblem(null);
     setD(saved);
     attachSet(saved.image);
-  }, [fixKind, attachSet]);
+  }, [attachSet]);
   const leaveEdit = useCallback(() => {
     restoreActive();
     onResendDone?.();
@@ -216,7 +221,7 @@ export default function DirectiveForm({
     if (editingRef.current) { setEditing(null); onResendDone?.(); } // leaving an edit for a draft
     setProblem(null); setConfirmDiscard(false); setShowDrafts(false); setDeleting(null);
     requestRef.current = null;
-    const next = fixKind(e.draft);
+    const next = e.draft;
     setActiveId(id);
     setD(next);
     attachSet(next.image);
@@ -268,7 +273,11 @@ export default function DirectiveForm({
   }, [until]);
 
   const set = useCallback(<K extends keyof Draft>(k: K, val: Draft[K]) => { setProblem(null); setConfirmDiscard(false); setD((p) => ({ ...p, [k]: val })); }, []);
-  const isCab = d.kind === 'committee';
+  // Once the live rows say it too, they are the ones to lift it (a revived or a new character unlocks by itself).
+  if (lockedFor && lock) setLockedFor(null);
+  const lockState: CharacterLock | null = lock ?? (lockedFor && lockedFor.character === characterId ? { status: lockedFor.status, note: null } : null);
+  const locked = lockState !== null;
+  const isCab = !locked && d.kind === 'committee';
   const red = CK.red;
   const hasDraft = !editing && (d.title.trim() !== '' || d.body.trim() !== '' || d.themes.length > 0 || d.coauthors.length > 0 || attach.url !== null);
   const words = countWords(withAttached(d.body, attach.url));
@@ -279,11 +288,11 @@ export default function DirectiveForm({
   const needsVis = askVisibility && !editing && vis === null;
   const cabinetName = ownCabinetId ? cabinetNames[ownCabinetId] ?? 'your cabinet' : null;
   const complete = d.title.trim() !== '' && d.body.trim() !== '';
-  const blocked = blockedReason ?? (lockedFor && lockedFor.character === characterId ? lockedFor.text : null);
-  // Changing a directive is not sending a new one: paused directives, a locked character and the cooldown do not stand in its way (the database decides).
-  const canSend = changing
+  // Changing a directive is not sending a new one: paused directives and the cooldown do not stand in its way (the database
+  // decides). With no usable character nothing is sent or changed at all.
+  const canSend = !locked && (changing
     ? complete && !over && !sending && !attach.uploading
-    : open && !blocked && complete && !over && !needsCo && !needsVis && waitLeft === 0 && !sending && !attach.uploading;
+    : open && complete && !over && !needsCo && !needsVis && waitLeft === 0 && !sending && !attach.uploading);
 
   // Co-authors can be any character in the crisis, from any cabinet.
   const coauthorOptions = useMemo<MultiOption[]>(() => {
@@ -319,6 +328,12 @@ export default function DirectiveForm({
         } else if (er.reason === 'answered') {
           setProblem('The crisis team already answered this directive, so it can\'t be changed.');
           onSent();
+        } else if (er.reason === 'approved') {
+          setProblem('Your chair already approved this directive, so it can\'t be changed.');
+          onSent();
+        } else if (er.reason === 'joint') {
+          setProblem('Others signed this directive, so it can\'t be changed. You can withdraw it.');
+          onSent();
         } else {
           setProblem(`This is too long. The limit is ${"limit" in er ? er.limit : 300} words. Your text is kept, so shorten it and save again.`);
         }
@@ -338,9 +353,8 @@ export default function DirectiveForm({
           onSent();
         } else if (rr.reason === 'too_long') {
           setProblem(`This is too long. The limit is ${rr.limit} words. Your text is kept, so shorten it and send again.`);
-        } else if ((rr as { reason?: string }).reason === 'inactive') {
-          const st = (rr as { status?: 'dead' | 'arrested' | 'missing' }).status ?? 'missing';
-          setLockedFor({ character: characterId, text: inactiveBanner(st).title });
+        } else if (rr.reason === 'inactive') {
+          setLockedFor({ character: characterId, status: (rr as { status?: CharacterLock['status'] }).status ?? 'waiting' });
           onSent();
         } else {
           notifyErr('Your chair already dealt with this directive, so it could not be sent again.');
@@ -378,8 +392,7 @@ export default function DirectiveForm({
         setProblem(r.note ? `Directives are paused. ${r.note}` : 'Directives are paused right now. Your text is kept.');
         onSent();
       } else if (r.reason === 'inactive') {
-        setLockedFor({ character: characterId, text: inactiveBanner(r.status).title });
-        setProblem('Your character cannot send directives right now. Your text is kept.');
+        setLockedFor({ character: characterId, status: r.status });
         onSent();
       } else {
         setProblem(`This is too long. The limit is ${r.limit} words. Your text is kept, so shorten it and send again.`);
@@ -476,7 +489,7 @@ export default function DirectiveForm({
             <X size={14} strokeWidth={1.8} aria-hidden />Cancel
           </button>
         )}
-        {!editing && !sending && (hasDraft || items.length > 0) && (
+        {!editing && !locked && !sending && (hasDraft || items.length > 0) && (
           <span className="inline-flex items-center flex-wrap" style={{ gap: 8, fontSize: 12.5, fontWeight: 600, color: isCab ? '#FFE9DC' : CK.inkSoft }}>
             {hasDraft && (
               <span className="inline-flex items-center" style={{ gap: 4 }}>
@@ -500,7 +513,7 @@ export default function DirectiveForm({
         )}
       </div>
 
-      {showDrafts && !editing && (
+      {showDrafts && !editing && !locked && (
         <div role="region" aria-label="Your drafts" style={{ margin: '0 0 10px', flex: 'none', maxHeight: 220, overflowY: 'auto', borderRadius: 14, background: 'rgba(255,255,255,0.9)', boxShadow: `inset 0 0 0 1px ${CK.hair}`, padding: '8px 10px', color: CK.ink }}>
           <ul className="grid" style={{ gap: 4, margin: 0, padding: 0, listStyle: 'none' }}>
             {[...items].sort((x, y) => y.at - x.at).map((e) => {
@@ -548,21 +561,15 @@ export default function DirectiveForm({
         </div>
       )}
 
-      {blocked && !changing && (
-        <div className="flex items-start gap-2" style={{ flex: 'none', background: 'rgba(142,36,36,0.09)', borderRadius: 10, padding: '6px 10px', marginBottom: 8, color: CK.red2, fontSize: 12.5, fontWeight: 600 }}>
-          <UserX size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
-          <span>{blocked}. You cannot send directives until the crisis team gives you a new character.</span>
-        </div>
-      )}
-
-      {!open && !changing && (
+      {!open && !changing && !locked && (
         <div className="flex items-start gap-2" style={{ flex: 'none', background: 'rgba(142,36,36,0.09)', borderRadius: 10, padding: '6px 10px', marginBottom: 8, color: CK.red2, fontSize: 12.5, fontWeight: 600 }}>
           <PauseCircle size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
           <span>Directives are paused. {pausedNote || 'You can write one now and send it when they open.'}</span>
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5" style={{ flex: 1, minHeight: 0 }}>
+      <div className="flex flex-col" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+      <div className="flex flex-col gap-2.5" style={{ flex: 1, minHeight: 0 }} inert={locked} aria-hidden={locked || undefined}>
         {/* ONE compact row: the kind, the themes (one small square) and, for a joint directive, the co-authors. */}
         <HoverHint text={isCab ? 'Sent in the name of the whole cabinet. Your chair may look at it first' : ''}><div className="flex flex-wrap items-center" style={{ gap: 8, flex: 'none' }}>
           {editing ? (
@@ -672,6 +679,12 @@ export default function DirectiveForm({
           )}
           {waitLeft > 0 && !editing && <span style={{ fontSize: 13, color: CK.inkSoft }}>You can send again in {clock(waitLeft)}.</span>}
         </div>
+      </div>
+        {lockState && (
+          <div className="grid place-items-center" style={{ position: 'absolute', inset: '0 -6px', borderRadius: 14, background: 'rgba(250,228,222,0.95)', boxShadow: 'inset 0 0 0 1.5px rgba(142,36,36,0.28)', padding: 16, overflowY: 'auto' }}>
+            <LockedNotice lock={lockState} />
+          </div>
+        )}
       </div>
     </Card>
   );

@@ -16,7 +16,7 @@ import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
-import { crisisError, saveCabinet, uploadCrisisFile } from '@/lib/crisis/api';
+import { crisisError, removeCabinet, saveCabinet, uploadCrisisFile, type RemoveCabinetResult } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { Cabinet, Character, Member } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, cabinetTint, fieldStyle } from '../../crisisKit';
@@ -31,6 +31,7 @@ import { STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from '../char
 import { delegateLabel } from '../character/delegateName';
 import PageTitle from './crisisPageTitle';
 import AddCabinetDialog from './AddCabinetDialog';
+import { ConfirmInline } from './setupKit';
 
 const SWATCHES = [
   { hex: '#8E2424', name: 'Crimson' }, { hex: '#C26A2A', name: 'Orange' }, { hex: '#B6871F', name: 'Gold' }, { hex: '#7A8F2A', name: 'Olive' },
@@ -376,13 +377,49 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
   );
 }
 
-/** The cabinet's crest, name, short name and colour in a pop-up (the crisis pop-up shell: scroll lock, Escape, focus). Each field saves as it is left. */
+const REMOVE_REFUSED: Record<Extract<RemoveCabinetResult, { ok: false }>['reason'], string> = {
+  last: 'A crisis needs one cabinet. Add another one first, or archive the crisis in Manage.',
+  draft: 'Send or undo the unsent map changes first.',
+  demo: 'The shared demo keeps its people, characters and committees. You can change them in your own crisis.',
+};
+
+/** The cabinet's crest, name, short name and colour in a pop-up (the crisis pop-up shell: scroll lock, Escape, focus). Each field saves as it is left.
+ *  At the bottom the Crisis Director can take the cabinet out of the crisis (asked in place; never in the demo, never the only cabinet). */
 function CabinetSettingsDialog({ cab, onSave, onClose }: {
   cab: Cabinet; onSave: (patch: Partial<Pick<Cabinet, 'name' | 'short_name' | 'color'>>) => Promise<void>; onClose: () => void;
 }) {
   const label = { margin: '0 0 5px', fontSize: 12.5, fontWeight: 700, color: CK.inkSoft } as const;
+  const { ref, core, director, reloadCore } = useCrisis();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const removable = director && !core.crisis.is_demo && core.cabinets.length > 1;
+  const count = core.characters.filter((c) => c.cabinet_id === cab.id).length;
+  const goWith = count === 0 ? 'No characters go with it.' : count === 1 ? '1 character goes with it.' : `${count} characters go with it.`;
+
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await removeCabinet(ref, cab.id);
+      if (!r.ok) {
+        notifyErr(REMOVE_REFUSED[r.reason], 'crisis-characters');
+        setAsking(false);
+        setBusy(false);
+        return;
+      }
+    } catch (e) {
+      notifyErr(crisisError(e, 'Could not remove the cabinet.'), 'crisis-characters');
+      setBusy(false);
+      return;
+    }
+    onClose();
+    notifyOk('Cabinet removed', 'crisis-characters');
+    await reloadCore();
+  };
+
   return (
-    <CrisisDialog title="Cabinet Settings" onClose={onClose} width={520}>
+    // Leave the box first, so a name still being typed is saved when the pop-up is closed from outside or with Escape.
+    <CrisisDialog title="Cabinet Settings" onClose={() => { (document.activeElement as HTMLElement | null)?.blur?.(); onClose(); }} width={520}>
       <div className="flex flex-col" style={{ gap: 16, fontFamily: CK.font }}>
         <div className="flex items-center" style={{ gap: 14 }}>
           <CabinetLogo cab={cab} editable />
@@ -403,7 +440,26 @@ function CabinetSettingsDialog({ cab, onSave, onClose }: {
           <p style={label}>Colour</p>
           <SwatchPicker value={cab.color} onPick={(hex) => { void onSave({ color: hex }); }} />
         </div>
-        <div className="flex justify-end">
+        {removable && asking && (
+          <ConfirmInline
+            text={`Remove this cabinet? ${goWith} Its resources, its characters' resources and their private backroom messages are deleted for good. Delegates keep their directives and wait for a new character. The committee and its seats in Manage stay.`}
+            confirmLabel={busy ? 'Removing' : 'Yes, remove it'}
+            busy={busy}
+            onConfirm={() => { void remove(); }}
+            onCancel={() => setAsking(false)}
+          />
+        )}
+        <div className="flex items-center justify-between flex-wrap" style={{ gap: 10 }}>
+          {removable && !asking ? (
+            <button
+              type="button"
+              onClick={() => setAsking(true)}
+              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+              style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: CK.font, fontSize: 13.5, fontWeight: 700, color: CK.danger, textDecoration: 'underline' }}
+            >
+              Remove this cabinet
+            </button>
+          ) : <span />}
           <Btn icon={<Check size={15} strokeWidth={1.6} />} onClick={onClose}>Done</Btn>
         </div>
       </div>

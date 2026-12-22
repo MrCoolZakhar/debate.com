@@ -35,7 +35,7 @@ const articleSchema = {
     'An honest side-by-side of mymun and its MUN Command session software against Gavelling, covering pricing, conference administration and live committee tools.',
   url: 'https://gavelling.com/blog/mymun-alternative',
   datePublished: '2026-08-13',
-  dateModified: '2026-11-14',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -283,7 +283,7 @@ export default function MymunAlternative() {
                 ['Financial aid, vouchers, phased fees', 'Yes', 'Not observed'],
                 ['Per-organiser section permissions', 'Yes', 'Not observed'],
                 ['Live status across all committees', 'Yes', 'Not observed'],
-                ['Crisis committee tooling', 'No, standard procedure only', 'Crisis positions in the allocation grid'],
+                ['Crisis committee tooling', 'Gavelling Crisis: directives, backroom, map and crisis updates', 'Crisis positions in the allocation grid'],
                 ['Public conference directory', 'Yes: directory and world map', 'Yes: mymun listings'],
               ].map(([feat, g, m]) => (
                 <tr key={feat}>
@@ -313,7 +313,6 @@ export default function MymunAlternative() {
           <li>Your delegates need native apps, or your venue&rsquo;s connectivity means offline is non-negotiable.</li>
           <li>You want delegates raising motions from their own phones today.</li>
           <li>Your conference runs in a language outside English, Spanish, French and Arabic.</li>
-          <li>You run heavy crisis committees. Neither tool is a crisis platform, but Gavelling has no crisis-specific features at all.</li>
           <li>You are already embedded in mymun listings and profiles, and the per-user fee is comfortably inside your budget.</li>
         </ul>
         <H3>Choose Gavelling if</H3>
@@ -323,6 +322,7 @@ export default function MymunAlternative() {
           <li>Your delegates pay by bank transfer as often as by card, and you need real invoices and payment-proof review rather than a paid checkbox.</li>
           <li>You want your chairs to be able to open a free session tonight, mid-week, to practise, and still have it there tomorrow.</li>
           <li>Your allocation is the hard part, and you want the software to explain its suggestions rather than just accept your clicks.</li>
+          <li>You run crisis committees. <Link href="/crisis">Gavelling Crisis</Link> is open to every conference from 24 December 2026, free until 24 February 2027 and then 2 credits per delegate per day.</li>
         </ul>
 
         <H2>Keep reading</H2>

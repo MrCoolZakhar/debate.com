@@ -20,7 +20,7 @@ const articleSchema = {
   description: 'The three kinds of crisis directive, with full worked examples and the backroom response each earns.',
   url: 'https://gavelling.com/blog/mun-crisis-directive-guide',
   datePublished: '2026-09-20',
-  dateModified: '2026-09-20',
+  dateModified: '2026-12-22',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
   image: 'https://gavelling.com/og-image.png',
@@ -44,7 +44,7 @@ export default function Article() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <ArticleLayout
         slug="mun-crisis-directive-guide"
-        pitch="Gavelling keeps a crisis room on procedure: timers, speakers and motions on one dais screen so the staff can think about the arc instead of the clock."
+        pitch="Keep a crisis room on procedure with timers, speakers and motions on one free dais screen."
       >
         <p>A directive is the only thing you actually control in a crisis committee. Your speech persuades the room, but your directive is the instruction the backroom reads, rules on and turns into the next update. Most delegates write two or three bad directives before anyone tells them why they are bad, which wastes the first third of the conference. This guide covers the three kinds, the test that decides whether a directive is inside your powers, and four full examples with the response each one would get.</p>
 
@@ -149,7 +149,7 @@ export default function Article() {
           <li><strong>The middle, build.</strong> Convert what you learned into something concrete: money moved, a person recruited, a story planted, a unit in the right place. Keep the committee looking at a public directive you sponsored while you do it.</li>
           <li><strong>The end, spend.</strong> Use it once, publicly and decisively, in a way the room can see. Crisis rewards visible consequences, and a plan nobody ever noticed is a plan that earns you nothing.</li>
         </ul>
-        <p>Keep a one-page log of every directive you send and the answer you get. In hour nine you will not remember what you asked in hour two, and the delegate who remembers is the delegate who wins the argument.</p>
+        <p>Keep a one-page log of every directive you send and the answer you get. In hour nine you will not remember what you asked in hour two, and the delegate who remembers is the delegate who wins the argument. Our guide to <Link href="/blog/mun-crisis-notes">crisis notes and arcs</Link> works through six connected notes.</p>
 
         <H2>The failures worth naming</H2>
         <ul>
@@ -161,7 +161,7 @@ export default function Article() {
           <li><strong>Ignoring the public room.</strong> Private directives win resources. Public work wins the chair&rsquo;s attention, and the chair is the person writing your committee&rsquo;s record.</li>
           <li><strong>Handwriting that cannot be read.</strong> Genuinely a problem in paper rooms. Print your name and time on every note.</li>
         </ul>
-        <p>Crisis directives reward preparation that is narrow rather than broad: know your character&rsquo;s actual authority, the three people they can call, and the two resources they control. That is a better use of your last evening than reading another twenty pages of background. If you are chairing rather than delegating, read <Link href="/blog/how-to-run-crisis-committee">how to run a crisis committee</Link>. The same detail is what makes a room easy to run, and <Link href="/blog/how-to-chair-first-mun">a first-time chair</Link> should spend their preparation on portfolio powers for the same reason. When the directives are flowing, the dais still has to hold the floor, keep time and log what happened, which is what <Link href="/create/sessions">a free Gavelling session</Link> is for.</p>
+        <p>Crisis directives reward preparation that is narrow rather than broad: know your character&rsquo;s actual authority, the three people they can call, and the two resources they control. That is a better use of your last evening than reading another twenty pages of background. If you are chairing rather than delegating, read <Link href="/blog/how-to-run-crisis-committee">how to run a crisis committee</Link>. The same detail is what makes a room easy to run, and <Link href="/blog/how-to-chair-first-mun">a first-time chair</Link> should spend their preparation on portfolio powers for the same reason. When the directives are flowing, the dais still has to hold the floor, keep time and log what happened, which is what <Link href="/create/sessions">a free Gavelling session</Link> is for. Conferences run on Gavelling can also take directives and answer them in <Link href="/crisis"><strong>Gavelling Crisis</strong></Link>, open to every organiser from 24 December 2026.</p>
       </ArticleLayout>
     </>
   );

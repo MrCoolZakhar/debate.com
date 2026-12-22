@@ -419,6 +419,27 @@ export default function CommitteesPage() {
   // Chair codes keyed by committee id, present ONLY for an open dais (ChairCodeChip.tsx).
   const [openDaisCodes, setOpenDaisCodes] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<CommitteeRow | null>(null);
+  // Deleting a crisis committee: what happens to its crisis, one line in the confirm (docs/crisis/sql/074). No line when the
+  // committee has no crisis or the read fails.
+  const [crisisFate, setCrisisFate] = useState<{ id: string; line: string } | null>(null);
+  useEffect(() => {
+    if (!deleteTarget || deleteTarget.committee_type !== 'crisis' || !accessToken) return;
+    const id = deleteTarget.id;
+    let cancelled = false;
+    void (async () => {
+      const supabase = getAuthedClient(accessToken);
+      const mine = await supabase.from('crisis_cabinets').select('crisis_id').eq('conference_committee_id', id).maybeSingle();
+      if (cancelled || mine.error || !mine.data) return;
+      // `neq` leaves out cabinets with no committee, as the database trigger does.
+      const others = await supabase.from('crisis_cabinets').select('id').eq('crisis_id', mine.data.crisis_id).neq('conference_committee_id', id).limit(1);
+      if (cancelled || others.error) return;
+      setCrisisFate({
+        id,
+        line: others.data.length === 0 ? 'Its crisis is archived with everything in it' : 'Its cabinet stays in the crisis without a committee',
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [deleteTarget, accessToken]);
   // No Overview / Settings sections and no settings pop-up (owner, 12 Oct
   // 2026: session codes go out automatically, so the release settings were
   // removed). An old `?section=settings` / `?tab=settings` link just opens the page.
@@ -1213,7 +1234,7 @@ export default function CommitteesPage() {
       {deleteTarget && (
         <ConfirmModal
           title="Delete This Committee?"
-          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with every delegate, document, message, country slot and allocation. Applicants are kept and go back to unassigned. This can&apos;t be undone</>}
+          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with every delegate, document, message, country slot and allocation. Applicants are kept and go back to unassigned. This can&apos;t be undone{crisisFate?.id === deleteTarget.id && <span style={{ display: 'block', marginTop: 8, fontWeight: 700, color: '#1C1410' }}>{crisisFate.line}</span>}</>}
           confirmLabel="Delete committee"
           danger
           onConfirm={() => handleDeleteCommittee(deleteTarget)}

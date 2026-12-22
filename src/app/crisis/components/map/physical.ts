@@ -13,6 +13,7 @@
 import type { GeoJSONSource, Map as MLMap, Marker as MLMarker } from 'maplibre-gl';
 import type { FeatureCollection, Feature } from 'geojson';
 import { REGION_LAYERS, SRC_LAKES, SRC_REGIONS, SRC_RIVERS, SRC_RIVERS_FINE, WATER_LAYERS } from './mapStyle';
+import { mapDataUrl } from './mapData';
 
 type Line = Array<[number, number]>;
 /** [name, lng, lat, minZoom, kind] for seas, oceans and straits. */
@@ -40,7 +41,7 @@ let waterCache: Promise<WaterFile> | null = null;
 let regionsCache: Promise<RegionsFile> | null = null;
 
 function fetchJson<T>(url: string, what: string): Promise<T> {
-  return fetch(url).then((r) => {
+  return fetch(mapDataUrl(url)).then((r) => {
     if (!r.ok) throw new Error(`The ${what} did not load.`);
     return r.json() as Promise<T>;
   });

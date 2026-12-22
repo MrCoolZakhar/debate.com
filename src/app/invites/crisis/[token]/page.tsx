@@ -131,6 +131,9 @@ export default function CrisisInvitePage() {
   }
 
   const ok = invite && invite.ok ? invite : null;
+  // Which account answers, and whether it is the invited one: said before the press, not after a refusal (owner, 22 Dec 2026).
+  const mine = (user?.email ?? '').trim();
+  const otherAccount = !!user && !!ok?.email && !!mine && ok.email.trim().toLowerCase() !== mine.toLowerCase();
   const closedCopy = ok && ok.status !== 'pending' ? STATUS_COPY[ok.status] : null;
 
   return (
@@ -194,7 +197,16 @@ export default function CrisisInvitePage() {
                       </NeuButton>
                     ) : (
                       <>
-                        {wrongEmail !== null && (
+                        <div className="mb-5 rounded-2xl px-4 py-3" style={{ background: '#FFFFFF', fontFamily: OUTFIT, color: NEU.ink }}>
+                          <p className="text-xs" style={{ margin: 0, color: '#6B5F52' }}>{otherAccount ? 'You are signed in as' : 'Accepting as'}</p>
+                          <p className="text-sm font-bold" style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{mine}</p>
+                          {otherAccount && (
+                            <p className="text-sm" style={{ margin: '8px 0 0', lineHeight: 1.5, color: '#8B2020', overflowWrap: 'anywhere' }}>
+                              This invite is for <b>{ok.email}</b>. Switch to that account to accept it.
+                            </p>
+                          )}
+                        </div>
+                        {(wrongEmail !== null || otherAccount) && (
                           <div className="mb-4">
                             <button
                               type="button"
@@ -224,7 +236,7 @@ export default function CrisisInvitePage() {
                           >
                             <X size={14} /> {responding === 'decline' ? 'Declining' : 'Decline'}
                           </button>
-                          <NeuButton icon={Check} onClick={() => void respond(true)} disabled={responding !== null} style={{ flex: 1 }}>
+                          <NeuButton icon={Check} onClick={() => void respond(true)} disabled={responding !== null || otherAccount} style={{ flex: 1 }}>
                             {responding === 'accept' ? 'Accepting' : 'Accept the invitation'}
                           </NeuButton>
                         </div>

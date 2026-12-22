@@ -127,11 +127,13 @@ function Rail({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; b
     if (!p) return undefined;
     if (!el) { p.style.opacity = '0'; return undefined; }
     p.style.opacity = '1';
-    p.style.transform = `translateY(${el.offsetTop}px)`;
+    // Measured against the nav: the hint around a folded link is positioned, so the link's own offsetTop is always 0 there.
+    const box = nav.current as HTMLElement;
+    p.style.transform = `translateY(${el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop}px)`;
     if (armed.current) return undefined;
     const f = requestAnimationFrame(() => { armed.current = true; p.style.transition = 'transform 260ms cubic-bezier(0.22,1,0.36,1), opacity 160ms ease'; });
     return () => cancelAnimationFrame(f);
-  }, [pathname, items]);
+  }, [pathname, items, open]);
   return (
     <aside
       ref={rail}
