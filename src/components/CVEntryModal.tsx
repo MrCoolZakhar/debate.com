@@ -20,7 +20,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { ImagePlus, Trash2, X, Check, Star, MessageSquareText, User, UserRound, Gavel, Hammer, Briefcase, ClipboardList, Sparkles, Users } from 'lucide-react';
 import { Emoji3D, NEU } from '@/components/neu';
 import { useAuth } from '@/components/AuthProvider';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonClient } from '@/lib/supabase';
 import { UN_COUNTRIES, getCountryByName, getFlagUrl, countryMatchRank } from '@/lib/countries';
@@ -804,7 +804,9 @@ export function CVEntryModal({
     const supabase = getAuthedClient(session.access_token);
     const uploaded: string[] = [];
     for (const file of selected) {
-      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo });
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo, maxBytes: MAX_BYTES.photo });
+      // Only this photo is left out; the rest still go up.
+      if (shrunk.tooBig) { setError(TOO_BIG_MESSAGE); continue; }
       const path = `cv/${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${shrunk.ext}`;
       const { error: upErr } = await supabase.storage
         .from('conference-assets')
@@ -831,7 +833,13 @@ export function CVEntryModal({
     setUploadingLogo(true);
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+    if (shrunk.tooBig) {
+      setError(TOO_BIG_MESSAGE);
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+      return;
+    }
     const path = `cv-logos/${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${shrunk.ext}`;
     const { error: upErr } = await supabase.storage
       .from('conference-assets')

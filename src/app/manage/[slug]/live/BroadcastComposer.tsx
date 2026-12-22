@@ -21,7 +21,7 @@
 // single insert, which share one transaction timestamp — that shared
 // created_at is what groupBroadcasts() folds them back together on.
 
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Megaphone, Info, Zap, PauseCircle, Flag, ImagePlus, X, Trash2,
@@ -336,7 +336,8 @@ export async function uploadBroadcastImage(
   if (file.size > 5 * 1024 * 1024) return { error: 'Image must be under 5MB.' };
   const supabase = await getFreshAuthedClient();
   if (!supabase) return { error: EXPIRED_SESSION };
-  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo });
+  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo, maxBytes: MAX_BYTES.photo });
+  if (shrunk.tooBig) return { error: TOO_BIG_MESSAGE };
   const path = `broadcasts/${conferenceId}-${Date.now()}.${shrunk.ext}`;
   const { error } = await supabase.storage
     .from('conference-assets')

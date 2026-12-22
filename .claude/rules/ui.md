@@ -51,7 +51,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction**: a proposal he votes
 | Logo in a circle | `LogoDisc` (small copies in `logoSize.ts`) |
 | Organiser's rich text | `RichDescriptionText`; plain text through `descriptionPlainText` |
 
-- Images: shrink before upload with `shrinkImage`, never link Supabase's `/render/image/` (each one costs money), and do not lazy-load.
+- Images: shrink before upload with `shrinkImage`, never link Supabase's `/render/image/` (each one costs money), and do not lazy-load. Every upload also has a file size limit (`MAX_BYTES`: logos 120 KB, avatars 80 KB, banners 350 KB, email images and photos 300 KB); one still over its limit is refused, never saved.
 - Global element styles go inside `@layer base`: unlayered CSS beats every Tailwind utility and has broken pages.
 - The font is Inter, loaded as `var(--font-brand)`. Never name a font that is not loaded.
 - URL-only changes use `replaceUrlInPlace`. Never `location.reload()` to refresh data.

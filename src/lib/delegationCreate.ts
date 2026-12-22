@@ -13,7 +13,7 @@
 // delegation at submit, in the same place it always did, with
 // `societyInsertRow`.
 
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCountryByName } from '@/lib/countries';
 import { friendlyError } from '@/lib/friendlyError';
@@ -87,7 +87,8 @@ export async function uploadDelegationLogo(
   const type = file.type || 'image/png';
   if (!DELEGATION_LOGO_TYPES.includes(type)) return { error: 'Use a JPEG, PNG, WebP or GIF picture.' };
   if (file.size > 5 * 1024 * 1024) return { error: 'The picture must be under 5MB.' };
-  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+  if (shrunk.tooBig) return { error: TOO_BIG_MESSAGE };
   const path = `delegations/${conferenceId}/${userId}-${Date.now()}.${shrunk.ext}`;
   const { error } = await client.storage
     .from('conference-assets')

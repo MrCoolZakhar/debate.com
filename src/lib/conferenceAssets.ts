@@ -11,7 +11,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { friendlyError } from '@/lib/friendlyError';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { smallLogoPath } from '@/lib/logoSize';
 
 export type ConferenceAssetFolder = 'banners' | 'logos' | 'seat-logos' | 'group-logos' | 'committee-emblems';
@@ -20,16 +20,20 @@ export type UploadConferenceAssetResult =
   | { url: string; error?: undefined }
   | { url?: undefined; error: string };
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 
 // Display caps (src/lib/shrinkImage.ts, owner 19 Nov 2026): banners render
-// full-width hero art, everything else inside a small disc.
-const CAP: Record<ConferenceAssetFolder, number> = {
-  banners: MAX_SIDE.banner, logos: MAX_SIDE.logo, 'seat-logos': MAX_SIDE.logo,
-  'group-logos': MAX_SIDE.logo, 'committee-emblems': MAX_SIDE.logo,
+// full-width hero art, everything else inside a small disc. Each folder has its
+// size in pixels and its file size limit.
+const LOGO_CAP = { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo };
+const CAP: Record<ConferenceAssetFolder, { maxSide: number; maxBytes: number }> = {
+  banners: { maxSide: MAX_SIDE.banner, maxBytes: MAX_BYTES.banner },
+  logos: LOGO_CAP, 'seat-logos': LOGO_CAP, 'group-logos': LOGO_CAP, 'committee-emblems': LOGO_CAP,
 };
 
-// Formats we should never rasterize/re-encode (vectors, animations) — upload as-is.
+// Never forced into another type: an SVG always stays as it is, and a GIF stays
+// moving while it is within the folder's limit (over it, shrinkImage makes it a
+// still picture).
 const PASSTHROUGH = new Set(['image/svg+xml', 'image/gif']);
 
 // The types the 'conference-assets' bucket accepts (its allowed MIME list, 5 MB).
@@ -54,18 +58,20 @@ function unusableType(file: File): string {
  * at most the folder's cap, never enlarged; the original when that is not
  * smaller). A type the bucket does not take (not in ACCEPTED) is always
  * re-encoded, even when larger, and answers `error` when it cannot be decoded
- * at all (never uploaded as is). GIF and SVG go up untouched.
+ * at all (never uploaded as is). One still over the folder's file size limit
+ * answers `error` too. An SVG goes up untouched, and so does a GIF within the
+ * limit; a bigger GIF becomes a still picture.
  */
 async function compressImageFile(
   file: File,
   folder: ConferenceAssetFolder,
 ): Promise<{ file: Blob; ext: string; contentType: string; error?: string }> {
   const mustConvert = !ACCEPTED.has(file.type) && !PASSTHROUGH.has(file.type);
-  const shrunk = await shrinkImage(file, { maxSide: CAP[folder], always: mustConvert });
+  const shrunk = await shrinkImage(file, { ...CAP[folder], always: mustConvert });
   if (mustConvert && !ACCEPTED.has(shrunk.contentType)) {
     return { file, ext: shrunk.ext, contentType: file.type, error: unusableType(file) };
   }
-  return { file: shrunk.blob, ext: shrunk.ext, contentType: shrunk.contentType };
+  return { file: shrunk.blob, ext: shrunk.ext, contentType: shrunk.contentType, error: shrunk.tooBig ? TOO_BIG_MESSAGE : undefined };
 }
 
 /**
@@ -97,7 +103,7 @@ export async function uploadConferenceAsset(
   conferenceId: string,
   file: File,
 ): Promise<UploadConferenceAssetResult> {
-  if (file.size > MAX_BYTES) {
+  if (file.size > MAX_INPUT_BYTES) {
     return { error: 'This image is larger than 5 MB. Upload a smaller one.' };
   }
   if (!file.type.startsWith('image/')) {

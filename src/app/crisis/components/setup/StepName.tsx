@@ -10,7 +10,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, patchCrisis, patchSettings } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { Avatar, CK, FieldLabel, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import type { SaveRegistrar } from './SetupFlow';
@@ -63,7 +63,8 @@ export default function StepName({ registerSave }: { registerSave: SaveRegistrar
     if (file.size > PICTURE_MAX_BYTES) { notifyErr('The picture is over 20 MB.', KEY); return; }
     setUploading(true);
     try {
-      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, square: true });
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo, square: true });
+      if (shrunk.tooBig) { notifyErr(TOO_BIG_MESSAGE, KEY); return; }
       const client = await getCrisisClient(ref.conf, ref.crisis);
       const path = `${ref.id}/cover/${Date.now()}.${shrunk.ext}`;
       const up = await client.storage.from('crisis-media').upload(path, shrunk.blob, { contentType: shrunk.contentType, cacheControl: ONE_YEAR_CACHE, upsert: false });

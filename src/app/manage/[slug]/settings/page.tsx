@@ -22,7 +22,7 @@ import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { LogoDisc } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { uploadSmallLogoCopy } from '@/lib/conferenceAssets';
 import { safeStorageKey } from '@/lib/storageKey';
 import { notify } from '@/lib/sessionNotifications';
@@ -1902,7 +1902,8 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-partners');
       return null;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+    if (shrunk.tooBig) { notifyErr(TOO_BIG_MESSAGE, 'settings-partners'); return null; }
     const path = safeStorageKey(`partner-logos/${conference.id}`, crypto.randomUUID(), `${file.name.replace(/\.[^.]+$/, '') || 'logo'}.${shrunk.ext}`);
     const { error } = await supabase.storage
       .from('conference-assets')
@@ -2674,7 +2675,12 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-banner');
       return;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner, maxBytes: MAX_BYTES.banner });
+    if (shrunk.tooBig) {
+      setBannerUploading(false);
+      notifyErr(TOO_BIG_MESSAGE, 'settings-banner');
+      return;
+    }
     const path = 'banners/' + conference.id + '-' + Date.now() + '.' + shrunk.ext;
     const { error } = await supabase.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
     if (error) {
@@ -2735,7 +2741,12 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-logo');
       return;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+    if (shrunk.tooBig) {
+      setLogoUploading(false);
+      notifyErr(TOO_BIG_MESSAGE, 'settings-logo');
+      return;
+    }
     const path = 'logos/' + conference.id + '-' + Date.now() + '.' + shrunk.ext;
     const { error } = await supabase.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
     if (error) {

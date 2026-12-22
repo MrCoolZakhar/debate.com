@@ -19,7 +19,7 @@
  * React state.
  */
 
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { useEffect, useState } from 'react';
 import { getFreshAuthedClient } from './supabase-auth';
 import { friendlyError } from './friendlyError';
@@ -398,7 +398,8 @@ export async function uploadPressImage(conferenceId: string, file: File): Promis
   if (file.size > 5 * 1024 * 1024) return { error: 'Image must be under 5MB.' };
   const supabase = await getFreshAuthedClient();
   if (!supabase) return { error: 'Your session has expired. Sign in again, then attach it.' };
-  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo });
+  const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.photo, maxBytes: MAX_BYTES.photo });
+  if (shrunk.tooBig) return { error: TOO_BIG_MESSAGE };
   const path = `broadcasts/${conferenceId}-${Date.now()}.${shrunk.ext}`;
   const { error } = await supabase.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: false, cacheControl: ONE_YEAR_CACHE });
   if (error) return { error: friendlyError(error, "Couldn't upload the image. Try a different one.") };
