@@ -28,6 +28,7 @@ import { safeStorageKey } from '@/lib/storageKey';
 import { notify } from '@/lib/sessionNotifications';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { DatePicker } from '@/components/DatePicker';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { sendOrganizerInvite, listPendingOrganizerInvites, revokeOrganizerInvite, type OrganizerInviteRow } from '@/lib/organizerInvites';
 import {
   ORGANIZER_SECTIONS, BUNDLES, bundlePermissions, detectBundle, bundleLabel,
@@ -1771,6 +1772,18 @@ export default function SettingsPage() {
   // old owners-only UI got wrong. This is a UI gate; RLS is the real one.
   const myOrgRow = organizers.find(o => o.user_id === user?.id);
   const canManageTeam = isOwner || bundleGrantsTeam(myOrgRow?.permissions) || (isPlatformAdmin && !!conference);
+  // The Team page's "Invite someone" (?tab=members&invite=1) opens the invite here, once.
+  const inviteAsked = membersOnly && canManageTeam && searchParams.get('invite') === '1';
+  useEffect(() => {
+    if (!inviteAsked) return;
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('invite');
+      replaceUrlInPlace(url.pathname + url.search + url.hash);
+      openInviteFlow();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [inviteAsked]);
   // Only an owner may mint another team manager. is_conference_owner() now
   // returns true for platform admins, so they count here too — otherwise the
   // UI would hide an option the database would happily accept.

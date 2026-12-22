@@ -107,7 +107,8 @@ const SHELL_CSS = `
 .lt-hero .lt-sb{font-size:clamp(15px,1.25vw,17.5px);line-height:1.45;color:#5C5248;margin:8px 0 0;max-width:68ch;text-wrap:pretty}
 .lt-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -8px;padding:2px 8px 0;display:flex;flex-direction:column}
 .lt-body>*{flex-shrink:0}
-.lt-foot{display:flex;align-items:center;gap:20px;padding:18px 0 2px;margin-top:auto;flex:none;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;z-index:5}
+.lt-body>.lt-go{align-self:flex-start}
+.lt-foot{display:flex;align-items:center;gap:20px;padding:18px 8px 2px;margin:auto -8px 0;flex:none;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;z-index:5}
 .lt-rk{margin-left:auto;font-size:15.5px;color:#5C5248}
 .lt-rk b{color:#1C1410;font-weight:700}
 .lt-right{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0;padding:20px 22px}

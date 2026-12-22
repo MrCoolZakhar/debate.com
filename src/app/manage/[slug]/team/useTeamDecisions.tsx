@@ -60,6 +60,11 @@ export interface TeamDecisions {
   openFor: (appId: string, step: PopupStep) => void;
   /** The pop-up (and nothing when closed). Mount it once. */
   popup: ReactNode;
+  /** The people who applied, null until read (the Team page shows them itself). */
+  applicants: TeamApplicant[] | null;
+  committees: TeamCommittee[];
+  /** Rejects one application at once. The caller has already asked. */
+  rejectById: (appId: string) => Promise<boolean>;
 }
 
 export function useTeamDecisions({
@@ -471,5 +476,10 @@ export function useTeamDecisions({
     />
   ) : null;
 
-  return { canAccept, openFor, popup };
+  const rejectById = async (appId: string) => {
+    const a = (applicants ?? []).find(x => x.application_id === appId);
+    return a ? reject(a) : false;
+  };
+
+  return { canAccept, openFor, popup, applicants, committees, rejectById };
 }

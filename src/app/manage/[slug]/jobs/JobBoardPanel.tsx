@@ -155,6 +155,18 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
   useEffect(() => {
     if (!panel || promoteDone.current) return;
     const url = new URL(window.location.href);
+    // ?open=post | find (the Team page's "Post a role" and "Find chairs"): that pop-up, once.
+    const ask = url.searchParams.get('open');
+    if (ask === 'post' || ask === 'find') {
+      const t = window.setTimeout(() => {
+        if (promoteDone.current) return;
+        promoteDone.current = true;
+        url.searchParams.delete('open');
+        replaceUrlInPlace(url.pathname + url.search + url.hash);
+        setPopup(ask === 'post' ? { kind: 'post', listing: null } : { kind: 'find' });
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
     const pid = url.searchParams.get('promote');
     if (!pid) { promoteDone.current = true; return; }
     const t = window.setTimeout(() => {
