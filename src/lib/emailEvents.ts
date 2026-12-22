@@ -398,6 +398,10 @@ export interface QueueEventEmailResult {
    *  pass so it doesn't double-email the same people (e.g. payment_available
    *  after application_accepted). */
   queuedApplicationIds?: string[];
+  /** Application ids dropped by the recipient's own notification preference
+   *  (no email was queued for them). Callers that also SHOW something, like an
+   *  allocation, act on these too. */
+  optedOutApplicationIds?: string[];
   eventKey?: string;
   eventLabel?: string;
   /** Recipients NOT queued because their subject or visible body would still
@@ -663,7 +667,9 @@ export async function queueEventEmail(
   // category. Imported/unclaimed applicants and always-send functional
   // events (see ALWAYS_SEND_EVENTS) pass through untouched.
   const recipients = allRecipients.filter(app => recipientAllowsEvent(eventKey, app.profiles));
-  if (recipients.length === 0) return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel };
+  const recipientIds = new Set(recipients.map(app => app.id));
+  const optedOutApplicationIds = allRecipients.filter(app => !recipientIds.has(app.id)).map(app => app.id);
+  if (recipients.length === 0) return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel };
 
   // A seat's own crest or its group's crest (parliamentary committees) stands
   // in for the flag in the facts panel. One batched read for every committee
@@ -858,7 +864,7 @@ export async function queueEventEmail(
     console.warn(`[queueEventEmail] held ${heldUnresolved} "${eventKey}" email(s) with unresolved fields: ${unresolvedFields.join(', ')}`);
   }
   if (sendable.length === 0) {
-    return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
+    return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
   }
 
   const { error } = await supabase.from('email_outbox').insert(sendable);
@@ -879,6 +885,7 @@ export async function queueEventEmail(
     drafted: useDraft,
     queued: sendable.length,
     queuedApplicationIds: sendable.map(r => r.recipient_application_id),
+    optedOutApplicationIds,
     eventKey,
     eventLabel,
     heldUnresolved,

@@ -109,10 +109,11 @@ async function pressSeatApplicationIds(supabase: Client, applicationIds: string[
  *   A row that EXISTS with enabled=false is an explicit organiser "off" and is
  *   honoured — never re-enabled here.
  *
- * • **Only what queued gets marked.** allocation_sent is a claim that a
- *   delegate was told. Recipients dropped by their notification preferences,
- *   or every recipient when the template is switched off, are left unsent so
- *   the roster keeps telling the truth.
+ * • **Only what queued gets marked, plus people who turned the email off.**
+ *   allocation_sent means the delegate can see the seat. A delegate who
+ *   switched off application emails on their profile gets no email but still
+ *   sees their seat (prompt 122, 20 Dec 2026). When the organiser switches the
+ *   template off, nobody is marked.
  */
 export async function queueAllocationEmails(
   supabase: Client,
@@ -152,15 +153,26 @@ export async function queueAllocationEmails(
   if (regular && press) {
     result.queued = (regular.queued ?? 0) + (press.queued ?? 0);
     result.queuedApplicationIds = [...(regular.queuedApplicationIds ?? []), ...(press.queuedApplicationIds ?? [])];
+    result.optedOutApplicationIds = [...(regular.optedOutApplicationIds ?? []), ...(press.optedOutApplicationIds ?? [])];
   }
 
-  const queued = result.queuedApplicationIds ?? [];
-  if (queued.length > 0 && !buffered) {
-    await supabase
+  // A buffered email's row is stamped by the database when it leaves. Someone who opted out has no
+  // email to wait for, so they are stamped here either way.
+  const toStamp = Array.from(new Set([
+    ...(buffered ? [] : result.queuedApplicationIds ?? []),
+    ...(result.optedOutApplicationIds ?? []),
+  ]));
+  if (toStamp.length > 0) {
+    const { data: stamped, error: stampError } = await supabase
       .from('conference_allocations')
       .update({ allocation_sent: true, allocation_sent_at: new Date().toISOString() })
       .eq('conference_id', conferenceId)
-      .in('application_id', queued);
+      .in('application_id', toStamp)
+      .select('id');
+    // Never thrown: the emails are already queued.
+    if (stampError || !stamped?.length) {
+      console.error(`[queueAllocationEmails] could not mark ${toStamp.length} allocation(s) as sent for conference ${conferenceId}:`, stampError?.message ?? 'no rows matched');
+    }
   }
   return result;
 }

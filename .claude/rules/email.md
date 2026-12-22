@@ -28,6 +28,7 @@ Nothing sends inline. Every email is an `email_outbox` row, rendered by a trigge
 - A pledge sends nothing; Fee Covered (spot_received) goes when the delegation pays.
 - Copy with a field the person does not have yet goes out as our default copy, flagged to the organiser (email_outbox.fallback_fields).
 - Allocation emails have two switches and the template's OFF wins.
+- A delegate who turned off application emails on their profile still has their allocation shown (allocation_sent) when the organiser sends; only the email is skipped (prompt 122).
 - Emailing "everyone" reaches imported people who never registered; the unsubscribe link must never be removed from a broadcast.
 - Cron-only edge functions verify the DB-held `x-cron-secret`, failing closed; `send-emails` is deliberately not gated.
 - Every address-level error text starts with "Invalid recipient address"; `outbox_error_is_address_level()` keys on it.
