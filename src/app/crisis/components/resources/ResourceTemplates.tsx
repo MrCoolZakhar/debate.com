@@ -1,69 +1,72 @@
 'use client';
 // Gavelling Crisis: "Add a resource". A picker of single ready-made resources (name, icon, measure, starting value), one at a time
-// (owner, 14 Dec 2026: no bundles). Click one, change its measure or starting value if you like, pick the cabinet (or every cabinet) and
-// add. The picker stays open so the next resource is one click away; Done closes it. A type that already exists by name is never made
+// (owner, 14 Dec 2026: no bundles). Click one, change its measure if you like, say what each cabinet starts with and add.
+// Every cabinet always gets it: they all hold the same resources (Peter, 22 Dec 2026). "Your own" is the same panel, empty. The picker stays open so the next resource is one click away; Done closes it. A type that already exists by name is never made
 // twice: it is only added to cabinets that do not have it yet.
 
 import { useMemo, useState } from 'react';
 import { Check, LayoutTemplate, Plus } from 'lucide-react';
-import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
 import { RESOURCE_GROUPS, RESOURCE_PRESETS, type ResourcePreset, type TemplateScope } from '@/lib/crisis/resourceTemplates';
 import { isFromMap } from '@/lib/crisis/resourceKinds';
 import type { Cabinet, Character, Resource, ResourceType } from '@/lib/crisis/types';
-import { Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, resourceIcon, Segmented } from '../../crisisKit';
+import { Avatar, Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, resourceIcon, Segmented } from '../../crisisKit';
 import SpecialResourcePanel from './SpecialResourcePanel';
+import { UnitChips } from './UnitChips';
 import { planLines, runTemplateLines, type PlanLine } from './resourceApi';
+
+/** An empty line for "Your own". */
+const OWN: ResourcePreset = { ...RESOURCE_PRESETS.filter((x) => !x.kind)[0], name: '', unit: '', amount: 0, scope: 'cabinet' };
 
 type GroupFilter = 'all' | (typeof RESOURCE_GROUPS)[number];
 
-export default function ResourceTemplates({ refx, types, resources, cabinets, characters, presetCabinet, onCustom, onClose, onChanged }: {
+export default function ResourceTemplates({ refx, types, resources, cabinets, characters, startGroup, startOwn, onClose, onChanged }: {
   refx: CrisisRef; types: ResourceType[]; resources: Resource[]; cabinets: Cabinet[]; characters: Character[];
-  /** A cabinet to add to from the start (the button on a cabinet's column). */
-  presetCabinet?: string | null;
-  /** "Your own": the page opens its own "Add a resource type". */
-  onCustom: () => void;
+  /** The kind shown first (the free pie place opens the shared totals). */
+  startGroup?: (typeof RESOURCE_GROUPS)[number];
+  /** Open on an empty "Your own". */
+  startOwn?: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const [group, setGroup] = useState<GroupFilter>('all');
-  const [picked, setPicked] = useState<ResourcePreset | null>(null);
+  const [group, setGroup] = useState<GroupFilter>(startGroup ?? 'all');
+  const [picked, setPicked] = useState<ResourcePreset | null>(startOwn ? OWN : null);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [amount, setAmount] = useState('');
   const [scope, setScope] = useState<TemplateScope>('cabinet');
-  const [target, setTarget] = useState<string>(presetCabinet ?? 'all');
+  // What a cabinet starts with, only where it was typed; the others follow the first figure.
+  const [starts, setStarts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const targetCabinets = useMemo(() => (target === 'all' ? cabinets : cabinets.filter((c) => c.id === target)), [target, cabinets]);
-
-  // Which presets are already fully in place for the chosen cabinets (a check on the tile, nothing left to add).
+  // Which presets are already fully in place for every cabinet (a check on the tile, nothing left to add).
   const done = useMemo(() => {
     const set = new Set<string>();
     for (const preset of RESOURCE_PRESETS) {
       if (preset.kind) { if (types.some((t) => t.name.trim().toLowerCase() === preset.name.toLowerCase())) set.add(preset.name); continue; }
       const line: PlanLine = { key: preset.name, name: preset.name, unit: preset.unit, scope: preset.scope, amount: preset.amount };
-      const [pl] = planLines([line], types, resources, targetCabinets, characters);
+      const [pl] = planLines([line], types, resources, cabinets, characters);
       if (pl.existing && pl.rows.length === 0) set.add(preset.name);
     }
     return set;
-  }, [types, resources, targetCabinets, characters]);
+  }, [types, resources, cabinets, characters]);
 
   const pick = (preset: ResourcePreset) => {
-    setPicked(preset); setName(preset.name); setUnit(preset.unit); setAmount(String(preset.amount)); setScope(preset.scope);
+    setPicked(preset); setName(preset.name); setUnit(preset.unit); setAmount(String(preset.amount)); setScope(preset.scope); setStarts({});
   };
 
   const existing = useMemo(() => types.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase()) ?? null, [types, name]);
   const effScope: TemplateScope = existing ? existing.scope : scope;
+  const num = (text: string) => (text.trim() === '' ? NaN : Number(text));
   const line: PlanLine | null = picked && name.trim()
-    ? { key: 'one', name, unit, scope: effScope, amount: amount.trim() === '' ? NaN : Number(amount) }
+    ? { key: 'one', name, unit, scope: effScope, amount: num(amount), ...(effScope === 'cabinet' ? { amounts: Object.fromEntries(cabinets.map((c) => [c.id, num(starts[c.id] ?? amount)])) } : {}) }
     : null;
-  const badAmount = !!line && !Number.isFinite(line.amount);
+  const badAmount = !!line && (line.amounts ? Object.values(line.amounts).some((n) => !Number.isFinite(n)) : !Number.isFinite(line.amount));
   const planned = useMemo(
-    () => (line && Number.isFinite(line.amount) ? planLines([line], types, resources, targetCabinets, characters)[0] : null),
+    () => (line && !badAmount ? planLines([line], types, resources, cabinets, characters)[0] : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [picked, name, unit, amount, effScope, types, resources, targetCabinets, characters],
+    [picked, name, unit, amount, starts, effScope, types, resources, cabinets, characters],
   );
   const nothingToAdd = !!planned && !!planned.existing && planned.rows.length === 0;
 
@@ -71,8 +74,9 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
     if (!line || busy || badAmount || nothingToAdd) return;
     setBusy(true);
     try {
-      const r = await runTemplateLines(refx, [line], targetCabinets, characters);
-      notifyOk(`${line.name.trim()} added${r.resourcesAdded > 1 ? ` to ${r.resourcesAdded} places` : ''}`, 'crisis-resource');
+      const r = await runTemplateLines(refx, [line], cabinets, characters);
+      notifyOk(`${line.name.trim()} added${effScope === 'cabinet' && r.resourcesAdded > 1 ? ' to every cabinet' : ''}`, 'crisis-resource');
+      if (picked?.name === '') pick(OWN);
       onChanged();
     } catch (e) {
       notifyErr(crisisError(e, 'Could not add the resource.'), 'crisis-resource');
@@ -81,7 +85,6 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
   };
 
   const shown = RESOURCE_PRESETS.filter((x) => group === 'all' || x.group === group);
-  const targetOptions = [{ value: 'all', label: 'Every cabinet' }, ...cabinets.map((c) => ({ value: c.id, label: c.name }))];
   const label = { display: 'block', margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: CK.inkSoft } as const;
 
   return (
@@ -90,7 +93,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
         icon={<LayoutTemplate size={17} strokeWidth={1.5} aria-hidden />}
         right={(
           <span className="inline-flex items-center gap-2">
-            <Btn tone="ghost" size="sm" icon={<Plus size={14} strokeWidth={1.5} aria-hidden />} onClick={onCustom}>Your own</Btn>
+            <Btn tone="ghost" size="sm" icon={<Plus size={14} strokeWidth={1.5} aria-hidden />} onClick={() => pick(OWN)}>Your own</Btn>
             <Btn tone="ghost" size="sm" onClick={onClose}>Done</Btn>
           </span>
         )}
@@ -153,17 +156,7 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
             <div className="flex flex-col" style={{ gap: 10 }}>
               <div className="flex items-center" style={{ gap: 10 }}>
                 <span aria-hidden style={{ width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', flex: 'none', color: CK.red, background: cabinetTint(CK.red, 0.1) }}>{resourceIcon(name, 20)}</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Name" style={{ ...fieldStyle, fontWeight: 800 }} />
-              </div>
-              <div className="grid" style={{ gap: 10, gridTemplateColumns: '1fr 1fr' }}>
-                <label>
-                  <span style={label}>Starting value</span>
-                  <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Starting value" style={{ ...fieldStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }} />
-                </label>
-                <label>
-                  <span style={label}>Measure</span>
-                  <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={20} aria-label="Measure" style={fieldStyle} />
-                </label>
+                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Name" placeholder="For example: Submarines" style={{ ...fieldStyle, fontWeight: 800 }} />
               </div>
               <div>
                 <span style={label}>Who holds it</span>
@@ -174,15 +167,32 @@ export default function ResourceTemplates({ refx, types, resources, cabinets, ch
                   options={[{ value: 'cabinet', label: 'Each cabinet' }, { value: 'character', label: 'Each character' }]}
                 />
               </div>
+              <label>
+                <span style={label}>Measure</span>
+                <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={20} aria-label="Measure" placeholder="For example: ships, tonnes, $bn" style={fieldStyle} />
+                {picked.name === '' && <UnitChips value={unit} onPick={setUnit} />}
+              </label>
               <div>
-                <span style={label}>Add to</span>
-                <GSelect value={target} onChange={setTarget} options={targetOptions} aria-label="Add to" />
+                <span style={label}>Starts with</span>
+                {effScope === 'cabinet' ? (
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 7 }}>
+                    {cabinets.map((c) => (
+                      <li key={c.id}>
+                        <label className="flex items-center" style={{ gap: 9 }}>
+                          <Avatar name={c.short_name || c.name} src={c.logo_url} size={30} color={c.color} />
+                          <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{c.short_name || c.name}</span>
+                          <input type="number" value={starts[c.id] ?? amount} aria-label={`${c.name} starts with`} onFocus={(e) => e.target.select()} onChange={(e) => setStarts((s) => ({ ...s, [c.id]: e.target.value }))} style={{ ...fieldStyle, width: 104, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }} />
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Each character starts with" style={{ ...fieldStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }} />}
               </div>
               {badAmount && <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: CK.red }}>Type a number.</span>}
-              {!badAmount && nothingToAdd && <span style={{ fontSize: 13, color: CK.inkSoft }}>Already added there.</span>}
+              {!badAmount && nothingToAdd && <span style={{ fontSize: 13, color: CK.inkSoft }}>Everyone has this already.</span>}
               <div>
                 <Btn tone="green" icon={<Plus size={15} strokeWidth={1.5} aria-hidden />} disabled={busy || badAmount || nothingToAdd || !line} onClick={() => { void add(); }}>
-                  {busy ? 'Adding' : 'Add'}
+                  {busy ? 'Adding' : effScope === 'cabinet' ? 'Add for every cabinet' : 'Add for every character'}
                 </Btn>
               </div>
             </div>

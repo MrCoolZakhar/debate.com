@@ -769,13 +769,6 @@ export async function loadResources(ref: CrisisRef): Promise<{ types: ResourceTy
   });
 }
 
-export async function addResourceType(ref: CrisisRef, t: { name: string; unit?: string | null; scope: 'character' | 'cabinet' }): Promise<string> {
-  const client = await c(ref);
-  const res = await client.from('crisis_resource_types').insert({ ...t, crisis_id: ref.id }).select('id');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not add the resource.'));
-  return (res.data[0] as { id: string }).id;
-}
-
 /** Rename a resource type or change its measure (unit); the new unit shows on every tile of that type. */
 export async function saveResourceType(ref: CrisisRef, id: string, patch: { name?: string; unit?: string | null }): Promise<void> {
   const client = await c(ref);

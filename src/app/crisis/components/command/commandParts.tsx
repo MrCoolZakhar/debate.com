@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { CalendarClock, ClipboardCheck, Newspaper, Pause, Pencil, Play, Users } from 'lucide-react';
+import { CalendarClock, ClipboardCheck, Newspaper, Pause, Pencil, Play, Users, ScrollText } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';
@@ -228,7 +228,7 @@ export function CommandHeader({ crisis, cref, logoUrl, members, cabinets = [], n
         </StripCell>
 
         <StripCell
-          icon={<span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', display: 'inline-block', background: crisis.directives_open ? '#6BCB8B' : CK.gold, boxShadow: crisis.directives_open ? '0 0 0 3px rgba(107,203,139,0.25)' : '0 0 0 3px rgba(238,217,138,0.25)' }} />}
+          icon={<ScrollText size={13} strokeWidth={1.5} aria-hidden />}
           label="Directives"
         >
           <span style={{ fontSize: 14.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>

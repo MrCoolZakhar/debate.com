@@ -12,7 +12,6 @@ import { isFromMap, isPie } from '@/lib/crisis/resourceKinds';
 import type { Cabinet, Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, CK, Skeleton, fieldStyle, resourceIcon } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import AddResourceType from '../resources/AddResourceType';
 import PieCard, { FromMap } from '../resources/PieCard';
 import ResourceTemplates from '../resources/ResourceTemplates';
 import { Panel, StepHeading } from './setupFlowKit';
@@ -74,29 +73,21 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
     }
   };
 
-  if (shownView === 'templates') {
+  if (shownView !== 'list') {
     return (
       <div>
-        <StepHeading title="Resources" line="Pick a ready-made set, like money or troops. You see everything before it is added." />
+        <StepHeading title="Resources" line="Pick one, like money or troops, and say what each cabinet starts with. Every cabinet gets it." />
         <ResourceTemplates
+          key={shownView}
+          startOwn={shownView === 'custom'}
           refx={ref}
           types={data.types}
           resources={data.resources}
           cabinets={core.cabinets}
           characters={core.characters}
-          onCustom={() => setView('custom')}
           onClose={() => setView('list')}
           onChanged={reload}
         />
-      </div>
-    );
-  }
-
-  if (shownView === 'custom') {
-    return (
-      <div>
-        <StepHeading title="Resources" line="Make your own resource, with your own name and measure." />
-        <AddResourceType refx={ref} onClose={() => { setView('list'); reload(); }} />
       </div>
     );
   }

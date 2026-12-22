@@ -3,7 +3,7 @@
 // from one side to another in place; land has no such button, because the map sets it.
 
 import { useState } from 'react';
-import { ArrowRight, ArrowRightLeft, Map as MapIcon } from 'lucide-react';
+import { ArrowRightLeft, Map as MapIcon } from 'lucide-react';
 import GSelect from '@/components/GSelect';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -28,7 +28,9 @@ export function FromMap() {
 }
 
 export default function PieCard({ refx, type, resources, cabinets, canEdit, size, onChanged }: {
-  refx: CrisisRef; type: ResourceType; resources: Resource[]; cabinets: Cabinet[]; canEdit: boolean; size: number; onChanged: () => void;
+  refx: CrisisRef; type: ResourceType; resources: Resource[]; cabinets: Cabinet[]; canEdit: boolean;
+  /** Left out: the pie takes the height of its place in the column. */
+  size?: number; onChanged: () => void;
 }) {
   const pie = pieOf(type, resources, cabinets);
   const [open, setOpen] = useState(false);
@@ -38,6 +40,7 @@ export default function PieCard({ refx, type, resources, cabinets, canEdit, size
   const [reason, setReason] = useState('');
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hot, setHot] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const history = pie.slices.find((s) => s.resource?.id === historyId);
 
@@ -67,22 +70,25 @@ export default function PieCard({ refx, type, resources, cabinets, canEdit, size
   };
 
   return (
-    <Card style={{ padding: '12px 14px 14px', flex: 'none' }}>
-      <div className="flex items-center" style={{ gap: 8, marginBottom: 10 }}>
+    <Card className={size ? undefined : `res-pie${open ? ' res-pie-open' : ''}`} style={{ padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', ...(size ? { flex: 'none' } : {}) }}>
+      <div className="flex items-center" style={{ gap: 8, marginBottom: 6, minHeight: 30, flex: 'none' }}>
         <span aria-hidden style={{ color: CK.red, lineHeight: 0, flex: 'none' }}>{resourceIcon(type.name, 19)}</span>
         <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{type.name}</h2>
         {type.kind === 'land' ? <FromMap />
           : canEdit && !open && cabinets.length > 0 && <Btn tone="ghost" size="sm" icon={<ArrowRightLeft size={14} strokeWidth={1.5} aria-hidden />} onClick={start}>Move</Btn>}
       </div>
-      <div className="flex items-center flex-wrap" style={{ gap: '12px 18px', justifyContent: 'center' }}>
-        <SharePie pie={pie} size={open ? Math.min(size, 110) : size} />
-        <PieLegend pie={pie} onOpen={setHistoryId} />
+      <div className="flex items-center" style={{ gap: 16, flex: '1 1 auto', minHeight: 0 }}>
+        {size ? <SharePie pie={pie} size={open ? Math.min(size, 110) : size} logo={30} hot={hot} onHot={setHot} />
+          : <span className="res-pie-box"><SharePie pie={pie} size="min(100cqw, 100cqh)" logo={32} hot={hot} onHot={setHot} /></span>}
+        <PieLegend pie={pie} onOpen={setHistoryId} hot={hot} onHot={setHot} />
       </div>
       {open && (
         <div className="flex flex-col" style={{ gap: 8, marginTop: 12 }}>
-          <div className="grid items-center" style={{ gap: 6, gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}>
+          {/* One under the other: side by side, a cabinet's name broke in two. */}
+          <div className="grid items-center" style={{ gap: 6, gridTemplateColumns: 'auto minmax(0, 1fr)', fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>
+            <span>From</span>
             <GSelect value={from} options={sides} onChange={(v) => { setFromPick(v); setHint(null); }} aria-label="Taken from" />
-            <ArrowRight size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />
+            <span>To</span>
             <GSelect value={to} options={sides} onChange={(v) => { setTo(v); setHint(null); }} aria-label="Goes to" />
           </div>
           <input type="number" min={0} value={text} placeholder={`How much${type.unit ? ` (${type.unit})` : ''}`} aria-label="How much moves" onChange={(e) => { setText(e.target.value); setHint(null); }} style={{ ...fieldStyle, fontVariantNumeric: 'tabular-nums' }} />

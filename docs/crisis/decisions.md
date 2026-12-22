@@ -418,10 +418,20 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 
 ## Part 67: resources of different kinds and sizes, and the public page's ten rules (Peter, 22 Dec 2026)
 
-- **Resource tiles are never all one size**: a number that moved gets a big tile with its line, a percentage a wide low bar, a number that has not moved only the space it needs. What the whole crisis shares is a pie, bigger than any tile.
+- What the whole crisis shares is a pie. The tiles' layout changed the same evening: see Part 68.
 - **Shared totals** (082, `kind = 'shared'`): one fixed amount divided between the cabinets (world opinion, seats, oil fields). The slices never add up to more; what is left is "Nobody". The backroom picks who loses; it starts on the biggest other cabinet. Works on the Resources page ("Move") and inside a reply ("Taken from" / "Goes to").
 - **Numbers from the map** (`kind = 'land'` or `'units'`): land held in km² and unit strength by kind. The map sets them, the change log says "From the map", and nobody can type them, the director included. Not "countries held".
 - **Delegates see the full pie**, every cabinet's slice. Unit counts stay with their own cabinet and the staff.
 - Country sizes live in `crisis_land_areas`, filled from `public/crisis/land-areas.json`; load it after the deploy (end of 082). A new map file needs its sizes there.
 - **A new NOT NULL column on a crisis table must also go into `crisis_demo_snapshots.data`**, or the demo's hourly reset fails.
 - **/crisis follows ten rules Peter picked from a reel** ("apply all of this for the crisis page"): no small line over a title; no needless outlines; no green dots; one loud title and button per screen; room to breathe; real gradients, never a glow; grain on every gradient; numbers that move (`landing/Live.tsx`); parts that arrive one after another; a hero with depth that follows the mouse (`landing/TiltStage.tsx`). The hero dashboard now runs past the first screen on purpose, which replaces the older "whole dashboard on one screen" on this page only.
+
+## Part 68: Resources rebuilt, one list for every cabinet (Peter, 22 Dec 2026)
+
+- **Every cabinet holds the same resources.** Adding one adds it to every cabinet, each with its own starting amount. "Copy a cabinet", the plus on a cabinet and the row of suggestions at the bottom are gone. A resource a cabinet has no amount for yet is a "Not set" tile for whoever may set it (never filled with 0 by us).
+- **The change log is one row at the top** (`resources/ChangeStrip.tsx`); "See all" opens the whole list.
+- **The pie column has room for three.** With one or two, the free place says "Add a pie chart" and opens the shared totals. More than three scroll inside the column.
+- **Two resources in a row, and every tile has its graph**: under the amount on a tall screen, beside it on a short one or a phone. An odd first tile takes the whole row.
+- **Pies are never flat colour**: a gradient with grain, the biggest slice pulled out, the cabinets' logos over the rim, hatching for "Nobody" (`resources/SharePie.tsx`, used by staff, chairs and delegates).
+- **Command compares the cabinets**: one named row per resource, one column per cabinet, up to four cabinets.
+- No green dot in the red status strip.

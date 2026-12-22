@@ -1,7 +1,7 @@
 'use client';
 // Gavelling Crisis: Cabinet Resources on Crisis Command, as a small overview strip under the map.
-// One line per cabinet: its logo and name, then each resource as a small icon disc with the amount and
-// how much it last changed (green up, red down), up to 8. A click opens the resource's history graph in
+// Up to four cabinets stand side by side with every resource named once (Peter, 22 Dec 2026: they all hold the same ones). More than
+// four, or a single one: a line per cabinet with each resource as a small chip. A click opens the resource's history graph in
 // a pop-up; "See all" opens every resource of every cabinet.
 
 import { useMemo, useState } from 'react';
@@ -55,6 +55,58 @@ function Chip({ name, unit, value, change, color, share, onOpen }: {
   );
 }
 
+/** Every cabinet holds the same resources, so they stand side by side: one named row each, one tinted column per cabinet. */
+function CompareTable({ cabinets, types, resources, changes, onOpen }: { cabinets: Cabinet[]; types: ResourceType[]; resources: Resource[]; changes: Map<string, number>; onOpen: (id: string) => void }) {
+  const rows = types.filter((t) => t.scope === 'cabinet' && resources.some((r) => r.type_id === t.id && r.cabinet_id));
+  const roomy = cabinets.length <= 2;
+  const cell = { padding: roomy ? '0 10px' : '0 5px', height: 27 } as const;
+  return (
+    <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin' }}>
+      <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '5px 0', margin: '0 -5px', fontFamily: CK.font, color: CK.ink }}>
+        <thead><tr>
+          <th style={{ width: roomy ? '36%' : '32%' }}><span className="sr-only">Resource</span></th>
+          {cabinets.map((c) => (
+            <th key={c.id} scope="col" style={{ ...cell, height: 32, textAlign: 'left', background: `color-mix(in srgb, ${c.color} 8%, ${CK.card})`, borderRadius: '12px 12px 0 0', position: 'sticky', top: 0 }}>
+              <span className="flex items-center" style={{ gap: 6 }}><CabinetLogo cabinet={c} size={22} /><b style={{ fontSize: 12.5, fontWeight: 800, color: c.color, overflowWrap: 'anywhere', lineHeight: 1.1 }}>{c.short_name || c.name}</b></span>
+            </th>
+          ))}
+        </tr></thead>
+        <tbody>
+          {rows.map((t, i) => (
+            <tr key={t.id}>
+              <th scope="row" style={{ textAlign: 'left', padding: '2px 4px 2px 5px' }}>
+                <span className="flex items-center" style={{ gap: 7, fontSize: 12.5, fontWeight: 700, lineHeight: 1.15 }}><span aria-hidden style={{ color: CK.red, lineHeight: 0, flex: 'none' }}>{resourceIcon(t.name, 15)}</span><span style={{ overflowWrap: 'anywhere' }}>{t.name}</span></span>
+              </th>
+              {cabinets.map((c) => {
+                const r = resources.find((x) => x.type_id === t.id && x.cabinet_id === c.id);
+                const share = r ? shareOf(t, r, resources) : null;
+                const change = r ? changes.get(r.id) ?? 0 : 0;
+                return (
+                  <td key={c.id} style={{ ...cell, background: `color-mix(in srgb, ${c.color} 8%, ${CK.card})`, borderRadius: i === rows.length - 1 ? '0 0 12px 12px' : undefined }}>
+                    {!r ? <span style={{ fontSize: 12.5, color: CK.inkSoft }}>Not set</span> : (
+                      <button type="button" onClick={() => onOpen(r.id)} aria-label={`${t.name}, ${c.name}, ${share !== null ? pctText(share) : fmtAmount(r.amount)}. See how it changed`}
+                        className="flex items-center w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform hover:translate-x-0.5"
+                        style={{ gap: 6, border: 0, background: 'transparent', padding: 0, height: 27, cursor: 'pointer', fontFamily: CK.font, color: CK.ink, borderRadius: 8 }}>
+                        {share !== null && <MiniPie pct={share} color={c.color} size={17} />}
+                        <b style={{ fontSize: 14.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{share !== null ? pctText(share) : `${bigAmount(r.amount)}${t.unit === '%' ? '%' : ''}`}</b>
+                        {roomy && change !== 0 && share === null && (
+                          <span className="inline-flex items-center" style={{ fontSize: 11.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: change > 0 ? CK.ok : CK.danger }}>
+                            {change > 0 ? <ArrowUp size={11} strokeWidth={2} aria-hidden /> : <ArrowDown size={11} strokeWidth={2} aria-hidden />}{bigAmount(Math.abs(change))}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function ResourcesStrip({ cabinets, types, resources, changes, loaded, resourcesHref, columns = 1 }: {
   cabinets: Cabinet[]; types: ResourceType[]; resources: Resource[]; changes: Map<string, number>; loaded: boolean;
   /** The Resources page, where cabinet resources are added: offered when there are none yet. */
@@ -89,6 +141,9 @@ export function ResourcesStrip({ cabinets, types, resources, changes, loaded, re
             <EmptyLine>No cabinet resources yet.</EmptyLine>
             {resourcesHref && <LinkBtn href={resourcesHref}>Add resources</LinkBtn>}
           </div>
+        )
+        : withRes.length <= 4 && cabinets.length > 1 ? (
+          <CompareTable cabinets={withRes} types={types} resources={resources} changes={changes} onOpen={(id) => setView({ kind: 'one', id })} />
         )
         : (
           <div className={two ? 'grid' : 'flex flex-col'} style={{ gap: 5, flex: '0 1 auto', minHeight: 0, overflowY: 'auto', ...(two ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignContent: 'start' } : {}) }}>
