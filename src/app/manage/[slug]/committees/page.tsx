@@ -978,7 +978,7 @@ export default function CommitteesPage() {
 
           {unseatedChairs > 0 && (
             <p className="[overflow-wrap:anywhere]" style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 13.5, fontWeight: 600, color: '#9A6B2F', margin: '0 0 12px' }}>
-              {unseatedChairs} accepted {unseatedChairs === 1 ? 'chair needs' : 'chairs need'} a committee. Use the plus button on a committee to seat them.
+              {unseatedChairs} accepted {unseatedChairs === 1 ? 'chair needs' : 'chairs need'} a committee. Use the plus button on a committee to add them.
             </p>
           )}
 
@@ -1006,8 +1006,8 @@ export default function CommitteesPage() {
               const seatLabel = c.slotCount === 0
                 ? (isCrisis ? 'No roles yet' : isCustom ? 'No members yet' : 'No countries yet')
                 : !isCrisis && c.delegation_size >= 2
-                ? `${seats} ${isCustom ? 'members' : 'countries'} · ${seats * c.delegation_size} seats`
-                : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'seat' : 'seats')}`;
+                ? `${seats} ${isCustom ? 'members' : 'countries'} · ${seats * c.delegation_size} places`
+                : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'place' : 'places')}`;
               return (
                 <NeuCard key={c.id} hover style={{ padding: '13px 16px', borderRadius: 18 }}>
                   <div className="flex items-center gap-3.5 flex-wrap">

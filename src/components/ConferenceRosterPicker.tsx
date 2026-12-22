@@ -1062,7 +1062,7 @@ export function ConferenceRosterSelected({
             </>
           ) : (
             <>
-              <label style={{ ...labelStyle, marginBottom: 0, whiteSpace: 'nowrap' }}>{isCustom ? 'Selected seats' : isCharacter ? 'Selected characters' : 'Selected countries'}</label>
+              <label style={{ ...labelStyle, marginBottom: 0, whiteSpace: 'nowrap' }}>{isCustom ? 'Selected places' : isCharacter ? 'Selected characters' : 'Selected countries'}</label>
               {/* A count is plain typography, never a pill (CLAUDE.md §8). */}
               <span style={{ fontSize: 12, fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
                 {value.length}
@@ -1074,14 +1074,14 @@ export function ConferenceRosterSelected({
             <div className="mt-2.5 flex gap-2.5">
               <span className="shrink-0 mt-0.5"><Megaphone size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
               <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
-                <b style={{ color: '#1C1410' }}>Observer</b> (megaphone) marks a seat as a non-voting observer: they can speak but hold no vote. Click to toggle; lit gold = observer.
+                <b style={{ color: '#1C1410' }}>Observer</b> (megaphone) marks a place as a non-voting observer: they can speak but hold no vote. Click to toggle; lit gold = observer.
               </p>
             </div>
             {!isCharacter && (
               <div className="mt-2.5 flex gap-2.5">
                 <span className="shrink-0 mt-1"><DashLegend tier="high" /></span>
                 <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
-                  <b style={{ color: '#1C1410' }}>Importance dashes</b> rank how sought-after a seat is. They steer allocation and assignment: higher tiers are offered to stronger applicants and surface first in suggestions.
+                  <b style={{ color: '#1C1410' }}>Importance dashes</b> rank how sought-after a place is. They steer allocation and assignment: higher tiers are offered to stronger applicants and surface first in suggestions.
                 </p>
               </div>
             )}
@@ -1089,7 +1089,7 @@ export function ConferenceRosterSelected({
               <div className="mt-2.5 flex gap-2.5">
                 <span className="shrink-0 mt-0.5"><ImagePlus size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
                 <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
-                  <b style={{ color: '#1C1410' }}>Flag</b> gives a seat its own picture. {isCustom ? 'Every seat here can take one.' : 'It is offered on seats with no national flag of their own.'} After you set one, you can copy it to other seats.
+                  <b style={{ color: '#1C1410' }}>Flag</b> gives a place its own picture. {isCustom ? 'Every place here can take one.' : 'It is offered on places with no national flag of their own.'} After you set one, you can copy it to other places.
                 </p>
               </div>
             )}
@@ -1097,7 +1097,7 @@ export function ConferenceRosterSelected({
               <div className="mt-2.5 flex gap-2.5">
                 <span className="shrink-0 mt-0.5"><FolderInput size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
                 <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
-                  <b style={{ color: '#1C1410' }}>Groups</b> are parties or benches. Drag an unassigned seat onto a group, or use Move to group on the row. Open a group to see and fill it.
+                  <b style={{ color: '#1C1410' }}>Groups</b> are parties or benches. Drag an unassigned place onto a group, or use Move to group on the row. Open a group to see and fill it.
                 </p>
               </div>
             )}
@@ -1153,7 +1153,7 @@ export function ConferenceRosterSelected({
           <span style={{ fontSize: 14, fontWeight: 700, color: '#1C1410' }}>Unassigned</span>
           <span style={{ fontSize: 14, fontWeight: 800, color: '#1B3828', fontVariantNumeric: 'tabular-nums' }}>{unassignedCount}</span>
           {unassignedCount > 0 && (
-            <span style={{ fontSize: 12, color: '#5A5046' }}>Drag a seat onto a group</span>
+            <span style={{ fontSize: 12, color: '#5A5046' }}>Drag a place onto a group</span>
           )}
         </div>
       )}
@@ -1217,7 +1217,7 @@ export function ConferenceRosterSelected({
                 {hasGroups && listRows.length === 0 && (
                   <div className="flex items-center gap-2.5" style={{ padding: '14px 10px', fontFamily: "var(--font-brand), sans-serif" }}>
                     <Check size={16} strokeWidth={2.6} style={{ color: '#1B3828', flexShrink: 0 }} aria-hidden />
-                    <span style={{ fontSize: 13, color: '#544B3E' }}>Every seat is in a group. Open a group to see its members.</span>
+                    <span style={{ fontSize: 13, color: '#544B3E' }}>Every place is in a group. Open a group to see its members.</span>
                   </div>
                 )}
                 {listRows.map(({ r: row, i: idx }) => {
@@ -1347,13 +1347,13 @@ export function ConferenceRosterSelected({
                           Hidden when no other seat can take one. */}
                       {applyFor?.idx === idx && applyTargets.length > 0 && (
                         <div className="flex items-center gap-1.5 flex-wrap" style={{ margin: '4px 0 6px', padding: '7px 9px', borderRadius: 10, backgroundColor: 'rgba(238,217,138,0.22)', border: '1px solid rgba(182,135,31,0.35)' }}>
-                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 600, color: '#1C1410', marginRight: 2 }}>Use this flag for other seats too?</span>
+                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 600, color: '#1C1410', marginRight: 2 }}>Use this flag for other places too?</span>
                           {applyGroupName && sameGroupCount > 0 && (
-                            <button type="button" style={chipStyle} onClick={() => applyFlag((_, r) => r.groupId === applyRow?.groupId)} title={`Every seat in ${applyGroupName}`}>
+                            <button type="button" style={chipStyle} onClick={() => applyFlag((_, r) => r.groupId === applyRow?.groupId)} title={`Every place in ${applyGroupName}`}>
                               Same group ({sameGroupCount})
                             </button>
                           )}
-                          <button type="button" style={chipStyle} onClick={() => applyFlag(() => true)}>All seats ({applyTargets.length})</button>
+                          <button type="button" style={chipStyle} onClick={() => applyFlag(() => true)}>All places ({applyTargets.length})</button>
                           <button
                             ref={chooserAnchorRef}
                             type="button"
@@ -1599,7 +1599,7 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
                   }
                   if (e.key === 'Escape') setSearch('');
                 }}
-                placeholder={parliament ? 'Type a member or seat name, press Enter…' : isCharacter ? 'Type a character or role name, press Enter…' : 'Search countries or type a name…'}
+                placeholder={parliament ? 'Type a member or place name, press Enter…' : isCharacter ? 'Type a character or role name, press Enter…' : 'Search countries or type a name…'}
                 className="flex-1 min-w-0 bg-transparent px-3 py-2 text-base sm:text-sm focus:outline-none"
                 style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}
               />
@@ -1674,7 +1674,7 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
           <label style={labelStyle}>{parliament ? 'Paste Member List' : isCharacter ? 'Paste Character List' : 'Paste Country List'}</label>
           {isCharacter && (
             <p style={{ margin: '0 0 4px', fontSize: 10.5, color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>
-              One per line. Commas are kept, so &quot;Chairperson, Standing Committee&quot; stays one seat.
+              One per line. Commas are kept, so &quot;Chairperson, Standing Committee&quot; stays one place.
             </p>
           )}
           <textarea

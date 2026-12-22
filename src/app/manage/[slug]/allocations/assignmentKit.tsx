@@ -295,7 +295,7 @@ export function DelegationAvatar({ size = 30 }: { size?: number }) {
         background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
         boxShadow: NEU.outSm,
       }}
-      aria-label="Delegation seat"
+      aria-label="Delegation place"
       title="Owned by the delegation"
     >
       <Users size={Math.round(size * 0.54)} strokeWidth={2} style={{ color: NEU.gold }} />
@@ -652,7 +652,7 @@ export function DelegateDetail({
           <span style={{ fontWeight: 700 }}>{committeeShortName(p.conference_committees)}</span> · <CountryName name={p.country_name} code={p.country_code} />
         </span>
         {isMatch && (
-          <span title="Matches the seat in view" style={{ flexShrink: 0, lineHeight: 0 }}>
+          <span title="Matches the place in view" style={{ flexShrink: 0, lineHeight: 0 }}>
             <Check size={13} strokeWidth={2.8} style={{ color: NEU.green }} />
           </span>
         )}
@@ -774,7 +774,7 @@ export function SuggestionCard({ sug, busy, locked, expanded, onToggle, history,
         {sug.swap ? (
           <span
             className="inline-flex items-baseline gap-1 flex-shrink-0"
-            title={`Suggested here at ${fitPctLabel(sug.score)}; their own best available seat scored ${fitPctLabel(sug.swap.ownBestScore)}`}
+            title={`Suggested here at ${fitPctLabel(sug.score)}; their own best available allocation scored ${fitPctLabel(sug.swap.ownBestScore)}`}
           >
             <span style={{ fontSize: 11, fontWeight: 800, color: fitColor(sug.score), fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>
               {fitPctLabel(sug.score)}
@@ -825,7 +825,7 @@ export function SuggestionReasons({ sug, max = 3 }: { sug: Pick<Suggestion, 'app
       {sug.swap && (
         <ReasonChip
           reason={SWAP_REASON}
-          why={`Swapped with ${sug.swap.partnerName}: a net gain of +${sug.swap.netGain} across both delegates. Their own best open seat scored ${fitPctLabel(sug.swap.ownBestScore)}.`}
+          why={`Swapped with ${sug.swap.partnerName}: a net gain of +${sug.swap.netGain} across both delegates. Their own best open place scored ${fitPctLabel(sug.swap.ownBestScore)}.`}
         />
       )}
     </>

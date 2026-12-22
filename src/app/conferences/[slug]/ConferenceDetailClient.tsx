@@ -3742,7 +3742,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       block), so this row leads with the seats. */}
                                   <div className="flex items-center gap-2 mt-1.5">
                                     <span className="text-[12px] font-semibold" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
-                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
+                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'place' : 'places')}`}
                                     </span>
                                     {isCrisis && (
                                       <>
@@ -3806,7 +3806,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     <div className="flex items-center justify-between mb-1.5">
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '0.08em', color: '#6B5F52' }}>
                                         {hasDoubles
-                                          ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} seats`
+                                          ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} places`
                                           : `${countriesTaken}/${countryCapacity} FILLED`}
                                       </span>
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', color: 'var(--gv-muted)' }}>
@@ -3895,7 +3895,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       const { countryCapacity } = committeeStats(c);
                       const seatsLine = !isCrisis && c.delegation_size >= 2
                         ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each`
-                        : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`;
+                        : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'place' : 'places')}`;
                       return <CommitteeInfoDialog committee={c} seatsLine={seatsLine} onClose={() => setCommitteeInfoId(null)} />;
                     })()}
 
@@ -3938,8 +3938,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {showFill && (
                                   <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '10px', letterSpacing: '0.1em', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
                                     {hasDoubles
-                                      ? `${seatsTaken}/${seatCapacity} SEATS FILLED`
-                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'SEATS'} FILLED`}
+                                      ? `${seatsTaken}/${seatCapacity} PLACES FILLED`
+                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'PLACES'} FILLED`}
                                   </p>
                                   )}
                                 </div>

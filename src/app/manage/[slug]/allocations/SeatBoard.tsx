@@ -510,7 +510,7 @@ export default function SeatBoard({
             <AvatarWithFlag name={personName((draggedApp ?? openPerson)!)} url={(draggedApp ?? openPerson)!.profiles?.avatar_url ?? null} size={30} nationality={nationalityOf((draggedApp ?? openPerson)!)} />
             <span className="flex flex-col min-w-0" style={{ lineHeight: 1.25 }}>
               <span className="[overflow-wrap:anywhere]" style={{ fontSize: 13, fontWeight: 600 }}>
-                {draggedApp ? <>Drop {personName(draggedApp)} on a committee</> : <>Seating {personName(openPerson!)}</>}
+                {draggedApp ? <>Drop {personName(draggedApp)} on a committee</> : <>Allocating {personName(openPerson!)}</>}
               </span>
               <span style={{ fontSize: 12, color: NEU.inkSoft }}>
                 {draggedApp ? 'You pick their country next' : 'Click a committee, or drag them onto one'}

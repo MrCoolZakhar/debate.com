@@ -458,7 +458,7 @@ function UpNextCard({ committee, conference, roster, guideReleaseAt, awardsTabOp
             {roster.delegations !== roster.seated && (
               <span style={{ fontSize: 15, fontWeight: 500, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>of {roster.delegations}</span>
             )}
-            <span style={{ fontSize: 14, color: INK_SOFT }}>{roster.delegations === 1 ? 'delegation seated' : 'delegations seated'}</span>
+            <span style={{ fontSize: 14, color: INK_SOFT }}>{roster.delegations === 1 ? 'delegation allocated' : 'delegations allocated'}</span>
           </span>
         )}
         <button type="button" onClick={() => go('committee', `you-papers-${committee.id}`)} className={BTN_CLASS} style={quietBtn}>

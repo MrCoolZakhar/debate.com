@@ -847,7 +847,7 @@ export default function ImportPage() {
                 <div className="gv-imp-slim" style={{ backgroundColor: 'rgba(139,32,32,0.07)' }}>
                   <AlertTriangle size={16} style={{ color: RED, flexShrink: 0 }} aria-hidden />
                   <p style={{ flex: 1, margin: 0, color: RED, minWidth: 180 }}>
-                    {orphanRows.length} imported {orphanRows.length === 1 ? 'seat needs' : 'seats need'} repairing
+                    {orphanRows.length} imported {orphanRows.length === 1 ? 'allocation needs' : 'allocations need'} repairing
                   </p>
                   <button type="button" onClick={handleRepairAllocations} disabled={repairing} className="gv-imp-link" style={{ color: RED }}>
                     {repairing ? 'Repairing…' : 'Repair'}

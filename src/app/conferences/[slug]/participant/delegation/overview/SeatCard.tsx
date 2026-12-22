@@ -107,8 +107,8 @@ export default function SeatCard({ seat, committee, payments, paperTile, emptyAc
 
   if (!seat || !committee) {
     return (
-      <section aria-label="Your seat" className={OVERVIEW_CARD} style={cardStyle}>
-        <CardTitle>Your Seat</CardTitle>
+      <section aria-label="Your allocation" className={OVERVIEW_CARD} style={cardStyle}>
+        <CardTitle>Your Allocation</CardTitle>
         <div className="flex-1 flex flex-col items-center justify-center text-center gap-3" style={{ padding: '12px 8px' }}>
           <span aria-hidden className="inline-flex items-center justify-center" style={{ width: 84, height: 84, borderRadius: '50%', background: '#F6F2EA' }}>
             <Compass size={34} strokeWidth={STROKE} style={{ color: 'var(--gv-main)' }} />
@@ -128,8 +128,8 @@ export default function SeatCard({ seat, committee, payments, paperTile, emptyAc
   const showFull = committee.name.trim() !== short.trim();
 
   return (
-    <section aria-label="Your seat" className={OVERVIEW_CARD} style={cardStyle}>
-      <CardTitle>Your Seat</CardTitle>
+    <section aria-label="Your allocation" className={OVERVIEW_CARD} style={cardStyle}>
+      <CardTitle>Your Allocation</CardTitle>
 
       {/* The country: its round flag big and centred, the country right
           under it, the committee right under that (owner, 21 Oct 2026). */}

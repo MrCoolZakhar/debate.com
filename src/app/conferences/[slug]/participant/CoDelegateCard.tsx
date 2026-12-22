@@ -204,7 +204,7 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
           <Armchair size={16} strokeWidth={2.2} style={{ color: 'var(--gv-main)', flexShrink: 0 }} aria-hidden />
           <FlagImg code={row.country_code} size={20} className="rounded-sm" label={row.country_name} />
           <span className="text-[13.5px]" style={{ color: '#2E2820', fontFamily: OUTFIT }}>
-            One seat: <strong>{row.country_name}</strong> in {committeeLabel}
+            One place: <strong>{row.country_name}</strong> in {committeeLabel}
           </span>
         </div>
         <div className="flex items-center gap-3">
@@ -218,8 +218,8 @@ export default function CoDelegateCard({ conferenceId, myAllocation }: {
           <Radio size={16} strokeWidth={2.2} style={{ color: 'var(--gv-main)', flexShrink: 0 }} aria-hidden />
           <span className="text-[13.5px]" style={{ color: '#2E2820', fontFamily: OUTFIT }}>
             {sessionCode
-              ? `One placard in the live session. You can ${everyone} join the same seat, each on your own phone.`
-              : `One placard in the live session. You can ${everyone} join the same seat once it opens.`}
+              ? `One placard in the live session. You can ${everyone} join the same place, each on your own phone.`
+              : `One placard in the live session. You can ${everyone} join the same place once it opens.`}
           </span>
         </div>
       </div>

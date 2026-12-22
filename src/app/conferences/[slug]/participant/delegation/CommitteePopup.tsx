@@ -311,7 +311,7 @@ export function CommitteeMatrix({ committeeId, people, others, openSeats = [], r
                 </span>
                 {(c.size > 1 || yours) && (
                   <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>
-                    {[c.size > 1 ? `Seat ${c.seat}` : null, yours ? 'Your delegation' : null].filter(Boolean).join(' · ')}
+                    {[c.size > 1 ? `Place ${c.seat}` : null, yours ? 'Your delegation' : null].filter(Boolean).join(' · ')}
                   </span>
                 )}
               </span>

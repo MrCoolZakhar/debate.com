@@ -196,7 +196,7 @@ export default function PagePreview(p: PagePreviewProps) {
                   <span style={{ position: 'absolute', top: -34, left: '50%', transform: 'translateX(-50%)', display: 'flex' }}>{p.renderEmblem(c, 68)}</span>
                   {c.abbreviation && <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.14em', color: '#B08A2E' }}>{c.abbreviation.toUpperCase()}</p>}
                   <p style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{c.name}</p>
-                  <p style={{ margin: '6px 0 0', fontSize: 12.5, color: NEU.inkSoft }}>{seats} {seats === 1 ? 'seat' : 'seats'}</p>
+                  <p style={{ margin: '6px 0 0', fontSize: 12.5, color: NEU.inkSoft }}>{seats} {seats === 1 ? 'place' : 'places'}</p>
                   <div style={{ height: 1, background: 'rgba(27,56,40,0.10)', margin: '14px 0 12px' }} />
                   <ol style={{ margin: 0, paddingLeft: 18, textAlign: 'left', fontSize: 12.5, lineHeight: 1.5, color: NEU.ink, minHeight: 38 }}>
                     {(c.topics ?? []).filter((t) => t.trim()).slice(0, 2).map((t, i) => <li key={i}>{t}</li>)}

@@ -309,7 +309,7 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
       {hybrid.length > 0 && (
         <section aria-labelledby="hub-hybrid" style={{ marginTop: 40 }}>
           <h2 id="hub-hybrid" style={H2}>Hybrid Conferences</h2>
-          <p style={{ fontSize: 14, color: INK_SOFT, margin: '-6px 0 16px' }}>In person, with seats for delegates who join online.</p>
+          <p style={{ fontSize: 14, color: INK_SOFT, margin: '-6px 0 16px' }}>In person, with places for delegates who join online.</p>
           <ConferenceLinkList conferences={hybrid} wide />
         </section>
       )}

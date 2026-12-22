@@ -40,7 +40,7 @@ export interface RosterAllocation {
 function seatLabel(seat: RosterAllocation): string {
   if (seat.display_name) return seat.display_name;
   if (seat.invited_name) return `${seat.invited_name} · invite not claimed`;
-  return 'Seat not claimed';
+  return 'Not claimed yet';
 }
 
 export interface RosterPaper {
@@ -157,8 +157,8 @@ export default function PositionPaperRoster({
         // claimed" placeholders collapse to one, every distinct claimed or
         // invited name survives.
         const labelled = seats.map((seat) => ({ seat, label: seatLabel(seat) }));
-        const firstUnclaimed = labelled.findIndex((x) => x.label === 'Seat not claimed');
-        const shownSeats = labelled.filter((x, i) => x.label !== 'Seat not claimed' || i === firstUnclaimed);
+        const firstUnclaimed = labelled.findIndex((x) => x.label === 'Not claimed yet');
+        const shownSeats = labelled.filter((x, i) => x.label !== 'Not claimed yet' || i === firstUnclaimed);
         const paper = papers.find(p => p.country_code === code) ?? null;
         const late = paper ? isPaperLate(paper.submitted_at, deadline) : false;
         const unread = paper ? countUnread(messagesByPaper[paper.id] ?? [], paper.reviewer_seen_at, currentUserId) : 0;

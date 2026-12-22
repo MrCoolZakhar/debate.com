@@ -509,7 +509,7 @@ function DelegationRowCard<M extends DelegationMemberLite>({
           {row.seatable > 0 ? (
             <>
               <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
-                {row.allocated}/{row.seatable} <span style={{ fontWeight: 700, color: NEU.inkSoft }}>seated</span>
+                {row.allocated}/{row.seatable} <span style={{ fontWeight: 700, color: NEU.inkSoft }}>allocated</span>
               </p>
               <div role="progressbar" aria-label="Allocated" aria-valuemin={0} aria-valuemax={row.seatable} aria-valuenow={row.allocated}
                 style={{ marginTop: 5, height: 5, borderRadius: 999, backgroundColor: 'rgba(27,56,40,0.1)', overflow: 'hidden', maxWidth: 140 }}>
@@ -517,7 +517,7 @@ function DelegationRowCard<M extends DelegationMemberLite>({
               </div>
             </>
           ) : (
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.inkSoft }}>Nobody to seat yet</p>
+            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.inkSoft }}>Nobody to allocate yet</p>
           )}
         </div>
 

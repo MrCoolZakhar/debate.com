@@ -133,7 +133,7 @@ export function OverviewTab({
               )}
               <div className="min-w-0 flex-1">
                 <p style={{ fontFamily: OUTFIT, fontSize: 24, fontWeight: 900, lineHeight: 1.1, color: '#FFFFFF', overflowWrap: 'anywhere' }}>
-                  {app.role === 'chair' ? 'Chair' : (app.assigned_country_name ?? 'Seat to be named')}
+                  {app.role === 'chair' ? 'Chair' : (app.assigned_country_name ?? 'Allocation to be named')}
                 </p>
                 <p className="mt-1.5 min-w-0" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: C.gold }}>
                   {committee.primary}

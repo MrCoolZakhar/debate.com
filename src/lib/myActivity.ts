@@ -204,7 +204,7 @@ function shape(r: Raw): ActivityItem | null {
     case 'allocation':
       return { ...base, kind: 'allocation', action: false, seenKey: r.id,
         countryCode: r.country_code ?? null, countryName: r.country_name ?? null,
-        title: r.country_name ? `You are ${r.country_name}` : `Your ${conf} seat is ready`,
+        title: r.country_name ? `You are ${r.country_name}` : `Your ${conf} allocation is ready`,
         detail: r.committee ? `${r.committee} at ${conf}.` : conf, href: roleHref(slug, r.role) };
     case 'accepted':
       return { ...base, kind: 'accepted', action: false, seenKey: r.id,

@@ -313,7 +313,7 @@ interface InboxProfile {
 
 const KIND_CHIP: Record<string, { label: string; color: string; Icon: typeof HelpCircle }> = {
   question: { label: 'Question', color: '#1B3828', Icon: HelpCircle },
-  swap_request: { label: 'Seat change', color: GOLD_INK, Icon: Repeat },
+  swap_request: { label: 'Allocation change', color: GOLD_INK, Icon: Repeat },
   swap_notice: { label: 'Swap', color: '#6B5F52', Icon: Repeat },
 };
 
@@ -338,7 +338,7 @@ const STACK_BLUR = [0, 0.9, 1.7, 2.5];
 
 const INBOX_KIND_OPTIONS = [
   { value: 'question', label: 'Question' },
-  { value: 'swap_request', label: 'Seat change' },
+  { value: 'swap_request', label: 'Allocation change' },
   { value: 'swap_notice', label: 'Swap' },
 ];
 
@@ -4490,7 +4490,7 @@ function CommunicationsPageInner() {
                         cursor: releasePending !== null ? 'wait' : 'pointer',
                       }}
                     >
-                      {allocationAuto ? (templatesByEvent.get('allocation_assigned')?.enabled === false ? 'Showing seats automatically, no email' : 'Sending automatically') : 'Manual release'}
+                      {allocationAuto ? (templatesByEvent.get('allocation_assigned')?.enabled === false ? 'Showing allocations automatically, no email' : 'Sending automatically') : 'Manual release'}
                     </span>
                   </span>
                   {!allocationAuto && (

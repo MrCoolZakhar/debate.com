@@ -137,7 +137,7 @@ function StateMark({ state }: { state: ReviewState }) {
 function RecipientCard({ row, awardLabel }: { row: ConferenceAwardRow; awardLabel: string }) {
   const person = row.recipient_name?.trim() || '';
   const place = row.country_name?.trim() || '';
-  const big = person || place || 'Unclaimed seat';
+  const big = person || place || 'Not claimed yet';
   const small = person && place ? place : person ? '' : 'Name not known yet';
   return (
     <div className="gv-rv-rec">

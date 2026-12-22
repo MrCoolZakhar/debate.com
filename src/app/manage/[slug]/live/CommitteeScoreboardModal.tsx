@@ -54,7 +54,7 @@ export function CommitteeScoreboardModal({
       {double && (
         <p className="text-[12.5px] mb-4" style={{ color: SOFT, fontFamily: OUTFIT, maxWidth: 620 }}>
           A committee with shared countries: each row is one delegation shared by {data.conf.delegationSize} delegates,
-          scored together because the chairs score the seat.
+          scored together because the chairs score the country.
         </p>
       )}
 

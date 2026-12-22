@@ -633,7 +633,7 @@ export function nowPlaying(lc: LiveCommittee, now: number): NowPlaying {
         // do. Paused reads as `warn`, exactly as the unmod branch already did.
         glyph: 'mic', tone: expired || !running ? 'warn' : 'live', dim: !floorCountry,
         pct: seats > 0 ? (spoken / seats) * 100 : null,
-        left: `${spoken} of ${seats} ${roomOrder ? 'seats called' : 'spoken'}`,
+        left: `${spoken} of ${seats} ${roomOrder ? 'called' : 'spoken'}`,
         right: totalSecs > 0
           ? (expired ? 'tour time is up' : running ? `${fmtClock(leftSecs)} left` : 'tour clock paused')
           : (qn > 0 ? `${qn} in the caucus queue` : 'caucus queue empty'),

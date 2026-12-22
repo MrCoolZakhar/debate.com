@@ -239,7 +239,7 @@ export function useTeamDecisions({
         patchRow?.(res.application_id, seated && seatStatus ? { status: seatStatus, assigned_committee_id: seatCommittee } : { status: 'accepted' });
         setOpen(null);
         notifyOk(res.message);
-        if (forWhat.committeeId && !seated) notifyErr('Accepted. Seat them from Committees.');
+        if (forWhat.committeeId && !seated) notifyErr('Accepted. Add them to a committee from Committees.');
         // The acceptance email and its follow-ups, once, for the application that now holds the role.
         const followUpFailed = await acceptFollowUps(supabase, {
           conferenceId, appId: res.application_id, role: a.role, societyId: null, pushDraftNotice,
@@ -329,7 +329,7 @@ export function useTeamDecisions({
       const c = res.committeeId ? committeeById.get(res.committeeId) : undefined;
       // An already accepted chair was only seated (the Seat button, 24 Nov 2026).
       const wasAccepted = a.status === 'accepted';
-      notifyOk(c ? (wasAccepted ? `${a.name ?? 'They'} seated in ${committeeShort(c)}` : `${a.name ?? 'They'} accepted and seated in ${committeeShort(c)}`) : `${a.name ?? 'They'} accepted`);
+      notifyOk(c ? (wasAccepted ? `${a.name ?? 'They'} added to ${committeeShort(c)}` : `${a.name ?? 'They'} accepted and added to ${committeeShort(c)}`) : `${a.name ?? 'They'} accepted`);
       if (res.followUpFailed) notifyErr('Accepted, but the acceptance email could not be queued. Refresh to verify.');
       setOpen(null);
       await load();

@@ -61,7 +61,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   conference_committees_committee_type_check: "That committee type is not available yet. Pick another type.",
   session_broadcasts_source_check: "That message could not be sent. Try again.",
   session_broadcasts_author_label_check: "That press release needs an outlet name. Try again.",
-  conference_committees_total_slots_check: "A committee needs at least one seat.",
+  conference_committees_total_slots_check: "A committee needs at least one place.",
   email_templates_recurring_interval_floor: "Reminders can be sent every 3 to 60 days.",
   email_templates_recurring_max_sends_range: "Reminders can be sent between 1 and 10 times.",
   vouchers_amount_check: "A discount voucher needs an amount above zero.",

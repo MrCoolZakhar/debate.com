@@ -137,7 +137,7 @@ function allocationDisplayName(a: AllocationRow | undefined): string | null {
  *  application, then whatever the chair typed, then the honest fallback. */
 function recipientNameFor(r: ConferenceAwardRow, allocationById: Map<string, AllocationRow>): string {
   const alloc = r.allocation_id ? allocationById.get(r.allocation_id) : undefined;
-  return allocationDisplayName(alloc) || r.recipient_name?.trim() || 'Unclaimed seat';
+  return allocationDisplayName(alloc) || r.recipient_name?.trim() || 'Not claimed yet';
 }
 
 function chairNames(c: CommitteeRow): string[] {
@@ -839,7 +839,7 @@ export default function AwardsPage() {
                               style={{ fontFamily: OUTFIT, fontSize: 12.5, color: NEU.ink, backgroundColor: NEU.surface, border: `1px solid ${CARD_BORDER_COLOR}`, borderRadius: 10, padding: '7px 10px', width: '100%' }}
                               options={[{ value: '', label: 'Nobody' }, ...committeeAllocs.map((a) => ({
                                 value: a.id,
-                                label: a.country_name ?? a.country_code ?? 'Seat',
+                                label: a.country_name ?? a.country_code ?? 'Allocation',
                                 hint: allocationDisplayName(a) || 'Unclaimed',
                               }))]}
                             />
@@ -1055,7 +1055,7 @@ function NominationList({
                   <img src={flagFor(r.country_code, r.country_name)} alt="" width={22} height={22} style={{ width: 22, height: 22, flexShrink: 0, marginBlockStart: 2 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: NEU.ink }}>
-                      <strong>{country || r.recipient_name || 'Seat'}</strong>
+                      <strong>{country || r.recipient_name || 'Allocation'}</strong>
                       <span style={{ color: SOFT }}> · {recipientNameFor(r, allocationById)}</span>
                       {r.status === 'published' && <span style={{ color: GREEN_INK, fontWeight: 700 }}> · published</span>}
                     </p>

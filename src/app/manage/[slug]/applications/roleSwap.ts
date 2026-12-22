@@ -131,7 +131,7 @@ export function heldFacts(h: HeldRole): string[] {
   const out: string[] = [];
   if (h.allocation && (h.allocation.country || h.allocation.committee)) {
     const where = [h.allocation.country, h.allocation.committee].filter(Boolean);
-    const base = where.length === 2 ? `Their seat ${where[0]} in ${where[1]}` : `Their seat ${where[0]}`;
+    const base = where.length === 2 ? `Their allocation ${where[0]} in ${where[1]}` : `Their allocation ${where[0]}`;
     out.push(h.allocation.delegation_seat && h.delegation ? `${base} goes back to ${h.delegation}` : base);
   }
   if (h.delegation) out.push(`They leave ${h.delegation}`);

@@ -823,7 +823,7 @@ export function CommitteeScoreboardBody({
         {delegationSize >= 2 && (
           <>
             {' '}This is a <strong>double-delegation</strong> committee: each row is one delegation
-            shared by two delegates, who are scored together because the chairs score the seat.
+            shared by two delegates, who are scored together because the chairs score the country.
             Open a delegation from its flag on the live card to see both names.
           </>
         )}

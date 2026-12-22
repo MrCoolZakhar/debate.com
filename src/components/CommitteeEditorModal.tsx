@@ -412,7 +412,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
     const supabase = getAuthedClient(session.access_token);
     const nextIds = Array.from(new Set([...chairIds, app.user_id]));
     const { error } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', committeeId);
-    if (error) { setBusy(false); setErr('Could not seat that chair.'); return; }
+    if (error) { setBusy(false); setErr('Could not add that chair.'); return; }
     await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: committeeId, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
     // The guard at the top of this function already ensures app.user_id
     // wasn't already seated, so every call here is a genuinely new chair.
@@ -420,7 +420,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
     setChairIds(nextIds);
     setApplicants((prev) => prev ? prev.filter((a) => a.id !== app.id) : prev);
     setBusy(false);
-    setNote(`Seated ${app.profiles?.display_name ?? 'chair'}.`);
+    setNote(`Added ${app.profiles?.display_name ?? 'chair'}.`);
     load();
   }
 
@@ -451,7 +451,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
           /* Guarded on BOTH lists. On `chairs` alone this printed "No chairs
              seated yet" directly above the pending invitee rendered a few
              lines below, so a dais with an invite out read as empty. */
-          <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>No chairs seated yet.</p>
+          <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>No chairs yet.</p>
         ) : (
           chairs.map((c, i) => (
             <div key={i} className="flex items-center gap-2.5">
@@ -592,7 +592,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
                       disabled={busy}
                       className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left focus:outline-none"
                       style={{ border: '1px solid #EDE7D8', backgroundColor: 'rgba(237,231,216,0.3)', cursor: 'pointer' }}
-                      title={`Seat ${app.profiles?.display_name ?? 'chair'}`}
+                      title={`Add ${app.profiles?.display_name ?? 'chair'}`}
                     >
                       {app.profiles?.avatar_url ? (
                         <img src={app.profiles.avatar_url} alt="" style={{ width: 22, height: 22, borderRadius: '9999px', objectFit: 'cover', flexShrink: 0 }} />
@@ -896,7 +896,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       setError(`"${name.trim()}" was created, but ${why}. Close this dialog. Its chair can start the room from their page with "Start your committee room", or delete and re-add the committee.`);
       return false;
     };
-    if (slotErr) return halt('its seats were not saved, so its live room was not started');
+    if (slotErr) return halt('its places were not saved, so its live room was not started');
     type StartAnswer = { ok?: boolean; code?: string; session_id?: string; message?: string };
     const started: StartAnswer | null = await (async () => {
       try {
@@ -1107,7 +1107,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           if (!cleared) console.error('[committee-editor] the floor could not be cleared before removing its seat; the chair page clears it');
         }
         const { error: e } = await sessDb.from('delegates').delete().eq('committee_id', ex.session_id!).in('country', removed);
-        if (e) noteSess(`${removed.length} removed ${removed.length === 1 ? 'seat is' : 'seats are'} still in the live room`, e.message);
+        if (e) noteSess(`${removed.length} removed ${removed.length === 1 ? 'place is' : 'places are'} still in the live room`, e.message);
       }
     }
     if (added.length > 0) {
@@ -1139,7 +1139,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           })),
           { onConflict: 'committee_id,country', ignoreDuplicates: true },
         );
-        if (e) noteSess(`${added.length} new ${added.length === 1 ? 'seat was' : 'seats were'} not added to the live room`, e.message);
+        if (e) noteSess(`${added.length} new ${added.length === 1 ? 'place was' : 'places were'} not added to the live room`, e.message);
       }
     }
     // Persist tier-only changes on existing slots (the allocator reads this column).
@@ -1201,7 +1201,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           .update({ logo_url: url })
           .eq('committee_id', ex.session_id!)
           .in('country', names);
-        if (e) noteSess(`the flag for ${names.length === 1 ? names[0] : `${names.length} seats`} did not reach the live room`, e.message);
+        if (e) noteSess(`the flag for ${names.length === 1 ? names[0] : `${names.length} places`} did not reach the live room`, e.message);
       }
 
       // The seat's party (colour + short name, K1), the same way: every added seat and
@@ -1210,7 +1210,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       const groupMoved = seatsWithMovedGroup(baseRow, roster, baselineGroups, groups, isCustom);
       if (groupMoved.length > 0) {
         const r = await syncSeatGroupsToRoom(sessDb, ex.session_id!, groupMoved.map((x) => ({ name: x.name, group: resolveSeatGroup(x, groups, isCustom) })));
-        if (r === 'failed') noteSess('some party colours did not reach the live room', 'seat groups');
+        if (r === 'failed') noteSess('some party colours did not reach the live room', 'place groups');
       }
     }
 
@@ -1230,7 +1230,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some places may not have updated. Please refresh and try again.');
         return 'fail';
       }
     } else if (turnedDoubleOff) {
@@ -1270,7 +1270,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .select('id');
       if (delErr) {
         setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
-        setError('Could not remove the extra seat allocations. Please try again.');
+        setError('Could not remove the extra allocations. Please try again.');
         return 'fail';
       }
       const { data: cUpd, error: cErr } = await supabase.from('conference_committees')
@@ -1287,7 +1287,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some places may not have updated. Please refresh and try again.');
         return 'fail';
       }
     }
@@ -1594,7 +1594,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
               /* Asked IN PLACE (a pop-up never opens another pop-up): the seats being removed
                  are in use in the live room right now. */
               <div role="alertdialog" aria-labelledby="ced-live-removal" style={{ borderRadius: 16, padding: '14px 16px', boxShadow: 'inset 0 0 0 1.5px rgba(139,32,32,0.35)', backgroundColor: 'rgba(139,32,32,0.04)' }}>
-                <p id="ced-live-removal" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: '#1C1410', margin: '0 0 6px' }}>Remove Seats in Use?</p>
+                <p id="ced-live-removal" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: '#1C1410', margin: '0 0 6px' }}>Remove Places in Use?</p>
                 {liveRemoval.lines.map((line) => (
                   <p key={line} style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.5, color: '#4A3E33', margin: '0 0 4px' }}>{line}</p>
                 ))}

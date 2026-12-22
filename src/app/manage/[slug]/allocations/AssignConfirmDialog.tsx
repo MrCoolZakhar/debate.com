@@ -95,7 +95,7 @@ export function AssignConfirmDialog({
         </div>
 
         <p id="assign-confirm-body" className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft, lineHeight: 1.5 }}>
-          <strong style={{ color: NEU.ink }}>{delegateName}</strong> is emailed their seat,{' '}
+          <strong style={{ color: NEU.ink }}>{delegateName}</strong> is emailed their allocation,{' '}
           <strong style={{ color: NEU.ink }}>{countryName}</strong> in <strong style={{ color: NEU.ink }}>{committeeLabel}</strong>, as soon as you allocate.
         </p>
 

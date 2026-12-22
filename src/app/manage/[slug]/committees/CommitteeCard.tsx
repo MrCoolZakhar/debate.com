@@ -146,8 +146,8 @@ export function CommitteeCard({ c, conferenceSlug, copiedCode, chairCode, onCopy
             {c.slotCount === 0
               ? (isCrisis ? 'No roles yet' : isCustom ? 'No members yet' : 'No countries yet')
               : !isCrisis && c.delegation_size >= 2
-              ? (isCustom ? `${seats} members × ${c.delegation_size} seats` : `${seats} × ${c.delegation_size} seats`)
-              : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'seat' : 'seats')}`}
+              ? (isCustom ? `${seats} members × ${c.delegation_size} places` : `${seats} × ${c.delegation_size} places`)
+              : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'place' : 'places')}`}
           </span>
           {isCrisis && (
             <>

@@ -30,9 +30,9 @@ import { LEADER_IMPORTS_PAID_LAUNCH } from '@/app/manage/[slug]/import/importQuo
 const FONT = 'var(--font-brand), sans-serif';
 
 export const SWAP_MODE_OPTIONS: { value: string; label: string; hint: string }[] = [
-  { value: 'off', label: 'No Reshuffling', hint: 'Only your team moves delegates between seats.' },
+  { value: 'off', label: 'No Reshuffling', hint: 'Only your team moves delegates between allocations.' },
   { value: 'request', label: 'Request Reshuffling', hint: 'Leaders ask to take out or swap their delegates, and nothing changes until you approve it in Messages.' },
-  { value: 'self_serve', label: 'Allow Reshuffling', hint: 'Leaders swap seats within their own delegation and you are notified. They can never take another delegation’s seat.' },
+  { value: 'self_serve', label: 'Allow Reshuffling', hint: 'Leaders swap allocations within their own delegation and you are notified. They can never take another delegation’s allocation.' },
 ];
 
 // The Settings card (Oct 2026 bookmarks redesign): the Store's white card on
@@ -221,7 +221,7 @@ export function DelegationsSettings({
           Delegation Allocation Swaps
           <Hint
             label="About allocation swaps"
-            text="Lets a delegation's head delegate and faculty advisor move their own delegates between the seats you allocated to that delegation."
+            text="Lets a delegation's head delegate and faculty advisor move their own delegates between the allocations you gave that delegation."
           />
         </p>
         <p className="text-sm mb-4" style={{ color: '#5A5046', fontFamily: FONT }}>

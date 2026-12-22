@@ -481,8 +481,8 @@ const BADGES: Record<string, BadgeSpec> = {
   'EXP MATCH': { label: 'Level fits', Icon: GraduationCap, tone: TONE.green },
   'EXP TOO LOW': { label: 'Low experience', Icon: TrendingDown, tone: TONE.red },
   'EXP TOO HIGH': { label: 'High experience', Icon: TrendingUp, tone: TONE.amber },
-  'HIGH PRIORITY': { label: 'High seat', tone: TIER.high.color, tier: 'high', points: IMPORTANCE_NEED_WEIGHT.high },
-  'PRIORITY SEAT': { label: 'Medium seat', tone: '#8A6A12', tier: 'medium', points: IMPORTANCE_NEED_WEIGHT.medium },
+  'HIGH PRIORITY': { label: 'High importance', tone: TIER.high.color, tier: 'high', points: IMPORTANCE_NEED_WEIGHT.high },
+  'PRIORITY PLACE': { label: 'Medium importance', tone: '#8A6A12', tier: 'medium', points: IMPORTANCE_NEED_WEIGHT.medium },
   'COMPLETES PAIR': { label: 'Shared', Icon: Link2, tone: TONE.teal, points: PAIR_BONUS },
   'DELEGATION CONCENTRATION': { label: 'Delegation here', Icon: UsersRound, tone: TONE.red, points: -CONCENTRATION_PENALTY },
   'MEMBER PICK': { label: 'Member pick', Icon: ThumbsUp, tone: TONE.green, points: MEMBER_PICK_BONUS },
@@ -493,7 +493,7 @@ const BADGES: Record<string, BadgeSpec> = {
 /** How a badge looks, without its points. */
 type BadgeLook = Omit<BadgeSpec, 'points'>;
 
-const LOW_SEAT: BadgeSpec = { label: 'Low seat', tone: TIER.low.color, tier: 'low', points: IMPORTANCE_NEED_WEIGHT.low };
+const LOW_SEAT: BadgeSpec = { label: 'Low importance', tone: TIER.low.color, tier: 'low', points: IMPORTANCE_NEED_WEIGHT.low };
 const ROOM_FILL: BadgeSpec = { label: 'Room fill', Icon: CircleDashed, tone: TONE.ink };
 
 /** One reason as a badge spec plus its points (null when it adds none). */
@@ -605,7 +605,7 @@ export function FitPills({ sug, max = 4, size = 'md', style }: {
   if (sug.swap) {
     items.push({
       key: SWAP_REASON, reason: SWAP_REASON,
-      why: `Swapped with ${sug.swap.partnerName}: a net gain of +${sug.swap.netGain} across both delegates. Their own best open seat scored ${fitPctLabel(sug.swap.ownBestScore)}.`,
+      why: `Swapped with ${sug.swap.partnerName}: a net gain of +${sug.swap.netGain} across both delegates. Their own best open place scored ${fitPctLabel(sug.swap.ownBestScore)}.`,
     });
   }
   // A swap badge keeps its place inside the cap.
@@ -760,7 +760,7 @@ export function scoreParts(sug: SugLike): ScorePart[] {
     parts.push({ key: r, spec: b, points: b.points });
   }
   if (sug.slot.importance === 'low' && IMPORTANCE_NEED_WEIGHT.low) {
-    parts.push({ key: 'LOW SEAT', spec: LOW_SEAT, points: IMPORTANCE_NEED_WEIGHT.low });
+    parts.push({ key: 'LOW IMPORTANCE', spec: LOW_SEAT, points: IMPORTANCE_NEED_WEIGHT.low });
   }
   // The remainder IS the room fill (the engine adds nothing else without a
   // reason), so the total always adds up; the room's own share names it.
@@ -781,7 +781,7 @@ export function ScoreBreakdown({ sug }: { sug: SugLike }) {
         <span style={{ fontSize: 13.5, fontWeight: 700, color: NEU.ink }}>How this scores</span>
         <span style={{ fontSize: 11.5, color: NEU.inkSoft }}>Points out of 100</span>
       </span>
-      {parts.length === 0 && <span style={{ fontSize: 12.5, color: NEU.inkSoft }}>No part of the score applies to this seat</span>}
+      {parts.length === 0 && <span style={{ fontSize: 12.5, color: NEU.inkSoft }}>No part of the score applies here</span>}
       {parts.map(p => (
         <div key={p.key} className="flex items-center gap-2" style={{ minHeight: 24 }}>
           <BadgeIcon spec={p.spec} size={20} />
@@ -804,7 +804,7 @@ export function ScoreBreakdown({ sug }: { sug: SugLike }) {
       <span style={{ fontSize: 12, color: light.fg, lineHeight: 1.35, fontWeight: 600 }}>{light.word}</span>
       {sug.swap && (
         <span style={{ fontSize: 12, color: NEU.inkSoft, lineHeight: 1.35 }}>
-          Swapped with {sug.swap.partnerName}: {fmtPoints(sug.swap.netGain)} across both. Their own best open seat scored {fitPctLabel(sug.swap.ownBestScore)}
+          Swapped with {sug.swap.partnerName}: {fmtPoints(sug.swap.netGain)} across both. Their own best open place scored {fitPctLabel(sug.swap.ownBestScore)}
         </span>
       )}
     </div>
@@ -826,10 +826,10 @@ export function ScoreHover({ sug, size = 34, title }: { sug: SugLike; size?: num
 // engine's own constants where src/lib/assignmentFit.ts exports them.
 const SCORE_RULES: { spec: BadgeLook; title: string; points: string; line: string }[] = [
   { spec: BADGES['1ST CHOICE'], title: 'Committee choice', points: `+${PREF_POINTS[0]} / +${PREF_POINTS[1]} / +${PREF_POINTS[2]}`, line: 'Their 1st, 2nd or 3rd choice committee' },
-  { spec: BADGES['COUNTRY PICK'], title: 'Exact country', points: `+${COUNTRY_PICK_POINTS}`, line: 'The seat is the country they asked for' },
+  { spec: BADGES['COUNTRY PICK'], title: 'Exact country', points: `+${COUNTRY_PICK_POINTS}`, line: 'The country is the one they asked for' },
   { spec: BADGES['EXP MATCH'], title: 'Experience fit', points: `+${EXPERIENCE_MATCH_BONUS} / 0 / −${EXPERIENCE_GAP_STEP} per level`, line: 'Their level against the committee difficulty, either way round' },
-  { spec: BADGES['HIGH PRIORITY'], title: 'Seat importance', points: `+${IMPORTANCE_NEED_WEIGHT.high} / +${IMPORTANCE_NEED_WEIGHT.medium} / +${IMPORTANCE_NEED_WEIGHT.low}`, line: 'High, medium and low importance seats fill first' },
-  { spec: ROOM_FILL, title: 'Room fill', points: `up to +${ROOM_FILL_MAX}`, line: `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of seats still open (a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)})` },
+  { spec: BADGES['HIGH PRIORITY'], title: 'Importance', points: `+${IMPORTANCE_NEED_WEIGHT.high} / +${IMPORTANCE_NEED_WEIGHT.medium} / +${IMPORTANCE_NEED_WEIGHT.low}`, line: 'High, medium and low importance places fill first' },
+  { spec: ROOM_FILL, title: 'Room fill', points: `up to +${ROOM_FILL_MAX}`, line: `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of places still open (a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)})` },
   { spec: BADGES['COMPLETES PAIR'], title: 'Completes a shared country', points: `+${PAIR_BONUS}`, line: 'A bonus when their delegation holds another place in the same country. Never needed for 100%, and a score never shows above it' },
   { spec: BADGES['DELEGATION CONCENTRATION'], title: 'Delegation already here', points: `−${CONCENTRATION_PENALTY}`, line: 'Spreads a delegation across the rooms' },
 ];
@@ -844,7 +844,7 @@ export function ScoringHint() {
         <div className="flex flex-col" style={{ gap: 8 }}>
           <span style={{ fontSize: 14, fontWeight: 700, color: NEU.ink }}>How smart allocations are scored</span>
           <span style={{ fontSize: 12, color: NEU.inkSoft, lineHeight: 1.4, marginTop: -4 }}>
-            Points out of 100, shown from 50% (no points) to 100%. Their 1st choice committee with the country they asked for is already {PREF_POINTS[0] + COUNTRY_PICK_POINTS} points, so a strong seat is green. <span style={{ color: FIT_LIGHT_COLORS.green.fg, fontWeight: 700 }}>80% and up</span> is a strong fit, <span style={{ color: FIT_LIGHT_COLORS.amber.fg, fontWeight: 700 }}>60 to 79%</span> fair, <span style={{ color: FIT_LIGHT_COLORS.red.fg, fontWeight: 700 }}>under 60%</span> weak
+            Points out of 100, shown from 50% (no points) to 100%. Their 1st choice committee with the country they asked for is already {PREF_POINTS[0] + COUNTRY_PICK_POINTS} points, so a strong match is green. <span style={{ color: FIT_LIGHT_COLORS.green.fg, fontWeight: 700 }}>80% and up</span> is a strong fit, <span style={{ color: FIT_LIGHT_COLORS.amber.fg, fontWeight: 700 }}>60 to 79%</span> fair, <span style={{ color: FIT_LIGHT_COLORS.red.fg, fontWeight: 700 }}>under 60%</span> weak
           </span>
           {SCORE_RULES.map(r => (
             <div key={r.title} className="flex items-start gap-2.5">
@@ -859,7 +859,7 @@ export function ScoringHint() {
             </div>
           ))}
           <span style={{ fontSize: 12, color: NEU.inkSoft, lineHeight: 1.4, borderTop: `1px solid ${HAIRLINE}`, paddingTop: 8 }}>
-            Two people may swap suggested seats when that raises their combined score. Hover a card&apos;s score for its own parts
+            Two people may swap suggested allocations when that raises their combined score. Hover a card&apos;s score for its own parts
           </span>
         </div>
       )}
@@ -950,7 +950,7 @@ export function HolderChip({ alloc }: { alloc: AllocationRow }) {
   return (
     <span
       className="inline-flex items-center gap-1.5"
-      title={block ? `${name}, a delegation seat` : name}
+      title={block ? `${name}, a delegation place` : name}
       style={{ minHeight: 30, padding: '3px 11px 3px 4px', borderRadius: 999, background: '#FFFFFF', boxShadow: CHIP_SHADOW, maxWidth: '100%', boxSizing: 'border-box' }}
     >
       {block
@@ -971,7 +971,7 @@ export function HolderLine({ alloc }: { alloc: AllocationRow }) {
   const name = seatHolderName(alloc);
   const soc = block ? null : alloc.applications?.societies?.name?.trim() || alloc.delegation?.name?.trim() || null;
   return (
-    <span className="inline-flex items-center gap-2 min-w-0" title={block ? `${name}, a delegation seat` : soc ? `${name}, ${soc}` : name}>
+    <span className="inline-flex items-center gap-2 min-w-0" title={block ? `${name}, a delegation place` : soc ? `${name}, ${soc}` : name}>
       {block
         ? <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 28, height: 28, borderRadius: 999, background: WELL }}><Users size={15} strokeWidth={1.5} style={{ color: NEU.ink }} /></span>
         : <PersonAvatar name={name} url={alloc.profiles?.avatar_url ?? null} size={28} />}

@@ -1385,7 +1385,7 @@ function AwardsRecap({ committeeId, config: conferenceConfig, publishedAt, confe
                 <div className="min-w-0 flex-1">
                   <p className="text-sm" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
                     <span className="font-bold">{r.award_label}</span>
-                    <span style={{ color: SOFT }}> · {r.country_name ?? r.recipient_name ?? 'Seat'}</span>
+                    <span style={{ color: SOFT }}> · {r.country_name ?? r.recipient_name ?? 'Allocation'}</span>
                     {r.recipient_name && r.country_name && <span style={{ color: SOFT }}> · {r.recipient_name}</span>}
                     {r.status === 'published' && <span className="font-bold" style={{ color: GREEN_INK }}> · published</span>}
                   </p>

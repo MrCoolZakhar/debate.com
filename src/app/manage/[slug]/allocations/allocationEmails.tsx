@@ -61,19 +61,19 @@ export async function saveAllocationEmailAuto(
 export function allocationAutoSavedMessage(next: boolean, emailOff: boolean): string {
   if (emailOff) {
     return next
-      ? 'Each delegate will now see their seat on Gavelling as you seat them. No email is sent, because it is off in Communications.'
-      : 'Allocations are on manual release. Nobody sees their seat until you show it.';
+      ? 'Each delegate will now see their allocation on Gavelling as you allocate them. No email is sent, because it is off in Communications.'
+      : 'Allocations are on manual release. Nobody sees their allocation until you show it.';
   }
   return next
-    ? 'Allocation emails will now send automatically as you seat delegates.'
+    ? 'Allocation emails will now send automatically as you allocate delegates.'
     : 'Allocation emails are on manual release. Nobody is emailed until you send.';
 }
 
 /** Delegates who turned application emails off get no email but still see their seat (prompt 122). */
 function optedOutLine(n: number): string {
   return n === 1
-    ? '1 has turned off application emails but can see their seat on Gavelling.'
-    : `${n} have turned off application emails but can see their seats on Gavelling.`;
+    ? '1 has turned off application emails but can see their allocation on Gavelling.'
+    : `${n} have turned off application emails but can see their allocations on Gavelling.`;
 }
 
 export function allocationSendMessage(result: AllocationQueueResult, attempted: number): { kind: 'ok' | 'err'; msg: string } {
@@ -100,8 +100,8 @@ export function allocationSendMessage(result: AllocationQueueResult, attempted: 
           return {
             kind: 'ok',
             msg: optedOut === 1
-              ? 'No email sent, because this delegate has turned off application emails. They can now see their seat on Gavelling.'
-              : 'No emails sent, because these delegates have turned off application emails. They can now see their seats on Gavelling.',
+              ? 'No email sent, because this delegate has turned off application emails. They can now see their allocation on Gavelling.'
+              : 'No emails sent, because these delegates have turned off application emails. They can now see their allocations on Gavelling.',
           };
         }
         return { kind: 'err', msg: optedOut > 0 ? `Nobody was emailed. ${optedOutLine(optedOut)}` : 'Nobody was emailed.' };
@@ -344,8 +344,8 @@ function SendMenu({
             <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, padding: '6px 11px 4px' }}>
               {silent ? 'Show allocations without email' : 'Send allocation emails'}
             </p>
-            {item(Send, `Everyone waiting (${unsentCount})`, silent ? 'Everyone seated who cannot see their seat yet' : 'Everyone seated who has not been emailed yet', onAllNew, unsentCount === 0)}
-            {item(Repeat, `Everyone seated (${totalCount})`, silent ? 'Shows again to all seated delegates' : 'Sends again to all seated delegates, including those already emailed', onEveryone, totalCount === 0)}
+            {item(Send, `Everyone waiting (${unsentCount})`, silent ? 'Everyone allocated who cannot see their allocation yet' : 'Everyone allocated who has not been emailed yet', onAllNew, unsentCount === 0)}
+            {item(Repeat, `Everyone allocated (${totalCount})`, silent ? 'Shows again to all allocated delegates' : 'Sends again to all allocated delegates, including those already emailed', onEveryone, totalCount === 0)}
             {item(ListChecks, 'Choose who', silent ? 'Pick exactly who sees theirs now' : 'Pick exactly who goes out in this wave', onCustom, totalCount === 0)}
           </div>
         </Portal>
@@ -450,11 +450,11 @@ export function AllocationEmailBar({
             <HoverInfo
               title="How allocation emails go out"
               lines={[
-                ['Automatic', 'Each delegate is emailed their committee and country the moment you seat them. Nothing to remember, nothing to press.'],
-                ['Manual', 'Nobody is emailed when you seat them. You choose when, and who, with Send.'],
-                ['Who has been told', 'Every seated delegate is tracked. "Everyone waiting" covers only those not emailed yet; "Choose who" shows each delegate.'],
+                ['Automatic', 'Each delegate is emailed their committee and country the moment you allocate them. Nothing to remember, nothing to press.'],
+                ['Manual', 'Nobody is emailed when you allocate them. You choose when, and who, with Send.'],
+                ['Who has been told', 'Every allocated delegate is tracked. "Everyone waiting" covers only those not emailed yet; "Choose who" shows each delegate.'],
                 ['The wording', 'Edit the Allocation Assigned email under Communications. Until you write your own, Gavelling sends its default.'],
-                ['Email turned off', 'With the Allocation Assigned email off under Communications, Send and Automatic still show each delegate their seat on Gavelling, just without an email.'],
+                ['Email turned off', 'With the Allocation Assigned email off under Communications, Send and Automatic still show each delegate their allocation on Gavelling, just without an email.'],
               ]}
             />
           </span>
@@ -466,7 +466,7 @@ export function AllocationEmailBar({
                 {unsent.length > 0 ? ` · ${unsent.length} waiting` : ''}
               </>
             ) : targets.length === 0 ? (
-              'Nobody seated yet'
+              'Nobody allocated yet'
             ) : (
               <>
                 <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{sentCount}</span> emailed
@@ -488,8 +488,8 @@ export function AllocationEmailBar({
             className="inline-flex"
             style={{ gap: 2, padding: 2.5, borderRadius: 11, background: '#F1ECE1', opacity: templateOff ? 0.6 : 1 }}
           >
-            {mode('auto', 'Automatic', templateOff ? 'Each delegate sees their seat the moment you seat them' : 'Each delegate is emailed the moment you seat them')}
-            {mode('manual', 'Manual', templateOff ? 'Nobody sees their seat until you show it' : 'Nobody is emailed until you send')}
+            {mode('auto', 'Automatic', templateOff ? 'Each delegate sees their allocation the moment you allocate them' : 'Each delegate is emailed the moment you allocate them')}
+            {mode('manual', 'Manual', templateOff ? 'Nobody sees their allocation until you show it' : 'Nobody is emailed until you send')}
           </span>
 
           {templateOff && onTurnOnTemplate && (
@@ -497,7 +497,7 @@ export function AllocationEmailBar({
               type="button"
               onClick={onTurnOnTemplate}
               disabled={turningOnTemplate}
-              title="Allocation emails are turned off under Communications, so nobody is emailed when you seat them. Turning them on emails the delegates you seat from now on. Anyone already waiting is sent only when you press Send."
+              title="Allocation emails are turned off under Communications, so nobody is emailed when you allocate them. Turning them on emails the delegates you allocate from now on. Anyone already waiting is sent only when you press Send."
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/25"
               style={{
                 height: 32, padding: '0 14px', borderRadius: 999, whiteSpace: 'nowrap',
@@ -645,7 +645,7 @@ function AllocationPicker({
         <NeuInset className="flex-1 p-1.5" style={{ borderRadius: 16, overflowY: 'auto', minHeight: 120 }}>
           {shown.length === 0 ? (
             <p className="text-center text-xs py-8" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-              {targets.length === 0 ? 'No delegates are seated yet.' : 'Nobody matches that search.'}
+              {targets.length === 0 ? 'No delegates are allocated yet.' : 'Nobody matches that search.'}
             </p>
           ) : (
             shown.map(t => {

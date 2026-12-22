@@ -293,7 +293,7 @@ export default function MemberDelegationCard({ conferenceId, conferenceSlug, soc
           ))}
           {groups.unseated.length > 0 && (
             <div style={{ borderTop: ROW_LINE, padding: '10px 0 4px' }}>
-              <div style={{ padding: '0 18px 6px', fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>No seat yet</div>
+              <div style={{ padding: '0 18px 6px', fontFamily: FONT, fontSize: 15, fontWeight: 600, color: INK }}>No allocation yet</div>
               {groups.unseated.map(m => personRow(m, null, true))}
             </div>
           )}

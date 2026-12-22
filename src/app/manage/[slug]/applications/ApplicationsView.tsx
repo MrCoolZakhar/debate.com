@@ -880,7 +880,7 @@ function QuickAllocate({
                           <span className="flex-1 min-w-0">
                             <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.ink }}>{c.name}</span>
                             <span className="block" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: full ? NEU.muted : NEU.green, fontVariantNumeric: 'tabular-nums' }}>
-                              {full ? 'Full' : `${seats} open seat${seats === 1 ? '' : 's'}`}
+                              {full ? 'Full' : `${seats} open place${seats === 1 ? '' : 's'}`}
                             </span>
                           </span>
                           {!full && <ChevronDown size={13} strokeWidth={2.6} style={{ color: NEU.muted, transform: 'rotate(-90deg)', flexShrink: 0 }} />}
@@ -4213,7 +4213,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       hint: 'Everyone who sent an application for these roles. People who withdrew or are not attending are left out.' },
     { label: 'Accepted',   value: stats.accepted,  emoji: 'Check mark button',   icon: Check,          gradient: NEU_GRADIENTS.green,  active: statusGroupTileActive(ACCEPTED_GROUP),  onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP),
       hint: 'People you accepted, including those placed in a committee or checked in.' },
-    { label: scope === 'team' ? 'Seated' : 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
+    { label: scope === 'team' ? 'Allocated' : 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
       hint: scope === 'team' ? 'Chairs placed on a committee, including those checked in.' : 'Accepted people who have a committee and a country, including those checked in.' },
     { label: 'Paid',       value: stats.paid,      emoji: 'Money bag',           icon: CircleCheck,    gradient: NEU_GRADIENTS.green,  active: paymentTileActive('paid'),      onClick: () => togglePaymentTile('paid'),
       hint: 'People whose own fee is fully paid.' },
@@ -4564,7 +4564,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                 }}
               >
                 <Gavel size={16} strokeWidth={2.5} aria-hidden />
-                Seat
+                Allocation
               </button>
             ) : null;
             const isInvitedChair = isChair && app.fee_waiver_source === 'chair_invite';
