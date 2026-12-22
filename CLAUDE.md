@@ -40,6 +40,7 @@ Who uses it: chairs on one laptop in front of a room, often on bad Wi-Fi; delega
 - The schema and edge functions are not in git. `scratch-*.sql` files are records or drafts, not the truth.
 - Public conference pages are cached for a day and rebuilt when the conference changes. Never shorten that to make an edit show.
 - Prices come from the database, never typed into the client.
+- **One read never returns more than 1,000 rows, and nothing says so.** Lists of all conferences use `readAllRows` (`src/lib/publicConferences.ts`).
 - No page may re-read whole lists on a timer or for every person: the database is small and conference days are heavy.
 - Some rules live twice, in code and in the database (names, slugs, test conferences, fee timelines). Change both.
 

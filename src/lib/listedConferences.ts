@@ -13,7 +13,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { fetchDelegatePrices, withDelegatePrice, type DelegatePrice } from '@/lib/publicFees';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { fetchFeatured, type FeaturedRow } from '@/lib/spotlight';
 import { isGavellingListing } from '@/lib/listings';
 
@@ -76,12 +76,14 @@ function tidy(s: string | null | undefined): string {
 /** Every listed public conference, soonest first. */
 export async function fetchListedConferences(): Promise<ListedConference[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await readAllRows((from, to) => supabase
       .from('conferences')
       .select(COLUMNS)
       .eq('is_public', true)
-      .order('start_date', { ascending: true, nullsFirst: false });
-    if (error || !data) return [];
+      .order('start_date', { ascending: true, nullsFirst: false })
+      .order('id')
+      .range(from, to));
+    if (error) return [];
     return await withPublicFacts(data);
   } catch {
     return [];

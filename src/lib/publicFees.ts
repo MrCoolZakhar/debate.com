@@ -171,14 +171,13 @@ export async function fetchDelegatePrices(
   const currencyOf = new Map(conferences.map(c => [c.id, c.fee_currency ?? '']));
 
   // In batches: hundreds of ids in one `in` filter made a 30 KB URL that PostgREST refused (400), so every price read TBD.
-  const data: DelegateFeeRow[] = [];
-  for (let i = 0; i < ids.length; i += 150) {
-    const res = await (client.from('conference_public_fees') as FeeQuery)
+  // Asked for together: one after another they held Explore's first cards back for seconds.
+  const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) =>
+    (client.from('conference_public_fees') as FeeQuery)
       .select('conference_id, fee_amount, fee_currency, fee_phases, is_enabled, applications_open_at')
       .eq('role', 'delegate')
-      .in('conference_id', ids.slice(i, i + 150));
-    for (const row of res.data ?? []) data.push(row);
-  }
+      .in('conference_id', ids.slice(i * 150, i * 150 + 150))));
+  const data: DelegateFeeRow[] = parts.flatMap(res => res.data ?? []);
 
   for (const id of ids) out.set(id, TBD_PRICE);
   for (const row of data) {

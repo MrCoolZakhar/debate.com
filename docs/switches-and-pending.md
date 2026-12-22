@@ -65,3 +65,4 @@ Client constants:
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
 - Before production: new share pictures for the homepage, Explore and `/munillion`.
 - The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
+- `check:indexability` still lists three known, older leftovers: two public CVs that no longer exist linked from old conference pages, and one blog link to `/conferences/organise` that redirects.

@@ -54,7 +54,7 @@ import {
   FEED_CSS, FeedRows, FeedSkeleton, MonthHeader, groupByMonth,
   type ExploreConference, type SpotlightItem,
 } from './ExploreFeed';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { isGavellingListing, listingMeta } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { fetchFeatured, recordSpotlightClick, recordSpotlightView, type FeaturedRow, type SpotlightPlacement } from '@/lib/spotlight';
@@ -239,7 +239,10 @@ const PAGE_CSS = `
 
 // ── Main page ──────────────────────────────────────────────────────────────
 
-export default function ConferencesExploreClient() {
+/** What the server already knows for the opening picture (page.tsx). */
+export type HeroSeed = ExploreConference & { open: boolean };
+
+export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -395,13 +398,18 @@ export default function ConferencesExploreClient() {
   useEffect(() => {
     async function fetchConferences() {
       setLoading(true);
-      const { data } = await supabase
+      // Finished ones are never shown here, so they are not read (a day's slack for time zones).
+      const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+      const { data } = await readAllRows<Conference & { is_demo?: boolean | null }>((from, to) => supabase
         .from('conferences')
         .select('id, slug, full_name, acronym, country, city, start_date, end_date, dates_tbd, expected_delegates, fee_amount, fee_currency, format, student_level, logo_url, banner_url, is_public, is_verified, organizer_id, is_demo, listed_by, listing_meta')
         .eq('is_public', true)
-        .order('start_date', { ascending: true });
+        .or(`end_date.gte.${since},end_date.is.null`)
+        .order('start_date', { ascending: true })
+        .order('id')
+        .range(from, to));
       // Test and demo conferences are never listed (src/lib/publicConferences.ts).
-      const confs = ((data as (Conference & { is_demo?: boolean | null })[]) ?? []).filter(isListedConference);
+      const confs = data.filter(isListedConference);
 
       // Single source of truth for the price shown on cards:
       // displayDelegatePrice (src/lib/publicFees.ts). TBD until delegate
@@ -414,8 +422,11 @@ export default function ConferencesExploreClient() {
       // appear. A failed read leaves the map empty: those filters then match
       // nothing rather than something invented.
       const facetsRead = confs.length === 0 ? Promise.resolve() : (async () => {
-        const { data: facetRows, error: facetError } = await supabase.rpc('explore_conference_facets', { p_ids: confs.map(c => c.id) });
-        const parsed = parseFacets(facetRows);
+        // 500 ids at a time: an answer stops at 1,000 rows too.
+        const parts = await Promise.all(Array.from({ length: Math.ceil(confs.length / 500) }, (_, i) =>
+          supabase.rpc('explore_conference_facets', { p_ids: confs.slice(i * 500, i * 500 + 500).map(c => c.id) })));
+        const facetError = parts.find(r => r.error)?.error;
+        const parsed = parseFacets(parts.flatMap(r => (Array.isArray(r.data) ? r.data : [])));
         setFacets(parsed);
         // An error, or no rows for a non-empty directory, both mean the read
         // did not work (the RPC answers one row per id it was given).
@@ -962,6 +973,9 @@ export default function ConferencesExploreClient() {
 
   // The opening picture: booked Explore Spotlights, then the next conferences taking applications here.
   const heroItems = useMemo(() => {
+    // The server's five stand from the first moment, and nothing swaps under the visitor; the list
+    // is worked out here only when there are none, or a Spotlight has been booked within the hour.
+    if (hero.length > 0 && exploreSpots.every(r => hero.some(h => h.id === r.conference_id))) return hero.filter(h => !hasConcluded(h));
     const byId = new Map(conferences.map(c => [c.id, c]));
     const out: Conference[] = [];
     for (const r of exploreSpots) { const c = byId.get(r.conference_id); if (c && c.banner_url && !hasConcluded(c)) out.push(c); }
@@ -973,7 +987,8 @@ export default function ConferencesExploreClient() {
       if (!out.includes(c)) out.push(c);
     }
     return out.slice(0, 5);
-  }, [conferences, exploreSpots, isOpen]);
+  }, [conferences, exploreSpots, isOpen, hero]);
+  const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
   const heroOpen = (c: Conference) => {
     const spot = exploreSpots.find(r => r.conference_id === c.id);
     if (spot && !previewing) recordSpotlightClick(spot.booking_id);
@@ -1150,7 +1165,7 @@ export default function ConferencesExploreClient() {
         ) : (
           <header>
             <h1 className="sr-only">Explore Model UN Conferences</h1>
-            <ExploreHero items={heroItems} isOpen={isOpen} onOpen={heroOpen} />
+            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} />
             <div className="gx-wrap gx-bar">
               {pill(960)}
               <div className="gx-bar-side">
