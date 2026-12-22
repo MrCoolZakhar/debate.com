@@ -1,5 +1,5 @@
 // Reads everything the export needs, with the same calls the crisis pages use. Staff only (the database decides what comes back).
-import { CLOSED_DIRECTIVE_STATUSES, DIRECTIVE_PAGE, listClosedDirectivesPage, listDirectives, listMeetings, listNews, loadResources, type CrisisRef } from '@/lib/crisis/api';
+import { CLOSED_DIRECTIVE_STATUSES, DIRECTIVE_PAGE, listClosedDirectivesPage, listDirectives, listMeetings, listNews, loadResources, readAllRows, type CrisisRef } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { crisisHistory, type HistoryRow } from '@/lib/crisis/history';
 import type { Directive, Meeting, News, Resource, ResourceType } from '@/lib/crisis/types';
@@ -37,23 +37,23 @@ export async function loadExportData(ref: CrisisRef): Promise<ExportData> {
     before = page.length >= DIRECTIVE_PAGE ? Math.min(...page.map((d) => d.no)) : 0;
   }
   const client = await getCrisisClient(ref.conf, ref.crisis);
-  const co = await client.from('crisis_directive_coauthors').select('directive_id, character_id').limit(20000);
-  if (co.error) throw co.error;
+  const co = await readAllRows<{ directive_id: string; character_id: string }>((from, to) => client.from('crisis_directive_coauthors')
+    .select('directive_id, character_id').order('directive_id').order('character_id').range(from, to), 'Could not read the co-authors.');
   const coauthors = new Map<string, string[]>();
-  for (const r of (co.data ?? []) as Array<{ directive_id: string; character_id: string }>) {
+  for (const r of co) {
     const list = coauthors.get(r.directive_id) ?? [];
     list.push(r.character_id);
     coauthors.set(r.directive_id, list);
   }
   const [mapRows, meetings, res, log] = await Promise.all([
     readMapHistory(ref),
-    listMeetings(ref).catch(() => [] as Meeting[]),
-    loadResources(ref).catch(() => ({ types: [] as ResourceType[], resources: [] as Resource[] })),
-    client.from('crisis_resource_log').select('resource_id, delta, amount_after, reason, member_id, created_at').eq('crisis_id', ref.id).order('created_at', { ascending: true }).limit(20000),
+    listMeetings(ref),
+    loadResources(ref),
+    readAllRows<ResourceLogRow>((from, to) => client.from('crisis_resource_log').select('resource_id, delta, amount_after, reason, member_id, created_at')
+      .eq('crisis_id', ref.id).order('created_at', { ascending: true }).order('id').range(from, to), 'Could not read the resource changes.'),
   ]);
-  if (log.error) throw log.error;
   return {
     directives: [...byId.values()], news, coauthors, mapRows, meetings, resourceTypes: res.types, resources: res.resources,
-    resourceLog: (log.data ?? []) as ResourceLogRow[],
+    resourceLog: log,
   };
 }

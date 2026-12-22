@@ -22,7 +22,12 @@ export async function loadFreeCrisisCommittees(conf: string, crisis: string, con
   const client = await getCrisisClient(conf, crisis);
   const r = await client.from('conference_committees').select('id, name, abbreviation').eq('conference_id', conferenceId).eq('committee_type', 'crisis').order('name');
   if (r.error) throw r.error;
-  return ((r.data ?? []) as ConferenceCrisisCommittee[]).filter((c) => !taken.has(c.id));
+  const list = ((r.data ?? []) as ConferenceCrisisCommittee[]).filter((c) => !taken.has(c.id));
+  if (list.length === 0) return list;
+  // A committee that already belongs to another crisis cannot be added here.
+  const other = await client.from('crisis_cabinets').select('conference_committee_id').in('conference_committee_id', list.map((c) => c.id));
+  const elsewhere = new Set(((other.data ?? []) as Array<{ conference_committee_id: string | null }>).map((x) => x.conference_committee_id));
+  return list.filter((c) => !elsewhere.has(c.id));
 }
 
 export default function AddCommitteeDialog({ free, onClose }: { free: ConferenceCrisisCommittee[] | null; onClose: () => void }) {

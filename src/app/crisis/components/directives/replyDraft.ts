@@ -83,6 +83,8 @@ function parseMap(raw: unknown): EditSet | null {
   for (const r of arr(raw.owners)) if (isObj(r) && typeof r.id === 'string' && (r.owner_cabinet_id === null || typeof r.owner_cabinet_id === 'string')) out.owners.push({ id: r.id, owner_cabinet_id: r.owner_cabinet_id as string | null });
   for (const r of arr(raw.removeShapes)) if (typeof r === 'string') out.removeShapes.push(r);
   for (const r of arr(raw.addShapes)) if (isObj(r) && typeof r.id === 'string' && isObj(r.geometry) && (r.kind === 'area' || r.kind === 'line')) out.addShapes.push(r as unknown as EditSet['addShapes'][number]);
+  const info = arr(raw.shapeInfo).filter((r) => isObj(r) && typeof r.id === 'string');
+  if (info.length) out.shapeInfo = info as unknown as EditSet['shapeInfo'];
   return setSize(out) ? out : null;
 }
 

@@ -32,7 +32,9 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
   who?: { name: string; picture_url: string | null; color: string };
 }) {
   const [open, setOpen] = useState(false);
-  const [delta, setDelta] = useState(0);
+  // Kept as typed: a number field reads "" while only the minus sign is there, and turning that into 0 wiped the minus.
+  const [deltaText, setDeltaText] = useState('');
+  const delta = Number(deltaText) || 0;
   const [initial, setInitial] = useState('0');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,13 +56,13 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
         await adjustResource(refx, resource.id, delta, reason.trim());
         notifyOk(`${type.name} changed`, 'crisis-resource');
       }
-      setOpen(false); setDelta(0); setReason(''); setHint(null);
+      setOpen(false); setDeltaText(''); setReason(''); setHint(null);
     } catch (e) {
       notifyErr(crisisError(e, 'Could not change the resource.'), 'crisis-resource');
     } finally { setBusy(false); }
   };
 
-  const step = (d: number) => { setHint(null); setDelta((v) => v + d); };
+  const step = (d: number) => { setHint(null); setDeltaText((v) => String((Number(v) || 0) + d)); };
   // Quick steps grow with the amount, so a big stockpile does not need a hundred taps. Going below zero is warned about, never blocked.
   const now = resource?.amount ?? 0;
   const steps = Math.abs(now) >= 1000 ? [10, 100, 1000] : [1, 10, 100];
@@ -131,7 +133,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
                   <Btn key={`p${n}`} tone="ghost" size="sm" aria-label={`Add ${n}`} onClick={() => step(n)} style={{ padding: '4px 7px' }}><Plus size={12} strokeWidth={1.5} aria-hidden />{fmt(n)}</Btn>
                 ))}
               </div>
-              <input type="number" value={delta} onChange={(e) => { setHint(null); setDelta(Number(e.target.value) || 0); }} aria-label="Change by" style={{ ...fieldStyle, textAlign: 'center', fontVariantNumeric: 'tabular-nums', padding: '6px 8px' }} />
+              <input type="number" value={deltaText} placeholder="0" onChange={(e) => { setHint(null); setDeltaText(e.target.value); }} aria-label="Change by" style={{ ...fieldStyle, textAlign: 'center', fontVariantNumeric: 'tabular-nums', padding: '6px 8px' }} />
               {delta !== 0 && (
                 <p style={{ margin: 0, fontSize: 12.5, color: CK.inkSoft, fontVariantNumeric: 'tabular-nums' }}>
                   {fmt(now)} <span aria-hidden>to</span> <b style={{ color: belowZero ? CK.danger : CK.ink }}>{fmt(after)}</b>{unit}
@@ -164,7 +166,7 @@ export default function ResourceTile({ refx, type, resource, target, last, canEd
           {hint && <span role="alert" style={{ fontSize: 12, fontWeight: 700, color: CK.red }}>{hint}</span>}
           <div className="flex gap-2">
             <Btn tone="green" size="sm" disabled={busy} onClick={save}>{resource ? `Save ${delta ? signed(delta) : ''}`.trim() : 'Save'}</Btn>
-            <Btn tone="ghost" size="sm" onClick={() => { setOpen(false); setHint(null); setDelta(0); }}>Back</Btn>
+            <Btn tone="ghost" size="sm" onClick={() => { setOpen(false); setHint(null); setDeltaText(''); }}>Back</Btn>
           </div>
         </div>
       )}

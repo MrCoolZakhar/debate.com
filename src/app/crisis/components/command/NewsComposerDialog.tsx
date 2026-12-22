@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { UserFacingError } from '@/lib/friendlyError';
 import { crisisError, publishNews, saveNews } from '@/lib/crisis/api';
 import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -24,21 +25,6 @@ export default function NewsComposerDialog({ edit, onClose, onChanged }: { edit:
   const { form } = draft;
   const [busy, setBusy] = useState<null | 'save' | 'publish'>(null);
   const loaded = useRef(false);
-  const replaceRef = useRef(draft.replace);
-  useEffect(() => { replaceRef.current = draft.replace; });
-
-  // Opening a saved draft loads it into the working copy, like Edit on the News page.
-  useEffect(() => {
-    if (!edit || loaded.current) return;
-    loaded.current = true;
-    const t = window.setTimeout(() => {
-      replaceRef.current({
-        editingId: edit.id, title: edit.title, body: edit.body, source: edit.source_label ?? '', audience: edit.audience_cabinet_id ?? ALL_ROOMS,
-        bannerUrl: edit.banner_url, fileUrl: edit.attachment_url, fileName: edit.attachment_name,
-      });
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, [edit]);
 
   const save = async (): Promise<string> => {
     const id = await saveNews(v.ref, form.editingId, {
@@ -46,10 +32,33 @@ export default function NewsComposerDialog({ edit, onClose, onChanged }: { edit:
       audience_cabinet_id: form.audience === ALL_ROOMS ? null : form.audience,
       banner_url: form.bannerUrl, attachment_url: form.fileUrl, attachment_name: form.fileUrl ? form.fileName : null,
     });
-    if (!id) throw new Error('not saved');
+    if (!id) {
+      draft.setForm({ editingId: null });
+      throw new UserFacingError('That draft was already published or removed. Press again to keep your text as a new one.');
+    }
     draft.setForm({ editingId: id });
     return id;
   };
+
+  // Opening a saved draft loads it into the working copy, like Edit on the News page. Something else still being written there
+  // is saved as a draft of its own first; if it cannot be, it stays and the saved draft is not opened.
+  const openEdit = async (n: News) => {
+    if (draft.hasContent && form.editingId !== n.id) {
+      try { await save(); onChanged(); }
+      catch (e) { notifyErr(crisisError(e, 'Save or discard what you are writing first.')); return; }
+    }
+    draft.replace({
+      editingId: n.id, title: n.title, body: n.body, source: n.source_label ?? '', audience: n.audience_cabinet_id ?? ALL_ROOMS,
+      bannerUrl: n.banner_url, fileUrl: n.attachment_url, fileName: n.attachment_name,
+    });
+  };
+  const openRef = useRef(openEdit);
+  useEffect(() => { openRef.current = openEdit; });
+  useEffect(() => {
+    if (!edit) return;
+    const t = window.setTimeout(() => { if (loaded.current) return; loaded.current = true; void openRef.current(edit); }, 0);
+    return () => window.clearTimeout(t);
+  }, [edit]);
 
   const onSave = async () => {
     if (busy) return;

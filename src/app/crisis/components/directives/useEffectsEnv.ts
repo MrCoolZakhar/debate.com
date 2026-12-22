@@ -10,6 +10,7 @@ import { crisisError, loadMap, loadResources, type CrisisRef } from '@/lib/crisi
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { loadCountries, type CountryOption } from './countryPick';
 import { clearCard, type CardEnv, type MapRequest, type StageData } from './effectCards';
+import { baseMapFile } from '../map/baseMap';
 import type { ReplyPowers } from './ReplyActions';
 import type { EffectsDraft } from './replyDraft';
 
@@ -24,10 +25,11 @@ export function useEffectsEnv({ crisisRef, powers, effects, setEffects, authorCh
 }): CardEnv {
   const { core, settings } = useCrisis();
   const [data, setData] = useState<StageData | null>(null);
+  const file = baseMapFile(settings.baseMap);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadResources(crisisRef), loadMap(crisisRef), loadCountries().catch(() => [] as CountryOption[])])
+    Promise.all([loadResources(crisisRef), loadMap(crisisRef), loadCountries(file).catch(() => [] as CountryOption[])])
       .then(([r, m, countries]) => { if (!cancelled) setData({ types: r.types, resources: r.resources, units: m.units, regions: m.regions, shapes: m.shapes, countries }); })
       .catch((e) => {
         if (cancelled) return;
@@ -35,7 +37,7 @@ export function useEffectsEnv({ crisisRef, powers, effects, setEffects, authorCh
         notifyErr(crisisError(e, 'Could not load the resources and the map.'), 'crisis-effects');
       });
     return () => { cancelled = true; };
-  }, [crisisRef]);
+  }, [crisisRef, file]);
 
   // Owners on the map are cabinets and third parties (docs/crisis/sql/037); a party is looked up like a cabinet, its name as its name.
   const cabById = useMemo(() => {

@@ -12,7 +12,7 @@
 //
 // Pure functions: the Statistics table and the character pop-up's Performance tab both call them, so the two show the same numbers.
 
-import { isChairSendBack } from './format';
+import { reachedBackroom } from './format';
 import { seatsOf, type RoomBoard } from './performance';
 import type { Character, DirectiveStatus } from './types';
 
@@ -70,7 +70,7 @@ export function frontOf(boards: RoomBoard[] | null, char: Pick<Character, 'name'
 }
 
 export function backOf(rows: ImpactDirective[], characterId: string): BackStat {
-  const mine = rows.filter((d) => d.author_character_id === characterId && d.status !== 'withdrawn' && !isChairSendBack({ status: d.status as DirectiveStatus }));
+  const mine = rows.filter((d) => d.author_character_id === characterId && reachedBackroom({ status: d.status as DirectiveStatus }));
   const approved = mine.filter((d) => d.outcome === 'approved').length;
   const partial = mine.filter((d) => d.outcome === 'partial').length;
   const denied = mine.filter((d) => d.outcome === 'denied').length;

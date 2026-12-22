@@ -39,7 +39,9 @@ function writeHandled(key: string, ids: Set<string>): void {
 
 /** A dialog or pop-up (anything but this card) is open right now. */
 function otherDialogOpen(): boolean {
-  return !!document.querySelector('[aria-modal="true"]:not([data-meeting-invite]), [role="dialog"]:not([data-meeting-invite])');
+  // Only visible ones: another prompt waiting its turn stays in the page hidden, and two of them hid each other for good.
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-meeting-invite]), [role="dialog"]:not([data-meeting-invite])'))
+    .some((el) => el.getClientRects().length > 0);
 }
 
 export default function MeetingInvitePrompt() {

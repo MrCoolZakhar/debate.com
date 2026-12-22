@@ -1,5 +1,6 @@
 'use client';
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import Loader from '@/components/Loader';
 import { openAuth } from '@/lib/authModal';
 import { tl } from '@/lib/inlineLocale';
@@ -1735,7 +1736,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   // "Chair reconnecting" (29 Nov 2026): the Moderator's laptop has dropped off the chairs'
   // presence channel while the room is live, so what it does reaches this phone late. Read
   // only; above every early return (hooks).
-  const moderatorName = committee ? (committee.dbHeadChair || committee.chairNames?.[0] || null) : null;
+  const moderatorName = committee ? (committee.dbHeadChair || firstChairName(committee.chairNames) || null) : null;
   const chairAway = useModeratorAway(
     committee?.id,
     moderatorName,

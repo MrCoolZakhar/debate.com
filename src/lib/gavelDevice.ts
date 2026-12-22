@@ -18,6 +18,7 @@
 //
 // Two tabs on the SAME device share localStorage, so they share the role, exactly as before.
 
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import type { Committee } from '@/lib/types';
 
 const DEVICE_PREFIX = 'gavelling-gavel-device:';
@@ -75,7 +76,7 @@ export function deriveGavelRole(
   deviceId: string,
   pinDevice?: string | null,
 ): GavelRole {
-  const head = committee?.dbHeadChair || committee?.chairNames?.[0] || myChairName || null;
+  const head = committee?.dbHeadChair || firstChairName(committee?.chairNames) || myChairName || null;
   const recorded = pinDevice || committee?.dbHeadChairDevice || null;
   // No `?chairName=` (an old rejoin link): this page has no identity to hold the gavel with,
   // so it can never be "the same name on another device" and never offers "Use this device"

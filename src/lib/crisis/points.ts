@@ -9,7 +9,7 @@
 // delegates are visible; meetings held and cabinet directives count because they move the committee.
 
 import { getCrisisClient } from './client';
-import { isChairSendBack } from './format';
+import { reachedBackroom } from './format';
 import type { CrisisRef } from './api';
 import type { Directive, Meeting } from './types';
 
@@ -56,7 +56,7 @@ export function characterPoints(
   coauthored: Set<string> = new Set(), // ids of joint directives this character co-wrote
 ): PointsResult {
   // A directive the chair turned back never reached the backroom: it earns nothing and is never a denial.
-  const mine = directives.filter((d) => d.author_character_id === characterId && d.status !== 'withdrawn' && !isChairSendBack(d));
+  const mine = directives.filter((d) => d.author_character_id === characterId && reachedBackroom(d));
   const sent = mine.length;
   const approved = mine.filter((d) => d.outcome === 'approved').length;
   const partial = mine.filter((d) => d.outcome === 'partial').length;
@@ -100,7 +100,7 @@ export function coauthorsByCharacter(rows: Array<{ directive_id: string; charact
   return m;
 }
 
-const counts = (d: PointsDirective) => d.status !== 'withdrawn' && !isChairSendBack(d);
+const counts = (d: PointsDirective) => reachedBackroom(d);
 
 /**
  * Every character this person has played: the ones they wrote a directive as, plus the one they play now.

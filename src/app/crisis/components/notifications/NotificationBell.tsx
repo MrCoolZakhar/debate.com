@@ -212,7 +212,7 @@ export default function NotificationBell() {
   const openBell = () => {
     setNow(serverNow());
     if (!open) {
-      const stamp = Date.now();
+      const stamp = serverNow();
       setSeenAt(stamp);
       try { window.localStorage.setItem(SEEN_KEY(v.ref.id), String(stamp)); } catch { /* private mode */ }
     }

@@ -14,6 +14,7 @@ import { amount } from '@/lib/crisis/format';
 import { CK, cabinetTint } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { loadWorldData, type WorldData } from '../map/mapData';
+import { baseMapFile } from '../map/baseMap';
 import { safeColor } from '../map/tokens';
 import type { SnapshotSpec } from './MapSnapshot';
 import type { AnyChange, CharChange } from './charChange';
@@ -21,13 +22,16 @@ import type { AnyChange, CharChange } from './charChange';
 const NOBODY = '#6B6256';
 const AREA_BLUE = '#2F6690';
 
+/** The countries of the map this crisis is played on (a 1962 crisis reads 1962 names). */
 export function useWorld(): WorldData | null {
+  const { settings } = useCrisis();
+  const file = baseMapFile(settings.baseMap);
   const [w, setW] = useState<WorldData | null>(null);
   useEffect(() => {
     let cancelled = false;
-    loadWorldData().then((x) => { if (!cancelled) setW(x); }).catch(() => { /* names fall back to "a country" */ });
+    loadWorldData(file).then((x) => { if (!cancelled) setW(x); }).catch(() => { /* names fall back to "a country" */ });
     return () => { cancelled = true; };
-  }, []);
+  }, [file]);
   return w;
 }
 

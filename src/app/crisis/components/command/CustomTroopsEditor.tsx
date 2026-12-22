@@ -18,7 +18,9 @@ import { HoverHint } from '@/components/HoverHint';
 export default function CustomTroopsEditor({ types, onSave }: { types: CustomUnitType[]; onSave: (next: CustomUnitType[]) => void }) {
   const { ref } = useCrisis();
   // The rows as typed. A row without a name yet lives only here.
-  const [rows, setRows] = useState<CustomUnitType[]>(types);
+  const [rows, setRowsState] = useState<CustomUnitType[]>(types);
+  const rowsRef = useRef<CustomUnitType[]>(types);
+  const setRows = (list: CustomUnitType[]) => { rowsRef.current = list; setRowsState(list); };
   const [uploading, setUploading] = useState<string | null>(null);
   const fileFor = useRef<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -34,7 +36,8 @@ export default function CustomTroopsEditor({ types, onSave }: { types: CustomUni
     if (JSON.stringify(next) !== JSON.stringify(keep(types))) onSave(next);
   };
   const change = (key: string, patch: Partial<CustomUnitType>, save: boolean) => {
-    const list = rows.map((t) => (t.key === key ? { ...t, ...patch } : t));
+    // From the rows as they are now: a picture that finishes uploading must not put back a name typed meanwhile.
+    const list = rowsRef.current.map((t) => (t.key === key ? { ...t, ...patch } : t));
     setRows(list);
     if (save) commit(list);
   };

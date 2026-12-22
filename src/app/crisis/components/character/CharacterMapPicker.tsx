@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Map as MLMap, MapMouseEvent, Marker as MLMarker } from 'maplibre-gl';
 import { MapPin, Minus, Plus } from 'lucide-react';
 import { Btn, CK, Skeleton } from '../../crisisKit';
+import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import { baseMapAttribution, baseMapFile } from '../map/baseMap';
 import { clampLat, clampLng, loadWorldData } from '../map/mapData';
 import { BLANK_STYLE, L_LAND, SRC_COUNTRIES, mapLayers } from '../map/mapStyle';
 import { MAP_CSS, makeCountryLabel, paintCharacter, safeColor } from '../map/tokens';
@@ -48,7 +50,7 @@ function makeAvatar(who: Who): HTMLElement {
   paintCharacter(el, { name: who.name, title: null, picture: who.picture ?? null, color: safeColor(who.color), selected: true, size: 46, showLabel: false });
   el.removeAttribute('role');
   el.tabIndex = -1;
-  el.title = `${who.name}. Drag to move.`;
+  el.setAttribute('aria-label', `${who.name}. Drag to move.`);
   el.style.cursor = 'grab';
   return el;
 }
@@ -68,6 +70,9 @@ export default function CharacterMapPicker({ lng, lat, label, onSave, onClear, b
   onClear: () => void;
   busy?: boolean;
 }) {
+  const { settings } = useCrisis();
+  const file = baseMapFile(settings.baseMap);
+  const credit = baseMapAttribution(settings.baseMap);
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const mlRef = useRef<typeof import('maplibre-gl') | null>(null);
@@ -114,7 +119,7 @@ export default function CharacterMapPicker({ lng, lat, label, onSave, onClear, b
     const labelMarkers = new Map<string, MLMarker>();
     (async () => {
       try {
-        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData()]);
+        const [ml, w] = await Promise.all([import('maplibre-gl'), loadWorldData(file)]);
         if (cancelled || !host.current) return;
         ml.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`);
         mlRef.current = ml;
@@ -176,7 +181,7 @@ export default function CharacterMapPicker({ lng, lat, label, onSave, onClear, b
       map?.remove();
       mapRef.current = null;
     };
-  }, [place]);
+  }, [place, file]);
 
   const zoom = (by: number) => { const m = mapRef.current; if (m) m.easeTo({ zoom: Math.max(0.6, Math.min(9, m.getZoom() + by)), duration: 180 }); };
 
@@ -196,6 +201,7 @@ export default function CharacterMapPicker({ lng, lat, label, onSave, onClear, b
       </p>
       <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', boxShadow: `inset 0 0 0 1px ${CK.hair}`, height: 380, background: '#DCE4DA' }}>
         <div ref={host} aria-label="Map: click to drop a pin" style={{ position: 'absolute', inset: 0 }} />
+        {ready && credit && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 3, maxWidth: 'calc(100% - 16px)', padding: '3px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.82)', fontSize: 10.5, fontWeight: 600, color: CK.inkSoft, pointerEvents: 'none' }}>{credit}</div>}
         {!ready && <div style={{ position: 'absolute', inset: 0 }}><Skeleton h={380} r={0} /></div>}
         {ready && (
           <div className="flex flex-col" style={{ position: 'absolute', top: 10, right: 10, gap: 6 }}>

@@ -37,19 +37,21 @@ function referenceText(u: CrisisUpdate): string {
 export default function PressCrisisUpdates({ conferenceId, userId }: { conferenceId: string; userId: string | null }) {
   const [items, setItems] = useState<CrisisUpdate[]>([]);
 
-  // Keyed on the user id, never the token. One read when the desk opens; a failed read just draws nothing.
+  // Keyed on the user id, never the token. Read when the desk opens and every 60 s while the tab is visible; a failed read keeps what is shown.
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    (async () => {
+    const read = async () => {
       try {
         const client = await getFreshAuthedClient();
         if (!client) return;
         const res = await client.rpc('press_crisis_updates', { p_conference: conferenceId });
         if (alive && !res.error && Array.isArray(res.data)) setItems(res.data as CrisisUpdate[]);
       } catch { /* the section stays out */ }
-    })();
-    return () => { alive = false; };
+    };
+    void read();
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void read(); }, 60_000);
+    return () => { alive = false; window.clearInterval(t); };
   }, [conferenceId, userId]);
 
   if (items.length === 0) return null;

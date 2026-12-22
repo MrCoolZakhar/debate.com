@@ -9,9 +9,10 @@ import type { CrisisRef } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive, useSingleFlight, useThrottledRead } from '@/lib/crisis/live';
 import { loadRoomBoards, seatsOf, type RoomBoard } from '@/lib/crisis/performance';
-import type { Cabinet, Character } from '@/lib/crisis/types';
+import { reachedBackroom } from '@/lib/crisis/format';
+import type { Cabinet, Character, DirectiveStatus } from '@/lib/crisis/types';
 
-interface Row { author_character_id: string | null; word_count: number | null; status: string }
+interface Row { author_character_id: string | null; word_count: number | null; status: DirectiveStatus }
 
 export interface CharacterStat {
   sent: number;
@@ -74,8 +75,8 @@ export function useCharacterStats(ref: CrisisRef, cabinets: Cabinet[], enabled: 
   }, [enabled, loadRows, loadBoards, key]);
 
   const of = useCallback((c: Pick<Character, 'id' | 'name' | 'cabinet_id'>): CharacterStat => {
-    // A withdrawn directive is not sent; one the chair sent back never reached the backroom (same as the points).
-    const mine = (rows ?? []).filter((d) => d.author_character_id === c.id && d.status !== 'withdrawn' && d.status !== 'rejected');
+    // Only what reached the backroom counts (same as the points).
+    const mine = (rows ?? []).filter((d) => d.author_character_id === c.id && reachedBackroom(d));
     const words = mine.reduce((n, d) => n + (d.word_count ?? 0), 0);
     let speaking: number | null = null;
     if (boards?.read) {

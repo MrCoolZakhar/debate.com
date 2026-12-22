@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Portal from '@/components/Portal';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { activateGift, crisisError, myGift, saveGift, type CrisisGift } from '@/lib/crisis/api';
+import { isViewingAs } from '@/lib/crisis/client';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 
 const EMOJI = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
@@ -20,7 +21,9 @@ const IMG = {
 };
 
 function otherDialogOpen(): boolean {
-  return !!document.querySelector('[aria-modal="true"]:not([data-gift]), [role="dialog"]:not([data-gift])');
+  // Only visible ones: another prompt waiting its turn stays in the page hidden, and two of them hid each other for good.
+  return Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-gift]), [role="dialog"]:not([data-gift])'))
+    .some((el) => el.getClientRects().length > 0);
 }
 
 const CSS = `
@@ -73,6 +76,8 @@ export default function GiftPrompt() {
   const { ref } = useCrisis();
   const [gift, setGift] = useState<CrisisGift | null>(null);
   useEffect(() => {
+    // Someone trying the crisis as this delegate must not see, scratch or put away the delegate's own voucher.
+    if (isViewingAs(ref.conf, ref.crisis)) return;
     let off = false;
     void myGift(ref).then((g) => { if (!off) setGift(g); });
     return () => { off = true; };

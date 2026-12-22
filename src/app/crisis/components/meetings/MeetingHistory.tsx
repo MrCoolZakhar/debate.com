@@ -22,8 +22,9 @@ function stamp(iso: string | null | undefined): string {
 }
 
 /** What came of it, in a few words: the note that was agreed, the reason for a no, or just the status. */
-function outcomeText(m: Meeting): string {
-  const note = (m.status === 'held' ? m.outcome_note : m.staff_note)?.trim();
+function outcomeText(m: Meeting, staff: boolean): string {
+  // "What was agreed" is for the crisis team only.
+  const note = (m.status === 'held' ? (staff ? m.outcome_note : null) : m.staff_note)?.trim();
   return note ? `${WORD[m.status]}: ${note}` : WORD[m.status];
 }
 
@@ -90,7 +91,7 @@ export default function MeetingHistory({ meetings, people, now, noteRef, onChang
                 <b style={{ color: CK.ink, flex: '1 1 220px', minWidth: 0, overflowWrap: 'anywhere' }}><NameList ids={m.character_ids} people={people} /></b>
                 <span style={{ fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{stamp(m.ended_at ?? m.decided_at ?? m.updated_at)}</span>
                 <span style={{ fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{lengthText(m, now)}</span>
-                <span style={{ color, fontWeight: 700, flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>{outcomeText(m)}</span>
+                <span style={{ color, fontWeight: 700, flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>{outcomeText(m, !!noteRef)}</span>
                 {noteRef && m.status === 'held' && editing !== m.id && (
                   <button
                     type="button"

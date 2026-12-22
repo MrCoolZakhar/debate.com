@@ -102,6 +102,7 @@ export default function ChairClarify({ d, cref, onSent }: { d: Directive; cref: 
       <label htmlFor={`chair-clarify-${d.id}`} style={{ display: 'block', margin: '12px 0 5px', fontSize: 13, fontWeight: 700, color: CK.ink }}>Your answer to the backroom</label>
       <textarea
         id={`chair-clarify-${d.id}`}
+        maxLength={3700}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}

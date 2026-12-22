@@ -17,6 +17,7 @@
  *   - The chair code is adopted from the DB and minted only when the DB has none.
  * The tabs in src/components/settings/ only render and call these.
  */
+import { firstChairName } from '@/lib/crisis/staffChatName';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Eye, Gavel, KeyRound, Languages, ListOrdered, Sparkles, Star, Users, Vote, X, CircleAlert, Check, Plus } from 'lucide-react';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
@@ -67,7 +68,7 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const { getSettings, updateSetting } = useSettingsStore();
   const s = getSettings(committee.code);
-  const headChairName = committee.dbHeadChair || committee.chairNames?.[0] || '';
+  const headChairName = committee.dbHeadChair || firstChairName(committee.chairNames) || '';
   // Who may change settings (owner, 3 Dec 2026: "have the commenter have access to editing
   // settings"). The Moderator, and a REAL Commenter: a chair who joined under a name and so
   // holds the chair password. The secretariat's silent view has no chair name (`?secretariat=1`,

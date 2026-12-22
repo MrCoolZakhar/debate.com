@@ -279,11 +279,12 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     if (!name) { notifyErr('Give the character a name.', KEY); return; }
     setBusy(true);
     try {
-      const row: Partial<Character> = {
-        name, title: nul(d.title), bio: nul(d.bio), powers: nul(d.powers), location: nul(d.location), status_note: nul(d.status_note),
-      };
-      if (v.director) row.owner_member_id = d.owner || null;
-      await saveCharacter(ref, { ...row, id: char.id });
+      // Only what was changed here, so two people editing different parts of one character keep both changes.
+      const row: Partial<Character> = {};
+      if (name !== char.name) row.name = name;
+      for (const k of ['title', 'bio', 'powers', 'location', 'status_note'] as const) if (nul(d[k]) !== nul(char[k] ?? '')) row[k] = nul(d[k]);
+      if (v.director && d.owner !== (char.owner_member_id ?? '')) row.owner_member_id = d.owner || null;
+      if (Object.keys(row).length) await saveCharacter(ref, { ...row, id: char.id });
       const sp: Partial<Pick<CharacterSecret, 'goals' | 'staff_notes'>> = {};
       if (goals !== null && goals.trim() !== (secret?.goals ?? '').trim()) sp.goals = nul(goals);
       if (notes !== null && notes.trim() !== (secret?.staff_notes ?? '').trim()) sp.staff_notes = nul(notes);

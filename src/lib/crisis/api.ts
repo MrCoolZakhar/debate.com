@@ -34,6 +34,10 @@ const RPC_MESSAGES: Record<string, string> = {
   crisis_name_is_test: 'Give the crisis a real name. A name with test, demo or sample in it cannot be used.',
   crisis_demo_no_email: 'The demo crisis sends no emails. Invites work in your own crisis.',
   crisis_demo_text_not_allowed: 'Please keep it clean. Swear words and insults are not allowed in the demo.',
+  crisis_already_director: 'That person already runs this crisis, so they cannot be added as a chair or delegate.',
+  crisis_committee_taken: 'That committee is already a cabinet of a crisis.',
+  crisis_meeting_decided: 'This meeting was already held, declined or cancelled.',
+  crisis_demo_keep: 'The shared demo keeps its people, characters and committees. You can change them in your own crisis.',
   crisis_demo_slow_down: 'You are going fast. Wait a few minutes, then try again.',
 };
 
@@ -219,6 +223,8 @@ export async function loadCore(ref: CrisisRef): Promise<CrisisCore> {
     client.rpc('crisis_people', { p_crisis: ref.id }),
     client.rpc('crisis_world', { p_crisis: ref.id }),
   ]);
+  // A failed read throws, so the page keeps the names it has instead of showing "Unknown".
+  if (people.error || world.error) throw new UserFacingError(crisisError(people.error ?? world.error, 'Could not load this crisis.'));
   const haveM = new Set(members.map((m) => m.id));
   for (const m of ((people.data ?? []) as Member[])) if (!haveM.has(m.id)) members.push(m);
   const haveC = new Set(characters.map((x) => x.id));
@@ -428,7 +434,7 @@ export const CLOSED_DIRECTIVE_STATUSES: DirectiveStatus[] = ['answered', 'reject
 export const DIRECTIVE_PAGE = 200;
 
 /** Reads every row of a query that may hold more than the server's 1,000-row answer, in order, 1,000 at a time. */
-async function readAllRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>, fallback: string): Promise<T[]> {
+export async function readAllRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>, fallback: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     const res = await page(from, from + 999);
@@ -774,18 +780,31 @@ export async function adjustResource(ref: CrisisRef, resourceId: string, delta: 
   return must(res, 'Could not change the resource.') as number;
 }
 
+// ─────────── Notes only the crisis team reads ───────────
+
+/** A unit's "Note for the crisis team" and a meeting's "What was agreed" never travel with the row everyone reads: staff get them here
+ *  (docs/crisis/sql/071, and 073 closes the columns). A failed read shows no notes, never an error. */
+async function staffNotes(client: SupabaseClient, ref: CrisisRef): Promise<{ units: Record<string, string>; meetings: Record<string, string> }> {
+  const res = await client.rpc('crisis_staff_notes', { p_crisis: ref.id });
+  const d = (res.error ? null : res.data) as { units?: Record<string, string>; meetings?: Record<string, string> } | null;
+  return { units: d?.units ?? {}, meetings: d?.meetings ?? {} };
+}
+const UNIT_COLUMNS = 'id, crisis_id, owner_cabinet_id, kind, name, strength, lng, lat, revealed_to, suspected_by, created_at, updated_at, sight_km, custom_type, picture_url, details';
+const MEETING_COLUMNS = 'id, crisis_id, requested_by_member, requested_by_character, character_ids, intention, duration_minutes, wanted_time, status, decided_by, decided_at, staff_note, created_at, updated_at, started_at, ended_at, paused_at, paused_seconds, delegates_due_at';
+
 // ─────────── Map ───────────
 
 export async function loadMap(ref: CrisisRef): Promise<{ regions: MapRegion[]; units: MapUnit[]; shapes: MapShape[] }> {
   const client = await c(ref);
-  const [rg, un, sh] = await Promise.all([
+  const [rg, un, sh, notes] = await Promise.all([
     client.from('crisis_map_regions').select('*').eq('crisis_id', ref.id),
-    client.from('crisis_units').select('*').eq('crisis_id', ref.id),
+    client.from('crisis_units').select(UNIT_COLUMNS).eq('crisis_id', ref.id),
     client.from('crisis_shapes').select('*').eq('crisis_id', ref.id),
+    staffNotes(client, ref),
   ]);
   return {
     regions: must(rg, 'Could not load the map.') as MapRegion[],
-    units: must(un, 'Could not load the map.') as MapUnit[],
+    units: (must(un, 'Could not load the map.') as Array<Omit<MapUnit, 'note'>>).map((u) => ({ ...u, note: notes.units[u.id] ?? null })),
     shapes: must(sh, 'Could not load the map.') as MapShape[],
   };
 }
@@ -973,8 +992,11 @@ export async function crisisForRoom(code: string): Promise<{ conference_slug: st
 
 export async function listMeetings(ref: CrisisRef): Promise<Meeting[]> {
   const client = await c(ref);
-  const res = await client.from('crisis_meetings').select('*').eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(1000);
-  return must(res, 'Could not load the meetings.') as Meeting[];
+  const [res, notes] = await Promise.all([
+    client.from('crisis_meetings').select(MEETING_COLUMNS).eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(1000),
+    staffNotes(client, ref),
+  ]);
+  return (must(res, 'Could not load the meetings.') as Array<Omit<Meeting, 'outcome_note'>>).map((m) => ({ ...m, outcome_note: notes.meetings[m.id] ?? null }));
 }
 
 /** An invited delegate accepts or declines a meeting request (docs/crisis/sql/029e). */
@@ -1083,8 +1105,9 @@ export interface BackroomContact { id: string; name: string; role: 'director' | 
 
 export async function listBackroomMessages(ref: CrisisRef): Promise<BackroomMessage[]> {
   const client = await c(ref);
-  const res = await client.from('crisis_backroom_messages').select('*').eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(3000);
-  return (must(res, 'Could not load the messages.') as BackroomMessage[]).reverse();
+  const rows = await readAllRows<BackroomMessage>((from, to) => client.from('crisis_backroom_messages').select('*').eq('crisis_id', ref.id)
+    .order('created_at', { ascending: false }).order('id').range(from, to), 'Could not load the messages.');
+  return rows.reverse();
 }
 
 export async function listBackroomReads(ref: CrisisRef): Promise<BackroomRead[]> {
@@ -1162,12 +1185,12 @@ export interface UnansweredBackroomThread {
   to_backroom: boolean;
 }
 
-/** Read only (staff): every thread whose latest message is from the delegate. Reads the newest 2000 messages of the crisis. */
+/** Read only (staff): every thread whose latest message is from the delegate. Reads every message of the crisis. */
 export async function listUnansweredBackroomThreads(ref: CrisisRef): Promise<UnansweredBackroomThread[]> {
   const client = await c(ref);
-  const res = await client.from('crisis_backroom_messages').select('character_id, from_staff, to_member_id, body, created_at')
-    .eq('crisis_id', ref.id).order('created_at', { ascending: false }).limit(2000);
-  const rows = must(res, 'Could not load the messages.') as Array<{ character_id: string; from_staff: boolean; to_member_id: string | null; body: string; created_at: string }>;
+  const rows = await readAllRows<{ character_id: string; from_staff: boolean; to_member_id: string | null; body: string; created_at: string }>((from, to) =>
+    client.from('crisis_backroom_messages').select('character_id, from_staff, to_member_id, body, created_at')
+      .eq('crisis_id', ref.id).order('created_at', { ascending: false }).order('id').range(from, to), 'Could not load the messages.');
   const stopped = new Set<string>();
   const open = new Map<string, UnansweredBackroomThread>();
   // Newest first: the delegate messages seen before a thread's first staff message are the unanswered ones; that staff message ends the count.

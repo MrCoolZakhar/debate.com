@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { crisisError, forgetSharedReads, listCabinetDirectives, listDirectives, loadWorld, type CrisisRef } from '@/lib/crisis/api';
+import { notifyErr } from '@/lib/appNotify';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive, DirectiveNote, DirectiveStatus } from '@/lib/crisis/types';
 import { Card, CK, Skeleton } from '../../crisisKit';
@@ -14,7 +15,8 @@ import DirectiveDialog from './DirectiveDialog';
 import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
 import { DirectiveCard, type PersonRef } from './MyDirectives';
 import DraftCard from './DraftCard';
-import { requestOpenDraft, useSavedDrafts } from './draftStore';
+import { splitAttached } from '../directives/attachedImage';
+import { openAsNewDraft, requestOpenDraft, useSavedDrafts } from './draftStore';
 import { isCoauthorOf, listAllNotes, listCoauthors } from './delegateData';
 import type { WorldCharacter } from './DirectiveForm';
 
@@ -108,6 +110,15 @@ export default function MyDirectivesPage() {
   const shownDrafts = filter === 'all' || filter === 'drafts' ? drafts : [];
   // A draft opens in the Send a Directive form, which lives on the home page.
   const openDraft = (id: string) => { requestOpenDraft(ref.id, memberId, id); router.push(crisisBase(ref)); };
+  // "Edit and send again" on a directive the chair rejected: its text becomes a new draft, opened in the form on the home page.
+  const sendAgain = (d: Directive) => {
+    const { text, image } = splitAttached(d.body);
+    const kept = openAsNewDraft(ref.id, memberId, {
+      kind: d.kind === 'joint' || d.kind === 'committee' ? d.kind : 'personal', title: d.title, body: text, image: image ?? null, themes: d.themes,
+      coauthors: coauthors.filter((x) => x.directive_id === d.id).map((x) => x.character_id),
+    });
+    if (kept) router.push(crisisBase(ref)); else notifyErr('This browser could not copy the text. Open the directive from Home to send it again.');
+  };
   const cabinetList = useMemo(() => [...(cabinetDirs ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)), [cabinetDirs]);
   const openOne = openId ? all.find((d) => d.id === openId) ?? cabinetList.find((d) => d.id === openId) ?? null : null;
   const openIsMine = !!openOne && all.some((d) => d.id === openOne.id);
@@ -192,6 +203,7 @@ export default function MyDirectivesPage() {
           answeredBy={memberName(openOne.answered_by)}
           onChanged={() => { void read(ref); }}
           onClose={() => setOpenId(null)}
+          onSendAgain={openIsMine ? () => sendAgain(openOne) : undefined}
         />
       )}
     </div>

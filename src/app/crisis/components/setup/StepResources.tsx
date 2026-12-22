@@ -148,7 +148,7 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
                 <li key={t.id} className="flex items-center" style={{ gap: 10, padding: '6px 0' }}>
                   <span aria-hidden style={{ color: CK.red, lineHeight: 0 }}>{resourceIcon(t.name, 18)}</span>
                   <span style={{ fontSize: 14, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{t.name}</span>
-                  <span style={{ fontSize: 12.5, color: CK.inkSoft }}>{data.resources.filter((r) => r.type_id === t.id).length} amounts</span>
+                  <span style={{ fontSize: 12.5, color: CK.inkSoft }}>{((n) => `${n} ${n === 1 ? 'amount' : 'amounts'}`)(data.resources.filter((r) => r.type_id === t.id).length)}</span>
                 </li>
               ))}
             </ul>
