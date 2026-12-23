@@ -53,14 +53,11 @@ const linkStyle: React.CSSProperties = {
 export default function ConferenceAbout({
   about,
   embedded = false,
-  applyFacts = true,
 }: {
   about: ConferenceAboutContent;
   /** Owner, 31 Oct 2026: one About, not two. Embedded = no card and no heading of its own,
    *  drawn inside the organiser's "About the Conference" card right under their description. */
   embedded?: boolean;
-  /** Roles, fees, deadlines and how to apply. Off for an organiser's conference. */
-  applyFacts?: boolean;
 }) {
   const Wrap = embedded ? 'div' : 'section';
   return (
@@ -97,7 +94,7 @@ export default function ConferenceAbout({
         </>
       )}
 
-      {applyFacts && !about.concluded && (
+      {!about.concluded && (
         <>
           <h3 style={h3Style}>Roles, Fees and Deadlines</h3>
           {about.roles.length > 0 ? (
