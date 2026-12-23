@@ -18,7 +18,7 @@ import { NOT_ON_GAVELLING } from '@/components/conferences/NotOnGavellingMark';
 // country hub, as server-rendered <a href>s.
 //
 // THIS PAGE IS THE CRAWL PATH (CLAUDE.md §4). The browse grid on
-// /conferences/explore renders client-side, so its conference links are not
+// /explore renders client-side, so its conference links are not
 // in the raw HTML. This page used to live as a section under that grid, where
 // it read as a second footer; it moved here (24 Sep 2026, owner) and is linked
 // from every public footer (FooterLegal, "All conferences"), so every
@@ -110,7 +110,7 @@ export default async function AllConferencesPage() {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-      { '@type': 'ListItem', position: 2, name: 'Conferences', item: `${SITE_URL}/conferences/explore` },
+      { '@type': 'ListItem', position: 2, name: 'Conferences', item: `${SITE_URL}/explore` },
       { '@type': 'ListItem', position: 3, name: 'All conferences', item: `${SITE_URL}/conferences/all` },
     ],
   };
@@ -124,7 +124,7 @@ export default async function AllConferencesPage() {
         style={{ paddingTop: 40, paddingBottom: 72, fontFamily: SANS }}
       >
         <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: INK_SOFT }}>
-          <Link href="/conferences/explore" style={{ color: FOREST, fontWeight: 600, textDecoration: 'none' }}>
+          <Link href="/explore" style={{ color: FOREST, fontWeight: 600, textDecoration: 'none' }}>
             Conferences
           </Link>
           <span aria-hidden="true"> / </span>
@@ -159,7 +159,7 @@ export default async function AllConferencesPage() {
             ? `Each page has the committees and dates. You apply as a delegate, chair or advisor with one profile, except at conferences marked ${NOT_ON_GAVELLING}, which take applications on their own website. `
             : 'Each page has the committees, dates and fees, and you apply as a delegate, chair or advisor with one profile. '}
           To filter by date, fee or level,{' '}
-          <Link href="/conferences/explore" className="hover:text-[#0F3A28]" style={{ color: FOREST, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          <Link href="/explore" className="hover:text-[#0F3A28]" style={{ color: FOREST, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>
             explore conferences
           </Link>
           .

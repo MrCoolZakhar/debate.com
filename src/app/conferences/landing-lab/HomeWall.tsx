@@ -128,7 +128,7 @@ export default function HomeWall({ conferences, near, countries, jobs, guides, o
           </IntentLink>
         )}
 
-        <IntentLink href="/conferences/explore" className="hw-t hw-gold" style={{ gridArea: 'c' }}>
+        <IntentLink href="/explore" className="hw-t hw-gold" style={{ gridArea: 'c' }}>
           <span className="hw-in">
             <b className="hw-num">{countries ?? ''}</b>
             <b className="hw-h2">countries on Gavelling</b>

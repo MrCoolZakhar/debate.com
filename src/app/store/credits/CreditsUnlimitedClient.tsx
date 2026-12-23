@@ -42,7 +42,7 @@ const JOBS_ROUTE = '/jobs';
 
 // The lists from the old subscription page, kept in step with BENEFITS in the Unlimited pop-up.
 const INCLUDED: { label: string; href?: string; soon?: boolean }[] = [
-  { label: 'Apply to as many conferences as you like', href: '/conferences/explore' },
+  { label: 'Apply to as many conferences as you like', href: '/explore' },
   { label: 'Premium MUN guides', href: '/guides' },
   { label: 'Your MUN archive', soon: true },
   { label: 'Your applications show first to organizers' },

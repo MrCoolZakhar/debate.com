@@ -349,7 +349,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
 
             <div className="flex justify-center">
               <Link
-                href="/conferences/explore"
+                href="/explore"
                 className="mt-6 text-xs font-bold focus:outline-none transition-colors"
                 style={{ color: 'var(--gv-main)', textDecoration: 'underline', textUnderlineOffset: 3, fontFamily: OUTFIT }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--gv-on-bg)'; }}

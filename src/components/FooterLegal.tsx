@@ -10,7 +10,7 @@ import { companyLegalLines } from '@/lib/companyDetails';
  * components (e.g. /privacy) and client components. Hover states are static
  * Tailwind classes rather than inline JS so no 'use client' boundary is needed.
  *
- * Only links to routes that exist: the public hubs (/conferences/explore,
+ * Only links to routes that exist: the public hubs (/explore,
  * /conferences/all, /blog), the organiser landing page (/organisers), the two
  * session tools (/create, /join), /store, /munillion, /terms and /privacy#your-rights.
  *
@@ -52,7 +52,7 @@ export default function FooterLegal({ className = '' }: { className?: string }) 
             list everything else (CLAUDE.md §4, indexability). /conferences/all
             is the server-rendered directory of every conference and country
             hub; the explore grid renders its links client-side. */}
-        <Link href="/conferences/explore" className={hubLink}>
+        <Link href="/explore" className={hubLink}>
           Explore Conferences
         </Link>
         <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>

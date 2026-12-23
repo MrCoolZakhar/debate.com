@@ -193,7 +193,7 @@ export default async function OrganisersPage() {
           ))}
         </section>
         <p style={{ margin: '18px 0 0', textAlign: 'center' }}>
-          <IntentLink href="/conferences/explore" className="go-link">
+          <IntentLink href="/explore" className="go-link">
             {counts ? `See conferences in ${counts.countries} countries` : 'See the conferences'}
           </IntentLink>
         </p>

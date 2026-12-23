@@ -182,7 +182,7 @@ export default function MunVerbalCommendation() {
           <li><strong>For a High Commendation:</strong> say it was the second award in the committee, because a reader outside India or the UK will not know.</li>
         </ul>
         <p>
-          More on this in <Link href="/blog/mun-on-your-cv">putting Model UN on your CV</Link>. If your conference publishes its awards on Gavelling, each award also appears as a verified entry on your Gavelling CV. You can find conferences to aim for on <Link href="/conferences/explore">Explore</Link>.
+          More on this in <Link href="/blog/mun-on-your-cv">putting Model UN on your CV</Link>. If your conference publishes its awards on Gavelling, each award also appears as a verified entry on your Gavelling CV. You can find conferences to aim for on <Link href="/explore">Explore</Link>.
         </p>
 
         <H2>Frequently Asked Questions</H2>

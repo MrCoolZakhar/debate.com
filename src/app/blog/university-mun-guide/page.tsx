@@ -148,7 +148,7 @@ export default function Article() {
           <li>Build a relationship with a nearby school conference and supply chairs, which gets your members experience at no cost</li>
           <li>Run your own one-day conference in year two, for schools rather than universities, which is far easier to fill</li>
         </ol>
-        <p>The commonest failure is trying to host a large university conference immediately. Build the membership, then the reputation, then the event. When you get there, see <Link href="/blog/start-a-mun-conference">how to start a MUN conference</Link>. Free committee software helps here more than anywhere, because a new society has no budget: you can run internal training sessions and your first school conference from a laptop at <Link href="/create/sessions">gavelling.com/create</Link> without paying anything per delegate, and browse <Link href="/conferences/explore">open conferences</Link> to find the ones worth taking your first team to.</p>
+        <p>The commonest failure is trying to host a large university conference immediately. Build the membership, then the reputation, then the event. When you get there, see <Link href="/blog/start-a-mun-conference">how to start a MUN conference</Link>. Free committee software helps here more than anywhere, because a new society has no budget: you can run internal training sessions and your first school conference from a laptop at <Link href="/create/sessions">gavelling.com/create</Link> without paying anything per delegate, and browse <Link href="/explore">open conferences</Link> to find the ones worth taking your first team to.</p>
       </ArticleLayout>
     </>
   );

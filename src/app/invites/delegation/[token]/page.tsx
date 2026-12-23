@@ -131,7 +131,7 @@ export default function DelegationInvitePage() {
         conference={null}
         title={/expired/i.test(view.message) ? 'This Invite Has Expired' : 'This Invite Is Not Valid'}
         line="Ask your head delegate for a new link"
-        primary={{ label: 'Browse conferences', href: '/conferences/explore' }}
+        primary={{ label: 'Browse conferences', href: '/explore' }}
       />
     );
   }

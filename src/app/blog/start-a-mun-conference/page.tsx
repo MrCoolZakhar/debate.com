@@ -286,7 +286,7 @@ export default function Article() {
           Three things, in this order. Find out who at your institution actually approves an event of this size, and ask them what they would need to see. Write the one-page proposal. Name four other people who will do this with you, and put the five roles above next to their names.
         </p>
         <p>
-          When it is approved, switch to the <Link href="/blog/mun-conference-planning">planning timeline</Link> for the week-by-week execution, and read the <Link href="/blog/mun-conference-budget">budget guide</Link> before you set a fee. It is also worth looking at what other conferences in your region charge and offer: the <Link href="/conferences/explore">conference directory</Link> is a reasonable place to see how the field prices itself.
+          When it is approved, switch to the <Link href="/blog/mun-conference-planning">planning timeline</Link> for the week-by-week execution, and read the <Link href="/blog/mun-conference-budget">budget guide</Link> before you set a fee. It is also worth looking at what other conferences in your region charge and offer: the <Link href="/explore">conference directory</Link> is a reasonable place to see how the field prices itself.
         </p>
       </ArticleLayout>
     </>

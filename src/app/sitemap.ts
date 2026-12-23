@@ -127,7 +127,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: url('/'), lastModified: hubDate, changeFrequency: 'daily', priority: 1 },
-    { url: url('/conferences/explore'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.9 },
+    { url: url('/explore'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.9 },
+    { url: url('/conferences/explore'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.8 },
     // The server-rendered A to Z directory: the crawl path to every conference
     // page and country hub (linked from every footer). Lists conferences, so
     // its lastmod is the newest conference update.

@@ -68,7 +68,7 @@ export default async function ShortInvitePage({ params }: { params: Promise<{ co
               : 'Ask your head delegate or faculty advisor to send you the link again.'}
           </p>
           <Link
-            href="/conferences/explore"
+            href="/explore"
             className="inline-flex items-center justify-center mt-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#EED98A]"
             style={{ minHeight: 44, padding: '0 18px', borderRadius: 10, background: 'linear-gradient(90deg, #1B3828 0%, #2A5A3E 100%)', color: '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}
           >

@@ -149,7 +149,7 @@ export default function Article() {
             </tbody>
           </table>
         </TableWrap>
-        <p>Conferences worry that publishing limitations will lose them delegates. In practice the opposite happens: a delegate who can see that the building has a lift, a quiet room and a named contact registers. A delegate who can see nothing assumes the worst and does not. If you are browsing <Link href="/conferences/explore">conferences to attend</Link>, an access statement is one of the fastest ways to tell how carefully a conference has been organised in general, which tells you something about the rest of the weekend too.</p>
+        <p>Conferences worry that publishing limitations will lose them delegates. In practice the opposite happens: a delegate who can see that the building has a lift, a quiet room and a named contact registers. A delegate who can see nothing assumes the worst and does not. If you are browsing <Link href="/explore">conferences to attend</Link>, an access statement is one of the fastest ways to tell how carefully a conference has been organised in general, which tells you something about the rest of the weekend too.</p>
         <p>Finally, ask afterwards. Add two questions to the post-conference survey: was there anything that made it harder for you to take part, and was there anything we did that helped. Both answers are specific, both are free, and both are more accurate than anything you will work out from a floor plan.</p>
       </ArticleLayout>
     </>

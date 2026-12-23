@@ -181,7 +181,7 @@ export default function Article() {
           <li><strong>Delegate personal data:</strong> Delegate Affairs and whoever handles medical and dietary information on the weekend.</li>
           <li><strong>Everything else:</strong> open to the team, because friction on ordinary work is how information gets copied into private spreadsheets, which is worse.</li>
         </ul>
-        <p>Check what your tools actually enforce. In many conference platforms, including <Link href="/conferences/explore">this one</Link>, a permission that hides a section in the interface is not the same as a permission enforced in the database: some are genuinely enforced and some only tidy the navigation. Ask which is which before you rely on it, and treat anything you would be embarrassed to leak as visible to every account on the team until you have confirmed otherwise.</p>
+        <p>Check what your tools actually enforce. In many conference platforms, including <Link href="/explore">this one</Link>, a permission that hides a section in the interface is not the same as a permission enforced in the database: some are genuinely enforced and some only tidy the navigation. Ask which is which before you rely on it, and treat anything you would be embarrassed to leak as visible to every account on the team until you have confirmed otherwise.</p>
 
         <H2>Meeting rhythm</H2>
         <p>Most secretariats meet too often early and not often enough late. A rhythm that works:</p>

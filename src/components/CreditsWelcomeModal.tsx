@@ -206,7 +206,7 @@ export default function CreditsWelcomeModal({
           </p>
 
           <Link
-            href="/conferences/explore"
+            href="/explore"
             onClick={onClose}
             className="inline-flex items-center justify-center gap-2 w-full"
             style={{ borderRadius: 14, padding: '13px 18px', backgroundColor: '#1B3828', color: '#EED98A', fontFamily: OUTFIT, fontWeight: 800, fontSize: 14.5, textDecoration: 'none', boxShadow: NEU.outSm }}

@@ -263,7 +263,7 @@ export default function VariantStagefront({
                   : 'Real conferences, real committee rooms. Pick your weekend'}
               </p>
               <div className="sf-hero-go">
-                <CrispButton size={58} href="/conferences/explore">Explore conferences</CrispButton>
+                <CrispButton size={58} href="/explore">Explore conferences</CrispButton>
                 <Link href="/join" className="sf-hero-link">Join with a code</Link>
               </div>
             </div>

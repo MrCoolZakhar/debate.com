@@ -184,7 +184,7 @@ export default function Article() {
           15 to 20 percent contingency, which is the figure widely used for student-run events because it covers roughly one supplier surprise. Plus, if your institution lets you carry a balance, a small surplus so that year two does not start from zero.
         </FactCard>
         <p>
-          Then sense-check against the market. Look at what three comparable conferences in your region charge, with what included; <Link href="/conferences/explore">Explore</Link> lists conferences you can compare against. If your number is 40 percent above them, the problem is your venue, not your maths.
+          Then sense-check against the market. Look at what three comparable conferences in your region charge, with what included; <Link href="/explore">Explore</Link> lists conferences you can compare against. If your number is 40 percent above them, the problem is your venue, not your maths.
         </p>
 
         <H2>A sample budget, filled in</H2>

@@ -183,7 +183,7 @@ export function listConferenceOgImageUrl(origin = 'https://gavelling.com'): stri
 }
 
 /**
- * The /conferences/explore card's URL.
+ * The /explore card's URL.
  *
  * Dated like the homepage card, and for the same reason: it prints live
  * catalogue counts, and a daily URL is the cadence at which a scraper can be

@@ -69,7 +69,7 @@ export default async function CountryListPage() {
   };
   const crumbs = breadcrumbSchema([
     { name: 'Home', url: SITE_URL },
-    { name: 'Conferences', url: `${SITE_URL}/conferences/explore` },
+    { name: 'Conferences', url: `${SITE_URL}/explore` },
     { name: 'By country', url },
   ]);
 
@@ -77,7 +77,7 @@ export default async function CountryListPage() {
     <HubShell>
       <JsonLd data={collection} />
       <JsonLd data={crumbs} />
-      <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country' }]} />
+      <Breadcrumbs items={[{ label: 'Conferences', href: '/explore' }, { label: 'By country' }]} />
       <HubTitle>Model UN Conferences by Country</HubTitle>
       <Lead>
         {upcomingTotal > 0

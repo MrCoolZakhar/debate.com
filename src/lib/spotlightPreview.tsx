@@ -27,7 +27,7 @@ import type { FeaturedRow, SpotlightPlacement } from '@/lib/spotlight';
 export const SPOTLIGHT_PREVIEW_PARAM = 'spotlight_preview';
 export const PREVIEW_CLICK_HINT = 'Visitors can click this';
 
-const NAMES: Record<SpotlightPlacement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+const NAMES: Record<SpotlightPlacement, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 function descKey(conferenceId: string) {
   return `gv-spotlight-preview-${conferenceId}`;

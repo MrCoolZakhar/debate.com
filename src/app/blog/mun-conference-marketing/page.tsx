@@ -100,7 +100,7 @@ export default function Article() {
         <H2>Directories and listings</H2>
         <p>Advisors and head delegates looking for a conference start with a directory or a map far more often than with a search engine, because they are searching by geography and date rather than by name. A listing is not a substitute for outreach, but it is the cheapest distribution you will find, and the cost of a bad listing is that you appear and are skipped.</p>
         <p>A good listing has: the exact dates, the city, the fee, the committee count, the experience level, an accurate delegate capacity, and a working link. A bad listing has a logo, a slogan and &quot;TBC&quot;.</p>
-        <p>Gavelling&apos;s directory at <Link href="/conferences/explore">/conferences/explore</Link> and its map are free to list on, and a conference page published there is a real page with its own URL rather than a row in a table. That is the honest reason to use a directory at all: it should give you a page you can send people to, not just a place you appear.</p>
+        <p>Gavelling&apos;s directory at <Link href="/explore">/explore</Link> and its map are free to list on, and a conference page published there is a real page with its own URL rather than a row in a table. That is the honest reason to use a directory at all: it should give you a page you can send people to, not just a place you appear.</p>
 
         <H2>Social media, and the trap inside it</H2>
         <p>The trap is that social media feels like marketing while producing very little registration, because the people it reaches are mostly delegates who are already going to conferences and mostly not the advisor who decides. Budget it as enthusiasm work, not as acquisition, and cap the hours.</p>

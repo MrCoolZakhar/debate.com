@@ -152,7 +152,7 @@ export default function Article() {
           <p>[Name], [Role], [Institution]. [Signature.]</p>
         </FactCard>
         <p className="gv-note">Sample wording only. It is not a legal document, it is not approved for any particular country, and it should be reviewed by your institution before you issue it to anyone.</p>
-        <p>Finally, publish your visa policy on the <Link href="/blog/mun-conference-marketing">conference page</Link> rather than answering it one email at a time: the deadline for requests, what you will and will not sign, what you need from the applicant, and the refund policy on refusal. It saves your registration team dozens of emails, and for an international delegation deciding which conference to commit to, a clear policy is a genuine reason to choose yours. If you are comparing how other conferences handle it, the <Link href="/conferences/explore">conference directory</Link> is a quick way to see who publishes what.</p>
+        <p>Finally, publish your visa policy on the <Link href="/blog/mun-conference-marketing">conference page</Link> rather than answering it one email at a time: the deadline for requests, what you will and will not sign, what you need from the applicant, and the refund policy on refusal. It saves your registration team dozens of emails, and for an international delegation deciding which conference to commit to, a clear policy is a genuine reason to choose yours. If you are comparing how other conferences handle it, the <Link href="/explore">conference directory</Link> is a quick way to see who publishes what.</p>
       </ArticleLayout>
     </>
   );

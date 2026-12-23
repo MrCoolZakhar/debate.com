@@ -1885,7 +1885,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           <h1 className="font-black text-2xl mb-2" style={{ color: 'var(--gv-on-bg)', fontFamily: "var(--font-brand), sans-serif" }}>Conference Not Found</h1>
           <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>This conference may be private or doesn&apos;t exist.</p>
           <Link
-            href="/conferences/explore"
+            href="/explore"
             className="rounded-xl py-2.5 px-6 font-bold text-sm focus:outline-none"
             style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', textDecoration: 'none', fontFamily: "var(--font-brand), sans-serif" }}
           >

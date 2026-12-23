@@ -278,7 +278,7 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
   };
   const crumbs = breadcrumbSchema([
     { name: 'Home', url: SITE_URL },
-    { name: 'Conferences', url: `${SITE_URL}/conferences/explore` },
+    { name: 'Conferences', url: `${SITE_URL}/explore` },
     { name: 'By country', url: `${SITE_URL}${HUB_INDEX_PATH}` },
     { name: hub.name, url },
   ]);
@@ -287,7 +287,7 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
     <HubShell>
       <JsonLd data={collection} />
       <JsonLd data={crumbs} />
-      <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country', href: HUB_INDEX_PATH }, { label: hub.name }]} />
+      <Breadcrumbs items={[{ label: 'Conferences', href: '/explore' }, { label: 'By country', href: HUB_INDEX_PATH }, { label: hub.name }]} />
       {hub.kind === 'country' && hub.code ? (
         <CountryBoard name={hub.name} code={hub.code} {...countryBoard(hub, upcoming)} lead={shelf} />
       ) : (
@@ -340,7 +340,7 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
         <Link href={HUB_INDEX_PATH} className="focus:outline-none" style={INLINE_LINK}>every country</Link>,{' '}
         <Link href="/conferences/all" className="focus:outline-none" style={INLINE_LINK}>all Model UN conferences A to Z</Link>{' '}
         or{' '}
-        <Link href="/conferences/explore" className="focus:outline-none" style={INLINE_LINK}>explore by date, fee and level</Link>.
+        <Link href="/explore" className="focus:outline-none" style={INLINE_LINK}>explore by date, fee and level</Link>.
       </p>
     </HubShell>
   );

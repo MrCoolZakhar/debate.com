@@ -22,7 +22,7 @@ const BAR_H = 62;
 type Tab = { label: string; href: string; icon?: LucideIcon; active: (p: string) => boolean; needsAuth?: boolean };
 
 const TABS: Tab[] = [
-  { label: 'Explore', href: '/conferences/explore', icon: Search, active: (p) => p === '/conferences/explore' || p.startsWith('/conferences/explore/') || p === '/jobs' || p.startsWith('/jobs/') },
+  { label: 'Explore', href: '/explore', icon: Search, active: (p) => p === '/explore' || p === '/conferences/explore' || p.startsWith('/conferences/explore/') || p === '/jobs' || p.startsWith('/jobs/') },
   { label: 'Join', href: '/join', icon: Ticket, active: (p) => p === '/join' || p === '/sessions' },
   { label: 'Games', href: '/munillion', active: (p) => p === '/munillion' || p.startsWith('/munillion/') },
   { label: 'Conferences', href: '/account/conferences', icon: Landmark, active: (p) => p.startsWith('/account/conferences'), needsAuth: true },
@@ -78,7 +78,7 @@ export default function MobileTabBar() {
           // it goes to Explore. Profile still asks to log in.
           if (needsAuth && !user && !loading && label === 'Conferences') {
             return (
-              <Link key={label} href="/conferences/explore" className={cls} style={style}>
+              <Link key={label} href="/explore" className={cls} style={style}>
                 {inner}
               </Link>
             );

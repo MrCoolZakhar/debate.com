@@ -193,7 +193,7 @@ export default function ImportInvitePage() {
       <InviteCard
         conference={null} title="This Link Doesn't Work"
         line="The organisers may have removed your registration, or the link was cut off when it was copied. Open the full link from your email again, or ask them for a new one."
-        primary={user ? { label: 'My conferences', href: '/account/conferences' } : { label: 'Browse conferences', href: '/conferences/explore' }}
+        primary={user ? { label: 'My conferences', href: '/account/conferences' } : { label: 'Browse conferences', href: '/explore' }}
       />
     );
   }

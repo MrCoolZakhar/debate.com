@@ -372,7 +372,7 @@ function MyConferencesInner() {
                 <CrispButton tone="forest" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>Try again</CrispButton>
               )}
               {!loading && !unread && (
-                <CrispButton tone="forest" href="/conferences/explore">
+                <CrispButton tone="forest" href="/explore">
                   <Compass size={16} strokeWidth={2.2} aria-hidden />
                   Explore conferences
                 </CrispButton>

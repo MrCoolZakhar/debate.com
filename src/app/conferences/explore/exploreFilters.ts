@@ -179,7 +179,7 @@ export function matchesDateRange(startDate: string | null | undefined, from: str
 // Every active filter is in the query so a filtered view can be shared:
 //   ?search= ?continent= ?country= (repeatable) ?format= ?level= ?roles=a,b
 //   ?price= ?max= ?currency= ?when= ?from= ?to= ?sort=asc|desc ?city= ?size=
-//   ?experience= ?crisis=1 ?checkmark=1 ?committee=a,b ?all=1
+//   ?experience= ?crisis=1 ?checkmark=1 ?committee=a,b
 
 /** best = Recommended, the default. */
 export type ExploreSort = 'best' | 'asc' | 'desc';
@@ -203,8 +203,6 @@ export interface ExploreQuery {
   crisis: boolean;
   checkmark: boolean;
   committees: string[];
-  /** The full list ("See all"). */
-  all: boolean;
   /** Only conferences whose Store pays applicants' credit (?sponsored=1). */
   sponsored: boolean;
 }
@@ -236,7 +234,6 @@ export function readExploreQuery(sp: { get(name: string): string | null }): Expl
     crisis: sp.get('crisis') === '1',
     checkmark: sp.get('checkmark') === '1',
     committees: list('committee').slice(0, 12),
-    all: sp.get('all') === '1',
     sponsored: sp.get('sponsored') === '1',
   };
 }
@@ -266,7 +263,6 @@ export function writeExploreQuery(q: ExploreQuery & { continent?: string | null;
   if (q.committees.length) p.set('committee', q.committees.join(','));
   if (q.sort !== 'best') p.set('sort', q.sort);
   if (q.sponsored) p.set('sponsored', '1');
-  if (q.all) p.set('all', '1');
   const s = p.toString();
   return s ? `?${s}` : '';
 }

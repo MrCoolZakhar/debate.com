@@ -16,7 +16,7 @@ import { CardHead, RaisedCard, FOREST, INK, INK_SOFT } from '../../accountShell'
 const SMALL_BTN: React.CSSProperties = { minHeight: 44, padding: '0 14px', fontSize: T.body };
 
 const WAYS: { Icon: LucideIcon; title: string; line: string; label: string; href?: string; onClick?: () => void }[] = [
-  { Icon: Search, title: 'Apply to conferences', line: '1 credit each, back if turned down', label: 'Explore', href: '/conferences/explore' },
+  { Icon: Search, title: 'Apply to conferences', line: '1 credit each, back if turned down', label: 'Explore', href: '/explore' },
   { Icon: BookOpen, title: 'Unlock premium guides', line: 'Position papers, speeches and more', label: 'Guides', href: '/guides' },
   { Icon: Megaphone, title: 'Spotlight a conference', line: 'Promotions and extra emails, in the Store', label: 'Store', href: '/store' },
   { Icon: Gift, title: 'Send them as a gift', line: 'To a friend or your delegation', label: 'Gift', onClick: () => openGiftPopup({ kind: 'credits' }) },

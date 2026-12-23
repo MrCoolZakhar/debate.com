@@ -89,7 +89,7 @@ export default function SponsoredDayDoorCard({ draw, onClose }: { draw: AdventDr
       </p>
       <GiftCountdown window={w} accent={WINE} box="#FFFDF6" ring="#D9D0BE" ink="#1C1410" />
       <div className="gf-btns">
-        <Link className="gf-btn" href="/conferences/explore" onClick={onClose} style={{ background: WINE, color: '#FFF3EE', boxShadow: '0 4px 0 #6E1C1D' }}>
+        <Link className="gf-btn" href="/explore" onClick={onClose} style={{ background: WINE, color: '#FFF3EE', boxShadow: '0 4px 0 #6E1C1D' }}>
           Find a conference
           <ArrowRight size={18} strokeWidth={1.8} aria-hidden />
         </Link>

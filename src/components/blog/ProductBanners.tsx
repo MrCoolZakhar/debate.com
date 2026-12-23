@@ -163,7 +163,7 @@ export function MiddleBanner() {
         <div className={s.midCopy}>
           <p id="gv-banner-middle" className={s.title}>Find Your Next Conference</p>
           <p className={s.line}>Real Model UN conferences around the world, with committees that run live on your phone.</p>
-          <BannerLink href="/conferences/explore" count="banner/middle/conferences" className={s.btn}>
+          <BannerLink href="/explore" count="banner/middle/conferences" className={s.btn}>
             Explore conferences
           </BannerLink>
         </div>

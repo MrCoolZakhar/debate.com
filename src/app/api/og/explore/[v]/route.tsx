@@ -1,5 +1,5 @@
 /**
- * GET /api/og/explore/[v]  →  the share card for /conferences/explore.
+ * GET /api/og/explore/[v]  →  the share card for /explore.
  *
  * WHY IT EXISTS. The explore page was sharing the site-wide `/og-image.jpg`
  * ("MUN Conferences & Committee Software"). The page is where a DELEGATE finds

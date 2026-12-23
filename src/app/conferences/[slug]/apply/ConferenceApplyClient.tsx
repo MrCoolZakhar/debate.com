@@ -6025,7 +6025,7 @@ function ConferenceApplyInner() {
           <div>
             <p className="text-xs tracking-widest mb-3" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>404</p>
             <h1 className="font-black text-2xl mb-2" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>Conference Not Found</h1>
-            <Link href="/conferences/explore" className="text-sm font-semibold" style={{ color: 'var(--gv-main)', textDecoration: 'none' }}>
+            <Link href="/explore" className="text-sm font-semibold" style={{ color: 'var(--gv-main)', textDecoration: 'none' }}>
               Explore conferences →
             </Link>
           </div>

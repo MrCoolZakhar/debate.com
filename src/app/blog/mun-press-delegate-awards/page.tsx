@@ -190,7 +190,7 @@ export default function MunPressDelegateAwards() {
         <Faq items={FAQ} />
 
         <p>
-          The skills behind every criterion here are covered in more depth in <Link href="/blog/how-to-write-mun-press-release">how to write a MUN press release</Link>, <Link href="/blog/mun-journalist-guide">the MUN journalist&apos;s guide</Link> and <Link href="/blog/mun-press-conference-guide">how MUN press conferences work</Link>. If you are looking for a conference with a press corps to try it at, browse the <Link href="/conferences/explore">conference directory</Link>.
+          The skills behind every criterion here are covered in more depth in <Link href="/blog/how-to-write-mun-press-release">how to write a MUN press release</Link>, <Link href="/blog/mun-journalist-guide">the MUN journalist&apos;s guide</Link> and <Link href="/blog/mun-press-conference-guide">how MUN press conferences work</Link>. If you are looking for a conference with a press corps to try it at, browse the <Link href="/explore">conference directory</Link>.
         </p>
       </ArticleLayout>
     </>

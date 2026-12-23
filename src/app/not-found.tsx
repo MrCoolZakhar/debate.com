@@ -36,7 +36,7 @@ export default function NotFound() {
 
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <Link
-              href="/conferences/explore"
+              href="/explore"
               className="inline-flex items-center gap-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
               style={{
                 padding: '12px 20px', background: 'linear-gradient(135deg, #1B3828 0%, #2A5A3C 100%)', color: '#FFFDF8',

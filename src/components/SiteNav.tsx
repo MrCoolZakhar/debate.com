@@ -40,7 +40,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
 }> = [
   { en: 'Session', es: 'Sesión', fr: 'Session', ar: 'جلسة', pt: 'Sessão', kicker: { en: 'Start', es: 'Iniciar', fr: 'Lancer', ar: 'ابدأ', pt: 'Iniciar' }, href: '/sessions' },
   { en: 'Conference', es: 'Conferencia', fr: 'Conférence', ar: 'مؤتمر', pt: 'Conferência', kicker: { en: 'List your', es: 'Publica tu', fr: 'Publiez votre', ar: 'أضف', pt: 'Publique sua' }, href: '/conferences/new' },
-  { en: 'Explore',  es: 'Explorar', fr: 'Explorer', ar: 'استكشف', pt: 'Explorar', href: '/conferences/explore' },
+  { en: 'Explore',  es: 'Explorar', fr: 'Explorer', ar: 'استكشف', pt: 'Explorar', href: '/explore' },
   // MUNillion, the daily MUN game (prompt 91, 27 Nov 2026).
   { en: 'Games',    es: 'Juegos',   fr: 'Jeux',     ar: 'ألعاب', pt: 'Jogos',  href: '/munillion',
     bubble: { tone: 'daily', en: 'Daily', es: 'Diario', fr: 'Du jour', ar: 'يومي', pt: 'Diário' } },
@@ -57,7 +57,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
 const NAV_MORE: Record<string, Partial<Record<string, readonly [string, string?, string?]>>> = {
   '/sessions': { zh: ['会议', '开始'], ru: ['Заседание', 'Начать'], ko: ['회의', '시작'], ja: ['会議', '開始'], de: ['Sitzung', 'Starten'], cs: ['Zasedání', 'Zahájit'], sk: ['Zasadnutie', 'Spustiť'], tr: ['Oturum', 'Başlat'] },
   '/conferences/new': { zh: ['大会', '发布你的'], ru: ['Конференция', 'Добавьте свою'], ko: ['컨퍼런스', '등록하기'], ja: ['大会', '掲載する'], de: ['Konferenz', 'Deine'], cs: ['Konference', 'Přidejte svou'], sk: ['Konferencia', 'Pridajte svoju'], tr: ['Konferans', 'Ekle:'] },
-  '/conferences/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
+  '/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
   '/munillion': { zh: ['游戏', undefined, '每日'], ru: ['Игры', undefined, 'Сегодня'], ko: ['게임', undefined, '매일'], ja: ['ゲーム', undefined, '毎日'], de: ['Spiele', undefined, 'Täglich'], cs: ['Hry', undefined, 'Denně'], sk: ['Hry', undefined, 'Denne'], tr: ['Oyunlar', undefined, 'Günlük'] },
   '/store': { zh: ['商店'], ru: ['Магазин'], ko: ['스토어'], ja: ['ストア'], de: ['Shop'], cs: ['Obchod'], sk: ['Obchod'], tr: ['Mağaza'] },
   '/contact': { zh: ['联系'], ru: ['Контакты'], ko: ['문의'], ja: ['お問い合わせ'], de: ['Kontakt'], cs: ['Kontakt'], sk: ['Kontakt'], tr: ['İletişim'] },
@@ -69,13 +69,13 @@ function navWord(words: { en: string }, language: string, more?: string): string
 }
 
 /** SESSIONS lights on every sessions path (isSessionsPath), CREATE on the
- *  chooser and the creator under it, EXPLORE on /conferences/explore only
+ *  chooser and the creator under it, EXPLORE on /explore and /conferences/explore
  *  (owner, 12 Oct 2026: it stayed lit on a conference's own page; a
  *  conference page, /conferences/all and /conferences/in/* light nothing),
  *  and on the open roles at /jobs, GAMES on /munillion and under it, STORE on /store and /store/credits,
  *  CONTACT on /contact only. */
 function isExplorePath(pathname: string): boolean {
-  return pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/')
+  return pathname === '/explore' || pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/')
     || pathname === '/jobs' || pathname.startsWith('/jobs/');
 }
 
@@ -83,7 +83,7 @@ function isNavLinkActive(pathname: string | null, href: string | null): boolean 
   if (!pathname || !href) return false;
   if (href === '/sessions') return isSessionsPath(pathname) && !pathname.startsWith('/create');
   if (href === '/conferences/new') return pathname.startsWith('/conferences/new');
-  if (href === '/conferences/explore') return isExplorePath(pathname);
+  if (href === '/explore') return isExplorePath(pathname);
   if (href === '/munillion') return pathname === '/munillion' || pathname.startsWith('/munillion/');
   if (href === '/store') return pathname === '/store' || pathname.startsWith('/store/');
   if (href === '/contact') return pathname === '/contact';

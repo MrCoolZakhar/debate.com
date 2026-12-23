@@ -168,7 +168,7 @@ export default function Article() {
 
         <H2>Your own performance, honestly</H2>
         <p>It will suffer, and you should decide by how much before the conference rather than resenting it afterwards. Two approaches work. Either accept a quieter conference, take a General Assembly committee rather than a crisis seat, and treat the delegation as your event. Or protect your own committee, delegate the daily rhythm to a deputy, and be explicit with the team that the deputy is the first point of contact.</p>
-        <p>What does not work is pretending you can do both at full intensity. That is the head delegate who misses their own committee&apos;s drafting window at eleven on Saturday morning because somebody could not find the lunch hall, and who is then irritable with a team that has no idea why. Pick one, say which, and let people plan around it. If you are still choosing which conferences your delegation should aim at this year, the <Link href="/conferences/explore">conference directory</Link> is a reasonable place to start comparing dates, sizes and fees before you take a shortlist to your advisor.</p>
+        <p>What does not work is pretending you can do both at full intensity. That is the head delegate who misses their own committee&apos;s drafting window at eleven on Saturday morning because somebody could not find the lunch hall, and who is then irritable with a team that has no idea why. Pick one, say which, and let people plan around it. If you are still choosing which conferences your delegation should aim at this year, the <Link href="/explore">conference directory</Link> is a reasonable place to start comparing dates, sizes and fees before you take a shortlist to your advisor.</p>
       </ArticleLayout>
     </>
   );

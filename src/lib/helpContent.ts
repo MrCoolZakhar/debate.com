@@ -74,7 +74,7 @@ const DELEGATES: FaqEntry[] = [
     question: 'How do I apply to a conference?',
     answer: 'Open the conference\'s page and press Apply. The application saves a draft as you go, so you can stop and come back. Your drafts and applications are under Needs your attention in the profile menu and in your account under Conferences.',
     actions: [
-      { kind: 'link', label: 'Explore conferences', href: '/conferences/explore' },
+      { kind: 'link', label: 'Explore conferences', href: '/explore' },
       { kind: 'link', label: 'My conferences', href: '/account/conferences' },
     ],
     pages: [],

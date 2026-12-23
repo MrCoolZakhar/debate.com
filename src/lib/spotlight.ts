@@ -16,7 +16,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase as anon } from '@/lib/supabase';
 import { isPreviewFrame } from '@/lib/previewFrame';
 
-export type SpotlightPlacement = 'homepage' | 'explore' | 'region' | 'country';
+/** 'banner' is the Banner Spotlight: the picture at the top of /explore. */
+export type SpotlightPlacement = 'banner' | 'homepage' | 'explore' | 'region' | 'country';
 
 export interface FeaturedRow {
   conference_id: string;

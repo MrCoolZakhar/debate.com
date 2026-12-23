@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
           // The page moved: announce where it used to live so the 308 is read.
           ...(movedFrom ? [`https://${HOST}/conferences/${movedFrom}`] : []),
           // The listing surfaces changed too — nudge them along with the page.
-          `https://${HOST}/conferences/explore`,
+          `https://${HOST}/explore`,
         ],
       }),
     });

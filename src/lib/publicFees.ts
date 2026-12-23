@@ -1,5 +1,5 @@
 // publicFees.ts — the single source of truth for the headline delegate fee
-// shown on PUBLIC conference surfaces (homepage rail, /conferences/explore,
+// shown on PUBLIC conference surfaces (homepage rail, /explore,
 // the public conference page).
 //
 // Why this exists: `conferences.fee_amount` / `fee_currency` are legacy

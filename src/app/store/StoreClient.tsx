@@ -477,7 +477,7 @@ export default function StoreClient() {
             line={<>Applications and guides are free with <Link href="/store/credits#unlimited" className="gv-s-a">Unlimited</Link></>}
           />
           <div className="gv-st-grid4">
-            <PhotoCard name="Apply" img="/landing/podium-speaker.webp" line="Apply to any conference. Turned down? The credit comes back." price={<Price n="1" unit="credit" />} action={<Link href="/conferences/explore" className="gv-s-a gv-st-linkbtn">Explore</Link>} />
+            <PhotoCard name="Apply" img="/landing/podium-speaker.webp" line="Apply to any conference. Turned down? The credit comes back." price={<Price n="1" unit="credit" />} action={<Link href="/explore" className="gv-s-a gv-st-linkbtn">Explore</Link>} />
             <PhotoCard name="Premium Guides" img="/onboarding/campus-01.webp" line="Unlock one guide forever." price={<Price n="1" unit="credit each" />} action={<Link href="/guides" className="gv-s-a gv-st-linkbtn">See guides</Link>} />
             {/* Live since prompt 15 (owner: "credits don't cost a credit"): no price, the gift pop-up. */}
             <PhotoCard name="Gift Credits" img="/onboarding/handshake-01.webp" fresh line="Send credits to a friend or your whole delegation." price={null} action={<button type="button" className="gv-s-btn gv-s-small gv-s-cream" onClick={() => openGiftPopup({ kind: 'credits', amount: 1 })}>Gift a credit</button>} />

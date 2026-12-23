@@ -2,26 +2,24 @@
 
 // ── Open roles on Explore (Peter's Round 4, 22 Dec 2026) ────────────────────
 // The Job Board left the top bar and lives here: a white card beside the
-// conferences on desktop (seven roles, See all opens /jobs), and the whole list
+// conferences on desktop, ending level with them (the page draws See all), and the whole list
 // under the Roles switch on phones. Same read as /jobs (`job_board`); a role
 // opens on /jobs?listing=<id>.
 
-import { useRouter } from 'next/navigation';
 import IntentLink from '../IntentLink';
-import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
-import { useAuth } from '@/components/AuthProvider';
-import { openAuth } from '@/lib/authModal';
+import { useAmbassadorProgramOpen } from '@/app/jobs/AmbassadorJobCard';
 import { jobOfferChips, type JobCard } from '@/lib/jobBoard';
 
 export const OPEN_ROLES_CSS = `
-.gx-roles { background: #FFFFFF; border-radius: 20px; padding: 8px 16px 16px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
-.gx-role { display: flex; align-items: center; gap: 11px; padding: 9px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
+.gx-roles { display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
+.gx-role { display: flex; align-items: center; gap: 11px; padding: 7px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
+.gx-role.is-amb { background: #FBF4DC; box-shadow: inset 0 0 0 2px #EED98A; padding: 11px 12px; margin: 0 -4px 2px; border-radius: 14px; }
 .gx-role:focus-visible { outline: 3px solid #1B3828; outline-offset: 2px; }
 .gx-role-txt { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
 .gx-role-t { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .gx-role-c { display: block; font-size: 13.5px; color: #5C5248; overflow-wrap: anywhere; }
-.gx-role-o { flex: 0 0 auto; max-width: 92px; text-align: right; line-height: 1.3; font-size: 13.5px; color: #5C5248; } .gx-role-o b { display: block; font-size: 14px; font-weight: 700; color: #8A6614; }
+.gx-role-o { flex: 0 0 auto; max-width: 116px; text-align: right; line-height: 1.3; font-size: 13.5px; color: #5C5248; } .gx-role-o b { display: block; font-size: 14px; font-weight: 700; color: #8A6614; }
 .gx-role:hover .gx-role-t { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) { .gx-roles { padding: 6px 14px 16px; border-radius: 20px; } }
 `;
@@ -45,16 +43,20 @@ export default function OpenRoles({ jobs, limit }: {
   jobs: JobCard[] | null;
   limit?: number;
 }) {
-  const router = useRouter();
-  const { user } = useAuth();
-  // /jobs opens its own posting pop-up when this press was remembered.
-  const post = () => {
-    try { window.sessionStorage.setItem('gavelling-job-post-pending', '1'); } catch { /* they press it there */ }
-    router.push('/jobs');
-    if (!user) openAuth();
-  };
+  // Applications to become a Gavelling Ambassador are pinned first while they are open.
+  const ambassador = useAmbassadorProgramOpen();
   return (
     <div className="gx-roles">
+      {ambassador && (
+        <IntentLink href="/ambassadors/apply" className="gx-role is-amb">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.png" alt="" width={40} height={40} style={{ borderRadius: 9999, flexShrink: 0 }} />
+          <span className="gx-role-txt">
+            <span className="gx-role-t">Gavelling Ambassador</span>
+            <span className="gx-role-c">Free Unlimited. Closes 15 January</span>
+          </span>
+        </IntentLink>
+      )}
       {jobs === null && Array.from({ length: 5 }).map((_, i) => (
         <span key={i} aria-hidden className="gx-role animate-pulse">
           <span style={{ width: 40, height: 40, borderRadius: 9999, background: '#E9E2D3', flexShrink: 0 }} />
@@ -79,7 +81,6 @@ export default function OpenRoles({ jobs, limit }: {
           </IntentLink>
         );
       })}
-      <CrispButton tone="line" size={44} onClick={post} style={{ width: '100%', marginTop: 6 }}>Post a role</CrispButton>
     </div>
   );
 }

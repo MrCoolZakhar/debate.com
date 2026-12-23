@@ -42,7 +42,7 @@ export const metadata: Metadata = pageMetadata({
 // No extra link row under the page (removed 24 Sep 2026: it read as a second
 // footer). Every hub it carried is reached by a plain server-rendered <a> on
 // this page already: the site nav (/sessions, /about, /contact), the page's own
-// sections (/conferences/explore, /jobs,
+// sections (/explore, /jobs,
 // /organisers) and FooterLegal (/conferences/all, /blog, /create, /join).
 
 const organizationSchema = {

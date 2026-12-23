@@ -171,7 +171,7 @@ export default function Article() {
         </FactCard>
         <p>Three practical points. Conferences allocate against experience as well as preference, so an honest experience answer gets you a better fit than an inflated one. A double delegation, where two people share one country, is a different experience again: you get half the speaking slots and a partner to draft with, which suits a nervous first-timer well. And if a committee is listed with a character sheet rather than a country slate, assume crisis procedure whatever the name says.</p>
         <p>Once you know the room, the preparation diverges sharply. A GA committee rewards a deep read of your country&rsquo;s <Link href="/blog/mun-country-research">voting record and stated position</Link>; a crisis cabinet rewards knowing exactly what your character can order without asking anyone. Both reward <Link href="/blog/mun-conference-preparation">arriving prepared</Link> in the specific way the room uses.</p>
-        <p>If you are still choosing a conference rather than a committee, the <Link href="/conferences/explore">conference directory</Link> lists what each one is running, and the committee list tells you more about a conference than the promotional page does.</p>
+        <p>If you are still choosing a conference rather than a committee, the <Link href="/explore">conference directory</Link> lists what each one is running, and the committee list tells you more about a conference than the promotional page does.</p>
 
         <H2>Frequently Asked Questions</H2>
         <Faq items={FAQ} />

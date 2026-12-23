@@ -6,6 +6,9 @@ import { isGavellingListing, listingMeta } from '@/lib/listings';
 /** How many cards the opening view shows beside the roles. */
 export const OPENING = 12;
 
+/** Places in the banner of /explore: the Banner Spotlight's five a day. */
+export const HERO_PLACES = 5;
+
 type Rated = {
   start_date: string | null;
   is_verified?: boolean;

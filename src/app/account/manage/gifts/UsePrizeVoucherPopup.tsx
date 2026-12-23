@@ -182,7 +182,7 @@ export default function UsePrizeVoucherPopup({ voucher, onClose }: { voucher: Pr
                 <p className="gv-pvp-fine" style={{ fontSize: T.body, color: INK }}>
                   {loadError || 'You need a delegate application to a conference hosted on Gavelling first. Apply, then come back to use your voucher.'}
                 </p>
-                <Link className="gv-acct-btn" href="/conferences/explore" onClick={close} style={{ alignSelf: 'flex-start', textDecoration: 'none' }}>Explore conferences</Link>
+                <Link className="gv-acct-btn" href="/explore" onClick={close} style={{ alignSelf: 'flex-start', textDecoration: 'none' }}>Explore conferences</Link>
               </>
             ) : (
               <>
