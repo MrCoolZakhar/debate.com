@@ -11,12 +11,13 @@ import { IMPORTS_PAID_LAUNCH, importsArePaid, isChargedImportRole, isImportCredi
 import { GavellingImportPopup, type ImportInvoice } from './ImportCheckout';
 import { useConfirmModal } from '@/components/ConfirmModal';
 import {
-  buildImportTemplateWorkbook, parseImportFile, classifyImportRows,
+  buildImportTemplateWorkbook, parseImportFile, classifyImportRows, MAX_IMPORT_PEOPLE,
   type ClassifiedImportRow, type CommitteeLite, type ImportableRole, type RosterSlot,
   type ExistingApplication, type ParsedImportRow, type TemplateCommittee,
 } from '@/lib/applicantImport';
 import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
+import { looksLikeSameDelegation } from '@/lib/similarDelegations';
 import { chunk, fetchAllRows } from '@/lib/fetchAllRows';
 import { notifyErr } from '@/lib/appNotify';
 import {
@@ -61,6 +62,8 @@ interface DbContext {
   existingAllocations: Set<string>;
   committeeSlots: Map<string, RosterSlot[]>;
   existingByEmail: Map<string, { role: string; name: string | null }[]>;
+  /** The names of the delegations the conference already has. */
+  delegations: string[];
 }
 
 /** New people written in one request. */
@@ -75,12 +78,13 @@ class ContextReadError extends Error {}
 async function loadContext(supabase: ReturnType<typeof getAuthedClient>, conferenceId: string): Promise<DbContext> {
   // Paged: one request stops silently at 1,000 rows, and a short list here means
   // duplicate people and countries "not in the committee".
-  const [committeesRes, appsRes, allocsRes] = await Promise.all([
+  const [committeesRes, appsRes, allocsRes, societiesRes] = await Promise.all([
     supabase.from('conference_committees').select('id, name, abbreviation, delegation_size').eq('conference_id', conferenceId),
     fetchAllRows((from, to) => supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId).order('id').range(from, to)),
     fetchAllRows((from, to) => supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId).order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase.from('societies').select('name').eq('conference_id', conferenceId).order('id').range(from, to)),
   ]);
-  if (committeesRes.error || appsRes.error || allocsRes.error) throw new ContextReadError();
+  if (committeesRes.error || appsRes.error || allocsRes.error || societiesRes.error) throw new ContextReadError();
   const committees = committeesRes.data;
   const apps = appsRes.data;
   const allocs = allocsRes.data;
@@ -145,7 +149,32 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
     }
   }
 
-  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots, existingByEmail };
+  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots, existingByEmail, delegations: (societiesRes.data as { name: string | null }[]).map(s => s.name ?? '').filter(Boolean) };
+}
+
+/** A new delegation name in the file that looks like another one: `use` is the name to keep. */
+interface DelegationClash { name: string; use: string; exists: boolean }
+
+function delegationClashes(rows: ClassifiedImportRow[], existing: string[]): DelegationClash[] {
+  const key = (n: string) => n.trim().toLowerCase();
+  const have = new Set(existing.map(key));
+  // The file's NEW names, the ones with the most people first.
+  const count = new Map<string, { name: string; n: number }>();
+  for (const r of rows) {
+    const name = r.cls === 'error' ? null : r.resolved.societyName;
+    if (!name || have.has(key(name))) continue;
+    const c = count.get(key(name)) ?? { name, n: 0 };
+    c.n++;
+    count.set(key(name), c);
+  }
+  const fresh = [...count.values()].sort((a, b) => b.n - a.n).map(c => c.name);
+  const out: DelegationClash[] = [];
+  fresh.forEach((name, i) => {
+    const known = existing.find(e => looksLikeSameDelegation(name, e));
+    const twin = known ?? fresh.slice(0, i).find(f => looksLikeSameDelegation(name, f));
+    if (twin) out.push({ name, use: twin, exists: !!known });
+  });
+  return out;
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -342,6 +371,11 @@ export default function ImportPage() {
         setPhase('upload');
         return;
       }
+      if (rows.length > MAX_IMPORT_PEOPLE) {
+        setFileError(`This file has ${rows.length} people. Import up to ${MAX_IMPORT_PEOPLE} at a time: split it into smaller files and bring them in one after another.`);
+        setPhase('upload');
+        return;
+      }
       const supabase = getAuthedClient(session.access_token);
       const ctx = await loadContext(supabase, conference.id);
       const classified = classifyImportRows(rows, ctx);
@@ -373,6 +407,16 @@ export default function ImportPage() {
   function applyRowFix(rowNumber: number, patch: Partial<ParsedImportRow>) {
     if (!dbContext) return;
     const next = rawRows.map(r => (r.rowNumber === rowNumber ? { ...r, ...patch } : r));
+    setRawRows(next);
+    setClassifiedRows(classifyImportRows(next, dbContext));
+    setConfirming(false);
+  }
+
+  /** Two spellings of one delegation: every row of the first takes the second's name. */
+  function mergeDelegationName(from: string, to: string) {
+    if (!dbContext) return;
+    const key = from.trim().toLowerCase();
+    const next = rawRows.map(r => (r.delegation.trim().toLowerCase() === key ? { ...r, delegation: to } : r));
     setRawRows(next);
     setClassifiedRows(classifyImportRows(next, dbContext));
     setConfirming(false);
@@ -962,6 +1006,8 @@ export default function ImportPage() {
             onImport={handleImportClick}
             onChooseFile={() => fileInputRef.current?.click()}
             onFixRow={applyRowFix}
+            clashes={phase === 'preview' && dbContext ? delegationClashes(classifiedRows, dbContext.delegations) : []}
+            onUseDelegation={mergeDelegationName}
             onReset={resetToUpload}
             importBlocked={importBlocked}
             invitesQueued={lastInviteQueued}

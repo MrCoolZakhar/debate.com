@@ -13,6 +13,9 @@ import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
 // No seat column (owner, 3 Dec 2026): delegates sharing a country are equal, so rows
 // naming the same committee and country take its places in order. A "seat" column in
 // an older file is ignored like any other unknown column.
+/** People in one organiser import (Christian, 23 Dec 2026): a bigger file is asked to come in parts. */
+export const MAX_IMPORT_PEOPLE = 200;
+
 export const CANONICAL_HEADERS = ['email', 'name', 'role', 'delegation', 'payment', 'committee', 'country'] as const;
 export type CanonicalHeader = (typeof CANONICAL_HEADERS)[number];
 /** The only columns a file must have. Every other column, when absent, reads

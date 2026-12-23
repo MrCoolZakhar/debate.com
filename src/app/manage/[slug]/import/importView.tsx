@@ -476,7 +476,7 @@ export type ImportFilter = 'all' | 'noSeat' | 'skipped';
 export function ImportReview({
   phase, fileName, rows, committees, results, filter, onFilter, confirming, onCancelConfirm,
   accepted, onAccepted, onImport, onChooseFile, onFixRow, onReset,
-  importBlocked, invitesQueued, applicationsHref, storeHref, footer,
+  importBlocked, invitesQueued, applicationsHref, storeHref, footer, clashes, onUseDelegation,
 }: {
   phase: 'preview' | 'importing' | 'results';
   fileName: string | null;
@@ -497,6 +497,9 @@ export function ImportReview({
   invitesQueued: number | null;
   applicationsHref: string;
   storeHref: string;
+  /** New delegation names that look like another one, before the import. */
+  clashes: { name: string; use: string; exists: boolean }[];
+  onUseDelegation: (from: string, to: string) => void;
   /** Shown under the bar once the import is done (the invites line). */
   footer?: ReactNode;
 }) {
@@ -538,6 +541,7 @@ export function ImportReview({
     noSeatCount > 0 ? `${noSeatCount} without an allocation` : null,
     skippedCount > 0 ? `${skippedCount} skipped` : null,
     notedCount > 0 ? `${notedCount} with a note` : null,
+    clashes.length > 0 ? `${clashes.length} delegation ${clashes.length === 1 ? 'name looks' : 'names look'} like another one` : null,
   ].filter(Boolean).join(', ');
   const confirmLine = [
     inviteCount > 0 ? `This sends an invite email to ${peopleWord(inviteCount)}.` : 'This sends no invite emails.',
@@ -560,6 +564,19 @@ export function ImportReview({
         {skippedCount > 0 && <BigCount n={skippedCount} word="skipped" color={RED} />}
         {done && unchangedCount > 0 && <BigCount n={unchangedCount} word="already up to date" color={INK_SOFT} />}
       </div>
+
+      {clashes.length > 0 && (
+        <div className="flex flex-col gap-2 mb-4">
+          {clashes.map(c => (
+            <div key={c.name} className="gv-imp-slim" style={{ backgroundColor: 'rgba(238,217,138,0.22)' }}>
+              <p className="[overflow-wrap:anywhere]" style={{ flex: 1, margin: 0, color: '#5A4210', minWidth: 180 }}>
+                <b>{c.name}</b> looks like <b>{c.use}</b>{c.exists ? ', already at your conference' : ', also in this file'}. Two names make two delegations
+              </p>
+              <button type="button" className="gv-imp-link" onClick={() => onUseDelegation(c.name, c.use)}>Use one name</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {done && invitesQueued !== null && invitesQueued > 0 && (
         <p className="gv-imp-ok" style={{ margin: '-4px 0 12px' }}>Invites sent to {peopleWord(invitesQueued)}</p>

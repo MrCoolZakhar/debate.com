@@ -15,7 +15,7 @@
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
-import { CANONICAL_HEADERS, type CanonicalHeader } from '@/lib/applicantImport';
+import { CANONICAL_HEADERS, MAX_IMPORT_PEOPLE, type CanonicalHeader } from '@/lib/applicantImport';
 import { IMPORTS_PAID_LAUNCH } from './importQuote';
 
 const FONT = "var(--font-brand), sans-serif";
@@ -44,7 +44,7 @@ const COLUMNS: Record<CanonicalHeader, Column> = {
   delegation: {
     what: 'Their school or delegation',
     needed: 'No',
-    values: 'Any name. A new one is added to your delegations',
+    values: 'Any name, spelled the same way every time. A new one is added to your delegations',
   },
   payment: {
     what: 'Whether they have paid',
@@ -132,7 +132,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Upload and Check</h3>
               <p className="gv-hiw-text">
-                Drop the file on this page, as CSV or Excel. You see every row first: ready, without an allocation (they come in and you allocate them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
+                Drop the file on this page, as CSV or Excel, with up to {MAX_IMPORT_PEOPLE} people. For more, use several files. You see every row first: ready, without an allocation (they come in and you allocate them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
               </p>
               <p className="gv-hiw-text">Nothing is imported until you press Import and confirm</p>
             </div>
