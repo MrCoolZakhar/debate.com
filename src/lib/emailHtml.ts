@@ -369,7 +369,10 @@ export function buildPreheader(blocks: EmailBlock[], ctx: EmailTokenContext): st
     : raw
   )
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    // The inbox line is the news itself: "Hi Alex," used up its first words.
+    .replace(/^(?:hi|hello|hey|dear)\b[^,.!?]{0,60},\s*(?=\S)/i, '')
+    .replace(/^\p{Ll}/u, c => c.toUpperCase());
 
   if (!flat) return '';
   return flat.length > 140 ? `${flat.slice(0, 137).trimEnd()}…` : flat;

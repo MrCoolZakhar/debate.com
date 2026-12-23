@@ -38,6 +38,8 @@ export interface DefaultEventEmail {
 
 /** The press seat email's product shots (public/email/shots, see public/email/README.md). */
 const PRESS_SHOTS = 'https://gavelling.com/email/shots/';
+/** A chair's one button: their own page at the conference. */
+const CHAIR_BUTTON: EmailBlock = { type: 'button', label: 'Open my chair page', destination: 'documents' };
 const VIEW_CONFERENCE_BUTTON: EmailBlock = { type: 'button', label: 'View my conference', destination: 'documents' };
 
 /** The receipt is the email a delegate keeps, and the next thing they need
@@ -390,20 +392,32 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
       { type: 'button', label: 'Send it back', destination: 'documents' },
     ],
   },
-  chair_assigned: {
-    subject: "You've been assigned as a chair: {{conference_name}}",
+  // The two chair emails. A chair with no committee yet gets the version in
+  // AUDIENCE_EVENT_EMAILS below instead.
+  chair_accepted: {
+    subject: "You're chairing {{committee}} at {{conference_name}}",
     blocks: [
-      { type: 'paragraph', variant: 'heading', content: "You're on the dais" },
-      { type: 'paragraph', content: "Hi {{delegate_name}},\n\nYou've been assigned as a chair at {{conference_name}}." },
-      // No iconFrom here: a chair's application almost never carries an
-      // assigned committee or country (46 of 376 in production), so a
-      // committee emblem would resolve to nothing for most chairs.
+      { type: 'paragraph', variant: 'heading', content: "You're chairing {{committee}}" },
+      { type: 'paragraph', content: "Hi {{delegate_name}},\n\n{{conference_name}} has accepted you as a chair, and this is your committee." },
       { type: 'facts', items: [
-        { label: 'Committee', value: '{{committee}}' },
-        { label: 'Your role', value: '{{role}}' },
+        { label: 'Your committee', value: '{{committee}}', iconFrom: 'committee' },
+        { label: 'Dates', value: '{{conference_dates}}' },
       ] },
-      { type: 'paragraph', content: 'Your session tools, roll call, speakers list, motions, documents and voting, appear under this committee. Your session code arrives closer to the conference.' },
-      VIEW_CONFERENCE_BUTTON,
+      { type: 'paragraph', content: 'Your chair page has the committee, its documents and your delegates. The code and password for your room appear there closer to the day.' },
+      CHAIR_BUTTON,
+    ],
+  },
+  chair_assigned: {
+    subject: 'Your committee is {{committee}}: {{conference_name}}',
+    blocks: [
+      { type: 'paragraph', variant: 'heading', content: 'Your committee is {{committee}}' },
+      { type: 'paragraph', content: "Hi {{delegate_name}},\n\nYou're chairing **{{committee}}** at {{conference_name}}." },
+      { type: 'facts', items: [
+        { label: 'Your committee', value: '{{committee}}', iconFrom: 'committee' },
+        { label: 'Dates', value: '{{conference_dates}}' },
+      ] },
+      { type: 'paragraph', content: 'Your chair page has the committee, its documents and your delegates. The code and password for your room appear there closer to the day.' },
+      CHAIR_BUTTON,
     ],
   },
   committee_chair_invite: {
@@ -664,7 +678,121 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
   },
 };
 
-/** Looks up eventKey's default subject + blocks. null if the key isn't recognized. */
-export function getDefaultEventEmail(eventKey: string): DefaultEventEmail | null {
-  return DEFAULT_EVENT_EMAILS[eventKey] ?? null;
+// ── Who is reading ───────────────────────────────────────────────────────────
+// Owner, 23 Dec 2026: "the wording for chairs should be slightly different. It
+// should be very much like you're chairing and it's not an allocation, but you
+// haven't been assigned a committee yet, or like, oh, this is your committee."
+//
+// The same event reaches delegates, chairs and the organising team, so our
+// default copy has a version for each. 'chair' knows their committee,
+// 'chair_waiting' has none yet, 'team' is secretariat and staff. An event with
+// no version here uses the general copy. A chair is never told about an
+// "allocation". The edge function `event-emails` carries the same versions of
+// application_accepted (supabase-functions/event-emails): change both.
+export type EmailAudience = 'chair' | 'chair_waiting' | 'team';
+
+export function emailAudience(role: string | null | undefined, hasCommittee: boolean): EmailAudience | null {
+  if (role === 'chair') return hasCommittee ? 'chair' : 'chair_waiting';
+  if (role === 'secretariat' || role === 'staff') return 'team';
+  return null;
+}
+
+const CHAIR_ACCEPTED_WAITING: DefaultEventEmail = {
+  subject: "You're chairing at {{conference_name}}",
+  blocks: [
+    { type: 'paragraph', variant: 'heading', content: "You're chairing" },
+    { type: 'paragraph', content: "Hi {{delegate_name}},\n\n{{conference_name}} has accepted you as a chair.\n\nYou haven't been assigned a committee yet. The organizing team is still deciding, and we'll email you as soon as they choose yours." },
+    CHAIR_BUTTON,
+  ],
+};
+
+const AUDIENCE_EVENT_EMAILS: Record<string, Partial<Record<EmailAudience, DefaultEventEmail>>> = {
+  application_received: {
+    chair_waiting: {
+      subject: "We've received your application to chair at {{conference_name}}",
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: 'Your chair application is in' },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThanks for applying to chair at {{conference_name}}. Your application is with the organizing team.\n\nThere is nothing else to do for now. We'll email you as soon as they decide." },
+        VIEW_CONFERENCE_BUTTON,
+      ],
+    },
+    team: {
+      subject: "We've received your application to {{conference_name}}",
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: 'Your application is in' },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThanks for applying to join the team at {{conference_name}}. Your application is with the organizers.\n\nThere is nothing else to do for now. We'll email you as soon as they decide." },
+        VIEW_CONFERENCE_BUTTON,
+      ],
+    },
+  },
+  application_accepted: {
+    chair: DEFAULT_EVENT_EMAILS.chair_accepted,
+    chair_waiting: CHAIR_ACCEPTED_WAITING,
+    team: {
+      subject: "You're on the team at {{conference_name}}",
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: "You're on the team" },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\n{{conference_name}} has accepted your application, and you're now part of the team.\n\nThe organizers will tell you what comes next. Your conference page keeps everything they share with you in one place." },
+        { type: 'facts', items: [
+          { label: 'Your role', value: '{{role}}' },
+          { label: 'Dates', value: '{{conference_dates}}' },
+        ] },
+        VIEW_CONFERENCE_BUTTON,
+      ],
+    },
+  },
+  // The organiser's own "Accepted, chairs" email (CHAIR_ACCEPTED_KEY in emailEvents.ts).
+  chair_accepted: { chair_waiting: CHAIR_ACCEPTED_WAITING },
+  application_rejected: {
+    chair_waiting: {
+      subject: 'An update on your application to chair at {{conference_name}}',
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: 'About your application' },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThank you for applying to chair at {{conference_name}}. The team isn't able to offer you a chair position this time.\n\nWe know that's disappointing to read. A conference only has a few places on each dais, so good chairs are turned away every year. We hope you'll apply again." },
+      ],
+    },
+    team: {
+      subject: 'An update on your {{conference_name}} application',
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: 'About your application' },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThank you for applying to join the team at {{conference_name}}. They aren't able to offer you a place this time.\n\nWe know that's disappointing to read. Teams are small, so good people are turned away every year. We hope you'll apply again." },
+      ],
+    },
+  },
+  chair_assigned: { chair_waiting: CHAIR_ACCEPTED_WAITING },
+  session_chair_invite: {
+    chair_waiting: {
+      subject: 'Your room is ready: {{conference_name}}',
+      blocks: [
+        { type: 'paragraph', variant: 'heading', content: 'Your room is ready' },
+        { type: 'paragraph', content: "Hi {{delegate_name}},\n\nYour session code and chair password are on your chair page. Use them to open your committee room when it's time to gavel in." },
+        CHAIR_BUTTON,
+      ],
+    },
+  },
+};
+
+/** Events answered before anyone has a committee: one chair version covers both. */
+const SAME_FOR_EVERY_CHAIR = new Set(['application_received', 'application_rejected']);
+
+/** Who our own wording of an email has a version for, for the "Read it as"
+ *  switch in the preview. One entry means everybody reads the same words. */
+export function emailReaders(eventKey: string): { audience: EmailAudience | null; label: string }[] {
+  const versions = AUDIENCE_EVENT_EMAILS[eventKey];
+  if (eventKey === 'chair_accepted' || eventKey === 'session_chair_invite') {
+    return [{ audience: 'chair', label: 'Has a committee' }, { audience: 'chair_waiting', label: 'No committee yet' }];
+  }
+  // chair_assigned only ever goes to somebody who has a committee.
+  if (!versions || eventKey === 'chair_assigned') return [{ audience: null, label: 'Everyone' }];
+  return SAME_FOR_EVERY_CHAIR.has(eventKey)
+    ? [{ audience: null, label: 'Delegate' }, { audience: 'chair_waiting', label: 'Chair' }, { audience: 'team', label: 'Your team' }]
+    : [{ audience: null, label: 'Delegate' }, { audience: 'chair', label: 'Chair' }, { audience: 'chair_waiting', label: 'Chair, no committee yet' }, { audience: 'team', label: 'Your team' }];
+}
+
+/** Looks up eventKey's default subject + blocks. null if the key isn't recognized.
+ *  `audience` picks the version for a chair or the team when the event has one. */
+export function getDefaultEventEmail(eventKey: string, audience?: EmailAudience | null): DefaultEventEmail | null {
+  const versions = AUDIENCE_EVENT_EMAILS[eventKey];
+  const reader = audience === 'chair' && SAME_FOR_EVERY_CHAIR.has(eventKey) ? 'chair_waiting' : audience;
+  return (reader ? versions?.[reader] : undefined) ?? DEFAULT_EVENT_EMAILS[eventKey] ?? null;
 }

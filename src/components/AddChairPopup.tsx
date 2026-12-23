@@ -134,7 +134,7 @@ function useAddChair({ conferenceId, committee, pushDraftNotice, onDone }: AddCh
       if (!res?.ok) { setError(res?.message || `${nameOf(r)} could not be added. Try again.`); return; }
       notifyOk(`${nameOf(r)} now chairs ${shortOf(committee)}`, 'add-chair');
       try {
-        const sent = await queueEventEmail(supabase, conferenceId, 'chair_assigned', [r.id]);
+        const sent = await queueEventEmail(supabase, conferenceId, 'chair_assigned', [r.id], undefined, { committeeId: committee.id });
         if (pushDraftNotice) notifyIfNeeded(sent, pushDraftNotice);
         const held = heldUnresolvedMessage(sent);
         if (held) notifyErr(held, 'email-held');

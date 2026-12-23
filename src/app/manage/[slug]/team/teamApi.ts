@@ -81,6 +81,8 @@ export async function loadTeamApplicantsV2(conferenceId: string): Promise<TeamAp
  *  only when the application was still waiting. */
 export async function acceptChair(args: {
   conferenceId: string; appId: string; committeeId: string | null; pushDraftNotice: PushDraftNotice;
+  /** The caller sends the acceptance email itself (a role swap). */
+  noEmail?: boolean;
 }): Promise<{ ok: true; status: string; committeeId: string | null; followUpFailed: boolean } | { ok: false; message: string }> {
   const supabase = await getFreshAuthedClient();
   if (!supabase) return { ok: false, message: 'Your session has expired, please refresh and sign in again.' };
@@ -89,9 +91,15 @@ export async function acceptChair(args: {
   const r = (data ?? null) as { ok?: boolean; status?: string; committee_id?: string | null; was?: string; message?: string } | null;
   if (!r?.ok) return { ok: false, message: r?.message || 'Could not accept the application. Please try again.' };
   let followUpFailed = false;
-  if (r.was === 'submitted') {
+  // Accepted before and given a committee now: the "Your committee" email. A new
+  // chair gets one email, which already names the committee.
+  const firstAnswer = r.was === 'submitted';
+  if (!args.noEmail && (firstAnswer || args.committeeId)) {
     try {
-      const result = await queueEventEmail(supabase, args.conferenceId, 'application_accepted', [args.appId]);
+      const result = await queueEventEmail(
+        supabase, args.conferenceId, firstAnswer ? 'application_accepted' : 'chair_assigned', [args.appId],
+        undefined, { committeeId: args.committeeId },
+      );
       notifyIfNeeded(result, args.pushDraftNotice);
       const fellBack = fallbackDefaultMessage(result);
       if (fellBack) notifyErr(fellBack, 'email-held');

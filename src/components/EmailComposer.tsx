@@ -49,13 +49,15 @@ import {
   type EmailTokenContext, type EmailTokenKey,
 } from '@/lib/emailTokens';
 import {
-  type EmailBlock, type ButtonBlock, type ButtonDestination, type ImageBlock, type ParagraphVariant,
+  type EmailBlock, type ButtonBlock, type ButtonDestination, type ImageBlock, type ParagraphVariant, type FactsBlock,
   BUTTON_DESTINATION_LABELS, flattenBlocksToPlainText, calendarUrlFor,
 } from '@/lib/emailBlocks';
 import { renderEmailHtml, resolveEmailTheme, socialLinks, type EmailRenderConference } from '@/lib/emailHtml';
 import {
   emailBannerUrl, emailDatesLabel, emailCardFor, secretariatSignature, EMAIL_ASSET_BASE,
+  emailCardSubject,
 } from '@/lib/emailCard';
+import type { EmailAudience } from '@/lib/defaultEmails';
 import { companyLegalLines } from '@/lib/companyDetails';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
@@ -130,11 +132,28 @@ export interface PreviewCandidate {
   id: string;
   label: string;
   ctx: EmailTokenContext;
+  /** Which version of our default copy they would read (defaultEmails.ts). */
+  audience?: EmailAudience | null;
 }
 
 export interface EmailComposerValue {
   subject: string;
   blocks: EmailBlock[];
+}
+
+/** The things spam filters mark down that an organiser can put right here, worst
+ *  first; null when there is nothing. A hint, never a stop (23 Dec 2026). */
+export function looksLikeSpam(subject: string, blocks: EmailBlock[]): string | null {
+  const plain = subject.replace(/\{\{[^}]*\}\}/g, '');
+  const words = plain.split(/\s+/).filter(w => /\p{L}{4,}/u.test(w));
+  if (words.length >= 3 && words.filter(w => w === w.toUpperCase()).length > words.length / 2) return 'Write the subject in normal letters, not all capitals.';
+  if ((plain.match(/!/g) ?? []).length > 1) return 'One exclamation mark in the subject is enough.';
+  if ((plain.match(/\p{Extended_Pictographic}/gu) ?? []).length > 1) return 'Keep the subject to one emoji at most.';
+  const text = blocks.map(b => (b.type === 'paragraph' ? b.content : '')).join(' ');
+  if (/\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rebrand\.ly|is\.gd)\//i.test(text + blocks.map(b => ('url' in b && typeof b.url === 'string' ? b.url : '')).join(' '))) return 'Use the full link, not a shortened one.';
+  const count = text.split(/\s+/).filter(Boolean).length;
+  if (count > 0 && blocks.some(b => b.type === 'image' && b.url) && count < 20) return 'Add a few more words. A picture with almost no text is often junked.';
+  return null;
 }
 
 interface EmailComposerProps {
@@ -266,6 +285,33 @@ function useIsWide(): boolean {
 }
 
 // ── Small shared bits ────────────────────────────────────────────────────────
+
+/** The lines the facts block can carry, in the order they are offered. */
+const FACT_LINES: { key: EmailTokenKey; label: string }[] = [
+  { key: 'committee', label: 'Committee' },
+  { key: 'country', label: 'Country' },
+  { key: 'role', label: 'Role' },
+  { key: 'delegation_name', label: 'Delegation' },
+  { key: 'conference_dates', label: 'Dates' },
+  { key: 'fee', label: 'Fee' },
+];
+
+/** A facts value with its merge fields drawn as the same gold pills as in the text. */
+function FactValue({ value }: { value: string }) {
+  return (
+    <>
+      {value.split(/(\{\{\w+\}\})/).map((part, i) => {
+        const key = /^\{\{(\w+)\}\}$/.exec(part)?.[1];
+        if (!key) return <span key={i}>{part}</span>;
+        return (
+          <span key={i} title={tokenIdentity(key).becomes} className="inline-block" style={{ backgroundColor: '#F6EDCB', border: '1px solid rgba(182,135,31,0.35)', borderRadius: 999, padding: '2px 9px', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: FOREST, whiteSpace: 'nowrap' }}>
+            {tokenIdentity(key).glyph} {tokenShort(key)}
+          </span>
+        );
+      })}
+    </>
+  );
+}
 
 function HighlightedText({ text }: { text: string }) {
   const segments = splitResolvedText(text);
@@ -806,6 +852,10 @@ export default function EmailComposer({
     setBlocks(bs => bs.map(b => (b._id === id && b.type === 'image' ? { ...b, ...patch } : b)));
   }
 
+  function patchFacts(id: string, items: FactsBlock['items']) {
+    setBlocks(bs => bs.map(b => (b._id === id && b.type === 'facts' ? { ...b, items } : b)));
+  }
+
   function setVariant(id: string, variant: ParagraphVariant) {
     // 'body' is stored as an ABSENT variant so an untouched (or reverted)
     // paragraph keeps the exact stored shape older rows have.
@@ -1164,8 +1214,18 @@ export default function EmailComposer({
       { ok: paragraphs.length > 0, label: 'Something to say', fix: 'Add at least one line of text.' },
       { ok: buttons.every(b => b.label.trim()), label: 'Every button has words', fix: 'A button with no words reads "Learn more".' },
       { ok: images.every(b => b.url && b.alt.trim()), label: 'Every picture described', fix: 'Some people never see the picture. The description is what they read instead.' },
+      (() => {
+        const why = looksLikeSpam(subject, blocks);
+        return { ok: !why, label: why ? 'This could land in junk' : 'Nothing that looks like spam', fix: why ?? '' };
+      })(),
     ];
   }, [blocks, subject]);
+
+  /** The line in their inbox, read from the real email: the hidden first line it carries. */
+  const inboxLine = useMemo(() => {
+    const hidden = /<div style="display:none;[^"]*">([\s\S]*?)<\/div>/.exec(previewHtml)?.[1] ?? '';
+    return hidden.replace(/&#\d+;/g, m => (m === '&#39;' ? "'" : '')).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  }, [previewHtml]);
 
   // ── Pieces ─────────────────────────────────────────────────────────────────
 
@@ -1593,14 +1653,9 @@ export default function EmailComposer({
           </div>
         )}
 
-        {/* A labelled-facts block, read-only for now.
-            It cannot be created or edited here yet, but it MUST be shown: the
-            default allocation, payment and receipt emails contain one, and
-            turnOnDefaultEmail copies those blocks into the organiser's own
-            template. Without this branch the block still survived a save (the
-            per-type `&&` guards mean nothing is dropped from state) but showed
-            as a blank card, so an organiser would be looking at an unexplained
-            gap where their delegate sees committee and country. */}
+        {/* The labelled facts: the words on the left are theirs to write, the
+            value on the right is filled in for each person, and a line can be
+            added or taken out (23 Dec 2026, read-only before). */}
         {block.type === 'facts' && (
           <div style={{ padding: '6px 0 22px' }}>
             {/* emailCard's detailRows: plain rows between hairlines, the
@@ -1616,16 +1671,53 @@ export default function EmailComposer({
                     fontFamily: MAIL_SANS,
                   }}
                 >
-                  <span style={{ fontSize: 14, lineHeight: 1.4, color: MAIL_INK_SOFT }}>
-                    {it.label}
+                  <input
+                    type="text"
+                    value={it.label}
+                    aria-label={`Words beside ${it.value.replace(/\{\{(\w+)\}\}/g, (_, k: string) => tokenShort(k))}`}
+                    onChange={e => patchFacts(block._id, block.items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                    className="flex-1 min-w-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                    style={{ fontFamily: MAIL_SANS, fontSize: 14, lineHeight: 1.4, color: MAIL_INK_SOFT, background: 'transparent', border: 'none', padding: '4px 2px' }}
+                  />
+                  <span style={{ fontSize: 16, lineHeight: 1.35, fontWeight: 700, color: '#1C1410', textAlign: 'right' }}>
+                    <FactValue value={it.value} />
                   </span>
-                  <span style={{ fontSize: 16, lineHeight: 1.35, fontWeight: 700, color: '#1C1410', textAlign: 'right' }}>{it.value}</span>
+                  {selectedId === block._id && (
+                    <button
+                      type="button"
+                      aria-label={`Take out ${it.label || 'this line'}`}
+                      onClick={e => {
+                        e.stopPropagation();
+                        const left = block.items.filter((_, j) => j !== i);
+                        if (left.length > 0) patchFacts(block._id, left); else deleteBlock(block._id);
+                      }}
+                      className="inline-flex items-center justify-center flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                      style={{ width: 28, height: 28, borderRadius: 999, border: 'none', background: 'rgba(27,56,40,0.07)', color: SOFT, cursor: 'pointer' }}
+                    >
+                      <X size={13} strokeWidth={2.6} />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6E6456', paddingTop: 7, textAlign: 'center' }}>
-              Filled in for each person. Not editable yet.
-            </p>
+            {selectedId === block._id && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5" style={{ paddingTop: 10, fontFamily: OUTFIT }}>
+                {FACT_LINES.filter(f => !block.items.some(it => it.value.includes(`{{${f.key}}}`))).map(f => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      patchFacts(block._id, [...block.items, { label: f.label, value: `{{${f.key}}}`, ...(f.key === 'committee' || f.key === 'country' ? { iconFrom: f.key } : {}) }]);
+                    }}
+                    className="inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                    style={{ minHeight: 34, padding: '5px 12px', borderRadius: 10, border: 'none', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.16)', fontSize: 13, fontWeight: 700, color: INK, cursor: 'pointer' }}
+                  >
+                    <Plus size={13} strokeWidth={2.8} /> {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -1942,6 +2034,22 @@ export default function EmailComposer({
           <div style={{ height: 1, backgroundColor: 'rgba(27,56,40,0.1)', margin: '16px 0 14px' }} />
         </>
       )}
+      <PanelTitle emoji="Open mailbox with raised flag" hint="The sender, the subject and the first words are all they see before they open it.">
+        In Their Inbox
+      </PanelTitle>
+      <div className="mb-4" style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: '11px 13px', boxShadow: '0 1px 2px rgba(60,40,20,0.10), 0 8px 20px -14px rgba(60,40,20,0.45)', fontFamily: OUTFIT, lineHeight: 1.35 }}>
+        <p className="flex items-baseline justify-between gap-2" style={{ margin: 0 }}>
+          <span className="[overflow-wrap:anywhere]" style={{ fontSize: 14, fontWeight: 800, color: INK }}>{conference.acronym} via Gavelling</span>
+          <span style={{ fontSize: 12, color: SOFT, flexShrink: 0 }}>now</span>
+        </p>
+        <p className="[overflow-wrap:anywhere]" style={{ margin: '2px 0 0', fontSize: 13.5, fontWeight: 700, color: subject.trim() ? INK : AMBER_INK }}>
+          {subject.trim() ? emailCardSubject(resolveTokens(subject, previewCtx), conference, false).replace(/⚠(\w+)⚠/g, (_, k: string) => tokenShort(k)) : 'No subject yet'}
+        </p>
+        {inboxLine && (
+          // Their mail app cuts this line, so the picture of it does too.
+          <p style={{ margin: '2px 0 0', fontSize: 13, color: SOFT, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{inboxLine}</p>
+        )}
+      </div>
       <PanelTitle emoji="Check mark button" hint="Click any part of the email to change it. When everything is ticked, send it from the bottom of this column.">
         Before You Send
       </PanelTitle>
@@ -1949,8 +2057,7 @@ export default function EmailComposer({
         {checks.map(c => (
           <div
             key={c.label}
-            title={c.ok ? undefined : c.fix}
-            className="flex items-center gap-2.5"
+            className="flex items-start gap-2.5"
             style={{ minHeight: 32, padding: '3px 2px' }}
           >
             <span
@@ -1965,6 +2072,7 @@ export default function EmailComposer({
             </span>
             <span style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: c.ok ? 600 : 700, color: c.ok ? GREEN_INK : INK, textWrap: 'pretty' }}>
               {c.label}
+              {!c.ok && <span style={{ display: 'block', fontSize: 13, fontWeight: 500, color: SOFT, lineHeight: 1.4 }}>{c.fix}</span>}
             </span>
           </div>
         ))}
@@ -2061,6 +2169,10 @@ export default function EmailComposer({
         </>
       )}
 
+      {selected?.type === 'facts' && (
+        <PanelTitle emoji="Clipboard" hint="Write over the words on the left. The gold part is filled in for each person. Add a line underneath, or take one out with its cross.">Details</PanelTitle>
+      )}
+
       {selected?.type === 'button' && (
         <ButtonProperties
           block={selected}
@@ -2089,7 +2201,7 @@ export default function EmailComposer({
               one control on this screen that needs no label at all, so they
               are icons with titles, sitting beside the destructive action they
               are usually reached for alongside. */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {([[-1, ChevronUp, 'Move up'], [1, ChevronDown, 'Move down']] as const).map(([dir, Icon, label]) => {
               const idx = blocks.findIndex(b => b._id === selected._id);
               const blocked = dir === -1 ? idx <= 0 : idx < 0 || idx >= blocks.length - 1;
@@ -2101,7 +2213,7 @@ export default function EmailComposer({
                   aria-label={label}
                   disabled={blocked}
                   onClick={() => moveBlock(selected._id, dir)}
-                  className="inline-flex items-center justify-center focus:outline-none disabled:opacity-30"
+                  className="inline-flex items-center justify-center flex-shrink-0 focus:outline-none disabled:opacity-30"
                   style={{
                     width: 40, height: 40, borderRadius: 999,
                     border: '1px solid rgba(27,56,40,0.14)', backgroundColor: '#FFFDF8',

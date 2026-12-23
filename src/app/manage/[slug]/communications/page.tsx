@@ -18,7 +18,7 @@ import {
   type EmailTokenContext, type EmailTokenKey,
 } from '@/lib/emailTokens';
 import { ALWAYS_ON_EMAILS } from './alwaysOnEmails';
-import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, type EventDef, type EventKey } from '@/lib/emailEvents';
+import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, CHAIR_ACCEPTED_KEY, type EventDef, type EventKey } from '@/lib/emailEvents';
 import { NEU, Emoji3D } from '@/components/neu';
 import {
   SOFT, GREEN_INK, RED,
@@ -43,7 +43,7 @@ import AudienceReach, {
 } from '@/components/email/AudienceReach';
 import { formatFee } from '@/lib/utils';
 import { activePhaseFee, type FeePhase } from '@/lib/finance';
-import { getDefaultEventEmail } from '@/lib/defaultEmails';
+import { emailAudience, emailReaders, getDefaultEventEmail } from '@/lib/defaultEmails';
 import DefaultEmailPreviewModal from '@/components/DefaultEmailPreviewModal';
 import EmailIssuesNotice from '@/components/conferences/EmailIssuesNotice';
 import { markEmailsExplored } from '@/lib/emailsExplored';
@@ -160,6 +160,8 @@ interface Committee {
   abbreviation: string | null;
   study_guides_publish_at: string | null;
   study_guides_notified_at: string | null;
+  session_code: string | null;
+  chair_user_ids: string[] | null;
 }
 
 interface Society {
@@ -533,7 +535,7 @@ const templateHasContent = hasDraftContent;
 /** Whether an automatic email goes out while the conference has no saved row for it.
  *  'New question' (request_received) and the unfinished-application reminder
  *  (draft_reminder) are sent by their own functions, outside the shared list, so they are named here: the switch has to show what really happens. */
-const sendsWithoutRow = (key: string) => key === 'request_received' || key === 'draft_reminder' || eventOnWhenMissing(key);
+const sendsWithoutRowAlone = (key: string) => key === 'request_received' || key === 'draft_reminder' || eventOnWhenMissing(key);
 
 const TEMPLATE_PAIR_ERROR = "Add both a subject and a message, or clear both to use Gavelling's default.";
 
@@ -577,6 +579,7 @@ function roleLabel(role: string) {
   const map: Record<string, string> = {
     delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head Delegate',
     'faculty-advisor': 'Faculty Advisor', observer: 'Observer',
+    secretariat: 'Secretariat', staff: 'Staff',
   };
   return map[role] ?? role;
 }
@@ -835,10 +838,21 @@ function CommunicationsPageInner() {
 
   // ── Data state ──
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
-  const [applications, setApplications] = useState<AppRow[]>([]);
+  const [applicationRows, setApplications] = useState<AppRow[]>([]);
   // {{fee}} per application, read from the invoices (src/lib/feeToken.ts) with the applications list.
   const [feeTokens, setFeeTokens] = useState<Map<string, string>>(() => new Map());
   const [committees, setCommittees] = useState<Committee[]>([]);
+  // A chair's committee is the dais they sit on (src/lib/chairDaises.ts): most
+  // chair applications carry none, so "People in DISEC" used to miss its chairs
+  // and {{committee}} came out blank for them. The real send reads the same.
+  const applications = useMemo(() => {
+    const dais = new Map<string, Committee>();
+    for (const c of committees) for (const uid of c.chair_user_ids ?? []) if (!dais.has(uid)) dais.set(uid, c);
+    return applicationRows.map(a => {
+      const c = a.role === 'chair' && !a.assigned_committee_id && a.user_id ? dais.get(a.user_id) : undefined;
+      return c ? { ...a, assigned_committee_id: c.id, assigned_committee: { abbreviation: c.abbreviation, name: c.name, session_code: c.session_code } } : a;
+    });
+  }, [applicationRows, committees]);
   const [societies, setSocieties] = useState<Society[]>([]);
   const [roleConfigs, setRoleConfigs] = useState<RoleFeeConfig[]>([]);
   const [emailSends, setEmailSends] = useState<EmailSend[]>([]);
@@ -1061,7 +1075,7 @@ function CommunicationsPageInner() {
     const supabase = getAuthedClient(accessToken);
     const { data, error } = await supabase
       .from('conference_committees')
-      .select('id, name, abbreviation, study_guides_publish_at, study_guides_notified_at')
+      .select('id, name, abbreviation, study_guides_publish_at, study_guides_notified_at, session_code, chair_user_ids')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     if (!fresh()) return;
@@ -1683,7 +1697,7 @@ function CommunicationsPageInner() {
   }
 
   const previewCandidates: PreviewCandidate[] = useMemo(
-    () => applications.map(a => ({ id: a.id, label: a.profiles?.display_name ?? a.invited_name ?? 'Unknown', ctx: buildContext(a) })),
+    () => applications.map(a => ({ id: a.id, label: a.profiles?.display_name ?? a.invited_name ?? 'Unknown', ctx: buildContext(a), audience: emailAudience(a.role, !!a.assigned_committee_id) })),
     [applications, conference, feeTokens] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
@@ -1801,6 +1815,21 @@ function CommunicationsPageInner() {
       (saved.manualIds?.length ?? 0) > 0 || (saved.excludedIds?.length ?? 0) > 0;
     setAudienceRestored(hasAnySelection);
   }
+
+  /** Whether an email with no row of its own sends today. The chairs' Accepted
+   *  email follows the general one until it is switched or written itself. */
+  const sendsWithoutRow = useCallback((key: string) => (key === CHAIR_ACCEPTED_KEY
+    ? templatesByEvent.get('application_accepted')?.enabled ?? true
+    : sendsWithoutRowAlone(key)), [templatesByEvent]);
+
+  /** The row whose words send for this email today: its own, or for chairs the
+   *  organiser's own Accepted email until there is a chair version. */
+  const sendingTemplate = useCallback((key: string): EmailTemplate | null => {
+    const own = templatesByEvent.get(key);
+    if (own || key !== CHAIR_ACCEPTED_KEY) return own ?? null;
+    const general = templatesByEvent.get('application_accepted');
+    return hasDraftContent(general) ? general ?? null : null;
+  }, [templatesByEvent]);
 
   const openBuilderForEvent = useCallback((ev: EventDef) => {
     const existing = templatesByEvent.get(ev.key);
@@ -2051,7 +2080,7 @@ function CommunicationsPageInner() {
       // this is one key and not the whole registry. Only on CREATE — an
       // existing row's on/off state is the organiser's, and the update branch
       // above never touches it.
-      enabled: newTemplateStartsEnabled(builderEventKey),
+      enabled: builderEventKey === CHAIR_ACCEPTED_KEY ? sendsWithoutRow(CHAIR_ACCEPTED_KEY) : newTemplateStartsEnabled(builderEventKey),
       // email_templates.delivery is read by nothing (prompt 144): an automatic
       // email sends whenever it is switched on. New rows say 'immediate'.
       delivery: 'immediate',
@@ -2603,7 +2632,7 @@ function CommunicationsPageInner() {
   const daysToStart = conference.start_date
     ? Math.ceil((new Date(conference.start_date + 'T00:00:00').getTime() - Date.now()) / 86400e3)
     : null;
-  const hasAllocations = applications.some(a => a.assigned_committee_id);
+  const hasAllocations = applications.some(a => a.assigned_committee_id && a.role !== 'chair');
   const joinInvitesSent = outboxFeed.some(
     r => r.template_id && templateById.get(r.template_id)?.event_key === 'session_join_invite'
   );
@@ -3159,11 +3188,11 @@ function CommunicationsPageInner() {
       // The thumbnail is the preview pop-up's own render (eventEmailPreview.ts),
       // drawn only once the card is on screen. Reads nothing, writes nothing.
       thumbHtml: () => eventEmailHtml(
-        eventEmailSource({ eventKey: ev.key, template: template ?? null, functional: !!ev.functional }),
+        eventEmailSource({ eventKey: ev.key, template: sendingTemplate(ev.key), functional: !!ev.functional }),
         ev.key, conference, testSendContext,
       ),
       thumbKey: [
-        template?.enabled ?? '', template?.subject ?? '', template?.body?.length ?? 0,
+        template?.enabled ?? '', template?.subject ?? '', template?.body?.length ?? 0, sendingTemplate(ev.key)?.body?.length ?? 0,
         JSON.stringify(template?.body_blocks ?? null).length, JSON.stringify(conference.email_theme ?? null),
         conference.logo_url ?? '', conference.banner_url ?? '',
       ].join('|'),
@@ -3392,16 +3421,18 @@ function CommunicationsPageInner() {
               their audience is fixed by the event. About + the delivery radio
               ride above the editor instead of in a sidebar. */}
           {builderEventKey !== null && (
-            <div className="rounded-2xl p-5 mb-5 flex flex-col md:flex-row md:items-start gap-6" style={PANEL}>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm mb-1" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                  About this notification
+            <div className="rounded-2xl px-5 py-4 mb-4 flex flex-col md:flex-row md:items-start gap-x-6 gap-y-3" style={PANEL}>
+              <div className="flex-1 min-w-0" style={{ fontFamily: OUTFIT }}>
+                <p style={{ color: '#1C1410', fontSize: 17, fontWeight: 800, lineHeight: 1.3 }}>
+                  {EVENT_COPY[builderEventKey as EventKey]?.name ?? getEventLabel(builderEventKey)}
                 </p>
-                <p className="text-xs leading-relaxed" style={{ color: SOFT, fontFamily: OUTFIT, maxWidth: 620, textWrap: 'pretty' }}>
+                <p style={{ color: SOFT, fontSize: 14, lineHeight: 1.5, marginTop: 2, maxWidth: 680, textWrap: 'pretty' }}>
                   {eventDef?.description}
-                </p>
-                <p className="text-xs mt-2" style={{ color: GOLD_INK, fontFamily: OUTFIT, textWrap: 'pretty' }}>
-                  Its audience is fixed by the event. Turn it on from Automatic emails once you&apos;re happy with the draft.
+                  {builderEventKey !== CHAIR_ACCEPTED_KEY && emailReaders(builderEventKey).length > 1 && (
+                    builderEventKey === 'application_accepted'
+                      ? ' Chairs have their own Accepted email.'
+                      : ' Our wording has a version for chairs and one for your team. Once you write your own, everyone gets yours.'
+                  )}
                 </p>
               </div>
               {builderEventKey === 'allocation_assigned' && conference && (
@@ -3636,7 +3667,7 @@ function CommunicationsPageInner() {
         <DefaultEmailPreviewModal
           eventKey={previewDefaultKey}
           eventLabel={EVENT_COPY[previewDefaultKey as EventKey]?.name ?? getEventLabel(previewDefaultKey)}
-          template={templatesByEvent.get(previewDefaultKey) ?? null}
+          template={sendingTemplate(previewDefaultKey)}
           functional={!!(EVENT_REGISTRY as readonly EventDef[]).find(e => e.key === previewDefaultKey)?.functional}
           forceDefault={previewForceDefault}
           onEdit={(EVENT_REGISTRY as readonly EventDef[]).some(e => e.key === previewDefaultKey && !e.functional) && !(builderOpen && builderEventKey === previewDefaultKey) ? () => {

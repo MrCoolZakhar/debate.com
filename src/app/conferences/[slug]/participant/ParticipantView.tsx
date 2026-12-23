@@ -28,6 +28,7 @@ import PressDeskEntry from './PressDeskEntry';
 import CrisisEntry from './CrisisEntry';
 import { DashboardShell, DashCard, OutlineLink, Pane, StatusRow, NextStepCard, NextStepReportProvider, useNextStepSlot, appStatusMark, nextStepSentence, type DashSection, type NextStep, type StatusRowInput } from './dashboardKit';
 import PaymentPane from './PaymentPane';
+import EmailReachNote from '@/components/EmailReachNote';
 import DelegateParticipant from './DelegateParticipant';
 import AdvisorParticipant from './AdvisorParticipant';
 import ChairParticipant from './ChairParticipant';
@@ -674,6 +675,7 @@ export default function ParticipantView({
 
   return (
     <div className="flex flex-col gap-5">
+      <EmailReachNote conferenceName={conferenceName || 'This conference'} />
       {justClaimedCount > 0 && !claimNoticeDismissed && (
         <SectionCard className="!py-3 !px-5">
           <div className="flex items-center justify-between gap-3">

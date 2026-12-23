@@ -89,7 +89,8 @@ export async function loadAdminRoom(sessionId: string, conferenceId: string | nu
       .eq('committee_id', sessionId)
       .order('created_at', { ascending: true }).order('id', { ascending: true })
       .range(from, to)),
-    reuse ? Promise.resolve({ data: reuse.feedback, error: null }) : anonSupabase.from('feedback')
+    // Read with the staff member's own sign-in, like the roll-call history below.
+    reuse ? Promise.resolve({ data: reuse.feedback, error: null }) : (authed ?? anonSupabase).from('feedback')
       .select('committee_id, country, chair_name, content, created_at, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at')
       .eq('committee_id', sessionId)
       .order('created_at', { ascending: true }),

@@ -27,6 +27,7 @@ import { flattenBlocksToPlainText, type EmailBlock } from '@/lib/emailBlocks';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { unresolvedFields } from '@/lib/emailUnresolved';
 import { readFeeTokens } from '@/lib/feeToken';
+import { loadChairDaises } from '@/lib/chairDaises';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { outboxAttachments, withDocumentsButton, type EmailAttachment } from '@/lib/emailAttachments';
 import { formatConferenceDates } from '@/lib/conferenceDates';
@@ -52,6 +53,7 @@ interface ConferenceRow {
 
 interface RecipientRow {
   id: string;
+  user_id: string | null;
   role: string;
   society_id: string | null;
   payment_status: string | null;
@@ -99,6 +101,7 @@ function roleLabel(role: string): string {
   const map: Record<string, string> = {
     delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head Delegate',
     'faculty-advisor': 'Faculty Advisor', observer: 'Observer',
+    secretariat: 'Secretariat', staff: 'Staff',
   };
   return map[role] ?? role;
 }
@@ -123,7 +126,7 @@ function contextFor(app: RecipientRow, conference: ConferenceRow, feeTokens: Map
     committee: app.assigned_committee?.abbreviation ?? app.assigned_committee?.name ?? null,
     country: app.assigned_country_name ?? null,
     payment_status: paymentStatusLabel(app.payment_status),
-    conference_name: conference.full_name,
+    conference_name: conference.full_name.trim(),
     conference_dates: formatDateRange(conference.start_date, conference.end_date),
     // What the person still owes from their invoices, or their ticket's amount (src/lib/feeToken.ts).
     fee: feeTokens.get(app.id) ?? null,
@@ -170,7 +173,7 @@ export async function queueAdHocEmail(
     supabase
       .from('applications')
       .select(`
-        id, role, society_id, payment_status,
+        id, user_id, role, society_id, payment_status,
         societies (name),
         assigned_committee:conference_committees!assigned_committee_id (abbreviation, name, session_code),
         assigned_country_name,
@@ -232,6 +235,16 @@ export async function queueAdHocEmail(
   // composers show the count before sending and offer to send to the rest;
   // this is the authoritative copy of that check, so no caller can skip it.
   const missing = new Set<string>();
+  // A chair's committee is the dais they sit on, not their application's.
+  const chairs = consenting.filter(a => a.role === 'chair' && !a.assigned_committee);
+  if (chairs.length > 0) {
+    try {
+      const daises = await loadChairDaises(supabase, conferenceId, chairs.map(a => a.user_id));
+      for (const a of chairs) a.assigned_committee = (a.user_id ? daises.get(a.user_id)?.[0] : null) ?? null;
+    } catch (e) {
+      return { ...empty, optedOut, error: friendlyError(e, 'Could not load the chairs for this send. Refresh the page and try again.') };
+    }
+  }
   const feeTokens = await readFeeTokens(supabase, consenting.map(a => a.id));
   const withCtx = consenting.map(app => ({ app, ctx: contextFor(app, conference, feeTokens) }));
   const sendable = withCtx.filter(({ ctx }) => {

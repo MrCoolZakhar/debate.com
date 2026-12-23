@@ -62,6 +62,9 @@ Client constants:
 **Parked on purpose, do not delete:** `src/components/store/SalePopupGate.tsx`, the Store sale pop-up, mounted nowhere until the next sale (put it back in the root layout then).
 
 - Crons `allocation-notices` and `allocation-release`: written, tested and OFF (23 Dec 2026), waiting for Peter to read the emails (`.claude/rules/email.md`).
+- `scratch-email-reach.sql` (23 Dec 2026): tested in a rolled-back transaction, NOT applied. Apply it BEFORE the site that carries `EmailReachNote` goes to production (its button calls `my_emails_back_on`). It also turns "Your committee" for chairs on for every conference that never switched it off.
+- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed. Deploy AFTER the site is live (its pictures come with it).
+- Resend webhook for bounces and spam reports: the route exists and answers 503 until `RESEND_WEBHOOK_SECRET` is in Vercel.
 - `scratch-import-one-step.sql`: a draft for Christian, not applied. All the money items from Peter's audit answers: `docs/handovers/2026-12-23-christian-money-items.md`.
 - The chair console redraws whole every second; a four-step plan is in the 23 Dec 2026 commit message. Not started.
 

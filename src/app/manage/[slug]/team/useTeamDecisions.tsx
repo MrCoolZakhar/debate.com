@@ -228,7 +228,7 @@ export function useTeamDecisions({
         let seatCommittee: string | null = null;
         if (forWhat.committeeId) {
           try {
-            const seat = await acceptChair({ conferenceId, appId: res.application_id, committeeId: forWhat.committeeId, pushDraftNotice });
+            const seat = await acceptChair({ conferenceId, appId: res.application_id, committeeId: forWhat.committeeId, pushDraftNotice, noEmail: true });
             seated = seat.ok;
             if (seat.ok) { seatStatus = seat.status; seatCommittee = seat.committeeId; }
           } catch {

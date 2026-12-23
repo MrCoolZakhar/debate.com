@@ -2021,7 +2021,7 @@ export default function AssignmentPage() {
       // Only newly added chairs get the email, not everyone already on the
       // dais, they'd get spammed one more time on every unrelated re-save.
       if (!alreadyOnDais && conference) {
-        const result = await queueEventEmail(supabase, conference.id, 'chair_assigned', [chairApp.id]);
+        const result = await queueEventEmail(supabase, conference.id, 'chair_assigned', [chairApp.id], undefined, { committeeId: committee.id });
         notifyIfNeeded(result, pushDraftNotice);
       }
       loadData({ silent: true });

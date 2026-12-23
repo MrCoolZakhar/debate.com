@@ -65,6 +65,16 @@ Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`,
 - Senders with NO preview flag, which always send to real people at once: `queue_organizer_reminder_emails`, `queue_request_digest_emails`, `queue_study_guide_release_emails`, `queue_chair_session_reminders`, `compose_daily_platform_report`, `admin_email_conference_organisers`, `mark_invoice_paid`, `settle_invoice_effects`, `review_payment_batch`, `queue_prereg_credit_campaign`, `queue_email_campaigns_tick`, `queue_email_campaign_test`, and others.
 - Never re-enable cron `payment-reminders`.
 
+## Chairs, and mail that never arrives (Peter, 23 Dec 2026)
+- **A chair is told they are chairing, never about an "allocation".** Either "this is your committee" or "you haven't been assigned a committee yet". Our copy has versions per reader (`emailAudience` and `AUDIENCE_EVENT_EMAILS` in `defaultEmails.ts`); an organiser's own words still go to everyone, except that `chair_accepted` is a separate email they can write for chairs.
+- **A chair's committee is the dais** (`conference_committees.chair_user_ids`, `loadChairDaises`), not their application, which is empty for most. A failed read stops the email: never "no committee yet" because we could not look.
+- `supabase-functions/event-emails` holds the same wording for acceptances released by the database. v5 is written and **not deployed**; deploy it only after the site carries `public/email/snapshots` and `tile-gavelling.png`.
+- **Email pictures come from gavelling.com**, never from `supabase.co`: the domain should match the sender.
+- **The inbox line never starts with "Hi Name,"** (`buildPreheader`).
+- **Unsubscribe** (`scratch-email-reach.sql`, **not applied**): the mail app's own button after one of Gavelling's newsletters stops newsletters only; after a conference's email, or with no account, it stops everything. `EmailReachNote` tells somebody whose emails are off, on their own page.
+- **Bounces and spam reports**: `/api/emails/resend-webhook`, off until `RESEND_WEBHOOK_SECRET` is set. Only bounced, complained and suppressed; never delivered, opened or clicked.
+- The builder shows the line in the inbox and warns about what spam filters mark down (`looksLikeSpam`); it never blocks a send.
+
 ## Added 23 Dec 2026 (Peter's answers to the site audit)
 - **The same email is never queued twice**: a BEFORE INSERT guard (`scratch-email-repeat-guard.sql`).
 - **`/api/emails/queue-participant` takes no words from the browser**: only a conference, an event and application ids. Everything the email says comes from the database.
