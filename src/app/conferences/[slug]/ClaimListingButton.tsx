@@ -1,6 +1,6 @@
 'use client';
 
-// "Is this your conference? Claim it free" on a Gavelling listing (owner, 4 Dec 2026).
+// "Is this your conference?" on a Gavelling listing (owner, 4 Dec 2026; its own large button since 22 Dec 2026).
 // Replaces the old mailto: claims came in as loose emails, with optional fields, and
 // many were from people who wanted to APPLY. Now:
 //   1. A claim needs a signed-in account (the pop-up opens sign-in first and comes
@@ -13,7 +13,7 @@
 // Hand-over stays manual: transfer_listing_to_organiser, run on Peter's word.
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Mail, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';
@@ -112,15 +112,18 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
       <button
         type="button"
         onClick={start}
-        className="flex items-center justify-center gap-2 w-full rounded-xl py-2.5 mt-2.5 font-semibold text-[13px] text-center focus:outline-none"
+        className="flex items-center gap-4 w-full rounded-[20px] px-6 py-5 text-left transition-transform hover:-translate-y-px active:scale-[0.98] focus:outline-none focus-visible:ring-2"
         style={{
-          color: 'var(--gv-on-main)', fontFamily: FONT, cursor: 'pointer',
-          border: '1px solid color-mix(in srgb, var(--gv-on-main) 35%, transparent)',
-          backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 6%, transparent)',
+          color: INK, fontFamily: FONT, cursor: 'pointer', backgroundColor: '#fff',
+          border: '2px solid var(--gv-main)',
+          boxShadow: '0 10px 28px color-mix(in srgb, var(--gv-main) 14%, transparent)',
         }}
       >
-        <Mail size={14} strokeWidth={2.2} aria-hidden className="shrink-0" />
-        Is this your conference? Claim it free
+        <span className="flex-1 min-w-0">
+          <span className="block" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>Is this your conference?</span>
+          <span className="block" style={{ fontSize: 14, color: SOFT, lineHeight: 1.45, marginTop: 4 }}>Claim it free and take applications here</span>
+        </span>
+        <ArrowRight size={24} strokeWidth={1.5} aria-hidden className="shrink-0" />
       </button>
 
       {open && (
@@ -157,7 +160,7 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
                 <>
                   <h2 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>Contact {shortName} Directly</h2>
                   <p style={{ margin: '0 0 18px', fontSize: 14, color: SOFT, lineHeight: 1.55 }}>
-                    {shortName} isn&apos;t run on Gavelling, so we can&apos;t take applications or answer questions for it. To apply or ask something, email the conference or visit its website.
+                    {shortName}{' '}isn&apos;t run on Gavelling, so we can&apos;t take applications or answer questions for it. To apply or ask something, email the conference or visit its website.
                   </p>
                   {outbound && (
                     <a href={outbound.href} target="_blank" rel="noopener noreferrer" className="focus:outline-none" style={{ ...primary, display: 'block', textAlign: 'center', textDecoration: 'none' }}>{outbound.label}</a>

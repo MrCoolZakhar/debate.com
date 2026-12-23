@@ -31,7 +31,7 @@ import { useConferenceMoney, moneyState } from '@/lib/applicationMoney';
 import { allocationBufferSendAfter, cancelBufferedAllocationEmails } from '@/lib/allocationEmail';
 import { serverNow, ensureServerClock } from '@/lib/serverClock';
 import {
-  queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, type AllocationTarget,
+  queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, allocationAutoSavedMessage, type AllocationTarget,
 } from '@/app/manage/[slug]/allocations/allocationEmails';
 import { sendChairInvite, findChairInviteRoleConflict } from '@/lib/chairInvites';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
@@ -181,18 +181,18 @@ function PointsInfo() {
             <span style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', color: NEU.deepGold }}>
               HOW THE FIT SCORE IS BUILT
             </span>
-            {row('Out of 100', `The best seat a person can get scores 100%: their 1st choice committee, the country they asked for, their level, a high seat in an empty room. 80% and up is green, 60 to 79% amber, under 60% red. A 1st choice with their country, a high seat and their level in a half-full room reads ${PREF_POINTS[0] + COUNTRY_PICK_POINTS + IMPORTANCE_NEED_WEIGHT.high + EXPERIENCE_MATCH_BONUS + Math.round(ROOM_FILL_MAX / 2)}%.`)}
+            {row('Out of 100', `The best place a person can get scores 100%: their 1st choice committee, the country they asked for, their level, a high importance country in an empty room. 80% and up is green, 60 to 79% amber, under 60% red. A 1st choice with their country, a high allocation and their level in a half-full room reads ${PREF_POINTS[0] + COUNTRY_PICK_POINTS + IMPORTANCE_NEED_WEIGHT.high + EXPERIENCE_MATCH_BONUS + Math.round(ROOM_FILL_MAX / 2)}%.`)}
             {row(`Committee preference  +${PREF_POINTS[0]} / +${PREF_POINTS[1]} / +${PREF_POINTS[2]}`, `Their 1st choice committee scores ${PREF_POINTS[0]}, 2nd choice ${PREF_POINTS[1]}, 3rd choice ${PREF_POINTS[2]}.`)}
-            {row(`Exact country pick  +${COUNTRY_PICK_POINTS}`, 'Added when the open seat is the exact country they asked for in that preference.')}
+            {row(`Exact country pick  +${COUNTRY_PICK_POINTS}`, 'Added when the open place is the exact country they asked for in that preference.')}
             {row(`Experience fit  +${EXPERIENCE_MATCH_BONUS} / 0 / −${EXPERIENCE_GAP_STEP} / −${EXPERIENCE_GAP_STEP * 2}`, `An exact match between their experience level and the committee difficulty adds ${EXPERIENCE_MATCH_BONUS}. One level apart scores 0. Two apart subtracts ${EXPERIENCE_GAP_STEP}, three apart ${EXPERIENCE_GAP_STEP * 2}, the same either way round, so an expert in a beginner committee is penalised exactly like a beginner in an expert one. Scores 0 if their level or the committee difficulty is unset.`)}
-            {row(`Room fill  up to +${ROOM_FILL_MAX}`, `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of the committee's seats still open, so a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)} and a full room adds 0.`)}
-            {row(`Seat importance  up to +${IMPORTANCE_NEED_WEIGHT.high}`, `An open high-importance seat adds ${IMPORTANCE_NEED_WEIGHT.high}, medium ${IMPORTANCE_NEED_WEIGHT.medium}, low ${IMPORTANCE_NEED_WEIGHT.low}, standard 0, so higher-priority seats fill first and delegates with no preferences still slot into where they are most needed.`)}
-            {row(`Delegation coherence  +${PAIR_BONUS} / −${CONCENTRATION_PENALTY}`, `Completing a valid shared country (their society already holds another place in it) adds a ${PAIR_BONUS} bonus, never needed for 100% and never shown above it; placing them where a societymate is already seated but not as a pair subtracts ${CONCENTRATION_PENALTY} to spread the delegation. Shared countries held by another delegation are never suggested.`)}
+            {row(`Room fill  up to +${ROOM_FILL_MAX}`, `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of the committee's places still open, so a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)} and a full room adds 0.`)}
+            {row(`Importance  up to +${IMPORTANCE_NEED_WEIGHT.high}`, `An open high importance place adds ${IMPORTANCE_NEED_WEIGHT.high}, medium ${IMPORTANCE_NEED_WEIGHT.medium}, low ${IMPORTANCE_NEED_WEIGHT.low}, standard 0, so higher-priority allocations fill first and delegates with no preferences still slot into where they are most needed.`)}
+            {row(`Delegation coherence  +${PAIR_BONUS} / −${CONCENTRATION_PENALTY}`, `Completing a valid shared country (their society already holds another place in it) adds a ${PAIR_BONUS} bonus, never needed for 100% and never shown above it; placing them where a societymate is already allocated but not as a pair subtracts ${CONCENTRATION_PENALTY} to spread the delegation. Shared countries held by another delegation are never suggested.`)}
             <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.muted, lineHeight: 1.4, paddingTop: 2, borderTop: `1px solid ${NEU.base}` }}>
-              Seat importance also orders the seats inside a committee overview, most urgent first.
+              Importance also orders the places inside a committee overview, most urgent first.
             </span>
             <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.muted, lineHeight: 1.4 }}>
-              After ranking, a pair of delegates may be swapped between their suggested seats whenever doing so raises the combined match quality across both.
+              After ranking, a pair of delegates may be swapped between their suggested allocations whenever doing so raises the combined match quality across both.
             </span>
           </span>
         </Portal>
@@ -310,12 +310,12 @@ async function findExistingSeat(
 /** One wording for "this person already has a room", wherever we notice it. */
 function alreadySeatedMessage(held: { label: string; country: string | null } | null): string {
   const where = held ? ` They hold ${held.label}${held.country ? ` (${held.country})` : ''}.` : '';
-  return `This delegate is already allocated in another committee.${where} Remove that seat first. Nobody can sit in two rooms.`;
+  return `This delegate is already allocated in another committee.${where} Remove that allocation first. Nobody can be in two rooms.`;
 }
 
 /** Same person, same committee: almost always the organiser's own double click. */
 const ALREADY_IN_COMMITTEE_MESSAGE =
-  'They are already seated in this committee. If you just placed them, that allocation went through.';
+  'They are already allocated in this committee. If you just placed them, that allocation went through.';
 
 // Single write path for every allocation on this page: insert into
 // conference_allocations (incl. conference_id), friendly duplicate errors,
@@ -401,10 +401,10 @@ async function insertAllocation(
       return insertErr.message.includes('user_id') || insertErr.message.includes('_application_key')
         ? ALREADY_IN_COMMITTEE_MESSAGE
         : insertErr.message.includes('country_code')
-        ? 'That seat is already taken.'
+        ? 'That place is already taken.'
         : 'This allocation already exists.';
     }
-    return friendlyError(insertErr, 'Could not save this seat. Please try again.');
+    return friendlyError(insertErr, 'Could not save this place. Please try again.');
   }
 
   // This flip used to be fired and forgotten, and that is what turned a
@@ -431,7 +431,7 @@ async function insertAllocation(
         .eq('country_code', slot.country_code)
         .eq('seat', seat);
     }
-    return 'Could not finish this allocation, so the seat was rolled back. Nothing was half saved. Try again.';
+    return 'Could not finish this allocation, so it was undone. Nothing was half saved. Try again.';
   }
 
   // Strictly AFTER the applications update: queueEventEmail resolves the
@@ -486,10 +486,10 @@ async function insertSocietyAllocation(
     }
     if (insertErr.code === '23505') {
       return insertErr.message.includes('country_code')
-        ? 'That seat is already taken.'
+        ? 'That place is already taken.'
         : 'This allocation already exists.';
     }
-    return friendlyError(insertErr, 'Could not save this seat. Please try again.');
+    return friendlyError(insertErr, 'Could not save this place. Please try again.');
   }
   return null;
 }
@@ -656,14 +656,14 @@ function DropAllocateModal({ committee, app, needy = false, spread, pushDraftNot
           <button onClick={onClose} className="focus:outline-none flex-shrink-0 mt-1" style={{ color: NEU.muted }}><X size={18} /></button>
         </div>
         <p className="text-xs mb-4" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-          Open seats, most urgent first: importance tier, then fit for this delegate.
+          Open places, most urgent first: importance tier, then fit for this delegate.
         </p>
 
         {error && <ModalError msg={error} />}
 
         {rows.length === 0 ? (
           <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-            All seats in this committee are filled.
+            All places in this committee are filled.
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -779,14 +779,14 @@ function SocietyDropAllocateModal({ committee, society, onClose, onAssigned }: S
           <button onClick={onClose} className="focus:outline-none flex-shrink-0 mt-1" style={{ color: NEU.muted }}><X size={18} /></button>
         </div>
         <p className="text-xs mb-4" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-          The delegation owns the seat until it hands it to one of its delegates. Open seats, most urgent first.
+          The delegation holds the place until it hands it to one of its delegates. Open places, most urgent first.
         </p>
 
         {error && <ModalError msg={error} />}
 
         {rows.length === 0 ? (
           <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-            All seats in this committee are filled.
+            All places in this committee are filled.
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -908,7 +908,7 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
       const { data: freed, error: freeErr } = await supabase
         .from('conference_allocations').delete().eq('id', moveFrom.id).select('allocation_sent');
       if (freeErr || !freed || freed.length !== 1) {
-        setError('Could not free their current seat, so nothing changed. Try again.');
+        setError('Could not free their current allocation, so nothing changed. Try again.');
         setSaving(false);
         return;
       }
@@ -939,7 +939,7 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
           assigned_by: session.user.id,
         });
         setError(restoreErr
-          ? `${insertErr} Their old seat (${moveFrom.country_name}) could not be put back. Seat them again from the rail.`
+          ? `${insertErr} Their old allocation (${moveFrom.country_name}) could not be put back. Allocate them again from the list.`
           : insertErr);
       } else {
         setError(insertErr);
@@ -1087,7 +1087,7 @@ function DelegationConflictModal({
   ) : (
     <>
       {slot.country_name}&apos;s other place in {committeeLabels(committee).big} belongs to{' '}
-      <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName} isn&apos;t part of that delegation.
+      <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName}{' '}isn&apos;t part of that delegation.
     </>
   );
 
@@ -1192,7 +1192,7 @@ function DelegationConflictModal({
       <NeuModalCard width={440}>
         <div className="flex items-start justify-between gap-3 mb-3">
           <h2 className="font-black text-xl" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-            Mixed Delegation Seats
+            Mixed Delegation Places
           </h2>
           <button onClick={onClose} disabled={!!busy} className="focus:outline-none flex-shrink-0" style={{ color: NEU.muted }}><X size={18} /></button>
         </div>
@@ -1212,7 +1212,7 @@ function DelegationConflictModal({
             className="w-full rounded-full py-2.5 font-bold text-sm focus:outline-none"
             style={{ border: 'none', color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm, fontFamily: OUTFIT, letterSpacing: 0 }}
           >
-            Pick a different seat
+            Pick a different allocation
           </button>
           {canAddIncomingToSibling && (
             <div>
@@ -1304,7 +1304,7 @@ function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource, crisis }: { a
     // the text and the X always sit inside.
     <span
       {...dragSource}
-      title={dragSource ? `Drag ${name} to another seat, or onto the list to unseat them` : undefined}
+      title={dragSource ? `Drag ${name} to another allocation, or onto the list to take the allocation away` : undefined}
       className="inline-flex items-center gap-1.5 rounded-full"
       style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, padding: '4px 0', paddingLeft: isSociety ? 8 : 10, paddingRight: removable ? 7 : 11, minHeight: 28, maxWidth: '100%', boxSizing: 'border-box', flexShrink: 0, cursor: dragSource ? 'grab' : undefined }}
     >
@@ -1583,7 +1583,7 @@ function CommitteeBoardPanel({
           </span>
           {hasDoubleSlot && (
             <span style={{ fontSize: 10.5, color: NEU.muted, fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>
-              {seatsFilled}/{seatsTotal} seats
+              {seatsFilled}/{seatsTotal} places
             </span>
           )}
         </span>
@@ -2776,7 +2776,7 @@ export default function AssignmentPage() {
     setPendingAuto(false);
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const res = await saveAllocationEmailAuto(supabase, conference.id, false, false);
+      const res = await saveAllocationEmailAuto(supabase, conference.id, false);
       if (!res.ok) {
         setPendingAuto(null);
         showFlash('err', 'Could not switch to manual release. Nothing was allocated.');
@@ -2830,8 +2830,8 @@ export default function AssignmentPage() {
   const autoAllocationEmail = pendingAuto ?? conference?.allocation_email_auto ?? true;
 
   // The Allocation Assigned TEMPLATE has its own on/off under Communications,
-  // and an explicit off wins over the automatic toggle above: queueEventEmail
-  // answers 'off' and queues nothing, SILENTLY. SISMUN (23 Sep 2026) had the
+  // and an explicit off stops the email whatever the toggle above says (the
+  // seat is still shown, prompt 121): queueEventEmail answers 'off', SILENTLY. SISMUN (23 Sep 2026) had the
   // toggle on "Sending automatically" and the template off, so 138 seated
   // delegates were never emailed while the bar claimed otherwise. The bar now
   // reads the template too. null = unknown / no row (a missing row self-heals
@@ -2872,7 +2872,7 @@ export default function AssignmentPage() {
       .then(({ ok, error }) => {
         if (!ok) { showFlash('err', error ?? 'Could not turn allocation emails on.'); return; }
         setAllocTemplateEnabled(true);
-        showFlash('ok', 'Allocation emails are on. Delegates you seat from now on are emailed. Anyone already waiting is sent only when you press SEND.');
+        showFlash('ok', 'Allocation emails are on. Delegates you allocate from now on are emailed. Anyone already waiting is sent only when you press SEND.');
       })
       .catch(() => showFlash('err', 'Could not turn allocation emails on.'))
       .finally(() => setTurningOnAllocTemplate(false));
@@ -2885,25 +2885,18 @@ export default function AssignmentPage() {
     const conferenceId = conference.id;
     (async () => {
       // The one shared save (allocationEmails.tsx, also used by Communications).
-      // One state: automatic sending with the Allocation Assigned email
-      // switched off under Communications is exactly the SISMUN conflict (the
-      // bar said "Sending automatically" and nothing went out). Turning
-      // automatic on turns the email on too. It queues nothing by itself.
-      // Only an EXPLICIT off row is flipped: a missing row already sends our
-      // default copy (eventOnWhenMissing), and must stay missing rather than
-      // become a row with empty content.
-      const res = await saveAllocationEmailAuto(supabase, conferenceId, next, allocTemplateEnabled === false);
+      // An Allocation Assigned email switched off under Communications stays
+      // off (Peter, 22 Dec 2026): Automatic then shows each seat without one,
+      // and the bar says "Email off in Communications" beside its Turn on.
+      const res = await saveAllocationEmailAuto(supabase, conferenceId, next);
       if (!res.ok) {
         showFlash('err', 'Could not change how allocation emails are sent.');
         return;
       }
-      if (res.templateTurnedOn) setAllocTemplateEnabled(true);
       // The assign modals read conference.allocation_email_auto straight off
       // the manage context, so the context has to learn about this too.
       await refreshConferenceQuiet();
-      showFlash('ok', next
-        ? 'Allocation emails will now send automatically as you seat delegates.'
-        : 'Allocation emails are on manual release. Nobody is emailed until you send.');
+      showFlash('ok', allocationAutoSavedMessage(next, allocTemplateEnabled === false));
     })().catch(() => {
       showFlash('err', 'Could not change how allocation emails are sent.');
     }).finally(() => setPendingAuto(null));
@@ -2921,7 +2914,12 @@ export default function AssignmentPage() {
     // have already had it.
     const idSet = new Set(ids);
     const alreadySent = allocationTargets.filter(t => t.sent && idSet.has(t.applicationId)).length;
-    const { confirmed } = await confirm({
+    // With the email switched off, this only shows the seats (prompt 121).
+    const { confirmed } = await confirm(allocTemplateEnabled === false ? {
+      title: `Show ${ids.length} Allocation${ids.length === 1 ? '' : 's'}?`,
+      body: `Each one sees their committee and country on Gavelling. No email is sent, because the Allocation Assigned email is off in Communications.${alreadySent > 0 ? ` ${alreadySent} of them already ${alreadySent === 1 ? 'sees' : 'see'} theirs.` : ''}`,
+      confirmLabel: 'Show',
+    } : {
       title: `Email ${ids.length} Delegate${ids.length === 1 ? '' : 's'}?`,
       body: alreadySent > 0
         ? `Each one is sent their own committee and country. ${alreadySent} of them ${alreadySent === 1 ? 'has' : 'have'} already had this email. They will get it again.`
@@ -3434,7 +3432,7 @@ export default function AssignmentPage() {
       className="focus:outline-none"
       style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}
     >
-      {classicView ? 'Seat board' : 'Classic view'}
+      {classicView ? 'Allocation board' : 'Classic view'}
     </button>
   );
   const seatBoardIntro = mode === 'delegates' && classicView && !viewChosen && !loading && committees.length > 0 && (
@@ -3443,7 +3441,7 @@ export default function AssignmentPage() {
 
   return (
     <AllocationTrailsContext.Provider value={trails}>
-    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-56px)] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
+    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
       {/* Header */}
       <div className="flex items-center justify-between gap-4 mb-4 flex-wrap flex-none">
         <div>
@@ -3608,7 +3606,7 @@ export default function AssignmentPage() {
               <NeuInset className="flex items-center gap-2.5 px-4 py-2.5 mb-5">
                 <MousePointerClick size={14} style={{ color: NEU.green, flexShrink: 0 }} />
                 <p className="text-sm min-w-0 [overflow-wrap:anywhere]" style={{ color: NEU.forest, fontFamily: OUTFIT }}>
-                  <span style={{ fontWeight: 700 }}>{soc.name}</span> selected. Tap a committee panel to give them a seat, or drag their card.
+                  <span style={{ fontWeight: 700 }}>{soc.name}</span> selected. Tap a committee panel to give them an allocation, or drag their card.
                 </p>
                 <button
                   onClick={() => setSelectedSocietyId(null)}
@@ -3632,7 +3630,7 @@ export default function AssignmentPage() {
                   seated delegate is dropped to take them out of their seat. */}
               <div
                 data-drop={dropAttr({ kind: 'rail' })}
-                className="w-full xl:w-[320px] flex-shrink-0 xl:sticky xl:top-[72px] xl:max-h-[calc(100dvh-88px)] xl:flex xl:flex-col"
+                className="w-full xl:w-[320px] flex-shrink-0 xl:sticky xl:top-[96px] xl:max-h-[calc(100dvh-112px)] xl:flex xl:flex-col"
                 style={{
                   borderRadius: 22,
                   boxShadow: drag?.payload.kind === 'alloc'
@@ -3643,7 +3641,7 @@ export default function AssignmentPage() {
               >
                 {drag?.payload.kind === 'alloc' && (
                   <p className="mb-2 px-1" style={{ fontSize: 13, fontWeight: 700, color: NEU.forest, fontFamily: OUTFIT }}>
-                    Drop here to take them out of their seat
+                    Drop here to take their allocation away
                   </p>
                 )}
                 {/* Source toggle: drag individual delegates, or whole delegations. */}
@@ -3694,7 +3692,7 @@ export default function AssignmentPage() {
                             role="button"
                             tabIndex={0}
                             aria-pressed={socSelected}
-                            aria-label={`${soc.name}. ${socSelected ? 'Selected. Tap a committee to give them a seat' : 'Select, then tap a committee'}`}
+                            aria-label={`${soc.name}. ${socSelected ? 'Selected. Tap a committee to give them an allocation' : 'Select, then tap a committee'}`}
                             onClick={toggleSoc}
                             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSoc(); } }}
                             {...sourceProps({ kind: 'society', id: soc.id }, soc.name)}
@@ -3752,7 +3750,7 @@ export default function AssignmentPage() {
                           role="button"
                           tabIndex={0}
                           aria-pressed={selected}
-                          aria-label={`${displayName}. ${selected ? 'Selected. Click a committee to seat them' : 'Select, then click a committee'}`}
+                          aria-label={`${displayName}. ${selected ? 'Selected. Click a committee to allocate them' : 'Select, then click a committee'}`}
                           onClick={() => setSelectedAppId(prev => (prev === app.id ? null : app.id))}
                           onKeyDown={e => {
                             if (e.target !== e.currentTarget) return;
@@ -4086,7 +4084,7 @@ export default function AssignmentPage() {
             const freedRow = (freed ?? [])[0] as { allocation_sent?: boolean } | undefined;
             const told = (freedRow ? !!freedRow.allocation_sent : alloc.allocation_sent) && !(alloc.application_id && voided.has(alloc.application_id));
             if (error) {
-              showFlash('err', 'Could not free that seat.');
+              showFlash('err', 'Could not free that place.');
               // Nothing local changed yet, but the delete was aimed at a row id
               // out of this snapshot and the server refused it. Go and look
               // rather than leaving a seat on screen that may not be there.

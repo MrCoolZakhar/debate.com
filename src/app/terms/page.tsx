@@ -274,7 +274,7 @@ export default function TermsPage() {
 
       <LegalSection n={9} title="Our intellectual property">
         <p>
-          The platform, its software, design, branding and the content we create, belongs to {COMPANY.name} and its
+          The platform, its software, design, branding and the content we create, belongs to {COMPANY.name}{' '}and its
           licensors. These terms let you use the service; they don&apos;t transfer ownership. Please don&apos;t copy our
           branding or pass the platform off as your own product.
         </p>

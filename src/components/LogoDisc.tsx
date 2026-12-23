@@ -54,6 +54,12 @@ function circleSafePadding(size: number, aspect: number): number {
   return Math.max(0, Math.round((size - box) / 2));
 }
 
+/** The letters a conference without a logo shows: a short acronym whole ("LMUN"), else its first three. */
+export function discLetters(acronym: string | null | undefined): string {
+  const a = (acronym ?? '').trim();
+  return a.length <= 4 ? a || '?' : a.slice(0, 3);
+}
+
 export function LogoDisc({
   src,
   alt,

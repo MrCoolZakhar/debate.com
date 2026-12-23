@@ -8,10 +8,11 @@ import { useState } from 'react';
 import { LayoutTemplate, Plus } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { adjustResource, createResource, crisisError } from '@/lib/crisis/api';
+import { isFromMap, isPie } from '@/lib/crisis/resourceKinds';
 import type { Cabinet, Resource, ResourceType } from '@/lib/crisis/types';
 import { Btn, CK, Skeleton, fieldStyle, resourceIcon } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
-import AddResourceType from '../resources/AddResourceType';
+import PieCard, { FromMap } from '../resources/PieCard';
 import ResourceTemplates from '../resources/ResourceTemplates';
 import { Panel, StepHeading } from './setupFlowKit';
 
@@ -56,7 +57,8 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
   if (!data) return <div className="flex flex-col" style={{ gap: 12 }}><Skeleton h={30} w={220} /><Skeleton h={140} r={22} /></div>;
 
   const shownView = view ?? (data.types.length === 0 ? 'templates' : 'list');
-  const cabinetTypes = data.types.filter((t) => t.scope === 'cabinet');
+  const pieTypes = data.types.filter(isPie);
+  const cabinetTypes = data.types.filter((t) => t.scope === 'cabinet' && !isPie(t));
   const characterTypes = data.types.filter((t) => t.scope === 'character');
   const amountOf = (typeId: string, cab: Cabinet): Resource | undefined => data.resources.find((r) => r.type_id === typeId && r.cabinet_id === cab.id);
 
@@ -71,29 +73,21 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
     }
   };
 
-  if (shownView === 'templates') {
+  if (shownView !== 'list') {
     return (
       <div>
-        <StepHeading title="Resources" line="Pick a ready-made set, like money or troops. You see everything before it is added." />
+        <StepHeading title="Resources" line="Pick one, like money or troops, and say what each cabinet starts with. Every cabinet gets it." />
         <ResourceTemplates
+          key={shownView}
+          startOwn={shownView === 'custom'}
           refx={ref}
           types={data.types}
           resources={data.resources}
           cabinets={core.cabinets}
           characters={core.characters}
-          onCustom={() => setView('custom')}
           onClose={() => setView('list')}
           onChanged={reload}
         />
-      </div>
-    );
-  }
-
-  if (shownView === 'custom') {
-    return (
-      <div>
-        <StepHeading title="Resources" line="Make your own resource, with your own name and measure." />
-        <AddResourceType refx={ref} onClose={() => { setView('list'); reload(); }} />
       </div>
     );
   }
@@ -114,6 +108,7 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
         <Panel><p style={{ margin: 0, fontSize: 14.5, color: CK.inkSoft }}>No resources yet. Add a template to get started, or skip this for now and add them later.</p></Panel>
       )}
       <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}>
+        {pieTypes.map((t) => <PieCard key={t.id} refx={ref} type={t} resources={data.resources} cabinets={core.cabinets} canEdit size={150} onChanged={reload} />)}
         {cabinetTypes.length > 0 && core.cabinets.map((cab) => (
           <Panel key={cab.id}>
             <h2 className="flex items-center" style={{ gap: 9, margin: '0 0 8px', fontSize: 16, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>
@@ -127,12 +122,12 @@ export default function StepResources({ data, reload }: { data: ResourceData | n
                   <li key={t.id} className="flex items-center" style={{ gap: 10, padding: '8px 0', borderTop: i === 0 ? 0 : `1px solid ${CK.hair}` }}>
                     <span aria-hidden style={{ color: CK.red, lineHeight: 0, flex: 'none' }}>{resourceIcon(t.name, 18)}</span>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: CK.ink, overflowWrap: 'anywhere' }}>{t.name}</span>
-                    <AmountField
+                    {isFromMap(t) ? <><b style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{r ? Number(r.amount).toLocaleString('en-US') : 0}</b><FromMap /></> : <AmountField
                       value={r ? Number(r.amount) : null}
                       label={`${t.name} for ${cab.name}`}
                       unit={t.unit}
                       onCommit={(n) => { void commit(t, cab, r, n); }}
-                    />
+                    />}
                   </li>
                 );
               })}

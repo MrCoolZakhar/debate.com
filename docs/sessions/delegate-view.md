@@ -1,41 +1,27 @@
-<!-- Moved verbatim from AGENTS.md on 17 Oct 2026 (the full file is docs/history/AGENTS.md.2026-10-17.md). Long-form reference for this area: history, owner quotes, verification notes. The rules that must hold are in AGENTS.md. -->
+<!-- Full current rules for this area (moved from AGENTS.md on 22 Dec 2026). Short version: .claude/rules/live-sessions.md. Older history: docs/history/. -->
 
 ## FEATURE: DELEGATE VIEW
 
-### Tabs
-1. **Session** — floor card, session status, speakers list, delegation status
-2. **Motions** — "Coming Soon" placeholder (not built yet)
-3. **View Documents** — all WPs and DRs with status badges
-4. **Submit Documents** — submit form only (no doc list)
-5. **Stats** — speaking history, score, leaderboard
-
-### Floor card (always visible in Session tab)
-- Grey: "Not on any speaker list"
-- Amber: "You have the floor!" (isCurrentSpeaker) OR "You're up next!" (myQueueIndex === 0)
-- Yellow: "[N] speaker(s) until your speech" (myQueueIndex 1-5)
-- Green: "[N] speakers until your speech" (myQueueIndex 6+)
-- This card is PERMANENT — always shows, always colored based on position
-
-### Timer
-- Delegate view does NOT show a countdown timer for the current speaker
-- When isCurrentSpeaker: shows "🎙️ You Have the Floor" message only
-- No localTime, no timer sync — these were removed
+### Structure (`src/app/delegate/[code]/page.tsx`)
+- One scrolling board, no tabs. A sticky header (session code, copy, language picker with "Request a language", leave). A hero: the delegation's round flag and name, the floor status (`delegate_floor_now` when speaking, in the queue or not), the roll-call switch, a documents tile and a stat rail (time spoken, speeches, messages) that opens the stats sheet. A queue panel (the current speaker, then the list; "View all" opens the queue sheet). A bottom action row: the speak button (`speakCta`), Submit document, Chat.
+- **Every secondary surface is a bottom sheet** (`DelegateSheet = null | 'stats' | 'documents' | 'chat' | 'queue'`, `Sheet` from `DelegateUI.tsx`, one open at a time, `openSheet(next, section?)`): stats (`StatisticsTab`: speech count, total time, history and tips; NO score and NO rating), queue, chat (`ChatPanel embedded`), documents (`DelegateDocumentsTab`, `view` or `submit` section).
+- The page reads every setting from the committee row (`getCommitteeFlags`, `motionNames`, `docName`, `docLimitReached`) and holds no reference to `useSettingsStore` (RULE 14).
+- There is no countdown for the current speaker on the delegate board. The caucus band shows the caucus clock from the shared anchors (`moderatedCaucusRemainingNow`, `caucusRemainingNow`).
+- Screens over the board: the pre-session / suspended waiting screen (`wasEverSuspended`, `wasEverEnded` keep it after a restart), the Waiting Room, the seat stops (taken, reserved, signin, elsewhere, kicked), the ended view, `DeviceBallotScreen`, `DelegateIdleWarning`.
 
 ### GSL request flow
-- Delegate clicks "Request to Speak" → requestGslSpot → creates gsl-request motion
-- Chair approves → delegate added to speakersList
-- Chair denies → gslDenied state → shows "Your request was denied" + "Request Again" button
-- gslDenied resets when delegate gets on list or becomes current speaker
+- "Request to Speak" → `requestGslSpot` → a `gsl-request` motion. Chair approves → the delegate is added to speakersList; denies → `gslDenied`, "Request Again". A request already pending is nudged, not ignored (a fresh `at` in its topic plus a Realtime nudge, `src/lib/gslRequestNudge.ts`), and a chair card dismissed with x comes back on a nudge (`hasNotification`). Two persisted cooldowns per committee AND country (`GSL_RETRY_MS` 60 s on a chair who has not acted, `GSL_DENIED_MS` 15 min after a denial), so a reload cannot skip them. **Shared by every phone of the delegation** since `scratch-seat-kick-and-allowance.sql` was applied (`src/lib/delegateAllowance.ts`): `delegate_allowance` / `record_delegate_allowance` (anon, session code, no personal data) keep the request and denial stamps per committee + country in `delegate_allowance_events`; a denial is stamped by the trigger `motions_gsl_request_allowance` when a pending request is deleted while the delegation is not on the GSL or the floor (an approval stamps `gsl_clear`); the phone lays the server stamps over its own as the later of the two. PGRST202 = the per-phone behaviour above.
 
-### Join without approval: Blocked = every join waits (17 Oct 2026, owner: "this should be everytime they try to join")
-- With `requireChairApproval` on, EVERY join of a seat from a tab waits in the Waiting Room for the chair, Present or not. It used to gate only an ABSENT delegation, so a phone taking a seat roll call had already marked Present (the usual case after "All present") walked straight in.
+### Join without approval: Blocked = every join waits
+- With `requireChairApproval` on, EVERY join of a seat from a tab waits in the Waiting Room for the chair, Present or not.
 - `src/lib/seatAdmission.ts`: the approval for this tab and seat lives in `sessionStorage gavelling-seat-admission:<CODE>:<country>`, kept ONLY across a reload of the delegate page itself (`isReloadOfThisPage`, the navigation entry); a client navigation from /join, a live-room link or a fresh open clears it, so each of those is a new join. Losing the seat (removed, taken, elsewhere) clears it too. With approval off the device in the room is recorded as admitted, so switching approval on later never sends a phone already inside back to the Waiting Room.
-- The request is a `join-request` motion inserted with an id the phone chose (`requestSeatAdmission`). The chair's Approve / Deny now set the row's `status` to `approved` / `denied` (`answerJoinRequest`, falling back to the old delete if the update is refused) instead of deleting it; every motion read filters on `pending`, so it leaves every list as before. Roll Call's admit (`resolveJoinRequestsOnAdmit`) marks it `approved` too. The phone follows its own row (`readJoinRequestStatus`, on every motions / roster change and every 5 s while waiting): `approved` lets it in, `denied` shows the denial with Request again, a row that is GONE (an older chair bundle) counts as approved when the delegation is Present.
+- The request is a `join-request` motion inserted with an id the phone chose (`requestSeatAdmission`). The chair's Approve / Deny set the row's `status` to `approved` / `denied` (`answerJoinRequest`, falling back to the old delete if the update is refused) instead of deleting it; every motion read filters on `pending`, so it leaves every list. Roll Call's admit (`resolveJoinRequestsOnAdmit`) marks it `approved` too. The phone follows its own row (`readJoinRequestStatus`, on every motions / roster change and every 5 s while waiting): `approved` lets it in, `denied` shows the denial with Request again, a row that is GONE (an older chair bundle) counts as approved when the delegation is Present.
 - A Present delegation sees "Ask to join" (`delegate_admit_*`, `src/lib/translationsSeatAdmission.ts`) and asks with its current status, so Approve changes nothing about attendance; an Absent one keeps the P / PV choice. Answered rows stay in `motions` (status not pending). Not a security boundary: session writes still check only the session code.
+- With approval off, `handleRequestJoin` self-admits: the status write is pinned in `pendingStatusWrites` so an in-flight refetch cannot drop the delegate back to absent.
+
+### Identity, Leave and observers (owner, 23 Oct 2026)
+- Once the seat is matched (case and spaces ignored, `seatKey`), the phone's identity is the ROOM's spelling (`myDelegate.country`) for chat, sponsors, ballots, requests and storage keys, and the URL is rewritten to it in place. Leave (and Escape on the break / ended screens) calls `leaveDelegateSeat` (3 s cap) before navigating. An observer is offered Absent / Present only, never PV. During a moderated caucus the flag shows the caucus position (View all opens the caucus queue). A delegation not on the roster sees "Not in the Room Yet". With `lockDelegateRollCall` on, the Absent banner writes nothing and says the chair marks attendance.
 
 ### Status changes
-- Rate limited: 3 changes per 3 hours (tracked in localStorage)
-- Absent delegates must request to join via AbsentBanner (join request → chair approves), or the chair marks them present in Roll Call, which also answers any pending request (see COMPONENT: RollCallPanel; adding an absent delegation to a list is refused since 13 Oct 2026)
-- Going absent sends a join-request motion to the chair
-
----
+- Rate limited: 3 changes per 3 hours per committee and country (`statusChangesRemaining`, localStorage). since `scratch-seat-kick-and-allowance.sql` was applied the count is the DELEGATION's, shared by all its phones: `record_delegate_allowance(code, country, 'status')` is asked before the write and a `limit` answer puts the switch back without writing; a refused write gives the slot back (`status_refund`). No answer or PGRST202 = the per-phone count decides.
+- A chair marking an absent delegation present in Roll Call also answers any pending request; adding an absent delegation to a list is refused (see RollCallPanel).

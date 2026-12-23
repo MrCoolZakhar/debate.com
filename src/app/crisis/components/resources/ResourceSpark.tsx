@@ -4,7 +4,7 @@
 // database decides what each may see). Up is green, down is red, flat is grey; the last point is a dot. Read only.
 // useResourceSeries reads the histories a few at a time, once per resource and amount, so a page of 40 resources never fires 40 calls at once.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CrisisRef } from '@/lib/crisis/api';
 import { resourceHistory } from '@/lib/crisis/history';
 import type { Resource } from '@/lib/crisis/types';
@@ -40,7 +40,7 @@ export function useResourceSeries(ref: CrisisRef, resources: Resource[]): Map<st
           if (!values.length || values[values.length - 1] !== r.amount) values.push(r.amount);
           done.current.set(r.id, String(r.amount));
           setSeries((p) => { const n = new Map(p); n.set(r.id, values); return n; });
-        } catch { /* this resource just shows no line */ }
+        } catch { if (!cancelled) setSeries((p) => (p.has(r.id) ? p : new Map(p).set(r.id, [r.amount]))); /* a flat line, never a grey box that stays */ }
       }
     };
     const t = window.setTimeout(() => { void Promise.all(Array.from({ length: Math.min(PARALLEL, todo.length) }, worker)); }, 0);
@@ -55,6 +55,7 @@ export function useResourceSeries(ref: CrisisRef, resources: Resource[]): Map<st
 export default function ResourceSpark({ values, height = 36, fill }: { values: Series | null | undefined; height?: number;
   /** Take all the height the parent (a flex column) gives, never less than `height`. */
   fill?: boolean }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const W = 200;
   const H = height;
   const box = fill ? { flex: '1 1 auto', minHeight: H } : { height: H };
@@ -66,12 +67,15 @@ export default function ResourceSpark({ values, height = 36, fill }: { values: S
   const pad = 4;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const x = (i: number) => pad + (i / Math.max(1, values.length - 1)) * (W - pad * 2);
+  const x = (i: number) => pad + (i / Math.max(1, values.length)) * (W - pad * 2);
   const y = (v: number) => (flat ? H / 2 : pad + (1 - (v - lo) / (hi - lo)) * (H - pad * 2));
   // A step line: an amount holds until the next change.
   let d = `M ${x(0)} ${y(values[0])}`;
   for (let i = 1; i < values.length; i++) d += ` L ${x(i)} ${y(values[i - 1])} L ${x(i)} ${y(values[i])}`;
-  const area = `${d} L ${x(values.length - 1)} ${H} L ${x(0)} ${H} Z`;
+  // The amount it is now holds until today, so the last change is a step and not a cliff at the edge.
+  const end = values.length;
+  d += ` L ${x(end)} ${y(last)}`;
+  const area = `${d} L ${x(end)} ${H} L ${x(0)} ${H} Z`;
   const trend = flat ? 'No change yet' : last > first ? 'Went up over time' : last < first ? 'Went down over time' : 'Back where it began';
   return (
     <span style={{ position: 'relative', display: 'block', ...box }}>
@@ -80,12 +84,13 @@ export default function ResourceSpark({ values, height = 36, fill }: { values: S
           <line x1={pad} x2={W - pad} y1={H / 2} y2={H / 2} stroke={CK.hair} strokeWidth={2} strokeDasharray="3 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         ) : (
           <>
-            <path d={area} fill={color} opacity={0.1} />
-            <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity={0.3} /><stop offset="1" stopColor={color} stopOpacity={0.02} /></linearGradient></defs>
+            <path d={area} fill={`url(#${id})`} />
+            <path d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </>
         )}
       </svg>
-      <span aria-hidden style={{ position: 'absolute', left: `${(x(values.length - 1) / W) * 100}%`, top: `${(y(last) / H) * 100}%`, width: 8, height: 8, borderRadius: '50%', background: color, boxShadow: '0 0 0 2px #fff', transform: 'translate(-50%, -50%)' }} />
+      <span aria-hidden style={{ position: 'absolute', left: `${(x(end) / W) * 100}%`, top: `${(y(last) / H) * 100}%`, width: 8, height: 8, borderRadius: '50%', background: color, boxShadow: '0 0 0 2px #fff', transform: 'translate(-50%, -50%)' }} />
     </span>
   );
 }

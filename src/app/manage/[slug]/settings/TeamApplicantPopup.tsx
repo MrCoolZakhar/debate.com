@@ -8,7 +8,7 @@
 //   access   (Accept) the sections they can open, all unticked, and the
 //            public title, then "Add to the team"
 //   seat     (Accept on a chair, Team, 14 Nov 2026) pick the committee to seat
-//            them in, "Accept and seat" or "Accept, seat later"
+//            them in, "Accept and seat" or "Accept, choose later"
 //   reject   asked in place: "Reject this application?"
 // Every decision is the parent's (team/useTeamDecisions.tsx, used by
 // applications/ApplicationsView.tsx with scope 'team'; 23 Nov 2026), which runs the
@@ -203,7 +203,7 @@ export default function TeamApplicantPopup({
                 {step === 'access'
                   ? 'Pick the pages they can open. Nothing is ticked until you tick it'
                   : step === 'seat'
-                  ? (seatOnly ? 'Pick the committee to seat them in' : 'Pick the committee to seat them in, or seat them later from Committees')
+                  ? (seatOnly ? 'Pick their committee' : 'Pick their committee, or choose it later from Committees')
                   : [teamRoleLabel(a.role) + (forTitle ? ` for ${forTitle}` : ''), a.submitted_at ? `Applied ${fmtDay(a.submitted_at)}` : null].filter(Boolean).join(' · ')}
               </p>
               {step === 'review' && a.email && (
@@ -276,7 +276,7 @@ export default function TeamApplicantPopup({
             ) : step === 'seat' ? (
               <div className="flex flex-col" style={{ gap: 10 }}>
                 {!a.user_id && (
-                  <p style={{ margin: 0, fontSize: 13.5, color: NEU.inkSoft }}>They can be seated once they join Gavelling.</p>
+                  <p style={{ margin: 0, fontSize: 13.5, color: NEU.inkSoft }}>They can chair a committee once they join Gavelling.</p>
                 )}
                 {a.user_id && (committees.length === 0 ? (
                   <p style={{ margin: 0, fontSize: 13.5, color: NEU.inkSoft }}>This conference has no committees yet.</p>
@@ -419,12 +419,12 @@ export default function TeamApplicantPopup({
                 <>
                 <button type="button" className="focus:outline-none" style={quietBtn(busy || !canAccept)} disabled={busy || !canAccept}
                   onClick={() => { void runChair(null); }}>
-                  Accept, seat later
+                  Accept, choose later
                 </button>
                 {a.user_id && (
                   <button type="button" className="focus:outline-none" style={primaryBtn(busy || !canAccept || !seatPick)} disabled={busy || !canAccept || !seatPick}
                     onClick={() => { void runChair(seatPick); }}>
-                    {busy ? 'Accepting' : 'Accept and seat'}
+                    {busy ? 'Accepting' : 'Accept and assign'}
                   </button>
                 )}
                 </>

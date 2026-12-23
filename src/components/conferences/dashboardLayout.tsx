@@ -27,14 +27,14 @@ import Link from 'next/link';
 /** Scoped CSS for the grid. Plain CSS because the fit mode is a width AND a
  *  height media query, which reads far better here than as Tailwind variants. */
 export const DASH_CSS = `
-.gv-dash { display: flex; flex-direction: column; min-height: calc(100vh - 56px); padding: 14px 20px 20px; }
+.gv-dash { display: flex; flex-direction: column; min-height: calc(100vh - var(--gv-mtop)); padding: 14px 20px 20px; }
 .gv-dash-grid { display: flex; flex-direction: column; gap: 14px; }
 .gv-dash-col1 { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .gv-dash-cell { min-width: 0; }
 .gv-dash-chart { height: 420px; }
 .gv-dash-activity { display: flex; flex-direction: column; min-height: 300px; }
 @media (min-width: 1024px) and (min-height: 600px) {
-  .gv-dash { height: calc(100dvh - 56px); min-height: 0; padding: 12px 20px 16px; }
+  .gv-dash { height: calc(100dvh - var(--gv-mtop)); min-height: 0; padding: 0 14px 14px 0; }
   .gv-dash-grid {
     flex: 1; min-height: 0; display: grid;
     grid-template-columns: clamp(300px, 32%, 420px) minmax(0, 1fr) minmax(240px, 27%);

@@ -6,7 +6,7 @@ import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { supabase } from '@/lib/supabase';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { allHubs, hubPath, HUB_INDEX_PATH } from '@/lib/countryHubs';
 import { isGavellingListing } from '@/lib/listings';
 import { NOT_ON_GAVELLING } from '@/components/conferences/NotOnGavellingMark';
@@ -56,13 +56,15 @@ interface DirectoryConf {
 
 async function loadConferences(): Promise<DirectoryConf[]> {
   try {
-    const { data } = await supabase
+    const { data } = await readAllRows<DirectoryConf>((from, to) => supabase
       .from('conferences')
       .select('slug, full_name, city, country, format, dates_tbd, is_demo, start_date, end_date, updated_at, listed_by')
       .eq('is_public', true)
-      .order('full_name', { ascending: true });
+      .order('full_name', { ascending: true })
+      .order('id')
+      .range(from, to));
     // Test and demo conferences are never listed (src/lib/publicConferences.ts).
-    return ((data as DirectoryConf[]) ?? [])
+    return data
       .filter((c) => c.slug && c.full_name?.trim() && isListedConference(c))
       .map((c) => ({ ...c, full_name: c.full_name.replace(/\s+/g, ' ').trim() }))
       .sort((a, b) => a.full_name.localeCompare(b.full_name, 'en', { sensitivity: 'base' }));

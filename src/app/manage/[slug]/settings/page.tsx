@@ -22,12 +22,13 @@ import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { LogoDisc } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { uploadSmallLogoCopy } from '@/lib/conferenceAssets';
 import { safeStorageKey } from '@/lib/storageKey';
 import { notify } from '@/lib/sessionNotifications';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { DatePicker } from '@/components/DatePicker';
+import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { sendOrganizerInvite, listPendingOrganizerInvites, revokeOrganizerInvite, type OrganizerInviteRow } from '@/lib/organizerInvites';
 import {
   ORGANIZER_SECTIONS, BUNDLES, bundlePermissions, detectBundle, bundleLabel,
@@ -43,13 +44,13 @@ import { ROLE_ORDER, InfoHint } from './applicationsUi';
 import { AwardsSettings } from './awardsUi';
 import { DelegationsSettings } from './delegationsUi';
 import CustomizationCard from './CustomizationCard';
-import { type FormBlock, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
-import QuestionBuilder, { type FeeDeleteAsk } from '@/components/QuestionBuilder';
+import { type FormBlock, normalizeBlocks } from '@/lib/customQuestions';
+import { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
-import { friendlyError, constraintMessage } from '@/lib/friendlyError';
+import { friendlyError } from '@/lib/friendlyError';
 import { checkPublishReady } from '@/lib/publishReadiness';
-import { normaliseRoleTimeline, linkNeighbourPhase } from '@/lib/roleTimeline';
-import { useConferenceTimezone, timelineNotice } from './timelineUi';
+import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
+import { useConferenceTimezone } from './timelineUi';
 import ProfileLink from '@/components/ProfileLink';
 import { useNow } from '@/lib/useNow';
 import { ConferencePreview, type SettingsSnapshot } from './settingsHome';
@@ -68,9 +69,13 @@ import { CountryPicker } from './countryPicker';
 import { SettingsMembersOnlyContext } from './settingsMode';
 import {
   SectionHead, Group, Row, SwitchRow, SwitchGrid, BigCount, Switch as KitSwitch, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, TYPE,
-  listedRoles, generalAnswer, inGeneralScope, GENERAL_FIELDS, type RoleSetupConfig, TYPE_PX,
-  rolePlural, roleHasPrice, roleIsFree, rolePriceText, shortDate, closedByDate,
+  listedRoles, generalAnswer, inGeneralScope, GENERAL_FIELDS, TYPE_PX,
+  rolePlural, shortDate, closedByDate,
 } from './panelKit';
+import {
+  planTimeline, linkPhases, copySourcesFor as sharedCopySources, copyConfirmText, copiedQuestionBlocks,
+  blocksRefusal, clampSubmission, RoleQuestionsSlot, RoleAfterFields,
+} from './roleSetupShared';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -1239,46 +1244,26 @@ export default function SettingsPage() {
   ): boolean {
     const current = roleConfigs.find(rc => rc.role === role);
     if (!current) return false;
-    const input = {
-      applications_open_at: 'applications_open_at' in change ? change.applications_open_at ?? null : current.applications_open_at,
-      applications_close_at: 'applications_close_at' in change ? change.applications_close_at ?? null : current.applications_close_at,
-      fee_phases: 'fee_phases' in change ? change.fee_phases ?? null : current.fee_phases,
-    };
-    const changed = {
-      phases: 'fee_phases' in change,
-      open: 'applications_open_at' in change,
-      close: 'applications_close_at' in change,
-    };
-    const res = normaliseRoleTimeline(input, changed, timelineCtx);
-    if (!res.ok) {
-      setTimelineMsg({ role, where, kind: 'error', text: constraintMessage(res.rule) ?? "These dates don't fit together, so they were not saved." });
+    // The plan (the timeline rules, what is sent, the one-line notice) is
+    // shared with the dashboard's launch step: settings/roleSetupShared.tsx.
+    const plan = planTimeline(current, change, timelineCtx);
+    if (!plan.ok) {
+      setTimelineMsg({ role, where, kind: 'error', text: plan.text });
       // The label and amount fields are uncontrolled: remount them so they
       // show what is stored, not the refused value.
       setConfigVersion(v => v + 1);
       return false;
     }
-    // fee_phases first when prices were edited: the first key names the step
-    // whose "saved" tick lights up (stepForUpdates).
-    const updates: Partial<RoleConfig> = changed.phases
-      ? { fee_phases: res.fee_phases, applications_open_at: res.applications_open_at, applications_close_at: res.applications_close_at }
-      : { applications_open_at: res.applications_open_at, applications_close_at: res.applications_close_at };
-    const localOnly: Partial<RoleConfig> = {};
-    if (!changed.phases && JSON.stringify(res.fee_phases) !== JSON.stringify(current.fee_phases)) localOnly.fee_phases = res.fee_phases;
-    const note = timelineNotice(res, timelineCtx);
-    setTimelineMsg(note ? { role, where, kind: 'info', text: note } : null);
-    void saveRoleConfig(role, updates, localOnly);
+    setTimelineMsg(plan.note ? { role, where, kind: 'info', text: plan.note } : null);
+    void saveRoleConfig(role, plan.updates, plan.localOnly);
     return true;
   }
 
   // Patch one field of one fee phase and persist the whole jsonb array —
-  // rides saveRoleConfig's optimistic-update-with-rollback.
+  // rides saveRoleConfig's optimistic-update-with-rollback. linkPhases keeps
+  // prices back to back (roleSetupShared.tsx).
   function updateFeePhase(role: string, phases: FeePhase[], idx: number, patch: Partial<FeePhase>) {
-    let next = phases.map((p, i) => (i === idx ? { ...p, ...patch } : p));
-    // A new end date pulls the next price's start along (and a new start the
-    // previous price's end), so prices stay back to back.
-    if (patch.end_date !== undefined) next = linkNeighbourPhase(next, idx, 'end_date');
-    if (patch.start_date !== undefined) next = linkNeighbourPhase(next, idx, 'start_date');
-    saveTimeline(role, { fee_phases: next }, 'phases');
+    saveTimeline(role, { fee_phases: linkPhases(phases, idx, patch) }, 'phases');
   }
 
   /** Copy a role's whole fee-phase ladder (and its flat fee, which the
@@ -1740,12 +1725,17 @@ export default function SettingsPage() {
         notifyErr('Your session has expired, please refresh and sign in again.', 'settings-privacy');
         return;
       }
-      // Going public needs a logo, a banner and a committee (owner, 22 Nov 2026).
+      // Going public needs a banner (src/lib/publishReadiness.ts; logo and committees optional since 4 Dec 2026).
       if (next) {
         const ready = await checkPublishReady(supabase, conference.id, conference);
         if (ready.error || ready.sentence) {
           setPublicToggleSaving(false);
           notifyErr(ready.sentence ?? friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'settings-privacy');
+          return;
+        }
+        // And the publisher a real first and last name.
+        if (user && !(await ensureRealName(supabase, user.id, 'publish'))) {
+          setPublicToggleSaving(false);
           return;
         }
       }
@@ -1755,6 +1745,7 @@ export default function SettingsPage() {
       }).eq('id', conference.id).select('id');
       if (error || !data || data.length !== 1) {
         setPublicToggleSaving(false);
+        if (user && openNameGateOnRefusal(error, supabase, user.id, 'publish')) return;
         notifyErr(saveFailMessage(error), 'settings-privacy');
         return;
       }
@@ -1781,6 +1772,18 @@ export default function SettingsPage() {
   // old owners-only UI got wrong. This is a UI gate; RLS is the real one.
   const myOrgRow = organizers.find(o => o.user_id === user?.id);
   const canManageTeam = isOwner || bundleGrantsTeam(myOrgRow?.permissions) || (isPlatformAdmin && !!conference);
+  // The Team page's "Invite someone" (?tab=members&invite=1) opens the invite here, once.
+  const inviteAsked = membersOnly && canManageTeam && searchParams.get('invite') === '1';
+  useEffect(() => {
+    if (!inviteAsked) return;
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('invite');
+      replaceUrlInPlace(url.pathname + url.search + url.hash);
+      openInviteFlow();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [inviteAsked]);
   // Only an owner may mint another team manager. is_conference_owner() now
   // returns true for platform admins, so they count here too — otherwise the
   // UI would hide an option the database would happily accept.
@@ -1912,7 +1915,8 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-partners');
       return null;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+    if (shrunk.tooBig) { notifyErr(TOO_BIG_MESSAGE, 'settings-partners'); return null; }
     const path = safeStorageKey(`partner-logos/${conference.id}`, crypto.randomUUID(), `${file.name.replace(/\.[^.]+$/, '') || 'logo'}.${shrunk.ext}`);
     const { error } = await supabase.storage
       .from('conference-assets')
@@ -2277,21 +2281,13 @@ export default function SettingsPage() {
     const run = () => {
       submissionDebounceRef.current = null;
       submissionFlushRef.current = null;
-      const message = submissionMessageRef.current.trim();
-      let label = submissionLinkLabelRef.current.trim();
-      let url = submissionLinkUrlRef.current.trim();
-      if (!label || !url) { label = ''; url = ''; }
-      if (!message) { label = ''; url = ''; }
-      if (url && !url.startsWith('https://')) {
-        setSubmissionLinkError('The link must start with https://');
+      const clamped = clampSubmission(submissionMessageRef.current, submissionLinkLabelRef.current, submissionLinkUrlRef.current);
+      if ('error' in clamped) {
+        setSubmissionLinkError(clamped.error);
         return;
       }
       setSubmissionLinkError('');
-      saveRoleConfig(activeRole, {
-        submission_message: message || null,
-        submission_link_label: label || null,
-        submission_link_url: url || null,
-      });
+      saveRoleConfig(activeRole, clamped.updates);
     };
     submissionFlushRef.current = run;
     submissionDebounceRef.current = setTimeout(run, 800);
@@ -2395,14 +2391,9 @@ export default function SettingsPage() {
     // the last good version is what stays in the database. The pending write
     // is deliberately left untouched, so a valid change made a moment ago
     // still lands.
-    const broken = unpublishableQuestions(next);
-    if (broken.length > 0) {
-      const name = broken[0].label.trim();
-      setBlocksBlocked(
-        broken.length === 1
-          ? `${name ? `"${name}"` : 'One question'} needs at least 2 options. Your form is not saved until you add them.`
-          : `${broken.length} questions need at least 2 options. Your form is not saved until you add them.`
-      );
+    const refusal = blocksRefusal(next);
+    if (refusal) {
+      setBlocksBlocked(refusal);
       markStep(3, 'idle');
       return;
     }
@@ -2480,15 +2471,6 @@ export default function SettingsPage() {
     };
   }, []);
 
-  // Deep-copies a block with a fresh id, so the copy is fully independent of
-  // the source (including its options array, the only nested mutable field).
-  function cloneBlockWithNewId(block: FormBlock): FormBlock {
-    if (block.kind === 'question') {
-      return { ...block, id: crypto.randomUUID(), options: block.options ? [...block.options] : block.options };
-    }
-    return { ...block, id: crypto.randomUUID() };
-  }
-
   /** Put a copy of another role's questions on a role. The target's own
    *  questions are not destroyed: they are kept ARCHIVED after the copies (the
    *  builder never shows them), so any answer already given still has its
@@ -2496,12 +2478,10 @@ export default function SettingsPage() {
    *  (persistBlocks), so a debounced edit still waiting for this role can
    *  never land after the copy and undo it. */
   function copyQuestionsInto(targetRole: string, sourceRole: string) {
-    const source = normalizeBlocks(roleConfigs.find(rc => rc.role === sourceRole)?.custom_questions ?? [])
-      .filter(b => !(b.kind === 'question' && b.archived));
-    const kept = normalizeBlocks(roleConfigs.find(rc => rc.role === targetRole)?.custom_questions ?? [])
-      .filter((b): b is Extract<FormBlock, { kind: 'question' }> => b.kind === 'question')
-      .map(b => ({ ...b, archived: true }));
-    const next: FormBlock[] = [...source.map(cloneBlockWithNewId), ...kept];
+    const next: FormBlock[] = copiedQuestionBlocks(
+      roleConfigs.find(rc => rc.role === sourceRole)?.custom_questions,
+      roleConfigs.find(rc => rc.role === targetRole)?.custom_questions,
+    );
     if (targetRole === selectedRole && blocksTimerRef.current) {
       clearTimeout(blocksTimerRef.current);
       blocksTimerRef.current = null;
@@ -2523,17 +2503,7 @@ export default function SettingsPage() {
     const targetCfg = roleConfigs.find(rc => rc.role === target);
     const sourceCfg = roleConfigs.find(rc => rc.role === sourceRole);
     if (!targetCfg || !sourceCfg) return;
-    const noun = what === 'price' ? 'prices' : what === 'questions' ? 'questions' : 'dates';
-    const body = what === 'price'
-      ? `${rolePlural(target)} get the same price${(sourceCfg.fee_phases ?? []).length > 0 ? ', prices by date' : ''} and currency. Their dates follow the copied prices.`
-      : what === 'questions'
-        ? `Your ${rolePlural(target).toLowerCase()} form gets a copy of every question. Answers already given to this role's questions are kept.`
-        : `${rolePlural(target)} open and close at the same times.`;
-    const { confirmed } = await confirm({
-      title: `Replace This Role's ${noun.charAt(0).toUpperCase()}${noun.slice(1)} with ${rolePossessive(sourceRole)} ${noun.charAt(0).toUpperCase()}${noun.slice(1)}?`,
-      body,
-      confirmLabel: 'Replace',
-    });
+    const { confirmed } = await confirm(copyConfirmText(what, target, sourceRole, sourceCfg));
     if (!confirmed) return;
     if (what === 'price') {
       await copyPhasesToRoles([target], sourceRole);
@@ -2552,25 +2522,7 @@ export default function SettingsPage() {
   /** The roles "Copy from another role" offers on the role being edited: only
    *  roles that actually have that thing set up. */
   function copySourcesFor(target: string): { price: CopySource[]; questions: CopySource[]; window: CopySource[] } {
-    const others = ROLES.map(r => roleConfigs.find(rc => rc.role === r)).filter((x): x is RoleConfig => !!x && x.role !== target);
-    const currency = conference?.fee_currency ?? '';
-    const price = !roleHasPrice(target) ? [] : others
-      .filter(o => roleHasPrice(o.role) && (!roleIsFree(o) || (o.fee_phases ?? []).length > 0))
-      .map(o => {
-        const n = (o.fee_phases ?? []).length;
-        return { role: o.role, detail: `${rolePriceText(o as RoleSetupConfig, currency, nowMs)}${n > 0 ? ` · ${n} ${n === 1 ? 'price' : 'prices'} by date` : ''}` };
-      });
-    const questions = others
-      .map(o => ({ o, n: normalizeBlocks(o.custom_questions ?? []).filter(b => b.kind === 'question' && !b.archived).length }))
-      .filter(x => x.n > 0)
-      .map(({ o, n }) => ({ role: o.role, detail: `${n} ${n === 1 ? 'question' : 'questions'}` }));
-    const windowSources = others
-      .filter(o => o.applications_open_at || o.applications_close_at)
-      .map(o => ({
-        role: o.role,
-        detail: [o.applications_open_at ? `Opens ${shortDate(o.applications_open_at, nowMs)}` : 'Opens when switched on', o.applications_close_at ? `closes ${shortDate(o.applications_close_at, nowMs)}` : 'no closing date'].join(', '),
-      }));
-    return { price, questions, window: windowSources };
+    return sharedCopySources(roleConfigs, target, conference?.fee_currency ?? '', nowMs);
   }
 
   // ── Add a role (control panel) ──────────────────────────────────────────
@@ -2736,7 +2688,12 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-banner');
       return;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner, maxBytes: MAX_BYTES.banner });
+    if (shrunk.tooBig) {
+      setBannerUploading(false);
+      notifyErr(TOO_BIG_MESSAGE, 'settings-banner');
+      return;
+    }
     const path = 'banners/' + conference.id + '-' + Date.now() + '.' + shrunk.ext;
     const { error } = await supabase.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
     if (error) {
@@ -2797,7 +2754,12 @@ export default function SettingsPage() {
       notifyErr('Your session has expired, please refresh and sign in again.', 'settings-logo');
       return;
     }
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+    if (shrunk.tooBig) {
+      setLogoUploading(false);
+      notifyErr(TOO_BIG_MESSAGE, 'settings-logo');
+      return;
+    }
     const path = 'logos/' + conference.id + '-' + Date.now() + '.' + shrunk.ext;
     const { error } = await supabase.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
     if (error) {
@@ -3111,97 +3073,39 @@ export default function SettingsPage() {
       onCopyFrom={(what, from) => { void handleCopyFrom(what, from); }}
       onRemove={() => { void removeRole(sheetRole); }}
       formSlot={
-        <>
-          {blocksBlocked && (
-            <p
-              role="alert"
-              className="text-sm mb-3 rounded-lg px-3 py-2"
-              style={{ color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.06)', border: '1px solid rgba(139,32,32,0.2)', fontFamily: "var(--font-brand), sans-serif" }}
-            >
-              {blocksBlocked}
-            </p>
-          )}
-          <QuestionBuilder key={`${selectedRole}-${formVersion}`} alwaysOpen value={currentBlocks} onChange={handleBlocksChange} hasApplications={selectedRoleHasApplications} conferenceId={conference?.id} feeQuestions={feeQuestions} onFeeDeleteAsk={setFeeDeleteAsk} />
-        </>
+        <RoleQuestionsSlot
+          refusal={blocksBlocked}
+          builderKey={`${selectedRole}-${formVersion}`}
+          blocks={currentBlocks}
+          onChange={handleBlocksChange}
+          hasApplications={selectedRoleHasApplications}
+          conferenceId={conference?.id}
+          feeQuestions={feeQuestions}
+          onFeeDeleteAsk={setFeeDeleteAsk}
+        />
       }
       afterSlot={
-        <>
-          <div className="mb-4">
-            <label htmlFor="role-after-message" className="mb-1.5 flex items-center gap-1.5" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.body, fontWeight: 600 }}>
-              Message
-            </label>
-            <textarea
-              id="role-after-message"
-              rows={4}
-              maxLength={280}
-              value={submissionMessageInput}
-              placeholder="Join our WhatsApp group so you do not miss any announcements."
-              onChange={(e) => {
-                submissionMessageRef.current = e.target.value;
-                setSubmissionMessageInput(e.target.value);
-                scheduleSubmissionSave();
-              }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
-              style={{ ...inputStyle, fontSize: TYPE_PX.body, resize: 'vertical', lineHeight: '1.6' }}
-            />
-            <p
-              className="mt-1"
-              style={{ textAlign: 'right', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.hint, fontWeight: 600, color: '#6E6152', fontVariantNumeric: 'tabular-nums' }}
-            >
-              {submissionMessageInput.length} / 280
-            </p>
-          </div>
-          <div className="flex gap-3 mb-2 flex-wrap">
-            <div className="flex-1" style={{ minWidth: 'min(100%, 200px)' }}>
-              <label htmlFor="role-after-label" className="mb-1.5 flex items-center gap-1.5" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.body, fontWeight: 600 }}>
-                Button words (optional)
-              </label>
-              <input
-                id="role-after-label"
-                type="text"
-                maxLength={40}
-                value={submissionLinkLabelInput}
-                placeholder="Join the group"
-                onChange={(e) => {
-                  submissionLinkLabelRef.current = e.target.value;
-                  setSubmissionLinkLabelInput(e.target.value);
-                  scheduleSubmissionSave();
-                }}
-                onFocus={fgInput}
-                onBlur={bgInput}
-                style={{ ...inputStyle, fontSize: TYPE_PX.body }}
-              />
-            </div>
-            <div className="flex-1" style={{ minWidth: 'min(100%, 200px)' }}>
-              <label htmlFor="role-after-url" className="mb-1.5 flex items-center gap-1.5" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.body, fontWeight: 600 }}>
-                Button link (optional)
-              </label>
-              <input
-                id="role-after-url"
-                type="text"
-                value={submissionLinkUrlInput}
-                placeholder="https://chat.whatsapp.com/..."
-                onChange={(e) => {
-                  submissionLinkUrlRef.current = e.target.value;
-                  setSubmissionLinkUrlInput(e.target.value);
-                  scheduleSubmissionSave();
-                }}
-                onFocus={fgInput}
-                onBlur={bgInput}
-                style={{ ...inputStyle, fontSize: TYPE_PX.body }}
-              />
-            </div>
-          </div>
-          <p style={{ color: '#6E6152', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.hint }}>
-            Fill in both to show a button, or leave both empty for a message with no button. The link must start with https://
-          </p>
-          {submissionLinkError && (
-            <p role="alert" className="mt-1.5" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.hint }}>
-              {submissionLinkError}
-            </p>
-          )}
-        </>
+        <RoleAfterFields
+          message={submissionMessageInput}
+          label={submissionLinkLabelInput}
+          url={submissionLinkUrlInput}
+          error={submissionLinkError}
+          onMessage={(v) => {
+            submissionMessageRef.current = v;
+            setSubmissionMessageInput(v);
+            scheduleSubmissionSave();
+          }}
+          onLabel={(v) => {
+            submissionLinkLabelRef.current = v;
+            setSubmissionLinkLabelInput(v);
+            scheduleSubmissionSave();
+          }}
+          onUrl={(v) => {
+            submissionLinkUrlRef.current = v;
+            setSubmissionLinkUrlInput(v);
+            scheduleSubmissionSave();
+          }}
+        />
       }
     />
   ) : null;
@@ -3343,7 +3247,7 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-5">
           <SectionHead emoji="School" icon={School} tint={TINT_GREEN_BG}
             title="Delegations"
-            line={`${conference.allow_delegation_import ? 'Leaders bring in their own delegates.' : 'Each delegate applies on their own.'} ${swapMode === 'off' ? 'Only your team moves seats.' : swapMode === 'self_serve' ? 'Leaders move seats themselves.' : 'Leaders ask for seat changes.'}`}
+            line={`${conference.allow_delegation_import ? 'Leaders bring in their own delegates.' : 'Each delegate applies on their own.'} ${swapMode === 'off' ? 'Only your team moves allocations.' : swapMode === 'self_serve' ? 'Leaders move allocations themselves.' : 'Leaders ask for allocation changes.'}`}
           />
           <DelegationsSettings
             conferenceId={conference.id}

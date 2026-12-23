@@ -1,6 +1,6 @@
 'use client';
 
-// Step 9 of the creation wizard, "What will you use Gavelling for?" (owner, 22 Nov 2026:
+// Step 8 of the creation wizard, "What will you use Gavelling for?" (owner, 22 Nov 2026:
 // "slightly more interactive and always fitting on the entire page").
 //
 // Six compact cards that always fit one screen with the Continue button: three across from

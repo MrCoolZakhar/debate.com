@@ -35,7 +35,7 @@ function sentenceFor(status: string, roleWords: string, allocationSent: boolean 
     case 'accepted': return `Your ${roleWords} application has been accepted.`;
     case 'assigned': return allocationSent
       ? `Your ${roleWords} application has been accepted and you have your allocation.`
-      : `Your ${roleWords} application has been accepted. You'll see your seat here once the organisers send it.`;
+      : `Your ${roleWords} application has been accepted. You'll see your allocation here once the organisers send it.`;
     case 'checked-in': return `You are checked in as ${roleWords}.`;
     case 'rejected': return `Your ${roleWords} application was not accepted.`;
     case 'withdrawn': return `Your ${roleWords} application was withdrawn.`;

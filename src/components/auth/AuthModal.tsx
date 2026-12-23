@@ -52,7 +52,7 @@ import AuthQuestionnaire, { CV_QUESTION, QUESTION_COUNT } from './AuthQuestionna
 import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
-import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
+import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, namePartProblem, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
 
 type Step =
   | 'email'
@@ -702,8 +702,8 @@ function SignupStep({
     const problem = nameProblem(fullName);
     if (problem) {
       // Point at the field that holds the problem word; both when it is the pair.
-      const inFirst = problem !== 'too_short' && nameProblem(firstName) !== null;
-      const inLast = problem !== 'too_short' && nameProblem(lastName) !== null;
+      const inFirst = problem !== 'too_short' && namePartProblem(firstName) !== null;
+      const inLast = problem !== 'too_short' && namePartProblem(lastName) !== null;
       setNameErr({ text: nameProblemMessage(problem), first: inFirst || !inLast, last: inLast || !inFirst });
       return;
     }

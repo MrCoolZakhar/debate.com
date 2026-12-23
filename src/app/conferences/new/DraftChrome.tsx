@@ -11,7 +11,7 @@
  *                    a draft that was already created)
  */
 
-import { Check, CloudOff, FileClock } from 'lucide-react';
+import { Check, CloudOff, FileClock, Loader2 } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import { openAuth } from '@/lib/authModal';
 import type { DraftStatus, SaveState } from './useConferenceDraft';
@@ -87,7 +87,7 @@ export function DraftSavedNote({ state, error, onDevice }: { state: SaveState; e
     <div
       role="status"
       aria-live="polite"
-      className="gv-draft-saved fixed left-4 bottom-20 lg:bottom-4 z-20 inline-flex items-center gap-1.5"
+      className="gv-draft-saved fixed left-1/2 -translate-x-1/2 top-[76px] lg:left-4 lg:translate-x-0 lg:top-auto lg:bottom-4 z-20 inline-flex items-center gap-1.5"
       style={{
         fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600,
         color: failed ? '#8B2020' : NEU.inkSoft, maxWidth: 'calc(100vw - 32px)',
@@ -95,7 +95,7 @@ export function DraftSavedNote({ state, error, onDevice }: { state: SaveState; e
         boxShadow: '0 1px 2px rgba(27,56,40,0.06)',
       }}
     >
-      {failed ? <CloudOff size={13} /> : <Check size={13} />}
+      {failed ? <CloudOff size={13} /> : state === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
       {error || (state === 'saving' ? 'Saving' : state === 'saved' ? (onDevice ? 'Saved on this device' : 'Saved') : 'Not saved yet. Trying again soon')}
     </div>
   );

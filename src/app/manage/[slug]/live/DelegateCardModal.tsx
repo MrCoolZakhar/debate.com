@@ -73,7 +73,7 @@ function SeatRow({ person }: { person: AllocatedPerson }) {
             overflowWrap: 'anywhere',
           }}
         >
-          {person.name ?? 'Seat not assigned to anyone yet'}
+          {person.name ?? 'Not allocated to anyone yet'}
         </p>
       </div>
     </div>
@@ -188,7 +188,7 @@ export function DelegateCardModal({
               {allocations === null
                 ? 'Still loading who holds this delegation.'
                 : "No allocation is on file for this delegation, so it can't be matched to a person. "
-                  + 'The chair may have added it to the live roll directly, or the seat may not have been assigned yet.'}
+                  + 'The chair may have added it to the live roll directly, or it may not have been allocated yet.'}
             </p>
           </NeuInset>
         )}

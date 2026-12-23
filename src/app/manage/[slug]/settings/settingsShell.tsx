@@ -59,8 +59,8 @@ export function shellMeta(key: ShellSection) {
   return SHELL_SECTIONS.find(s => s.key === key) ?? SHELL_SECTIONS[0];
 }
 
-/** The manage layout's fixed top bar is 56px tall; the tabs stick under it. */
-const MANAGE_BAR_PX = 56;
+/** The tabs stick right under the manage layout's top bar (CHROME_CSS in layout.tsx sets it). */
+const MANAGE_BAR = 'var(--gv-mtop)';
 const GROUND = '#EDE7D8';
 
 const SHELL_CSS = `
@@ -75,7 +75,7 @@ const SHELL_CSS = `
 .gvsh .gv-fd-seg button { min-height: 40px; }
 /* The sticky bar: the page's own ground, bled sideways so cards never show at
    its ends, and a short fade at its lower edge instead of a hard line. */
-.gvsh-bar { position: sticky; top: ${MANAGE_BAR_PX}px; z-index: 20; margin: 0 0 18px; padding: 8px 0 6px; }
+.gvsh-bar { position: sticky; top: ${MANAGE_BAR}; z-index: 20; margin: 0 0 18px; padding: 8px 0 6px; }
 .gvsh-bar::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -100vmax; right: -100vmax; pointer-events: none; background: ${GROUND}; }
 .gvsh-bar::after { content: ""; position: absolute; left: -100vmax; right: -100vmax; top: 100%; height: 16px; pointer-events: none;
   background: linear-gradient(180deg, ${GROUND} 0%, rgba(237,231,216,0) 100%); }

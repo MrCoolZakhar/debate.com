@@ -51,7 +51,7 @@ export const ROLE_BLURB: Record<string, string> = {
   'faculty-advisor':
     'The teacher or staff member accompanying a school delegation. They do not debate; they supervise, and they normally need a different fee and a much shorter form than the students they travel with.',
   'observer':
-    'Someone attending without a seat in a committee: press, a visiting academic, a guest from a partner conference. They see the schedule and the venue, but never appear in an allocation.',
+    'Someone attending without a place in a committee: press, a visiting academic, a guest from a partner conference. They see the schedule and the venue, but never appear in an allocation.',
   'chair':
     'The people you recruit to run committees. Chair applications usually open on their own timeline, close earlier than delegate applications, and ask completely different questions, which is why the role has its own everything.',
   'secretariat':

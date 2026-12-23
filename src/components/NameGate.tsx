@@ -11,7 +11,8 @@ import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useAuthModalOpen } from '@/lib/authModal';
 import { setNameGateStatus, useBasicsGateStatus, useNameGateStatus } from '@/lib/basicsGateState';
-import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, nameProblem, nameProblemMessage, tidyName, toTitleCase, titleCaseSuggestion } from '@/lib/personName';
+import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, namePartProblem, nameProblem, nameProblemMessage, tidyName, toTitleCase, titleCaseSuggestion } from '@/lib/personName';
+import { clearNameGateRequest, useNameGateRequest, type NameGateReason } from '@/lib/nameGateEvents';
 import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@/components/auth/authModalKit';
 
 // ── "What's Your Name?" ───────────────────────────────────────────────────────
@@ -19,12 +20,17 @@ import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@
 // Owner, 11 Oct 2026: accounts named "MUN Society Taiwan", "Chair ECOSOC",
 // "GPS MUN". Organisers, chairs and certificates read profiles.display_name,
 // so it must be a person. Sign-up and the profile page now refuse such names
-// (src/lib/personName.ts); this gate asks the accounts made before that, ONCE
-// per visit, with a quiet "Remind me later" that hides it for 7 days.
+// (src/lib/personName.ts); this gate asks the accounts made before that.
 //
-// It asks ONLY when nameProblem(display_name) says so: never for a one-word
-// name (mononyms exist) or an all-capitals one. An organiser account named
-// after its conference is asked too: the person managing it gives their name.
+// It asks ONLY when nameProblem(display_name) says so: never for an
+// all-capitals name. An organiser account named after its conference is asked
+// too: the person managing it gives their name. A missing last name
+// ('one_word') has a quiet "Remind me later" that hides it for 7 days; every
+// other problem is forced (Peter, 22 Dec 2026).
+//
+// On demand (src/lib/nameGateEvents.ts): applying or publishing without a real
+// first and last name opens it forced, with one line saying why, on any page
+// but a live session.
 //
 // Order: it waits for CompleteBasicsGate to say 'ok' and the auth modal to be
 // closed, and publishes its own status through src/lib/basicsGateState.ts, so
@@ -42,16 +48,22 @@ import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@
 // column, see CLAUDE.md "profiles column grants"); the live-name trigger
 // carries it to every mirror ("A renamed profile shows everywhere").
 
+// Live sessions: the gate never opens here, not even on demand.
+const LIVE_PREFIXES = ['/chair', '/delegate', '/advisor', '/voting', '/join'];
 const EXCLUDED_PREFIXES = [
+  ...LIVE_PREFIXES,
   '/auth', '/privacy', '/terms', '/contact', '/unsubscribe', '/api', '/r',
-  '/chair', '/delegate', '/advisor', '/voting', '/join', '/create/sessions',
-  '/account/profile', '/invites', '/drafts',
+  '/create/sessions', '/account/profile', '/invites', '/drafts',
 ];
 const EXCLUDED_SEGMENTS = ['apply', 'pay'];
 
+function underAny(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
+
 function isExcludedPath(pathname: string | null): boolean {
   if (!pathname) return true;
-  if (EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
+  if (underAny(pathname, EXCLUDED_PREFIXES)) return true;
   const parts = pathname.split('/');
   return EXCLUDED_SEGMENTS.some((s) => parts.includes(s));
 }
@@ -76,10 +88,12 @@ function rememberLater(uid: string): void {
 
 const PANEL_ATTR = 'data-gv-name-gate';
 
-/** Any other modal layer on screen (the same test "Your room is live" uses). */
-function otherModalOnScreen(): boolean {
+/** Any other modal layer on screen (the same test "Your room is live" uses).
+ *  Asked for on demand, it may open over the phone menu (data-gv-drawer),
+ *  where Publish lives. */
+function otherModalOnScreen(onDemand: boolean): boolean {
   if (typeof document === 'undefined') return false;
-  const mine = (el: Element) => !!el.closest(`[${PANEL_ATTR}]`);
+  const mine = (el: Element) => !!el.closest(onDemand ? `[${PANEL_ATTR}], [data-gv-drawer]` : `[${PANEL_ATTR}]`);
   const dialogs = document.querySelectorAll('[aria-modal="true"], [role="dialog"], [role="alertdialog"]');
   for (const el of Array.from(dialogs)) {
     if (!mine(el) && (el as HTMLElement).getClientRects().length > 0) return true;
@@ -101,6 +115,7 @@ export default function NameGate() {
   const basics = useBasicsGateStatus();
   const status = useNameGateStatus();
   const authOpen = useAuthModalOpen();
+  const request = useNameGateRequest();
   const [current, setCurrent] = useState<string | null>(null);
   const [mode, setMode] = useState<'problem' | 'terms'>('problem');
   const [otherModal, setOtherModal] = useState(true);
@@ -116,9 +131,12 @@ export default function NameGate() {
       inFlightRef.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- a deliberate reset on sign-out
       setCurrent(null);
+      clearNameGateRequest();
       setNameGateStatus('idle');
       return;
     }
+    // An on-demand request has the screen (see below).
+    if (request) return;
     if (doneForRef.current === uid) return;
     // Waiting (on an excluded route, behind the auth modal or the basics gate)
     // never blocks the other gates: only a read in flight or an open gate does.
@@ -160,8 +178,9 @@ export default function NameGate() {
         setNameGateStatus('needed');
         return;
       }
-      // "Remind me later" only skips the nameProblem mode, never terms mode.
-      if (nameProblem(row.display_name) === null || laterActive(uid)) {
+      // "Remind me later" only skips a missing last name, never anything else.
+      const problem = nameProblem(row.display_name);
+      if (problem === null || (problem === 'one_word' && laterActive(uid))) {
         doneForRef.current = uid;
         setNameGateStatus('ok');
         return;
@@ -171,35 +190,54 @@ export default function NameGate() {
       setNameGateStatus('needed');
     })();
     // `current` is read only to skip a second read while the gate is open.
-  }, [authLoading, user, session, excluded, authOpen, basics, current]);
+  }, [authLoading, user, session, excluded, authOpen, basics, current, request]);
+
+  // On demand: the gates after this one stay closed while it is asked for.
+  useEffect(() => {
+    if (request) setNameGateStatus('needed');
+  }, [request, status]);
 
   // Never on top of another modal: poll while the gate wants to open.
-  const wanted = status === 'needed' && current !== null && !excluded && !authOpen && basics === 'ok';
+  // On demand it also works on apply pages, where the basics gate reads nothing.
+  const onDemand = !!request && !!pathname && !underAny(pathname, LIVE_PREFIXES)
+    && !authOpen && basics !== 'checking' && basics !== 'needed';
+  const wanted = onDemand || (!request && status === 'needed' && current !== null && !excluded && !authOpen && basics === 'ok');
   useEffect(() => {
     if (!wanted) return;
-    const check = () => setOtherModal(otherModalOnScreen());
+    const check = () => setOtherModal(otherModalOnScreen(onDemand));
     check();
     const id = window.setInterval(check, 700);
-    return () => window.clearInterval(id);
-  }, [wanted]);
+    return () => { window.clearInterval(id); setOtherModal(true); };
+  }, [wanted, onDemand]);
 
   const close = useCallback((uid: string, later: boolean) => {
     if (later) rememberLater(uid);
     doneForRef.current = uid;
+    // A read still in flight would reopen the gate with the old name.
+    inFlightRef.current = null;
     setCurrent(null);
     setNameGateStatus('ok');
   }, []);
 
   if (!wanted || otherModal || !user || !session) return null;
 
+  const shown = request ? request.current : current ?? '';
   return (
     <NameModal
-      key={user.id}
-      current={current ?? ''}
-      terms={mode === 'terms'}
+      key={request ? `${user.id}:${request.id}` : user.id}
+      current={shown}
+      terms={!request && mode === 'terms'}
+      reason={request?.reason ?? null}
+      canLater={!request && mode === 'problem' && nameProblem(shown) === 'one_word'}
       userId={user.id}
       accessToken={session.access_token}
-      onSaved={() => { void auth.refreshProfile?.(); close(user.id, false); }}
+      onSaved={() => {
+        void auth.refreshProfile?.();
+        const next = request?.onSaved;
+        clearNameGateRequest();
+        close(user.id, false);
+        next?.();
+      }}
       onLater={() => close(user.id, true)}
       onEscape={() => close(user.id, false)}
     />
@@ -223,11 +261,26 @@ const GATE_CSS = `
 @keyframes gvNameSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 `;
 
+const REASON_LINES: Record<NameGateReason, string> = {
+  apply: 'Add your first and last name to apply.',
+  publish: 'Add your first and last name to publish your conference.',
+};
+
+/** The line under "Your account shows" when nothing asked for the gate. */
+function whyLine(current: string): string {
+  const problem = nameProblem(current);
+  return problem === 'one_word' || problem === 'username' || problem === 'symbols'
+    ? nameProblemMessage(problem)
+    : 'Organisers, chairs and certificates use it, so it should be you, not your society or role.';
+}
+
 function NameModal({
-  current, terms, userId, accessToken, onSaved, onLater, onEscape,
+  current, terms, reason, canLater, userId, accessToken, onSaved, onLater, onEscape,
 }: {
   current: string;
   terms: boolean;
+  reason: NameGateReason | null;
+  canLater: boolean;
   userId: string;
   accessToken: string;
   onSaved: () => void;
@@ -244,8 +297,8 @@ function NameModal({
 
   useScrollLock(true);
   // Escape closes for this visit only; "Remind me later" is the 7-day choice.
-  // Terms mode has no dismiss: Escape does nothing there.
-  useModalEscape(onEscape, !terms);
+  // A forced gate has no dismiss: Escape does nothing there.
+  useModalEscape(onEscape, canLater);
 
   useEffect(() => {
     const t = window.setTimeout(() => panelRef.current?.querySelector<HTMLInputElement>('input')?.focus(), 60);
@@ -268,10 +321,11 @@ function NameModal({
     if (saving) return;
     setError(null);
     if (!tidyName(first)) { setError({ text: 'Enter your first name.', first: true, last: false }); return; }
+    if (!tidyName(last)) { setError({ text: 'Enter your last name.', first: false, last: true }); return; }
     const problem = nameProblem(full);
     if (problem) {
-      const inFirst = problem !== 'too_short' && nameProblem(first) !== null;
-      const inLast = problem !== 'too_short' && !!tidyName(last) && nameProblem(last) !== null;
+      const inFirst = problem !== 'too_short' && namePartProblem(first) !== null;
+      const inLast = problem !== 'too_short' && namePartProblem(last) !== null;
       setError({ text: nameProblemMessage(problem), first: inFirst || !inLast, last: inLast });
       return;
     }
@@ -324,7 +378,7 @@ function NameModal({
             {current ? <>Your account shows <strong>&ldquo;{current}&rdquo;</strong></> : 'Your account has no name yet'}
           </p>
           <p id="gv-name-why" className="gv-name-why">
-            {terms ? (
+            {reason ? REASON_LINES[reason] : terms ? (
               <>
                 This name goes against our{' '}
                 <a
@@ -339,7 +393,7 @@ function NameModal({
                 . Use your own real name, the way you&apos;d sign a certificate.
               </>
             ) : (
-              'Organisers, chairs and certificates use it, so it should be you, not your society or role.'
+              whyLine(current)
             )}
           </p>
 
@@ -366,7 +420,7 @@ function NameModal({
               <ErrorLine id="gv-name-note">{error.text}</ErrorLine>
             ) : (
               <Hint id="gv-name-note">
-                The way you&apos;d sign a certificate. Leave the last name empty if you only use one name.
+                The way you&apos;d sign a certificate.
                 {suggestion && (
                   <>
                     {' '}
@@ -386,7 +440,7 @@ function NameModal({
               <GreenButton busy={saving} busyText="Saving…">Save</GreenButton>
             </div>
           </div>
-          {!terms && (
+          {canLater && (
             <div className="gv-name-later">
               <TextButton quiet onClick={onLater}>Remind me later</TextButton>
             </div>

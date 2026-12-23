@@ -64,6 +64,7 @@ The daily MUN trivia game (owner, 26 Nov 2026). It's modelled on Krillion's mech
 - **Client:**
   - `src/lib/munillion.ts`: calls, tiers and the token.
   - `src/components/munillion/PixelArt.tsx`: tier icons and the desk scene.
+  - Phones, before the first question (Peter, 22 Dec 2026, Round 4): `.is-door` in `_game/styles.ts` turns the opening screen into a rounded picture with one gold button, and three homepage conferences (`fetchReadyConferences`, read once an hour) sit under it. From the first question on it is the full pixel screen as before.
   - `src/app/games/*`: the page. It loads the Press Start 2P and VT323 fonts on /games only. The background is `public/games/munillion-hall.jpg`, a pixel-art General Assembly hall generated in Canva on 26 Nov 2026.
   - `src/app/account/games`: the profile Games tab.
   - `src/app/admin/munillion`: the review page.
@@ -152,3 +153,20 @@ Read its `munillion_misses` grouped by `norm_key`, with the number of distinct p
 ## Adding a game
 
 Insert a `munillion_games` row with the next `number` and an unused `game_date`, plus its 7 questions and their answers. Do this through the chat's Supabase work, following the seed pattern in `munillion_seed_game_1`. Then review it in `/admin/munillion`, play it with `/games?preview=1`, and publish.
+
+## Standing Rules (moved from CLAUDE.md, 22 Dec 2026)
+
+- **Games are permanent.** A "play past games" feature is coming, so every game must stay correct for good. A fix to an old game means re-checking its answers and re-scoring its plays (the chat's Supabase work). Read `docs/munillion.md` ("Building a Game") before building or changing a game.
+- **Hints in brackets** (owner, 5 Dec 2026): a prompt a player could misread gets a short example in brackets, and the example is always one of that question's 10-point answers ("Name a desert (like the Sahara)": players typed tres leches for "dessert").
+- **Exhaustive lists**: closed sets (countries, SDGs, presidents, rivers) are complete, with other spellings, local names and abbreviations as aliases. Broad questions (things you wear, things you can raise) are ideated through the whole space, region by region, including local and cultural items from every continent (barong tagalog, kente, hanbok, ao dai). A correct answer a player is refused is a bug.
+- **Abbreviations are aliases, never separate answers** ("Unmod" is an alias of the motion answer, "POPI" of the point of parliamentary inquiry). An alias keeps its answer's tier.
+- **Tier spread scales with the answers** (owner, 5 Dec 2026): a small closed set has about 3 answers at 10 and about 5 at 30. A question with thousands of possible answers has about 6 to 8 common ones at 10 and 12 to 15 at 30. The rest are 60 or 85, with exactly one 100.
+- **Crude answers only when truly correct**: a crude or sexual answer is accepted only when it is a genuinely correct answer to the question, which very few questions allow. Joke answers that are not really correct are never added. Slurs are always banned. Crowd auto-add skips `munillion_blocked_terms`, `munillion_rejected_answers` and `text_has_slur()`. Removing an auto-added answer records it as rejected so the crowd cannot add it again.
+- **Auto-add only on taste questions** (owner, 5 Dec 2026): the 5-player crowd rule must never add a clearly wrong answer (5 people misreading "Name a desert" must never make Tres Leches an answer). `auto_add_after` is set only on open questions where any sensible item counts (things you wear, things you can raise). It is never set on a fact question, where an answer is simply right or wrong.
+- **Competitive games**: every prize kind must be allowed by the `munillion_prizes` CHECK before the award cron runs. Game 8's award failed at 06:10 UTC on 5 Dec because unlimited_365 and unlimited_90 were missing.
+- **Specific answers are answers of their own** (Christian, 5 Dec 2026): when a broad answer counts, every specific thing inside it also counts, each as its own answer and never as a spelling of the broad one. For "something you can raise": "a motion" is about 30, well-known motions (moderated caucus, unmoderated caucus, consultation of the whole) about 60, and lesser-known ones (round robin, tour de table) 85.
+- **Aliases are only other ways of writing the same answer**: abbreviations, misspellings and other-language names auto-correct to the answer ("Unmod" becomes "Unmoderated caucus", "POPI" becomes "Point of parliamentary inquiry"). A different thing is never an alias.
+- **The Gavel (100) has a story**: on a question with many answers, the 100-point answer is one with a fun fact behind it ("avuncular" for words containing "un"), and its note tells the story in one line. On a question with few answers, it can simply be the one players are least likely to think of.
+- **Other languages auto-correct**: another language's name or spelling of an accepted answer is an alias of that answer, so it auto-corrects to the English answer (Irak and Tchad for Iraq and Chad, Ostsee for the Baltic Sea). The game is in English, so other-language words are not separate answers, except food, official names and things with no English equivalent.
+- **Questions that change over time carry a date**: a question whose answers change over time says "as of <the game's date>" or "passed by <date>" in its prompt ("Name a UN Security Council resolution by its number (passed by 30 Nov 2026)", "Name a current president as of 28 Nov 2026"), so a replay never counts a later answer.
+- **Competitive games are locked**: a competitive game (games 8 and 20) is never changed or rescored after it is awarded, and will be shown as a red competitive day that cannot be played again.

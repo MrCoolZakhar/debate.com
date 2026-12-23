@@ -122,7 +122,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
                 </table>
               </div>
               <p className="gv-hiw-text gv-hiw-small">
-                Headers and values can be in any capitals. A committee or country we cannot match still imports the person, without a seat
+                Headers and values can be in any capitals. A committee or country we cannot match still imports the person, without an allocation
               </p>
             </div>
           </li>
@@ -132,7 +132,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Upload and Check</h3>
               <p className="gv-hiw-text">
-                Drop the file on this page, as CSV or Excel. You see every row first: ready, without a seat (they come in and you seat them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
+                Drop the file on this page, as CSV or Excel. You see every row first: ready, without an allocation (they come in and you allocate them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
               </p>
               <p className="gv-hiw-text">Nothing is imported until you press Import and confirm</p>
             </div>

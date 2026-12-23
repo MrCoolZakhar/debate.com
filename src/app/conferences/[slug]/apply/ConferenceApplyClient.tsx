@@ -24,6 +24,7 @@ import { computeCheckout, activePhaseFee, type VoucherInput, type FeePhase } fro
 import { queueParticipantEventEmail } from '@/lib/emailEvents';
 import { reportBlocked } from '@/lib/reportCrash';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
+import { ensureRealName, isNameRefusal, openNameGateOnRefusal } from '@/lib/requireName';
 import { roleWindowState, useServerNow, isApplicationWindowRefusal, formatWindowInstant } from '@/lib/applicationWindow';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import {
@@ -113,6 +114,8 @@ interface Conference {
    *  falls back to a deterministic /public/onboarding photo. */
   banner_url: string | null;
   credits_sponsored: boolean;
+  /** A partner that takes applications on its own site (prompt 124): this page shows no form. */
+  external_apply_url: string | null;
   /** The PUBLISHED colour theme. Empty object means "use Gavelling's own
    *  palette" — see src/lib/theme.ts. */
   theme: ConferenceTheme;
@@ -1616,12 +1619,12 @@ function ConferenceApplyInner() {
 
   const draftEnabled =
     !isEditMode && !authLoading && !loading && !draftConflict &&
-    !!session && !!conference && !!user && !existingApp && !previewing;
+    !!session && !!conference && !conference.external_apply_url && !!user && !existingApp && !previewing;
 
   // The guest equivalent, for a signed-out visitor. Separate mechanism from
   // the server draft above (see guestApplyDraft.ts) — the two must never both
   // be writing for the same person, so this deliberately keeps its own !user.
-  const guestDraftEnabled = !isEditMode && !authLoading && !loading && !user && !!conference && !previewing;
+  const guestDraftEnabled = !isEditMode && !authLoading && !loading && !user && !!conference && !conference.external_apply_url && !previewing;
 
   // The listing's committee as the 1st preference, once, only while the
   // ranking is empty and after any draft restore has settled.
@@ -1752,7 +1755,7 @@ function ConferenceApplyInner() {
   // so roleConfig/committees are already in place and totalSteps is final.
   useEffect(() => {
     if (isEditMode || authLoading || loading) return;
-    if (!session || !conference || !user) return;
+    if (!session || !conference || !user || conference.external_apply_url) return;
     // An applicant who already has an application for this role sees the
     // "already applied" screen; there is nothing to resume into.
     if (existingApp) return;
@@ -2361,7 +2364,7 @@ function ConferenceApplyInner() {
 
     const { data: confData } = await supabase
       .from('conferences')
-      .select('id, slug, full_name, acronym, fee_amount, fee_currency, start_date, min_age, max_age, logo_url, banner_url, credits_sponsored, theme, theme_draft')
+      .select('id, slug, full_name, acronym, fee_amount, fee_currency, start_date, min_age, max_age, logo_url, banner_url, credits_sponsored, external_apply_url, theme, theme_draft')
       .eq('slug', slug)
       .maybeSingle();
 
@@ -2372,6 +2375,12 @@ function ConferenceApplyInner() {
     }
 
     setConference(confData as Conference);
+
+    // Applications are on their own site: nothing below (roles, drafts, credits) is needed.
+    if ((confData as Conference).external_apply_url) {
+      setLoading(false);
+      return;
+    }
 
     // Organizer preview eligibility. Read-only, and deliberately not gated on
     // isPreview — knowing this costs nothing and keeps the check in one place.
@@ -3209,6 +3218,15 @@ function ConferenceApplyInner() {
         return;
       }
     }
+    // A real first and last name, asked before anything is written or bought
+    // (Peter, 22 Dec 2026). Every answer stays; they press Submit again.
+    if (session && user && !submittedAppIdRef.current) {
+      setSubmitting(true);
+      if (!(await ensureRealName(getAuthedClient(session.access_token), user.id, 'apply'))) {
+        setSubmitting(false);
+        return;
+      }
+    }
     // No credit, no Unlimited, no sponsorship, not exempt, not pool-covered:
     // nothing is written. The credits pop-up opens instead, and once the
     // balance has been re-read the application submits itself (autoSubmitRef).
@@ -3442,7 +3460,7 @@ function ConferenceApplyInner() {
             if ((appError as { hint?: string }).hint === 'basics_required') {
               setMyNationality(null);
               setMyDob(null);
-            } else if (!isApplicationWindowRefusal(appError)) {
+            } else if (!isApplicationWindowRefusal(appError) && !isNameRefusal(appError, 'apply')) {
               reportBlocked('submit application', appError, { conferenceSlug: slug, role });
             }
             throw appError;
@@ -3602,6 +3620,11 @@ function ConferenceApplyInner() {
       const timingParam = roleConfig?.payment_timing ? `&timing=${roleConfig.payment_timing}` : '';
       router.push(`/conferences/${slug}/apply/confirmation?role=${role}${timingParam}`);
     } catch (err: unknown) {
+      if (openNameGateOnRefusal(err, supabase, user!.id, 'apply')) {
+        setSubmitting(false);
+        draftOffRef.current = false;
+        return;
+      }
       setSubmitError(isApplicationWindowRefusal(err)
         ? friendlyError(err, 'Applications for this role are closed. Your answers are saved.')
         : friendlyError(err, 'Something went wrong. Please try again.'));
@@ -6043,7 +6066,7 @@ function ConferenceApplyInner() {
                   Withdraw this application?
                 </p>
                 <p className="text-xs mb-3" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 72%, transparent)', fontFamily: OUTFIT, lineHeight: 1.6 }}>
-                  Your application to {conference ? conferenceAcronymLabel(conference) : 'this conference'} will be cancelled and removed from your conferences. Any Gavelling credit you spent is refunded. This can&apos;t be undone. You&apos;d need to apply again.
+                  Your application to {conference ? conferenceAcronymLabel(conference) : 'this conference'}{' '}will be cancelled and removed from your conferences. Any Gavelling credit you spent is refunded. This can&apos;t be undone. You&apos;d need to apply again.
                 </p>
                 {withdrawError && (
                   <p className="text-xs mb-3" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
@@ -6109,6 +6132,36 @@ function ConferenceApplyInner() {
             <Link href="/conferences/explore" className="text-sm font-semibold" style={{ color: 'var(--gv-main)', textDecoration: 'none' }}>
               Explore conferences →
             </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Applications on the conference's own website (prompt 124): no form, draft, name check or credit.
+  if (conference.external_apply_url) {
+    const shortName = conference.acronym || conference.full_name;
+    return (
+      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+        <SiteNav />
+        <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
+          <div className="rounded-2xl p-10 text-center max-w-sm w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
+            <h1 className="font-semibold text-lg mb-2 [overflow-wrap:anywhere]" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
+              Apply on the {shortName} Website
+            </h1>
+            <p className="text-sm mb-6 [overflow-wrap:anywhere]" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
+              {shortName}{' '}takes applications on its own website. Once they import you, you&apos;ll get an email to join on Gavelling.
+            </p>
+            <a
+              href={conference.external_apply_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--gv-main)]"
+              style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+            >
+              Open their website
+            </a>
           </div>
         </div>
       </div>
@@ -6285,7 +6338,7 @@ function ConferenceApplyInner() {
               This conference requires delegates to be {ageRequirementText}
             </h2>
             <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.7 }}>
-              Based on your date of birth, you will be {ageAtStart} when {conferenceAcronymLabel(conference)} starts, so you can&apos;t apply this time. If your date of birth is wrong, you can update it in your profile.
+              Based on your date of birth, you will be {ageAtStart} when {conferenceAcronymLabel(conference)}{' '}starts, so you can&apos;t apply this time. If your date of birth is wrong, you can update it in your profile.
             </p>
             <div className="flex items-center justify-center gap-4">
               <Link
@@ -6336,7 +6389,7 @@ function ConferenceApplyInner() {
                 This conference requires delegates to be {ageRequirementText}
               </h2>
               <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.7 }}>
-                Based on your date of birth, you will be {guestAgeAtStart} when {conferenceAcronymLabel(conference)} starts, so you can&apos;t apply this time. If you typed it wrong, go back and try again.
+                Based on your date of birth, you will be {guestAgeAtStart} when {conferenceAcronymLabel(conference)}{' '}starts, so you can&apos;t apply this time. If you typed it wrong, go back and try again.
               </p>
               <div className="flex items-center justify-center gap-4">
                 <button

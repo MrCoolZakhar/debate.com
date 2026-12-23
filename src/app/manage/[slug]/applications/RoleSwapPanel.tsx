@@ -136,7 +136,14 @@ export default function RoleSwapPanel({ ask, busy, error, onConfirm, onCancel, t
             <div className="flex flex-col gap-2" style={{ padding: '12px 14px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E4DAC4' }}>
               <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: INK }}>Hand the tickets to another leader</p>
               {hold.others.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 13.5, color: NEU.inkSoft }}>This delegation has no other leader yet</p>
+                <div className="[overflow-wrap:anywhere]" style={{ fontSize: 13.5, lineHeight: 1.5, color: NEU.inkSoft }}>
+                  <p style={{ margin: 0 }}>This delegation has no other leader yet. Do one of these, then accept again:</p>
+                  <ul style={{ margin: '6px 0', paddingLeft: 20, listStyle: 'disc' }}>
+                    <li>Ask {name} to make another member head delegate</li>
+                    <li style={{ marginTop: 4 }}>Have someone else apply to the delegation as head delegate or faculty advisor, and accept them</li>
+                  </ul>
+                  <p style={{ margin: 0 }}>The tickets can then move to them here.</p>
+                </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>

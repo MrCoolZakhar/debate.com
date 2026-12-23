@@ -59,7 +59,7 @@ export default function AdventCalendarTermsPage() {
     >
       <LegalSection n={1} title="Who Runs It">
         <p>
-          The calendar is run by {OPERATOR} (&quot;we&quot;, &quot;us&quot;). It is free. Nothing has to be bought to
+          The calendar is run by {OPERATOR}{' '}(&quot;we&quot;, &quot;us&quot;). It is free. Nothing has to be bought to
           take part, and buying credits, Unlimited or anything else does not change anyone&apos;s chances.
         </p>
       </LegalSection>

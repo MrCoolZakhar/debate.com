@@ -165,10 +165,15 @@ const metaOf = (item: FeedItem): NoteMeta => ({
 // server holds the exact text. Local text always wins over a read.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersion = 0 }: {
+export default function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersion = 0, compact = false }: {
   committee: Committee; chairName: string; currentCountry: string | null;
   /** Bumped by the chair page on every realtime `feedback` event — the refetch key. */
   feedbackVersion?: number;
+  /** The Commenter's small-window view (owner, 20 Dec 2026: often a second browser window
+   *  beside the Moderator's on the same laptop): only the floor and the speeches before it,
+   *  no upcoming cards, tighter rows and the ratings inside the open card, several to a row
+   *  with smaller sliders. Same notes, same writes. */
+  compact?: boolean;
 }) {
   const { language } = useLanguage();
   const t = useT();
@@ -503,8 +508,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
       if (currentCountry && liveKey) {
         push(newest, { key: liveKey, kind: 'live', country: currentCountry, context: ctx, topic: liveTopicNow, spokenAt: new Date(turnStart).toISOString(), turnKey: liveSeatKey ?? undefined });
       }
-      // Upcoming delegations only in the newest section, once each.
-      for (const u of upcoming) {
+      // Upcoming delegations only in the newest section, once each (never in the compact view).
+      for (const u of compact ? [] : upcoming) {
         push(newest, { key: res(nextNatural(u.delegateId)), kind: 'next', country: u.country, context: ctx, topic: liveTopicNow });
       }
     }
@@ -519,7 +524,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segments, recent, currentCountry, liveKey, liveSeatKey, turnStart, nextIds, ctx, liveTopicNow, alias, nextGen, state, focusKey]);
+  }, [segments, recent, currentCountry, liveKey, liveSeatKey, turnStart, nextIds, ctx, liveTopicNow, alias, nextGen, state, focusKey, compact]);
 
   // The cards in the order they are drawn: the focus recede reads this.
   const items: FeedItem[] = useMemo(() => sections.flatMap((sc) => sc.items), [sections]);
@@ -837,7 +842,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
 
   const PILL_TRANSITION = 'transform 260ms cubic-bezier(.2,.8,.2,1), filter 260ms ease, opacity 260ms ease, box-shadow 260ms ease, background-color 260ms ease';
   // Reserved so pills/grids stay aligned across rows. Collapses to 0 when ratings are off.
-  const GRID_COL = factors.length ? 280 : 0;
+  const GRID_COL = factors.length && !compact ? 280 : 0;
   // The tag belongs to the ROW, not to the room: a past speech keeps the context it was given under.
   const tagFor = (item: FeedItem) => {
     if (item.context === RTR_CONTEXT) return t('sb_hist_right_of_reply');
@@ -870,7 +875,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
   // Qualitative ratings: sliders on the focused pill, compact read-only values on the
   // nearest neighbour. The scale starts at RATING_MIN, not 0 (0 reads as "never rated").
   const metricStack = (item: FeedItem, rs: RowState, interactive: boolean) => (
-    <div className="grid gap-x-4 gap-y-1.5" style={{ width: GRID_COL, gridTemplateColumns: '1fr 1fr' }}>
+    <div className={compact ? 'grid gap-x-3 gap-y-1 mt-2 px-1' : 'grid gap-x-4 gap-y-1.5'}
+      style={compact ? { gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' } : { width: GRID_COL, gridTemplateColumns: '1fr 1fr' }}>
       {factors.map((f) => {
         const v = rs.scores[f.id] ?? 0;
         const rated = v >= RATING_MIN;
@@ -885,8 +891,8 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
         return (
           <div key={f.id}>
             <div className="flex items-baseline justify-between gap-1">
-              <span className={`${factorLabelClass} font-bold`} style={{ color: '#6A5A4A' }}>{factorName(f, language)}</span>
-              <span className="text-xs font-black shrink-0" style={{ color: rated ? '#1B3828' : '#B8AE9C' }}>{rated ? v : t('fb_not_rated')}</span>
+              <span className={compact ? 'text-[10px] leading-tight min-w-0 [overflow-wrap:break-word] font-bold' : `${factorLabelClass} font-bold`} style={{ color: '#6A5A4A' }}>{factorName(f, language)}</span>
+              <span className={compact ? 'text-[10px] font-black shrink-0 tabular-nums' : 'text-xs font-black shrink-0'} style={{ color: rated ? '#1B3828' : '#B8AE9C' }}>{rated ? v : (compact ? '–' : t('fb_not_rated'))}</span>
             </div>
             <input
               type="range" min={RATING_MIN} max={maxScale} step={1}
@@ -897,7 +903,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
               // Releasing the control commits the bottom of the scale, which fires no change.
               onPointerUp={(e) => { if (!rated) setScore(item, f.id, parseInt((e.currentTarget as HTMLInputElement).value)); }}
               onKeyUp={(e) => { if (!rated) setScore(item, f.id, parseInt((e.currentTarget as HTMLInputElement).value)); }}
-              className="w-full" style={{ accentColor: '#1B3828', height: 14, opacity: rated ? 1 : 0.65 }}
+              className={compact ? 'w-full fb-range-sm' : 'w-full'} style={compact ? { opacity: rated ? 1 : 0.65 } : { accentColor: '#1B3828', height: 14, opacity: rated ? 1 : 0.65 }}
             />
           </div>
         );
@@ -969,16 +975,33 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
           <div
             className="flex-1 min-w-0"
             style={{
-              borderRadius: 22, backgroundColor: '#FFFFFF',
+              borderRadius: compact ? 16 : 22, backgroundColor: '#FFFFFF',
               border: '1px solid rgba(221,212,192,0.85)', boxShadow,
               transform: `scale(${scale})`, transformOrigin: 'center', transition: PILL_TRANSITION,
-              padding: '12px 16px',
+              padding: compact ? '8px 12px' : '12px 16px',
             }}
           >
             <div className="flex items-center gap-2.5">
               <span title={item.topic || undefined} className="text-[11px] font-black uppercase tracking-wider shrink-0" style={{ color: '#1B3828' }}>{tagFor(item)}</span>
               <SeatCircleFlag country={item.country} size={26} decorative className="shrink-0" />
               <SeatName name={getCountryDisplayName(item.country, language)} max={26} className="flex-1 min-w-0 text-base font-bold leading-tight" style={{ color: '#1C1410' }} />
+              {/* Points of information raised on this speech (Dec 2026). In the card's top line,
+                  beside the name (owner, 20 Dec 2026: under the note box the growing text and
+                  the dock's height kept covering it). */}
+              {item.kind !== 'next' && item.context !== RTR_CONTEXT && (
+                <div className="shrink-0 max-w-[50%]">
+                  <PoiControl
+                    pois={poisFor(item).map((p) => ({ id: p.id, country: p.raiser }))}
+                    options={poiRaisers.filter((c) => c !== item.country)}
+                    onAdd={(c) => { lastTypeRef.current = { key: item.key, at: Date.now() }; addPoi(item, c); }}
+                    onRemove={removePoi}
+                    onOpenChange={(open) => {
+                      pickerKeyRef.current = open ? item.key : null;
+                      if (!open) lastBlurRef.current = Date.now();
+                    }}
+                  />
+                </div>
+              )}
               {!isLive && (
                 <button
                   onClick={(e) => { e.stopPropagation(); returnPendingRef.current = false; setFocusKey(null); }}
@@ -1004,21 +1027,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
             {failing[item.key] && (
               <p role="status" className="mt-1 px-1 text-[11px] leading-snug" style={{ color: '#8B2020' }}>{t('fb_note_unsaved')}</p>
             )}
-            {/* Points of information raised on this speech: tracking only (Dec 2026). */}
-            {item.kind !== 'next' && item.context !== RTR_CONTEXT && (
-              <div className="mt-1.5 px-1">
-                <PoiControl
-                  pois={poisFor(item).map((p) => ({ id: p.id, country: p.raiser }))}
-                  options={poiRaisers.filter((c) => c !== item.country)}
-                  onAdd={(c) => { lastTypeRef.current = { key: item.key, at: Date.now() }; addPoi(item, c); }}
-                  onRemove={removePoi}
-                  onOpenChange={(open) => {
-                    pickerKeyRef.current = open ? item.key : null;
-                    if (!open) lastBlurRef.current = Date.now();
-                  }}
-                />
-              </div>
-            )}
+            {compact && factors.length > 0 && metricStack(item, rs, true)}
             {/* What the other chairs wrote on this same speech — read-only. */}
             {theirs.length > 0 && (
               <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-snug px-1">
@@ -1040,11 +1049,11 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
             onClick={() => { returnPendingRef.current = false; setFocusKey(item.key); }}
             className="flex-1 min-w-0 flex items-center gap-3"
             style={{
-              minHeight: 54, borderRadius: 9999, backgroundColor: '#EDE7D8',
+              minHeight: compact ? 40 : 54, borderRadius: 9999, backgroundColor: '#EDE7D8',
               border: '1px solid rgba(221,212,192,0.85)', boxShadow,
               transform: `scale(${scale})`,
               transformOrigin: 'center', transition: PILL_TRANSITION,
-              cursor: 'pointer', padding: '0 20px',
+              cursor: 'pointer', padding: compact ? '0 12px' : '0 20px',
             }}
           >
             <SeatCircleFlag country={item.country} size={22} decorative className="shrink-0" />
@@ -1077,16 +1086,18 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
         )}
 
         {/* 2×2 metric grid, interactive for focused, read-only for nearest, absent otherwise */}
-        <div className="shrink-0" style={{ width: GRID_COL }}>
-          {factors.length > 0 && (isFocused || dist === 1) && metricStack(item, rs, isFocused)}
-        </div>
+        {!compact && (
+          <div className="shrink-0" style={{ width: GRID_COL }}>
+            {factors.length > 0 && (isFocused || dist === 1) && metricStack(item, rs, isFocused)}
+          </div>
+        )}
       </div>
     );
   };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col" style={{ fontFamily: "'Poppins',var(--font-brand), sans-serif" }}>
-      <style>{`.fb-dock-scroll::-webkit-scrollbar{display:none}`}</style>
+      <style>{`.fb-dock-scroll::-webkit-scrollbar{display:none}.fb-range-sm{-webkit-appearance:none;appearance:none;height:4px;border-radius:9999px;background:#E4DCC8;margin:6px 0 4px}.fb-range-sm::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:9999px;background:#1B3828;border:2px solid #fff;box-shadow:0 1px 3px rgba(28,20,16,.3)}.fb-range-sm::-moz-range-thumb{width:10px;height:10px;border-radius:9999px;background:#1B3828;border:2px solid #fff}`}</style>
       {unmodNotes && (
         <CaucusNotesPanel
           committeeId={committee.id}
@@ -1108,7 +1119,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
         <div className="fb-dock-scroll flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'none', overflowX: 'hidden' }}>
           {/* ONE flat list (headers are rows of it), so a card that moves to another section
               is reordered, never unmounted: the box a chair is typing in keeps its caret. */}
-          <div className="flex flex-col justify-start gap-2 pt-2 pb-6 px-6">
+          <div className={compact ? 'flex flex-col justify-start gap-1.5 pt-1 pb-4 px-3' : 'flex flex-col justify-start gap-2 pt-2 pb-6 px-6'}>
             {sections.flatMap((sc) => [
               sectionHeader(sc),
               ...sc.items.map((item) => renderItem(item, items.indexOf(item))),

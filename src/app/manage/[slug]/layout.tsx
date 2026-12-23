@@ -6,7 +6,7 @@ import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import {
   LayoutDashboard, Building2, Users, MapPin, FileText,
-  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store, Clock, Inbox, Briefcase, ShieldAlert,
+  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store, Clock,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
@@ -24,9 +24,12 @@ import { useScrollLock } from '@/hooks/useScrollLock';
 import NotificationStack from '@/components/notifications/NotificationStack';
 import VerifiedCheck, { minutesToCheckmarkLabel } from '@/components/VerifiedCheck';
 import { formatConferenceDates } from '@/lib/conferenceDates';
-import { NEU } from '@/components/neu';
+import CrispButton from '@/components/CrispButton';
+import { fetchConferenceMoney, type ConferenceMoney } from '@/lib/conferenceMoney';
+import { formatCents } from '@/app/manage/[slug]/financials/shared';
 import { waitingSince } from './communications/waitingOnReply';
 import PublishControls from './PublishControls';
+import ShareModal from './ShareModal';
 import { countTeamWaiting } from './team/teamApi';
 
 // ── Conference type ────────────────────────────────────────────────────────
@@ -164,6 +167,9 @@ interface ManageContextType {
   /** Asks the database to recompute the mark. Cheap and idempotent. When the
    *  answer differs from the row in context, the row is refetched in place. */
   refreshVerification: () => Promise<void>;
+  /** Received and owed (conference_money_summary), read once here for the top bar. Null while
+   *  loading, after a failed read, or for someone without the Financials section. */
+  money: ConferenceMoney | null;
 }
 
 const ManageContext = createContext<ManageContextType>({
@@ -173,6 +179,7 @@ const ManageContext = createContext<ManageContextType>({
   refreshConferenceQuiet: async () => {},
   verification: null,
   refreshVerification: async () => {},
+  money: null,
 });
 
 export function useManage() {
@@ -220,11 +227,9 @@ export interface NavBadges {
   team: number;
   /** Paid marketing pieces waiting to be set up (store_pending_setup, prompt 53). */
   store: number;
-  /** How many crisis committees the conference has. Not a badge: above zero it adds the Crisis item to MANAGE (14 Dec 2026). */
-  crisisCommittees: number;
 }
 
-const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0, crisisCommittees: 0 };
+const NO_BADGES: NavBadges = { applications: 0, assignment: 0, communications: 0, financialAid: 0, financials: 0, settings: 0, team: 0, store: 0 };
 
 interface NavItem {
   icon: LucideIcon;
@@ -236,359 +241,113 @@ interface NavItem {
   fixes?: boolean;
   /** A small gold tag at the end of the row (e.g. COMING SOON). Uppercase, no full stop. */
   tag?: string;
-  /** A Team tab link: active on /manage/{slug}/team when this is the current tab (23 Nov 2026). */
-  teamTab?: TeamNavTab;
 }
 
-type TeamNavTab = 'applications' | 'jobs' | 'members';
-/** The Team page's current tab, read exactly as tabFrom in team/page.tsx reads it (no tab = Team Applications). */
-function teamTabOf(sp: URLSearchParams | null): TeamNavTab {
-  const all = sp?.getAll('tab') ?? [];
-  if (all.includes('jobs')) return 'jobs';
-  if (all.some(t => t === 'members' || t === 'team' || t === 'organizers') || sp?.get('highlight')) return 'members';
-  return 'applications';
-}
-/** Is this nav item the current page? A Team tab item follows ?tab= (useSearchParams follows the Team page's replaceUrlInPlace). */
-function navItemActive(item: NavItem, pathname: string, slug: string, sp: URLSearchParams | null): boolean {
-  if (item.teamTab) return pathname === `/manage/${slug}/team` && teamTabOf(sp) === item.teamTab;
+/** Is this nav item the current page? */
+function navItemActive(item: NavItem, pathname: string): boolean {
   return pathname === item.href;
 }
 
 interface NavSection {
-  header: string | null;
   items: NavItem[];
 }
 
+// The menu Peter approved on 22 Dec 2026 (Round 4): twelve things in four groups,
+// no group names, a thin line between groups. Crisis is NOT here (his word): a
+// crisis opens from its committee on the Committees page. Team is one item; its
+// applications, job board and members open from the Team page. The scoreboard
+// opens from a committee on Live Status, awards from Settings.
 const NAV_SECTIONS = (slug: string, badges: NavBadges = NO_BADGES): NavSection[] => [
   {
-    header: null,
     items: [
-      { icon: LayoutDashboard, label: 'Dashboard',   href: `/manage/${slug}`,        external: false, badge: 0 },
-      { icon: Radio,           label: 'Live Status', href: `/manage/${slug}/live`,   external: false, badge: 0 },
+      { icon: LayoutDashboard, label: 'Dashboard',   href: `/manage/${slug}`,      external: false, badge: 0 },
+      { icon: Radio,           label: 'Live Status', href: `/manage/${slug}/live`, external: false, badge: 0 },
     ],
   },
   {
-    header: 'MANAGE',
     items: [
       { icon: Building2, label: 'Committees',   href: `/manage/${slug}/committees`,   external: false, badge: 0 },
       { icon: Users,     label: 'Applications', href: `/manage/${slug}/applications`, external: false, badge: badges.applications },
-      { icon: MapPin,    label: 'Allocations',   href: `/manage/${slug}/allocations`,   external: false, badge: badges.assignment },
+      { icon: MapPin,    label: 'Allocations',  href: `/manage/${slug}/allocations`,  external: false, badge: badges.assignment },
       { icon: FileText,  label: 'Documents',    href: `/manage/${slug}/documents`,    external: false, badge: 0 },
-      // Crisis: only for a conference that has a crisis committee (14 Dec 2026).
-      ...(badges.crisisCommittees > 0 ? [{ icon: ShieldAlert, label: 'Crisis', href: `/manage/${slug}/crisis`, external: false, badge: 0 }] : []),
-      // Scoreboard is deliberately NOT a nav item. Delegate performance is a
-      // property of a committee, not of the dashboard, so it opens from a
-      // committee on Live Status (the card's "Points & performance" footer and
-      // the Points block in its recap). The /manage/[slug]/scoreboard route is
-      // still reachable by URL for the cross-committee comparison and the CSV
-      // export, and is linked from inside the per-committee view.
     ],
   },
   {
-    header: 'COMMUNICATE',
     items: [
       { icon: Mail, label: 'Communications', href: `/manage/${slug}/communications`, external: false, badge: badges.communications },
-    ],
-  },
-  {
-    header: 'FINANCIAL',
-    items: [
       // Financial aid is a sub-page of Financials (/financials/aid) since 9 Oct
-      // 2026, so its pending requests count on the Financials badge. The Store
-      // sits directly under Financials (owner, same day).
+      // 2026, so its pending requests count on the Financials badge.
       { icon: CreditCard, label: 'Financials', href: `/manage/${slug}/financials`, external: false, badge: badges.financials + badges.financialAid },
       { icon: Store,      label: 'Store',      href: `/manage/${slug}/store`,      external: false, badge: badges.store },
     ],
   },
-  // Team (owner, 23 Nov 2026): its own section under Financial, one link per tab.
   {
-    header: 'TEAM',
     items: [
-      { icon: Inbox,     label: 'Team Applications', href: `/manage/${slug}/team?tab=applications`, external: false, badge: badges.team, teamTab: 'applications' },
-      { icon: Briefcase, label: 'Job Board',         href: `/manage/${slug}/team?tab=jobs`,         external: false, badge: 0,           teamTab: 'jobs' },
-      { icon: Users2,    label: 'Team Members',      href: `/manage/${slug}/team?tab=members`,      external: false, badge: 0,           teamTab: 'members' },
-    ],
-  },
-  // POST CONFERENCE / Awards used to sit here. Awards are now a tab inside
-  // Settings and that tab is a "coming soon" holding screen, so there is no
-  // destination worth a rail entry. /manage/[slug]/awards still exists and
-  // redirects to Settings → Awards, so old bookmarks do not 404. Restore this
-  // group (and the Trophy import) when the feature comes back.
-  {
-    header: 'SETTINGS',
-    items: [
-      { icon: Settings,  label: 'Settings',  href: `/manage/${slug}/settings`, external: false, badge: badges.settings, fixes: true },
-      { icon: Upload,    label: 'Import',    href: `/manage/${slug}/import`,   external: false, badge: 0 },
+      { icon: Users2,   label: 'Team',     href: `/manage/${slug}/team`,     external: false, badge: badges.team },
+      { icon: Settings, label: 'Settings', href: `/manage/${slug}/settings`, external: false, badge: badges.settings, fixes: true },
+      { icon: Upload,   label: 'Import',   href: `/manage/${slug}/import`,   external: false, badge: 0 },
     ],
   },
 ];
 
-
-// ── Status pill styles (shared by rail + mobile drawer) ───────────────────
-// More vibrant than the old muted greys: saturated tints on translucent bases
-// with matching borders, so state reads at a glance.
-
-const STATUS_STYLES: Record<string, { bg: string; color: string; border: string; dot: string }> = {
-  private:  { bg: 'rgba(184,132,74,0.14)', color: '#9A6B2F', border: 'rgba(184,132,74,0.4)',  dot: '#B8844A' },
-  public:   { bg: 'rgba(61,122,82,0.16)',  color: '#2A5A3C', border: 'rgba(61,122,82,0.42)',  dot: '#3D7A52' },
-};
-
 // ── Desktop floating rail ──────────────────────────────────────────────────
-// Collapsed: a slim glass pill of floating icons, each perfectly centred on
-// the pill's vertical axis. Expands on hover to reveal the conference
-// identity ("ACRONYM YEAR"), section headers and labels, content keeps the
-// reclaimed horizontal space.
+// Icons only, each count a small gold number at the icon's corner; pointing at
+// the rail (or tabbing into it) opens it over the page and the labels appear.
+// Nothing on the page moves.
 
 function SideRail({
   slug,
-  conference,
   pathname,
   badges = NO_BADGES,
-  sealTitle,
+  footer,
 }: {
   slug: string;
-  conference: Conference | null;
   pathname: string;
   badges?: NavBadges;
-  sealTitle: string;
+  /** Shown at the bottom while the rail is open (status and Unpublish). */
+  footer?: React.ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const searchParams = useSearchParams();
   const sections = NAV_SECTIONS(slug, badges);
-  const statusStyle = STATUS_STYLES[conference?.status ?? 'private'] ?? STATUS_STYLES.private;
-  const year = conference?.start_date ? Number(conference.start_date.slice(0, 4)) : null;
 
   return (
-    <>
-    <style>{NAV_HOVER_CSS}</style>
     <aside
-      className="hidden md:flex flex-col fixed"
+      className={`gv-rail hidden md:flex flex-col fixed${expanded ? ' is-open' : ''}`}
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
-      style={{
-        left: '14px', top: '70px', bottom: '14px',
-        width: expanded ? '256px' : '68px',
-        zIndex: 25,
-        // Same ivory family as the page (#EDE7D8), raised by the NEU elevation
-        // token (src/components/neu.tsx): hairline ring + soft forest drop.
-        backgroundColor: '#F0EBDD',
-        borderRadius: '26px',
-        boxShadow: NEU.out,
-        transition: 'width 280ms cubic-bezier(0.22,1,0.36,1)',
-        overflow: 'hidden',
-      }}
+      onFocus={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) setExpanded(true); }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setExpanded(false); }}
     >
-      {/* Conference identity, links to the public conference page */}
-      <div
-        className="flex-shrink-0"
-        style={{
-          // The same vertical padding open or closed (owner, 16 Oct 2026: the
-          // rail must not get taller when it opens); only the sides change.
-          padding: expanded ? '14px 16px' : '14px 0',
-          borderBottom: '1px solid rgba(221,212,192,0.65)',
-          transition: 'padding 280ms cubic-bezier(0.22,1,0.36,1)',
-        }}
-      >
-        <Link
-          href={`/conferences/${slug}`}
-          title="View public page"
-          className="flex items-center"
-          style={{
-            gap: expanded ? '12px' : '0px',
-            justifyContent: expanded ? 'flex-start' : 'center',
-            textDecoration: 'none',
-            transition: 'gap 280ms cubic-bezier(0.22,1,0.36,1), opacity 150ms ease',
-          }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.72'; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
-        >
-          <LogoDisc
-            src={conference?.logo_url}
-            alt={conference?.acronym}
-            size={40}
-            fallbackText={(conference?.acronym ?? '?').slice(0, 2)}
-          />
-          <div
-            className="min-w-0"
-            style={{
-              maxWidth: expanded ? '170px' : '0px',
-              opacity: expanded ? 1 : 0,
-              overflow: 'hidden',
-              transition: 'max-width 280ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease 60ms',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <span className="flex items-center gap-1.5 text-[15px] font-extrabold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.2 }}>
-              {conference ? conferenceAcronymLabel({ acronym: conference.acronym, year }) : '…'}
-              {conference && <VerifiedCheck verified={conference.is_verified} showUnverified size={16} title={sealTitle} />}
-            </span>
-            {conference && (
-              <span
-                className="block"
-                style={{
-                  fontSize: '12px', fontWeight: 600, color: '#7A6E5E',
-                  fontFamily: "var(--font-brand), sans-serif",
-                  fontVariantNumeric: 'tabular-nums',
-                  lineHeight: 1.3, marginTop: '1px',
-                }}
-              >
-                {formatConferenceDates(conference.start_date, conference.end_date, { style: 'dmy-end-year-spaced', fallback: 'Dates TBD' })}
-              </span>
-            )}
-          </div>
-        </Link>
-      </div>
-
-      {/* Nav */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ padding: '8px 12px', scrollbarWidth: 'none' }}>
+      <nav className="gv-rail-nav" aria-label="Conference menu">
         {sections.map((section, si) => (
-          <div
-            key={si}
-            style={si > 0 ? { borderTop: '1px solid rgba(221,212,192,0.55)', marginTop: '7px', paddingTop: '5px' } : undefined}
-          >
-            {section.header && (
-              <p
-                style={{
-                  fontFamily: "var(--font-brand), sans-serif",
-                  fontSize: '11px', fontWeight: 800, letterSpacing: '0.12em',
-                  color: '#9A6E14',
-                  padding: '5px 10px 3px',
-                  margin: 0,
-                  // Always 24px tall, only faded out when closed, so opening
-                  // the rail never pushes the icons down.
-                  height: '24px', boxSizing: 'border-box',
-                  opacity: expanded ? 1 : 0,
-                  overflow: 'hidden',
-                  transition: 'opacity 200ms ease 60ms',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {section.header}
-              </p>
-            )}
+          <div key={si} className="gv-rail-group">
             {section.items.map(item => {
-              const active = navItemActive(item, pathname, slug, searchParams);
+              const active = navItemActive(item, pathname);
               const Icon = item.icon;
+              const count = item.badge > 0 ? (item.fixes ? fixBadgeText(item.badge) : item.badge > 999 ? '999+' : String(item.badge)) : null;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  target={item.external ? '_blank' : undefined}
-                  rel={item.external ? 'noopener noreferrer' : undefined}
                   title={expanded ? undefined : item.label}
-                  className={`flex items-center rounded-xl transition-colors${active ? '' : ' gv-mnav-rail'}`}
-                  style={{
-                    gap: expanded ? '12px' : '0px',
-                    padding: '0 11px',
-                    height: '42px', boxSizing: 'border-box',
-                    margin: '2px 0',
-                    justifyContent: expanded ? 'flex-start' : 'center',
-                    backgroundColor: active ? '#1B3828' : undefined,
-                    color: active ? '#EED98A' : undefined,
-                    textDecoration: 'none',
-                    boxShadow: active ? '0 4px 14px rgba(27,56,40,0.28)' : 'none',
-                  }}
+                  aria-label={count ? `${item.label}, ${item.fixes ? fixLabel(item.badge) : `${item.badge} waiting`}` : item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={`gv-rail-item${active ? ' is-on' : ''}`}
                 >
-                  <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
-                    <Icon size={19} strokeWidth={2} />
-                    {item.badge > 0 && (
-                      <span
-                        aria-label={item.fixes ? fixLabel(item.badge) : `${item.badge} needing attention`}
-                        className="absolute rounded-full"
-                        style={{ top: -3, right: -4, width: 8, height: 8, backgroundColor: '#B6871F', border: '1.5px solid #FAF8F3' }}
-                      />
-                    )}
+                  <span className="gv-rail-ic" aria-hidden>
+                    <Icon size={20} strokeWidth={1.9} />
+                    {count && <i>{count}</i>}
                   </span>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-brand), sans-serif",
-                      fontSize: '14.5px', fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      maxWidth: expanded ? '165px' : '0px',
-                      opacity: expanded ? 1 : 0,
-                      overflow: 'hidden',
-                      transition: 'max-width 280ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease 60ms',
-                    }}
-                  >
-                    {item.label}
-                  </span>
-                  {expanded && item.badge > 0 && (
-                    <span
-                      className="flex-shrink-0 flex items-center justify-center rounded-full"
-                      style={{
-                        minWidth: 20, height: 20, padding: '0 6px', fontSize: 12, fontWeight: 700,
-                        fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums',
-                        backgroundColor: active ? '#EED98A' : 'rgba(182,135,31,0.16)',
-                        color: active ? '#1B3828' : '#8A6614',
-                      }}
-                      aria-label={item.fixes ? fixLabel(item.badge) : undefined}
-                    >
-                      {item.fixes ? fixBadgeText(item.badge) : item.badge}
-                    </span>
-                  )}
-                  {expanded && item.tag && (
-                    <span
-                      className="flex-shrink-0 inline-flex items-center gap-1"
-                      style={{
-                        marginLeft: 'auto', fontSize: 12, fontWeight: 700,
-                        lineHeight: 1.2, whiteSpace: 'nowrap',
-                        fontFamily: "var(--font-brand), sans-serif",
-                        color: active ? '#EED98A' : '#8A6614',
-                      }}
-                    >
-                      <Clock size={13} strokeWidth={2.2} aria-hidden />
-                      {item.tag}
-                    </span>
-                  )}
+                  <span className="gv-rail-lb" aria-hidden>{item.label}</span>
+                  {count && <b className="gv-rail-n" aria-hidden>{count}</b>}
                 </Link>
               );
             })}
           </div>
         ))}
-      </div>
-
-      {/* Footer: status */}
-      {conference && (
-        <div
-          className="flex-shrink-0 flex items-center"
-          style={{
-            padding: expanded ? '12px 16px' : '12px 0',
-            justifyContent: expanded ? 'flex-start' : 'center',
-            borderTop: '1px solid rgba(221,212,192,0.65)',
-            transition: 'padding 280ms cubic-bezier(0.22,1,0.36,1)',
-          }}
-        >
-          <span
-            className="flex items-center justify-center rounded-full"
-            style={{
-              gap: expanded ? '6px' : '0px',
-              backgroundColor: statusStyle.bg,
-              border: `1px solid ${statusStyle.border}`,
-              color: statusStyle.color,
-              height: '20px', boxSizing: 'border-box',
-              padding: expanded ? '0 10px' : '0 6px',
-              fontFamily: "var(--font-brand), sans-serif",
-              fontSize: '9.5px', fontWeight: 800,
-              textTransform: 'uppercase', letterSpacing: '0.1em',
-            }}
-          >
-            <span style={{ width: '6px', height: '6px', borderRadius: '9999px', backgroundColor: statusStyle.dot, flexShrink: 0 }} />
-            <span
-              style={{
-                maxWidth: expanded ? '90px' : '0px',
-                opacity: expanded ? 1 : 0,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                transition: 'max-width 280ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease 60ms',
-              }}
-            >
-              {conference.status}
-            </span>
-          </span>
-        </div>
-      )}
+      </nav>
+      {footer && <div className="gv-rail-foot">{footer}</div>}
     </aside>
-    </>
   );
 }
 
@@ -609,15 +368,11 @@ function SidebarContent({
   badges?: NavBadges;
   sealTitle: string;
 }) {
-  const searchParams = useSearchParams();
   const sections = NAV_SECTIONS(slug, badges);
-
-  const statusStyle = STATUS_STYLES[conference?.status ?? 'private'] ?? STATUS_STYLES.private;
   const year = conference?.start_date ? Number(conference.start_date.slice(0, 4)) : null;
 
   return (
     <div className="flex flex-col h-full">
-      <style>{NAV_HOVER_CSS}</style>
       {/* Conference identity, links to the public conference page */}
       <Link
         href={`/conferences/${slug}`}
@@ -657,17 +412,9 @@ function SidebarContent({
 
       <div className="flex-1 overflow-y-auto py-2">
         {sections.map((section, si) => (
-          <div key={si}>
-            {section.header && (
-              <p
-                className="px-4 pt-4 pb-1 text-[12px] tracking-[0.12em] font-extrabold"
-                style={{ color: '#9A6E14', fontFamily: "var(--font-brand), sans-serif" }}
-              >
-                {section.header}
-              </p>
-            )}
+          <div key={si} style={si > 0 ? { borderTop: '1px solid rgba(28,20,16,0.10)', margin: '6px 16px 0', padding: '6px 0 0' } : { margin: '0 16px' }}>
             {section.items.map(item => {
-              const active = navItemActive(item, pathname, slug, searchParams);
+              const active = navItemActive(item, pathname);
               const Icon = item.icon;
               return (
                 <Link
@@ -676,25 +423,13 @@ function SidebarContent({
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noopener noreferrer' : undefined}
                   onClick={onNavClick}
-                  className={`flex items-center gap-3 px-4 py-3 text-[15px] font-semibold transition-colors${active ? '' : ' gv-mnav-drawer'}`}
-                  style={{
-                    borderLeft: active ? '3px solid #1B3828' : '3px solid transparent',
-                    backgroundColor: active ? 'rgba(27,56,40,0.08)' : undefined,
-                    color: active ? '#1B3828' : undefined,
-                    textDecoration: 'none',
-                    display: 'flex',
-                  }}
+                  className={`gv-drawer-item flex items-center gap-3 px-3 py-3 text-[15.5px] font-semibold${active ? ' is-on' : ''}`}
                 >
                   <Icon size={19} style={{ flexShrink: 0 }} />
                   <span className="flex-1">{item.label}</span>
                   {item.badge > 0 && (
                     <span
-                      className="flex-shrink-0 flex items-center justify-center rounded-full"
-                      style={{
-                        minWidth: 21, height: 21, padding: '0 6px', fontSize: 12, fontWeight: 700,
-                        fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums',
-                        backgroundColor: 'rgba(182,135,31,0.16)', color: '#8A6614',
-                      }}
+                      className="gv-drawer-n"
                       aria-label={item.fixes ? fixLabel(item.badge) : undefined}
                     >
                       {item.fixes ? fixBadgeText(item.badge) : item.badge}
@@ -721,44 +456,58 @@ function SidebarContent({
         ))}
       </div>
 
-      {/* Sidebar footer */}
-      {conference && (
-        <div className="px-4 py-4 flex-shrink-0" style={{ borderTop: '1px solid #DDD4C0' }}>
-          <p
-            className="text-xs mb-1.5 [overflow-wrap:anywhere]"
-            style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}
-          >
-            {conference.full_name}
-          </p>
-          <span
-            className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"
-            style={{
-              backgroundColor: statusStyle.bg,
-              color: statusStyle.color,
-              border: `1px solid ${statusStyle.border}`,
-              fontFamily: "var(--font-brand), sans-serif",
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-            }}
-          >
-            {conference.status}
-          </span>
-        </div>
-      )}
     </div>
   );
 }
 
-// The nav items' hover look as CSS (prompt 73). It used to be written into
-// element.style on mouse enter and leave, and a hover left over from the click
-// survived the route change (React does not rewrite an unchanged inline style),
-// so Financials stayed lit while on Team. The resting look sits in the class
-// too; an active item sets its own colours inline, which win over both.
-const NAV_HOVER_CSS = `
-.gv-mnav-rail{background-color:transparent;color:#7A6E5E}
-.gv-mnav-rail:hover{background-color:rgba(27,56,40,0.07);color:#1C1410}
-.gv-mnav-drawer{background-color:transparent;color:#9A8A78}
-.gv-mnav-drawer:hover{background-color:rgba(27,56,40,0.04);color:#1C1410}
+// ── The console's frame, in the look Peter approved on 22 Dec 2026 ─────────
+// A white pill across the top, the white rail under it, both floating on the
+// ground. --gv-mtop is where a page starts: every page that fills the window or
+// sticks something under the bar reads it, never a typed 56px.
+// Hover looks are CSS, never element.style (prompt 73).
+const CHROME_CSS = `
+:root{--gv-mtop:60px}
+.gv-top{position:fixed;inset:0 0 auto 0;z-index:30;background:#E9E1D1}
+.gv-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 10px 0 14px;background:#FFFFFF;box-shadow:0 1px 2px rgba(60,44,20,.10);font-family:var(--font-brand),sans-serif;color:#1C1410}
+.gv-bar-name{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:16px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:#1C1410;text-decoration:none;overflow-wrap:anywhere}
+.gv-bar-link{font-size:14.5px;font-weight:700;color:#1C1410;text-decoration:none;white-space:nowrap;border-bottom:2px solid #1C1410;padding-bottom:1px;transition:opacity .15s}
+.gv-bar-link:hover{opacity:.65}
+.gv-bar-money{gap:20px;font-size:14.5px;color:#5C5248;text-decoration:none;white-space:nowrap}
+.gv-bar-money b{color:#1C1410;font-weight:800;font-variant-numeric:tabular-nums}
+.gv-bar-money:hover b{color:#1B3828}
+.gv-bar a:focus,.gv-rail a:focus,.gv-drawer-item:focus{outline:none}
+.gv-bar a:focus-visible,.gv-rail a:focus-visible,.gv-drawer-item:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.gv-rail{left:14px;top:84px;bottom:14px;width:60px;z-index:25;background:#FFFFFF;border-radius:26px;overflow:hidden;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);transition:width .26s cubic-bezier(.22,1,.36,1),box-shadow .26s;font-family:var(--font-brand),sans-serif}
+.gv-rail.is-open{width:236px;box-shadow:0 2px 4px rgba(60,44,20,.12),0 24px 50px -16px rgba(60,44,20,.42)}
+.gv-rail-nav{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:none;padding:10px 8px}
+.gv-rail-nav::-webkit-scrollbar{display:none}
+.gv-rail-group+.gv-rail-group{border-top:1px solid rgba(28,20,16,.10);margin-top:7px;padding-top:7px}
+.gv-rail-item{position:relative;display:flex;align-items:center;height:44px;margin:3px 0;border-radius:14px;color:#1C1410;text-decoration:none;transition:background-color .15s}
+.gv-rail-item:hover{background:#F3EEE2}
+.gv-rail-item.is-on{background:#1B3828;color:#EED98A}
+.gv-rail-ic{position:relative;flex:none;width:44px;display:grid;place-items:center}
+.gv-rail-ic i{position:absolute;left:25px;top:-9px;font:800 11px/1 var(--font-brand),sans-serif;color:#8A6614;font-variant-numeric:tabular-nums;transition:opacity .15s}
+.gv-rail-item.is-on .gv-rail-ic i{color:#EED98A}
+.gv-rail.is-open .gv-rail-ic i{opacity:0}
+.gv-rail-lb{flex:1;font-size:15px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .18s}
+.gv-rail-n{flex:none;padding:0 14px 0 8px;font-size:14.5px;font-weight:800;color:#8A6614;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .18s}
+.gv-rail-item.is-on .gv-rail-n{color:#EED98A}
+.gv-rail.is-open .gv-rail-lb,.gv-rail.is-open .gv-rail-n{opacity:1;transition-delay:.05s}
+.gv-rail-foot{flex:none;width:236px;padding:0 14px;height:0;overflow:hidden;opacity:0;transition:opacity .18s}
+.gv-rail.is-open .gv-rail-foot{height:62px;display:flex;align-items:center;opacity:1;border-top:1px solid rgba(28,20,16,.10)}
+@media (max-height:720px){.gv-rail-item{height:38px;margin:2px 0}.gv-rail-group+.gv-rail-group{margin-top:4px;padding-top:4px}}
+.gv-drawer-item{color:#1C1410;text-decoration:none;border-radius:14px}
+.gv-drawer-item:hover{background:#F3EEE2}
+.gv-drawer-item.is-on{background:#1B3828;color:#EED98A}
+.gv-drawer-n{flex:none;font:800 14.5px var(--font-brand),sans-serif;color:#8A6614;font-variant-numeric:tabular-nums}
+.gv-drawer-item.is-on .gv-drawer-n{color:#EED98A}
+@media (min-width:768px){
+:root{--gv-mtop:84px}
+.gv-top{padding:12px 14px 6px}
+.gv-bar{height:58px;border-radius:29px;padding:0 10px 0 22px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)}
+.gv-bar-name{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){.gv-rail,.gv-rail *{transition:none!important}}
 `;
 
 // ── Layout ─────────────────────────────────────────────────────────────────
@@ -807,9 +556,6 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   // scroll while it is open (this is the phone case, so iOS matters).
   useScrollLock(mobileMenuOpen);
   const [inboxBadge, setInboxBadge] = useState(0);
-  // How many crisis committees this conference has: one cheap head count, read once per conference. While there are none it is read
-  // again on navigation, so the Crisis item appears right after the organiser adds the first crisis committee.
-  const [crisisCommittees, setCrisisCommittees] = useState(0);
   /** The other three rail badges: applications nobody has decided on, accepted
    *  delegates with no committee yet, pending financial aid requests. Their own
    *  state, refreshed on navigation, so a stale count never outlives the page
@@ -845,26 +591,6 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   }, [conferenceId, accessToken]);
 
   useEffect(() => { loadInboxBadge(); }, [loadInboxBadge, pathname]);
-
-  const crisisReadKey = crisisCommittees > 0 ? 'has' : pathname;
-  useEffect(() => {
-    if (!conferenceId) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const supabase = await getFreshAuthedClient();
-        if (!supabase) return;
-        const r = await supabase.from('conference_committees').select('id', { count: 'exact', head: true })
-          .eq('conference_id', conferenceId).eq('committee_type', 'crisis');
-        if (cancelled || r.error || !r.count) return;
-        // Until Gavelling Crisis opens to every organiser (crisis_can_create, part 47), the tab shows only to those allowed to
-        // create one: no trace of Crisis for anyone else (owner, 18 Nov 2026). Opening creation shows it everywhere at once.
-        const can = await supabase.rpc('crisis_can_create');
-        if (!cancelled && !can.error && can.data === true) setCrisisCommittees(r.count);
-      } catch { /* the item simply stays hidden */ }
-    })();
-    return () => { cancelled = true; };
-  }, [conferenceId, crisisReadKey]);
 
   // ── The other unhandled-work counts ───────────────────────────────────────
   // Three head-only counts, so nothing but a number crosses the wire and no
@@ -943,8 +669,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   }, [loadWorkBadges]);
 
   const navBadges = useMemo(
-    () => ({ ...workBadges, communications: inboxBadge, crisisCommittees }),
-    [workBadges, inboxBadge, crisisCommittees],
+    () => ({ ...workBadges, communications: inboxBadge }),
+    [workBadges, inboxBadge],
   );
 
   // The communications page marks threads read locally (optimistic state,
@@ -1145,9 +871,33 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   // read-only; everyone else takes it from their stored bundle.
   const financialsReadOnly = !isOwner && financialsAreReadOnly(permissions);
 
+  // The money in the top bar: the ledger's own two figures, read when the console
+  // opens, on leaving Financials and after a money to-do is dealt with. Never on a timer.
+  const canSeeMoney = isOwner || permissions.financials === true;
+  const inFinancials = pathname.startsWith(`/manage/${slug}/financials`);
+  const [money, setMoney] = useState<ConferenceMoney | null>(null);
+  const [moneyTick, setMoneyTick] = useState(0);
+  useEffect(() => {
+    const again = () => setMoneyTick(t => t + 1);
+    window.addEventListener('gv-financials-todo-changed', again);
+    return () => window.removeEventListener('gv-financials-todo-changed', again);
+  }, []);
+  useEffect(() => {
+    if (!conferenceId || !canSeeMoney) return;
+    let cancelled = false;
+    void (async () => {
+      const client = await getFreshAuthedClient();
+      if (!client || cancelled) return;
+      const next = await fetchConferenceMoney(client, conferenceId);
+      if (!cancelled && next) setMoney(next); // a failed read keeps the last figures
+    })();
+    return () => { cancelled = true; };
+  }, [conferenceId, canSeeMoney, moneyTick, inFinancials]);
+  const [sharing, setSharing] = useState(false);
+
   const manageContextValue = useMemo(
-    () => ({ conference, financialsReadOnly, refreshConference, refreshConferenceQuiet, verification, refreshVerification }),
-    [conference, financialsReadOnly, refreshConference, refreshConferenceQuiet, verification, refreshVerification]
+    () => ({ conference, financialsReadOnly, refreshConference, refreshConferenceQuiet, verification, refreshVerification, money }),
+    [conference, financialsReadOnly, refreshConference, refreshConferenceQuiet, verification, refreshVerification, money]
   );
 
   // Loading state
@@ -1160,6 +910,9 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   }
 
   if (!user) return null;
+
+  const receivedCents = (money?.received_cents ?? 0) + (money?.offline_cents ?? 0);
+  const owedCents = money?.outstanding_cents ?? 0;
 
   // The read failed rather than came back empty. Stay on this URL and offer a
   // retry: this is the difference between "your conference is gone" and "that
@@ -1276,7 +1029,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     <ManageContext.Provider value={manageContextValue}>
       {/* Base surface, one continuous ivory behind rail + content (body is white;
           without this the strip behind the rail reads as a different background) */}
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ backgroundColor: '#EDE7D8' }} />
+      <style>{CHROME_CSS}</style>
+      <div className="pointer-events-none fixed inset-0 z-0" style={{ backgroundColor: '#E9E1D1' }} />
 
       {/* The organiser-side notification host — the SAME stack and the same store
           the live committee session uses (`@/lib/sessionNotifications`), which is
@@ -1285,98 +1039,89 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
           TTL, so a second one would run every countdown at double speed. This is
           that one for all of /manage.
 
-          `topPx` clears this layout's 56px top bar (the chair cockpit's is 44px,
-          which is the component default). Portaled to `document.body` — there is
+          `topPx` clears this layout's floating top bar (the chair cockpit's is
+          44px, which is the component default). Portaled to `document.body` — there is
           no `#fit-root` here — so no ancestor `overflow` can clip it. */}
-      <NotificationStack topPx={64} />
+      <NotificationStack topPx={88} />
 
-      {/* Top bar */}
-      <header
-        className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6"
-        style={{ height: '56px', backgroundColor: '#1B3828', borderBottom: '1px solid rgba(61,122,82,0.3)' }}
-      >
-        {/* Left: logo + divider + acronym */}
-        <div className="flex min-w-0 items-center gap-3">
-          {/* The ONE wordmark (src/components/BrandLogo.tsx), in white on the
-              dark /manage chrome; the same mark the site header and footer use.
-              Below sm the ~134px lockup pushed the menu button off a phone
-              screen, so phones get the gavel mark alone (public/README.md). */}
-          <span className="hidden sm:inline-flex">
-            <BrandLogo height={26} tone="white" priority />
-          </span>
-          <Link
-            href="/"
-            aria-label="Gavelling home"
-            className="inline-flex shrink-0 items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] sm:hidden"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/gavel-mark.png" alt="Gavelling" width={30} height={30} className="h-[30px] w-[30px] object-contain" />
-          </Link>
-          <span className="shrink-0" style={{ color: 'rgba(238,217,138,0.3)', fontSize: '16px' }}>/</span>
-          <Link
-            href={`/manage/${slug}`}
-            className="min-w-0 text-sm font-bold leading-tight transition-opacity focus:outline-none inline-flex items-center gap-1.5"
-            style={{ color: '#EED98A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.03em', textDecoration: 'none' }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.75'; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
-          >
-            {/* Wraps to two rows on a narrow phone, never an ellipsis (CLAUDE.md §8). */}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{conference ? conferenceAcronymLabel(conference) : '...'}</span>
-            {conference && <span className="inline-flex shrink-0"><VerifiedCheck verified={conference.is_verified} showUnverified size={16} title={sealTitle} /></span>}
-          </Link>
-          {/* View page sits beside the acronym (prompt 106). Hidden on phones,
-              where it lives in the menu, so it can never squeeze the acronym. */}
-          <Link
-            href={`/conferences/${slug}`}
-            className="text-xs font-semibold hidden sm:inline-flex items-center gap-1 shrink-0 transition-colors focus:outline-none focus-visible:underline"
-            style={{ color: 'rgba(238,217,138,0.7)', textDecoration: 'none' }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#EED98A'; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'rgba(238,217,138,0.7)'; }}
-          >
-            View page <span aria-hidden>→</span>
-          </Link>
-        </div>
-
-        {/* Right: status pill + Publish / Unpublish (prompt 106) + avatar. On
-            phones the pill and the button move into the menu (390px has room
-            for the acronym, the avatar and the menu button only). */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          {conference && (
-            <span className="hidden sm:inline-flex">
-              <PublishControls conference={conference} onChanged={refreshConferenceQuiet} />
+      {/* Top bar: a white pill with the conference in it (Round 4, 22 Dec 2026) */}
+      <header className="gv-top">
+        <div className="gv-bar">
+          <div className="flex min-w-0 items-center gap-3 md:gap-4">
+            {/* The ONE wordmark (src/components/BrandLogo.tsx). Below lg the full
+                lockup would squeeze the conference's name, so the gavel mark
+                stands alone there (public/README.md). */}
+            <span className="hidden lg:inline-flex"><BrandLogo height={34} priority /></span>
+            <Link href="/" aria-label="Gavelling home" className="inline-flex shrink-0 items-center rounded-md lg:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/gavel-mark.png" alt="Gavelling" width={30} height={30} className="h-[30px] w-[30px] object-contain" />
+            </Link>
+            <span aria-hidden className="hidden h-[34px] w-px shrink-0 md:block" style={{ background: 'rgba(28,20,16,0.14)' }} />
+            <span className="hidden shrink-0 sm:inline-flex">
+              <LogoDisc src={conference?.logo_url} alt={conference?.acronym} size={36} fallbackText={(conference?.acronym ?? '?').slice(0, 2)} />
             </span>
-          )}
+            <Link href={`/manage/${slug}`} className="gv-bar-name">
+              <span className="min-w-0">{conference ? conferenceAcronymLabel(conference) : '...'}</span>
+              {conference && <span className="inline-flex shrink-0"><VerifiedCheck verified={conference.is_verified} showUnverified size={18} title={sealTitle} /></span>}
+            </Link>
+            {/* On phones View page lives in the menu, so it never squeezes the name. */}
+            <Link href={`/conferences/${slug}`} className="gv-bar-link hidden sm:inline-block">View page</Link>
+          </div>
 
-          {/* Shared account menu (same hover-open dropdown as SiteNav) */}
-          <ProfileAvatarMenu size={44} tone="dark" panelStyle={{ zIndex: 60 }} />
-
-          {/* Mobile hamburger */}
-          <button
-            type="button"
-            className="md:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
-            onClick={() => setMobileMenuOpen(v => !v)}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileMenuOpen}
-            style={{ color: '#EED98A' }}
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            {/* The money, once there is any: received (card plus recorded by hand) and still owed. */}
+            {money && (receivedCents > 0 || owedCents > 0) && (
+              <Link href={`/manage/${slug}/financials`} className="gv-bar-money hidden xl:inline-flex" aria-label={`Received ${formatCents(receivedCents, money.currency)}, still owed ${formatCents(owedCents, money.currency)}. Open Financials`}>
+                <span>Received <b>{formatCents(receivedCents, money.currency)}</b></span>
+                <span>Still owed <b>{formatCents(owedCents, money.currency)}</b></span>
+              </Link>
+            )}
+            {/* A draft publishes from here; a public conference shares from here and
+                unpublishes from the bottom of the menu. */}
+            {conference && (
+              <span className="hidden sm:inline-flex">
+                {conference.is_public
+                  ? <CrispButton size={40} onClick={() => setSharing(true)}>Share</CrispButton>
+                  : <PublishControls conference={conference} onChanged={refreshConferenceQuiet} light />}
+              </span>
+            )}
+            {/* Shared account menu (same hover-open dropdown as SiteNav) */}
+            <ProfileAvatarMenu size={42} panelStyle={{ zIndex: 60 }} />
+            <button
+              type="button"
+              className="md:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+              onClick={() => setMobileMenuOpen(v => !v)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              style={{ color: '#1C1410' }}
+            >
+              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Desktop floating rail, icons only, expands on hover */}
-      <SideRail slug={slug} conference={conference} pathname={pathname} badges={navBadges} sealTitle={sealTitle} />
+      {sharing && conference && <ShareModal conference={conference} onClose={() => setSharing(false)} />}
+
+      {/* Desktop floating rail, icons only, opens on hover */}
+      <SideRail
+        slug={slug}
+        pathname={pathname}
+        badges={navBadges}
+        footer={conference?.is_public ? <PublishControls conference={conference} onChanged={refreshConferenceQuiet} light /> : undefined}
+      />
 
       {/* Mobile drawer overlay */}
       {mobileMenuOpen && (
         <div
           className="md:hidden fixed inset-0 z-40"
+          data-gv-drawer
           style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
             className="absolute left-0 top-0 bottom-0 flex flex-col"
-            style={{ width: '280px', backgroundColor: '#F0EBDD', boxShadow: '8px 0 28px rgba(27,56,40,0.22)' }}
+            style={{ width: '290px', backgroundColor: '#FFFFFF', boxShadow: '8px 0 28px rgba(27,56,40,0.22)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex-1 overflow-y-auto">
@@ -1407,13 +1152,12 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
         </div>
       )}
 
-      {/* Main content, rail is 68px + 14px inset, so content reclaims the old sidebar width.
-          The header offset is PADDING, not margin: a 56px top margin here collapsed
-          through <body> (no border / padding), so body (min-height 100%) started at
-          56px and every manage page scrolled by 56px, dashboard included. */}
+      {/* Main content beside the 60px rail. The top bar's height is PADDING, not
+          margin: a top margin here collapsed through <body> and every manage page
+          scrolled by the bar's height. */}
       <div
-        className="relative z-10 md:ml-[96px]"
-        style={{ paddingTop: '56px', minHeight: '100vh', backgroundColor: '#EDE7D8' }}
+        className="relative z-10 md:ml-[88px]"
+        style={{ paddingTop: 'var(--gv-mtop)', minHeight: '100vh', backgroundColor: '#E9E1D1' }}
       >
         {/* Read-only money banner. The ADMIN bundle opens every financial page
             in full and can change none of it; saying that up front beats a

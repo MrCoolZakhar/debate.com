@@ -401,7 +401,7 @@ export function scoreSlot(app: FitApp, committee: FitCommittee, slot: FitSlot): 
   // the priority seats — and the committees still holding them — first.
   base.score += IMPORTANCE_NEED_WEIGHT[slot.importance];
   if (slot.importance === 'high') base.reasons.push('HIGH PRIORITY');
-  else if (slot.importance === 'medium') base.reasons.push('PRIORITY SEAT');
+  else if (slot.importance === 'medium') base.reasons.push('PRIORITY PLACE');
   return base;
 }
 
@@ -892,7 +892,7 @@ export function rankSeatsForSociety<C extends FitCommittee>(
     let score = fullness + IMPORTANCE_NEED_WEIGHT[slot.importance];
     const reasons: string[] = [];
     if (slot.importance === 'high') reasons.push('HIGH PRIORITY');
-    else if (slot.importance === 'medium') reasons.push('PRIORITY SEAT');
+    else if (slot.importance === 'medium') reasons.push('PRIORITY PLACE');
     const pair = seats.length < slot.delegation_size;
     if (pair) { score += PAIR_BONUS; reasons.push(`COMPLETES PAIR +${PAIR_BONUS}`); }
     else if (inRoom && !spread.has(societyId)) { score -= CONCENTRATION_PENALTY; reasons.push(`DELEGATION CONCENTRATION -${CONCENTRATION_PENALTY}`); }

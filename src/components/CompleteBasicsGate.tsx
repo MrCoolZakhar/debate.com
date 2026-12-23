@@ -218,9 +218,9 @@ function CompleteBasicsModal({
       ? 'What is your nationality?'
       : 'What is your date of birth?';
   const lead = both
-    ? 'Conferences allocate seats by nationality, and some set an age range. Without these, an application can be turned down at allocation.'
+    ? 'Conferences allocate people by nationality, and some set an age range. Without these, an application can be turned down at allocation.'
     : missing.nationality
-      ? 'Conferences allocate seats by nationality. Without it, an application can be turned down at allocation.'
+      ? 'Conferences allocate people by nationality. Without it, an application can be turned down at allocation.'
       : 'Some conferences set an age range for their delegates. Without it, an application can be turned down at allocation.';
   const confirmOnly = !!guessed && !missing.dob;
 

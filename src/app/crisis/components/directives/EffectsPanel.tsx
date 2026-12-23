@@ -17,7 +17,7 @@ import { amount as fmtAmount } from '@/lib/crisis/format';
 import { Avatar, CK } from '../../crisisKit';
 import {
   BorderCard, CARD_META, CharMoveCard, CharacterCard, NewsCard, ResourcesCard, STATUS_META, UnitCard, clearCard, describeCharMove, describeMapEdits, describeUnitMove,
-  effectiveOwner, ownerOf, round2, type CardEnv,
+  effectiveOwner, ownerOf, round2, type CardEnv, describeShare,
 } from './effectCards';
 import { CabinetLogo } from './directiveParts';
 import { newCardId, type EffectCard, type EffectCardKind } from './replyDraft';
@@ -35,12 +35,12 @@ function summarise(card: EffectCard, env: CardEnv): Summary | null {
     case 'resources': {
       if (!data) return null;
       const owner = effectiveOwner(card, env);
-      const rows = data.resources.filter((r) => ownerOf(r) === owner && effects.resources[r.id]);
+      const rows = data.resources.filter((r) => ownerOf(r) === owner && (effects.resources[r.id] || effects.shares[r.id]));
       if (rows.length === 0) return null;
       const first = rows[0];
       const ch = first.character_id ? charById.get(first.character_id) : undefined;
       const cab = first.cabinet_id ? cabById.get(first.cabinet_id) : undefined;
-      const lines = rows.map((r) => `${typeById.get(r.type_id)?.t.name ?? 'Resource'} ${fmtAmount(r.amount)} to ${fmtAmount(round2(r.amount + (effects.resources[r.id] ?? 0)))}`);
+      const lines = rows.map((r) => effects.shares[r.id] ? describeShare(effects.shares[r.id], typeById.get(r.type_id)?.t, cabById) : `${typeById.get(r.type_id)?.t.name ?? 'Resource'} ${fmtAmount(r.amount)} to ${fmtAmount(round2(r.amount + (effects.resources[r.id] ?? 0)))}`);
       return {
         face: ch ? <Avatar name={ch.name} src={ch.picture_url} size={DISC} color={cabById.get(ch.cabinet_id ?? '')?.color ?? CK.red} /> : <CabinetLogo cabinet={cab} size={DISC} />,
         text: `Resources, ${ch?.name ?? cab?.name ?? 'owner'}: ${lines.join(', ')}`,

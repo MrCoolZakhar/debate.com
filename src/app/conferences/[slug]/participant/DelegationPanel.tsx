@@ -517,7 +517,7 @@ export default function DelegationPanel({ conferenceId, conferenceSlug, societyI
             metadata as bare strings with no user id. */}
         <p className="text-[14px] [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, margin: 0 }}>
           {pendingSwapRequest.metadata.action
-            ? <>A seat change for {pendingSwapRequest.metadata.member ?? 'a delegate'}</>
+            ? <>An allocation change for {pendingSwapRequest.metadata.member ?? 'a delegate'}</>
             : <>Swap of {pendingSwapRequest.metadata.member_a ?? 'a delegate'} and {pendingSwapRequest.metadata.member_b ?? 'a delegate'}</>} requested by {pendingRequesterName} on {formatReleaseDate(new Date(pendingSwapRequest.created_at).getTime())}.{' '}
           <span style={{ color: '#6B5F52' }}>The organising team makes it.</span>
         </p>

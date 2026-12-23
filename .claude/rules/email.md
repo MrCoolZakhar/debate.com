@@ -1,0 +1,66 @@
+---
+paths:
+  - "scripts/newsletter/**"
+  - "src/app/manage/*/communications/**"
+  - "src/app/unsubscribe/**"
+  - "src/app/r/**"
+  - "src/lib/{adHocEmail,defaultEmails,emailAllowance,emailAscii,emailAttachments,emailBlocks,emailCampaigns,emailCard,emailDelivery,emailEvents,emailHtml,emailTokens,emailUnresolved,eventEmailPreview,allocationEmail}.ts"
+  - "supabase-functions/**"
+---
+
+# Email
+
+## How our emails look
+
+- Every email has a picture: the real product redrawn with made-up data, or a conference's share card. Never an invented interface.
+- Every section ends in one call to action, a bold underlined link rather than a button. Conference names link to their pages.
+- A short preheader followed by invisible filler, so the inbox preview shows only that line (built into `scripts/newsletter/`).
+- Team emails go through `email_outbox` from Gavelling's own address, never Peter's personal Gmail.
+- Tests go to info@gavelling.com.
+
+Nothing sends inline. Every email is an `email_outbox` row, rendered by a trigger, delivered by the `send-emails` edge function via Resend. Add an event to `EVENT_REGISTRY` in `emailEvents.ts`. Test emails go to **info@gavelling.com**, exempt from the hourly cap; every email carries an image.
+
+- **Senders and switches.** `ESSENTIAL_DEFAULT_ON_EVENTS` are on when no `email_templates` row exists; an explicit OFF row is honoured.
+- Payment received and the document emails are sent ONLY by the server.
+- Three fixed server emails always send (receipt, refund confirmation, proof not accepted).
+- Payments Fully Received (event key payment_received) goes out once per application, when its own fee is paid and nothing on it is owed (fully_paid_notified_at); receipts go out with every payment.
+- One action, emails in order: a second email from the same action waits a day and is dropped if no longer true (database: email_followups, release_email_followups every 5 minutes, queue_email_later for the page).
+- A pledge sends nothing; Fee Covered (spot_received) goes when the delegation pays.
+- Copy with a field the person does not have yet goes out as our default copy, flagged to the organiser (email_outbox.fallback_fields).
+- Allocation emails have two switches; the template's OFF stops only the email: Send and Automatic still show the seat on Gavelling without one (prompt 121, GMC 4.0, 20 Dec 2026). Switching to Automatic never turns that email back on (Peter, 22 Dec 2026).
+- A delegate who turned off application emails on their profile still has their allocation shown (allocation_sent) when the organiser sends; only the email is skipped (prompt 122).
+- Emailing "everyone" reaches imported people who never registered; the unsubscribe link must never be removed from a broadcast.
+- Cron-only edge functions verify the DB-held `x-cron-secret`, failing closed; `send-emails` is deliberately not gated.
+- Every address-level error text starts with "Invalid recipient address"; `outbox_error_is_address_level()` keys on it.
+- Campaigns: `email_campaigns` + `queue_email_campaigns_tick()`; cron `email-campaigns` (every 10 minutes) IS scheduled and active; campaign v2-05 ran to about 4,900 recipients and finished.
+- Run one: paste `scripts/newsletter/publish.mjs`'s output, preview with `select queue_email_campaign('<slug>')` (inserts nothing), test with `queue_email_campaign_test`, start with `update email_campaigns set started_at = now()`, pause with `paused_at = now()`, stop with `email_pause()` or `cron.unschedule('email-campaigns')`.
+- `/r/[token]/[key]` stores nothing but the click.
+- **Founder reports** (owner, 16 Nov 2026, record `scratch-founder-reports.sql`): the daily numbers email (`compose_daily_platform_report`, cron `daily-platform-report` 13:00 UTC) leads with critical problems (email paused or failing, stuck outbox, a money check email, burst alarms, failing cron jobs, blocking errors, sign-in dead ends), then the day, conferences added with flags, imported delegates not yet registered, money in and a short watch list; `compose_monthly_platform_report` (cron `monthly-platform-report`, 08:00 UTC on the 1st) reports the month before against the one before it with a rule-based analysis.
+- Both go to the team inbox only; `p_test_to` sends one `[Test]` copy and skips the once-a-day / once-a-month guard; the content functions `daily_platform_report_content()` / `monthly_platform_report_content(date)` write nothing.
+- Pacing everywhere: at most `120 - rows created in the last 10 minutes` per run.
+- **Team-inbox noise** (owner, 17 Dec 2026): every MUNillion email to info@gavelling.com (subject starting "MUNillion", no conference) is held by the BEFORE INSERT trigger `email_outbox_0_munillion_digest_t` in `munillion_digest_items` and sent once a day as "Daily MUNillion digest" (`send_munillion_digest()`, cron `munillion-digest` 07:30 UTC); the jobs themselves run unchanged.
+- The "Gavelling is freezing" alert (`report_slow_request`) fires only when more than 30 people waited over 8 s in 10 minutes.
+
+### STOP ALL EMAIL
+
+```sql
+select public.email_pause('why you stopped it');   -- nothing leaves, no deploy needed
+select public.email_resume();                      -- everything held goes back to pending
+select * from public.email_sending_paused;         -- is it paused, who paused it, why
+select status, count(*) from email_outbox group by 1;
+```
+
+Paused parks every new and waiting row as `held`, keeping `send_after`; resume puts them back; suppressed rows are never released; only the burst alarm's own email is exempt. `email_burst_check()` runs every 5 minutes: over 150 rows due in 10 minutes it alerts; over 600 it pauses everything.
+
+### Never more than TWO emails to one address in any rolling hour
+
+Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`, so every sender obeys it. A third row inside an hour has its `send_after` DEFERRED (61 minutes after the earlier of the pair), never dropped; after 500 attempts it is `held`. Exempt: the owner's alarm, the team inbox info@gavelling.com, suppressed rows. The cap fails OPEN, so a bug in it can never stop email. A broadcast to an address that already got two lands later, not never.
+
+### AGENTS NEVER CALL A LIVE SENDING FUNCTION TO TEST ANYTHING
+
+- Whatever the argument is called.
+- Testing is a rolled-back transaction (`begin; select ...; rollback;`) or a send to the owner's own address, nothing else.
+- Before calling anything that can write `email_outbox`, read its body and find the line that skips the insert; if you cannot point at it, you are about to send.
+- This rule exists because an agent once called `queue_checkmark_emails(null, true)` believing the flag meant dry run, and 440 emails reached 424 organisers.
+- Senders with NO preview flag, which always send to real people at once: `queue_organizer_reminder_emails`, `queue_request_digest_emails`, `queue_study_guide_release_emails`, `queue_chair_session_reminders`, `compose_daily_platform_report`, `admin_email_conference_organisers`, `mark_invoice_paid`, `settle_invoice_effects`, `review_payment_batch`, `queue_prereg_credit_campaign`, `queue_email_campaigns_tick`, `queue_email_campaign_test`, and others.
+- Never re-enable cron `payment-reminders`.

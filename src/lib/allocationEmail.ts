@@ -2,7 +2,9 @@
 // "You are France in DISEC" is the single most important message this product
 // sends. This module is the ONLY place 'allocation_assigned' is raised and the
 // ONLY place conference_allocations.allocation_sent / allocation_sent_at is
-// flipped to true — the two have to move together or the roster starts lying.
+// flipped to true. allocation_sent means "the delegate can see the seat": it
+// flips when the email is queued, and also when the organiser has that email
+// switched off, which releases the seat without one (prompt 121, 20 Dec 2026).
 //
 // It lives in src/lib (not beside the organiser UI) because two very different
 // callers need it and neither can import the other's:
@@ -91,9 +93,12 @@ async function pressSeatApplicationIds(supabase: Client, applicationIds: string[
   }
 }
 
+/** `shownWithoutEmail`: seats released with the organiser's email switched off (prompt 121). */
+export type AllocationQueueResult = QueueEventEmailResult & { shownWithoutEmail?: number };
+
 /**
- * Queues the allocation announcement for `applicationIds` and marks exactly
- * the recipients that actually got an outbox row as sent.
+ * Queues the allocation announcement for `applicationIds` and releases their
+ * seats (allocation_sent), with an email or, when it is switched off, without.
  *
  * Two behaviours worth keeping:
  *
@@ -109,10 +114,13 @@ async function pressSeatApplicationIds(supabase: Client, applicationIds: string[
  *   A row that EXISTS with enabled=false is an explicit organiser "off" and is
  *   honoured — never re-enabled here.
  *
- * • **Only what queued gets marked.** allocation_sent is a claim that a
- *   delegate was told. Recipients dropped by their notification preferences,
- *   or every recipient when the template is switched off, are left unsent so
- *   the roster keeps telling the truth.
+ * • **allocation_sent means the delegate can see the seat.** Marked: everyone
+ *   whose email queued; a delegate who switched off application emails on their
+ *   profile (prompt 122, 20 Dec 2026); and everyone whose email the organiser
+ *   switched off, because an email switched off releases the seat without one
+ *   (prompt 121, GMC 4.0, 20 Dec 2026). `shownWithoutEmail` counts that last
+ *   group. An email that could not be turned on, a failed read and held people
+ *   stay unmarked.
  */
 export async function queueAllocationEmails(
   supabase: Client,
@@ -122,7 +130,7 @@ export async function queueAllocationEmails(
    *  allocation_sent is NOT stamped here: the database stamps it when the row
    *  actually leaves, and a voided row never stamps it. */
   opts?: { sendAfter?: string | null },
-): Promise<QueueEventEmailResult> {
+): Promise<AllocationQueueResult> {
   const ids = Array.from(new Set(applicationIds.filter(Boolean)));
   if (ids.length === 0) {
     return { outcome: 'no-recipients', drafted: false, eventKey: ALLOCATION_EVENT_KEY, eventLabel: 'Allocation Assigned' };
@@ -147,20 +155,41 @@ export async function queueAllocationEmails(
   };
   const regular = await queueOne(ALLOCATION_EVENT_KEY, regularIds);
   const press = await queueOne(PRESS_ALLOCATION_EVENT_KEY, Array.from(pressIds));
+  // Read before the two results are merged: each email has its own switch.
+  const offIds = buffered ? [] : [
+    ...(regular?.outcome === 'off' ? regularIds : []),
+    ...(press?.outcome === 'off' ? Array.from(pressIds) : []),
+  ];
   // The caller reads one result: the ordinary one when there was one, with both queues' rows.
   const result: QueueEventEmailResult = regular ?? press!;
   if (regular && press) {
     result.queued = (regular.queued ?? 0) + (press.queued ?? 0);
     result.queuedApplicationIds = [...(regular.queuedApplicationIds ?? []), ...(press.queuedApplicationIds ?? [])];
+    result.optedOutApplicationIds = [...(regular.optedOutApplicationIds ?? []), ...(press.optedOutApplicationIds ?? [])];
   }
 
-  const queued = result.queuedApplicationIds ?? [];
-  if (queued.length > 0 && !buffered) {
-    await supabase
+  // A buffered email's row is stamped by the database when it leaves. Someone who opted out has no
+  // email to wait for, so they are stamped here either way.
+  const toStamp = Array.from(new Set([
+    ...(buffered ? [] : result.queuedApplicationIds ?? []),
+    ...(result.optedOutApplicationIds ?? []),
+    ...offIds,
+  ]));
+  let shownWithoutEmail = 0;
+  if (toStamp.length > 0) {
+    const { data: stamped, error: stampError } = await supabase
       .from('conference_allocations')
       .update({ allocation_sent: true, allocation_sent_at: new Date().toISOString() })
       .eq('conference_id', conferenceId)
-      .in('application_id', queued);
+      .in('application_id', toStamp)
+      .select('id, application_id');
+    // Counted from the rows that came back, so "Shown to" is never claimed for a write that failed.
+    const stampedIds = new Set(((stamped ?? []) as { application_id: string | null }[]).map((r) => r.application_id));
+    shownWithoutEmail = offIds.filter((id) => stampedIds.has(id)).length;
+    // Never thrown: the emails are already queued.
+    if (stampError || !stamped?.length) {
+      console.error(`[queueAllocationEmails] could not mark ${toStamp.length} allocation(s) as sent for conference ${conferenceId}:`, stampError?.message ?? 'no rows matched');
+    }
   }
-  return result;
+  return { ...result, shownWithoutEmail };
 }

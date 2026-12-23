@@ -69,7 +69,7 @@ const ROLE_LINE: Record<string, string> = {
   'head-delegate': 'Leads a school or society delegation',
   delegate: 'Represents a country in a committee',
   'faculty-advisor': 'The teacher who travels with a school',
-  observer: 'Attends without a seat, like press or guests',
+  observer: 'Attends without an allocation, like press or guests',
   chair: 'Runs a committee for you',
   secretariat: 'Your team. Accepting makes them an organiser',
   staff: 'Volunteers and helpers on the day',

@@ -65,7 +65,7 @@ function shortReason(m: string): string {
   if ((x = m.match(/^'(.*)' is not in (.*)'s roster/))) return `${x[1]} is not in ${x[2]}`;
   if ((x = m.match(/^(.*) is fully allocated in (.*), so imported/))) return `${x[1]} is full in ${x[2]}`;
   if ((x = m.match(/^(.*) is already allocated in (.*), so imported/))) return `${x[1]} is taken in ${x[2]}`;
-  if ((x = m.match(/^Already allocated to (.*), so the new assignment/))) return `Keeps their seat (${x[1]})`;
+  if ((x = m.match(/^Already allocated to (.*), so the new assignment/))) return `Keeps their allocation (${x[1]})`;
   if (m.startsWith('Already imported, and this row adds nothing new')) return 'Already imported';
   return m.replace(/\.$/, '');
 }
@@ -83,7 +83,7 @@ function markOf(r: ClassifiedImportRow): { mark: Mark; reason: string | null } {
   if (isSeatlessRole(r.resolved.role) && !r.allocatedAfterImport) {
     return {
       mark: 'noSeat',
-      reason: !r.raw.committee.trim() ? 'No committee in the file' : !r.raw.country.trim() ? 'No country in the file' : 'No seat',
+      reason: !r.raw.committee.trim() ? 'No committee in the file' : !r.raw.country.trim() ? 'No country in the file' : 'No allocation',
     };
   }
   return { mark: 'ready', reason: r.reasons.length > 0 ? r.reasons.map(shortReason).join('. ') : null };
@@ -194,7 +194,7 @@ function AcceptSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
       className="inline-flex items-center gap-3 cursor-pointer"
       style={{ fontFamily: OUTFIT, minHeight: 44 }}
       title={on
-        ? 'They arrive accepted, or seated when the file gives them a seat'
+        ? 'They arrive accepted, or allocated when the file gives them an allocation'
         : 'They arrive as applications, for you to accept in Applications'}
     >
       <button
@@ -284,7 +284,7 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
       </span>
     );
   } else if (row.allocatedAfterImport) {
-    seat = <span style={{ fontSize: 14, color: INK_SOFT }}>Keeps their seat</span>;
+    seat = <span style={{ fontSize: 14, color: INK_SOFT }}>Keeps their allocation</span>;
   } else if (row.raw.committee.trim() || row.raw.country.trim()) {
     seat = (
       <span style={{ minWidth: 0 }}>
@@ -389,7 +389,7 @@ function ImportRowItem({ row, mark, word, reason, committees, onFix }: {
           {fields.includes('committee') && (
             <label className="gv-imp-field">Committee
               <GSelect value={draft.committee} onChange={v => setDraft({ ...draft, committee: v })} searchPlaceholder="Search committees"
-                options={[{ value: '', label: 'No committee (no seat)' }, ...committees.map(c => ({ value: c.abbreviation ?? c.name, label: c.abbreviation ?? c.name, hint: c.abbreviation ? c.name : undefined }))]} />
+                options={[{ value: '', label: 'No committee (no allocation)' }, ...committees.map(c => ({ value: c.abbreviation ?? c.name, label: c.abbreviation ?? c.name, hint: c.abbreviation ? c.name : undefined }))]} />
             </label>
           )}
           <div className="flex gap-2" style={{ flex: '0 0 auto' }}>
@@ -507,12 +507,12 @@ export function ImportReview({
   const viewOf = (r: ClassifiedImportRow): { mark: Mark; reason: string | null; word: string } => {
     const m = markOf(r);
     const res = done ? resultByRow.get(r.rowNumber) : undefined;
-    if (!res) return { ...m, word: m.mark === 'ready' ? 'Ready' : m.mark === 'noSeat' ? 'No seat' : 'Skipped' };
+    if (!res) return { ...m, word: m.mark === 'ready' ? 'Ready' : m.mark === 'noSeat' ? 'No allocation' : 'Skipped' };
     switch (res.outcome) {
       case 'skipped':
         return { mark: 'skipped', reason: r.cls === 'error' ? m.reason : res.note, word: 'Skipped' };
       case 'imported-no-allocation':
-        return { mark: 'noSeat', reason: m.mark === 'noSeat' ? m.reason : res.note, word: 'Imported, no seat' };
+        return { mark: 'noSeat', reason: m.mark === 'noSeat' ? m.reason : res.note, word: 'Imported, no allocation' };
       case 'unchanged':
         return { mark: 'ready', reason: null, word: 'Already up to date' };
       case 'updated':
@@ -535,7 +535,7 @@ export function ImportReview({
   // NEW rows that are not skipped (re-imported people are never re-invited).
   const inviteCount = rows.filter(r => r.cls !== 'error' && r.mode === 'create').length;
   const flagLine = [
-    noSeatCount > 0 ? `${noSeatCount} without a seat` : null,
+    noSeatCount > 0 ? `${noSeatCount} without an allocation` : null,
     skippedCount > 0 ? `${skippedCount} skipped` : null,
     notedCount > 0 ? `${notedCount} with a note` : null,
   ].filter(Boolean).join(', ');
@@ -556,7 +556,7 @@ export function ImportReview({
 
       <div className="gv-imp-summary" aria-live="polite">
         <BigCount n={done ? readyCount - unchangedCount : readyCount} word={done ? 'imported' : 'ready'} color={GREEN} />
-        {noSeatCount > 0 && <BigCount n={noSeatCount} word="without a seat" color={AMBER} />}
+        {noSeatCount > 0 && <BigCount n={noSeatCount} word="without an allocation" color={AMBER} />}
         {skippedCount > 0 && <BigCount n={skippedCount} word="skipped" color={RED} />}
         {done && unchangedCount > 0 && <BigCount n={unchangedCount} word="already up to date" color={INK_SOFT} />}
       </div>
@@ -569,7 +569,7 @@ export function ImportReview({
         <div className="gv-imp-filters" role="group" aria-label="Show">
           {([
             ['all', 'All', views.length],
-            ['noSeat', 'Without a seat', noSeatCount],
+            ['noSeat', 'Without an allocation', noSeatCount],
             ['skipped', 'Skipped', skippedCount],
           ] as const).filter(([, , n]) => n > 0).map(([k, label, n]) => (
             <button key={k} type="button" aria-pressed={filter === k} onClick={() => onFilter(k)} className="gv-imp-filter">

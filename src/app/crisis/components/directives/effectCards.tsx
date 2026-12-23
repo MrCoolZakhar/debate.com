@@ -18,7 +18,9 @@ import type { CountryOption } from './countryPick';
 import { CabinetLogo } from './directiveParts';
 import NewsMediaPicker from './NewsMediaPicker';
 import type { ReplyPowers } from './ReplyActions';
-import { STAGEABLE_STATUSES, type EffectCard, type EffectsDraft, type UnitStage } from './replyDraft';
+import { STAGEABLE_STATUSES, type EffectCard, type EffectsDraft, type ShareStage, type UnitStage } from './replyDraft';
+import { biggestOther, isFromMap, pieOf, sliceAmount } from '@/lib/crisis/resourceKinds';
+import { FromMap } from '../resources/PieCard';
 import { HoverHint } from '@/components/HoverHint';
 
 export interface StageData { types: ResourceType[]; resources: Resource[]; units: MapUnit[]; regions: MapRegion[]; shapes: MapShape[]; countries: CountryOption[] }
@@ -93,6 +95,13 @@ function stepFor(n: number): number {
   return a >= 10000 ? 1000 : a >= 1000 ? 100 : a >= 100 ? 10 : 1;
 }
 
+/** "World opinion: 5% from Soviet Presidium to ExComm", for the disc and the recap. */
+export function describeShare(s: ShareStage, t: ResourceType | undefined, cabById: Map<string, Cabinet>): string {
+  const name = (id: string) => (id ? cabById.get(id)?.short_name || cabById.get(id)?.name || 'a cabinet' : 'nobody');
+  const [from, to] = s.delta > 0 ? [s.other, s.cabinet] : [s.cabinet, s.other];
+  return `${t?.name ?? 'Resource'}: ${sliceAmount({ unit: t?.unit ?? null }, Math.abs(s.delta))} from ${name(from)} to ${name(to)}`;
+}
+
 // ── owners of resources ──
 export const ownerOf = (r: Resource) => (r.character_id ? `char:${r.character_id}` : `cab:${r.cabinet_id ?? ''}`);
 
@@ -112,7 +121,9 @@ export function clearCard(e: EffectsDraft, card: EffectCard, env: CardEnv): Effe
       const owner = effectiveOwner(card, env);
       const resources = { ...e.resources };
       for (const r of env.data?.resources ?? []) if (ownerOf(r) === owner) delete resources[r.id];
-      return { ...e, resources };
+      const shares = { ...e.shares };
+      for (const r of env.data?.resources ?? []) if (ownerOf(r) === owner) delete shares[r.id];
+      return { ...e, resources, shares };
     }
     case 'unit': { const units = { ...e.units }; delete units[card.target]; return { ...e, units }; }
     case 'border': { const regions = { ...e.regions }; if (card.target) delete regions[card.target]; return { ...e, regions, map: null }; }
@@ -232,11 +243,22 @@ export function ResourcesCard({ card, env, onTarget, onRemove }: CardProps) {
 
   const items = useMemo(() => (data?.resources ?? []).filter((r) => ownerOf(r) === owner).sort((a, b) => (typeById.get(a.type_id)?.i ?? 999) - (typeById.get(b.type_id)?.i ?? 999)), [data, owner, typeById]);
 
+  const [otherPick, setOtherPick] = useState<Record<string, string>>({});
   const setResourceTo = (r: Resource, next: number) => setEffects((e) => {
     const delta = round2(next - r.amount);
     const resources = { ...e.resources };
     if (delta === 0) delete resources[r.id]; else resources[r.id] = delta;
     return { ...e, resources };
+  });
+
+  // A slice of a shared total: what this cabinet gains comes from the other side, and never more than that side has.
+  const setShare = (r: Resource, t: ResourceType, other: string, delta: number) => setEffects((e) => {
+    const slices = pieOf(t, data?.resources ?? [], env.cabinets).slices;
+    const has = slices.find((s) => s.key === (other || 'rest'))?.amount ?? 0;
+    const d = round2(Math.max(-Number(r.amount), Math.min(has, delta)));
+    const shares = { ...e.shares };
+    if (d === 0) delete shares[r.id]; else shares[r.id] = { type: t.id, cabinet: r.cabinet_id ?? '', other, delta: d };
+    return { ...e, shares };
   });
 
   return (
@@ -252,7 +274,9 @@ export function ResourcesCard({ card, env, onTarget, onRemove }: CardProps) {
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {items.map((r) => {
                 const t = typeById.get(r.type_id)?.t;
-                const delta = effects.resources[r.id] ?? 0;
+                const share = t?.kind === 'shared' ? t : null;
+                const other = effects.shares[r.id]?.other ?? otherPick[r.id] ?? biggestOther(r.type_id, r.cabinet_id ?? '', data?.resources ?? []);
+                const delta = (share ? effects.shares[r.id]?.delta : effects.resources[r.id]) ?? 0;
                 const next = round2(r.amount + delta);
                 const tone = delta > 0 ? CK.ok : delta < 0 ? CK.danger : CK.ink;
                 return (
@@ -265,7 +289,15 @@ export function ResourcesCard({ card, env, onTarget, onRemove }: CardProps) {
                         {delta !== 0 && <b style={{ color: tone }}>{` to ${fmtAmount(next)} (${delta > 0 ? '+' : '-'}${fmtAmount(Math.abs(delta))})`}</b>}
                       </span>
                     </span>
-                    <StepNumber value={next} step={stepFor(r.amount)} label={`${t?.name ?? 'Resource'} new amount`} color={delta !== 0 ? tone : undefined} onChange={(n) => setResourceTo(r, n)} />
+                    {isFromMap(t) ? <FromMap /> : <StepNumber value={next} step={stepFor(r.amount)} label={`${t?.name ?? 'Resource'} new amount`} color={delta !== 0 ? tone : undefined} onChange={(n) => (share ? setShare(r, share, other, n - Number(r.amount)) : setResourceTo(r, n))} />}
+                    {share && (
+                      <label className="flex items-center" style={{ flex: '1 1 100%', gap: 8 }}>
+                        <span style={{ flex: 'none', fontSize: 12, fontWeight: 700, color: CK.inkSoft }}>{delta < 0 ? 'Goes to' : 'Taken from'}</span>
+                        <GSelect value={other || 'nobody'} aria-label={`${delta < 0 ? 'Goes to' : 'Taken from'}: ${share.name}`}
+                          options={[...env.cabinets.filter((c) => c.id !== r.cabinet_id).map((c) => ({ value: c.id, label: c.name })), { value: 'nobody', label: 'Nobody' }]}
+                          onChange={(v) => { const o = v === 'nobody' ? '' : v; setOtherPick((p) => ({ ...p, [r.id]: o })); if (delta !== 0) setShare(r, share, o, delta); }} />
+                      </label>
+                    )}
                   </li>
                 );
               })}

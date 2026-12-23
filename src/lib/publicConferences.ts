@@ -34,3 +34,29 @@ export function isTestConference(c: ListableConference): boolean {
 export function isListedConference(c: ListableConference): boolean {
   return !!c.slug && !isTestConference(c);
 }
+
+const READ_PAGE = 1000;
+
+/**
+ * Every row of a read, not the first 1,000: the database never answers more than 1,000 rows at
+ * once and says nothing about the rest (22 Dec 2026: 336 conferences were missing from Explore,
+ * the A to Z list and the country pages). `page` asks for one range and must sort by something
+ * unique last. The first two pages go together, so a list just over the line costs no extra wait.
+ */
+export async function readAllRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<{ data: T[]; error: unknown }> {
+  const ask = (n: number) => page(n * READ_PAGE, (n + 1) * READ_PAGE - 1);
+  const first = await Promise.all([ask(0), ask(1)]);
+  const rows: T[] = [];
+  for (const r of first) {
+    if (r.error) return { data: [], error: r.error };
+    rows.push(...((r.data as T[]) ?? []));
+  }
+  for (let n = 2; rows.length === n * READ_PAGE && n < 20; n++) {
+    const r = await ask(n);
+    if (r.error) return { data: [], error: r.error };
+    rows.push(...((r.data as T[]) ?? []));
+  }
+  return { data: rows, error: null };
+}

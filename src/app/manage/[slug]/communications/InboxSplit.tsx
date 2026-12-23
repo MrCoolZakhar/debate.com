@@ -473,7 +473,7 @@ function ThreadRow({ t, active, onOpen, muted }: { t: SplitThread; active: boole
           title={preview}
           style={{ fontFamily: FONT, fontSize: 13.5, color: t.unread ? INK : (muted ? SOFT_INK : '#3A2E24'), fontWeight: t.unread ? 600 : 400 }}
         >
-          {t.kind !== 'question' && <Repeat size={13} aria-label={t.kind === 'swap_request' ? 'Seat change' : 'Swap'} style={{ flexShrink: 0, color: FOREST }} />}
+          {t.kind !== 'question' && <Repeat size={13} aria-label={t.kind === 'swap_request' ? 'Allocation change' : 'Swap'} style={{ flexShrink: 0, color: FOREST }} />}
           {t.status === 'closed' && <CheckCheck size={13} aria-label="Done" style={{ flexShrink: 0, color: FOREST }} />}
           <span className="truncate">{preview}</span>
         </span>

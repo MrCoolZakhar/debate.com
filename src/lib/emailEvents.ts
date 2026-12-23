@@ -58,15 +58,15 @@ export const EVENT_REGISTRY = [
   { key: 'allocation_assigned', label: 'Allocation Assigned', description: 'Sent when a delegate is allocated a committee and country.', defaultDelivery: 'immediate' },
   // A seat in a press committee gets this INSTEAD of Allocation Assigned (owner, 23 Oct 2026):
   // what the press can do at the conference. Raised only by queueAllocationEmails.
-  { key: 'press_allocation_assigned', label: 'Press Seat Assigned', description: "Sent instead of Allocation Assigned when someone is given a seat in a press committee. Explains the Press Desk: following every committee room live, press releases of up to 600 characters with a photo sent to the rooms they pick, the press chair's approval when it is on, 3 a day, and joining the press room.", defaultDelivery: 'immediate' },
+  { key: 'press_allocation_assigned', label: 'Press Allocation Assigned', description: "Sent instead of Allocation Assigned when someone is given a place in a press committee. Explains the Press Desk: following every committee room live, press releases of up to 600 characters with a photo sent to the rooms they pick, the press chair's approval when it is on, 3 a day, and joining the press room.", defaultDelivery: 'immediate' },
   // Delegations (owner, 21 Oct 2026). Sent ONLY by the server: the cron
   // queue_delegation_allocation_notices (scratch-delegation-allocation-email.sql)
   // emails a delegation's leaders once its block seats stop changing for 15
   // minutes, listing every seat. Nothing on the client queues it; the row exists
   // so Communications lists it (DELEGATION_ALLOCATION_EMAIL_DB). Opt-in: off
   // until the organiser switches it on.
-  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its seats stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of seat giving.", defaultDelivery: 'immediate' },
-  { key: 'co_delegate_assigned', label: 'Co-delegate assigned', description: "Double delegations only. Sent to a delegate who was already told their seat when their co-delegate's allocation is announced later, naming the co-delegate and their email address so the two can prepare together. Once per pair. If both are announced together, each allocation email already names the other and this does not send.", defaultDelivery: 'immediate' },
+  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its allocations stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of seat giving.", defaultDelivery: 'immediate' },
+  { key: 'co_delegate_assigned', label: 'Co-delegate assigned', description: "Double delegations only. Sent to a delegate who was already told their allocation when their co-delegate's allocation is announced later, naming the co-delegate and their email address so the two can prepare together. Once per pair. If both are announced together, each allocation email already names the other and this does not send.", defaultDelivery: 'immediate' },
   { key: 'allocation_changed', label: 'Allocation Changed', description: "Sent when a delegate's allocation changes.", defaultDelivery: 'immediate' },
   { key: 'allocation_removed', label: 'Allocation Removed', description: "Sent when a delegate's allocation is removed.", defaultDelivery: 'manual' },
   { key: 'pledge_received', label: 'Delegation Spots Paid', description: 'Sent to a delegation leader when you confirm their delegation tickets are paid.', defaultDelivery: 'immediate' },
@@ -398,6 +398,10 @@ export interface QueueEventEmailResult {
    *  pass so it doesn't double-email the same people (e.g. payment_available
    *  after application_accepted). */
   queuedApplicationIds?: string[];
+  /** Application ids dropped by the recipient's own notification preference
+   *  (no email was queued for them). Callers that also SHOW something, like an
+   *  allocation, act on these too. */
+  optedOutApplicationIds?: string[];
   eventKey?: string;
   eventLabel?: string;
   /** Recipients NOT queued because their subject or visible body would still
@@ -663,7 +667,9 @@ export async function queueEventEmail(
   // category. Imported/unclaimed applicants and always-send functional
   // events (see ALWAYS_SEND_EVENTS) pass through untouched.
   const recipients = allRecipients.filter(app => recipientAllowsEvent(eventKey, app.profiles));
-  if (recipients.length === 0) return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel };
+  const recipientIds = new Set(recipients.map(app => app.id));
+  const optedOutApplicationIds = allRecipients.filter(app => !recipientIds.has(app.id)).map(app => app.id);
+  if (recipients.length === 0) return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel };
 
   // A seat's own crest or its group's crest (parliamentary committees) stands
   // in for the flag in the facts panel. One batched read for every committee
@@ -858,7 +864,7 @@ export async function queueEventEmail(
     console.warn(`[queueEventEmail] held ${heldUnresolved} "${eventKey}" email(s) with unresolved fields: ${unresolvedFields.join(', ')}`);
   }
   if (sendable.length === 0) {
-    return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
+    return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
   }
 
   const { error } = await supabase.from('email_outbox').insert(sendable);
@@ -879,6 +885,7 @@ export async function queueEventEmail(
     drafted: useDraft,
     queued: sendable.length,
     queuedApplicationIds: sendable.map(r => r.recipient_application_id),
+    optedOutApplicationIds,
     eventKey,
     eventLabel,
     heldUnresolved,

@@ -5,9 +5,6 @@
 // VariantStagefront.tsx. Kept in their own file so the big composition stays a
 // thin list of sections.
 //
-//   SessionsSection   second on the page: laptop | "MUN done right." | phone, with
-//                     START COMMITTEE and the join-with-a-code field the
-//                     sessions landing hero has (25 Sep 2026)
 //   LearnMunSection   third on the page: six evergreen guides from
 //                     src/app/blog/posts.ts on a FOREST band (owner, 25 Sep
 //                     2026), each a real <a href="/blog/<slug>"> in the HTML
@@ -15,16 +12,12 @@
 //                     (the SEO explainer, text unchanged) beside "What is
 //                     Gavelling?"
 //
-// Client module only for the code field's state and router; everything else
-// is static markup that still renders on the server with the page.
+// Client module for the guide access read; the rest is static markup.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
 import Link from '@/app/conferences/IntentLink';
-import Image from 'next/image';
-import { Lock, ArrowRight, BookOpen, Clock, GraduationCap, Landmark, MonitorSmartphone } from 'lucide-react';
+import { Lock, BookOpen, Clock, GraduationCap, Landmark, MonitorSmartphone } from 'lucide-react';
 import { CardPhoto } from '@/components/blog/BlogPhoto';
 import type { PhotoId } from '@/components/blog/photos';
 import { CREAM, FOREST, GOLD, PALE_GOLD, SANS } from './shared';
@@ -34,7 +27,6 @@ import GuideOwnedMark from '@/components/premiumGuides/GuideOwnedMark';
 const INK = '#1C1410';
 const INK_70 = '#4A4238';
 const INK_55 = '#6B5F52';
-const HAIR = '#DDD4C0';
 const CARD = '#FFFDF8';
 
 const eyebrow: React.CSSProperties = {
@@ -47,164 +39,7 @@ const textLink: React.CSSProperties = {
   fontFamily: SANS, fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: '4px', textDecorationThickness: '1.5px',
 };
 
-// ── 1. Running a committee ──────────────────────────────────────────────────
-
-export function SessionsSection() {
-  const router = useRouter();
-  const [code, setCode] = useState('');
-
-  // Enter or JOIN: straight to the join page with the code. /join itself
-  // recognises a chair code (CODE-1234) and opens the chair tab.
-  const join = () => {
-    const c = code.trim().toUpperCase();
-    if (!c) return;
-    router.push('/join?code=' + encodeURIComponent(c));
-  };
-
-  return (
-    <section className="hs-sess" aria-labelledby="hs-sess-heading" style={{ backgroundColor: CREAM }}>
-      <style>{`
-        .hs-sess { position: relative; overflow-x: clip; padding: clamp(40px, 4vw, 64px) 0 clamp(32px, 3vw, 48px); }
-        /* A soft ivory spotlight behind the copy: the stage the devices sit on. */
-        .hs-sess::before {
-          content: ''; position: absolute; inset: 8% 10% 0; pointer-events: none;
-          background: radial-gradient(ellipse 50% 60% at 50% 55%, rgba(237,231,216,0.95), rgba(237,231,216,0) 70%);
-        }
-        .hs-sess-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 36px; }
-        .hs-sess-copy { position: relative; z-index: 3; text-align: center; padding: 0 24px; max-width: 520px; }
-        .hs-sess-devices { position: relative; width: 100%; max-width: 720px; padding: 0 0 8% 0; }
-        .hs-sess-laptop { position: relative; width: 100%; margin-left: 0; filter: drop-shadow(0 26px 40px rgba(27,56,40,0.22)); }
-        .hs-sess-phone {
-          position: absolute; right: 2%; bottom: -2%; width: 34%; z-index: 2;
-          transform: rotate(5deg); filter: drop-shadow(0 24px 34px rgba(27,56,40,0.28));
-        }
-        .hs-sess-laptop img, .hs-sess-phone img { display: block; width: 100%; height: auto; }
-        .hs-sess-cta {
-          display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 68px;
-          padding: 0 clamp(34px, 2.8vw, 48px); border: 0; border-radius: 14px; cursor: pointer;
-          background: linear-gradient(90deg, #1B3828 0%, #2A5A3C 55%, #1E4A31 100%); color: #FFFFFF; box-shadow: 0 16px 32px rgba(27,56,40,0.24);
-          font: 700 clamp(18px, 1.4vw, 22px)/1 ${SANS};
-          transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
-        }
-        .hs-sess-cta:hover { transform: translateY(-2px); box-shadow: 0 20px 38px rgba(27,56,40,0.30); }
-        .hs-sess-cta:active { transform: scale(0.97); }
-        .hs-sess-cta:focus { outline: none; }
-        .hs-sess-cta:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 3px; }
-        /* The join field, the sessions landing hero's sl-join-box. */
-        .hs-sess-join { display: flex; justify-content: center; width: 100%; margin-top: 14px; }
-        .hs-sess-join-box {
-          display: inline-flex; align-items: center; height: 60px; padding: 0 7px 0 22px; border-radius: 9999px;
-          background: rgba(255,255,255,0.85); box-shadow: inset 0 0 0 1.5px ${HAIR};
-        }
-        .hs-sess-join-box:focus-within { box-shadow: inset 0 0 0 1.5px ${FOREST}; }
-        .hs-sess-join-box input {
-          width: 164px; border: 0; background: transparent; outline: none;
-          font: 700 18px/1 ${SANS}; letter-spacing: 0.1em; text-transform: uppercase; color: ${INK};
-        }
-        .hs-sess-join-box input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 500; color: ${INK_55}; }
-        .hs-sess-join-box button {
-          width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9999px; cursor: pointer;
-          background: ${FOREST}; color: #FFFFFF;
-          transition: background-color 160ms ease;
-        }
-        .hs-sess-join-box button:hover { background: #2A5A3C; }
-        .hs-sess-join-box button:disabled { background: #D8CDB6; color: ${INK_55}; cursor: default; }
-        .hs-sess-join-box button:focus { outline: none; }
-        .hs-sess-join-box button:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
-        @media (max-width: 479px) {
-          .hs-sess-cta { width: 100%; }
-          .hs-sess-join-box { flex: 1; }
-          .hs-sess-join-box input { flex: 1; min-width: 0; width: auto; }
-        }
-        /* Desktop: laptop | copy | phone in one row. The phone used to hang
-           over the hero's bottom edge, which put its top inside the homepage's
-           first screen under the conference cards; since 25 Sep 2026 it sits
-           fully inside this section, so the first screen is the hero and its
-           three cards only. */
-        @media (min-width: 1024px) {
-          .hs-sess-stage {
-            display: grid; align-items: center; gap: 0;
-            grid-template-columns: minmax(0, 1.45fr) minmax(380px, 480px) minmax(0, 0.62fr); max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 48px);
-          }
-          .hs-sess-devices { display: contents; }
-          .hs-sess-laptop {
-            grid-column: 1; grid-row: 1; width: 104%; margin-left: -1%;
-            transform: perspective(1800px) rotateY(12deg) rotateZ(-1deg); transform-origin: right center;
-          }
-          .hs-sess-copy { grid-column: 2; grid-row: 1; padding: 0 12px; max-width: none; }
-          .hs-sess-phone {
-            grid-column: 3; grid-row: 1; position: relative; right: auto; bottom: auto;
-            width: min(92%, 330px); margin: 0 0 0 clamp(0px, 3vw - 24px, 32px); transform: rotate(6deg); align-self: center;
-          }
-        }
-      `}</style>
-
-      <div className="hs-sess-stage">
-        <div className="hs-sess-copy">
-          <p className="inline-flex items-center gap-2" style={{ ...eyebrow, margin: '0 0 12px 0' }}>
-            <MonitorSmartphone size={15} strokeWidth={2.25} aria-hidden="true" /> Gavelling Sessions
-          </p>
-          <h2
-            id="hs-sess-heading"
-            style={{ fontFamily: SANS, fontWeight: 900, fontSize: 'clamp(40px, 4.2vw, 60px)', lineHeight: 1.02, letterSpacing: '-0.02em', color: INK, margin: 0, textWrap: 'balance' }}
-          >
-            MUN done right.
-          </h2>
-          {/* Two lines on purpose, so the tagline never runs under the devices. */}
-          <p style={{ fontFamily: SANS, fontSize: 'clamp(18px, 1.5vw, 24px)', lineHeight: 1.4, color: INK_70, margin: '14px auto 0', maxWidth: '460px', whiteSpace: 'pre-line' }}>
-            {'Roll Call, Motions, Voting, Scoring.\nAll in one Session.'}
-          </p>
-          <div className="flex flex-col items-center" style={{ marginTop: '26px' }}>
-            <button type="button" onClick={() => router.push('/create/sessions')} className="hs-sess-cta">
-              Start a committee
-            </button>
-            <form className="hs-sess-join" onSubmit={(e) => { e.preventDefault(); join(); }}>
-              <span className="hs-sess-join-box">
-                <input
-                  id="hs-sess-code"
-                  aria-label="Session code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Session code"
-                  maxLength={12}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button type="submit" disabled={code.trim().length === 0} aria-label="Join">
-                  <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
-                </button>
-              </span>
-            </form>
-          </div>
-        </div>
-
-        <div className="hs-sess-devices">
-          <div className="hs-sess-laptop">
-            <Image
-              src="/sessions/hero-laptop-2026-12.webp"
-              alt="The chair's screen in Gavelling Sessions: the speakers list, the delegation on the floor and its speaking clock"
-              width={1000}
-              height={610}
-              sizes="(min-width: 1024px) 46vw, 100vw"
-            />
-          </div>
-          <div className="hs-sess-phone">
-            <Image
-              src="/sessions/hero-phone.webp"
-              alt="A delegate's phone in Gavelling Sessions, with the speakers list and a Request to speak button"
-              width={660}
-              height={1141}
-              sizes="(min-width: 1024px) 330px, 34vw"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ── 2. What is Model UN? + What is Gavelling? ───────────────────────────────
+// ── What is Model UN? + What is Gavelling? ───────────────────────────────
 
 export function AboutCards() {
   // Half the text it had, and plain white cards with a soft forest-tinted

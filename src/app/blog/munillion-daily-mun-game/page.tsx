@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: '/blog/munillion-daily-mun-game',
   ogDescription: 'A free daily MUN trivia game: seven questions, one answer each, and rarer answers score more.',
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion, the official daily MUN game by Gavelling',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
@@ -32,7 +32,7 @@ const articleSchema = {
   about: { '@type': 'VideoGame', name: 'MUNillion', url: 'https://gavelling.com/munillion', creator: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' } },
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://gavelling.com/blog/munillion-daily-mun-game' },
 };
 

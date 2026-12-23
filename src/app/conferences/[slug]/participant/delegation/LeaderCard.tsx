@@ -236,6 +236,7 @@ export default function LeaderCard({
       role: m.role,
       is_me: m.is_me,
       claimed: m.claimed,
+      accepted: m.status === 'accepted' || m.status === 'assigned' || m.status === 'checked-in',
       user_id: p?.user_id ?? null,
       attending: p?.attending !== false,
       seat: seated ? {

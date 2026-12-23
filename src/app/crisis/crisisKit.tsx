@@ -7,7 +7,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import {
   Swords, Eye, Handshake, Coins, Newspaper, User, Landmark, VenetianMask, CircleDot,
-  Ship, Plane, Rocket, Shield, Fuel, ThumbsUp, Users, Package, Banknote, Radio, Wheat, Factory, Flame,
+  Ship, Plane, Rocket, Shield, Fuel, ThumbsUp, Users, Package, Banknote, Radio, Wheat, Factory, Flame, Globe, LandPlot, Route,
 } from 'lucide-react';
 import { CRISIS_MOTION_CSS } from './motion';
 import { HoverHint } from '@/components/HoverHint';
@@ -372,6 +372,10 @@ export function resourceIcon(name: string, size = 18): ReactNode {
     : /air|plane|jet|bomber/.test(n) ? Plane
     : /missile|rocket|nuclear|warhead/.test(n) ? Rocket
     : /troop|army|soldier|division|force/.test(n) ? Shield
+    : /\bland\b|territor/.test(n) ? LandPlot
+    : /world|global/.test(n) ? Globe
+    : /seats|parliament|votes/.test(n) ? Landmark
+    : /routes?\b/.test(n) ? Route
     : /oil|fuel|gas|petrol/.test(n) ? Fuel
     : /standing|approval|support|morale|popular/.test(n) ? ThumbsUp
     : /people|population|citizens/.test(n) ? Users

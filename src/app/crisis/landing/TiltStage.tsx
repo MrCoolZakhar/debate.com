@@ -1,15 +1,15 @@
 'use client';
-// The hero dashboard's tilt: on hover the picture leans a few degrees toward the pointer (perspective rotateX / rotateY) and a soft
-// light follows it. Written straight to the node through a ref and one rAF loop that eases toward the target and stops when it
+// The hero dashboard in 3D: wherever the mouse is in the hero, the picture leans toward it (perspective rotateX / rotateY), a soft
+// light follows it, and the pieces in `front` float closer to the viewer, so they move further than the dashboard behind them. Written straight to the node through a ref and one rAF loop that eases toward the target and stops when it
 // arrives; no React state per move. Resets on leave. Off for prefers-reduced-motion and for touch screens.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './landing.module.css';
 
-const MAX_Y = 6; // degrees, left and right
-const MAX_X = 4.5; // degrees, up and down
+const MAX_Y = 8; // degrees, left and right
+const MAX_X = 6; // degrees, up and down
 
-export default function TiltStage({ children }: { children: ReactNode }) {
+export default function TiltStage({ children, front }: { children: ReactNode; front?: ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const dashRef = useRef<HTMLDivElement>(null);
 
@@ -20,6 +20,7 @@ export default function TiltStage({ children }: { children: ReactNode }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
 
+    const area = stage.closest('section') ?? stage;
     let target = { rx: 0, ry: 0 };
     let now = { rx: 0, ry: 0 };
     let raf = 0;
@@ -33,9 +34,10 @@ export default function TiltStage({ children }: { children: ReactNode }) {
     };
     const run = () => { if (!raf) raf = requestAnimationFrame(paint); };
 
-    const onMove = (e: PointerEvent) => {
+    const onMove = (ev: Event) => {
+      const e = ev as PointerEvent;
       if (still.matches || !fine.matches || e.pointerType !== 'mouse') return;
-      const r = dash.getBoundingClientRect();
+      const r = area.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
       const py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
@@ -53,11 +55,11 @@ export default function TiltStage({ children }: { children: ReactNode }) {
       run();
     };
 
-    stage.addEventListener('pointermove', onMove);
-    stage.addEventListener('pointerleave', onLeave);
+    area.addEventListener('pointermove', onMove);
+    area.addEventListener('pointerleave', onLeave);
     return () => {
-      stage.removeEventListener('pointermove', onMove);
-      stage.removeEventListener('pointerleave', onLeave);
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
       dash.style.transform = '';
     };
@@ -65,9 +67,12 @@ export default function TiltStage({ children }: { children: ReactNode }) {
 
   return (
     <div ref={stageRef} className={styles.stage}>
-      <div ref={dashRef} className={styles.dash}>
-        {children}
-        <span className={styles.glare} aria-hidden="true" />
+      <div ref={dashRef} className={styles.rig}>
+        <div className={styles.dash}>
+          {children}
+          <span className={styles.glare} aria-hidden="true" />
+        </div>
+        {front}
       </div>
     </div>
   );

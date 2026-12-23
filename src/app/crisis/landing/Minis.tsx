@@ -302,8 +302,8 @@ export function MiniChair() {
           <Disc src={face('jfk')} size={22} />John F. Kennedy
         </span>
         <div style={{ display: 'flex', gap: u(6), marginTop: u(14), flexWrap: 'wrap' }}>
-          <Btn tone="ghost">Introduce</Btn>
           <Btn>Approve</Btn>
+          <Btn tone="ghost">Request changes</Btn>
           <Btn tone="ghost">Reject</Btn>
         </div>
       </div>

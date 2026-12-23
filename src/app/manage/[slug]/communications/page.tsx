@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'rea
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PillToggle } from '@/app/account/accountUi';
-import { saveAllocationEmailAuto } from '@/app/manage/[slug]/allocations/allocationEmails';
+import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
 import {
   Mail, AlertTriangle, Send, Bell, Copy, X, ChevronDown,
   BadgeCheck, MessageSquare, ArrowRight, Compass, Wrench,
@@ -313,7 +313,7 @@ interface InboxProfile {
 
 const KIND_CHIP: Record<string, { label: string; color: string; Icon: typeof HelpCircle }> = {
   question: { label: 'Question', color: '#1B3828', Icon: HelpCircle },
-  swap_request: { label: 'Seat change', color: GOLD_INK, Icon: Repeat },
+  swap_request: { label: 'Allocation change', color: GOLD_INK, Icon: Repeat },
   swap_notice: { label: 'Swap', color: '#6B5F52', Icon: Repeat },
 };
 
@@ -338,7 +338,7 @@ const STACK_BLUR = [0, 0.9, 1.7, 2.5];
 
 const INBOX_KIND_OPTIONS = [
   { value: 'question', label: 'Question' },
-  { value: 'swap_request', label: 'Seat change' },
+  { value: 'swap_request', label: 'Allocation change' },
   { value: 'swap_notice', label: 'Swap' },
 ];
 
@@ -2874,11 +2874,11 @@ function CommunicationsPageInner() {
     (async () => {
       const { error } = await supabase.from('email_templates').update({ enabled: next }).eq('id', template.id);
       if (error) throw error;
-      // One state for allocation emails: "Sending automatically" on Assignment
+      // One state for allocation emails: "Sending automatically" on Allocations
       // can never sit beside a switched-off Allocation Assigned email (SISMUN,
       // 23 Sep 2026: 138 seated delegates never told). Turning the email off
-      // here puts Assignment on manual release too; turning Assignment's
-      // automatic toggle on turns this email back on (assignment/page.tsx).
+      // here puts Allocations on manual release too. Going back to Automatic
+      // leaves this email off and shows each seat without one (22 Dec 2026).
       if (!next && ev.key === 'allocation_assigned' && conference.allocation_email_auto !== false) {
         const { error: autoErr } = await supabase
           .from('conferences').update({ allocation_email_auto: false }).eq('id', conference.id);
@@ -2943,13 +2943,10 @@ function CommunicationsPageInner() {
     const supabase = getAuthedClient(session.access_token);
     const templateOff = templatesByEvent.get('allocation_assigned')?.enabled === false;
     (async () => {
-      const res = await saveAllocationEmailAuto(supabase, conference.id, next, templateOff);
+      const res = await saveAllocationEmailAuto(supabase, conference.id, next);
       if (!res.ok) { notifyErr('Could not change how allocation emails are sent.', 'communications'); return; }
-      if (res.templateTurnedOn) void loadTemplates();
       await refreshConferenceQuiet();
-      notifyOk(next
-        ? 'Allocation emails will now send automatically as you seat delegates.'
-        : 'Allocation emails are on manual release. Nobody is emailed until you send.', 'communications');
+      notifyOk(allocationAutoSavedMessage(next, templateOff), 'communications');
     })()
       .catch(() => notifyErr('Could not change how allocation emails are sent.', 'communications'))
       .finally(() => setReleasePending(null));
@@ -4493,7 +4490,7 @@ function CommunicationsPageInner() {
                         cursor: releasePending !== null ? 'wait' : 'pointer',
                       }}
                     >
-                      {allocationAuto ? 'Sending automatically' : 'Manual release'}
+                      {allocationAuto ? (templatesByEvent.get('allocation_assigned')?.enabled === false ? 'Showing allocations automatically, no email' : 'Sending automatically') : 'Manual release'}
                     </span>
                   </span>
                   {!allocationAuto && (

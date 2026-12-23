@@ -162,7 +162,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
       const committees = await loadCommittees(accessToken, person.conference_id);
       if (!cancelled) setLoaded({ person, committees });
     })().catch(e => {
-      if (!cancelled) setError(friendlyError(e, 'Could not load the best seats. Please try again.'));
+      if (!cancelled) setError(friendlyError(e, 'Could not load the best matches. Please try again.'));
     });
     return () => { cancelled = true; };
     // Keyed on the application, never the token (CLAUDE.md: key loads on ids).
@@ -203,7 +203,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
     const labels = committeeLabels(heldInData.committee);
     return (
       <div className="flex flex-col gap-2.5">
-        <h3 style={titleStyle}>Their Seat</h3>
+        <h3 style={titleStyle}>Their Allocation</h3>
         <div className="flex items-center gap-3 flex-wrap" style={{ ...rowCard, padding: '14px 16px' }}>
           <CommitteeLogo committee={heldInData.committee} size={34} alt={labels.big} />
           <span className="flex flex-col min-w-0" style={{ lineHeight: 1.2 }}>
@@ -259,7 +259,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
   const seatColumn = (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h3 style={titleStyle}>Best Seats</h3>
+        <h3 style={titleStyle}>Best Matches</h3>
         {canAssign && (
           <Link href={boardHref} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.forest, textDecoration: 'underline' }}>
             Open in Allocations
@@ -285,7 +285,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
           <Skeleton h={74} />
         </>
       ) : bestThree.length === 0 ? (
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>No open seat fits them right now</p>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>No open place fits them right now</p>
       ) : (
         <>
           {bestThree.map(sug => {
@@ -310,7 +310,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
           })}
           {!canAssign && (
             <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
-              {app.status === 'accepted' ? 'Marked as not attending, so there is no seat to assign' : 'Accept them to assign a seat'}
+              {app.status === 'accepted' ? 'Marked as not attending, so there is nothing to allocate' : 'Accept them to give them an allocation'}
             </p>
           )}
         </>

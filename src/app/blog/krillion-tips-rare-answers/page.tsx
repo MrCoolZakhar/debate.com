@@ -19,7 +19,7 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: '/blog/krillion-tips-rare-answers',
   ogDescription: 'How to find the rare answer in games where the less common correct answer scores more.',
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion, a daily game where the rarer answer scores more',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
@@ -35,7 +35,7 @@ const articleSchema = {
   dateModified: '2026-12-16',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://gavelling.com/blog/krillion-tips-rare-answers' },
 };
 

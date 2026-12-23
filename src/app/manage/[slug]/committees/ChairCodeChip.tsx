@@ -20,7 +20,7 @@ import Portal from '@/components/Portal';
 type Client = ReturnType<typeof getAuthedClient>;
 
 const EASE = 'cubic-bezier(0.22,1,0.36,1)';
-const HINT = 'Chairs seated in this committee with their Gavelling account go in without it. Anyone else who needs to chair, for example a last-minute chair, uses this password. Share it only with your chairs.';
+const HINT = 'Chairs added to this committee with their Gavelling account go in without it. Anyone else who needs to chair, for example a last-minute chair, uses this password. Share it only with your chairs.';
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/40';
 
 /** One batched pass for the whole grid: one `committees` read for every

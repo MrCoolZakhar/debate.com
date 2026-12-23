@@ -92,7 +92,7 @@ export default function StudyGuideFilePage() {
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: INK }}>Study Guide</h1>
             <p style={{ margin: '10px 0 18px', fontSize: 15, lineHeight: 1.5, color: INK_SOFT }}>
               {shown === 'unavailable'
-                ? "This study guide isn't available to you yet. It opens on its release date, or once you have a seat in its committee."
+                ? "This study guide isn't available to you yet. It opens on its release date, or once you are allocated to its committee."
                 : "This file can't be opened right now"}
             </p>
             <Link href="/" className="focus:outline-none" style={{ fontWeight: 700, textDecoration: 'underline', color: INK, fontSize: 15 }}>

@@ -9,12 +9,17 @@
 
 import { useLayoutEffect, useEffect } from 'react';
 import { ensureFirstTouch } from '@/lib/trafficSource';
+import { isPreviewFrame } from '@/lib/previewFrame';
 
 // useLayoutEffect runs before a child's useEffect can router.replace; on the
 // server it would warn, so fall back to useEffect there (it never runs anyway).
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export default function FirstTouchCapture({ slug }: { slug: string }) {
-  useIsoLayoutEffect(() => { ensureFirstTouch(slug); }, [slug]);
+  useIsoLayoutEffect(() => {
+  // The launch track's phone is the organiser looking at their own page: nothing is kept.
+  if (isPreviewFrame()) return;
+  ensureFirstTouch(slug);
+}, [slug]);
   return null;
 }

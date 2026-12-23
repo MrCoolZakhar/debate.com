@@ -1,34 +1,22 @@
 'use client';
 
-// ── Explore conferences (/conferences/explore), redesigned 26 Sep 2026 ──────
-// Owner: "revert the background ... do a complete redesign of the page. Find
-// best event platforms and do it that way. I like the top bar for searching."
-// Built after Luma discover, Eventbrite, Meetup and Resident Advisor, in
-// Gavelling's ivory, white, forest and gold (CLAUDE.md §8, "The Explore page"):
-//   1. a compact hero: the title, the count line and the search pill (its
-//      When is the ONE date control: All dates, This week, This month, ...)
-//   2. one band: the filter chips (a When chip on phones only, where the pill
-//      shows only Where), then the places (Near you, the six regions, the
-//      countries) as small flag chips scrolling sideways
-//   3. the results line (count, sort, view), then booked Spotlights as one
-//      row of normal cards with the gold ring, then the feed grouped by month
-//      under plain month headers, as a list or the photo-card grid
-// Owner, 26 Sep 2026: the gap before the conferences must be "one tab max".
-// 27 Sep 2026 (owner's list): the Where field suggests every country (and
-// matching conferences) as you type, a pick becomes a removable country chip;
-// Near you is the visitor's IP country (/api/geo), a chip the visitor turns
-// on, never applied by itself (owner, 18 Nov 2026); the grid of compact cards
-// is the default, Spotlights first as wider feature cards; no count lines;
-// an "Organise your conference" button beside the title.
-// Every control drives a filter the page already had, and so its existing
-// URL parameter. Nothing new is read or invented.
+// ── Explore (/conferences/explore), Peter's Round 4 (22 Dec 2026) ───────────
+//   1. ExploreHero: one photo card moving through the booked Spotlights and the
+//      next conferences, with the search pill over its lower edge.
+//   2. The pill holds Where, When, Role and Filters (AllFilters: every filter in
+//      one panel). Sort sits beside it. No row of filter buttons; what is chosen
+//      shows as removable chips only when something is chosen.
+//   3. Conferences as photos (ExploreCard) beside the open roles (OpenRoles, the
+//      Job Board's own read: it left the top bar). "See all" (?all=1), a filter
+//      or a search opens the whole width, loading as you scroll.
+//   Phones: the photo, the pill, a Conferences / Roles switch with Filters, then
+//      one white row per conference.
+// Near you is the visitor's IP country (/api/geo), never applied by itself
+// (owner, 18 Nov 2026). Every filter is in the URL (exploreFilters.ts).
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import {
-  CalendarDays, Ticket, Globe, MapPin, Monitor, School, GraduationCap, Heart, DoorOpen, Plus, X,
-} from 'lucide-react';
+import { ArrowLeft, Globe, MapPin, Plus, SlidersHorizontal, X } from 'lucide-react';
 
 /** Country names are matched in English, Spanish, French and Portuguese (localised names
  *  and aliases through countryMatchRank), best rank wins. */
@@ -49,36 +37,42 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { CircleFlag } from '@/components/CircleFlag';
 import { fetchDelegatePrices, withDelegatePrice } from '@/lib/publicFees';
 import { compareStartDate, hasConcluded, hasNoDates } from '@/lib/conferenceDates';
-import { ConferenceCard, ConferenceCardSkeleton } from '../ConferenceCard';
-import { GoldWord } from '@/components/BrandHeading';
+import IntentLink from '../IntentLink';
+import CrispButton from '@/components/CrispButton';
+import ExploreCard, { EXPLORE_CARD_CSS, ExploreCardSkeleton } from './ExploreCard';
+import ExploreHero, { EXPLORE_HERO_CSS } from './ExploreHero';
+import OpenRoles, { OPEN_ROLES_CSS } from './OpenRoles';
+import AllFilters, { type FilterValues } from './AllFilters';
+import { experienceBit, EXPERIENCE_OPTIONS, type CommitteeIndex, type ExperienceKey } from './exploreCommittees';
+import { useFxRates } from '@/lib/fxRates';
+import { currencySymbol } from '@/lib/currencies';
 import {
-  ChoiceRow, FilterChip, PRIMARY_BUTTON, SCROLL_CSS, SearchPill, SortMenu, ToggleChip, ViewToggle, useEdgeFade,
+  SearchPill, SortMenu, useIsNarrow,
   type DateTab, type ExploreView, type SuggestConference, type SuggestCountry,
 } from './ExploreChrome';
 import {
   FEED_CSS, FeedRows, FeedSkeleton, MonthHeader, groupByMonth,
   type ExploreConference, type SpotlightItem,
 } from './ExploreFeed';
-import { isListedConference } from '@/lib/publicConferences';
-import { isGavellingListing } from '@/lib/listings';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
+import { isGavellingListing, listingMeta } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { fetchFeatured, recordSpotlightClick, recordSpotlightView, type FeaturedRow, type SpotlightPlacement } from '@/lib/spotlight';
 import { PREVIEW_CLICK_HINT, PreviewHint, SpotlightPreviewBar, previewFeaturedRow, useSpotlightPreview } from '@/lib/spotlightPreview';
 import { fetchCreditSponsoredIds } from '@/lib/creditSponsored';
-import { fetchHiringConferences } from '@/lib/jobBoard';
+import { fetchHiringConferences, fetchJobBoard, type JobCard } from '@/lib/jobBoard';
 import ConferenceSpotlightDialog, { claimSpotlightDialog } from './ConferenceSpotlightDialog';
 import SpotlightPlacePopup, { claimPlacePopup, fetchSpotlightPopups, type PlacePopupPlacement, type PlacePopupRow } from './SpotlightPlacePopup';
 
 type PlacePopup = { placement: PlacePopupPlacement; target: string; rows: PlacePopupRow[] };
 import {
-  PRICE_OPTIONS, ROLE_OPTIONS, matchesDateBucket, matchesDateRange, matchesPrice, matchesRoles,
+  ROLE_OPTIONS, SIZE_OPTIONS, matchesDateBucket, matchesDateRange, matchesPriceIn, matchesRoles, priceSteps, sizeOf,
   parseDateOnly, parseFacets, readExploreQuery, writeExploreQuery, toDateOnly,
-  type DateFilter, type FacetMap, type PriceFilter, type RoleKey,
+  type DateFilter, type ExploreSort, type FacetMap, type PriceFilter, type RoleKey, type SizeKey,
 } from './exploreFilters';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
-const INK_SOFT = '#5C5140';
 const FOREST = '#1B3828';
 
 // ── Continent maps ─────────────────────────────────────────────────────────────
@@ -162,15 +156,22 @@ function countryNameFromCode(code: string | null | undefined): string | null {
 // v2 (27 Sep 2026): the grid became the default, so a 'list' saved under the
 // old key (often just the old default being clicked) is not carried over.
 const VIEW_STORAGE_KEY = 'gavelling-explore-view-v2';
-type DateSort = 'asc' | 'desc';
 
-/** Shown under Open Applications and Price when the facets read failed. */
-function FacetsNote() {
-  return (
-    <p role="status" style={{ margin: '8px 10px 0', fontSize: '11.5px', lineHeight: 1.45, color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>
-      Filters by open roles and price are unavailable right now
-    </p>
-  );
+/** How many cards the opening view shows beside the roles, and how many join per scroll. */
+const OPENING = 9;
+const PAGE = 36;
+
+/** A listing's head count only when the conference publishes one (src/lib/listings.ts). */
+function knownDelegates(c: ExploreConference): number {
+  return isGavellingListing(c) && !listingMeta(c)?.delegates_known ? 0 : c.expected_delegates ?? 0;
+}
+
+/** Recommended: applications open here first, then the checkmark, a photo, size and a date that is
+ *  neither tomorrow nor a year away. Booked Spotlights are placed before all of it by the page. */
+function recommendedScore(c: ExploreConference, open: boolean, now: number): number {
+  const days = c.start_date ? (new Date(`${c.start_date}T00:00:00`).getTime() - now) / 864e5 : 400;
+  return (open ? 3 : 0) + (c.is_verified ? 1.5 : 0) + (c.banner_url ? 1 : -1.5) + (c.logo_url ? 0.5 : -1)
+    + Math.min(knownDelegates(c), 3000) / 1200 + (days < 7 ? -1.5 : days <= 120 ? 1 : days > 240 ? -1 : 0);
 }
 
 /** The country from the browser's locale, only when the locale NAMES a region
@@ -189,9 +190,59 @@ function localeCountry(): string | null {
 
 
 
+const PAGE_CSS = `
+.gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 64px; }
+.gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -42px; }
+.gx-bar-side { display: flex; align-items: center; gap: 22px; flex-shrink: 0; margin-bottom: -22px; }
+.gx-phonebar { display: none; }
+.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, 28.6vw, 440px); gap: 44px; align-items: start; }
+.gx-results, .gx-side { padding-top: 34px; min-width: 0; }
+.gx-head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.gx-head2 h2 { margin: 0; font-size: clamp(24px, 2.2vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
+.gx-see { border: 0; background: none; padding: 4px 0; cursor: pointer; font: 700 16px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; white-space: nowrap; border-radius: 4px; }
+.gx-see:focus-visible, .gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
+.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 20px; }
+.gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 1700px) { .gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; font: 700 16px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
+.gx-allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 6px 0 20px; }
+.gx-allhead h1 { margin: 0; font-size: clamp(34px, 3.7vw, 56px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; color: #1C1410; }
+.gx-allbar { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.gx-switch { display: inline-flex; padding: 4px; border-radius: 9999px; background: #EAE4D6; }
+.gx-switch button { border: 0; background: none; cursor: pointer; height: 44px; padding: 0 18px; border-radius: 9999px; font: 700 16px/1 var(--font-brand), sans-serif; color: #5C5248; white-space: nowrap; }
+.gx-switch button[aria-pressed="true"] { background: #FFFFFF; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.22); }
+.gx-switch em, .gx-filters em { font-style: normal; font-weight: 700; color: #5C5248; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.gv-place-chips { list-style: none; margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gv-place-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 9999px; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.14); font-size: 15px; font-weight: 700; color: #1C1410; }
+.gv-place-chip-x { width: 28px; height: 28px; border-radius: 9999px; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #5C5248; }
+.gv-place-chip-x:hover { background: #F1ECE0; color: #1C1410; }
+.gv-place-clear { background: none; border: none; cursor: pointer; padding: 0 6px; font: 700 15px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1279px) { .gx-list { display: none !important; } }
+@media (max-width: 1179px) {
+  .gx-two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) { .gx-wrap { padding: 0 28px; } .gx-bar { flex-wrap: wrap; } .gx-bar-side { margin: 0 0 -10px auto; } .gx-allbar { flex-wrap: wrap; gap: 12px; } }
+@media (max-width: 899px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .gx-wrap { padding: 0 16px; }
+  .gx-bar { margin-top: -44px; } .gx-bar-side { display: none; }
+  .gx-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 12px; font-size: 14.5px; }
+  .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
+  .gx-results, .gx-side { padding-top: 14px; }
+  .gx-head2 { margin-bottom: 12px; } .gx-results > .gx-head2:first-child { display: none; }
+  .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .gv-place-chips { margin-top: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .gv-place-chips li { flex-shrink: 0; }
+}
+`;
+
 // ── Main page ──────────────────────────────────────────────────────────────
 
-export default function ConferencesExploreClient() {
+/** What the server already knows for the opening picture (page.tsx). */
+export type HeroSeed = ExploreConference & { open: boolean };
+
+export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -226,6 +277,40 @@ export default function ConferencesExploreClient() {
   );
   const [roleFilter, setRoleFilter] = useState<Set<RoleKey>>(() => new Set(initialQuery.roles));
   const [priceFilter, setPriceFilter] = useState<PriceFilter>(initialQuery.price);
+  const [maxPrice, setMaxPrice] = useState<number | null>(initialQuery.max);
+  const [currency, setCurrency] = useState(initialQuery.currency);
+  const { ready: ratesReady } = useFxRates();
+  const [cityFilter, setCityFilter] = useState(initialQuery.city);
+  const [sizeFilter, setSizeFilter] = useState<SizeKey[]>(initialQuery.size);
+  const [experience, setExperience] = useState<ExperienceKey[]>(initialQuery.experience);
+  const [crisisFilter, setCrisisFilter] = useState(initialQuery.crisis);
+  const [checkmarkFilter, setCheckmarkFilter] = useState(initialQuery.checkmark);
+  const [committeeFilter, setCommitteeFilter] = useState<string[]>(initialQuery.committees);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Committees of every upcoming conference (/api/explore-committees, cached for everyone):
+  // asked for once, when All Filters opens or a shared link filters by one.
+  const [committeeIndex, setCommitteeIndex] = useState<CommitteeIndex | null>(null);
+  const [committeesFailed, setCommitteesFailed] = useState(false);
+  const needsCommittees = filtersOpen || experience.length > 0 || crisisFilter || committeeFilter.length > 0;
+  useEffect(() => {
+    if (!needsCommittees || committeeIndex) return;
+    let cancelled = false;
+    fetch('/api/explore-committees')
+      .then((x) => (x.ok ? x.json() : Promise.reject(new Error('unavailable'))))
+      .then((j: CommitteeIndex) => { if (!cancelled) { setCommitteeIndex(j); setCommitteesFailed(false); } })
+      .catch(() => { if (!cancelled) setCommitteesFailed(true); });
+    return () => { cancelled = true; };
+  }, [needsCommittees, committeeIndex]);
+  // "See all": the whole list at full width. Its own step in the browser's history.
+  const [showAll, setShowAll] = useState(initialQuery.all);
+  useEffect(() => {
+    const onPop = () => setShowAll(new URLSearchParams(window.location.search).get('all') === '1');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const [phoneTab, setPhoneTab] = useState<'conferences' | 'roles'>('conferences');
+  const [jobs, setJobs] = useState<{ total: number; items: JobCard[] } | null>(null);
+  const narrow = useIsNarrow();
   const [sponsoredFilter, setSponsoredFilter] = useState<boolean>(initialQuery.sponsored);
   // Conferences whose Store pays applicants' credit (src/lib/creditSponsored.ts).
   const [sponsoredIds, setSponsoredIds] = useState<Set<string>>(() => new Set());
@@ -249,7 +334,6 @@ export default function ConferencesExploreClient() {
   const [dateFilter, setDateFilter] = useState<DateFilter>(initialQuery.when);
   const [dateFrom, setDateFrom] = useState(initialQuery.from);
   const [dateTo, setDateTo] = useState(initialQuery.to);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Open roles and the approximate USD fee per conference, one RPC for the
   // whole page (explore_conference_facets, anon-callable).
   const [facets, setFacets] = useState<FacetMap>(() => new Map());
@@ -293,13 +377,9 @@ export default function ConferencesExploreClient() {
   function removeCountry(id: string) {
     setCountryIds(prev => prev.filter(x => x !== id));
   }
-  function clearRegion() {
-    setContinent(null);
-    setCountryIds([]);
-  }
 
-  // Date sort, soonest-first by default, one click flips to latest-first.
-  const [dateSort, setDateSort] = useState<DateSort>(initialQuery.sort);
+  // Recommended by default; Soonest and Latest are in the Sort menu.
+  const [dateSort, setDateSort] = useState<ExploreSort>(initialQuery.sort);
 
   // Grid (the compact cards) by default (owner, 27 Sep 2026: "by default in
   // explore have card view first"). Only a visitor who chose the list keeps
@@ -318,24 +398,51 @@ export default function ConferencesExploreClient() {
   useEffect(() => {
     async function fetchConferences() {
       setLoading(true);
-      const { data } = await supabase
+      // Finished ones are never shown here, so they are not read (a day's slack for time zones).
+      const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+      const { data } = await readAllRows<Conference & { is_demo?: boolean | null }>((from, to) => supabase
         .from('conferences')
         .select('id, slug, full_name, acronym, country, city, start_date, end_date, dates_tbd, expected_delegates, fee_amount, fee_currency, format, student_level, logo_url, banner_url, is_public, is_verified, organizer_id, is_demo, listed_by, listing_meta')
         .eq('is_public', true)
-        .order('start_date', { ascending: true });
+        .or(`end_date.gte.${since},end_date.is.null`)
+        .order('start_date', { ascending: true })
+        .order('id')
+        .range(from, to));
       // Test and demo conferences are never listed (src/lib/publicConferences.ts).
-      const confs = ((data as (Conference & { is_demo?: boolean | null })[]) ?? []).filter(isListedConference);
+      const confs = data.filter(isListedConference);
 
       // Single source of truth for the price shown on cards:
       // displayDelegatePrice (src/lib/publicFees.ts). TBD until delegate
       // applications are launched, then the current stage's delegate price.
-      const prices = await fetchDelegatePrices(supabase, confs);
+      //
+      // Read beside it, one call for every listed id: which roles are open right
+      // now and the approximate USD fee, for the filters and the Recommended
+      // order. The anon client, so a signed-out visitor gets the same answer. The
+      // cards wait for it (at most 2.5 s), so they never change places after they
+      // appear. A failed read leaves the map empty: those filters then match
+      // nothing rather than something invented.
+      const facetsRead = confs.length === 0 ? Promise.resolve() : (async () => {
+        // 500 ids at a time: an answer stops at 1,000 rows too.
+        const parts = await Promise.all(Array.from({ length: Math.ceil(confs.length / 500) }, (_, i) =>
+          supabase.rpc('explore_conference_facets', { p_ids: confs.slice(i * 500, i * 500 + 500).map(c => c.id) })));
+        const facetError = parts.find(r => r.error)?.error;
+        const parsed = parseFacets(parts.flatMap(r => (Array.isArray(r.data) ? r.data : [])));
+        setFacets(parsed);
+        // An error, or no rows for a non-empty directory, both mean the read
+        // did not work (the RPC answers one row per id it was given).
+        setFacetsFailed(!!facetError || parsed.size === 0);
+      })();
+      const [prices] = await Promise.all([
+        fetchDelegatePrices(supabase, confs),
+        Promise.race([facetsRead, new Promise<void>(done => { window.setTimeout(done, 2500); })]),
+      ]);
       setConferences(confs.map(c => withDelegatePrice(c, prices)));
       setLoading(false);
 
       // Credit sponsored and the Explore Spotlight row, in the background.
       void fetchCreditSponsoredIds().then(setSponsoredIds);
       void fetchHiringConferences().then(setHiringIds);
+      void fetchJobBoard({}, 60).then(b => { if ('items' in b) setJobs({ total: b.total, items: b.items }); });
       void fetchFeatured(supabase, 'explore', '').then(rows => {
         // A Gavelling listing (src/lib/listings.ts) is never a spotlight, whatever a row says.
         const listingIds = new Set(confs.filter(isGavellingListing).map(c => c.id));
@@ -348,20 +455,6 @@ export default function ConferencesExploreClient() {
           else if (claimSpotlightDialog()) setSpotlightDialog(booked);
         }
       });
-
-      // One call for every listed id: which roles are open right now and the
-      // approximate USD fee, for the Open Applications and Price filters. The
-      // anon client, so a signed-out visitor gets the same answer. A failed
-      // read leaves the map empty: those two filters then match nothing rather
-      // than something invented.
-      if (confs.length > 0) {
-        const { data: facetRows, error: facetError } = await supabase.rpc('explore_conference_facets', { p_ids: confs.map(c => c.id) });
-        const parsed = parseFacets(facetRows);
-        setFacets(parsed);
-        // An error, or no rows for a non-empty directory, both mean the read
-        // did not work (the RPC answers one row per id it was given).
-        setFacetsFailed(!!facetError || parsed.size === 0);
-      }
     }
     fetchConferences();
   }, []);
@@ -378,11 +471,13 @@ export default function ConferencesExploreClient() {
       search: searchQuery, format: formatFilter, level: levelFilter,
       roles: [...roleFilter], price: priceFilter, when: dateFilter, from: dateFrom, to: dateTo,
       sort: dateSort, continent, country, sponsored: sponsoredFilter,
+      max: maxPrice, currency, city: cityFilter, size: sizeFilter, experience, crisis: crisisFilter,
+      checkmark: checkmarkFilter, committees: committeeFilter, all: showAll,
     });
     const current = window.location.search;
     if (next === current) return;
     window.history.replaceState(window.history.state, '', window.location.pathname + next + window.location.hash);
-  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continent, countryIds, sponsoredFilter]);
+  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continent, countryIds, sponsoredFilter, maxPrice, currency, cityFilter, sizeFilter, experience, crisisFilter, checkmarkFilter, committeeFilter, showAll]);
 
   // Near you (27 Sep 2026, owner: "the country that the IP is geographically"):
   // where the visitor IS, never where they are from (Peter, in Indonesia, was
@@ -472,6 +567,11 @@ export default function ConferencesExploreClient() {
     return out;
   }, []);
 
+  const experienceBits = experience.reduce((n, k) => n | experienceBit(k), 0);
+  const committeeSet = useMemo(() => new Set(
+    (committeeIndex?.committees ?? []).flatMap((c, i) => (committeeFilter.includes(c.key) ? [i] : [])),
+  ), [committeeIndex, committeeFilter]);
+
   // Everything EXCEPT the country/continent filter. The country list and its
   // counts are built from this, so the rail reflects what picking a country
   // would actually give you under the search and chips already applied, and
@@ -508,12 +608,24 @@ export default function ConferencesExploreClient() {
     // no facet, so it never matches a role or price filter (and matches when none is set).
     const facet = isGavellingListing(c) ? undefined : facets.get(c.id);
     if (!matchesRoles(facet, roleFilter)) return false;
-    if (!matchesPrice(facet, priceFilter)) return false;
+    if (!matchesPriceIn(facet, priceFilter, currency, maxPrice)) return false;
     if (!matchesDateBucket(c.start_date, dateFilter)) return false;
     if (!matchesDateRange(c.start_date, dateFrom, dateTo)) return false;
     if (sponsoredFilter && (isGavellingListing(c) || !sponsoredIds.has(c.id))) return false;
+    if (checkmarkFilter && !c.is_verified) return false;
+    if (sizeFilter.length > 0) { const k = sizeOf(knownDelegates(c)); if (!k || !sizeFilter.includes(k)) return false; }
+    // Until the committees have been read these three let everything through.
+    if (committeeIndex && (experienceBits || crisisFilter || committeeSet.size > 0)) {
+      const e = committeeIndex.conferences[c.id];
+      if (!e) return false;
+      if (experienceBits && !(e[0] & experienceBits)) return false;
+      if (crisisFilter && !e[1]) return false;
+      if (committeeSet.size > 0 && !e[2].some(i => committeeSet.has(i))) return false;
+    }
     return true;
-  }), [conferences, searchQuery, formatFilter, levelFilter, facets, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, sponsoredFilter, sponsoredIds]);
+    // ratesReady: the price limits move with the day's exchange rates once they are read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [conferences, searchQuery, formatFilter, levelFilter, facets, roleFilter, priceFilter, currency, maxPrice, ratesReady, dateFilter, dateFrom, dateTo, sponsoredFilter, sponsoredIds, checkmarkFilter, sizeFilter, committeeIndex, experienceBits, crisisFilter, committeeSet]);
 
   // Countries actually represented in the results. Keyed by ISO identity so a
   // row saved as "Turkey" and one saved as "Türkiye" are one country, labelled
@@ -604,6 +716,7 @@ export default function ConferencesExploreClient() {
     // Compared by ISO identity, not by string: a row saved under an older
     // spelling ("Turkey", "Czechia", "Holland") must still count as local.
     if (countryIdSet.size > 0 && !countryIdSet.has(countryIdentity(c.country))) return false;
+    if (cityFilter && fold(c.city?.trim() ?? '') !== fold(cityFilter)) return false;
     if (continentKey) {
       // CONTINENT_COUNTRIES is hand-written and uses several non-canonical
       // names ("Ivory Coast", "Cape Verde", "East Timor", "Democratic Republic
@@ -613,7 +726,7 @@ export default function ConferencesExploreClient() {
       return !!codes && codes.has(countryIdentity(c.country));
     }
     return true;
-  }), [preRegion, countryIdSet, continentKey, continentIdentities]);
+  }), [preRegion, countryIdSet, cityFilter, continentKey, continentIdentities]);
 
   // The spotlight row in force: the country's Country Spotlight under a
   // country filter, the continent's Region Spotlight under a continent, else
@@ -655,15 +768,27 @@ export default function ConferencesExploreClient() {
     }
   }, [spotPreview.status]);
 
+  // Applications for any role are open here right now (never a Gavelling listing).
+  const isOpen = useCallback(
+    (c: Conference) => !isGavellingListing(c) && (facets.get(c.id)?.open_roles.length ?? 0) > 0,
+    [facets],
+  );
+
   const sorted = useMemo(() => {
     // Dated conferences only: those whose dates are to be decided have their
     // own section at the very bottom (`undated`), never a month group, the
     // date order or a spotlight slot. A null start_date must never reach
     // .localeCompare — see compareStartDate.
     const copy = filtered.filter(c => !hasNoDates(c));
-    copy.sort((a, b) => compareStartDate(a.start_date, b.start_date, dateSort === 'asc' ? 'asc' : 'desc'));
+    if (dateSort !== 'best') {
+      copy.sort((a, b) => compareStartDate(a.start_date, b.start_date, dateSort));
+      return copy;
+    }
+    const now = new Date().getTime();
+    const score = new Map(copy.map(c => [c.id, recommendedScore(c, isOpen(c), now)]));
+    copy.sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || compareStartDate(a.start_date, b.start_date, 'asc'));
     return copy;
-  }, [filtered, dateSort]);
+  }, [filtered, dateSort, isOpen]);
   // "Dates to Be Decided" (owner, 12 Oct 2026): public conferences with no
   // dates yet, after every dated one, by name. Every filter applies to them
   // (place, format, level, roles, price, sponsored); When drops them, because
@@ -729,9 +854,10 @@ export default function ConferencesExploreClient() {
   const listItems = useMemo(() => {
     const ids = new Set(sorted.map(c => c.id));
     const extra = spotItems.map(s => s.conf).filter(c => !ids.has(c.id));
-    if (extra.length === 0) return sorted;
+    if (extra.length === 0 && dateSort !== 'best') return sorted;
+    // The list goes by month, so Recommended reads as soonest first there.
     const all = [...sorted, ...extra];
-    all.sort((a, b) => compareStartDate(a.start_date, b.start_date, dateSort === 'asc' ? 'asc' : 'desc'));
+    all.sort((a, b) => compareStartDate(a.start_date, b.start_date, dateSort === 'desc' ? 'desc' : 'asc'));
     return all;
   }, [sorted, spotItems, dateSort]);
   const listMonths = useMemo(() => groupByMonth(listItems), [listItems]);
@@ -780,18 +906,23 @@ export default function ConferencesExploreClient() {
     setContinent(null);
     setCountryIds([]);
     setSearchQuery('');
+    setMaxPrice(null);
+    setCityFilter('');
+    setSizeFilter([]);
+    setExperience([]);
+    setCrisisFilter(false);
+    setCheckmarkFilter(false);
+    setCommitteeFilter([]);
   }
 
   const hasActiveFilters =
     !!formatFilter || !!levelFilter || !!searchQuery || !!continentKey || (countryIds.length > 0 && !countryMode)
-    || roleFilter.size > 0 || !!priceFilter || !!dateFilter || !!dateFrom || !!dateTo || sponsoredFilter;
+    || roleFilter.size > 0 || !!priceFilter || !!dateFilter || !!dateFrom || !!dateTo || sponsoredFilter
+    || !!cityFilter || sizeFilter.length > 0 || experience.length > 0 || crisisFilter || checkmarkFilter || committeeFilter.length > 0;
 
   const userCode = userCountry ? getCountryByName(userCountry)?.code : undefined;
 
   const resultsRef = useRef<HTMLElement>(null);
-  // The filter chips scroll sideways below 1024px: fade the side(s) with more.
-  const filterBandRef = useRef<HTMLDivElement>(null);
-  useEdgeFade(filterBandRef);
   function scrollToResults() {
     const el = resultsRef.current;
     if (!el) return;
@@ -801,47 +932,27 @@ export default function ConferencesExploreClient() {
 
   const toggleNear = () => { if (nearId) { if (nearActive) removeCountry(nearId); else addCountry(nearId); } };
 
-  // Grid: one column on a phone, two from 600, three from 960, four from 1280,
-  // and never more than four (27 Sep 2026: two full rows of four on landing;
-  // CLAUDE.md §8, "The Explore page"). Plain CSS (below).
-  const GRID = 'gv-explore-grid';
-  const GRID_GAP: React.CSSProperties = { columnGap: 'clamp(14px, 1.3vw, 20px)', rowGap: 'clamp(16px, 1.5vw, 22px)' };
-
-  const cardFor = (conf: Conference, spot?: FeaturedRow) => conf.id === previewId ? (
-    // The previewed conference's own card does nothing (it is a preview).
-    <PreviewHint key={conf.id} text={PREVIEW_CLICK_HINT} style={{ display: 'block' }}>
-      <ConferenceCard
+  const cardFor = (conf: Conference, spot?: FeaturedRow, eager = false) => {
+    const card = (
+      <ExploreCard
+        key={conf.id}
         conf={conf}
-        variant="listing"
-        spotlight
-        creditSponsored={sponsoredIds.has(conf.id)}
+        open={isOpen(conf)}
+        spotlight={!!spot || conf.id === previewId}
+        sponsored={sponsoredIds.has(conf.id)}
         hiring={hiringIds.has(conf.id)}
         applied={appliedIds.has(conf.id)}
         member={isMember(conf)}
-        hovered={hoveredId === conf.id}
-        onHover={() => setHoveredId(conf.id)}
-        onLeave={() => setHoveredId(null)}
-        onClick={() => {}}
+        eager={eager}
+        // A real link navigates; this only records the spotlight click. A previewed card does nothing.
+        onOpen={() => {
+          if (conf.id === previewId) return false;
+          if (spot && !previewing) recordSpotlightClick(spot.booking_id);
+        }}
       />
-    </PreviewHint>
-  ) : (
-    <ConferenceCard
-      key={conf.id}
-      conf={conf}
-      variant="listing"
-      href={`/conferences/${conf.slug}`}
-      spotlight={!!spot}
-      creditSponsored={sponsoredIds.has(conf.id)}
-      hiring={hiringIds.has(conf.id)}
-      applied={appliedIds.has(conf.id)}
-      member={isMember(conf)}
-      hovered={hoveredId === conf.id}
-      onHover={() => setHoveredId(conf.id)}
-      onLeave={() => setHoveredId(null)}
-      // A real link navigates; this only records the spotlight click.
-      onClick={() => { if (spot && !previewing) recordSpotlightClick(spot.booking_id); }}
-    />
-  );
+    );
+    return conf.id === previewId ? <PreviewHint key={conf.id} text={PREVIEW_CLICK_HINT} style={{ display: 'block' }}>{card}</PreviewHint> : card;
+  };
 
 
   // ── Derived for the new chrome ────────────────────────────────────────────
@@ -860,316 +971,293 @@ export default function ConferencesExploreClient() {
   const shortDate = (iso: string) => parseDateOnly(iso)?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) ?? '';
   const rangeSummary = customRange ? `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
 
-  const roleSummary = roleFilter.size === 0 ? null
-    : roleFilter.size === ROLE_OPTIONS.length ? 'Open for every role'
-      : `Open for ${ROLE_OPTIONS.filter(r => roleFilter.has(r.key)).map(r => r.label.toLowerCase()).join(', ')}`;
-  const priceSummary = PRICE_OPTIONS.find(p => p.key === priceFilter && p.key !== '')?.label ?? null;
-  const formatSummary = formatFilter === 'in-person' ? 'In person' : formatFilter === 'online' ? 'Online' : null;
-  const levelSummary = levelFilter === 'school' ? 'High school' : levelFilter === 'university' ? 'University' : null;
+  // The opening picture: booked Explore Spotlights, then the next conferences taking applications here.
+  const heroItems = useMemo(() => {
+    // The server's five stand from the first moment, and nothing swaps under the visitor; the list
+    // is worked out here only when there are none, or a Spotlight has been booked within the hour.
+    if (hero.length > 0 && exploreSpots.every(r => hero.some(h => h.id === r.conference_id))) return hero.filter(h => !hasConcluded(h));
+    const byId = new Map(conferences.map(c => [c.id, c]));
+    const out: Conference[] = [];
+    for (const r of exploreSpots) { const c = byId.get(r.conference_id); if (c && c.banner_url && !hasConcluded(c)) out.push(c); }
+    // Verified ones that have not started yet, soonest first; the rest only when those run out.
+    const today = new Date().toISOString().slice(0, 10);
+    const ready = conferences.filter(c => c.banner_url && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c));
+    for (const c of [...ready.filter(x => x.is_verified), ...ready.filter(x => !x.is_verified)]) {
+      if (out.length >= 5) break;
+      if (!out.includes(c)) out.push(c);
+    }
+    return out.slice(0, 5);
+  }, [conferences, exploreSpots, isOpen, hero]);
+  const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
+  const heroOpen = (c: Conference) => {
+    const spot = exploreSpots.find(r => r.conference_id === c.id);
+    if (spot && !previewing) recordSpotlightClick(spot.booking_id);
+  };
 
+  // What All Filters offers and counts: every upcoming conference, whatever is chosen.
+  const upcoming = useMemo(() => conferences.filter(c => !hasConcluded(c)), [conferences]);
+  const filterCounts = useMemo(() => {
+    const size: Record<SizeKey, number> = { small: 0, medium: 0, large: 0 };
+    let checkmark = 0, sponsored = 0;
+    for (const c of upcoming) {
+      const k = sizeOf(knownDelegates(c));
+      if (k) size[k] += 1;
+      if (c.is_verified) checkmark += 1;
+      if (sponsoredIds.has(c.id)) sponsored += 1;
+    }
+    return { size, checkmark, sponsored };
+  }, [upcoming, sponsoredIds]);
+  const placeCountries = useMemo(
+    () => allCountries.filter(c => c.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    [allCountries],
+  );
+  const cityOptions = useMemo(() => {
+    const codes = continentKey ? continentIdentities[continentKey] : null;
+    const by = new Map<string, { name: string; count: number }>();
+    for (const c of upcoming) {
+      const city = c.city?.trim();
+      const id = countryIdentity(c.country);
+      if (!city || (countryIdSet.size > 0 && !countryIdSet.has(id)) || (codes && !codes.has(id))) continue;
+      const hit = by.get(fold(city));
+      if (hit) hit.count += 1; else by.set(fold(city), { name: city, count: 1 });
+    }
+    return [...by.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [upcoming, countryIdSet, continentKey, continentIdentities]);
+
+  const filterValues: FilterValues = {
+    continent: continentKey, countries: countryIds, city: cityFilter, roles: roleFilter, price: priceFilter, max: maxPrice,
+    currency, experience, crisis: crisisFilter, checkmark: checkmarkFilter, sponsored: sponsoredFilter,
+    level: levelFilter, format: formatFilter, size: sizeFilter, committees: committeeFilter,
+  };
+  const setFilters = (p: Partial<FilterValues>) => {
+    if (p.continent !== undefined) setContinent(p.continent);
+    if (p.countries !== undefined) setCountryIds(p.countries);
+    if (p.city !== undefined) setCityFilter(p.city);
+    if (p.roles !== undefined) setRoleFilter(new Set(p.roles));
+    if (p.price !== undefined) setPriceFilter(p.price);
+    if (p.max !== undefined) setMaxPrice(p.max);
+    if (p.currency !== undefined) setCurrency(p.currency);
+    if (p.experience !== undefined) setExperience(p.experience);
+    if (p.crisis !== undefined) setCrisisFilter(p.crisis);
+    if (p.checkmark !== undefined) setCheckmarkFilter(p.checkmark);
+    if (p.sponsored !== undefined) setSponsoredFilter(p.sponsored);
+    if (p.level !== undefined) setLevelFilter(p.level);
+    if (p.format !== undefined) setFormatFilter(p.format);
+    if (p.size !== undefined) setSizeFilter(p.size);
+    if (p.committees !== undefined) setCommitteeFilter(p.committees);
+  };
+
+  // Everything chosen, as removable chips under the pill. Nothing chosen = no row at all.
+  const chips: { key: string; label: string; icon?: React.ReactNode; off: () => void }[] = [];
+  if (continentKey && continentLabel) chips.push({ key: 'continent', label: continentLabel, icon: <Globe size={15} strokeWidth={2.2} aria-hidden />, off: () => { changeContinent(null); setCityFilter(''); } });
+  for (const c of chosenFacets) chips.push({ key: `c-${c.id}`, label: c.name, icon: c.code ? <CircleFlag code={c.code} size={20} decorative /> : <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => { removeCountry(c.id); setCityFilter(''); } });
+  if (cityFilter) chips.push({ key: 'city', label: cityFilter, icon: <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => setCityFilter('') });
+  const when = dateTabs.find(t => t.active && t.key !== 'any')?.label ?? rangeSummary;
+  if (when) chips.push({ key: 'when', label: when, off: () => pickBucket('') });
+  for (const x of ROLE_OPTIONS) if (roleFilter.has(x.key)) chips.push({ key: `r-${x.key}`, label: `Open for ${x.label.toLowerCase()}`, off: () => toggleRole(x.key) });
+  if (priceFilter) {
+    const sym = currencySymbol(currency);
+    const amount = priceFilter === 'max' ? maxPrice ?? 0 : priceFilter === 'free' ? 0 : priceSteps(currency)[priceFilter];
+    chips.push({ key: 'price', label: priceFilter === 'free' ? 'Free' : `${priceFilter === 'max' ? 'Up to' : 'Under'} ${sym}${amount.toLocaleString('en-GB')}`, off: () => { setPriceFilter(''); setMaxPrice(null); } });
+  }
+  for (const x of EXPERIENCE_OPTIONS) if (experience.includes(x.key)) chips.push({ key: `e-${x.key}`, label: x.label, off: () => setExperience(v => v.filter(k => k !== x.key)) });
+  if (crisisFilter) chips.push({ key: 'crisis', label: 'Has a crisis', off: () => setCrisisFilter(false) });
+  if (checkmarkFilter) chips.push({ key: 'checkmark', label: 'Checkmark', off: () => setCheckmarkFilter(false) });
+  if (sponsoredFilter) chips.push({ key: 'sponsored', label: 'Pays your credit', off: () => setSponsoredFilter(false) });
+  if (levelFilter) chips.push({ key: 'level', label: levelFilter === 'school' ? 'High school' : 'University', off: () => setLevelFilter('') });
+  if (formatFilter) chips.push({ key: 'format', label: formatFilter === 'online' ? 'Online' : 'In person', off: () => setFormatFilter('') });
+  for (const x of SIZE_OPTIONS) if (sizeFilter.includes(x.key)) chips.push({ key: `s-${x.key}`, label: `${x.label} delegates`, off: () => setSizeFilter(v => v.filter(k => k !== x.key)) });
+  for (const k of committeeFilter) chips.push({ key: `k-${k}`, label: committeeIndex?.committees.find(c => c.key === k)?.label ?? k.toUpperCase(), off: () => setCommitteeFilter(v => v.filter(y => y !== k)) });
 
   const facetsLoaded = facets.size > 0;
 
-  const sectionGap = 'clamp(26px, 3vw, 40px)';
+  const sectionGap = 'clamp(28px, 3vw, 44px)';
+
+  // The opening view is nine conferences beside the roles; See all, any filter, the list and phones
+  // use the whole width and load more as they scroll.
+  const wide = showAll || hasActiveFilters || narrow || view === 'list';
+  const total = filtered.length;
+  const [limit, setLimit] = useState(PAGE);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const ordered = useMemo(
+    () => [...spotItems.map(s => ({ conf: s.conf, spot: s.spot as FeaturedRow | undefined })), ...displayed.map(conf => ({ conf, spot: undefined as FeaturedRow | undefined }))],
+    [spotItems, displayed],
+  );
+  const cards = wide ? ordered.slice(0, limit) : ordered.slice(0, OPENING);
+  const hasMore = wide && view === 'grid' && limit < ordered.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!hasMore || !el) return;
+    const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) setLimit(n => n + PAGE); }, { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, limit]);
+
+  function openAll() {
+    const q = new URLSearchParams(window.location.search);
+    q.set('all', '1');
+    window.history.pushState(window.history.state, '', `${window.location.pathname}?${q}`);
+    setShowAll(true);
+    setLimit(PAGE);
+    window.scrollTo({ top: 0 });
+  }
+  function closeAll() {
+    setShowAll(false);
+    clearFilters();
+    window.scrollTo({ top: 0 });
+  }
+
+  const jobTotal = jobs?.total ?? 0;
+  const conferenceWord = total === 1 ? 'conference' : 'conferences';
+  const undatedShown = !loading && wide && !hasMore && undated.length > 0;
+
+  const pill = (max: number) => (
+    <SearchPill
+      search={searchQuery} onSearch={setSearchQuery}
+      continent={continentKey} continentLabels={CONTINENT_LABELS} onContinent={changeContinent}
+      nearCountry={userCountry} nearCode={userCode} nearActive={nearActive} onToggleNear={toggleNear}
+      chosenCountryNames={chosenFacets.map(c => c.name)}
+      dateFilter={dateFilter} dateFrom={dateFrom} dateTo={dateTo}
+      onDate={pickBucket}
+      whenLabel={thisWeek ? 'This week' : null}
+      whenOptions={dateTabs}
+      roles={roleFilter} onToggleRole={toggleRole} onClearRoles={() => setRoleFilter(new Set())}
+      onSubmit={scrollToResults}
+      onFilters={() => setFiltersOpen(true)}
+      filterCount={chips.length}
+      maxWidth={max}
+      countrySuggestions={countrySuggestions}
+      conferenceSuggestions={conferenceSuggestions}
+      onPickCountry={pickCountry}
+      countryLimitReached={!continentKey && countryIds.length >= MAX_PLACE_COUNTRIES}
+    />
+  );
+  const placeSwitch = (
+    <div className="gx-switch" role="group" aria-label="Show">
+      <button type="button" aria-pressed={!narrow || phoneTab === 'conferences'} onClick={() => setPhoneTab('conferences')}>Conferences <em>{total.toLocaleString('en-GB')}</em></button>
+      <button type="button" aria-pressed={narrow && phoneTab === 'roles'} onClick={() => (narrow ? setPhoneTab('roles') : router.push('/jobs'))}>{narrow ? 'Roles' : 'Open roles'} <em>{jobTotal || ''}</em></button>
+    </div>
+  );
 
   return (
-    // The ivory ground, its paper grain, the server-rendered directory and the
+    // The ground, its paper grain, the server-rendered directory and the
     // footer belong to page.tsx (so they are in the raw HTML); this is the
     // interactive top of the page on that ground.
     <div className="flex flex-col relative" style={{ minHeight: '100vh', fontFamily: FONT }}>
       {spotPreview.preview && <SpotlightPreviewBar placement={previewPlacement} preview={spotPreview.preview} onClose={spotPreview.close} />}
-      <style>{`
-        ${SCROLL_CSS}
-        ${FEED_CSS}
-        .gv-explore-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-        @media (min-width: 600px) { .gv-explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (min-width: 960px) { .gv-explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        @media (min-width: 1280px) { .gv-explore-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        .gv-explore-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; white-space: nowrap;
-          padding: 10px 18px; font-size: 15px; box-shadow: 0 6px 16px rgba(27,56,40,0.22); transition: transform 160ms ease, box-shadow 160ms ease; }
-        .gv-explore-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(27,56,40,0.30); }
-        .gv-explore-cta:active { transform: scale(0.98); }
-        .gv-explore-cta-top { display: none; }
-        .gv-explore-topline { display: flex; align-items: center; gap: 16px; }
-        .gv-explore-topline > .gv-explore-pillwrap { flex: 1 1 auto; min-width: 0; max-width: 880px; }
-        .gv-explore-topline > .gv-explore-cta-top { margin-left: auto; flex-shrink: 0; }
-        .gv-explore-toolbar { display: flex; flex-direction: column; gap: 8px; }
-        .gv-explore-toolbar > .gv-explore-band { flex: 1 1 auto; min-width: 0; }
-        .gv-explore-sortview { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-shrink: 0; }
-        @media (min-width: 640px) { .gv-explore-toolbar { flex-direction: row; align-items: center; gap: 16px; } }
-        .gv-explore-cta-bottom { display: flex; width: 100%; margin-top: 10px; padding: 13px 24px; font-size: 16px; }
-        @media (min-width: 640px) { .gv-explore-cta-top { display: inline-flex; } .gv-explore-cta-bottom { display: none; } }
-        @media (prefers-reduced-motion: reduce) { .gv-explore-cta { transition: none; } .gv-explore-cta:hover, .gv-explore-cta:active { transform: none; } }
-        .gv-explore-band { display: flex; align-items: center; justify-content: flex-start; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; margin: 0 -2px; }
-        .gv-explore-band button { flex-shrink: 0; }
-        @media (min-width: 1024px) { .gv-explore-band { overflow: visible; flex-wrap: wrap; } }
-        /* The chosen places, left-aligned under the pill's Where (27 Sep 2026).
-           The remove X is a small round button on the pill's top right corner,
-           shown on hover or keyboard focus, always on touch screens. */
-        .gv-place-chips { list-style: none; margin: 12px 0 0; padding: 0 0 0 14px; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 10px; max-width: 880px; }
-        .gv-place-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 9999px; background: #FFFFFF;
-          box-shadow: 0 1px 2px rgba(27,56,40,0.08), 0 4px 12px rgba(27,56,40,0.08); border: 1px solid rgba(27,56,40,0.08); font-size: 13.5px; font-weight: 700; color: ${INK}; }
-        .gv-place-chip-x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 9999px; border: 1.5px solid #FFFFFF; cursor: pointer;
-          display: inline-flex; align-items: center; justify-content: center; background: ${INK}; color: #FFFFFF;
-          box-shadow: 0 2px 6px rgba(28,20,16,0.25); opacity: 0; transform: scale(0.85); transition: opacity 140ms ease, transform 140ms ease; }
-        .gv-place-chip:hover .gv-place-chip-x, .gv-place-chip:focus-within .gv-place-chip-x { opacity: 1; transform: scale(1); }
-        @media (hover: none) { .gv-place-chip-x { opacity: 1; transform: scale(1); } }
-        @media (prefers-reduced-motion: reduce) { .gv-place-chip-x { transition: none; } }
-        .gv-place-clear { background: none; border: none; cursor: pointer; padding: 0 6px; font-family: inherit; font-size: 13.5px; font-weight: 700; color: ${INK}; text-decoration: underline; text-underline-offset: 3px; }
-      `}</style>
+      <style>{`${FEED_CSS}${EXPLORE_CARD_CSS}${EXPLORE_HERO_CSS}${OPEN_ROLES_CSS}${PAGE_CSS}`}</style>
 
       <div className="flex flex-col flex-1">
         <SiteNav hideLanguage />
 
-        {/* ── 1. Header: the title centred, the search pill centred under it,
-             and the places chosen through the pill's Where as small removable
-             chips directly under the pill (owner, 27 Sep 2026: "Explore Model
-             UN Conferences should be in the middle"; "in the search you should
-             be able to add multiple countries"). No band behind anything. The
-             "Organise your conference" button sits on the sort / view line
-             below, so it never pulls the title off centre; on phones it goes
-             full width under the pill. ─────────────────────────────────── */}
-        <header className="gv-explore-wrap" style={{ paddingTop: 'clamp(12px, 1.4vw, 22px)' }}>
-          {/* 27 Sep 2026: the title larger and on the left with the content;
-              the pill hugging the left edge with "Organise your conference"
-              on the same line at the right; the chosen places under the pill. */}
-          <h1
-            style={{
-              fontWeight: 800, fontSize: 'clamp(30px, 3.4vw, 48px)', lineHeight: 1.06, letterSpacing: '-0.02em', color: INK, margin: 0,
-              textWrap: 'balance',
-            }}
-          >
-            Explore Model UN <GoldWord>Conferences</GoldWord>
-          </h1>
-          <div className="gv-explore-topline" style={{ marginTop: 'clamp(12px, 1.4vw, 18px)' }}>
-            <div className="gv-explore-pillwrap">
-            <SearchPill
-                search={searchQuery} onSearch={setSearchQuery}
-                continent={continentKey} continentLabels={CONTINENT_LABELS} onContinent={changeContinent}
-                nearCountry={userCountry} nearCode={userCode} nearActive={nearActive} onToggleNear={toggleNear}
-                chosenCountryNames={chosenFacets.map(c => c.name)}
-                dateFilter={dateFilter} dateFrom={dateFrom} dateTo={dateTo}
-                onDate={pickBucket}
-                whenLabel={thisWeek ? 'This week' : null}
-                whenOptions={dateTabs}
-                roles={roleFilter} onToggleRole={toggleRole} onClearRoles={() => setRoleFilter(new Set())}
-                onSubmit={scrollToResults}
-                countrySuggestions={countrySuggestions}
-                conferenceSuggestions={conferenceSuggestions}
-                onPickCountry={pickCountry}
-                countryLimitReached={!continentKey && countryIds.length >= MAX_PLACE_COUNTRIES}
-              />
+        {showAll && !narrow ? (
+          <header className="gx-wrap" style={{ paddingTop: 8 }}>
+            <button type="button" className="gx-back" onClick={closeAll}><ArrowLeft size={18} strokeWidth={2.4} aria-hidden /> Explore</button>
+            <div className="gx-allhead">
+              <h1>All Conferences</h1>
+              {placeSwitch}
             </div>
-            <Link href="/conferences/new" className="gv-explore-cta gv-explore-cta-top focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2" style={PRIMARY_BUTTON}>
-              <Plus size={17} strokeWidth={2.6} aria-hidden />
-              Organise your conference
-            </Link>
-          </div>
-          {(continentKey || chosenFacets.length > 0) && (
-            <ul aria-label="Chosen places" className="gv-place-chips">
-              {continentKey && continentLabel && (
-                <li>
-                  <PlaceChip label={continentLabel} icon={<Globe size={15} strokeWidth={2.2} aria-hidden />} onRemove={() => changeContinent(null)} />
-                </li>
-              )}
-              {chosenFacets.map(c => (
-                <li key={c.id}>
-                  <PlaceChip
-                    label={c.name}
-                    kicker={c.id === nearId ? 'Near you' : undefined}
-                    icon={c.code ? <CircleFlag code={c.code} size={20} decorative /> : <MapPin size={15} strokeWidth={2.2} aria-hidden />}
-                    onRemove={() => removeCountry(c.id)}
-                  />
-                </li>
-              ))}
-              <li>
-                <button type="button" onClick={clearRegion} className="gv-place-clear focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded">
-                  Clear
-                </button>
-              </li>
-            </ul>
-          )}
-          <Link href="/conferences/new" className="gv-explore-cta gv-explore-cta-bottom focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2" style={PRIMARY_BUTTON}>
-            <Plus size={18} strokeWidth={2.6} aria-hidden />
-            Organise your conference
-          </Link>
-        </header>
+            <div className="gx-allbar">
+              {pill(1100)}
+              <SortMenu sort={dateSort} onChange={setDateSort} view={view} onView={changeView} />
+            </div>
+          </header>
+        ) : (
+          <header>
+            <h1 className="sr-only">Explore Model UN Conferences</h1>
+            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} />
+            <div className="gx-wrap gx-bar">
+              {pill(960)}
+              <div className="gx-bar-side">
+                <SortMenu sort={dateSort} onChange={setDateSort} view={view} onView={changeView} />
+                <CrispButton tone="line" size={48} href="/conferences/new" className="gx-list"><Plus size={18} strokeWidth={2.4} aria-hidden /> List your conference</CrispButton>
+              </div>
+            </div>
+            <div className="gx-wrap gx-phonebar">
+              {placeSwitch}
+              <button type="button" className="gx-filters" data-explore-filters onClick={() => setFiltersOpen(true)}>
+                <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden /> Filters{chips.length > 0 && <em>{chips.length}</em>}
+              </button>
+            </div>
+          </header>
+        )}
 
-        <main className="flex-1" style={{ paddingBottom: 'clamp(8px, 1vw, 16px)' }}>
-          {/* ── 2. One band: the filter chips, centred under the pill. Places
-               are no longer here (owner, 27 Sep 2026): they are added only
-               through the pill's Where. Dates live in ONE place, the pill's
-               When (on phones, where the pill shows only Where, a When chip
-               stands in). */}
-          <div className="gv-explore-wrap gv-explore-toolbar" style={{ marginTop: 'clamp(10px, 1.2vw, 14px)', marginBottom: 10 }}>
-            <div ref={filterBandRef} role="toolbar" aria-label="Filters" className="gv-explore-scroll gv-explore-band">
-              <span className="contents sm:hidden">
-                <FilterChip
-                  label="When" title="When" icon={CalendarDays}
-                  active={!dateTabs[0].active}
-                  summary={dateTabs.find(t => t.active)?.label ?? rangeSummary}
-                  onClear={() => pickBucket('')}
-                >
-                  <div role="radiogroup" aria-label="When">
-                    {dateTabs.map(t => (
-                      <ChoiceRow key={t.key} label={t.label} active={t.active} onClick={t.onClick} />
-                    ))}
+        {chips.length > 0 && (
+          <ul aria-label="Chosen filters" className="gx-wrap gv-place-chips">
+            {chips.map(c => <li key={c.key}><PlaceChip label={c.label} icon={c.icon} onRemove={c.off} /></li>)}
+            <li><button type="button" onClick={clearFilters} className="gv-place-clear focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded">Clear all</button></li>
+          </ul>
+        )}
+
+        <main className="gx-wrap flex-1" style={{ paddingTop: showAll && !narrow ? 26 : undefined, paddingBottom: 'clamp(24px, 3vw, 48px)' }}>
+          {loading && <span className="sr-only" role="status">Loading conferences</span>}
+          {narrow && phoneTab === 'roles' ? (
+            <section aria-label="Open roles" style={{ marginTop: 14 }}>
+              <OpenRoles jobs={jobs?.items ?? []} />
+            </section>
+          ) : (
+          <div className={wide ? undefined : 'gx-two'}>
+            <section ref={resultsRef} aria-label="Conferences" className="gx-results">
+              {!(showAll && !hasActiveFilters) && (
+                <div className="gx-head2">
+                  <h2>{loading ? 'Conferences' : `${total.toLocaleString('en-GB')} ${conferenceWord}`}</h2>
+                  {!wide && !loading && <button type="button" className="gx-see" onClick={openAll}>See all</button>}
+                </div>
+              )}
+              {loading ? (
+                view === 'list' ? <FeedSkeleton /> : (
+                  <div className={wide ? 'gx-grid is-wide' : 'gx-grid'} aria-busy="true">
+                    {Array.from({ length: OPENING }).map((_, i) => <ExploreCardSkeleton key={i} />)}
                   </div>
-                </FilterChip>
-              </span>
-              <FilterChip
-                label="Open applications" title="Applications open for" icon={DoorOpen}
-                active={roleFilter.size > 0} summary={roleSummary} onClear={() => setRoleFilter(new Set())}
-              >
-                <div role="group" aria-label="Applications open for">
-                  {ROLE_OPTIONS.map(r => (
-                    <ChoiceRow key={r.key} kind="check" label={r.label} active={roleFilter.has(r.key)} onClick={() => toggleRole(r.key)} />
-                  ))}
+                )
+              ) : ordered.length === 0 && undated.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center" style={{ padding: 'clamp(40px, 7vw, 88px) 0', gap: 16 }}>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: INK }}>
+                    {countryMode && chips.length === 1 ? `No conferences in ${userCountry} yet` : hasActiveFilters ? 'No conferences match these filters' : 'No conferences listed yet'}
+                  </p>
+                  <CrispButton tone="forest" size={48} onClick={() => (hasActiveFilters ? clearFilters() : router.push('/conferences/new'))}>
+                    {hasActiveFilters ? 'Clear filters' : 'List your conference'}
+                  </CrispButton>
                 </div>
-                {facetsFailed && <FacetsNote />}
-              </FilterChip>
-              <FilterChip
-                label="Price" title="Price" icon={Ticket}
-                active={!!priceFilter} summary={priceSummary} onClear={() => setPriceFilter('')}
-              >
-                <div role="radiogroup" aria-label="Price">
-                  {PRICE_OPTIONS.map(p => (
-                    <ChoiceRow key={p.key || 'any'} label={p.label} active={priceFilter === p.key} onClick={() => setPriceFilter(p.key)} />
-                  ))}
+              ) : view === 'grid' ? (
+                // Booked Spotlights first, then the chosen order.
+                <div className={wide ? 'gx-grid is-wide' : 'gx-grid'}>
+                  {cards.map((x, i) => cardFor(x.conf, x.spot, i < 6))}
                 </div>
-                <p style={{ margin: '8px 10px 0', fontSize: 12, color: '#6E5F4E' }}>Approximate, converted to USD</p>
-                {facetsFailed && <FacetsNote />}
-              </FilterChip>
-              <FilterChip
-                label="Format" title="Format" icon={formatFilter === 'online' ? Monitor : MapPin}
-                active={!!formatFilter} summary={formatSummary} onClear={() => setFormatFilter('')}
-              >
-                <div role="radiogroup" aria-label="Format">
-                  <ChoiceRow label="Any format" active={!formatFilter} onClick={() => setFormatFilter('')} />
-                  <ChoiceRow label="In person" icon={MapPin} active={formatFilter === 'in-person'} onClick={() => setFormatFilter('in-person')} />
-                  <ChoiceRow label="Online" icon={Monitor} active={formatFilter === 'online'} onClick={() => setFormatFilter('online')} />
-                </div>
-                <p style={{ margin: '8px 10px 0', fontSize: 12, color: '#6E5F4E' }}>Hybrid conferences answer to both</p>
-              </FilterChip>
-              <FilterChip
-                label="Level" title="Level" icon={levelFilter === 'school' ? School : GraduationCap}
-                active={!!levelFilter} summary={levelSummary} onClear={() => setLevelFilter('')}
-              >
-                <div role="radiogroup" aria-label="Level">
-                  <ChoiceRow label="Any level" active={!levelFilter} onClick={() => setLevelFilter('')} />
-                  <ChoiceRow label="High school" icon={School} active={levelFilter === 'school'} onClick={() => setLevelFilter('school')} />
-                  <ChoiceRow label="University" icon={GraduationCap} active={levelFilter === 'university'} onClick={() => setLevelFilter('university')} />
-                </div>
-              </FilterChip>
-              <ToggleChip label="Credit sponsored" icon={Heart} active={sponsoredFilter} onClick={() => setSponsoredFilter(!sponsoredFilter)} />
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 6px', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap' }}
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-            {/* Sort and view, on the chips' line (their own short line on phones) */}
-            <div className="gv-explore-sortview">
-              {loading && <span className="sr-only" role="status">Loading conferences</span>}
-              <SortMenu sort={dateSort} onChange={setDateSort} />
-              <ViewToggle view={view} onChange={changeView} />
-            </div>
-          </div>
-
-          {/* ── 6. The feed ───────────────────────────────────────────────── */}
-          <section ref={resultsRef} className="gv-explore-wrap" aria-label="Conferences" style={{ marginTop: 6 }}>
-            {loading ? (
-              view === 'list' ? (
-                <div aria-busy="true" aria-label="Loading conferences"><FeedSkeleton /></div>
               ) : (
-                <div className={GRID} style={{ ...GRID_GAP, marginTop: 4 }} aria-busy="true" aria-label="Loading conferences">
-                  {Array.from({ length: 10 }).map((_, i) => <ConferenceCardSkeleton key={i} variant="listing" />)}
+                <div className="flex flex-col" style={{ gap: 'clamp(8px, 1vw, 14px)' }}>
+                  {/* The list is plain date order: a Spotlight keeps its own date place. */}
+                  {listMonths.map(g => (
+                    <section key={g.key} aria-label={g.label}>
+                      <MonthHeader label={g.label} count={g.items.length} />
+                      <FeedRows
+                        items={g.items}
+                        facets={facets}
+                        facetsLoaded={facetsLoaded}
+                        sponsoredIds={sponsoredIds}
+                        hiringIds={hiringIds}
+                        appliedIds={appliedIds}
+                        isMember={isMember}
+                        inPlace={spotInPlace}
+                      />
+                    </section>
+                  ))}
                 </div>
-              )
-            ) : displayed.length === 0 && spotItems.length === 0 && undated.length === 0 ? (
-              // Empty: one line and one button.
-              <div className="flex flex-col items-center justify-center text-center" style={{ padding: 'clamp(40px, 7vw, 88px) 0', gap: 16 }}>
-                {countryMode && !searchQuery && !formatFilter && !levelFilter ? (
-                  <>
-                    <p style={{ margin: 0, fontWeight: 700, fontSize: 17, color: INK }}>No conferences in {userCountry} yet</p>
-                    <button onClick={clearRegion} className="py-3 px-6 text-[15px] focus:outline-none" style={PRIMARY_BUTTON}>
-                      Explore all conferences
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p style={{ margin: 0, fontWeight: 700, fontSize: 17, color: INK }}>
-                      {hasActiveFilters ? 'No conferences match these filters' : 'No conferences listed yet'}
-                    </p>
-                    <button
-                      onClick={() => (hasActiveFilters ? clearFilters() : router.push('/conferences/new'))}
-                      className="py-3 px-6 text-[15px] focus:outline-none"
-                      style={PRIMARY_BUTTON}
-                    >
-                      {hasActiveFilters ? 'Clear filters' : 'List your conference'}
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : view === 'grid' ? (
-              // The grid: the spotlights are its FIRST cards, the same size as
-              // the rest with the gold edge, glow and tag (27 Sep 2026: no big
-              // row pushing results below the fold); then one continuous run
-              // in the current sort, no month breaks, so every row is full.
-              <div className={GRID} style={GRID_GAP}>
-                {spotItems.map(s => cardFor(s.conf, s.spot))}
-                {displayed.map(conf => cardFor(conf))}
-              </div>
-            ) : (
-              <div className="flex flex-col" style={{ gap: 'clamp(8px, 1vw, 14px)' }}>
-                {/* The list is plain date order (27 Sep 2026): each spotlight
-                    conference sits in its normal date place with the tag, the
-                    gold edge and the glow. Only the grid puts spotlights first. */}
-                {listMonths.map(g => (
-                  <section key={g.key} aria-label={g.label}>
-                    <MonthHeader label={g.label} count={g.items.length} />
-                    <FeedRows
-                      items={g.items}
-                      facets={facets}
-                      facetsLoaded={facetsLoaded}
-                      sponsoredIds={sponsoredIds}
-                      hiringIds={hiringIds}
-                      appliedIds={appliedIds}
-                      isMember={isMember}
-                      inPlace={spotInPlace}
-                    />
-                  </section>
-                ))}
-              </div>
-            )}
+              )}
+              {hasMore && <div ref={moreRef} aria-hidden style={{ height: 1 }} />}
+              {!wide && !loading && (
+                <CrispButton tone="line" size={52} onClick={openAll} style={{ width: '100%', marginTop: 34 }}>
+                  See all {total.toLocaleString('en-GB')} conferences
+                </CrispButton>
+              )}
 
-            {/* Dates to Be Decided: public conferences with no dates yet, after
-                every dated one, as the same cards (grid) or rows (list). */}
-            {!loading && undated.length > 0 && (
-              <section aria-label="Dates to Be Decided" style={{ marginTop: displayed.length + spotItems.length > 0 ? sectionGap : 0 }}>
-                {view === 'grid' ? (
-                  <>
-                    <div className="flex items-baseline flex-wrap" style={{ columnGap: 12, rowGap: 4, marginBottom: 16 }}>
-                      <h2 style={{ fontWeight: 800, fontSize: 'clamp(22px, 2.2vw, 30px)', color: INK, margin: 0, letterSpacing: '-0.012em' }}>
-                        Dates to Be Decided
-                      </h2>
-                      <p style={{ fontWeight: 500, fontSize: 14, color: '#6B5F52', margin: 0 }}>
-                        <span style={{ fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums' }}>{undated.length}</span>{' '}
-                        {undated.length === 1 ? 'conference' : 'conferences'}
-                      </p>
-                    </div>
-                    <div className={GRID} style={GRID_GAP}>
-                      {undated.map(conf => cardFor(conf))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <MonthHeader label="Dates to Be Decided" count={undated.length} />
+              {/* Dates to Be Decided: public conferences with no dates yet, after every dated one. */}
+              {undatedShown && (
+                <section aria-label="Dates to Be Decided" style={{ marginTop: ordered.length > 0 ? sectionGap : 0 }}>
+                  <div className="gx-head2"><h2>Dates to Be Decided</h2></div>
+                  {view === 'grid' ? (
+                    <div className="gx-grid is-wide">{undated.map(conf => cardFor(conf))}</div>
+                  ) : (
                     <FeedRows
                       items={undated}
                       facets={facets}
@@ -1179,44 +1267,43 @@ export default function ConferencesExploreClient() {
                       appliedIds={appliedIds}
                       isMember={isMember}
                     />
-                  </>
-                )}
+                  )}
+                </section>
+              )}
+            </section>
+
+            {!wide && (
+              <section aria-label="Open roles" className="gx-side">
+                <div className="gx-head2">
+                  <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
+                  <IntentLink href="/jobs" className="gx-see">See all</IntentLink>
+                </div>
+                <OpenRoles jobs={jobs?.items ?? []} limit={9} />
               </section>
             )}
-
-            {/* Country tab: a quiet way back to the whole directory */}
-            {!loading && countryMode && displayed.length > 0 && (
-              <div className="flex justify-center" style={{ marginTop: 28 }}>
-                <button
-                  onClick={clearRegion}
-                  className="inline-flex items-center gap-1.5 focus:outline-none"
-                  style={{ fontWeight: 700, fontSize: 14.5, color: FOREST, background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
-                >
-                  <Globe size={15} strokeWidth={2.25} aria-hidden />
-                  Explore all conferences
-                </button>
-              </div>
-            )}
-          </section>
+          </div>
+          )}
 
           {/* A country filter ended the list: name the big rooms elsewhere. */}
-          {showBigElsewhere && (
-            <section className="gv-explore-wrap" aria-labelledby="gv-explore-big" style={{ marginTop: sectionGap }}>
-              <div className="flex items-baseline flex-wrap" style={{ columnGap: 12, rowGap: 4, marginBottom: 16 }}>
-                <h2 id="gv-explore-big" style={{ fontWeight: 800, fontSize: 'clamp(22px, 2.2vw, 30px)', color: INK, margin: 0, letterSpacing: '-0.012em' }}>
-                  Bigger Conferences Worth Travelling
-                </h2>
-                <p style={{ fontWeight: 500, fontSize: 14, color: '#6B5F52', margin: 0 }}>
-                  Outside your filter, {BIG_CONFERENCE_DELEGATES}+ delegates expected
-                </p>
-              </div>
-              <div className={GRID} style={GRID_GAP}>
+          {showBigElsewhere && !(narrow && phoneTab === 'roles') && (
+            <section aria-labelledby="gv-explore-big" style={{ marginTop: sectionGap }}>
+              <div className="gx-head2"><h2 id="gv-explore-big">Bigger Conferences Worth Travelling</h2></div>
+              <div className="gx-grid is-wide">
                 {bigElsewhere.map(conf => cardFor(conf))}
               </div>
             </section>
           )}
         </main>
       </div>
+
+      {filtersOpen && (
+        <AllFilters
+          values={filterValues} set={setFilters} onClear={clearFilters} onClose={() => setFiltersOpen(false)}
+          resultCount={total} continentLabels={CONTINENT_LABELS} countries={placeCountries} cities={cityOptions}
+          counts={filterCounts} committees={committeeIndex} committeesFailed={committeesFailed} facetsFailed={facetsFailed}
+          dateTabs={dateTabs} sort={dateSort} onSort={setDateSort}
+        />
+      )}
 
       {spotlightDialog && (
         <ConferenceSpotlightDialog
@@ -1278,29 +1365,14 @@ export default function ConferencesExploreClient() {
 }
 
 
-/** A place chosen through the pill's Where: flag (or globe), name, and the
- *  small round X on its top right corner (hover, focus, always on touch). */
-function PlaceChip({ label, kicker, icon, onRemove }: {
-  label: string;
-  kicker?: string;
-  icon: React.ReactNode;
-  onRemove: () => void;
-}) {
+/** One chosen filter, with its remove button. */
+function PlaceChip({ label, icon, onRemove }: { label: string; icon?: React.ReactNode; onRemove: () => void }) {
   return (
     <span className="gv-place-chip">
-      <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, color: FOREST }}>{icon}</span>
-      <span style={{ overflowWrap: 'anywhere', textAlign: 'left' }}>
-        {kicker && <span style={{ fontWeight: 600, color: INK_SOFT }}>{kicker}: </span>}
-        {label}
-      </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${label}`}
-        title={`Remove ${label}`}
-        className="gv-place-chip-x focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-      >
-        <X size={12} strokeWidth={3} aria-hidden />
+      {icon && <span aria-hidden style={{ display: 'inline-flex', color: FOREST }}>{icon}</span>}
+      <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
+      <button type="button" onClick={onRemove} aria-label={`Remove ${label}`} className="gv-place-chip-x focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]">
+        <X size={15} strokeWidth={2.6} aria-hidden />
       </button>
     </span>
   );

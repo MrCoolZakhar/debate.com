@@ -81,13 +81,13 @@ export function explainReason(reason: string, ctx: ReasonContext): string | null
     return `Experience too high: they are ${lvl}, ${ctx.committeeName} is set to ${diff}${tail}.`;
   }
   if (reason === 'HIGH PRIORITY') {
-    return `${ctx.countryName} is a high-importance seat, so it is filled first (+${IMPORTANCE_NEED_WEIGHT.high} points).`;
+    return `${ctx.countryName} is a high importance place, so it is filled first (+${IMPORTANCE_NEED_WEIGHT.high} points).`;
   }
-  if (reason === 'PRIORITY SEAT') {
-    return `${ctx.countryName} is a medium-importance seat, filled before standard ones (+${IMPORTANCE_NEED_WEIGHT.medium} points).`;
+  if (reason === 'PRIORITY PLACE') {
+    return `${ctx.countryName} is a medium importance place, filled before standard ones (+${IMPORTANCE_NEED_WEIGHT.medium} points).`;
   }
   if (reason === 'NEEDS DELEGATES') {
-    return `${ctx.committeeName} has fewer seats filled than the other committees.`;
+    return `${ctx.committeeName} has fewer places filled than the other committees.`;
   }
   if (reason.startsWith('COMPLETES PAIR')) {
     return `${ctx.societyName ?? 'Their delegation'} already holds another place in ${ctx.countryName}. This keeps the country together${tail}.`;

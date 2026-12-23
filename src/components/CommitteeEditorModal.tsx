@@ -15,7 +15,7 @@ import { getAuthedClient } from '@/lib/supabase-auth';
 import { sessionClient } from '@/lib/sessionClient';
 import { useAuth } from '@/components/AuthProvider';
 import { getCountryByName } from '@/lib/countries';
-import { type RosterEntry } from '@/components/ConferenceRosterPicker';
+import { entry, type CommitteePreset, type RosterEntry } from '@/components/ConferenceRosterPicker';
 import {
   CommitteeIdentityPreview,
   EmblemChangeButton,
@@ -62,6 +62,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 import { readLiveSeatUse, liveSeatUseLines, clearFloorOfSeats, type LiveSeatUse } from '@/lib/liveSeatRemoval';
 import { notifyErr } from '@/lib/appNotify';
+import { matchPresetEmblem } from '@/lib/presetNames';
 
 // A seat's code: the country's code, else the seat's own name (characters, custom seats).
 const seatCode = (name: string): string => getCountryByName(name)?.code ?? name;
@@ -131,6 +132,9 @@ export interface CommitteeDraftMode {
   /** Returns an error sentence to show in the modal, or null to accept and close. */
   onSave: (draft: CommitteeDraft) => string | null;
 }
+/** A new committee that opens already filled in (Peter, 22 Dec 2026): the same fields the
+ *  name box fills when a suggestion is picked, so the type chooser is skipped. */
+export interface CommitteeStart { type: CommitteeType; preset: CommitteePreset }
 
 // ── Fallback emblem, gradient monogram disc with grain, matching the public card
 // Moved to @/components/MonogramMedallion (23 Sep 2026) so the committee set-up
@@ -408,7 +412,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
     const supabase = getAuthedClient(session.access_token);
     const nextIds = Array.from(new Set([...chairIds, app.user_id]));
     const { error } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', committeeId);
-    if (error) { setBusy(false); setErr('Could not seat that chair.'); return; }
+    if (error) { setBusy(false); setErr('Could not add that chair.'); return; }
     await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: committeeId, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
     // The guard at the top of this function already ensures app.user_id
     // wasn't already seated, so every call here is a genuinely new chair.
@@ -416,7 +420,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
     setChairIds(nextIds);
     setApplicants((prev) => prev ? prev.filter((a) => a.id !== app.id) : prev);
     setBusy(false);
-    setNote(`Seated ${app.profiles?.display_name ?? 'chair'}.`);
+    setNote(`Added ${app.profiles?.display_name ?? 'chair'}.`);
     load();
   }
 
@@ -447,7 +451,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
           /* Guarded on BOTH lists. On `chairs` alone this printed "No chairs
              seated yet" directly above the pending invitee rendered a few
              lines below, so a dais with an invite out read as empty. */
-          <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>No chairs seated yet.</p>
+          <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>No chairs yet.</p>
         ) : (
           chairs.map((c, i) => (
             <div key={i} className="flex items-center gap-2.5">
@@ -588,7 +592,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
                       disabled={busy}
                       className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left focus:outline-none"
                       style={{ border: '1px solid #EDE7D8', backgroundColor: 'rgba(237,231,216,0.3)', cursor: 'pointer' }}
-                      title={`Seat ${app.profiles?.display_name ?? 'chair'}`}
+                      title={`Add ${app.profiles?.display_name ?? 'chair'}`}
                     >
                       {app.profiles?.avatar_url ? (
                         <img src={app.profiles.avatar_url} alt="" style={{ width: 22, height: 22, borderRadius: '9999px', objectFit: 'cover', flexShrink: 0 }} />
@@ -672,8 +676,9 @@ async function compactSeats(supabase: ReturnType<typeof getAuthedClient>, commit
   return true;
 }
 
-function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster, initialDelegationSize = 1, initialGroups, initialLanguage = null, onClose, onSaved, draftMode }: {
+function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster, initialDelegationSize = 1, initialGroups, initialLanguage = null, onClose, onSaved, draftMode, startPreset = null }: {
   conferenceId: string;
+  startPreset?: CommitteePreset | null;
   /** See CommitteeDraftMode. Undefined on every database-backed call site. */
   draftMode?: CommitteeDraftMode;
   committeeType: CommitteeType;
@@ -690,8 +695,10 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   const isEdit = !!existing || !!draftInitial;
   const effectiveType = existing ? existing.committee_type : committeeType;
   const isCustom = effectiveType === 'custom';
-  const [name, setName] = useState(existing?.name ?? draftInitial?.name ?? '');
-  const [abbreviation, setAbbreviation] = useState(existing?.abbreviation ?? draftInitial?.abbreviation ?? '');
+  // A suggested body whose emblem the name does not find by itself (ECOFIN) brings its own.
+  const startEmblem = startPreset && !matchPresetEmblem(startPreset.name, startPreset.acronym) ? startPreset.logoPath : null;
+  const [name, setName] = useState(existing?.name ?? draftInitial?.name ?? startPreset?.name ?? '');
+  const [abbreviation, setAbbreviation] = useState(existing?.abbreviation ?? draftInitial?.abbreviation ?? startPreset?.acronym ?? '');
   const [topics, setTopics] = useState<string[]>(existing?.topics ?? draftInitial?.topics ?? []);
   const [difficulty, setDifficulty] = useState(existing?.difficulty ?? draftInitial?.difficulty ?? 'intermediate');
   // conference_committees.working_language (src/lib/committeeLanguage.ts).
@@ -719,12 +726,12 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // Removed seats that are in use in the live room: the sentences shown in place above
   // Save, and whether double delegation was already confirmed off on the way here.
   const [liveRemoval, setLiveRemoval] = useState<{ lines: string[]; forceDoubleOff: boolean } | null>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(existing?.logo_url ?? draftInitial?.logoUrl ?? null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(existing?.logo_url ?? draftInitial?.logoUrl ?? startEmblem);
   const [logoUploading, setLogoUploading] = useState(false);
   // Once the organiser uploads, clears, or picks an emblem, we stop auto-filling
   // the default from the name. An existing committee that already has an emblem
   // counts as manually set.
-  const [emblemManuallySet, setEmblemManuallySet] = useState<boolean>(draftInitial ? draftInitial.emblemManuallySet : !!existing?.logo_url);
+  const [emblemManuallySet, setEmblemManuallySet] = useState<boolean>(draftInitial ? draftInitial.emblemManuallySet : !!(existing?.logo_url ?? startEmblem));
   // The picked file, held while the organiser frames it in LogoCropModal — the
   // same drag-to-fit step the conference logo upload uses. Nothing is uploaded
   // until they save the crop.
@@ -738,7 +745,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // A selected preset can force the roster path (ICC/ICJ/Crisis/HoC/Senate/Press
   // roster free-text seats even under a non-crisis type). Null → fall back to the
   // committee_type default. Cleared to 'country'/'character' on preset select.
-  const [presetRosterMode, setPresetRosterMode] = useState<'country' | 'character' | null>(draftInitial?.presetRosterMode ?? null);
+  const [presetRosterMode, setPresetRosterMode] = useState<'country' | 'character' | null>(draftInitial?.presetRosterMode ?? (startPreset ? startPreset.rosterMode ?? 'country' : null));
   // Draft mode only: the chairs to invite once the committee exists, and
   // whether the email field holds an address that was typed but not added.
   const [chairInvites, setChairInvites] = useState<DraftChairInvite[]>(draftInitial?.chairInvites ?? []);
@@ -889,7 +896,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       setError(`"${name.trim()}" was created, but ${why}. Close this dialog. Its chair can start the room from their page with "Start your committee room", or delete and re-add the committee.`);
       return false;
     };
-    if (slotErr) return halt('its seats were not saved, so its live room was not started');
+    if (slotErr) return halt('its places were not saved, so its live room was not started');
     type StartAnswer = { ok?: boolean; code?: string; session_id?: string; message?: string };
     const started: StartAnswer | null = await (async () => {
       try {
@@ -1100,7 +1107,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           if (!cleared) console.error('[committee-editor] the floor could not be cleared before removing its seat; the chair page clears it');
         }
         const { error: e } = await sessDb.from('delegates').delete().eq('committee_id', ex.session_id!).in('country', removed);
-        if (e) noteSess(`${removed.length} removed ${removed.length === 1 ? 'seat is' : 'seats are'} still in the live room`, e.message);
+        if (e) noteSess(`${removed.length} removed ${removed.length === 1 ? 'place is' : 'places are'} still in the live room`, e.message);
       }
     }
     if (added.length > 0) {
@@ -1132,7 +1139,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           })),
           { onConflict: 'committee_id,country', ignoreDuplicates: true },
         );
-        if (e) noteSess(`${added.length} new ${added.length === 1 ? 'seat was' : 'seats were'} not added to the live room`, e.message);
+        if (e) noteSess(`${added.length} new ${added.length === 1 ? 'place was' : 'places were'} not added to the live room`, e.message);
       }
     }
     // Persist tier-only changes on existing slots (the allocator reads this column).
@@ -1194,7 +1201,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           .update({ logo_url: url })
           .eq('committee_id', ex.session_id!)
           .in('country', names);
-        if (e) noteSess(`the flag for ${names.length === 1 ? names[0] : `${names.length} seats`} did not reach the live room`, e.message);
+        if (e) noteSess(`the flag for ${names.length === 1 ? names[0] : `${names.length} places`} did not reach the live room`, e.message);
       }
 
       // The seat's party (colour + short name, K1), the same way: every added seat and
@@ -1203,7 +1210,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       const groupMoved = seatsWithMovedGroup(baseRow, roster, baselineGroups, groups, isCustom);
       if (groupMoved.length > 0) {
         const r = await syncSeatGroupsToRoom(sessDb, ex.session_id!, groupMoved.map((x) => ({ name: x.name, group: resolveSeatGroup(x, groups, isCustom) })));
-        if (r === 'failed') noteSess('some party colours did not reach the live room', 'seat groups');
+        if (r === 'failed') noteSess('some party colours did not reach the live room', 'place groups');
       }
     }
 
@@ -1223,7 +1230,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some places may not have updated. Please refresh and try again.');
         return 'fail';
       }
     } else if (turnedDoubleOff) {
@@ -1263,7 +1270,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .select('id');
       if (delErr) {
         setDelegationSize(initialDelegationSize === 3 ? 3 : initialDelegationSize === 2 ? 2 : 1);
-        setError('Could not remove the extra seat allocations. Please try again.');
+        setError('Could not remove the extra allocations. Please try again.');
         return 'fail';
       }
       const { data: cUpd, error: cErr } = await supabase.from('conference_committees')
@@ -1280,7 +1287,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         .eq('conference_committee_id', ex.id)
         .select('id');
       if (sErr || !sUpd || sUpd.length !== nextNames.length) {
-        setError('The delegates per country changed, but some seats may not have updated. Please refresh and try again.');
+        setError('The delegates per country changed, but some places may not have updated. Please refresh and try again.');
         return 'fail';
       }
     }
@@ -1587,7 +1594,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
               /* Asked IN PLACE (a pop-up never opens another pop-up): the seats being removed
                  are in use in the live room right now. */
               <div role="alertdialog" aria-labelledby="ced-live-removal" style={{ borderRadius: 16, padding: '14px 16px', boxShadow: 'inset 0 0 0 1.5px rgba(139,32,32,0.35)', backgroundColor: 'rgba(139,32,32,0.04)' }}>
-                <p id="ced-live-removal" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: '#1C1410', margin: '0 0 6px' }}>Remove Seats in Use?</p>
+                <p id="ced-live-removal" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: '#1C1410', margin: '0 0 6px' }}>Remove Places in Use?</p>
                 {liveRemoval.lines.map((line) => (
                   <p key={line} style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.5, color: '#4A3E33', margin: '0 0 4px' }}>{line}</p>
                 ))}
@@ -1721,7 +1728,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
 // committee = null → create flow (opens with the MUN / Crisis / Custom / Press
 // type picker); committee set → edit flow (self-loads the committee's slots).
 
-export function CommitteeEditorModal({ conference, committee, onSaved, onClose, draft }: {
+export function CommitteeEditorModal({ conference, committee, onSaved, onClose, draft, start }: {
   /** In draft mode, the id the caller minted for the conference it has not
    *  created yet: only used as the storage folder for an emblem upload. */
   conference: { id: string };
@@ -1730,6 +1737,8 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   onClose: () => void;
   /** Draft mode, see CommitteeDraftMode. Pass `committee={null}` with it. */
   draft?: CommitteeDraftMode;
+  /** A new committee already filled in. Pass `committee={null}` with it. */
+  start?: CommitteeStart;
 }) {
   const { session } = useAuth();
   // Press committees need scratch-press.sql; until it is applied the card is not offered,
@@ -1738,11 +1747,11 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   const draftInitial = draft?.initial ?? null;
   const isEdit = !!committee || !!draftInitial;
   const [pendingType, setPendingType] = useState<CommitteeType | null>(
-    committee ? (committee.committee_type as CommitteeType) : draftInitial ? draftInitial.type : null
+    committee ? (committee.committee_type as CommitteeType) : draftInitial ? draftInitial.type : start?.type ?? null
   );
   // Edit flow: null until the committee's current slots are fetched. A draft
   // is already in hand, so it never waits.
-  const [initialRoster, setInitialRoster] = useState<RosterEntry[] | null>(committee ? null : (draftInitial?.roster ?? []));
+  const [initialRoster, setInitialRoster] = useState<RosterEntry[] | null>(committee ? null : (draftInitial?.roster ?? start?.preset.members.map((m) => entry(m)) ?? []));
   // Edit flow: null until the committee's current delegation_size is fetched.
   const [initialDelegationSize, setInitialDelegationSize] = useState<number | null>(committee ? null : (draftInitial ? draftDelegationSize(draftInitial) : 1));
   // Edit flow: seat groups off the committee row, fetched with the slots.
@@ -1831,6 +1840,7 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
       onClose={onClose}
       onSaved={onSaved}
       draftMode={draft}
+      startPreset={start?.preset}
     />
   );
 }

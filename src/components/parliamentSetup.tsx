@@ -67,9 +67,9 @@ export const COMMITTEE_TYPE_TITLE: Record<CommitteeType, string> = {
 
 const TYPE_DESC: Record<CommitteeType, string> = {
   'general-assembly': 'Country delegations: General Assembly, Security Council, ECOSOC and every UN body.',
-  specialised: 'Parliaments, courts and any format of your own, with parties or seats you name.',
+  specialised: 'Parliaments, courts and any format of your own, with parties or members you name.',
   crisis: 'Character roles and live, fast-moving crises.',
-  custom: 'Parliaments, courts and any format of your own, with parties or seats you name.',
+  custom: 'Parliaments, courts and any format of your own, with parties or members you name.',
   press: 'Outlets and journalists who report on every committee, with a Press Desk.',
 };
 
@@ -316,8 +316,8 @@ export function SeatGroupsBar({
         {empty
           ? 'Pick one to add its parties, or add your own groups.'
           : dragging
-            ? 'Drop the seat on a group.'
-            : `${placed} of ${seatTotal} in a group. Drag seats onto a group, or open one.`}
+            ? 'Drop the place on a group.'
+            : `${placed} of ${seatTotal} in a group. Drag places onto a group, or open one.`}
       </p>
 
       {!empty && (
@@ -337,8 +337,8 @@ export function SeatGroupsBar({
                 style={{ ['--gc' as string]: color }}
                 aria-expanded={openId === g.id}
                 aria-haspopup="dialog"
-                title={`${showFull ? `${short} · ${g.name}` : g.name}: ${n} ${n === 1 ? 'seat' : 'seats'}`}
-                aria-label={`${g.name}, ${n} ${n === 1 ? 'seat' : 'seats'}`}
+                title={`${showFull ? `${short} · ${g.name}` : g.name}: ${n} ${n === 1 ? 'place' : 'places'}`}
+                aria-label={`${g.name}, ${n} ${n === 1 ? 'place' : 'places'}`}
                 onClick={() => onOpenGroup(g.id)}
               >
                 <GroupDisc group={g} size={24} />

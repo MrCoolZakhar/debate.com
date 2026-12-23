@@ -404,3 +404,41 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **The demo has no wait between directives** (`cooldownSeconds` 0, in the `baseline` copy): every visitor who picks Kennedy is the same Kennedy, so one visitor's directive blocked the next one for three minutes. The write limit per visitor (076) still holds.
 - City dots come with their names (`map/cities.ts`), and a resource's graph starts at its starting amount, never at zero.
 - An EMPTY field with the cursor in it never holds the room pop-up back: the "Add to speakers list" field has the cursor most of the time.
+
+## Part 66: the demo opens early, the public page reworked (Peter, 22 Dec 2026)
+
+- **The demo is on production since 22 Dec 2026**, two days before every organiser can create a crisis. It resets every hour until the end of the 24th (081). 073 was applied right after that push: staff-only notes left the network data, and a delegate reads only their own row of `crisis_characters` (colleagues come from `crisis_cast`).
+- **/crisis**: no crossed-out price and no pill; "Free until 24 February 2027" is plain text beside Get in touch. The price after the launch is only in the guide's answer.
+- **Get in touch is a pop-up for signed-in people** (`landing/ContactCrisis.tsx`): one message, sent through `/api/contact` with the account's email. Never a mailto.
+- "One Tab for All Crisis": the four apps drawn like the real ones with their real icons, behind one browser tab. No REPLACED stamps.
+- "How a Crisis Runs" stays on one line.
+- "Act Straight From the Reply": exactly the six actions the reply offers (`directives/EffectsPanel.tsx`); change both together.
+- The four roles are full-width bands, each with a massive name and its own colour.
+- **The site nav is a direct child of the page, never inside a section.** It was inside the hero, whose own stacking (`isolation`) let every later section draw over the top bar and the phone's bottom bar.
+
+## Part 67: resources of different kinds and sizes, and the public page's ten rules (Peter, 22 Dec 2026)
+
+- What the whole crisis shares is a pie. The tiles' layout changed the same evening: see Part 68.
+- **Shared totals** (082, `kind = 'shared'`): one fixed amount divided between the cabinets (world opinion, seats, oil fields). The slices never add up to more; what is left is "Nobody". The backroom picks who loses; it starts on the biggest other cabinet. Works on the Resources page ("Move") and inside a reply ("Taken from" / "Goes to").
+- **Numbers from the map** (`kind = 'land'` or `'units'`): land held in km² and unit strength by kind. The map sets them, the change log says "From the map", and nobody can type them, the director included. Not "countries held".
+- **Delegates see the full pie**, every cabinet's slice. Unit counts stay with their own cabinet and the staff.
+- Country sizes live in `crisis_land_areas`, filled from `public/crisis/land-areas.json`; load it after the deploy (end of 082). A new map file needs its sizes there.
+- **A new NOT NULL column on a crisis table must also go into `crisis_demo_snapshots.data`**, or the demo's hourly reset fails.
+- **/crisis follows ten rules Peter picked from a reel** ("apply all of this for the crisis page"): no small line over a title; no needless outlines; no green dots; one loud title and button per screen; room to breathe; real gradients, never a glow; grain on every gradient; numbers that move (`landing/Live.tsx`); parts that arrive one after another; a hero with depth that follows the mouse (`landing/TiltStage.tsx`). The hero dashboard now runs past the first screen on purpose, which replaces the older "whole dashboard on one screen" on this page only.
+
+## Part 68: Resources rebuilt, one list for every cabinet (Peter, 22 Dec 2026)
+
+- **Every cabinet holds the same resources.** Adding one adds it to every cabinet, each with its own starting amount. "Copy a cabinet", the plus on a cabinet and the row of suggestions at the bottom are gone. A resource a cabinet has no amount for yet is a "Not set" tile for whoever may set it (never filled with 0 by us).
+- **The change log is one row at the top** (`resources/ChangeStrip.tsx`); "See all" opens the whole list.
+- **The pie column has room for three.** With one or two, the free place says "Add a pie chart" and opens the shared totals. More than three scroll inside the column.
+- The even two-in-a-row tiles lasted one evening: see Part 69.
+- **Pies are never flat colour**: a gradient with grain, the biggest slice pulled out, the cabinets' logos over the rim, hatching for "Nobody" (`resources/SharePie.tsx`, used by staff, chairs and delegates).
+- **Command compares the cabinets**: one named row per resource, one column per cabinet, up to four cabinets.
+- No green dot in the red status strip.
+
+## Part 69: Irregular resources, pins and Forces (Peter, 22 Dec 2026)
+
+- **The tiles differ in size on purpose**: one wide, one tall, small ones beside it, then uneven pairs (`src/lib/crisis/forces.ts`, `mosaic`). The same layout in every cabinet, so the two sides compare. Never make them all equal again.
+- **Pins**: whoever may change resources pins up to three; the pinned ones are the big tiles for everyone and come first in every list (`crisis_resource_types.pinned_at`, SQL 083). Until two are pinned, the first plain amounts fill the big places.
+- **A small percentage is a ring**, not a graph. Pressing any tile still opens its history.
+- **Forces**: ships, aircraft, troops and missiles sit in one band at the bottom of the cabinet. A typed amount and the units of that kind on the map are ONE entry ("193", "3 on the map"); what is only on the map shows up by itself. So "Ships on the map" and the other map-unit resources are no longer offered in Add a resource.

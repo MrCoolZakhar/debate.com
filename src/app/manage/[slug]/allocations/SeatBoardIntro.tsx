@@ -45,7 +45,7 @@ export default function SeatBoardIntro({ onTry }: { onTry: () => void }) {
     >
       <Sparkles size={18} strokeWidth={1.5} style={{ color: NEU.ink, flexShrink: 0 }} aria-hidden />
       <span className="flex-1" style={{ minWidth: 200, fontSize: 13.5, lineHeight: 1.35 }}>
-        We&apos;re introducing a new way to do allocations. <strong style={{ fontWeight: 600 }}>Try the seat board</strong>
+        We&apos;re introducing a new way to do allocations. <strong style={{ fontWeight: 600 }}>Try the allocation board</strong>
       </span>
       <span className="flex items-center gap-1.5 flex-shrink-0">
         <button

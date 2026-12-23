@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mail, Info, Send, Repeat, ListChecks, Check, Search, X, ChevronDown, CircleSlash, CheckCircle2,
 } from 'lucide-react';
-import { type QueueEventEmailResult, turnOnDefaultEmail } from '@/lib/emailEvents';
+import type { AllocationQueueResult } from '@/lib/allocationEmail';
 import type { getAuthedClient } from '@/lib/supabase-auth';
 import { CircleFlag } from '@/components/CircleFlag';
 import { NEU, NEU_GRADIENTS, OUTFIT, EASE, NeuButton, NeuInset } from '@/components/neu';
@@ -39,33 +39,53 @@ export { queueAllocationEmails, ALLOCATION_EVENT_KEY } from '@/lib/allocationEma
  * used by the Allocation tab's switch and by the Allocation Assigned editor in
  * Communications (prompt 145), so there is never a second copy of the setting.
  * A verified write: the row must come back, otherwise nothing is reported as saved.
- * Turning automatic sending ON also turns an explicitly switched-off Allocation
- * Assigned email back on (`templateOff`), exactly as the Allocation tab always did;
- * it queues nothing by itself.
+ * It never touches the Allocation Assigned email itself: one the organiser switched
+ * off stays off, and Automatic then shows each seat without an email (Peter, 22 Dec 2026).
  */
 export async function saveAllocationEmailAuto(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
   next: boolean,
-  templateOff: boolean,
-): Promise<{ ok: boolean; templateTurnedOn: boolean }> {
+): Promise<{ ok: boolean }> {
   const { data, error } = await supabase
     .from('conferences')
     .update({ allocation_email_auto: next })
     .eq('id', conferenceId)
     .select('id, allocation_email_auto');
   const row = (data ?? [])[0] as { allocation_email_auto?: boolean } | undefined;
-  if (error || !data || data.length !== 1 || row?.allocation_email_auto !== next) return { ok: false, templateTurnedOn: false };
-  let templateTurnedOn = false;
-  if (next && templateOff) {
-    const res = await turnOnDefaultEmail(supabase, conferenceId, 'allocation_assigned');
-    templateTurnedOn = res.ok;
-  }
-  return { ok: true, templateTurnedOn };
+  if (error || !data || data.length !== 1 || row?.allocation_email_auto !== next) return { ok: false };
+  return { ok: true };
 }
 
-export function allocationSendMessage(result: QueueEventEmailResult, attempted: number): { kind: 'ok' | 'err'; msg: string } {
+/** What both pages say once the switch is saved. `emailOff`: the Allocation Assigned email is switched off. */
+export function allocationAutoSavedMessage(next: boolean, emailOff: boolean): string {
+  if (emailOff) {
+    return next
+      ? 'Each delegate will now see their allocation on Gavelling as you allocate them. No email is sent, because it is off in Communications.'
+      : 'Allocations are on manual release. Nobody sees their allocation until you show it.';
+  }
+  return next
+    ? 'Allocation emails will now send automatically as you allocate delegates.'
+    : 'Allocation emails are on manual release. Nobody is emailed until you send.';
+}
+
+/** Delegates who turned application emails off get no email but still see their seat (prompt 122). */
+function optedOutLine(n: number): string {
+  return n === 1
+    ? '1 has turned off application emails but can see their allocation on Gavelling.'
+    : `${n} have turned off application emails but can see their allocations on Gavelling.`;
+}
+
+export function allocationSendMessage(result: AllocationQueueResult, attempted: number): { kind: 'ok' | 'err'; msg: string } {
   const queued = result.queued ?? 0;
+  const optedOut = result.optedOutApplicationIds?.length ?? 0;
+  // Seats released with the email switched off (prompt 121). The ordinary and the press email have
+  // their own switches, so one wave can be part emailed, part only shown.
+  const shown = result.shownWithoutEmail ?? 0;
+  if (shown > 0) {
+    const line = `Shown to ${shown} delegate${shown === 1 ? '' : 's'} on Gavelling, without an email.`;
+    return { kind: 'ok', msg: queued > 0 ? `Emailed ${queued} delegate${queued === 1 ? '' : 's'}. ${line}` : line };
+  }
   switch (result.outcome) {
     case 'off':
       return { kind: 'err', msg: 'Allocation emails are switched off for this conference. Turn them back on under Communications.' };
@@ -75,12 +95,21 @@ export function allocationSendMessage(result: QueueEventEmailResult, attempted: 
       return { kind: 'err', msg: 'No delegates to email.' };
     default:
       if (queued === 0) {
-        return { kind: 'err', msg: 'Nobody was emailed. Every delegate selected has turned off application emails.' };
+        // Everyone opted out: no email, but the seat is shown (prompt 122), so this is not a failure.
+        if (optedOut > 0 && optedOut >= attempted) {
+          return {
+            kind: 'ok',
+            msg: optedOut === 1
+              ? 'No email sent, because this delegate has turned off application emails. They can now see their allocation on Gavelling.'
+              : 'No emails sent, because these delegates have turned off application emails. They can now see their allocations on Gavelling.',
+          };
+        }
+        return { kind: 'err', msg: optedOut > 0 ? `Nobody was emailed. ${optedOutLine(optedOut)}` : 'Nobody was emailed.' };
       }
       return {
         kind: 'ok',
         msg: queued < attempted
-          ? `Emailed ${queued} of ${attempted} delegates. The rest have turned off application emails.`
+          ? `Emailed ${queued} of ${attempted} delegates.${optedOut > 0 ? ` ${optedOutLine(optedOut)}` : ''}`
           : `Allocation email sent to ${queued} delegate${queued === 1 ? '' : 's'}.`,
       };
   }
@@ -203,11 +232,13 @@ function HoverInfo({ title, lines }: { title: string; lines: [string, string][] 
 // like every other floating layer on this page.
 
 function SendMenu({
-  unsentCount, totalCount, busy, onAllNew, onEveryone, onCustom,
+  unsentCount, totalCount, busy, silent = false, onAllNew, onEveryone, onCustom,
 }: {
   unsentCount: number;
   totalCount: number;
   busy: boolean;
+  /** The email is switched off: the same waves show the seat without one. */
+  silent?: boolean;
   onAllNew: () => void;
   onEveryone: () => void;
   onCustom: () => void;
@@ -294,7 +325,7 @@ function SendMenu({
         }}
       >
         <Send size={14} strokeWidth={1.5} aria-hidden />
-        {busy ? 'Sending' : unsentCount > 0 ? `Send ${unsentCount} waiting` : 'Send'}
+        {busy ? (silent ? 'Showing' : 'Sending') : `${silent ? 'Show' : 'Send'}${unsentCount > 0 ? ` ${unsentCount} waiting` : ''}`}
         <ChevronDown size={14} strokeWidth={1.5} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: `transform 160ms ${EASE}` }} />
       </button>
 
@@ -311,11 +342,11 @@ function SendMenu({
           >
             <style>{'@keyframes allocMenuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }'}</style>
             <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, padding: '6px 11px 4px' }}>
-              Send allocation emails
+              {silent ? 'Show allocations without email' : 'Send allocation emails'}
             </p>
-            {item(Send, `Everyone waiting (${unsentCount})`, 'Everyone seated who has not been emailed yet', onAllNew, unsentCount === 0)}
-            {item(Repeat, `Everyone seated (${totalCount})`, 'Sends again to all seated delegates, including those already emailed', onEveryone, totalCount === 0)}
-            {item(ListChecks, 'Choose who', 'Pick exactly who goes out in this wave', onCustom, totalCount === 0)}
+            {item(Send, `Everyone waiting (${unsentCount})`, silent ? 'Everyone allocated who cannot see their allocation yet' : 'Everyone allocated who has not been emailed yet', onAllNew, unsentCount === 0)}
+            {item(Repeat, `Everyone allocated (${totalCount})`, silent ? 'Shows again to all allocated delegates' : 'Sends again to all allocated delegates, including those already emailed', onEveryone, totalCount === 0)}
+            {item(ListChecks, 'Choose who', silent ? 'Pick exactly who sees theirs now' : 'Pick exactly who goes out in this wave', onCustom, totalCount === 0)}
           </div>
         </Portal>
       )}
@@ -337,8 +368,9 @@ export function AllocationEmailBar({
   busy: boolean;
   onSend: (applicationIds: string[], scope: 'new' | 'all' | 'custom') => void;
   /** The Allocation Assigned template is switched OFF under Communications.
-   *  That off wins over `autoSend`: nothing is queued, automatically or by
-   *  hand, so the bar must never read "Sending automatically" while it holds. */
+   *  That off stops only the email, not the release: Automatic and Send still
+   *  show each delegate their seat on Gavelling (prompt 121), so the bar must
+   *  never say an email went out while it holds. */
   templateOff?: boolean;
   /** Re-enables the template. Queues nothing for delegates already seated. */
   onTurnOnTemplate?: () => void;
@@ -372,7 +404,7 @@ export function AllocationEmailBar({
   // Manual" with the current mode highlighted, the status beneath, and "Send N
   // waiting" whenever the release is manual or someone is waiting. No on/off
   // wording. The saves are the same verified write (saveAllocationEmailAuto).
-  const showSend = !templateOff && targets.length > 0 && (!autoSend || unsent.length > 0);
+  const showSend = targets.length > 0 && (!autoSend || unsent.length > 0);
   const mode = (key: 'auto' | 'manual', label: string, hint: string) => {
     const on = autoSend === (key === 'auto');
     return (
@@ -418,20 +450,23 @@ export function AllocationEmailBar({
             <HoverInfo
               title="How allocation emails go out"
               lines={[
-                ['Automatic', 'Each delegate is emailed their committee and country the moment you seat them. Nothing to remember, nothing to press.'],
-                ['Manual', 'Nobody is emailed when you seat them. You choose when, and who, with Send.'],
-                ['Who has been told', 'Every seated delegate is tracked. "Everyone waiting" covers only those not emailed yet; "Choose who" shows each delegate.'],
+                ['Automatic', 'Each delegate is emailed their committee and country the moment you allocate them. Nothing to remember, nothing to press.'],
+                ['Manual', 'Nobody is emailed when you allocate them. You choose when, and who, with Send.'],
+                ['Who has been told', 'Every allocated delegate is tracked. "Everyone waiting" covers only those not emailed yet; "Choose who" shows each delegate.'],
                 ['The wording', 'Edit the Allocation Assigned email under Communications. Until you write your own, Gavelling sends its default.'],
+                ['Email turned off', 'With the Allocation Assigned email off under Communications, Send and Automatic still show each delegate their allocation on Gavelling, just without an email.'],
               ]}
             />
           </span>
           <span style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.inkSoft }}>
             {templateOff ? (
-              <span style={{ fontWeight: 600, color: NEU.amber }}>
-                Turned off in Communications{unsent.length > 0 ? `, ${unsent.length} waiting` : ''}
-              </span>
+              <>
+                <span style={{ fontWeight: 600, color: NEU.amber }}>Email off in Communications</span>
+                {` · ${sentCount} shown`}
+                {unsent.length > 0 ? ` · ${unsent.length} waiting` : ''}
+              </>
             ) : targets.length === 0 ? (
-              'Nobody seated yet'
+              'Nobody allocated yet'
             ) : (
               <>
                 <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{sentCount}</span> emailed
@@ -453,8 +488,8 @@ export function AllocationEmailBar({
             className="inline-flex"
             style={{ gap: 2, padding: 2.5, borderRadius: 11, background: '#F1ECE1', opacity: templateOff ? 0.6 : 1 }}
           >
-            {mode('auto', 'Automatic', 'Each delegate is emailed the moment you seat them')}
-            {mode('manual', 'Manual', 'Nobody is emailed until you send')}
+            {mode('auto', 'Automatic', templateOff ? 'Each delegate sees their allocation the moment you allocate them' : 'Each delegate is emailed the moment you allocate them')}
+            {mode('manual', 'Manual', templateOff ? 'Nobody sees their allocation until you show it' : 'Nobody is emailed until you send')}
           </span>
 
           {templateOff && onTurnOnTemplate && (
@@ -462,7 +497,7 @@ export function AllocationEmailBar({
               type="button"
               onClick={onTurnOnTemplate}
               disabled={turningOnTemplate}
-              title="Allocation emails are turned off under Communications, so nobody is emailed when you seat them. Turning them on emails the delegates you seat from now on. Anyone already waiting is sent only when you press Send."
+              title="Allocation emails are turned off under Communications, so nobody is emailed when you allocate them. Turning them on emails the delegates you allocate from now on. Anyone already waiting is sent only when you press Send."
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/25"
               style={{
                 height: 32, padding: '0 14px', borderRadius: 999, whiteSpace: 'nowrap',
@@ -480,6 +515,7 @@ export function AllocationEmailBar({
               unsentCount={unsent.length}
               totalCount={targets.length}
               busy={busy}
+              silent={templateOff}
               onAllNew={() => onSend(unsent.map(t => t.applicationId), 'new')}
               onEveryone={() => onSend(targets.map(t => t.applicationId), 'all')}
               onCustom={() => { setInitialPicked([]); setPickerOpen(true); }}
@@ -493,6 +529,7 @@ export function AllocationEmailBar({
           targets={targets}
           initialPicked={initialPicked}
           busy={busy}
+          silent={templateOff}
           onClose={() => setPickerOpen(false)}
           onSend={ids => { setPickerOpen(false); onSend(ids, 'custom'); }}
         />
@@ -504,11 +541,13 @@ export function AllocationEmailBar({
 // ── Custom picker ────────────────────────────────────────────────────────────
 
 function AllocationPicker({
-  targets, initialPicked = [], busy, onClose, onSend,
+  targets, initialPicked = [], busy, silent = false, onClose, onSend,
 }: {
   targets: AllocationTarget[];
   initialPicked?: string[];
   busy: boolean;
+  /** The email is switched off: this shows the seats without one. */
+  silent?: boolean;
   onClose: () => void;
   onSend: (applicationIds: string[]) => void;
 }) {
@@ -536,7 +575,7 @@ function AllocationPicker({
   });
 
   return (
-    <ModalOverlay onClose={onClose} paddingClassName="px-4 py-8" label="Choose who to email">
+    <ModalOverlay onClose={onClose} paddingClassName="px-4 py-8" label={silent ? 'Choose who sees their allocation' : 'Choose who to email'}>
       <div
         className="flex flex-col"
         style={{
@@ -548,10 +587,12 @@ function AllocationPicker({
         <div className="flex items-start justify-between gap-4 mb-1">
           <div>
             <h2 className="font-black text-base" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              Choose Who to Email
+              {silent ? 'Choose Who Sees Their Allocation' : 'Choose Who to Email'}
             </h2>
             <p className="text-xs mt-0.5" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
-              Each delegate gets their own committee and country. Re-sending is allowed. A delegate can be emailed more than once.
+              {silent
+                ? 'Each delegate sees their own committee and country on Gavelling. No email is sent.'
+                : 'Each delegate gets their own committee and country. Re-sending is allowed. A delegate can be emailed more than once.'}
             </p>
           </div>
           <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: NEU.muted, background: 'none', border: 'none', cursor: 'pointer', lineHeight: 0 }} aria-label="Close">
@@ -604,7 +645,7 @@ function AllocationPicker({
         <NeuInset className="flex-1 p-1.5" style={{ borderRadius: 16, overflowY: 'auto', minHeight: 120 }}>
           {shown.length === 0 ? (
             <p className="text-center text-xs py-8" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-              {targets.length === 0 ? 'No delegates are seated yet.' : 'Nobody matches that search.'}
+              {targets.length === 0 ? 'No delegates are allocated yet.' : 'Nobody matches that search.'}
             </p>
           ) : (
             shown.map(t => {
@@ -662,7 +703,7 @@ function AllocationPicker({
             icon={Send}
             style={{ flex: 1, padding: '11px 22px', letterSpacing: 0 }}
           >
-            {busy ? 'Sending…' : `Send to ${picked.size}`}
+            {silent ? (busy ? 'Showing…' : `Show to ${picked.size}`) : busy ? 'Sending…' : `Send to ${picked.size}`}
           </NeuButton>
         </div>
       </div>

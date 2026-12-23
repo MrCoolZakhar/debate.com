@@ -7,7 +7,7 @@ import { Coins, Map as MapIcon, MapPin, Newspaper, X, Zap, type LucideIcon } fro
 import { amount as fmtAmount } from '@/lib/crisis/format';
 import { OUTCOME_LABEL, type DirectiveOutcome } from '@/lib/crisis/types';
 import { CK } from '../../crisisKit';
-import { STATUS_META, describeCharMove, place, round2, type CardEnv } from './effectCards';
+import { STATUS_META, describeCharMove, place, round2, type CardEnv, describeShare } from './effectCards';
 import { countChanges } from './replyDraft';
 import { setSize } from '../map/mapEdits';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -28,6 +28,13 @@ export function buildChanges(env: CardEnv): Change[] {
       out.push({
         id: `r-${id}`, icon: Coins, text: `${t?.name ?? 'Resource'}${owner ? `, ${owner}` : ''}: ${fmtAmount(r.amount)} to ${fmtAmount(round2(r.amount + delta))}`,
         remove: () => setEffects((e) => { const resources = { ...e.resources }; delete resources[id]; return { ...e, resources }; }),
+      });
+    }
+    for (const [id, s] of Object.entries(effects.shares)) {
+      const t = typeById.get(s.type)?.t;
+      out.push({
+        id: `s-${id}`, icon: Coins, text: describeShare(s, t, cabById),
+        remove: () => setEffects((e) => { const shares = { ...e.shares }; delete shares[id]; return { ...e, shares }; }),
       });
     }
     for (const [id, s] of Object.entries(effects.units)) {

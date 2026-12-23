@@ -58,7 +58,7 @@ import {
 } from '@/lib/emailCard';
 import { companyLegalLines } from '@/lib/companyDetails';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { Emoji3D, NEU, NEU_GRADIENTS, OUTFIT, EASE } from '@/components/neu';
@@ -650,7 +650,8 @@ function useImageUpload(conferenceId: string, accessToken: string | null) {
     setError(null);
     const supabase = getAuthedClient(accessToken);
     // PNG or JPEG, never WebP: Outlook on Windows cannot show WebP in an email.
-    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.email, format: 'legacy' });
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.email, maxBytes: MAX_BYTES.email, format: 'legacy' });
+    if (shrunk.tooBig) { setUploading(false); setError(TOO_BIG_MESSAGE); return null; }
     const path = `email-images/${conferenceId}-${Date.now()}.${shrunk.ext}`;
     const { error: upErr } = await supabase.storage
       .from('conference-assets')

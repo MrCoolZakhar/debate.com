@@ -8,6 +8,7 @@ import Portal from '@/components/Portal';
 import { anchorBox } from '@/components/voting/anchorPosition';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import FitToScreen from '@/components/FitToScreen';
+import CommenterCompactSwitch from '@/components/chairConsole/CommenterCompactSwitch';
 import CommitteeIdentityBadge, { emblemMonogram } from '@/components/CommitteeIdentityBadge';
 import SeatAddField from '@/components/SeatAddField';
 import SeatAddPopout from '@/components/chairConsole/SeatAddPopout';
@@ -667,12 +668,11 @@ function notifyCaucusQueueFull(t: ReturnType<typeof useT>) {
 }
 
 // ── Caucus Add Speaker Input ──────────────────────────────────────────────────
-function CaucusAddSpeakerInput({ committee, spokenCountries, onAdd, onAddFirst, onAddLast, maxSpeakers, currentQueueLength, currentSpeakerCountry, onEndCaucus, showAbsent = false }: {
+function CaucusAddSpeakerInput({ committee, spokenCountries, onAdd, maxSpeakers, currentQueueLength, currentSpeakerCountry, onEndCaucus, showAbsent = false }: {
   committee: Committee; spokenCountries: string[]; onAdd: (id: string) => void;
   /** Same as AddSpeakerInput: absent delegates are listed, tagged, and picking one raises the
    *  "This delegation is Absent" notice (after the queue-full check) and adds nobody. */
   showAbsent?: boolean;
-  onAddFirst?: (id: string) => void; onAddLast?: (id: string) => void;
   maxSpeakers?: number; currentQueueLength?: number;
   currentSpeakerCountry?: string | null;
   onEndCaucus?: () => void;
@@ -755,8 +755,8 @@ function CaucusAddSpeakerInput({ committee, spokenCountries, onAdd, onAddFirst, 
             }
             const isFirst = d === topNotOnList;
             return (
-              // A div, not a <button>: it holds the add first / add last buttons (a button in
-              // a button is invalid HTML). Keyboard picks go through the input's Enter.
+              // A div picked on mouse down (the input keeps focus). The add first / add last
+              // buttons are gone (owner, 20 Dec 2026): a pick goes to the end, reorder by drag.
               <div key={d.id} role="option" aria-selected={isFirst} onMouseDown={(e) => { e.preventDefault(); commit(d); }}
                 className={`w-full flex items-center gap-3 px-4 py-2.5 text-start transition-colors cursor-pointer ${isFirst ? 'bg-[#1B3828]/20 text-[#1C1410]' : 'text-[#1C1410] hover:bg-[#DDD4C0]'}`}>
                 <span className="shrink-0 w-6 h-6 inline-flex items-center justify-center">
@@ -767,18 +767,6 @@ function CaucusAddSpeakerInput({ committee, spokenCountries, onAdd, onAddFirst, 
                 {spoke && <span className="text-[10px] text-[#B6871F] shrink-0">{t('caucus_already_spoke')}</span>}
                 {isFirst && !spoke && (
                   <div className="flex items-center gap-1 shrink-0">
-                    {onAddFirst && (
-                      <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); if (refuseIfFull() || refuseIfAbsent(d)) return; onAddFirst(d.id); setQuery(''); }}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#DDD4C0] hover:bg-[#C8BAA8] text-[#B6871F] font-bold border border-[#C8BAA8] transition-colors gv-lift">
-                        {t('caucus_add_first')}
-                      </button>
-                    )}
-                    {onAddLast && (
-                      <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); if (refuseIfFull() || refuseIfAbsent(d)) return; onAddLast(d.id); setQuery(''); }}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#DDD4C0] hover:bg-[#C8BAA8] text-[#B6871F] font-bold border border-[#C8BAA8] transition-colors gv-lift">
-                        {t('caucus_add_last')}
-                      </button>
-                    )}
                     <span className="text-xs text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))]">{t('gsl_enter_hint')}</span>
                   </div>
                 )}
@@ -1308,28 +1296,6 @@ function ModeratedCaucusMain({
     addToCaucusListInDB(committee.id, delegateId, delegate.country, committee.code, committee.dbChairJoinSuffix ?? undefined, 'end');
   };
 
-  const handleCaucusAddFirst = (delegateId: string) => {
-    const delegate = committee.delegates.find((d) => d.id === delegateId);
-    if (!delegate) return;
-    if (queue.some((s) => s.delegateId === delegateId)) return;
-    if (queue.length >= maxByTime) return;
-    const newList = [{ delegateId, country: delegate.country }, ...queue];
-    updateLocal(setCommittee, (c) => ({ ...c, caucusQueue: newList }), true);
-    // One write: min - 1 under the list lock. The old insert-at-0 plus a separate
-    // fire-and-forget reorder could land in either order.
-    addToCaucusListInDB(committee.id, delegateId, delegate.country, committee.code, committee.dbChairJoinSuffix ?? undefined, 'start');
-  };
-
-  const handleCaucusAddLast = (delegateId: string) => {
-    const delegate = committee.delegates.find((d) => d.id === delegateId);
-    if (!delegate) return;
-    if (queue.some((s) => s.delegateId === delegateId)) return;
-    if (queue.length >= maxByTime) return;
-    const newList = [...queue, { delegateId, country: delegate.country }];
-    updateLocal(setCommittee, (c) => ({ ...c, caucusQueue: newList }), true);
-    addToCaucusListInDB(committee.id, delegateId, delegate.country, committee.code, committee.dbChairJoinSuffix ?? undefined, 'end');
-  };
-
   const handleCaucusRemoveFromQueue = (delegateId: string) => {
     // A Room Order placeholder is a turn counter, not a stored row: removing one is one turn
     // fewer, written as `caucus.roomOrderSize - 1`, and every device derives the shorter
@@ -1608,8 +1574,6 @@ function ModeratedCaucusMain({
             committee={committee}
             spokenCountries={spokenCountries}
             onAdd={handleCaucusAddToQueue}
-            onAddFirst={handleCaucusAddFirst}
-            onAddLast={handleCaucusAddLast}
             maxSpeakers={maxByTime}
             currentQueueLength={queue.length}
             currentSpeakerCountry={committee.currentSpeaker?.country ?? null}
@@ -5735,7 +5699,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // Chat is a dialog over the cockpit now, so opening it no longer hides the roster.
   const handleToggleChat = () => setShowChat((v) => !v);
 
+  // A real Commenter in a small window (a second browser beside the Moderator's, or a phone)
+  // gets only the comment dock, nothing on top (owner, 20 Dec 2026).
+  const compactDock = isViewOnly && !!myChairName && !gavelRoleOf(committee).nameHolds && !sessionEnded;
   return (
+    <CommenterCompactSwitch
+      enabled={compactDock}
+      compact={(
+        <FeedbackLogPanel
+          compact
+          committee={committee}
+          chairName={myChairName || committee.chairNames[0] || 'Chair'}
+          currentCountry={dockFloorCountry}
+          feedbackVersion={feedbackVersion}
+        />
+      )}
+    >
     <FitToScreen>
     <SeatArtProvider delegates={committee.delegates}>
     <div data-chair-root className="h-full w-full flex overflow-hidden relative" style={{ backgroundColor: '#EDE7D8' }}>
@@ -6835,6 +6814,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     </div>
     </SeatArtProvider>
     </FitToScreen>
+    </CommenterCompactSwitch>
   );
 }
 

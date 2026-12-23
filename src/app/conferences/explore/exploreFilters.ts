@@ -7,6 +7,9 @@
 // bucket the price filter. Everything here is a function of that row and the
 // conference's date-only columns; no React, no I/O.
 
+import { convertApprox } from '@/lib/fxRates';
+import { EXPERIENCE_KEYS, type ExperienceKey } from './exploreCommittees';
+
 // ── Facets ───────────────────────────────────────────────────────────────────
 
 export interface ConferenceFacet {
@@ -60,23 +63,56 @@ export function matchesRoles(facet: ConferenceFacet | undefined, selected: Reado
 
 // ── Price ────────────────────────────────────────────────────────────────────
 
-export type PriceFilter = '' | 'free' | 'under50' | 'under100';
+export type PriceFilter = '' | 'free' | 'under50' | 'under100' | 'max';
 
-export const PRICE_OPTIONS: { key: PriceFilter; label: string }[] = [
-  { key: 'free', label: 'Free' },
-  { key: 'under50', label: 'Under $50' },
-  { key: 'under100', label: 'Under $100' },
-  { key: '', label: 'Any price' },
+// ── Price in the visitor's currency (Peter, 22 Dec 2026: "currency, max") ───
+
+/** The nearest 1, 2 or 5 times a power of ten: "Under €50", "Under ¥10,000". */
+function roundStep(n: number): number {
+  const mag = Math.pow(10, Math.floor(Math.log10(n)));
+  const steps = [1, 2, 5, 10].map((s) => s * mag);
+  return steps.reduce((a, b) => (Math.abs(Math.log(b / n)) < Math.abs(Math.log(a / n)) ? b : a));
+}
+
+/** The Under 50 / Under 100 limits in `currency`, as round numbers. */
+export function priceSteps(currency: string): { under50: number; under100: number } {
+  const lo = convertApprox(50, 'USD', currency) ?? 50;
+  const hi = convertApprox(100, 'USD', currency) ?? 100;
+  return { under50: roundStep(lo), under100: roundStep(hi) };
+}
+
+/** The delegate fee now in `currency` (approximate); null when nothing is open or it cannot be converted. */
+function feeIn(facet: ConferenceFacet | undefined, currency: string): number | null {
+  if (!facet) return null;
+  if (facet.delegate_fee === 0 || facet.delegate_fee_usd === 0) return 0;
+  if (facet.delegate_fee != null && facet.fee_currency) {
+    if (facet.fee_currency.toUpperCase() === currency) return facet.delegate_fee;
+    const v = convertApprox(facet.delegate_fee, facet.fee_currency, currency);
+    if (v !== null) return v;
+  }
+  return facet.delegate_fee_usd == null ? null : convertApprox(facet.delegate_fee_usd, 'USD', currency);
+}
+
+export function matchesPriceIn(facet: ConferenceFacet | undefined, filter: PriceFilter, currency: string, max: number | null): boolean {
+  if (filter === '' || (filter === 'max' && !max)) return true;
+  const fee = feeIn(facet, currency);
+  if (fee === null) return false;
+  if (filter === 'free') return fee === 0;
+  if (filter === 'max') return fee <= (max ?? 0);
+  return fee < priceSteps(currency)[filter];
+}
+
+// ── Size ─────────────────────────────────────────────────────────────────────
+
+export type SizeKey = 'small' | 'medium' | 'large';
+export const SIZE_OPTIONS: { key: SizeKey; label: string }[] = [
+  { key: 'small', label: 'Under 200' },
+  { key: 'medium', label: '200 to 499' },
+  { key: 'large', label: '500 or more' },
 ];
-
-/** From the approximate USD figure. A conference with nothing open matches only Any. */
-export function matchesPrice(facet: ConferenceFacet | undefined, filter: PriceFilter): boolean {
-  if (filter === '') return true;
-  const usd = facet?.delegate_fee_usd;
-  if (usd === null || usd === undefined) return false;
-  if (filter === 'free') return usd === 0;
-  if (filter === 'under50') return usd < 50;
-  return usd < 100;
+export function sizeOf(delegates: number | null | undefined): SizeKey | null {
+  if (!delegates || delegates <= 0) return null;
+  return delegates < 200 ? 'small' : delegates < 500 ? 'medium' : 'large';
 }
 
 // ── Dates ────────────────────────────────────────────────────────────────────
@@ -142,7 +178,11 @@ export function matchesDateRange(startDate: string | null | undefined, from: str
 // ── The URL ──────────────────────────────────────────────────────────────────
 // Every active filter is in the query so a filtered view can be shared:
 //   ?search= ?continent= ?country= (repeatable) ?format= ?level= ?roles=a,b
-//   ?price= ?when= ?from= ?to= ?sort=desc
+//   ?price= ?max= ?currency= ?when= ?from= ?to= ?sort=asc|desc ?city= ?size=
+//   ?experience= ?crisis=1 ?checkmark=1 ?committee=a,b ?all=1
+
+/** best = Recommended, the default. */
+export type ExploreSort = 'best' | 'asc' | 'desc';
 
 export interface ExploreQuery {
   search: string;
@@ -153,7 +193,18 @@ export interface ExploreQuery {
   when: DateFilter;
   from: string;
   to: string;
-  sort: 'asc' | 'desc';
+  sort: ExploreSort;
+  /** The highest price, with `price` = max. */
+  max: number | null;
+  currency: string;
+  city: string;
+  size: SizeKey[];
+  experience: ExperienceKey[];
+  crisis: boolean;
+  checkmark: boolean;
+  committees: string[];
+  /** The full list ("See all"). */
+  all: boolean;
   /** Only conferences whose Store pays applicants' credit (?sponsored=1). */
   sponsored: boolean;
 }
@@ -162,17 +213,30 @@ export function readExploreQuery(sp: { get(name: string): string | null }): Expl
   const roles = (sp.get('roles') ?? '').split(',').map((s) => s.trim()).filter((s): s is RoleKey => ROLE_KEYS.has(s));
   const price = sp.get('price') as PriceFilter | null;
   const when = sp.get('when') as DateFilter | null;
+  const list = (k: string) => (sp.get(k) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const max = Number(sp.get('max'));
+  const currency = (sp.get('currency') ?? '').toUpperCase();
+  const sort = sp.get('sort');
   const isDate = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
   return {
     search: sp.get('search') ?? '',
     format: sp.get('format') ?? '',
     level: sp.get('level') ?? '',
     roles,
-    price: price === 'free' || price === 'under50' || price === 'under100' ? price : '',
+    price: price === 'free' || price === 'under50' || price === 'under100' || (price === 'max' && max > 0) ? price : '',
     when: when === 'month' || when === 'quarter' || when === 'later' ? when : '',
     from: isDate(sp.get('from')) ? (sp.get('from') as string) : '',
     to: isDate(sp.get('to')) ? (sp.get('to') as string) : '',
-    sort: sp.get('sort') === 'desc' ? 'desc' : 'asc',
+    sort: sort === 'desc' || sort === 'asc' ? sort : 'best',
+    max: Number.isFinite(max) && max > 0 ? max : null,
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : 'USD',
+    city: sp.get('city') ?? '',
+    size: list('size').filter((k): k is SizeKey => SIZE_OPTIONS.some((o) => o.key === k)),
+    experience: list('experience').filter((k): k is ExperienceKey => EXPERIENCE_KEYS.includes(k)),
+    crisis: sp.get('crisis') === '1',
+    checkmark: sp.get('checkmark') === '1',
+    committees: list('committee').slice(0, 12),
+    all: sp.get('all') === '1',
     sponsored: sp.get('sponsored') === '1',
   };
 }
@@ -192,8 +256,17 @@ export function writeExploreQuery(q: ExploreQuery & { continent?: string | null;
   if (q.when) p.set('when', q.when);
   if (q.from) p.set('from', q.from);
   if (q.to) p.set('to', q.to);
-  if (q.sort === 'desc') p.set('sort', 'desc');
+  if (q.price === 'max' && q.max) p.set('max', String(q.max));
+  if (q.price && q.price !== 'free' && q.currency !== 'USD') p.set('currency', q.currency);
+  if (q.city) p.set('city', q.city);
+  if (q.size.length) p.set('size', q.size.join(','));
+  if (q.experience.length) p.set('experience', q.experience.join(','));
+  if (q.crisis) p.set('crisis', '1');
+  if (q.checkmark) p.set('checkmark', '1');
+  if (q.committees.length) p.set('committee', q.committees.join(','));
+  if (q.sort !== 'best') p.set('sort', q.sort);
   if (q.sponsored) p.set('sponsored', '1');
+  if (q.all) p.set('all', '1');
   const s = p.toString();
   return s ? `?${s}` : '';
 }

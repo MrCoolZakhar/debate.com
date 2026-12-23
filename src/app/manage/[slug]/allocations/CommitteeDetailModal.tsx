@@ -181,7 +181,7 @@ export function OpenTierChip({ tier, count, onClick }: { tier: ImportanceTier; c
   return (
     <span
       onClick={onClick ? e => { e.stopPropagation(); onClick(); } : undefined}
-      title={`${count} open ${meta.label.toLowerCase()}-importance seat${count === 1 ? '' : 's'}`}
+      title={`${count} open ${meta.label.toLowerCase()} importance place${count === 1 ? '' : 's'}`}
       className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full"
       style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, cursor: onClick ? 'pointer' : 'default' }}
     >
@@ -441,7 +441,7 @@ export function CommitteeOverviewModal({
                 <span style={{ fontSize: 14, color: NEU.inkSoft }}>/{total}</span>
               </span>
               {hasDoubleSlot && (
-                <span style={{ fontSize: 12, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>{seatsFilled}/{seatsTotal} seats</span>
+                <span style={{ fontSize: 12, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>{seatsFilled}/{seatsTotal} places</span>
               )}
             </span>
           </div>
@@ -518,7 +518,7 @@ export function CommitteeOverviewModal({
                     {flag(0.6)}
                     {countryLine()}
                     <ImportanceDisc tier={slot.importance} />
-                    <PillLook><Plus size={13} strokeWidth={1.75} aria-hidden /> {person ? `Seat ${person.firstName}` : 'Allocate'}</PillLook>
+                    <PillLook><Plus size={13} strokeWidth={1.75} aria-hidden /> {person ? `Allocate ${person.firstName}` : 'Allocate'}</PillLook>
                   </button>
                 );
               }
@@ -590,7 +590,7 @@ export function CommitteeOverviewModal({
                     {onChangeAllocation && onRemoveAllocation && (
                       <RowMenu
                         items={[
-                          { label: 'Change seat', icon: <Repeat size={14} strokeWidth={1.5} />, onClick: () => onChangeAllocation(alloc) },
+                          { label: 'Change allocation', icon: <Repeat size={14} strokeWidth={1.5} />, onClick: () => onChangeAllocation(alloc) },
                           ...(removable ? [{ label: 'Deallocate', icon: <Trash2 size={14} strokeWidth={1.5} />, danger: true, onClick: () => onRemoveAllocation(alloc) }] : []),
                         ]}
                       />

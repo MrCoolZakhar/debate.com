@@ -342,6 +342,23 @@ export const MUNILLION_CSS = `
 .mn-near-full { color: #B9B09A; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
 .mn-near-meta { display: flex; align-items: center; gap: 6px; color: #B9B09A; font-size: 17px; line-height: 1.2; }
 
+/* "Conferences for You" on the end screen (ForYouConferences.tsx): a column left of the end screen on wide
+   screens, mirroring the scoreboard on the right, and inside the end screen where there is no room for it */
+.mn-fy h2 { margin: 0 0 10px; color: #EED98A; font-size: 9px; line-height: 1.6; }
+.mn-fy-list { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.mn-fy .mn-near-card { min-height: 0; padding: 10px; gap: 10px; }
+.mn-fy .mn-near-card.is-skeleton { min-height: 92px; }
+.mn-fy .mn-flag { flex: none; margin-right: 0; }
+.mn-fy.is-inline { margin-top: 2.4vh; text-align: left; }
+.mn-fy.is-inline h2 { text-align: center; }
+.mn-fy.is-side { position: absolute; top: 0; left: 0; width: min(370px, calc((100vw - 700px) / 2 - 44px)); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 14px 16px 12px; scrollbar-width: thin; scrollbar-color: #EED98A transparent; }
+@media (min-width: 720px) and (max-width: 1339px) {
+  .mn-fy.is-inline .mn-fy-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mn-fy.is-inline .mn-near-card { flex-direction: column; align-items: center; text-align: center; }
+  .mn-fy.is-inline .mn-near-text { justify-items: center; }
+}
+
 /* phones: while a game is in play the site's bars step aside and the game takes the whole screen */
 @media (max-width: 1023px) {
   html.mn-playing .mn-nav, html.mn-playing .gv-salebar { display: none !important; }
@@ -369,6 +386,61 @@ export const MUNILLION_CSS = `
   .mn-title { font-size: clamp(22px, 8.4vw, 40px); }
   .mn-card { padding: 14px 16px; }
   .mn-stage.is-quiet-hud > .mn-hud { visibility: hidden; height: 0; overflow: hidden; }
+}
+/* phones, before the game starts (Peter, 22 Dec 2026, Round 4: "I love the MUNillion game page"): the hall is a
+   rounded picture like the homepage's, one plain title and one gold button, real conferences under it. The game itself,
+   from the first question on, is the same full pixel screen as always. */
+.mn-real { display: none; }
+@media (max-width: 639px) {
+  .mn-page { background: #FAF8F3; }
+  .mn-shell:has(.mn-stage.is-door) { padding: 8px 8px 0; }
+  .mn-shell:has(.mn-stage.is-door) .mn-nav { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 30; }
+  .mn-stage.is-door { height: auto; min-height: clamp(430px, calc(100svh - 62px - 296px), 540px); border-radius: 32px; padding: 100px 22px 20px; grid-template-rows: auto 1fr auto; gap: 0; }
+  .mn-stage.is-door .mn-handlayer, .mn-stage.is-door .mn-dim, .mn-stage.is-door .mn-halo, .mn-stage.is-door .mn-scan, .mn-stage.is-door .mn-motes,
+  .mn-stage.is-door > .mn-hud, .mn-stage.is-door > div:empty:not(.mn-bg):not(.mn-shade), .mn-stage.is-door .mn-intro-kicker, .mn-stage.is-door .mn-tagline { display: none; }
+  .mn-stage.is-door .mn-bg { animation: none; inset: 0; background-position: center 22%; }
+  .mn-stage.is-door .mn-shade { background: linear-gradient(180deg, rgba(8,11,16,.62) 0%, rgba(8,11,16,.3) 34%, rgba(8,11,16,.5) 56%, rgba(8,11,16,.92) 100%); }
+  .mn-stage.is-door .mn-title { font-size: clamp(26px, 8.9vw, 38px); }
+  .mn-stage.is-door .mn-main { align-content: end; }
+  .mn-stage.is-door .mn-centre { align-items: stretch; }
+  .mn-stage.is-door .mn-panel.mn-card { width: 100%; min-height: 0 !important; background: none; border: 0; box-shadow: none; padding: 28px 0 0; display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+  .mn-stage.is-door .mn-card > * { flex: 1 1 100%; }
+  .mn-page .mn-stage.is-door .mn-card .mn-px, .mn-page .mn-stage.is-door .mn-card .mn-tx, .mn-page .mn-stage.is-door .mn-bar-zone .mn-px { font-family: var(--font-brand), sans-serif; letter-spacing: 0; font-weight: 500 !important; }
+  .mn-page .mn-stage.is-door .mn-card .mn-h2 { color: #FFFFFF; font-size: 27px; font-weight: 800 !important; letter-spacing: -.03em; line-height: 1.12; margin: 0 !important; }
+  .mn-page .mn-stage.is-door .mn-card .mn-p { color: #FFFFFF; font-size: 16.5px; line-height: 1.36; margin-top: 6px; }
+  .mn-page .mn-stage.is-door .mn-card .mn-intro-sign { flex: 0 1 auto; font-size: 15px; margin-top: 14px; }
+  .mn-page .mn-stage.is-door .mn-card .mn-intro-sign .mn-link { color: #FFFFFF; font-weight: 700 !important; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .mn-stage.is-door .mn-card .mn-row { flex: 0 0 auto; margin-top: 14px; }
+  .mn-page .mn-stage.is-door .mn-card .mn-board-btn { min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; color: #FFFFFF; font-size: 15px; font-weight: 700 !important; text-decoration: underline 2px; text-underline-offset: 4px; }
+  .mn-stage.is-door .mn-board-btn svg { display: none; }
+  .mn-page .mn-stage.is-door .mn-bar-zone { margin-top: 18px; }
+  .mn-page .mn-stage.is-door .mn-bar-zone .mn-btn { width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: #EED98A; color: #1C1410; font-size: 18px; font-weight: 700 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(120,88,10,.22), 0 1px 2px rgba(90,66,10,.28); transition: transform .15s; }
+  .mn-page .mn-stage.is-door .mn-bar-zone .mn-btn:active { transform: scale(.97); }
+  .mn-page .mn-stage.is-door button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+
+  .mn-real { display: block; padding: 22px 16px 10px; font-family: var(--font-brand), sans-serif; color: #1C1410; }
+  .mn-real-h { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 4px 12px; }
+  .mn-real-h h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.025em; line-height: 1.2; }
+  .mn-real-h a { font-size: 15px; font-weight: 700; color: #1C1410; text-decoration: none; box-shadow: 0 2px 0 #1C1410; white-space: nowrap; }
+  .mn-real-l { display: grid; gap: 11px; }
+
+  /* the guide and the conferences near you, on the light page */
+  .mn-page .mn-about { background: none; border-top: 0; padding: 28px 20px 8px; }
+  .mn-page .mn-about .mn-px, .mn-page .mn-about .mn-tx, .mn-page .mn-about h2 { font-family: var(--font-brand), sans-serif; letter-spacing: 0; }
+  .mn-page .mn-about h2 { color: #1C1410; font-size: 21px; font-weight: 800 !important; letter-spacing: -.025em; line-height: 1.2; margin: 14px 0 0; }
+  .mn-page .mn-about p, .mn-page .mn-about li, .mn-page .mn-about dd { color: #5C5248; font-size: 16px; line-height: 1.5; }
+  .mn-page .mn-about-tiers b { color: #8A6614; font-size: 18px; font-weight: 800 !important; }
+  .mn-page .mn-about-faq { grid-template-columns: minmax(0, 1fr); }
+  .mn-page .mn-about-faq dt { color: #1C1410; font-size: 17px; font-weight: 700; }
+  .mn-page .mn-about-links a { color: #1C1410; }
+  .mn-page .mn-near { padding-bottom: 32px; }
+  .mn-page .mn-near-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .mn-page .mn-near-card { background: #FFFFFF; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(60,44,20,.10), 0 8px 20px -12px rgba(60,44,20,.24); font-family: var(--font-brand), sans-serif; }
+  .mn-page .mn-near-card.is-skeleton { background: #EFE9DB; }
+  .mn-page .mn-near-name { color: #1C1410; font-size: 18px; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; }
+  .mn-page .mn-near-full { color: #5C5248; font-size: 14px; line-height: 1.3; }
+  .mn-page .mn-near-meta { color: #5C5248; font-size: 14px; line-height: 1.3; }
 }
 @media (max-height: 640px) {
   .mn-tagline { display: none; }

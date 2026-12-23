@@ -37,7 +37,7 @@ const UNITS: Unit[] = [
 /** Where ExComm can see: its own territory (North America, Western Europe) and a ring around each of its units. */
 const SIGHT = UNITS.filter((u) => u.side === 'us').map((u) => ({ x: u.x, y: u.y, r: u.kind === 'recon' ? 70 : 62 }));
 
-function Token({ u, moving }: { u: Unit; moving: boolean }) {
+function Token({ u, moving, dur }: { u: Unit; moving: boolean; dur: number }) {
   const color = u.side === 'us' ? GREEN : RED;
   const Glyph = GLYPH[u.kind];
   const body: ReactNode = (
@@ -53,7 +53,7 @@ function Token({ u, moving }: { u: Unit; moving: boolean }) {
     const path = `M${fx} ${fy} Q${vx} ${vy} ${u.x} ${u.y}`;
     return (
       <g style={{ filter: 'drop-shadow(0 3px 5px rgba(27,56,40,0.4))' }}>
-        <animateMotion dur="5.5s" repeatCount="indefinite" path={path} keyPoints="0;1;1;0" keyTimes="0;0.55;0.8;1" calcMode="linear" />
+        <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={path} keyPoints="0;1;1;0" keyTimes="0;0.55;0.8;1" calcMode="linear" />
         {body}
       </g>
     );
@@ -61,9 +61,9 @@ function Token({ u, moving }: { u: Unit; moving: boolean }) {
   return <g transform={`translate(${u.x} ${u.y})`} style={{ filter: 'drop-shadow(0 3px 5px rgba(27,56,40,0.4))' }}>{body}</g>;
 }
 
-export default function WorldArt({ moving = false, fog = true, radius = 16, fill = false, view }: { moving?: boolean; fog?: boolean; radius?: number; fill?: boolean; view?: string }) {
+export default function WorldArt({ moving = false, fog = true, radius = 16, fill = false, view, dur = 5.5 }: { moving?: boolean; dur?: number; fog?: boolean; radius?: number; fill?: boolean; view?: string }) {
   const shown = fog ? UNITS.filter((u) => u.side === 'us' || SIGHT.some((s) => Math.hypot(s.x - u.x, s.y - u.y) < s.r + 8)) : UNITS;
-  const id = moving ? 'wa-m' : fill ? 'wa-f' : 'wa-s';
+  const id = moving ? (fill ? 'wa-mf' : 'wa-m') : fill ? 'wa-f' : 'wa-s';
   return (
     <svg viewBox={view ?? `0 0 ${W} ${H}`} preserveAspectRatio={fill ? 'xMidYMid slice' : undefined}
       style={{ display: 'block', width: '100%', height: fill ? '100%' : 'auto', borderRadius: radius, overflow: 'hidden', fontFamily: 'var(--font-brand), Inter, sans-serif' }} aria-hidden="true">
@@ -111,7 +111,7 @@ export default function WorldArt({ moving = false, fog = true, radius = 16, fill
         const [fx, fy] = u.from!; const [vx, vy] = u.via ?? u.from!;
         return <path key={i} d={`M${fx} ${fy} Q${vx} ${vy} ${u.x} ${u.y}`} fill="none" stroke={u.side === 'us' ? GREEN : RED} strokeWidth={2} strokeDasharray="4 6" opacity={0.45} />;
       })}
-      {shown.map((u, i) => <Token key={i} u={u} moving={moving} />)}
+      {shown.map((u, i) => <Token key={i} u={u} moving={moving} dur={dur} />)}
     </svg>
   );
 }

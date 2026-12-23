@@ -15,7 +15,10 @@
 //  3. Signed in: CLAIM MY REGISTRATION calls `claim_import_invite`, which
 //     attaches the application + allocations to the caller, then we land them
 //     on the conference role view.
-//  4. Invalid / already-claimed tokens show a clean, self-contained card.
+//  4. (21 Dec 2026) A used link still resolves: its card says the place is
+//     already theirs (`yours`), or which account joined (masked) and what to
+//     do about it. A broken link, one no registration has any more, says it
+//     was removed or cut off when copied. Neither is ever "not found".
 //  5. (27 Sep 2026) A claimant who already holds a place of the same role at
 //     this conference on this account (the organiser imported them under
 //     another email) gets the server's own sentence (reason 'duplicate') and
@@ -68,6 +71,10 @@ interface ImportInvite {
   ok: boolean;
   reason?: string;
   claimed?: boolean;
+  /** The signed-in caller is the account that joined with this link. */
+  yours?: boolean;
+  /** The account that joined, masked (m***@gmail.com), or null. */
+  claimed_email_masked?: string | null;
   invited_name?: string | null;
   invited_email_masked?: string | null;
   role?: string;
@@ -161,8 +168,9 @@ export default function ImportInvitePage() {
     // Wait for auth to settle so the CTA renders the right variant, but the
     // resolve RPC is anon-safe either way.
     if (authLoading) return;
+    // Again when the signed-in person changes, so `yours` is right after they log in here.
     void Promise.resolve().then(() => resolve());
-  }, [authLoading, resolve]);
+  }, [authLoading, resolve, user?.id]);
 
   async function handleClaim() {
     if (claiming) return;
@@ -197,9 +205,9 @@ export default function ImportInvitePage() {
     }
     if (result.reason === 'claimed') {
       // Claimed by ANOTHER account (the server answers ok for the caller's own
-      // claim). Expected, not reported.
+      // claim). Expected, not reported. Read again, so the card can say which.
+      await resolve();
       setClaiming(false);
-      setState('claimed');
       return;
     }
     if (result.reason === 'auth_required') {
@@ -225,13 +233,13 @@ export default function ImportInvitePage() {
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
         <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          Invitation Not Found
+          This Link Doesn&apos;t Work
         </h1>
         <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-          This invitation link is not valid. It may have been claimed already or removed. Ask your conference organizer to send you a new one.
+          We couldn&apos;t find a registration for this link. The organisers may have removed it, or the link was cut off when it was copied. Open the full link from your email again, or ask the organisers to send you a new one.
         </p>
-        <Link href="/conferences/explore" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
-          Browse conferences
+        <Link href={user ? '/account/conferences' : '/conferences/explore'} className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
+          {user ? 'My conferences' : 'Browse conferences'}
         </Link>
       </CardShell>
     );
@@ -279,19 +287,46 @@ export default function ImportInvitePage() {
   }
 
   if (state === 'claimed') {
+    const usedConf = invite?.conference;
+    const acr = usedConf?.acronym || usedConf?.full_name || 'this conference';
+    const yours = !!user && invite?.yours === true;
+    const by = invite?.claimed_email_masked ? `, using the account ${invite.claimed_email_masked}` : '';
+    const joined = `Someone already joined ${acr} with this link${by}.`;
+    const pill = 'inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none';
     return (
       <CardShell>
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
         <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          Already Claimed
+          {yours ? <>You&apos;re Already In</> : 'This Invitation Has Been Used'}
         </h1>
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-          This invitation has already been claimed. If you claimed it, your conference is waiting in My conferences. If not, ask the person who sent it for a new link.
+        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+          {yours
+            ? `Your place at ${acr} is on this account. This link has already done its job.`
+            : user
+              ? `${joined} You're logged in with a different account. If the place is yours, log out and log in with that account. If not, ask the organisers of ${acr} to send you a new link.`
+              : `${joined} If that's you, log in to open your dashboard.`}
         </p>
-        <Link href="/account/conferences" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
-          Go to my conferences
-        </Link>
+        {yours ? (
+          <div className="flex flex-wrap gap-3">
+            {usedConf && (
+              <Link href={`/conferences/${usedConf.slug}/role/${invite?.role || 'delegate'}`} className={pill} style={primaryPillStyle}>
+                Open my dashboard
+              </Link>
+            )}
+            <Link href="/account/conferences" className={pill} style={secondaryPillStyle}>
+              My conferences
+            </Link>
+          </div>
+        ) : user ? (
+          <Link href="/account/conferences" className={pill} style={primaryPillStyle}>
+            My conferences
+          </Link>
+        ) : (
+          <AuthLink next={nextPath} className={pill} style={primaryPillStyle}>
+            Log in
+          </AuthLink>
+        )}
       </CardShell>
     );
   }

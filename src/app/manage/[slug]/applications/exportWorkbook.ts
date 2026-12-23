@@ -209,7 +209,7 @@ export function buildApplicationsSheets(opts: {
   const overviewHeader: Cell[] = [
     'Name', 'Email', 'Date of birth', 'Age', 'Nationality', 'Role', 'Status', 'Payment', 'Society',
     'Submitted', 'Assigned Committee',
-    ...(team ? ['Job Board picks', 'Seated committee', 'Public title'] : []),
+    ...(team ? ['Job Board picks', 'Committee they chair', 'Public title'] : []),
     'Assigned Country',
   ];
   const overviewRow = (a: ExportApplication): Cell[] => [

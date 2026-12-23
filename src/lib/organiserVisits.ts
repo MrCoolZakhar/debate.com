@@ -15,7 +15,11 @@
 import { useEffect } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 
-export type OrganiserVisitPage = 'communications' | 'store';
+/** The launch track's own stamps (17 Dec 2026, mark_organiser_visit): 'share'
+ *  stamps conferences.shared_at, 'tour' stamps Communications and Store
+ *  together, 'skip:<step key>' records a step the organiser moved past
+ *  (conferences.launch_skipped). */
+export type OrganiserVisitPage = 'communications' | 'store' | 'share' | 'tour' | `skip:${string}`;
 
 const PREFIX = 'gv-organiser-visit-';
 const key = (conferenceId: string, page: OrganiserVisitPage) => `${PREFIX}${page}-${conferenceId}`;
@@ -34,13 +38,20 @@ export function hasVisitedOrganiserPage(conferenceId: string, page: OrganiserVis
 }
 
 /** Record the visit: localStorage at once, then the server stamp, fire-and-forget. */
-export function markOrganiserVisit(conferenceId: string, page: OrganiserVisitPage): void {
-  if (typeof window === 'undefined' || !conferenceId) return;
-  try { window.localStorage.setItem(key(conferenceId, page), '1'); } catch { /* private mode */ }
+export function markOrganiserVisit(conferenceId: string, page: OrganiserVisitPage): Promise<void> {
+  if (typeof window === 'undefined' || !conferenceId) return Promise.resolve();
+  try {
+    window.localStorage.setItem(key(conferenceId, page), '1');
+    // The tour is both pages: keep the instant ticks the dashboard reads.
+    if (page === 'tour') {
+      window.localStorage.setItem(key(conferenceId, 'communications'), '1');
+      window.localStorage.setItem(key(conferenceId, 'store'), '1');
+    }
+  } catch { /* private mode */ }
   const k = key(conferenceId, page);
-  if (sentThisLoad.has(k)) return;
+  if (sentThisLoad.has(k)) return Promise.resolve();
   sentThisLoad.add(k);
-  void (async () => {
+  return (async () => {
     try {
       const client = await getFreshAuthedClient();
       if (!client) return;

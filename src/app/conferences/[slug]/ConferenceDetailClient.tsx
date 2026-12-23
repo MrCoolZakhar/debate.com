@@ -25,7 +25,7 @@ import { getFlagUrl, getCountryByName } from '@/lib/countries';
 import { effectiveSlotArt, parseGroups, type SlotGroup } from '@/lib/slotGroups';
 import { OrganizerPencil } from '@/components/OrganizerPencil';
 import ProfileLink from '@/components/ProfileLink';
-import { LogoDisc } from '@/components/LogoDisc';
+import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { uploadConferenceAsset } from '@/lib/conferenceAssets';
 // Compact: public price displays abbreviate at 10k (Rp300000 -> Rp300k).
@@ -57,6 +57,7 @@ import {
 } from '@/components/CommitteeEditorModal';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
+import { isPreviewFrame, onPreviewMessage } from '@/lib/previewFrame';
 import { friendlyError } from '@/lib/friendlyError';
 import { reportCrash } from '@/lib/reportCrash';
 
@@ -70,10 +71,14 @@ import OtherRolesBlock from './OtherRolesBlock';
 import { useFitSticky } from './useFitSticky';
 import { ContactOrganisers, conferenceContactEmails, copyEmailWithToast } from './ContactOrganisers';
 import { BottomToastHost } from './BottomToast';
-import { isGavellingListing, isPastListing, listingMeta } from '@/lib/listings';
+import { isGavellingListing, listingMeta } from '@/lib/listings';
+import { editionIsOver, todayUtcIso, type NextEdition } from '@/lib/nextEdition';
+import { isTestConference } from '@/lib/publicConferences';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark';
 import { ListingCta, ListingSourceNote } from './ListingParts';
+import EndedEdition from './EndedEdition';
+import RemindMeBell from './RemindMeBell';
 import JoinTheTeam from './JoinTheTeam';
 import ConferenceReviewGate from '@/components/reviews/ConferenceReviewGate';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
@@ -147,6 +152,8 @@ interface Conference {
   tiktok_url: string | null;
   whatsapp_url: string | null;
   website_url: string | null;
+  /** A partner that takes applications on its own site (prompt 124, set by us only): every Apply opens it. */
+  external_apply_url?: string | null;
   contact_email: string | null;
   organizer_id: string;
   min_age: number | null;
@@ -700,9 +707,17 @@ export interface ConferenceDetailClientProps {
   aboutFallback?: React.ReactNode;
   /** The same About facts without a card or heading, drawn inside the description card. */
   aboutInline?: React.ReactNode;
+  /** The UTC day the server drew this page ('YYYY-MM-DD'), so the first paint agrees with it on
+   *  whether the conference is over. Only the landing page passes it and `nextEdition`. */
+  renderedOn?: string;
+  /** Where a finished conference points (src/lib/nextEdition.ts). */
+  nextEdition?: NextEdition | null;
 }
 
-export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], overviewFooter = null, placeLinks = null, aboutFallback = null, aboutInline = null }: ConferenceDetailClientProps) {
+/** The roles whose opening sends the reminder email (_conference_taking_applications). */
+const REMINDER_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'];
+
+export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], overviewFooter = null, placeLinks = null, aboutFallback = null, aboutInline = null, renderedOn, nextEdition = null }: ConferenceDetailClientProps) {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
   const router = useRouter();
@@ -723,9 +738,56 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const [canPreview, setCanPreview] = useState(false);
   const previewing = isPreview && canPreview;
 
+  // The organiser dashboard's phone (src/lib/previewFrame.ts): this same page inside an iframe,
+  // seen as a visitor sees it. In there nothing is counted, no site-wide pop-up opens, the
+  // organiser's own controls and reads are skipped, and the dashboard can push colours and a
+  // description in while they are being typed (before anything is saved). Decided in an effect,
+  // so the server HTML and the first client render are identical.
+  const [inFrame, setInFrame] = useState(false);
+  const [liveTheme, setLiveTheme] = useState<ConferenceTheme | null>(null);
+  const [liveDescription, setLiveDescription] = useState<string | null>(null);
+  // A banner or logo saved a moment ago on the dashboard: a key that is present wins over the
+  // page's own copy (null clears it), so the phone changes at once, before any reload.
+  const [liveImages, setLiveImages] = useState<{ banner_url?: string | null; logo_url?: string | null }>({});
+  useEffect(() => {
+    if (!isPreviewFrame()) return;
+    setInFrame(true);
+    // The phone is only the page: a tap on a link must not take it somewhere else (scrolling still
+    // works). Next's Link skips its own navigation when the click is already default-prevented.
+    const blockLinks = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') ?? '';
+      if (href.startsWith('#')) return;
+      e.preventDefault();
+    };
+    document.addEventListener('click', blockLinks, true);
+    document.addEventListener('auxclick', blockLinks, true);
+    const off = onPreviewMessage((msg) => {
+      if (msg.type === 'theme') setLiveTheme(msg.theme ?? {});
+      else if (msg.type === 'description') setLiveDescription(typeof msg.description === 'string' ? msg.description : '');
+      else if (msg.type === 'images') {
+        setLiveImages(prev => ({
+          ...prev,
+          ...('banner_url' in msg ? { banner_url: msg.banner_url ?? null } : {}),
+          ...('logo_url' in msg ? { logo_url: msg.logo_url ?? null } : {}),
+        }));
+      }
+    });
+    return () => {
+      off();
+      document.removeEventListener('click', blockLinks, true);
+      document.removeEventListener('auxclick', blockLinks, true);
+    };
+  }, []);
+
   const [conference, setConference] = useState<Conference | null>(initialConference);
   const [committees, setCommittees] = useState<Committee[]>(initialCommittees);
   const [roleConfigs, setRoleConfigs] = useState<RoleConfig[]>([]);
+  // The roles were really read: "nothing is open" from a failed read must not offer a reminder.
+  const [rolesRead, setRolesRead] = useState(false);
+  const [today, setToday] = useState(() => renderedOn ?? todayUtcIso());
+  useEffect(() => { setToday(todayUtcIso()); }, []);
   /* Pricing read through the RLS-bypassing fees view, so an unpublished
      conference still shows its real price to a visitor holding the link. */
   const [viewPrice, setViewPrice] = useState<DelegatePrice | null>(null);
@@ -998,10 +1060,18 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // Perceived-perf: warm the apply route's JS chunk + loading UI so the "Apply"
   // CTA (which navigates via router.push) feels instant. Prefetch is a no-op in
   // dev and safe/idempotent in prod; does not change any data semantics.
+  const conferenceKnown = !!conference;
+  const externalApplyUrl = conference?.external_apply_url ?? null;
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || !conferenceKnown || externalApplyUrl) return; // applications on their own site: the form is never opened
+    if (isPreviewFrame()) return; // the dashboard's phone: nothing is warmed for a page nobody applies on
     router.prefetch(`/conferences/${slug}/apply`);
-  }, [slug, router]);
+  }, [slug, router, conferenceKnown, externalApplyUrl]);
+  /** THE one way a role card opens an application: our form, or the partner's own site. */
+  const openApply = (role: string) => {
+    if (externalApplyUrl) window.open(externalApplyUrl, '_blank', 'noopener,noreferrer');
+    else router.push(`/conferences/${slug}/apply?role=${role}`);
+  };
   // Stripe checkout return (?payment=success|cancelled from create-checkout's
   // success_url/cancel_url, still targets the plain landing URL). Off the
   // participant tab, switch to it in place so the confirmation banner below
@@ -1224,7 +1294,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
         id, slug, full_name, acronym, country, city, format, student_level,
         start_date, end_date, dates_tbd, fee_amount, fee_currency, expected_delegates,
         description, logo_url, banner_url, is_public, status,
-        instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url,
+        instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, external_apply_url,
         contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
         connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
         financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
@@ -1243,7 +1313,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             id, slug, full_name, acronym, country, city, format, student_level,
             start_date, end_date, dates_tbd, fee_amount, fee_currency, expected_delegates,
             description, logo_url, banner_url, is_public, status,
-            instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url,
+            instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, external_apply_url,
             contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
             connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
             financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
@@ -1275,7 +1345,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     // ?preview=1 alone — see `previewing` above. Needs the authed client: the
     // RPC reads auth.uid(), and the anon client this function otherwise uses
     // for a public conference carries no session.
-    if (session) {
+    if (session && !isPreviewFrame()) {
       const authedForPreview = getAuthedClient(session.access_token);
       authedForPreview.rpc('is_conference_organizer', { conf_id: conf.id }).then(({ data }) => {
         setCanPreview(!!data);
@@ -1296,6 +1366,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
     setCommittees((committeesRes.data as Committee[]) ?? []);
     setRoleConfigs((roleConfigsRes.data as RoleConfig[]) ?? []);
+    setRolesRead(!roleConfigsRes.error);
 
     /* Only needed when the role-config read was refused — i.e. an unpublished
        conference seen by someone who is not an organiser. Skipping it when the
@@ -1452,7 +1523,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       setCommitteeOccupied(occMap);
     }
 
-    if (user && session) {
+    // The dashboard's phone shows the page as a visitor sees it: none of the signed-in person's own
+    // reads, and above all not the claim below, which writes (src/lib/previewFrame.ts).
+    if (user && session && !isPreviewFrame()) {
       const authedSupabase = getAuthedClient(session.access_token);
 
       // Existing-user claim: attaches any imported applications/allocations
@@ -1669,7 +1742,16 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // optional-chained — the loading/404 wrappers below need it before the
   // conference is guaranteed to exist, and the main return further down
   // reuses the same value once it is.
-  const activeTheme: ConferenceTheme = previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {});
+  const activeTheme: ConferenceTheme = liveTheme ?? (previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {}));
+
+  // The dashboard's live description (see inFrame above): shown exactly like the saved one, through
+  // the same rich-description component. Re-applied if a refresh brings the saved text back.
+  const savedDescription = conference?.description;
+  const hasConference = !!conference;
+  useEffect(() => {
+    if (liveDescription === null || !hasConference || savedDescription === liveDescription) return;
+    setConference((c) => (c && c.description !== liveDescription ? { ...c, description: liveDescription } : c));
+  }, [liveDescription, hasConference, savedDescription]);
   const themeVars = themeCssVars(activeTheme);
   // The database's clock, so whether a role is open is decided the way
   // guard_application_write() decides it, not by a phone set a day off.
@@ -1821,8 +1903,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const listingInfo = isListing ? listingMeta(conference) : null;
   const pane: TabKey = isListing ? 'overview' : activeTab;
   // A listing's images may be third party: drawn through our own route (src/lib/listingImage.ts).
-  const bannerSrc = conferenceImageSrc(conference, 'banner', conference.banner_url);
-  const logoSrc = conferenceImageSrc(conference, 'logo', conference.logo_url);
+  const bannerSrc = conferenceImageSrc(conference, 'banner', 'banner_url' in liveImages ? liveImages.banner_url : conference.banner_url);
+  const logoSrc = conferenceImageSrc(conference, 'logo', 'logo_url' in liveImages ? liveImages.logo_url : conference.logo_url);
   // A listing (not on Gavelling yet) shows no partners.
   const orbitPartners = isListing ? [] : partners;
   const countryObj = getCountryByName((conference.country ?? "").trim());
@@ -1857,6 +1939,14 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     return 'open';
   }
 
+  // "1 April", with the year only when it is not this year.
+  function fmtUntil(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString('en-GB', sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   function isRoleOpen(r: RoleConfig): boolean {
     const s = getRoleWindowStatus(r);
     return s === 'open' || s === 'open-always';
@@ -1880,9 +1970,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           opensLabel: windowStatus === 'opens-soon' && r.applications_open_at
             ? `Opens ${fmtWindowDate(r.applications_open_at)}`
             : null,
+          closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
         };
       })}
-      onPick={(role) => { router.push(`/conferences/${slug}/apply?role=${role}`); }}
+      onPick={openApply}
     />
   );
 
@@ -1891,8 +1982,32 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
   const isOnline = conference.format === 'online';
 
+  // Over (owner, 22 Dec 2026): the rail says so and offers the next edition, nothing else.
+  const isOver = editionIsOver(conference, today);
+  // "Remind me" only while the email can still come: public, not started, delegates not closed, and
+  // none of the roles that send it open already (the database would count the person as told).
+  const reminderRoles = enabledRoles.filter(r => REMINDER_ROLES.includes(r.role));
+  const bellShown = conference.is_public && !isOver && !isTestConference(conference)
+    && (conference.dates_tbd || !conference.start_date || conference.start_date.slice(0, 10) > today)
+    && (isListing || (rolesRead
+      && reminderRoles.every(r => !isRoleOpen(r))
+      && !reminderRoles.some(r => r.role === 'delegate' && getRoleWindowStatus(r) === 'closed')));
+  const someRoleOpensSoon = enabledRoles.some(r => getRoleWindowStatus(r) === 'opens-soon');
+  const bell = bellShown ? (
+    <RemindMeBell
+      listing={isListing}
+      disabled={inFrame}
+      conference={{
+        id: conference.id, slug: conference.slug, acronym: conference.acronym, full_name: conference.full_name,
+        logo_url: conference.logo_url, listed_by: conference.listed_by ?? null, city: conference.city, country: conference.country,
+        start_date: conference.start_date, end_date: conference.end_date, dates_tbd: !!conference.dates_tbd, past: false, open: false,
+      }}
+    />
+  ) : null;
+
   // Role-aware sidebar state
-  const isOrganizerViewer = !!organizerRole || isOrganizer;
+  // In the dashboard's phone the organiser sees what a delegate sees: no edit pencils, no pop-ups to edit with.
+  const isOrganizerViewer = (!!organizerRole || isOrganizer) && !inFrame;
   // The rail rides up over the banner beside the stat tiles (owner, 19 Oct
   // 2026). On the You tab of anyone with an application (organisers who also
   // applied included) the rail is gone at every width and the page widens to
@@ -1999,7 +2114,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
       <div className="relative z-10 flex flex-col min-h-screen">
         {/* Overlay nav: floats over the hero so the banner reaches the very top */}
-        <SiteNav overlay />
+        {!inFrame && <SiteNav overlay />}
 
         {/* After SiteNav, not before: SiteNav's floating pill otherwise sits on
             top of the banner text. Same shape as the apply flow's own preview
@@ -2074,7 +2189,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     src={logoSrc}
                     alt={conference.acronym}
                     size={150}
-                    fallbackText={conference.acronym.slice(0, 3)}
+                    fallbackText={discLetters(conference.acronym)}
                     style={{ boxShadow: '0 14px 28px rgba(0,0,0,0.45)' }}
                   />
                   {isOrganizerViewer && (
@@ -2112,7 +2227,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     its own row above the title, partners on its rim. */}
                 {orbitPartners.length > 0 && (
                   <PartnerOrbit partners={orbitPartners} size={60} dot={18} maxSlots={6} className="sm:hidden" style={{ marginBottom: 18 }}>
-                    <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={conference.acronym.slice(0, 3)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
+                    <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={discLetters(conference.acronym)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
                   </PartnerOrbit>
                 )}
                 <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '11px', color: 'var(--gv-on-main)', letterSpacing: '0.14em', marginBottom: '6px' }}>
@@ -2457,7 +2572,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         src={logoSrc}
                         alt={conference.acronym}
                         size={80}
-                        fallbackText={conference.acronym.slice(0, 3)}
+                        fallbackText={discLetters(conference.acronym)}
                       />
                     )}
                     <div className="min-w-0">
@@ -2662,6 +2777,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   roleConfigs={roleConfigs}
                   myAllocation={myAllocation}
                   committees={committees}
+                  externalApplyUrl={externalApplyUrl}
                   allocationSwapMode={conference.allocation_swap_mode}
                   financialAidEnabled={conference.financial_aid_enabled}
                   aidBlocks={normalizeBlocks(conference.aid_questions)}
@@ -2791,16 +2907,32 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
               <div ref={railRef} className="flex flex-col gap-4 md:sticky md:top-3 lg:top-[84px]">
 
-                {/* A listing: "Visit their website" and "Claim it free" instead of Apply, and no prices
-                    (its roles are closed and its fees are not ours to show). */}
-                {isListing ? (
+                {isOver && (
+                  <EndedEdition key={conference.id} conference={conference} initialNext={nextEdition}>
+                    {isListing && (
+                      <ListingCta
+                        past
+                        fullName={conference.full_name}
+                        shortName={conferenceAcronymLabel(conference) || conference.full_name}
+                        slug={conference.slug}
+                        website_url={conference.website_url}
+                        instagram_url={conference.instagram_url}
+                      />
+                    )}
+                  </EndedEdition>
+                )}
+                {/* A listing: the bell, "Visit their website" and the claim instead of Apply, and no prices
+                    (its roles are closed and its fees are not ours to show). Once it is over, only
+                    someone who organises or took part keeps their own card below the one above. */}
+                {isOver && (isListing || !(isOrganizerViewer || myApplications[0])) ? null : isListing ? (
                   <ListingCta
                     fullName={conference.full_name}
                     shortName={conferenceAcronymLabel(conference) || conference.full_name}
                     slug={conference.slug}
                     website_url={conference.website_url}
                     instagram_url={conference.instagram_url}
-                    past={isPastListing(conference)}
+                    past={false}
+                    bell={bell}
                   />
                 ) : (<>
                 {/* Apply CTA, always first */}
@@ -2987,12 +3119,20 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               View your dashboard
                             </a>
                             {/* Several roles per person (9 Nov 2026): the other roles they can still apply for. */}
-                            {otherRolesFor(myApp.role, 'main')}
+                            {!isOver && otherRolesFor(myApp.role, 'main')}
                           </>
                         );
                       })()
                     ) : enabledRoles.length === 0 ? (
-                      !user ? (
+                      bell ? (
+                        <>
+                          <div className="flex items-start justify-between gap-2 mb-4">
+                            <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>Applications Are Not Open Yet</p>
+                            {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
+                          </div>
+                          {bell}
+                        </>
+                      ) : !user ? (
                         /* 4, Signed out, nothing set up yet: one Apply now through sign-in */
                         <>
                           <div className="flex items-center justify-between gap-2 mb-1">
@@ -3029,11 +3169,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       <>
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>
-                            {hasOpenRoles ? 'Choose how you apply' : 'Applications are closed'}
+                            {hasOpenRoles ? 'Choose how you apply' : someRoleOpensSoon ? 'Applications Open Soon' : 'Applications are closed'}
                           </p>
                           {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
                         </div>
-                        {!hasOpenRoles && (
+                        {!hasOpenRoles && !bell && (
                           <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '6px 0 0 0' }}>
                             Check back when applications open.
                           </p>
@@ -3052,12 +3192,17 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               opensLabel: windowStatus === 'opens-soon' && r.applications_open_at
                                 ? `Opens ${fmtWindowDate(r.applications_open_at)}`
                                 : null,
+                              closesLabel: windowStatus === 'open' && r.applications_close_at ? `Open until ${fmtUntil(r.applications_close_at)}` : null,
                             };
                           })}
-                          onPick={(role) => {
-                            router.push(`/conferences/${slug}/apply?role=${role}`);
-                          }}
+                          onPick={openApply}
                         />
+                        {externalApplyUrl && (
+                          <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
+                            Applications for {conference.acronym || conference.full_name}{' '}are on their website. You&apos;ll join on Gavelling once they import you.
+                          </p>
+                        )}
+                        {bell && <div className="mt-4">{bell}</div>}
                       </>
                     )}
                     {/* The organisers' email (18 Oct 2026): straight under
@@ -3597,7 +3742,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       block), so this row leads with the seats. */}
                                   <div className="flex items-center gap-2 mt-1.5">
                                     <span className="text-[12px] font-semibold" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
-                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`}
+                                      {!isCrisis && c.delegation_size >= 2 ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each` : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'place' : 'places')}`}
                                     </span>
                                     {isCrisis && (
                                       <>
@@ -3661,7 +3806,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     <div className="flex items-center justify-between mb-1.5">
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '0.08em', color: '#6B5F52' }}>
                                         {hasDoubles
-                                          ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} seats`
+                                          ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} places`
                                           : `${countriesTaken}/${countryCapacity} FILLED`}
                                       </span>
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', color: 'var(--gv-muted)' }}>
@@ -3750,7 +3895,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       const { countryCapacity } = committeeStats(c);
                       const seatsLine = !isCrisis && c.delegation_size >= 2
                         ? `${countryCapacity} ${countryCapacity === 1 ? 'country' : 'countries'} · ${c.delegation_size} delegates each`
-                        : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'seat' : 'seats')}`;
+                        : `${countryCapacity} ${isCrisis ? (countryCapacity === 1 ? 'role' : 'roles') : (countryCapacity === 1 ? 'place' : 'places')}`;
                       return <CommitteeInfoDialog committee={c} seatsLine={seatsLine} onClose={() => setCommitteeInfoId(null)} />;
                     })()}
 
@@ -3793,8 +3938,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {showFill && (
                                   <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '10px', letterSpacing: '0.1em', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
                                     {hasDoubles
-                                      ? `${seatsTaken}/${seatCapacity} SEATS FILLED`
-                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'SEATS'} FILLED`}
+                                      ? `${seatsTaken}/${seatCapacity} PLACES FILLED`
+                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'PLACES'} FILLED`}
                                   </p>
                                   )}
                                 </div>
@@ -3914,7 +4059,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               })()}
 
               {/* Join the Team: this conference's live Job Board listings; renders nothing when there are none. */}
-              {!isListing && <JoinTheTeam conferenceId={conference.id} />}
+              {!isListing && !isOver && <JoinTheTeam conferenceId={conference.id} />}
 
               {overviewFooter}
 
@@ -4020,7 +4165,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   {assetUploading ? (
                     <Loader size={48} />
                   ) : logoSrc ? (
-                    <LogoDisc src={logoSrc} alt={conference.acronym} size={80} fallbackText={conference.acronym.slice(0, 3)} />
+                    <LogoDisc src={logoSrc} alt={conference.acronym} size={80} fallbackText={discLetters(conference.acronym)} />
                   ) : (
                     <Plus size={20} strokeWidth={2.2} style={{ color: 'var(--gv-muted)' }} />
                   )}
@@ -4135,7 +4280,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           />
         )}
 
-        <SiteFooter />
+        {!inFrame && <SiteFooter />}
       </div>
       <BottomToastHost />
     </div>

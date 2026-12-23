@@ -5,7 +5,8 @@
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import styles from './landing.module.css';
-import { DEMO_HREF, MAILTO } from './demo';
+import { DEMO_HREF } from './demo';
+import { ContactButton } from './ContactCrisis';
 import { PriceSentence } from './PriceLine';
 
 type Item = { title: string; answer: ReactNode };
@@ -14,7 +15,7 @@ type Item = { title: string; answer: ReactNode };
 export const ITEMS: Item[] = [
   {
     title: 'How do I add a crisis committee?',
-    answer: <p>Open your conference in Manage, go to Committees and add a committee with the type Crisis. Its live room is made with it. Then press Set up the crisis on its card. Every organiser has that button from 24 December 2026; before then, <a href={MAILTO}>get in touch</a> and we switch it on for you.</p>,
+    answer: <p>Open your conference in Manage, go to Committees and add a committee with the type Crisis. Its live room is made with it. Then press Set up the crisis on its card. Every organiser has that button from 24 December 2026; before then, <ContactButton>get in touch</ContactButton> and we switch it on for you.</p>,
   },
   {
     title: 'What does the set-up ask for?',
@@ -51,7 +52,7 @@ export default function Guide() {
     <section className={`${styles.wrap} ${styles.section} ${styles.guide}`} aria-labelledby="crisis-guide">
       <div className={styles.guideHead}>
         <h2 id="crisis-guide" className={styles.h2}>The Crisis Guide</h2>
-        <p className={styles.lead}>The short answers. Anything else, <a href={MAILTO}>write to us</a>.</p>
+        <p className={styles.lead}>The short answers. Anything else, <ContactButton>write to us</ContactButton>.</p>
       </div>
       <ol className={styles.guideList}>
         {ITEMS.map((it) => (

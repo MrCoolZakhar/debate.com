@@ -646,7 +646,14 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
       ) : (
         <main className="gv-jobs-wrap" style={{ paddingBottom: 'clamp(40px, 4vw, 64px)' }}>
           <header className="gv-jobs-head" style={{ paddingTop: 'clamp(12px, 1.4vw, 22px)' }}>
-            <h1 className="gv-jobs-h1">Job <GoldWord>Board</GoldWord></h1>
+            <div>
+              {/* The Job Board left the top bar (22 Dec 2026): Explore is how people reach it, so it leads back there. */}
+              <Link href="/conferences/explore" className="gv-jobs-backall" style={{ textDecoration: 'none' }}>
+                <ChevronLeft size={18} strokeWidth={2.2} aria-hidden />
+                Explore
+              </Link>
+              <h1 className="gv-jobs-h1">Job <GoldWord>Board</GoldWord></h1>
+            </div>
             <div className="gv-jobs-head-acts">
               <span className="gv-jobs-act">
                 <PostListingButton onClick={posting.post} />

@@ -69,7 +69,7 @@ export interface AlwaysSentEmail { key: string; label: string; description: stri
 const JOURNEY_LOOK: Record<string, { emoji: string; icon: LucideIcon; short: string }> = {
   'When They Apply': { emoji: 'Inbox tray', icon: Inbox, short: 'Apply' },
   'When You Decide': { emoji: 'Check mark button', icon: BadgeCheck, short: 'Decide' },
-  'When They Get a Seat': { emoji: 'Chair', icon: Armchair, short: 'Seat' },
+  'When They Get an Allocation': { emoji: 'Chair', icon: Armchair, short: 'Allocation' },
   'When They Pay': { emoji: 'Money bag', icon: Wallet, short: 'Pay' },
   'Before the Conference': { emoji: 'Spiral calendar', icon: CalendarDays, short: 'Before' },
   'After the Conference': { emoji: 'Trophy', icon: Trophy, short: 'After' },

@@ -620,7 +620,7 @@ export function DelegationSizeStepper({ value, onChange, noun }: {
         type="button"
         onClick={() => { if (can) onChange(next); }}
         disabled={!can}
-        aria-label={dir < 0 ? 'Fewer delegates per seat' : 'More delegates per seat'}
+        aria-label={dir < 0 ? 'Fewer delegates per place' : 'More delegates per place'}
         title={
           next === 1 ? `Single delegation: one delegate per ${noun}`
             : next === 2 ? `Double delegation: two delegates share each ${noun}`
@@ -635,7 +635,7 @@ export function DelegationSizeStepper({ value, onChange, noun }: {
     );
   };
   return (
-    <div role="group" aria-label="Delegates per seat" className="inline-flex flex-shrink-0 items-center gap-2.5">
+    <div role="group" aria-label="Delegates per place" className="inline-flex flex-shrink-0 items-center gap-2.5">
       <span className="inline-flex items-center gap-2 rounded-full p-1" style={{ backgroundColor: '#EFE9DB', boxShadow: 'inset 0 1px 2px rgba(27,56,40,0.10)' }}>
         {btn(-1)}
         <span aria-live="polite" className="tabular-nums" style={{ minWidth: 14, textAlign: 'center', fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: C.forest }}>

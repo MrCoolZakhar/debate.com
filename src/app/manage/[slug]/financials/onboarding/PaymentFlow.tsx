@@ -30,8 +30,15 @@
 // pop-up a quiet "Set up later" under the cards while a way is in use: it asks
 // first, then nothing is in use and every saved detail stays for later.
 // Each step saves on Continue, so closing halfway keeps what was saved.
+// `inline` (17 Dec 2026, the launch track's payments step): the same flow drawn INSIDE its
+// parent instead of as a pop-up: no scrim, no fixed position, no close X, no Escape or scroll
+// lock, the steps fill the container and the welcome intro card is skipped (the step above it
+// already says what this is). Inline also skips step 6, Registration Fee (the applications step
+// already sets the delegate price, so typing it again would charge twice), and the Done screen
+// has no link out to Settings. Nothing else changes: every step, call and sentence is the same,
+// and onClose still means "the flow is finished".
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft, Building2, Check, CircleCheck, Coins, CreditCard, Gift, HandCoins, ImageUp, Link2, Phone, QrCode, ReceiptText, Wallet, X,
@@ -65,6 +72,12 @@ const NOTE_MAX = 500;
 const QR_MAX_BYTES = 5 * 1024 * 1024;
 
 export const FLOW_CSS = `
+.gv-buy-panel.gv-pf-inline[data-tone]{max-width:none;width:100%;height:auto;max-height:none;min-height:0;margin:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible;animation:none}
+.gv-buy-panel.gv-pf-inline[data-tone] .gv-buy-body{overflow:visible;flex-direction:column;flex:0 0 auto}
+.gv-pf-inline .gv-fd-pop{padding:0;gap:16px}
+.gv-pf-inline .gv-fd-pop-title{padding-right:0;font-size:22px}
+.gv-pf-inline .gv-pf-step{display:none}
+.gv-pf-inline .gv-fd-footbar{margin:6px 0 0;padding:12px 0 2px;background:none}
 .gv-pf-step{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#5A5046}
 .gv-pf-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:720px){.gv-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -132,12 +145,22 @@ const IN_PERSON_NOTE_NEEDED = 'Add the instructions for paying in person, for ex
 
 const qrUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/conference-assets/${path.split('/').map(encodeURIComponent).join('/')}`;
 
-export default function PaymentFlow({ conference, mode, startStep, readOnly, onClose, onChanged }: {
+/** The flow's frame when it sits inside a page: the panel's own class (so every
+ *  descendant rule written for the pop-up still applies), none of its chrome. */
+const InlineShell = ({ label, testId, panelClass, children }: Pick<ComponentProps<typeof PurchaseShell>, 'label' | 'testId' | 'panelClass' | 'children'>) => (
+  <div className={`gv-buy-panel gv-pf-inline${panelClass ? ` ${panelClass}` : ''}`} data-tone="light" role="group" aria-label={label} data-testid={testId}>
+    <div className="gv-buy-body">{children}</div>
+  </div>
+);
+
+export default function PaymentFlow({ conference, mode, startStep, readOnly, inline = false, onClose, onChanged }: {
   conference: Conference;
   /** 'welcome' runs all the steps; 'payment' is the Payment Method pop-up (steps 1, 2, 4 and 5). */
   mode: 'welcome' | 'payment';
   startStep?: Step;
   readOnly: boolean;
+  /** Drawn inside its parent, not as a pop-up (see the note at the top). */
+  inline?: boolean;
   onClose: () => void;
   /** Re-read the conference and the dashboard after something was saved. */
   onChanged: () => void;
@@ -152,7 +175,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
   // Opened straight on the currency step (the Change door): never suggest the bank country's currency.
   const openedOnCurrency = startStep === 2;
   // The intro card before step 1 (prompt 106): only the welcome flow opened from the start.
-  const [intro, setIntro] = useState(mode === 'welcome' && startStep === undefined && !conference.platform_collects);
+  const [intro, setIntro] = useState(mode === 'welcome' && startStep === undefined && !conference.platform_collects && !inline);
   // The success screen's summary, read fresh when Done is reached.
   const [summary, setSummary] = useState<FinancialsDashboard['settings'] | null>(null);
   const [country, setCountry] = useState(conference.payout_country || getCountryByName(conference.country)?.code || '');
@@ -332,7 +355,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
   };
   /** What saving the main method did before several methods existed. */
   const finishMain = () => {
-    if (mode === 'welcome') setStep(6);
+    if (mode === 'welcome') setStep(inline ? 7 : 6);
     else { notifyOk('Payment method saved', 'financials'); onClose(); }
   };
 
@@ -640,13 +663,14 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
     skip = () => setStep(8);
   }
 
+  const Shell = (inline ? InlineShell : PurchaseShell) as unknown as typeof PurchaseShell;
   const showBack = typeof step === 'number' && step > 1 && step < 8;
   const fitted = intro || step === 8 || !!conference.platform_collects;
   /** Back from a step (prompt 34): the kind cards and the form return to the list when opened from it. */
   const backFrom = (st: Step): Step => {
     if (st === 4) return backToList.current ? 'list' : mode === 'payment' ? 2 : 3;
     if (st === 5) return backToList.current && method === current ? 'list' : 4;
-    if (st === 6) return multiAllowed ? 'list' : 5;
+    if (st === 6 || (inline && st === 7)) return multiAllowed ? 'list' : 5;
     return (typeof st === 'number' ? st - 1 : 2) as Step;
   };
 
@@ -656,7 +680,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
       <style>{DASH_CSS}</style>
       <style>{FLOW_CSS}</style>
       <style>{PURCHASE_CSS}</style>
-      <PurchaseShell tone="light" label={mode === 'welcome' ? 'Welcome to Financials' : 'Payment method'} onClose={onClose} panelClass={fitted ? 'gv-fd-mid gv-fd-fit' : 'gv-fd-wide gv-fd-fit'} testId="financials-payment-flow">
+      <Shell tone="light" label={mode === 'welcome' ? 'Welcome to Financials' : 'Payment method'} onClose={onClose} panelClass={fitted ? 'gv-fd-mid gv-fd-fit' : 'gv-fd-wide gv-fd-fit'} testId="financials-payment-flow">
         <div className="gv-fd-pop gv-st">
           {conference.platform_collects ? (
             <div className="gv-pf-done">
@@ -692,7 +716,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
               onBack={() => { setErr(''); setStep(2); }}
               onEditMain={() => { backToList.current = true; setMethod(current); setErrs({}); setErr(''); setWaysVersion(v => v + 1); setStep(5); }}
               onAddFirst={() => { backToList.current = true; setMethod(null); setErrs({}); setErr(''); setStep(4); }}
-              onDone={() => { if (mode === 'welcome') setStep(6); else onClose(); }}
+              onDone={() => { if (mode === 'welcome') setStep(inline ? 7 : 6); else onClose(); }}
               onChanged={() => { onChanged(); setWaysVersion(v => v + 1); }}
             />
           ) : step === 8 ? (
@@ -714,8 +738,10 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
                     title={summary.addons_active > 0 ? `${summary.addons_active} add-on${summary.addons_active === 1 ? '' : 's'}` : 'No add-ons'} />
                 </div>
               )}
-              <button type="button" className="gv-st-btn gv-st-forest" style={{ marginTop: 4 }} onClick={onClose}>Go to Financials</button>
-              <Link href={`/manage/${conference.slug}/settings?tab=applications`} className="gv-st-link" onClick={onClose}>Set fees for each role</Link>
+              <button type="button" className="gv-st-btn gv-st-forest" style={{ marginTop: 4 }} onClick={onClose}>{inline ? 'Done' : 'Go to Financials'}</button>
+              {inline
+                ? <p className="gv-fd-note" style={{ margin: 0 }}>You can add extra fees and add-ons later in Financials.</p>
+                : <Link href={`/manage/${conference.slug}/settings?tab=applications`} className="gv-st-link" onClick={onClose}>Set fees for each role</Link>}
             </div>
           ) : (
             <>
@@ -769,7 +795,7 @@ export default function PaymentFlow({ conference, mode, startStep, readOnly, onC
             </>
           )}
         </div>
-      </PurchaseShell>
+      </Shell>
     </>
   );
 }

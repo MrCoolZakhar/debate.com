@@ -25,8 +25,8 @@ import AdventNavButton from '@/components/advent/AdventNavButton';
 import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
-// Six items since 19 Oct 2026: Start Session, List your Conference, Explore,
-// Job Board, Pricing, Contact. History: five one-word items (owner, 25 Sep 2026): Sessions, Create,
+// Six items (Peter, 22 Dec 2026): Start Session, List your Conference, Explore, Games, Store,
+// Contact. The job board is part of Explore now (/jobs still works and lights Explore). History: five one-word items (owner, 25 Sep 2026): Sessions, Create,
 // Explore, Pricing, Contact (Help until 18 Oct 2026). Sentence case since the owner's taste boards (25 Sep
 // 2026: no tracked capitals; the active item is ink with a short forest
 // underline, Airbnb's category-rail manner, not a forest pill). No stacked
@@ -50,8 +50,6 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
   { en: 'Session', es: 'Sesión', fr: 'Session', ar: 'جلسة', pt: 'Sessão', kicker: { en: 'Start', es: 'Iniciar', fr: 'Lancer', ar: 'ابدأ', pt: 'Iniciar' }, href: '/sessions' },
   { en: 'Conference', es: 'Conferencia', fr: 'Conférence', ar: 'مؤتمر', pt: 'Conferência', kicker: { en: 'List your', es: 'Publica tu', fr: 'Publiez votre', ar: 'أضف', pt: 'Publique sua' }, href: '/conferences/new' },
   { en: 'Explore',  es: 'Explorar', fr: 'Explorer', ar: 'استكشف', pt: 'Explorar', href: '/conferences/explore' },
-  // The cross-conference job board (prompt 1, 19 Oct 2026). Plain like Explore.
-  { en: 'Job Board', es: 'Bolsa de Trabajo', fr: 'Offres', ar: 'الوظائف', pt: 'Vagas', href: '/jobs' },
   // MUNillion, the daily MUN game (prompt 91, 27 Nov 2026).
   { en: 'Games',    es: 'Juegos',   fr: 'Jeux',     ar: 'ألعاب', pt: 'Jogos',  href: '/munillion',
     bubble: { tone: 'daily', en: 'Daily', es: 'Diario', fr: 'Du jour', ar: 'يومي', pt: 'Diário' } },
@@ -69,7 +67,6 @@ const NAV_MORE: Record<string, Partial<Record<string, readonly [string, string?,
   '/sessions': { zh: ['会议', '开始'], ru: ['Заседание', 'Начать'], ko: ['회의', '시작'], ja: ['会議', '開始'], de: ['Sitzung', 'Starten'], cs: ['Zasedání', 'Zahájit'], sk: ['Zasadnutie', 'Spustiť'], tr: ['Oturum', 'Başlat'] },
   '/conferences/new': { zh: ['大会', '发布你的'], ru: ['Конференция', 'Добавьте свою'], ko: ['컨퍼런스', '등록하기'], ja: ['大会', '掲載する'], de: ['Konferenz', 'Deine'], cs: ['Konference', 'Přidejte svou'], sk: ['Konferencia', 'Pridajte svoju'], tr: ['Konferans', 'Ekle:'] },
   '/conferences/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
-  '/jobs': { zh: ['职位'], ru: ['Вакансии'], ko: ['채용'], ja: ['募集'], de: ['Stellen'], cs: ['Pozice'], sk: ['Pozície'], tr: ['İlanlar'] },
   '/munillion': { zh: ['游戏', undefined, '每日'], ru: ['Игры', undefined, 'Сегодня'], ko: ['게임', undefined, '매일'], ja: ['ゲーム', undefined, '毎日'], de: ['Spiele', undefined, 'Täglich'], cs: ['Hry', undefined, 'Denně'], sk: ['Hry', undefined, 'Denne'], tr: ['Oyunlar', undefined, 'Günlük'] },
   '/store': { zh: ['商店'], ru: ['Магазин'], ko: ['스토어'], ja: ['ストア'], de: ['Shop'], cs: ['Obchod'], sk: ['Obchod'], tr: ['Mağaza'] },
   '/contact': { zh: ['联系'], ru: ['Контакты'], ko: ['문의'], ja: ['お問い合わせ'], de: ['Kontakt'], cs: ['Kontakt'], sk: ['Kontakt'], tr: ['İletişim'] },
@@ -84,10 +81,11 @@ function navWord(words: { en: string }, language: string, more?: string): string
  *  chooser and the creator under it, EXPLORE on /conferences/explore only
  *  (owner, 12 Oct 2026: it stayed lit on a conference's own page; a
  *  conference page, /conferences/all and /conferences/in/* light nothing),
- *  JOB BOARD on /jobs and everything under it, GAMES on /munillion and under it, STORE on /store and /store/credits,
+ *  and on the open roles at /jobs, GAMES on /munillion and under it, STORE on /store and /store/credits,
  *  CONTACT on /contact only. */
 function isExplorePath(pathname: string): boolean {
-  return pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/');
+  return pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/')
+    || pathname === '/jobs' || pathname.startsWith('/jobs/');
 }
 
 function isNavLinkActive(pathname: string | null, href: string | null): boolean {
@@ -95,7 +93,6 @@ function isNavLinkActive(pathname: string | null, href: string | null): boolean 
   if (href === '/sessions') return isSessionsPath(pathname) && !pathname.startsWith('/create');
   if (href === '/conferences/new') return pathname.startsWith('/conferences/new');
   if (href === '/conferences/explore') return isExplorePath(pathname);
-  if (href === '/jobs') return pathname === '/jobs' || pathname.startsWith('/jobs/');
   if (href === '/munillion') return pathname === '/munillion' || pathname.startsWith('/munillion/');
   if (href === '/store') return pathname === '/store' || pathname.startsWith('/store/');
   if (href === '/contact') return pathname === '/contact';
@@ -116,6 +113,8 @@ interface SiteNavProps {
    * Ink-colored controls switch to light-on-dark treatment.
    */
   overlay?: boolean;
+  /** Overlay mode only: push the header down this many px, for a hero drawn as an inset card. */
+  drop?: number;
   /**
    * Hide the language (globe) toggle. Used on conference-side surfaces that
    * are not translated yet, so the toggle would offer no working choices.
@@ -126,7 +125,7 @@ interface SiteNavProps {
 export default function SiteNav(props: SiteNavProps = {}) {
   // `logoOverride` and `brand` are still accepted (other pages pass them) but
   // no longer read: there is ONE wordmark since 25 Sep 2026.
-  const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
+  const { overlay = false, drop = 0, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
   // Languages are a sessions feature: every conferences-side page is English
   // only and shows no switcher (owner, 18 Sep 2026).
@@ -283,7 +282,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <div
       className="hidden lg:flex fixed top-0 left-1/2 -translate-x-1/2 items-center pointer-events-none"
       // The Motion to Save bar (src/components/store/SaleBar.tsx) publishes how much of it is on screen.
-      style={{ zIndex: 40, height: 72, top: 'var(--gv-sale-bar-offset, 0px)' }}
+      style={{ zIndex: 40, height: 72, top: drop ? `calc(var(--gv-sale-bar-offset, 0px) + ${drop}px)` : 'var(--gv-sale-bar-offset, 0px)' }}
     >
         <div
           className="rounded-full pointer-events-auto"
@@ -295,7 +294,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
             display: 'grid',
             gridTemplateColumns: `repeat(${navLinks.length}, 1fr)`,
             alignItems: 'center',
-            backgroundColor: 'rgba(250, 248, 243, 0.72)',
+            backgroundColor: 'rgba(253, 251, 246, 0.93)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
             border: '1px solid rgba(221, 212, 192, 0.85)',
@@ -389,7 +388,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <>
       <nav
         className={`${overlay ? 'absolute top-0 left-0 right-0' : 'relative'} z-30 flex items-center justify-between px-6 md:px-14 shrink-0`}
-        style={{ height: '72px' }}
+        style={{ height: '72px', top: overlay && drop ? drop : undefined }}
       >
         {desktopPill}
         {/* Logo + language toggle (left side) */}
@@ -539,28 +538,14 @@ export default function SiteNav(props: SiteNavProps = {}) {
             /* The avatar alone (picture, else initials) opens the shared menu. */
             <ProfileAvatarMenu size={60} />
           ) : (
-            /* Signed-out: SIGN IN as a text link, the way the site draws links
-               (owner, 25 Sep 2026: the gradient pill was hard to see over the
-               dark hero). Light over the overlay, forest ink on light pages. */
+            /* Signed out: the crisp gold button (Peter's Round 4 drawings, 22 Dec 2026). */
             <AuthLink
-              className="inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] focus-visible:ring-offset-2 rounded"
+              className="inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 bg-[#EED98A] hover:bg-[#F3E3A1]"
               style={{
-                color: overlay ? '#FAF8F3' : '#1B3828',
-                height: 42,
-                padding: '0 6px',
-                fontSize: '13px',
-                fontWeight: 800,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                fontFamily: "var(--font-brand), sans-serif",
-                textDecoration: 'underline',
-                textUnderlineOffset: '4px',
-                textDecorationThickness: '1.5px',
-                textShadow: overlay ? '0 1px 8px rgba(0,0,0,0.35)' : undefined,
-                transition: 'color 150ms ease',
+                color: '#1C1410', height: 44, padding: '0 22px', borderRadius: 22,
+                fontSize: '15px', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(120,88,10,0.22), 0 1px 2px rgba(90,66,10,0.28)',
               }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = overlay ? '#EED98A' : '#B6871F'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = overlay ? '#FAF8F3' : '#1B3828'; }}
             >
               Sign in
             </AuthLink>
@@ -616,7 +601,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         style={{
-          top: overlay ? '72px' : undefined,
+          top: overlay ? `${72 + drop}px` : undefined,
           // Measured, never guessed — see the sheetMax effect above.
           maxHeight: menuOpen ? `${sheetMax}px` : '0px',
           // Only a sheet that genuinely does not fit scrolls; `overflow-hidden`

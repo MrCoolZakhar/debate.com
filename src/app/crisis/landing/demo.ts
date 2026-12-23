@@ -60,7 +60,6 @@ export const PRESIDIUM_PEOPLE: Array<[string, string]> = [
   ['Nikita Khrushchev', 'khrushchev'], ['Fidel Castro', 'castro'], ['Andrei Gromyko', 'gromyko'], ['Che Guevara', 'guevara'], ['Anatoly Dobrynin', 'dobrynin'],
 ];
 
-export const MAILTO = 'mailto:info@gavelling.com?subject=Gavelling%20Crisis';
 export const SETUP_HREF = '/conferences/new';
 /** Try it now: the shared demo crisis (any signed-in account can open it and try it as anyone in it). */
 export const DEMO_HREF = '/crisis/gavelling-test-mun-2027/jcc';

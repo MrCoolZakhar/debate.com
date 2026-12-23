@@ -328,7 +328,7 @@ export function TimelineEntry({
                 {attendedEntry && (
                   <p
                     className="inline-flex items-center gap-1 mt-1"
-                    title="Gavelling recorded this seat from the conference's own allocation."
+                    title="Gavelling recorded this place from the conference's own allocation."
                     style={{ color: '#2A5A3C', fontFamily: OUTFIT, fontSize: '11px', fontWeight: 600, margin: '4px 0 0 0' }}
                   >
                     <Landmark size={12} strokeWidth={2.2} aria-hidden />

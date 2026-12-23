@@ -116,7 +116,7 @@ export function GavellingImportPopup({ invoice, busy, err, onClose, onPay }: {
         <p className="gv-imp-mode">
           {invoice.acceptMode === 'submitted'
             ? 'They arrive as submitted applications, for you to accept in Applications.'
-            : 'They arrive accepted, or assigned when the file gives them a seat.'}
+            : 'They arrive accepted, or assigned when the file gives them an allocation.'}
         </p>
         {err ? <ErrorLine>{err}</ErrorLine> : null}
         <GoldButton onClick={onPay} busy={busy} busyText="One moment…" testId="gavelling-import-pay">{label}</GoldButton>

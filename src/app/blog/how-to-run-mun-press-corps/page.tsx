@@ -214,7 +214,7 @@ export default function HowToRunMunPressCorps() {
           Press chairs and press delegates can also join the press committee&apos;s own debate room from the Press Desk. It is a good place to run the editorial meeting, take roll, or hold a mock press briefing.
         </p>
         <p>
-          You can set up the committees, seats and roles for the whole conference at <Link href="/conferences/organise">gavelling.com/conferences/organise</Link>; organising on Gavelling costs the organiser nothing.
+          You can set up the committees, seats and roles for the whole conference at <Link href="/conferences/new">gavelling.com/conferences/new</Link>; organising on Gavelling costs the organiser nothing.
         </p>
 
         <H2>A First-Year Press Corps Checklist</H2>

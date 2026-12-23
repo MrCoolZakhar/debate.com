@@ -222,7 +222,7 @@ export function ParliamentGroupPopup({
               )}
 
               <div>
-                <SetupLabel htmlFor="gv-gp-new">Add seats</SetupLabel>
+                <SetupLabel htmlFor="gv-gp-new">Add places</SetupLabel>
                 <textarea
                   id="gv-gp-new"
                   rows={3}
@@ -235,7 +235,7 @@ export function ParliamentGroupPopup({
                 <div className="mt-2 flex items-center gap-3">
                   <button type="button" className="gv-gp-btn gv-gp-ghost" disabled={typedNames.length === 0} onClick={addTyped}>
                     <Plus size={15} aria-hidden />
-                    {typedNames.length > 1 ? `Add ${typedNames.length} seats` : 'Add seat'}
+                    {typedNames.length > 1 ? `Add ${typedNames.length} places` : 'Add place'}
                   </button>
                   {addNote && <span className="gv-gp-note" role="status">{addNote}</span>}
                 </div>
@@ -246,7 +246,7 @@ export function ParliamentGroupPopup({
                   <div className="gv-gp-confirm" role="alertdialog" aria-label={`Remove ${short}?`}>
                     <p>
                       Remove {short}?{' '}
-                      {members.length > 0 ? `Its ${members.length} ${members.length === 1 ? 'seat goes' : 'seats go'} back to Unassigned.` : 'It has no seats.'}
+                      {members.length > 0 ? `Its ${members.length} ${members.length === 1 ? 'place goes' : 'places go'} back to Unassigned.` : 'It has no places.'}
                     </p>
                     <div className="flex gap-2">
                       <button type="button" className="gv-gp-btn gv-gp-ghost" autoFocus onClick={() => setConfirmRemove(false)}>Keep it</button>
@@ -264,9 +264,9 @@ export function ParliamentGroupPopup({
             {/* ── Right: its seats, then Unassigned ── */}
             <div className="gv-gp-col gv-gp-right">
               <div className="gv-gp-listwrap">
-                <SetupLabel aside={`${members.length}`}>Seats in {short}</SetupLabel>
+                <SetupLabel aside={`${members.length}`}>Places in {short}</SetupLabel>
                 {members.length === 0 ? (
-                  <p className="gv-gp-empty">No seats yet. Add some, or pick them from Unassigned.</p>
+                  <p className="gv-gp-empty">No places yet. Add some, or pick them from Unassigned.</p>
                 ) : (
                   <ul className="gv-gp-list">
                     {members.map((m) => (
@@ -298,10 +298,10 @@ export function ParliamentGroupPopup({
                             <button type="button" className="gv-gp-ic" onClick={() => { setEditing(m.idx); setEditDraft(m.name); }} title="Rename" aria-label={`Rename ${m.name}`}><PenLine size={15} /></button>
                             <button type="button" className={`gv-gp-ic${m.isObserver ? ' gv-gp-lit' : ''}`} aria-pressed={m.isObserver} onClick={() => onToggleObserver(m.idx)} title={m.isObserver ? 'Observer. Make a voting member' : 'Mark as observer'} aria-label={`${m.isObserver ? 'Make voting member' : 'Mark as observer'}: ${m.name}`}><Megaphone size={15} /></button>
                             {onSeatFlag && (
-                              <button type="button" className={`gv-gp-ic${m.logoUrl ? ' gv-gp-lit' : ''}`} onClick={() => onSeatFlag(m.idx)} title={m.logoUrl ? 'Replace this seat\u2019s picture' : 'Give this seat its own picture'} aria-label={`Picture for ${m.name}`}><ImagePlus size={15} /></button>
+                              <button type="button" className={`gv-gp-ic${m.logoUrl ? ' gv-gp-lit' : ''}`} onClick={() => onSeatFlag(m.idx)} title={m.logoUrl ? 'Replace this place\u2019s picture' : 'Give this place its own picture'} aria-label={`Picture for ${m.name}`}><ImagePlus size={15} /></button>
                             )}
                             <button type="button" className="gv-gp-ic" onClick={() => onUnassign(m.idx)} title="Move back to Unassigned" aria-label={`Move ${m.name} back to Unassigned`}><Undo2 size={15} /></button>
-                            <button type="button" className="gv-gp-ic gv-gp-danger" onClick={() => onRemoveSeat(m.idx)} title="Delete this seat" aria-label={`Delete ${m.name}`}><Trash2 size={15} /></button>
+                            <button type="button" className="gv-gp-ic gv-gp-danger" onClick={() => onRemoveSeat(m.idx)} title="Delete this place" aria-label={`Delete ${m.name}`}><Trash2 size={15} /></button>
                           </span>
                         )}
                       </li>
@@ -345,7 +345,7 @@ export function ParliamentGroupPopup({
                     disabled={pickedLive.size === 0}
                     onClick={() => { onAssign([...pickedLive]); setPicked(new Set()); }}
                   >
-                    {pickedLive.size === 0 ? 'Pick seats to move here' : `Move ${pickedLive.size} ${pickedLive.size === 1 ? 'seat' : 'seats'} to ${short}`}
+                    {pickedLive.size === 0 ? 'Pick places to move here' : `Move ${pickedLive.size} ${pickedLive.size === 1 ? 'place' : 'places'} to ${short}`}
                   </button>
                 </div>
               )}

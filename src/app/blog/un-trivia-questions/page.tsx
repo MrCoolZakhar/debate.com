@@ -19,7 +19,7 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: '/blog/un-trivia-questions',
   ogDescription: 'Thirty UN trivia questions with answers, and a free daily game to keep playing.',
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion, a free daily game with UN and world questions',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
@@ -35,7 +35,7 @@ const articleSchema = {
   dateModified: '2026-12-16',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://gavelling.com/blog/un-trivia-questions' },
 };
 

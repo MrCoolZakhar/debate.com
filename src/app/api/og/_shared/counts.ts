@@ -23,6 +23,7 @@
  */
 import { hasConcluded } from '@/lib/conferenceDates';
 import { supabase } from '@/lib/supabase';
+import { readAllRows } from '@/lib/publicConferences';
 
 export interface ListingCounts {
   conferences: number;
@@ -35,14 +36,16 @@ const MEMO_MS = 60 * 60 * 1000;
 let memo: { at: number; value: ListingCounts } | null = null;
 
 async function queryCounts(): Promise<ListingCounts | null> {
-  const { data, error } = await supabase
+  const { data, error } = await readAllRows<{ country: string | null; start_date: string | null; end_date: string | null }>((from, to) => supabase
     .from('conferences')
     .select('country, start_date, end_date')
-    .eq('is_public', true);
+    .eq('is_public', true)
+    .order('id')
+    .range(from, to));
   // supabase-js resolves on an error rather than throwing; treat it as "no counts".
-  if (error || !data) return null;
+  if (error) return null;
 
-  const live = (data as Array<{ country: string | null; start_date: string | null; end_date: string | null }>)
+  const live = data
     .filter((row) => !hasConcluded(row));
 
   const countries = new Set(

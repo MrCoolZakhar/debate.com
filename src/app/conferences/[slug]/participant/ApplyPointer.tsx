@@ -10,13 +10,15 @@ import { SectionCard, OUTFIT } from './shared';
 import { BTN_CLASS } from './delegation/leaderKit';
 import { mainBtn } from './delegation/overview/SeatCard';
 
-export default function ApplyPointer({ conferenceSlug, signedOut, next }: {
+export default function ApplyPointer({ conferenceSlug, signedOut, next, externalApplyUrl }: {
   conferenceSlug: string;
   signedOut: boolean;
   /** Exact URL to send the viewer back to after signing in, so a role deep
    *  link never bounces them to the plain landing page. Defaults to the
    *  role resolver when not given. */
   next?: string;
+  /** The partner's own application site: Apply opens it in a new tab instead of our form. */
+  externalApplyUrl?: string | null;
 }) {
   const router = useRouter();
 
@@ -33,11 +35,15 @@ export default function ApplyPointer({ conferenceSlug, signedOut, next }: {
             : 'Apply to this conference and your application status, documents, payment and messages with the organizing team will all live here.'}
         </p>
         <button
-          onClick={() => (signedOut ? openAuth({ next }) : router.push(`/conferences/${conferenceSlug}/apply`))}
+          onClick={() => {
+            if (signedOut) openAuth({ next });
+            else if (externalApplyUrl) window.open(externalApplyUrl, '_blank', 'noopener,noreferrer');
+            else router.push(`/conferences/${conferenceSlug}/apply`);
+          }}
           className={BTN_CLASS}
           style={mainBtn}
         >
-          {signedOut ? 'Sign in' : 'Apply now'}
+          {signedOut ? 'Sign in' : externalApplyUrl ? 'Apply on their website' : 'Apply now'}
         </button>
       </div>
     </SectionCard>

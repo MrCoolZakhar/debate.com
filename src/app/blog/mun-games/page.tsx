@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: '/blog/mun-games',
   ogDescription: 'Games for Model UN delegates and clubs, from icebreakers to the daily online game MUNillion.',
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion, the daily MUN game by Gavelling',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
@@ -30,7 +30,7 @@ const articleSchema = {
   dateModified: '2026-11-27',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://gavelling.com/blog/mun-games' },
 };
 

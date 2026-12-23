@@ -169,7 +169,7 @@ export default function DelegationInvitePage() {
         <>
           Your application to {conf(view.r)} is now part of {view.r.society_name}.
           {view.r.moved_from ? <> You left {view.r.moved_from}.</> : null}
-          {view.r.released_seat ? <> Your seat in {view.r.released_seat} went back to {view.r.moved_from}.</> : null}
+          {view.r.released_seat ? <> Your allocation in {view.r.released_seat} went back to {view.r.moved_from}.</> : null}
         </>
       );
       actions = secondary('Go to the conference', `/conferences/${view.r.slug}`);
@@ -187,7 +187,7 @@ export default function DelegationInvitePage() {
       body = (
         <>
           You applied to {conf(view.r)} with {view.r.other_name}. Moving takes your application out of {view.r.other_name} and puts it in {view.r.society_name}.
-          {view.r.seat ? <> Your seat in {view.r.seat} belongs to {view.r.other_name} and goes back to them.</> : null}
+          {view.r.seat ? <> Your allocation in {view.r.seat} belongs to {view.r.other_name} and goes back to them.</> : null}
         </>
       );
       actions = (

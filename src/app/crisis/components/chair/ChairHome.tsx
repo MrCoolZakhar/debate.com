@@ -14,11 +14,14 @@ import { useCrisisLive } from '@/lib/crisis/live';
 import { meetingInProgress } from '@/lib/crisis/meetings';
 import { useClockOverlay } from '@/lib/crisis/meetingClockStore';
 import type { Committee } from '@/lib/types';
+import { isPie, pieOf } from '@/lib/crisis/resourceKinds';
 import type { Directive, Meeting, Resource, ResourceType } from '@/lib/crisis/types';
 import { serverNow } from '@/lib/serverClock';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Card, CardTitle, CK, resourceIcon, scenarioLabel, Skeleton, Tick } from '../../crisisKit';
 import DirectiveDeepLink from '../notifications/DirectiveDeepLink';
+import { FromMap } from '../resources/PieCard';
+import { PieLegend, SharePie } from '../resources/SharePie';
 import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
 import { useMeetingPeople } from '../meetings/MeetingRequestsStrip';
 import StaffMeetingCard from '../meetings/StaffMeetingCard';
@@ -242,7 +245,8 @@ export default function ChairHome() {
 
   const crisis = core.crisis;
   const typeById = useMemo(() => new Map((res?.types ?? []).map((t) => [t.id, t])), [res]);
-  const cabinetRes = (res?.resources ?? []).filter((r) => r.cabinet_id && (cabinetId ? r.cabinet_id === cabinetId : true));
+  const pies = (res?.types ?? []).filter(isPie).map((t) => pieOf(t, res?.resources ?? [], core.cabinets));
+  const cabinetRes = (res?.resources ?? []).filter((r) => r.cabinet_id && !isPie(typeById.get(r.type_id)) && (cabinetId ? r.cabinet_id === cabinetId : true));
 
   return (
     <div className="fr-wrap">
@@ -271,10 +275,24 @@ export default function ChairHome() {
 
           <ChairWaitingCard directives={directives} />
 
-          {cabinetRes.length > 0 && (
+          {(cabinetRes.length > 0 || pies.length > 0) && (
             <Card className="fr-pane fr-fixed">
               <CardTitle icon={<Boxes size={18} strokeWidth={1.5} />}>Cabinet Resources</CardTitle>
               <div id="resources" className="fr-body-cap">
+                {pies.length > 0 && (
+                  <div className="flex flex-wrap" style={{ gap: '14px 28px', marginBottom: cabinetRes.length ? 14 : 0 }}>
+                    {pies.map((p) => (
+                      <section key={p.type.id} aria-label={p.type.name} style={{ flex: '1 1 230px', minWidth: 0, maxWidth: 360 }}>
+                        <span className="flex items-center" style={{ gap: 6, marginBottom: 6 }}>
+                          <span style={{ color: CK.red, lineHeight: 0 }}>{resourceIcon(p.type.name, 17)}</span>
+                          <b style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{p.type.name}</b>
+                          {p.type.kind === 'land' && <FromMap />}
+                        </span>
+                        <span className="flex items-center" style={{ gap: 14 }}><SharePie pie={p} size={100} /><PieLegend pie={p} small /></span>
+                      </section>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap" style={{ gap: '10px 22px' }}>
                   {cabinetRes.map((r) => {
                     const t = typeById.get(r.type_id);

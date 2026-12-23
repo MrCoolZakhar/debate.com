@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { Star, Check, Megaphone, MessageSquare, ClipboardCheck, FileText, CreditCard, Camera, Globe2, Sparkles, Cake, Mail, User, Bell, ShieldAlert, MapPin, GraduationCap, School, Layers, Landmark, Trophy, Coins, Infinity as InfinityIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { UN_COUNTRIES, getCountryByName, countryMatchRank } from '@/lib/countries';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -20,7 +20,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { DatePicker } from '@/components/DatePicker';
 import Portal from '@/components/Portal';
 import Loader from '@/components/Loader';
-import { plainOrFallback } from '@/lib/friendlyError';
+import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { nameError, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, tidyName, titleCaseSuggestion } from '@/lib/personName';
 import { fetchPendingReviews, REVIEW_SUBMITTED_EVENT, type ReviewConference } from '@/lib/conferenceReviews';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
@@ -315,7 +315,9 @@ export default function ProfilePage() {
     const { data, error } = await supabase
       .from('profiles')
       .update({
-        display_name: cleanName,
+        // Only a changed name is sent: the database refuses a bad one on change,
+        // and an old stored name must not block saving the other fields.
+        ...(cleanName !== loadedName ? { display_name: cleanName } : {}),
         nationality:  country.name,
         date_of_birth: dateOfBirth,
       })
@@ -323,7 +325,8 @@ export default function ProfilePage() {
       .select('id');
     setSaving(false);
     if (error || !data || data.length === 0) {
-      setSaveError('We could not save your profile. Please check your connection and try again.');
+      const fallback = 'We could not save your profile. Please check your connection and try again.';
+      setSaveError(error ? friendlyError(error, fallback) : fallback);
       return;
     }
     setDisplayName(cleanName);
@@ -342,7 +345,8 @@ export default function ProfilePage() {
     setAvatarUploading(true);
     try {
       const supabase = getAuthedClient(session.access_token);
-      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.avatar });
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.avatar, maxBytes: MAX_BYTES.avatar });
+      if (shrunk.tooBig) { setAvatarError(TOO_BIG_MESSAGE); setAvatarUploading(false); return; }
       const path = `avatars/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${shrunk.ext}`;
       const { error: upErr } = await supabase.storage
         .from('conference-assets')
@@ -738,7 +742,7 @@ export default function ProfilePage() {
           <div className="space-y-5">
             {/* Display name */}
             <label className="block">
-              <span className="block mb-1.5">{label(User, 'Display name')}</span>
+              <span className="block mb-1.5">{label(User, 'First and last name')}</span>
               <input
                 type="text"
                 value={displayName}

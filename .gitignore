@@ -39,7 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-.claude/
+# Claude Code: only the shared rules and language guides are committed
+.claude/*
+!.claude/rules/
 
 *.zip
 

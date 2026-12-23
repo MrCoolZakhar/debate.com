@@ -13,7 +13,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { fetchDelegatePrices, withDelegatePrice, type DelegatePrice } from '@/lib/publicFees';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { fetchFeatured, type FeaturedRow } from '@/lib/spotlight';
 import { isGavellingListing } from '@/lib/listings';
 
@@ -76,37 +76,59 @@ function tidy(s: string | null | undefined): string {
 /** Every listed public conference, soonest first. */
 export async function fetchListedConferences(): Promise<ListedConference[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await readAllRows((from, to) => supabase
       .from('conferences')
       .select(COLUMNS)
       .eq('is_public', true)
-      .order('start_date', { ascending: true, nullsFirst: false });
-    if (error || !data) return [];
-    const rows = (data as unknown as Omit<ListedConference, 'delegate_price' | 'window'>[])
-      .filter(isListedConference)
-      .map(r => ({ ...r, full_name: tidy(r.full_name), acronym: tidy(r.acronym), city: tidy(r.city), country: tidy(r.country), dates_tbd: !!r.dates_tbd, is_verified: !!r.is_verified }));
-    if (rows.length === 0) return [];
-
-    const [prices, windows] = await Promise.all([
-      fetchDelegatePrices(supabase, rows),
-      // In batches of 150 ids: one `in` filter with every public conference was a 30 KB URL that PostgREST refused (400).
-      Promise.all(Array.from({ length: Math.ceil(rows.length / 150) }, (_, i) => supabase
-        .from('conference_public_fees')
-        .select('conference_id, is_enabled, applications_open_at, applications_close_at')
-        .eq('role', 'delegate')
-        .in('conference_id', rows.slice(i * 150, i * 150 + 150).map(r => r.id))
-        .then(({ data: w }) => ((w as WindowRow[]) ?? []), () => [] as WindowRow[])))
-        .then((parts) => new Map(parts.flat().map(x => [x.conference_id, x]))),
-    ]);
-    const now = Date.now();
-    return rows.map(r => ({
-      ...withDelegatePrice(r, prices),
-      // A listing never takes applications on Gavelling, whatever its role rows say.
-      window: isGavellingListing(r) ? 'disabled' as const : windowState(windows.get(r.id), now),
-    }));
+      .order('start_date', { ascending: true, nullsFirst: false })
+      .order('id')
+      .range(from, to));
+    if (error) return [];
+    return await withPublicFacts(data);
   } catch {
     return [];
   }
+}
+
+/** The homepage's "up next" conferences (booked Spotlights, then the ones with the most accepted
+ *  delegates) that take delegate applications right now: under the game on a phone (/munillion). */
+export async function fetchReadyConferences(limit: number): Promise<ListedConference[]> {
+  try {
+    const ids = [...new Set((await fetchFeaturedHomepage()).map(f => f.conference_id))].slice(0, 20);
+    if (ids.length === 0) return [];
+    const { data, error } = await supabase.from('conferences').select(COLUMNS).eq('is_public', true).in('id', ids);
+    if (error || !data) return [];
+    const byId = new Map((await withPublicFacts(data)).map(c => [c.id, c]));
+    return ids.flatMap(id => byId.get(id) ?? []).filter(c => c.window === 'open' && !c.dates_tbd && isUpcoming(c)).slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+/** Drops test rows and gives each conference its public price and its application window. */
+async function withPublicFacts(data: unknown): Promise<ListedConference[]> {
+  const rows = (data as Omit<ListedConference, 'delegate_price' | 'window'>[])
+    .filter(isListedConference)
+    .map(r => ({ ...r, full_name: tidy(r.full_name), acronym: tidy(r.acronym), city: tidy(r.city), country: tidy(r.country), dates_tbd: !!r.dates_tbd, is_verified: !!r.is_verified }));
+  if (rows.length === 0) return [];
+
+  const [prices, windows] = await Promise.all([
+    fetchDelegatePrices(supabase, rows),
+    // In batches of 150 ids: one `in` filter with every public conference was a 30 KB URL that PostgREST refused (400).
+    Promise.all(Array.from({ length: Math.ceil(rows.length / 150) }, (_, i) => supabase
+      .from('conference_public_fees')
+      .select('conference_id, is_enabled, applications_open_at, applications_close_at')
+      .eq('role', 'delegate')
+      .in('conference_id', rows.slice(i * 150, i * 150 + 150).map(r => r.id))
+      .then(({ data: w }) => ((w as WindowRow[]) ?? []), () => [] as WindowRow[])))
+      .then((parts) => new Map(parts.flat().map(x => [x.conference_id, x]))),
+  ]);
+  const now = Date.now();
+  return rows.map(r => ({
+    ...withDelegatePrice(r, prices),
+    // A listing never takes applications on Gavelling, whatever its role rows say.
+    window: isGavellingListing(r) ? 'disabled' as const : windowState(windows.get(r.id), now),
+  }));
 }
 
 /** The homepage's "up next" rail: featured_conferences('homepage'), today's

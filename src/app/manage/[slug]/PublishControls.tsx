@@ -3,8 +3,8 @@
 // PublishControls — the conference's status and Publish / Unpublish, in the
 // manage header (prompt 106; they used to sit on the dashboard). A pill says
 // "Public" or "Draft" (icon and word), and the button beside it:
-//   Publish    a logo, a banner and at least one committee (src/lib/publishReadiness.ts,
-//              owner 22 Nov 2026; payments never block publishing, owner 12 Oct 2026),
+//   Publish    a banner (src/lib/publishReadiness.ts; the logo and committees are optional
+//              since 4 Dec 2026; payments never block publishing, owner 12 Oct 2026),
 //              then PublishModal
 //   Unpublish  "Unpublish Your Conference?" first, then is_public false and
 //              status 'private' as a verified write (exactly one row)

@@ -270,7 +270,7 @@ export default function OnboardingPage() {
                 Two things before you start
               </h1>
               <p style={{ fontFamily: OUTFIT, fontSize: 14.5, lineHeight: 1.6, color: NEU.inkSoft, margin: '0 0 26px' }}>
-                Conferences allocate seats by delegation and several set an age range for their
+                Conferences allocate people by delegation and several set an age range for their
                 delegates. Without these two, an application of yours can be rejected at allocation
                 rather than at the point you filled it in.
               </p>

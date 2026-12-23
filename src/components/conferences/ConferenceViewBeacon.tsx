@@ -22,6 +22,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { classifyLanding, ensureFirstTouch } from '@/lib/trafficSource';
 import type { TrafficSource } from '@/lib/trafficSource';
+import { isPreviewFrame } from '@/lib/previewFrame';
 
 export default function ConferenceViewBeacon({ slug }: { slug: string }) {
   const { session, loading } = useAuth();
@@ -29,6 +30,8 @@ export default function ConferenceViewBeacon({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (loading || !slug) return;
+    // The launch track's phone is the organiser looking at their own page: no view, no first touch.
+    if (isPreviewFrame()) return;
     // Read before anything is stored by this visit, then keep the first touch.
     const landing = classifyLanding(slug);
     const stored = ensureFirstTouch(slug);

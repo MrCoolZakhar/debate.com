@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { supabase } from '@/lib/supabase';
 import { articles } from './blog/posts';
 import { SITE_URL } from '@/lib/seo';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { allHubs, hubPath, HUB_INDEX_PATH } from '@/lib/countryHubs';
 import { listGuides } from '@/lib/premiumGuides';
 
@@ -85,15 +85,17 @@ const SITEMAP_CONFERENCES_REVALIDATE = 900;
 
 const readPublicConferences = unstable_cache(
   async (): Promise<ConfRow[]> => {
-    const { data, error } = await supabase
+    const { data, error } = await readAllRows<ConfRow>((from, to) => supabase
       .from('conferences')
       .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date, updated_at, awards_published_at')
       .eq('is_public', true)
-      .order('updated_at', { ascending: false });
+      .order('updated_at', { ascending: false })
+      .order('id')
+      .range(from, to));
     if (error) throw error;
-    return (data as ConfRow[]) ?? [];
+    return data;
   },
-  ['sitemap-public-conferences'],
+  ['sitemap-public-conferences-all'],
   { revalidate: SITEMAP_CONFERENCES_REVALIDATE },
 );
 

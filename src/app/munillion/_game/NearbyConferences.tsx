@@ -7,44 +7,26 @@
 // Loaded only when the section comes near the screen, so a player who never scrolls costs nothing.
 // Reads only; writes nothing.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/app/conferences/IntentLink';
-import { supabase } from '@/lib/supabase';
 import { getCountryByCode } from '@/lib/countries';
 import { rankNearbyMixed } from '@/lib/nearbyConferences';
 import { isGavellingListing } from '@/lib/listings';
+import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark';
 import { isListedConference } from '@/lib/publicConferences';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { formatConferenceDates, DATES_TO_BE_DECIDED } from '@/lib/conferenceDates';
 import CountryFlag from './Flag';
+import { loadUpcoming, loadVisitorCountry, useShownForYou, type ConfRow } from './conferenceData';
 
 const SHOW = 6;
-
-interface Row {
-  id: string;
-  slug: string;
-  full_name: string;
-  acronym: string | null;
-  city: string | null;
-  country: string;
-  start_date: string | null;
-  end_date: string | null;
-  dates_tbd: boolean | null;
-  logo_url: string | null;
-  listed_by: string | null;
-  is_demo: boolean | null;
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export default function NearbyConferences() {
   const ref = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [countryName, setCountryName] = useState<string | null>(null);
-  const [tier, setTier] = useState(4);
+  const [found, setFound] = useState<{ upcoming: ConfRow[]; code: string | null } | null>(null);
+  // Never the ones "Conferences for You" is already showing on the end screen.
+  const shownForYou = useShownForYou();
 
   // Start loading once the section is within a screen of the viewport.
   useEffect(() => {
@@ -60,26 +42,20 @@ export default function NearbyConferences() {
   useEffect(() => {
     if (!near) return;
     let cancelled = false;
-    (async () => {
-      const geoP = fetch('/api/geo').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      const today = todayIso();
-      const { data, error } = await supabase
-        .from('conferences')
-        .select('id, slug, full_name, acronym, city, country, start_date, end_date, dates_tbd, logo_url, listed_by, is_demo')
-        .eq('is_public', true)
-        .or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today}),start_date.is.null`)
-        .limit(1000);
-      const geo = await geoP;
-      if (cancelled || error || !data) return;
-      const code = typeof geo?.countryCode === 'string' && /^[A-Za-z]{2}$/.test(geo.countryCode) ? geo.countryCode.toUpperCase() : null;
-      const upcoming = (data as Row[]).filter((c) => !!c.slug && !!c.country && isListedConference(c));
-      const ranked = rankNearbyMixed(upcoming, code, isGavellingListing, SHOW);
-      setRows(ranked.picks);
-      setTier(ranked.tier);
-      setCountryName(code ? getCountryByCode(code)?.name ?? null : null);
-    })();
+    void Promise.all([loadUpcoming(), loadVisitorCountry()]).then(([data, code]) => {
+      if (cancelled || !data) return;
+      setFound({ upcoming: data.filter((c) => !!c.slug && !!c.country && isListedConference(c)), code });
+    });
     return () => { cancelled = true; };
   }, [near]);
+
+  const ranked = useMemo(
+    () => (found ? rankNearbyMixed(found.upcoming.filter((c) => !shownForYou.includes(c.id)), found.code, isGavellingListing, SHOW) : null),
+    [found, shownForYou],
+  );
+  const rows = ranked?.picks ?? null;
+  const tier = ranked?.tier ?? 4;
+  const countryName = found?.code ? getCountryByCode(found.code)?.name ?? null : null;
 
   const title = countryName && tier === 0 ? `MUN Conferences in ${countryName}` : countryName ? 'MUN Conferences Near You' : 'Upcoming MUN Conferences';
 
@@ -114,6 +90,7 @@ export default function NearbyConferences() {
                       {[c.city, c.country].filter(Boolean).join(', ')}
                     </span>
                     <span className="mn-near-meta">{dates}</span>
+                    {isGavellingListing(c) ? <NotOnGavellingMark tone="dark" size="xs" /> : null}
                   </span>
                 </Link>
               );

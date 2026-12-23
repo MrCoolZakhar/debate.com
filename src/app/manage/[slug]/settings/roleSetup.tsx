@@ -169,6 +169,12 @@ const CSS = `
 .gvs-st-from > div > button, .gvs-st-to > div > button { padding-left: 10px !important; padding-right: 10px !important; gap: 8px !important; }
 .gvs-head-word { display: none; }
 @media (min-width: 560px) { .gvs-head-word { display: inline; } }
+/* Inline mode (the dashboard's launch step, 17 Dec 2026): the same sections as
+   a part of the page, with no backdrop, no rail, no X and no URL of its own. */
+.gvs-inline { position: relative; container-type: inline-size; }
+.gvs-inline .gv-st-btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
+.gvs-inline .gvs-col { max-width: none; padding: 12px 0 4px; }
+.gvs-inline .gvs-inline-head { border-radius: 18px; box-shadow: 0 0 0 1px ${HAIRLINE}; }
 `;
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
@@ -254,10 +260,15 @@ export interface RoleSheetProps {
   feeDeleteAsk?: FeeDeleteAsk | null;
   /** The after-submitting message fields (their state lives in the page). */
   afterSlot: ReactNode;
+  /** Drawn as a section of the page instead of a pop-up (the dashboard's
+   *  launch step): no backdrop, no section rail, no X, no Remove or Done, and
+   *  nothing of the URL. onClose and onRemove are never called. */
+  inline?: boolean;
 }
 
 export function RoleSheet(props: RoleSheetProps) {
   const { conference: c, role, config, now, configVersion, timelineCtx, timelineMsg } = props;
+  const inline = props.inline === true;
   const currency = c.fee_currency;
   const priced = roleHasPrice(role);
   const plural = rolePlural(role);
@@ -319,25 +330,27 @@ export function RoleSheet(props: RoleSheetProps) {
   useEffect(() => {
     if (askOpen) {
       askOpenerRef.current = document.activeElement as HTMLElement | null;
-      askBackRef.current?.focus({ preventScroll: true });
+      askBackRef.current?.focus({ preventScroll: !inline });
       return;
     }
     const opener = askOpenerRef.current;
     askOpenerRef.current = null;
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-  }, [askOpen]);
+    if (opener && opener.isConnected) opener.focus({ preventScroll: !inline });
+  }, [askOpen, inline]);
 
-  useScrollLock(true);
+  useScrollLock(!inline);
 
-  // Focus: into the sheet on open, back to whatever opened it on close.
+  // Focus: into the sheet on open, back to whatever opened it on close. Inline,
+  // nothing opened it: focus stays where the organiser is.
   useEffect(() => {
+    if (inline) return;
     const opener = document.activeElement as HTMLElement | null;
     const t = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 40);
     return () => {
       window.clearTimeout(t);
       if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [inline]);
 
   // ?step= scrolls its section into view once.
   const startStep = STEP_KEYS.includes(props.initialStep as StepKey) ? props.initialStep as StepKey : null;
@@ -356,7 +369,7 @@ export function RoleSheet(props: RoleSheetProps) {
   // section is active. Re-attached whenever the body or the sections change.
   useEffect(() => {
     const body = bodyEl;
-    if (!body || !loaded) return;
+    if (!body || !loaded || inline) return;
     const ids = railKey.split('|');
     let raf = 0;
     let endTimer = 0;
@@ -392,7 +405,7 @@ export function RoleSheet(props: RoleSheetProps) {
       if (raf) cancelAnimationFrame(raf);
       window.clearTimeout(endTimer);
     };
-  }, [bodyEl, railKey, loaded]);
+  }, [bodyEl, railKey, loaded, inline]);
 
   // On a phone the rail is a sideways row: keep the active name in view.
   // Runs when the active section changes, never per scroll event.
@@ -447,6 +460,12 @@ export function RoleSheet(props: RoleSheetProps) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const root = rootRef.current;
       if (!root) return;
+      // Inline there is nothing to close: Escape is only Back on the
+      // "Delete This Question?" step, pressed from inside it.
+      if (inline) {
+        if (feeAskRef.current && e.target instanceof Node && root.contains(e.target)) feeAskRef.current.onKeep();
+        return;
+      }
       for (let n = root.nextElementSibling; n; n = n.nextElementSibling) {
         if (NOT_A_LAYER.has(n.tagName)) continue;
         if (n.getClientRects().length === 0) continue;
@@ -459,7 +478,7 @@ export function RoleSheet(props: RoleSheetProps) {
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [inline]);
 
   // Tab stays inside the sheet.
   function trapTab(e: React.KeyboardEvent) {
@@ -488,32 +507,29 @@ export function RoleSheet(props: RoleSheetProps) {
     && new Date(config.applications_close_at).getTime() <= new Date(config.applications_open_at).getTime());
   const hasInvalidPhase = phases.some(p => !p.start_date || !p.end_date);
 
-  return (
-    <Portal>
-      <div ref={rootRef} className="gvs-backdrop" onClick={props.onClose}>
-        <style>{STORE_CSS}</style>
-        <style>{DASH_CSS}</style>
-        <style>{ROW_CSS}</style>
-        <style>{RANK_PREVIEW_CSS}</style>
-        <style>{CSS}</style>
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="role-sheet-title"
-          className="gvs-panel"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={trapTab}
-        >
+  const styleTags = (
+    <>
+      <style>{STORE_CSS}</style>
+      <style>{DASH_CSS}</style>
+      <style>{ROW_CSS}</style>
+      <style>{RANK_PREVIEW_CSS}</style>
+      <style>{CSS}</style>
+    </>
+  );
+
+  // Everything inside the panel. The pop-up and the inline section draw the
+  // same content; inline drops the X, the rail and the Remove / Done row.
+  const content = (
+        <>
           {/* ── Deleting a question a special fee uses: a full step over the editor (prompt 12) ── */}
           {feeAsk && (
             <div
               role="alertdialog"
               aria-labelledby="role-sheet-fee-ask"
               aria-describedby="role-sheet-fee-ask-line"
-              style={{ position: 'absolute', inset: 0, zIndex: 5, display: 'flex', flexDirection: 'column', backgroundColor: SHEET_BG, overflowY: 'auto', padding: 'clamp(16px, 3vw, 28px)' }}
+              style={{ position: 'absolute', inset: 0, zIndex: 5, display: 'flex', flexDirection: 'column', backgroundColor: inline ? '#FAF8F3' : SHEET_BG, overflowY: inline ? 'visible' : 'auto', padding: 'clamp(16px, 3vw, 28px)' }}
             >
-              <div>
+              <div style={inline ? { position: 'sticky', top: 0 } : undefined}>
                 <button
                   ref={askBackRef}
                   type="button"
@@ -542,13 +558,15 @@ export function RoleSheet(props: RoleSheetProps) {
           {/* ── Header: who, how many, saved, the switch, close ── */}
           <header
             inert={askOpen}
-            className="flex items-center gap-3 flex-shrink-0"
-            style={{ backgroundColor: '#FFFFFF', borderBottom: `1px solid ${HAIRLINE}`, padding: '12px clamp(12px, 2.6vw, 20px)' }}
+            className={`flex items-center gap-3 flex-shrink-0${inline ? ' gvs-inline-head' : ''}`}
+            style={inline
+              ? { backgroundColor: '#FFFFFF', padding: '12px clamp(12px, 2.6vw, 18px)' }
+              : { backgroundColor: '#FFFFFF', borderBottom: `1px solid ${HAIRLINE}`, padding: '12px clamp(12px, 2.6vw, 20px)' }}
           >
             <RoleDisc role={role} tint={TINT_GOLD_BG} size={46} />
             <div className="min-w-0 flex-1">
-              <h2 id="role-sheet-title" className="flex items-center gap-1.5" style={{ fontFamily: F, fontSize: 'clamp(19px, 2.4vw, 24px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
-                <span style={{ overflowWrap: 'anywhere' }}>{roleTitle(role)} Applications</span>
+              <h2 id="role-sheet-title" className="flex items-center gap-1.5" style={{ fontFamily: F, fontSize: 'clamp(17px, 2.4vw, 24px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+                <span>{roleTitle(role)} Applications</span>
                 {ROLE_BLURB[role] && <InfoHint label={`What a ${roleTitle(role)} is`} text={ROLE_BLURB[role]} size={16} />}
               </h2>
               <p className="mt-0.5" style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>
@@ -572,6 +590,7 @@ export function RoleSheet(props: RoleSheetProps) {
                 onChange={(v) => props.onSave({ is_enabled: v })}
               />
             </div>
+            {!inline && (
             <button
               ref={closeRef}
               type="button"
@@ -583,10 +602,12 @@ export function RoleSheet(props: RoleSheetProps) {
             >
               <X size={20} strokeWidth={2.4} />
             </button>
+            )}
           </header>
 
-          <div ref={setBody} className="gvs-body" inert={askOpen}>
-            <div className="gvs-layout">
+          <div ref={setBody} className={inline ? undefined : 'gvs-body'} inert={askOpen}>
+            <div className={inline ? undefined : 'gvs-layout'}>
+            {!inline && (
             <nav ref={railRef} className="gvs-rail" aria-label="Sections">
               {railSections.map(r => (
                 <button
@@ -601,6 +622,7 @@ export function RoleSheet(props: RoleSheetProps) {
                 </button>
               ))}
             </nav>
+            )}
             <div className="gvs-col">
               {/* ── What the switch means now, the link and the preview ── */}
               <section id="step-review" className="gv-st-card gv-fd-wash-green" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
@@ -612,7 +634,9 @@ export function RoleSheet(props: RoleSheetProps) {
                   <div className="mt-3">
                     <Notice>
                       People can apply now and pay once you set up how you get paid.{' '}
-                      <Link href={`/manage/${c.slug}/financials?open=payment`} style={{ ...TEXT_LINK, color: '#6B4F12' }}>Set up payments</Link>
+                      {inline
+                        ? 'You set up payments in the next step.'
+                        : <Link href={`/manage/${c.slug}/financials?open=payment`} style={{ ...TEXT_LINK, color: '#6B4F12' }}>Set up payments</Link>}
                     </Notice>
                   </div>
                 )}
@@ -708,7 +732,7 @@ export function RoleSheet(props: RoleSheetProps) {
                             {phases.length > 0 ? 'On days no stage covers. 0 is free.' : '0 is free'}
                           </span>
                         </div>
-                        <ConferenceCurrencyLine code={c.fee_currency} slug={c.slug} style={{ marginTop: 6 }} />
+                        <ConferenceCurrencyLine code={c.fee_currency} slug={c.slug} style={{ marginTop: 6 }} readOnly={inline} />
 
                         <div className="mt-3">
                           <StageTable
@@ -799,6 +823,7 @@ export function RoleSheet(props: RoleSheetProps) {
                     {props.afterSlot}
                   </Section>
 
+                  {!inline && (
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                     <button
                       type="button"
@@ -814,11 +839,38 @@ export function RoleSheet(props: RoleSheetProps) {
                       Done
                     </button>
                   </div>
+                  )}
                 </>
               )}
             </div>
             </div>
           </div>
+        </>
+  );
+
+  if (inline) {
+    return (
+      <div ref={rootRef} className="gvs-inline" role="region" aria-labelledby="role-sheet-title">
+        {styleTags}
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Portal>
+      <div ref={rootRef} className="gvs-backdrop" onClick={props.onClose}>
+        {styleTags}
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="role-sheet-title"
+          className="gvs-panel"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={trapTab}
+        >
+          {content}
         </div>
       </div>
     </Portal>

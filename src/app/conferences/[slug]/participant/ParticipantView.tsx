@@ -194,6 +194,8 @@ export interface ParticipantViewProps {
   myAllocation: ParticipantAllocation | null;
   committees: ParticipantCommittee[];
   allocationSwapMode: string;
+  /** The partner's own application site, when they take applications there (prompt 124). */
+  externalApplyUrl?: string | null;
   /** True when the viewer runs this conference — they never "apply", so the
    *  empty state should say they're the organizer, not "you haven't applied". */
   isOrganizer?: boolean;
@@ -239,7 +241,7 @@ export interface ParticipantViewProps {
 }
 
 export default function ParticipantView({
-  conferenceId, conferenceSlug, conferenceStartDate, conferenceName, myApplications, roleConfigs, myAllocation, committees, allocationSwapMode, isOrganizer = false,
+  conferenceId, conferenceSlug, conferenceStartDate, conferenceName, myApplications, roleConfigs, myAllocation, committees, allocationSwapMode, externalApplyUrl, isOrganizer = false,
   initialRole, onResolveRole, onSelectRole, participantDataLoading, justClaimedCount,
   onApplicationWithdrawn, openSupportRequest = 0, onSupportRequestHandled, otherRoles,
 }: ParticipantViewProps) {
@@ -418,7 +420,7 @@ export default function ParticipantView({
     );
   }
   if (myApplications.length === 0) {
-    return <ApplyPointer conferenceSlug={conferenceSlug} signedOut={false} />;
+    return <ApplyPointer conferenceSlug={conferenceSlug} signedOut={false} externalApplyUrl={externalApplyUrl} />;
   }
 
   // While the redirect effect above corrects a missing or unheld role in the

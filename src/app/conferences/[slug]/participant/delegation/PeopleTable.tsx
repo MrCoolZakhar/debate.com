@@ -78,6 +78,8 @@ export interface PersonRow {
   role: MenuMember['role'];
   is_me: boolean;
   claimed: boolean;
+  /** The organisers accepted them. Set by the leader card; unset counts as accepted. */
+  accepted?: boolean;
   user_id: string | null;
   attending: boolean;
   seat: {
@@ -708,7 +710,7 @@ export default function PeopleTable({ rows, societyId, societyName, conferenceId
                 <MemberMenu
                   handleRef={(h) => { if (h) menus.current.set(r.application_id, h); else menus.current.delete(r.application_id); }}
                   member={{
-                    application_id: r.application_id, name: r.name, role: r.role, is_me: r.is_me, user_id: r.user_id,
+                    application_id: r.application_id, name: r.name, role: r.role, is_me: r.is_me, user_id: r.user_id, accepted: r.accepted !== false,
                     seat: r.seat?.committee_id && r.seat.country_code ? { committee_id: r.seat.committee_id, country_code: r.seat.country_code } : null,
                   }}
                   societyId={societyId}

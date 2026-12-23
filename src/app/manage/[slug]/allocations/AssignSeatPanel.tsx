@@ -100,7 +100,7 @@ export default function AssignSeatPanel({
         ) : (
           <div
             role="listbox"
-            aria-label="Choose who gets this seat"
+            aria-label="Choose who gets this place"
             className="flex flex-col"
             style={{ gap: 4, maxHeight: 'min(260px, 34dvh)', overflowY: 'auto', padding: 4, borderRadius: 16, boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.08)', overscrollBehavior: 'contain' }}
           >

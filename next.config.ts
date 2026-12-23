@@ -100,6 +100,10 @@ const nextConfig: NextConfig = {
       { source: '/account/unlimited', destination: '/store/credits?plan=unlimited', permanent: true },
       { source: '/my-conferences', destination: '/account/conferences', permanent: true },
       // MUNillion lives at /munillion since 4 Dec 2026 (the name in the address, for search); /games and the old game path follow it.
+      // Room addresses with no code (Search Console listed them as dead pages, 22 Dec 2026).
+      { source: '/chair', destination: '/join?mode=chair', permanent: false },
+      { source: '/delegate', destination: '/join', permanent: false },
+      { source: '/voting', destination: '/join', permanent: false },
       { source: '/games', destination: '/munillion', permanent: true },
       { source: '/games/munillion', destination: '/munillion', permanent: true },
       // Pricing became the Store (prompt 85, 27 Nov 2026). A redirect cannot carry a hash, so

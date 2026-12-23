@@ -60,7 +60,7 @@ export default function SponsorshipPopup({ conferenceId, available, used, confer
         <div className="gv-buy-balance">
           <Eyebrow>Covered so far</Eyebrow>
           <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14, color: INK_SOFT }}>
-            <b style={{ fontSize: 22, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums' }}>{used}</b> {used === 1 ? 'applicant has' : 'applicants have'} applied on the conference&rsquo;s credit
+            <b style={{ fontSize: 22, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums' }}>{used}</b> {used === 1 ? 'applicant has' : 'applicants have'}{' '}applied on the conference&rsquo;s credit
           </p>
         </div>
       </div>

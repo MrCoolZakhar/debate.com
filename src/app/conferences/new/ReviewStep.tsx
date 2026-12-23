@@ -10,7 +10,7 @@
 // Left: PagePreview, the public page in miniature, live as anything changes. Right: one overview,
 // a row per answer. Edit opens that row's own editor IN the row (one at a time; Done closes it),
 // writing straight to the wizard's state through `set`, so the preview follows every keystroke;
-// committees open the dashboard's committee pop-up as on step 6. The Publish dock is fixed to the
+// committees (only a draft saved before 4 Dec 2026 has any) open the dashboard's committee pop-up. The Publish dock is fixed to the
 // bottom of the window, always in view: a big forest button with the 3D gavel that swings on
 // hover, strikes on press and keeps tapping while it publishes, with Save as draft beside it.
 // Hovering or editing a row lights the matching part of the preview.
@@ -21,6 +21,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';
 import { Emoji3D } from '@/components/neu';
+import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { INTENT_OPTIONS } from '@/lib/conferenceIntent';
 import { committeeDisplayName } from '@/lib/presetNames';
@@ -73,6 +74,11 @@ export interface ReviewStepProps {
   bannerUploading: boolean;
   onPickLogo: (file: File) => void;
   onPickBanner: (file: File) => void;
+  /** The description we write when theirs is blank, shown as what goes on the page. */
+  autoDescription: string;
+  /** "€45" when a delegate fee was typed, else ''. */
+  feeLabel: string;
+  feeEditor: ReactNode;
   onEditCommittee: (c: Committee) => void;
   onAddCommittee: () => void;
   onRemoveCommittee: (key: string) => void;
@@ -85,6 +91,8 @@ export interface ReviewStepProps {
     publishLabel: string;
     draftLabel: string;
     disabled: boolean;
+    /** What still stops Publish, in one line, or ''. */
+    need: string;
     busy: 'publish' | 'draft' | null;
   };
 }
@@ -112,8 +120,6 @@ const CSS = `
 .gv-rv-edit.gv-done{text-decoration:none;background:#1B3828;color:#EED98A;padding:6px 12px;border-radius:999px}
 .gv-rv-edit:focus{outline:none}.gv-rv-edit:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-rv-thumbs{display:flex;align-items:center;gap:10px}
-.gv-rv-logo{width:42px;height:42px;border-radius:999px;background:#FFFFFF;box-shadow:0 0 0 1px #E6DECB,0 3px 8px rgba(27,56,40,0.12);overflow:hidden;flex-shrink:0}
-.gv-rv-logo img{width:100%;height:100%;object-fit:contain}
 .gv-rv-banner{width:72px;height:40px;border-radius:9px;background:#1B3828 center/cover no-repeat;flex-shrink:0;box-shadow:0 3px 8px rgba(27,56,40,0.12)}
 .gv-rv-stack{display:flex;align-items:center;margin-top:5px}
 .gv-rv-stack > * + *{margin-left:-8px}
@@ -156,7 +162,7 @@ const CSS = `
   padding:10px 10px 10px 22px;border-radius:26px;width:min(780px,calc(100vw - 32px));
   background:rgba(255,253,247,0.80);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
   box-shadow:0 0 0 1px rgba(27,56,40,0.08),0 18px 50px rgba(27,56,40,0.22);animation:gv-dock-in 600ms 200ms cubic-bezier(.2,.9,.2,1.1) both}
-@media (max-width:767px){.gv-dock{bottom:calc(76px + env(safe-area-inset-bottom));padding:8px 8px 4px;gap:2px;border-radius:22px;flex-direction:column;align-items:stretch}.gv-dock-text{display:none}.gv-draft{order:2;padding:6px}}
+@media (max-width:767px){.gv-dock{bottom:calc(76px + env(safe-area-inset-bottom));padding:8px 8px 4px;gap:2px;border-radius:22px;flex-direction:column;align-items:stretch}.gv-dock-text{display:none}.gv-dock-text.gv-need{display:block;flex:none;text-align:center;padding:4px 0 6px}.gv-dock-text.gv-need span{display:none}.gv-draft{order:2;padding:6px}}
 /* The wizard's "Saved on this device" pill sits where the dock is on a phone: the dock wins. */
 @media (max-width:1023px){.gv-draft-saved{display:none!important}}
 .gv-dock-text{flex:1;min-width:0}
@@ -238,7 +244,9 @@ export default function ReviewStep(p: ReviewStepProps) {
   const intents = INTENT_OPTIONS.filter((o) => v.intentKeys.includes(o.key)).map((o) => o.label);
   const acr = v.acronym.trim().toUpperCase();
   const lit = open ?? hover;
-  const paymentSummary = v.payChoice === 'free' ? 'Free' : v.payChoice === 'paid' ? 'Paid, set up in Financials' : 'Not answered';
+  const ownDescription = !!descriptionPlainText(v.description).trim();
+  const shownDescription = ownDescription ? v.description : p.autoDescription;
+  const paymentSummary = v.payChoice === 'free' ? 'Free' : v.payChoice === 'paid' ? (p.feeLabel ? `${p.feeLabel} per delegate` : 'Paid, set your prices next') : 'Not answered';
 
   const row = (r: Row, icon: ReactNode, summary: ReactNode, editor: ReactNode) => {
     const isOpen = open === r;
@@ -247,7 +255,11 @@ export default function ReviewStep(p: ReviewStepProps) {
         <div className="gv-rv-head">
           <span className="gv-rv-ico">{icon}</span>
           <div style={{ minWidth: 0 }}>{summary}</div>
-          <button type="button" className={`gv-rv-edit${isOpen ? ' gv-done' : ''}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r)}>
+          <button type="button" className={`gv-rv-edit${isOpen ? ' gv-done' : ''}`} aria-expanded={isOpen} onClick={() => {
+            // Editing starts from the text the page would show.
+            if (!isOpen && r === 'about' && !ownDescription && p.autoDescription) p.set({ description: p.autoDescription });
+            setOpen(isOpen ? null : r);
+          }}>
             {isOpen ? 'Done' : 'Edit'}
           </button>
         </div>
@@ -276,7 +288,7 @@ export default function ReviewStep(p: ReviewStepProps) {
               fullName={v.fullName} acronym={v.acronym} year={p.year} logoUrl={v.logoUrl} bannerUrl={v.bannerUrl}
               countryCode={code} country={v.country} city={v.city} when={when}
               format={v.format} studentLevel={v.studentLevel} expectedDelegates={v.expectedDelegates}
-              description={v.description} links={links} committees={p.committees} renderEmblem={p.renderEmblem}
+              description={shownDescription} links={links} committees={p.committees} renderEmblem={p.renderEmblem}
               hot={lit}
             />
           </div>
@@ -287,10 +299,7 @@ export default function ReviewStep(p: ReviewStepProps) {
           <div className="gv-rv-list">
             {row('conference', ico(Landmark),
               <div className="gv-rv-thumbs">
-                <span className="gv-rv-logo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {v.logoUrl && <img src={v.logoUrl} alt="Logo" />}
-                </span>
+                <LogoDisc src={v.logoUrl || null} alt="Logo" size={42} fallbackText={discLetters(v.acronym)} />
                 <span style={{ minWidth: 0 }}>
                   <span className="gv-rv-v" style={{ display: 'block' }}>{acr}</span>
                   <span className="gv-rv-s" style={{ display: 'block', marginTop: 0 }}>{v.fullName.trim()}</span>
@@ -366,7 +375,9 @@ export default function ReviewStep(p: ReviewStepProps) {
               </>,
             )}
 
-            {row('committees', ico(LayoutGrid),
+            {/* Committees are no longer asked in the wizard (4 Dec 2026); a draft
+                saved before may still carry some, and they stay editable here. */}
+            {p.committees.length > 0 && row('committees', ico(LayoutGrid),
               <>
                 <div className="gv-rv-k">{p.committees.length === 1 ? '1 committee' : `${p.committees.length} committees`}{p.chairsToInvite > 0 ? `, ${p.chairsToInvite} ${p.chairsToInvite === 1 ? 'chair' : 'chairs'} to invite` : ''}</div>
                 <div className="gv-rv-s" style={{ marginTop: 0 }}>{p.committees.map((c) => committeeDisplayName(c.name, c.abbreviation)).join(', ')}</div>
@@ -379,9 +390,7 @@ export default function ReviewStep(p: ReviewStepProps) {
                         <span style={{ display: 'inline-flex' }}>{p.renderEmblem(c, 26)}</span>
                         {c.abbreviation ? c.abbreviation.toUpperCase() : c.name}
                       </button>
-                      {p.committees.length > 1 && (
-                        <button type="button" onClick={() => p.onRemoveCommittee(c.key)} aria-label={`Remove ${c.name}`}><X size={14} strokeWidth={2.2} /></button>
-                      )}
+                      <button type="button" onClick={() => p.onRemoveCommittee(c.key)} aria-label={`Remove ${c.name}`}><X size={14} strokeWidth={2.2} /></button>
                     </span>
                   ))}
                   <button type="button" className="gv-ed-btn" onClick={p.onAddCommittee}><Plus size={15} strokeWidth={2} />Add a committee</button>
@@ -391,7 +400,7 @@ export default function ReviewStep(p: ReviewStepProps) {
             )}
 
             {row('about', ico(FileText),
-              <><div className="gv-rv-k">Description</div><div className="gv-rv-s" style={{ marginTop: 0 }}>{descriptionPlainText(v.description).trim() ? excerpt(descriptionPlainText(v.description), 150) : 'Not added'}</div></>,
+              <><div className="gv-rv-k">Description</div><div className="gv-rv-s" style={{ marginTop: 0 }}>{shownDescription ? excerpt(descriptionPlainText(shownDescription), 150) : 'Not added'}</div></>,
               <RichDescriptionEditor
                 aria-label="Description" value={v.description} onChange={(d) => p.set({ description: d })}
                 placeholder="What makes your conference worth the trip" maxLength={1500} minHeight={110}
@@ -414,7 +423,10 @@ export default function ReviewStep(p: ReviewStepProps) {
 
             {row('payments', ico(Banknote),
               <><div className="gv-rv-k">Delegate payments</div><div className="gv-rv-v">{paymentSummary}</div></>,
-              <Seg value={v.payChoice} options={[{ v: 'free', l: "It's free" }, { v: 'paid', l: 'Delegates pay a fee' }]} onChange={(c) => p.set({ payChoice: c })} />,
+              <>
+                <Seg value={v.payChoice} options={[{ v: 'free', l: "It's free" }, { v: 'paid', l: 'Delegates pay a fee' }]} onChange={(c) => p.set({ payChoice: c })} />
+                {v.payChoice === 'paid' && p.feeEditor}
+              </>,
             )}
 
             {row('intent', ico(Sparkles),
@@ -439,8 +451,8 @@ export default function ReviewStep(p: ReviewStepProps) {
 
       {/* ── The Publish dock: always on screen ─────────────────────── */}
       <div className="gv-dock" role="region" aria-label="Publish your conference">
-        <div className="gv-dock-text">
-          <b>{v.fullName.trim() || 'Your conference'} is ready</b>
+        <div className={`gv-dock-text${p.publish.need ? ' gv-need' : ''}`}>
+          <b>{p.publish.need || `${v.fullName.trim() || 'Your conference'} is ready`}</b>
           <span>Goes live at gavelling.com/conferences/{p.slug}</span>
         </div>
         <button type="button" className="gv-draft" onClick={p.publish.onDraft} disabled={p.publish.disabled}>
