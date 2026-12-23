@@ -268,6 +268,9 @@ export interface ExistingApplication {
   seat: number | null;
   /** Already attached to a delegation? Blank cells never clear this. */
   hasSociety: boolean;
+  /** Pay when they apply: their application waits for the payment and is not sent, so nobody can
+   *  decide it or give it an allocation yet (the database refuses both). */
+  notPaid?: boolean;
 }
 
 export interface ClassifyContext {
@@ -378,6 +381,14 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       seenInFile.add(key);
       existing = ctx.existingByEmailRole.get(key);
       if (existing) mode = 'update';
+      // GMC 4.0, 23 Dec 2026: a row like this got an allocation while the application stayed under
+      // Not paid, so the person showed in Allocations and was missing from Applications.
+      if (existing?.notPaid) {
+        reasons.push({
+          severity: 'error',
+          message: 'This person already applied and has not paid yet. Find them under Not sent in Applications. Once their payment is recorded in Financials you can accept them there.',
+        });
+      }
     }
 
     if (raw.country.trim() && !raw.committee.trim()) {

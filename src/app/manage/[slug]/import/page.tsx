@@ -114,6 +114,7 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
       countryName: al?.country_name ?? null,
       seat: al?.seat ?? null,
       hasSociety: !!a.society_id,
+      notPaid: a.status === 'payment_pending',
     });
   }
 
@@ -614,13 +615,22 @@ export default function ImportPage() {
         });
         continue;
       }
-      await supabase.from('applications').update({
+      const { data: seated, error: seatedError } = await supabase.from('applications').update({
         status: 'assigned',
         assigned_committee_id: r.resolved.committeeId,
         assigned_country_code: r.resolved.countryCode,
         assigned_country_name: r.resolved.countryName,
         decided_by: session.user.id, decided_at: new Date().toISOString(),
-      }).eq('id', appId);
+      }).eq('id', appId).select('id');
+      // The allocation is in, the application did not follow: never report that as done.
+      if (seatedError || !seated?.length) {
+        results.push({
+          row: r,
+          outcome: 'imported-no-allocation',
+          note: seatedError ? friendlyError(seatedError, 'The application could not be updated. Check this person in Applications.') : 'The application could not be updated. Check this person in Applications.',
+        });
+        continue;
+      }
       results.push({ row: r, outcome: r.mode === 'update' ? 'updated' : 'imported', note: null });
     }
 
