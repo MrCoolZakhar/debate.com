@@ -299,7 +299,7 @@ export function SearchPill({
       : ROLE_OPTIONS.filter(r => roles.has(r.key)).map(r => r.label).join(', ');
 
   const segBase = (active: boolean): React.CSSProperties => ({
-    borderRadius: 9999, padding: '11px 24px', textAlign: 'left', minWidth: 0,
+    borderRadius: 9999, padding: '7px 20px', textAlign: 'left', minWidth: 0,
     backgroundColor: active ? '#F3EFE6' : 'transparent', border: 'none', cursor: 'pointer',
     fontFamily: FONT, transition: 'background-color 140ms ease',
   });
@@ -314,7 +314,7 @@ export function SearchPill({
       aria-label="Search conferences"
       className="flex items-center w-full"
       style={{
-        maxWidth, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999, padding: 9,
+        maxWidth, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999, padding: 7,
         boxShadow: '0 1px 2px rgba(60,44,20,0.12), 0 16px 34px -14px rgba(60,44,20,0.34)',
       }}
     >
@@ -391,7 +391,7 @@ export function SearchPill({
         data-explore-filters
         onClick={() => { setOpen(null); onFilters(); }}
         className="hidden sm:inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-        style={{ gap: 9, height: 50, padding: '0 20px', marginLeft: 8, borderRadius: 9999, border: 'none', cursor: 'pointer', flexShrink: 0, backgroundColor: filterCount > 0 ? '#1B3828' : '#F1ECE0', color: filterCount > 0 ? '#FFFFFF' : INK, fontFamily: FONT, fontSize: 16, fontWeight: 700, transition: 'background-color 150ms ease' }}
+        style={{ gap: 8, height: 42, padding: '0 17px', marginLeft: 8, borderRadius: 9999, border: 'none', cursor: 'pointer', flexShrink: 0, backgroundColor: filterCount > 0 ? '#1B3828' : '#F1ECE0', color: filterCount > 0 ? '#FFFFFF' : INK, fontFamily: FONT, fontSize: 16, fontWeight: 700, transition: 'background-color 150ms ease' }}
       >
         <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden />
         Filters{filterCount > 0 && <span style={{ fontVariantNumeric: 'tabular-nums', color: '#EED98A' }}>{filterCount}</span>}
@@ -406,7 +406,7 @@ export function SearchPill({
         // disc and the dark ink magnifier, lighter gold with a 1px lift on
         // hover, so the forest Organise button is the one strong green here.
         style={{
-          width: 60, height: 60, borderRadius: 9999, flexShrink: 0, marginLeft: 10, padding: 0,
+          width: 48, height: 48, borderRadius: 9999, flexShrink: 0, marginLeft: 8, padding: 0,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer',
           backgroundColor: '#EED98A', color: '#14100B',
           transition: 'transform 160ms ease, background-color 160ms ease',
@@ -414,7 +414,7 @@ export function SearchPill({
         onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.backgroundColor = '#F3E3A1'; }}
         onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#EED98A'; }}
       >
-        <Search size={23} strokeWidth={2.6} aria-hidden />
+        <Search size={20} strokeWidth={2.5} aria-hidden />
       </button>
 
       {open && pos && (

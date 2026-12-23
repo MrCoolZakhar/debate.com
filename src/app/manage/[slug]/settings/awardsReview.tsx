@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Award, CheckCircle2, ChevronRight, CircleDashed, ClipboardList, ExternalLink, Inbox,
+  Award, CheckCircle2, ChevronRight, CircleDashed,  ExternalLink, Inbox,
   Loader2, PartyPopper, PenLine, Undo2,
 } from 'lucide-react';
 import { useManage, type Conference } from '@/app/manage/[slug]/layout';
@@ -38,7 +38,6 @@ import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { F, INK, INK_SOFT, FOREST, AMBER, DANGER, INPUT, TINT_GOLD_BG, TINT_GREEN_BG, TYPE_PX } from './panelKit';
-import { HangingDisc, TINT_GREEN } from '../financials/dashboardKit';
 import { AwardsSheet } from './awardsSheet';
 import { notifySettingsFlagsChanged } from '@/lib/roleSetupProblems';
 
@@ -495,9 +494,8 @@ export function AwardsReviewView({
     <div className="gv-rv-wrap" style={{ display: 'contents' }}>
       <style>{REVIEW_CSS}</style>
 
-      <section className="gv-st-card gv-fd-card gv-fd-hung relative gv-rv-main" aria-labelledby="rv-title"
+      <section className="gv-st-card gv-fd-card relative gv-rv-main" aria-labelledby="rv-title"
         style={{ containerType: 'inline-size', background: 'radial-gradient(120% 90% at 100% 0%, rgba(61,122,82,0.10) 0%, rgba(61,122,82,0) 55%), #FFFFFF' }}>
-        <HangingDisc icon={{ emoji: 'Clipboard', lucide: ClipboardList, tint: TINT_GREEN }} side="start" />
         <h2 id="rv-title" style={{ fontFamily: F, fontSize: 20, fontWeight: 800, color: INK, letterSpacing: '-0.01em' }}>Review and Publish</h2>
         <p className="mt-1" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK_SOFT }}>{summary}</p>
 

@@ -2,9 +2,10 @@
 
 // ── Explore's conference card and phone row (Peter's Round 4, 22 Dec 2026) ──
 //
-// No white box: a rounded photo with the logo on its lower right edge, then the
-// name, flag and city, the dates, and one line with the price (or the delegates
-// expected) and Apply or View. On phones the same facts sit in a white row
+// A white card (Peter, 23 Dec 2026: "they don't feel like cards anymore"): the
+// photo on top with the logo on its lower right edge, then the name, flag and
+// city, and one last line with the dates, the price (or the delegates expected)
+// and Apply or View beside them. On phones the same facts sit in a white row
 // beside a small photo. The whole card is one link; a booked Spotlight wears
 // the gold edge; a Gavelling listing never says Apply or a price and carries
 // "Added by Gavelling" (.claude/rules/listings.md).
@@ -40,43 +41,45 @@ export function placeOf(c: { city?: string | null; country?: string | null }): s
 }
 
 export const EXPLORE_CARD_CSS = `
-.gx-card { position: relative; display: flex; flex-direction: column; height: 100%; color: #1C1410; text-decoration: none; font-family: var(--font-brand), sans-serif; border-radius: 20px; }
-.gx-card:focus-visible { outline: none; box-shadow: 0 0 0 3px #1B3828; }
-.gx-photo { position: relative; aspect-ratio: 16 / 10; border-radius: 20px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 22px -12px rgba(60,44,20,0.34); }
-.gx-photo-in { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
-.gx-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22,1,0.36,1); }
-.gx-card:hover .gx-photo-in img { transform: scale(1.04); }
-.gx-card.is-spot .gx-photo { box-shadow: 0 0 0 3px #EED98A, 0 12px 28px -8px rgba(182,135,31,0.5); }
-.gx-logo { position: absolute; right: 14px; bottom: -24px; }
+.gx-card { position: relative; display: flex; flex-direction: column; height: 100%; color: #1C1410; text-decoration: none; font-family: var(--font-brand), sans-serif; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 24px -12px rgba(60,44,20,0.26); transition: transform 180ms ease, box-shadow 180ms ease; }
+.gx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(60,44,20,0.10), 0 20px 34px -14px rgba(60,44,20,0.36); }
+.gx-card:focus-visible { outline: 3px solid #1B3828; outline-offset: 3px; }
+.gx-card.is-spot { box-shadow: 0 0 0 3px #EED98A, 0 14px 30px -10px rgba(182,135,31,0.5); }
+.gx-photo { position: relative; aspect-ratio: 16 / 9; flex: none; }
+.gx-photo-in { position: absolute; inset: 0; border-radius: 20px 20px 0 0; overflow: hidden; }
+.gx-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gx-logo { position: absolute; right: 16px; bottom: -28px; }
 .gx-name { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; overflow-wrap: anywhere; }
-.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; padding-top: 14px; }
-.gx-head { padding-right: 96px; min-height: 23px; }
+.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 16px 18px 18px; }
+.gx-head { padding-right: 78px; }
 .gx-place { display: flex; align-items: center; gap: 7px; margin: 7px 0 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
-.gx-dates { margin: 4px 0 0; font-size: 15px; font-weight: 500; color: #5C5248; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.gx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; }
-.gx-fact { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gx-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 14px; }
+.gx-facts { min-width: 0; }
+.gx-dates { display: block; font-size: 15px; font-weight: 500; color: #5C5248; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.gx-fact { display: block; margin-top: 3px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .gx-fact small { font-size: 14px; font-weight: 600; letter-spacing: 0; color: #5C5248; }
-.gx-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 6px; }
-.gx-go { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 17px; border-radius: 12px; font-size: 15px; font-weight: 700; background: #FFFFFF;
+.gx-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 7px; }
+.gx-go { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 42px; padding: 0 19px; border-radius: 12px; font-size: 15px; font-weight: 700; background: #FFFFFF;
   box-shadow: inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06); transition: background-color 150ms ease; }
 .gx-go.is-apply { background: #EED98A; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(120,88,10,0.22), 0 1px 2px rgba(90,66,10,0.28); }
 .gx-card:hover .gx-go { background: #FAF8F3; } .gx-card:hover .gx-go.is-apply { background: #F3E3A1; }
 @media (max-width: 639px) {
-  .gx-card { flex-direction: row; gap: 14px; background: #FFFFFF; border-radius: 20px; padding: 9px; min-height: 104px; height: auto; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 8px 20px -12px rgba(60,44,20,0.24); }
+  .gx-card { flex-direction: row; gap: 14px; padding: 9px; min-height: 104px; height: auto; }
   .gx-card.is-spot { box-shadow: 0 0 0 2px #EED98A, 0 8px 20px -10px rgba(182,135,31,0.5); }
-  .gx-photo, .gx-card.is-spot .gx-photo { width: 104px; min-height: 86px; aspect-ratio: auto; flex-shrink: 0; border-radius: 13px; box-shadow: none; align-self: stretch; }
+  .gx-photo { width: 104px; min-height: 86px; aspect-ratio: auto; align-self: stretch; }
+  .gx-photo-in { border-radius: 13px; }
   .gx-logo { right: -6px; bottom: 2px; }
   .gx-logo > * { width: 42px !important; height: 42px !important; }
   .gx-body { padding: 1px 4px 0 0; min-width: 0; }
-  .gx-head { padding-right: 0; min-height: 0; }
+  .gx-head { padding-right: 0; }
   .gx-name { font-size: 18px; }
   .gx-place { margin-top: 4px; font-size: 14px; }
-  .gx-dates { margin-top: 2px; font-size: 14px; }
-  .gx-foot { padding-top: 4px; align-items: flex-end; }
-  .gx-fact { font-size: 17px; } .gx-fact small { font-size: 13px; }
+  .gx-dates { font-size: 14px; }
+  .gx-foot { padding-top: 5px; }
+  .gx-fact { margin-top: 1px; font-size: 17px; } .gx-fact small { font-size: 13px; }
   .gx-go { height: 34px; padding: 0 13px; border-radius: 10px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .gx-photo-in img { transition: none; } .gx-card:hover .gx-photo-in img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gx-card { transition: none; } .gx-card:hover { transform: none; } }
 `;
 
 export default function ExploreCard({ conf, open, spotlight = false, sponsored = false, hiring = false, applied = false, member = false, onOpen, eager = false }: {
@@ -140,7 +143,6 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
           <CircleFlag country={conf.country} size={18} decorative />
           <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{placeOf(conf)}</span>
         </span>
-        <span className="gx-dates">{dates}</span>
         {(listing || sponsored || (hiring && conf.id)) && (
           <span className="gx-marks">
             {listing && <NotOnGavellingMark size="xs" />}
@@ -149,12 +151,15 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
           </span>
         )}
         <span className="gx-foot">
+          <span className="gx-facts">
+          <span className="gx-dates">{dates}</span>
           <span className="gx-fact">
             {priced
               ? (price.kind === 'free' ? 'Free' : `${currencySymbol(price.currency)}${formatFeeAmountCompact(price.amount)}`)
               : showDelegates
                 ? <>{conf.expected_delegates.toLocaleString('en-GB')} <small>delegates</small></>
                 : null}
+          </span>
           </span>
           <span className={`gx-go${canApply ? ' is-apply' : ''}`}>
             {member ? 'View' : applied ? <><Check size={15} strokeWidth={2.8} aria-hidden /> Applied</> : canApply ? 'Apply' : 'View'}

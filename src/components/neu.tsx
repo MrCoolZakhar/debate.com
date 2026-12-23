@@ -305,30 +305,21 @@ export function NeuIconDisc({
   iconColor?: string;
   style?: React.CSSProperties;
 }) {
-  // Emoji discs seat the 3D glyph on a soft ~20-25%-opacity tint of the
-  // gradient, the saturated fill fights the emoji's own colours, so the
-  // emoji reads as the icon and the disc is just a seat. Lucide-only discs
-  // keep the original vibrant gradient + white glyph (used outside the
-  // organiser dashboard).
-  const soft = !!emoji;
+  // An emoji stands on its own, never on a tinted tile (Peter hates icons in
+  // rounded squares; 23 Dec 2026); an icon keeps a plain round disc.
   return (
     <span
       className="inline-flex items-center justify-center flex-shrink-0"
       style={{
         width: size,
         height: size,
-        borderRadius: Math.max(12, Math.round(size * 0.34)),
-        background: soft
-          ? `linear-gradient(135deg, color-mix(in srgb, ${gradient[0]} 25%, transparent), color-mix(in srgb, ${gradient[1]} 20%, transparent)), ${NEU.surface}`
-          : grad(gradient),
-        boxShadow: soft
-          ? `0 3px 8px color-mix(in srgb, ${gradient[0]} 18%, transparent), ${NEU.outSm}`
-          : `0 4px 10px color-mix(in srgb, ${gradient[0]} 27%, transparent), ${NEU.outSm}`,
+        borderRadius: '50%',
+        background: emoji ? undefined : grad(gradient),
         ...style,
       }}
     >
       {emoji ? (
-        <Emoji3D name={emoji} size={Math.round(size * 0.8)} fallback={Icon} fallbackColor={darkStop(gradient)} />
+        <Emoji3D name={emoji} size={Math.round(size * 0.86)} fallback={Icon} fallbackColor={darkStop(gradient)} />
       ) : Icon ? (
         <Icon size={Math.round(size * 0.48)} strokeWidth={2.2} style={{ color: iconColor }} />
       ) : null}

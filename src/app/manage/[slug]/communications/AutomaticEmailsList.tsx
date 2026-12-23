@@ -171,12 +171,11 @@ const AE_CSS = `
 @media (prefers-reduced-motion:reduce){.gv-ae-stage,.gv-ae-thumb,.gv-ae-disc,.gv-ae-mail,.gv-ae-mail::before{transition:none}.gv-ae-stage:hover,.gv-ae-thumb:hover,.gv-ae-disc:hover{transform:none}}
 `;
 
-/** A Fluent 3D emoji in a soft gold disc with a lighter top highlight and a
- *  slightly darker rim; `icon` is drawn in forest if the image cannot load. */
+/** A Fluent 3D emoji on its own; `icon` is drawn in forest if the image cannot load. */
 function EmojiDisc({ emoji, icon, size = 44 }: { emoji: string; icon: LucideIcon; size?: number }) {
   return (
-    <span className="gv-ae-duo" aria-hidden style={{ width: size, height: size, borderRadius: Math.round(size * 0.34) }}>
-      <Emoji3D name={emoji} size={Math.round(size * 0.62)} fallback={icon} fallbackColor={FOREST} />
+    <span className="inline-flex flex-none items-center justify-center" aria-hidden style={{ width: size, height: size }}>
+      <Emoji3D name={emoji} size={Math.round(size * 0.86)} fallback={icon} fallbackColor={FOREST} />
     </span>
   );
 }
@@ -369,7 +368,7 @@ export default function AutomaticEmailsList({
       {top}
 
       {/* The one focal card */}
-      <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-fd-todo gv-ae-hero" aria-label="Automatic emails on">
+      <section className="gv-st-card gv-fd-card gv-fd-todo gv-ae-hero" aria-label="Automatic emails on">
         <div className="gv-ae-hero-top">
           <p className="gv-ae-count">
             <span className="gv-ae-num">{onCount}<small>on</small></span>
@@ -418,7 +417,7 @@ export default function AutomaticEmailsList({
         })}
 
         {alwaysSent.length > 0 && (
-          <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-ae-money" aria-labelledby="gv-ae-money-t">
+          <section className="gv-st-card gv-fd-card gv-ae-money" aria-labelledby="gv-ae-money-t">
             <div className="gv-ae-ghead">
               <EmojiDisc emoji="Locked" icon={Lock} size={44} />
               <h2 className="gv-ae-gtitle" id="gv-ae-money-t">Always Sent by Gavelling</h2>

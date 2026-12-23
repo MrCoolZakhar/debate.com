@@ -70,22 +70,10 @@ export function BackLink({ onClick, label = 'Communications' }: { onClick: () =>
 /** A Fluent 3D emoji on a soft tinted disc (the Store and Financials look).
  *  `icon` is the Lucide glyph drawn if the emoji image cannot load. Duotone
  *  Lucide icons were tried here and rejected as ugly (owner, 11 Oct 2026). */
-export function EmojiIcon({ emoji, icon, size = 52, tone = 'gold' }: { emoji: string; icon: LucideIcon; size?: number; tone?: 'gold' | 'green' | 'red' }) {
-  const fill = tone === 'gold'
-    ? 'linear-gradient(150deg, rgba(238,217,138,0.70), rgba(238,217,138,0.30))'
-    : tone === 'green'
-      ? 'linear-gradient(150deg, rgba(61,122,82,0.20), rgba(61,122,82,0.08))'
-      : 'linear-gradient(150deg, rgba(139,32,32,0.16), rgba(139,32,32,0.05))';
+export function EmojiIcon({ emoji, icon, size = 52 }: { emoji: string; icon: LucideIcon; size?: number; tone?: 'gold' | 'green' | 'red' }) {
   return (
-    <span
-      aria-hidden
-      className="inline-flex items-center justify-center flex-shrink-0"
-      style={{
-        width: size, height: size, borderRadius: Math.round(size * 0.32), background: fill,
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.75), 0 6px 14px -10px rgba(27,56,40,0.45)',
-      }}
-    >
-      <Emoji3D name={emoji} size={Math.round(size * 0.62)} fallback={icon} fallbackColor={tone === 'red' ? DANGER : FOREST} />
+    <span aria-hidden className="inline-flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>
+      <Emoji3D name={emoji} size={Math.round(size * 0.84)} fallback={icon} fallbackColor={FOREST} />
     </span>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
+import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { RefreshCw, Radio, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
@@ -9,8 +11,8 @@ import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import {
-  NeuCard, NeuInset, NeuIconDisc, Emoji3D,
-  NEU, NEU_GRADIENTS, OUTFIT, EASE,
+  NeuCard, NeuInset,  Emoji3D,
+  NEU,  OUTFIT, 
 } from '@/components/neu';
 import { getScoringConfig, everPresentFromHistory } from '@/lib/scoring';
 import { readStatusHistory } from '@/lib/attendanceHistory';
@@ -28,7 +30,7 @@ import {
   mapBroadcastRow, deleteBroadcastGroup, applyDueBroadcast,
   type BroadcastRow, type BroadcastGroup, type BroadcastRoomState,
 } from './BroadcastComposer';
-import { CommitteeCard, GridFootnote } from './CommitteeCard';
+import { CommitteeCard } from './CommitteeCard';
 import { FloorDetail, useNowTick } from './PhaseVariants';
 import { SeatArtProvider } from '@/components/SeatFlag';
 import { mergedSeatRoster } from './CommitteeCard';
@@ -41,7 +43,6 @@ import {
   committeeIdentities,
 } from './cardModel';
 import { SOFT, AMBER_INK, RED } from './tokens';
-import { GoldWord } from '@/components/BrandHeading';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, clearErr } from '@/lib/appNotify';
 import { seatGroupFromRow } from '@/lib/committeeService';
@@ -52,17 +53,6 @@ import { seatGroupFromRow } from '@/lib/committeeService';
 const LOAD_TIMEOUT_MS = 30_000;
 
 // ── Small shared bits ───────────────────────────────────────────────────────
-
-function Eyebrow({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <p
-      className="text-[13px] font-bold uppercase"
-      style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.06em', ...style }}
-    >
-      {children}
-    </p>
-  );
-}
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
@@ -103,8 +93,6 @@ export default function LiveStatusPage() {
   const [allocations, setAllocations] = useState<AllocationIndex | null>(null);
   const [scoreboardLoading, setScoreboardLoading] = useState(false);
   const [scoreboardError, setScoreboardError] = useState('');
-  const [refreshHover, setRefreshHover] = useState(false);
-  const [broadcastHover, setBroadcastHover] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [broadcasts, setBroadcasts] = useState<BroadcastRow[]>([]);
   const [broadcastBusyKey, setBroadcastBusyKey] = useState<string | null>(null);
@@ -117,7 +105,6 @@ export default function LiveStatusPage() {
   // the Press Desk (/conferences/<slug>/press), the same read-only desk the
   // press seats use. Read from the committee list this page already loads.
   const [hasPress, setHasPress] = useState(false);
-  const [pressHover, setPressHover] = useState(false);
   const loadingRef = useRef(false);
   const loadStartedRef = useRef(0);
 
@@ -784,86 +771,16 @@ export default function LiveStatusPage() {
   }
 
   return (
-    <div className="px-6 md:px-10 py-8 max-w-6xl" style={{ fontFamily: OUTFIT }}>
+    <div className="gv-page" style={{ fontFamily: OUTFIT }}>
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
-        <div>
-          <Eyebrow>Live status</Eyebrow>
-          <h1 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, marginTop: 4 }}>
-            Committee <GoldWord>Floor</GoldWord>
-          </h1>
-        </div>
-        <div className="flex items-center gap-x-3 gap-y-2 flex-wrap min-w-0">
-          {secondsAgo !== null && (
-            <span style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
-              {loadError ? `Last good refresh ${secondsAgo}s ago` : `Refreshed ${secondsAgo}s ago`}
-            </span>
-          )}
-          <button
-            onClick={loadAll}
-            disabled={refreshing}
-            onMouseEnter={() => setRefreshHover(true)}
-            onMouseLeave={() => setRefreshHover(false)}
-            className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-            style={{
-              minHeight: 46,
-              border: 'none', color: NEU.forest, backgroundColor: NEU.surface,
-              fontFamily: OUTFIT,
-              boxShadow: refreshHover && !refreshing ? NEU.outSmHover : NEU.outSm,
-              opacity: refreshing ? 0.6 : 1, cursor: refreshing ? 'default' : 'pointer',
-              transition: `box-shadow 200ms ${EASE}`,
-            }}
-          >
-            <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-          {hasPress && conference && (
-            <a
-              href={`/conferences/${conference.slug}/press`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setPressHover(true)}
-              onMouseLeave={() => setPressHover(false)}
-              className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-              style={{
-                minHeight: 46,
-                color: NEU.forest, backgroundColor: NEU.surface, textDecoration: 'none',
-                fontFamily: OUTFIT,
-                boxShadow: pressHover ? NEU.outSmHover : NEU.outSm,
-                transition: `box-shadow 200ms ${EASE}`,
-              }}
-              title="Open the Press Desk in a new tab"
-            >
-              <Newspaper size={17} strokeWidth={1.75} aria-hidden />
-              Press Desk
-            </a>
-          )}
-          {/* Broadcast — writes session_broadcasts rows, one per targeted
-              committee. Nothing here suspends or ends a session itself. */}
-          <button
-            onClick={() => setComposerOpen(true)}
-            onMouseEnter={() => setBroadcastHover(true)}
-            onMouseLeave={() => setBroadcastHover(false)}
-            className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-            style={{
-              minHeight: 46,
-              border: 'none', color: NEU.gold,
-              background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-              fontFamily: OUTFIT,
-              boxShadow: broadcastHover
-                ? `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 40%, transparent), ${NEU.outSmHover}`
-                : `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`,
-              transform: broadcastHover ? 'translateY(-2px)' : 'translateY(0)',
-              cursor: 'pointer',
-              transition: `box-shadow 220ms ${EASE}, transform 200ms ${EASE}`,
-            }}
-            title="Send a message to every committee on the floor"
-          >
-            <Megaphone size={17} />
-            Broadcast
-          </button>
-        </div>
-      </div>
+      <style>{`.gv-live-door{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0;border:0;background:none;color:#1B3828;font:700 14px var(--font-brand),sans-serif;text-decoration:none;cursor:pointer}.gv-live-door:hover{text-decoration:underline;text-underline-offset:3px}.gv-live-door:focus{outline:none}.gv-live-door:focus-visible{outline:2px solid #B6871F;outline-offset:3px;border-radius:6px}`}</style>
+      <PageTitle title="Live Status">
+        {loadError && secondsAgo !== null && <span style={{ color: SOFT, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>Last read {secondsAgo}s ago</span>}
+        <CrispButton tone="line" onClick={loadAll} disabled={refreshing}><RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} aria-hidden />Refresh</CrispButton>
+        {hasPress && conference && <CrispButton tone="line" external href={`/conferences/${conference.slug}/press`}><Newspaper size={17} aria-hidden />Press Desk</CrispButton>}
+        {/* Broadcast writes session_broadcasts rows, one per committee; it never suspends or ends a session. */}
+        <CrispButton onClick={() => setComposerOpen(true)}><Megaphone size={18} aria-hidden />Message every room</CrispButton>
+      </PageTitle>
 
       {/* Load failure — stated plainly. A live-ops surface must never present a
           failed read as a quiet, empty floor. */}
@@ -879,72 +796,20 @@ export default function LiveStatusPage() {
         </NeuInset>
       )}
 
-      {/* THE FLOOR-WIDE TOTALS STRIP THAT SAT HERE IS GONE, on the owner's
-          instruction: "remove the floor-wide totals strip at the top (all rooms
-          / stalled / suspended counts) — the floor overview alone is enough".
-          Those were the first three pills of `StatusFilterBar`, in that order.
-
-          The floor overview below keeps the three counts worth keeping
-          (committees, live now, need attention), and every room now appears in
-          the grid unconditionally — see `visibleRows`. */}
-
-      {/* Summary strip — floor overview + live counts */}
-      <NeuCard
-        className="mb-7 flex items-center justify-between gap-6 flex-wrap relative overflow-hidden"
-        style={{ padding: '20px 24px' }}
-      >
-        {/* Gold accent rail — a small hit of colour on the left edge */}
-        <span
-          className="absolute left-0 top-0 bottom-0"
-          style={{ width: 5, background: `linear-gradient(180deg, ${NEU.gold}, ${NEU.deepGold})`, boxShadow: `2px 0 6px color-mix(in srgb, ${NEU.deepGold} 27%, transparent)` }}
-        />
-        <div className="flex items-center gap-4 min-w-0" style={{ paddingLeft: 8 }}>
-          <span className="relative inline-flex flex-shrink-0">
-            <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Satellite antenna" icon={Radio} size={58} />
-            {counts.live > 0 && (
-              <span
-                className="absolute rounded-full animate-pulse"
-                style={{ top: 0, right: 0, width: 13, height: 13, backgroundColor: NEU.green, boxShadow: `0 0 0 3px ${NEU.surface}, 0 0 0 5px color-mix(in srgb, ${NEU.green} 20%, transparent)` }}
-              />
-            )}
-          </span>
-          <div className="min-w-0">
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.1em', color: NEU.forest }}>
-              {conference?.acronym ?? '…'} · FLOOR OVERVIEW
-            </p>
-            {/* The headline now reports the STATUS axis. "Committees are in
-                session" used to be true of any room whose phase had ever left
-                pre-session, including one abandoned three hours earlier. */}
-            <p className="font-black" style={{ color: needsAttention > 0 ? RED : counts.live > 0 ? NEU.forest : NEU.ink, fontFamily: OUTFIT, fontSize: 26, lineHeight: 1.12, marginTop: 3 }}>
-              {needsAttention > 0
-                ? `${needsAttention} room${needsAttention === 1 ? '' : 's'} need${needsAttention === 1 ? 's' : ''} attention`
-                : counts.live > 0
-                  ? `${counts.live} committee${counts.live === 1 ? '' : 's'} running normally`
-                  : 'All quiet on the floor'}
-            </p>
-            <p style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 14.5, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-              {onFloor > 0
-                ? `${onFloor} room${onFloor === 1 ? '' : 's'} open${presentTotal > 0 ? ` · ${presentTotal} delegate${presentTotal === 1 ? '' : 's'} present` : ''}`
-                : 'No committee has been opened yet'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-6 flex-wrap">
-          {/* "Chairs joined" is gone. It summed `chair_names` across the whole
-              conference — a number that names no room and moves for reasons an
-              organiser cannot act on. Attention needed replaces it. */}
-          {[
-            { value: rows?.length ?? 0, label: 'COMMITTEES', color: NEU.ink },
-            { value: counts.live, label: 'LIVE NOW', color: counts.live > 0 ? NEU.green : SOFT },
-            { value: needsAttention, label: 'NEED ATTENTION', color: needsAttention > 0 ? RED : SOFT },
-          ].map((s) => (
-            <NeuInset key={s.label} className="text-center" style={{ padding: '12px 20px', borderRadius: 16, minWidth: 112 }}>
-              <p style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 36, color: s.color, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{s.value}</p>
-              <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', color: SOFT, marginTop: 6 }}>{s.label}</p>
-            </NeuInset>
+      <section className="mb-4 flex items-center justify-between gap-x-10 gap-y-3 flex-wrap" style={{ background: '#fff', borderRadius: 20, padding: '16px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)' }}>
+        <b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.15, color: needsAttention > 0 ? RED : counts.live > 0 ? NEU.forest : NEU.ink }}>
+          {needsAttention > 0
+            ? `${needsAttention} ${needsAttention === 1 ? 'room needs' : 'rooms need'} attention`
+            : counts.live > 0
+              ? `${counts.live} ${counts.live === 1 ? 'committee is' : 'committees are'} running well`
+              : onFloor > 0 ? 'No room is debating right now' : 'No room has opened yet'}
+        </b>
+        <span className="flex flex-wrap items-baseline gap-x-7 gap-y-1" style={{ fontSize: 15, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+          {[[rows?.length ?? 0, 'committees'], [counts.live, 'live now'], [presentTotal, 'delegates present']].map(([n, w]) => (
+            <span key={w}><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', color: NEU.ink, marginInlineEnd: 6 }}>{n}</b>{w}</span>
           ))}
-        </div>
-      </NeuCard>
+        </span>
+      </section>
 
       {/* What the secretariat has already sent to the floor */}
       <RecentBroadcasts
@@ -1004,7 +869,7 @@ export default function LiveStatusPage() {
               gap a mark would land on the card above it in the same column. */}
           <div
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-stretch"
-            style={{ columnGap: 20, rowGap: 40, paddingBlockStart: 26 }}
+            style={{ columnGap: 12, rowGap: 36, paddingBlockStart: 26 }}
           >
             {visibleRows.map((r) => (
               <CommitteeCard
@@ -1021,7 +886,6 @@ export default function LiveStatusPage() {
               />
             ))}
           </div>
-          <GridFootnote />
         </>
       )}
 

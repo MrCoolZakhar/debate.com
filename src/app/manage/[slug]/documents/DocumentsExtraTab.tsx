@@ -129,7 +129,7 @@ export default function DocumentsExtraTab({ conferenceId, initial, initialDocId,
       <style>{CD_CSS}</style>
       <style>{EXTRA_CSS}</style>
 
-      {!inPopup && <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-cd-hero" aria-label="Documents for everyone">
+      {!inPopup && <section className="gv-st-card gv-fd-card gv-cd-hero" aria-label="Documents for everyone">
         <span className="gv-cd-hero-disc"><IconDisc icon={{ emoji: 'Books', lucide: Library, tint: TINT_GOLD }} size={68} /></span>
         <h2 className="gv-cd-hero-title">Documents for Everyone</h2>
         <p className="gv-cd-hero-line">Rules of Procedure, schedules, forms to fill in and anything else your participants need. They find them on their You tab.</p>

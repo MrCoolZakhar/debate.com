@@ -625,7 +625,7 @@ export function RoleSheet(props: RoleSheetProps) {
             )}
             <div className="gvs-col">
               {/* ── What the switch means now, the link and the preview ── */}
-              <section id="step-review" className="gv-st-card gv-fd-wash-green" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
+              <section id="step-review" className="gv-st-card" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
                 <p id="role-switch-line" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                   {statusLine}
                 </p>

@@ -1,12 +1,12 @@
 'use client';
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
 import {
   X, Check, Sparkles, ChevronDown, ChevronUp, ArrowRight,
   MousePointerClick, Plus, Info, Layers, Gavel, UserRound, Users,
   Clock,
 } from 'lucide-react';
-import { GoldWord } from '@/components/BrandHeading';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
@@ -2180,6 +2180,12 @@ export default function AssignmentPage() {
   // Deep link from Applications → Delegations ("Open in Allocations"):
   // ?mode=delegations&delegation=<society id>. Read once after mount, so the
   // server render and the first client render agree.
+  const dropCommitteeParam = () => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('committee')) return;
+    url.searchParams.delete('committee');
+    replaceUrlInPlace(url.pathname + url.search + url.hash);
+  };
   const [deepDelegationId, setDeepDelegationId] = useState<string | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -2187,6 +2193,9 @@ export default function AssignmentPage() {
     if (m === 'delegates' || m === 'chairs' || m === 'delegations' || m === 'independents' || m === 'delegation-seats') setMode(m);
     const d = q.get('delegation') ?? (m === 'delegation-seats' ? q.get('society') : null);
     if (d) setDeepDelegationId(d);
+    // ?committee=<id> (a committee pressed on the dashboard) opens that committee.
+    const c = q.get('committee');
+    if (c) setOverviewCommitteeId(c);
     const pay = railPayFromUrl(q.get('pay'));
     if (pay !== 'all') setRailPayState(pay);
   }, []);
@@ -3441,15 +3450,9 @@ export default function AssignmentPage() {
 
   return (
     <AllocationTrailsContext.Provider value={trails}>
-    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
+    <div className={seatBoardOn ? 'gv-page lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'gv-page'}>
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 mb-4 flex-wrap flex-none">
-        <div>
-          <p style={{ color: NEU.inkSoft, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', marginBottom: 6 }}>
-            {conference.acronym} / Allocations
-          </p>
-          <h1 style={{ color: NEU.ink, fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, margin: 0 }}><GoldWord>Allocations</GoldWord></h1>
-        </div>
+      <PageTitle title="Allocations">
         {mode === 'delegates' && (
           <div className="flex items-center gap-5 flex-wrap">
           {seatBoardIntro}
@@ -3469,7 +3472,7 @@ export default function AssignmentPage() {
           />
           </div>
         )}
-      </div>
+      </PageTitle>
 
       <DraftNoticeList
         notices={draftNotices}
@@ -4045,7 +4048,7 @@ export default function AssignmentPage() {
         <CommitteeOverviewModal
           committee={overviewCommittee}
           history={history}
-          onClose={() => { setOverviewCommitteeId(null); setOverviewSeat(null); }}
+          onClose={() => { setOverviewCommitteeId(null); setOverviewSeat(null); dropCommitteeParam(); }}
           mode={(() => {
             const seatFor = overviewSeat && overviewSeat.committeeId === overviewCommittee.id ? overviewSeat : null;
             const person = seatFor ? accepted.find(a => a.id === seatFor.personId) ?? null : null;

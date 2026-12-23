@@ -7,10 +7,10 @@ import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
 import {
   Mail, AlertTriangle, Send, Bell, Copy, X, ChevronDown,
-  BadgeCheck, MessageSquare, ArrowRight, Compass, Wrench,
-  Zap, Clock, BookOpen, KeyRound, PenLine, Plus, Inbox, Users, CheckCircle2,
-  CreditCard, Globe, FileText, Mic, HelpCircle, Info, Repeat, XCircle, CircleDashed,
-  Lock,
+  BadgeCheck, MessageSquare, ArrowRight,  Wrench,
+  Zap, Clock,  KeyRound, PenLine, Plus,  Users, CheckCircle2,
+    FileText,  HelpCircle, Info, Repeat, XCircle, CircleDashed,
+  
 } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -21,12 +21,12 @@ import {
   EMAIL_TOKEN_KEYS, EMAIL_TOKEN_LABELS, DOCUMENT_TOKEN_SAMPLES,
   type EmailTokenContext, type EmailTokenKey,
 } from '@/lib/emailTokens';
-import { ALWAYS_ON_EMAILS, ALWAYS_ON_LINE } from './alwaysOnEmails';
+import { ALWAYS_ON_EMAILS } from './alwaysOnEmails';
 import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, type EventDef, type EventKey } from '@/lib/emailEvents';
 import { EASE, NEU, NEU_GRADIENTS, Emoji3D, NeuIconDisc, type NeuGradient } from '@/components/neu';
 import {
   SOFT, GREEN_INK, RED,
-  CARD_BORDER, CARD_SHADOW as LIFTED_SHADOW, CARD_SHADOW_HOVER as HOVER_SHADOW,
+  CARD_BORDER, CARD_SHADOW as LIFTED_SHADOW, 
 } from '../live/tokens';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
@@ -4057,7 +4057,7 @@ function CommunicationsPageInner() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className={`px-6 md:px-10 ${builderOpen ? 'pt-4 pb-8' : 'py-8'}`}>
+    <div className={'gv-page'}>
 
 
       {/* Emails the database refused to send because they were empty
@@ -4747,7 +4747,7 @@ export default function CommunicationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="px-6 md:px-10 py-8 flex justify-center">
+        <div className="gv-page flex justify-center">
           <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
         </div>
       }

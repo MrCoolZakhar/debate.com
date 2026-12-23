@@ -1,11 +1,11 @@
 // /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026; reworked 15 Dec 2026). Server-rendered; only the visitor's own
 // crises, the price and the hero's tilt run on the client.
 //   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try it now, Get in touch and
-//      what it costs today beside them, then Crisis Command redrawn (CommandRedraw), its numbers running (Live), leaning toward the
+//      what it costs today beside them, then Crisis Command redrawn (CommandRedraw), leaning toward the
 //      pointer (TiltStage). It runs on past the first screen on purpose. The ten rules the page follows: decisions.md, Part 67.
 //      CodeFromLink opens the personal code card for /crisis?next= and ?code= links.
 //   2. One Tab for All Crisis (Tools): the four real apps behind the one browser tab.
-//   3. How a Crisis Runs (Features): directives, the map, meetings, live alerts, over a large step number.
+//   3. How a Crisis Runs (Features): directives, the map, meetings, live alerts, resources, over a large step number.
 //   4. Act Straight From the Reply (ActOnReply): the six actions of a reply and what they change.
 //   5. Built for Everyone in the Crisis: four full-width bands, each role's name massive and in its own colour.
 //   6. The Crisis Guide (Guide), then the closing band with the same buttons, then the site footer.
@@ -24,7 +24,7 @@ import Tools from './Tools';
 import ActOnReply from './ActOnReply';
 import { ContactButton, ContactHost } from './ContactCrisis';
 import HeroVideo from './HeroVideo';
-import { FeatureAlerts, FeatureDirectives, FeatureMap, FeatureMeetings } from './Features';
+import { FeatureAlerts, FeatureDirectives, FeatureMap, FeatureMeetings, FeatureResources } from './Features';
 import Guide from './Guide';
 import { MiniBackroom, MiniChair, MiniDelegate, MiniDirector } from './Minis';
 
@@ -37,8 +37,6 @@ function Ctas() {
     </div>
   );
 }
-
-const TITLE = 'The #1 MUN Crisis Tool in the World'.split(' ');
 
 const STEPS = [
   {
@@ -60,6 +58,11 @@ const STEPS = [
     title: 'Everyone Hears It at Once',
     line: 'Crisis updates, answers and meetings ring every room, laptop and phone the moment they happen.',
     art: <FeatureAlerts />,
+  },
+  {
+    title: 'Resources Keep the Score',
+    line: 'Money, troops and world opinion for every cabinet on one dashboard. Each change carries its reason, and a graph shows how it got there.',
+    art: <FeatureResources />,
   },
 ];
 
@@ -106,7 +109,7 @@ export default function CrisisLanding() {
           </div>
           <div className={`${styles.wrap} ${styles.heroInner}`}>
             <h1 id="crisis-title" className={styles.heroTitle}>
-              {TITLE.map((w, i) => <span key={w} className={styles.word} style={{ animationDelay: `${i * 70}ms` }}>{w}{i < TITLE.length - 1 ? ' ' : ''}</span>)}
+The #1 MUN Crisis Tool in the World
             </h1>
             <Ctas />
             <TiltStage front={<NewsFloat />}>

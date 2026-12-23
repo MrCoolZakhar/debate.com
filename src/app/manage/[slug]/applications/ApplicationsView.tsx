@@ -71,7 +71,6 @@ import ApplicationSourceMark, { ApplicationSourceChip } from '@/components/confe
 // Same role-label vocabulary the MUN CV timeline uses (Delegate/Chair/Faculty
 // Advisor/Secretariat/Other), so a chair/secretariat application's listed
 // conferences read consistently with how the applicant's own CV describes them.
-import { ENTRY_TYPE_MAP, type EntryType } from '@/components/CVEntryModal';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -4229,30 +4228,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   );
 
   return (
-    <div className={scope === 'team' ? '' : 'px-6 md:px-10 py-8'}>
+    <div className={scope === 'team' ? '' : 'gv-page'}>
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
-        {scope === 'team' ? (
-          // Team Applications: the Team page draws the header (24 Nov 2026); this keeps the toolbar on the right.
-          <div />
-        ) : (
-        <div className="flex items-center gap-3.5">
-          {/* Gavel emblem moved off the header (#4) — it now marks chair rows.
-              A neutral applications icon disc anchors the title instead. */}
-          <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Inbox} emoji="Card index" size={46} />
-          <div>
-            <p className="mb-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
-              {conference.acronym} · Applications
-            </p>
-            <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 26, color: NEU.ink, letterSpacing: '-0.01em' }}>Applications</h1>
-            {/* Team roles live in Team (owner, 14 Nov 2026). */}
-            <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: NEU.inkSoft, margin: '4px 0 0', lineHeight: 1.5 }}>
-              Applications is for delegates, head delegates, faculty advisors and observers. Chairs, secretariat and staff are in{' '}
-              <Link href={`/manage/${conference.slug}/team?tab=applications`} style={{ fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>Team Applications</Link>.
-            </p>
-          </div>
-        </div>
-        )}
+      <div className={scope === 'team' ? 'flex justify-end mb-3' : 'gv-title'}>
+        {/* Team Applications: the Team page draws the title. */}
+        {scope !== 'team' && <h1>Applications</h1>}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Quick-filter search (#2): first in the toolbar, at the top again.
               Debounced, case-insensitive, matches any applicant detail. */}

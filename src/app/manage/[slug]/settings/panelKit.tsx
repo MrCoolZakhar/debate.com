@@ -527,11 +527,8 @@ export const ROW_CSS = `
    the white background"): at the host's start, the title after it, the host at least as tall
    as the disc so it never pokes above or below the card. --gvk-hang-out is no longer used. */
 .gvk-hang-host { position: relative; min-width: 0; min-height: var(--gvk-hang); padding-inline-start: calc(var(--gvk-hang) + var(--gvk-gap) + 4px); display: flex; flex-direction: column; justify-content: center; }
-.gvk-hang { position: absolute; top: 50%; inset-inline-start: 0; transform: translateY(-50%);
-  width: var(--gvk-hang); height: var(--gvk-hang); border-radius: calc(var(--gvk-hang) * 0.32); z-index: 2; pointer-events: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 3px #FFFFFF, inset 0 1px 0 rgba(255,255,255,0.8), 0 12px 22px -12px rgba(27,56,40,0.55), 0 3px 8px -4px rgba(27,56,40,0.18); }
-.gvk-hang > img, .gvk-hang > svg { width: 62% !important; height: 62% !important; }
+.gvk-hang { position: absolute; top: 50%; inset-inline-start: 0; transform: translateY(-50%); width: var(--gvk-hang); height: var(--gvk-hang); display: grid; place-items: center; pointer-events: none; }
+.gvk-hang > img, .gvk-hang > svg { width: 84% !important; height: 84% !important; }
 .gvk-rows { display: flex; flex-direction: column; gap: 8px; }
 .gvk-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border-radius: 14px; background: #FAF8F3; align-items: center; transition: background-color 160ms ease, box-shadow 160ms ease; }
 .gvk-row[data-on="true"] { background: linear-gradient(150deg, rgba(61,122,82,0.13), rgba(61,122,82,0.05)); box-shadow: inset 3px 0 0 #2A5A3C; }
@@ -549,33 +546,14 @@ export const ROW_CSS = `
 @container (min-width: 700px) { .gvk-swgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 ${SWITCH_CSS}`;
 
-/** A Fluent 3D emoji in a soft tinted disc (the Store and Financials look,
- *  `IconDisc` in financials/dashboardKit.tsx). `icon` is the Lucide glyph drawn
- *  in forest if the emoji image cannot load. `tint` is TINT_GOLD_BG or
- *  TINT_GREEN_BG; `active` seats it on white (the selected rail item). Duotone
- *  Lucide icons were tried here and rejected as ugly (owner, 11 Oct 2026). */
-export function EmojiDisc({ emoji, icon, size = 40, tint = TINT_GOLD_BG, active = false, toned = false }: {
+/** A Fluent 3D emoji on its own, never on a tile (23 Dec 2026). `icon` is the Lucide
+ *  glyph drawn in forest if the emoji image cannot load. */
+export function EmojiDisc({ emoji, icon, size = 40, toned = false }: {
   emoji: string; icon: LucideIcon; size?: number; tint?: string; active?: boolean; toned?: boolean;
 }) {
   return (
-    <span
-      aria-hidden
-      className="gv-fd-disc"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), background: active ? 'linear-gradient(150deg, rgba(255,255,255,0.97), rgba(255,255,255,0.82))' : tint }}
-    >
-      <Emoji3D name={emoji} toned={toned} size={Math.round(size * 0.62)} fallback={icon} fallbackColor={FOREST} />
-    </span>
-  );
-}
-
-/** The big disc at the start of a card's title (see .gvk-hang in ROW_CSS); inside the card
- *  since 13 Oct 2026 (it used to hang half off the left edge).
- *  Put it inside a `.gvk-hang-host` in a `.gvk-hcard` card; it is centred on
- *  the host and sized by the card's CSS variables. */
-export function HangDisc({ emoji, icon, tint = TINT_GOLD_BG }: { emoji: string; icon: LucideIcon; tint?: string }) {
-  return (
-    <span className="gvk-hang" aria-hidden style={{ background: `${tint}, #FFFFFF` }}>
-      <Emoji3D name={emoji} size={40} fallback={icon} fallbackColor={FOREST} />
+    <span aria-hidden className="inline-flex flex-none items-center justify-center" style={{ width: size, height: size }}>
+      <Emoji3D name={emoji} toned={toned} size={Math.round(size * 0.82)} fallback={icon} fallbackColor={FOREST} />
     </span>
   );
 }
@@ -612,7 +590,7 @@ export function RoleDisc({ role, size = 38, tint = TINT_GREEN_BG, active = false
  *  gold italic word is for the page's main heading only (owner, 11 Oct 2026).
  *  `focal` is the section's one big thing (a number with its word, or a
  *  picture), drawn on the right. */
-export function SectionHead({ emoji, icon, tint, title, line, focal, compact = false }: {
+export function SectionHead({ emoji, icon, title, line, focal, compact = false }: {
   emoji: string; icon: LucideIcon; tint: string; title: string; line?: ReactNode; focal?: ReactNode;
   /** A slimmer header with no bottom margin, for a section that sits in a
    *  gapped column and wants its first card in the first screen (General). */
@@ -622,11 +600,11 @@ export function SectionHead({ emoji, icon, tint, title, line, focal, compact = f
     <header
       className={`gv-st-card gv-fd-card gvk-head gvk-hcard${compact ? '' : ' mb-5'}`}
       data-compact={compact ? 'true' : undefined}
-      style={{ background: tint === TINT_GOLD_BG ? WASH_GOLD : WASH_GREEN }}
+      
     >
       <div className="flex items-center justify-between gap-x-5 gap-y-3 flex-wrap">
         <div className="gvk-hang-host">
-          <HangDisc emoji={emoji} icon={icon} tint={tint} />
+          <span className="gvk-hang" aria-hidden><Emoji3D name={emoji} size={42} fallback={icon} fallbackColor={FOREST} /></span>
           <h2 style={{ ...TYPE.section, margin: 0, overflowWrap: 'anywhere' }}>{title}</h2>
           {line && (
             <p className="mt-1" style={{ ...TYPE.body, color: '#3A2E24', overflowWrap: 'anywhere' }}>{line}</p>
@@ -650,12 +628,10 @@ export function BigCount({ n, word, tone = 'forest' }: { n: number | string; wor
 
 export const TINT_GREEN_BG = 'linear-gradient(150deg, rgba(61,122,82,0.20), rgba(61,122,82,0.08))';
 export const TINT_GOLD_BG = 'linear-gradient(150deg, rgba(238,217,138,0.70), rgba(238,217,138,0.30))';
-const WASH_GREEN = 'radial-gradient(120% 90% at 100% 0%, rgba(61,122,82,0.09) 0%, rgba(61,122,82,0) 55%), #FFFFFF';
-const WASH_GOLD = 'radial-gradient(120% 90% at 100% 0%, rgba(238,217,138,0.28) 0%, rgba(238,217,138,0) 55%), #FFFFFF';
 
 /** A white card with a big 3D emoji disc hanging off its left edge, a plain
  *  Title Case heading (TYPE.card) and its rows. */
-export function Group({ id, title, emoji, icon, tint = TINT_GREEN_BG, hint, aside, children, pulse = false }: {
+export function Group({ id, title, emoji, icon, hint, aside, children, pulse = false }: {
   id?: string;
   title: string;
   /** Fluent 3D emoji name; `icon` is its Lucide fallback. */
@@ -677,7 +653,6 @@ export function Group({ id, title, emoji, icon, tint = TINT_GREEN_BG, hint, asid
       className="gv-st-card gv-fd-card gvk-group gvk-hcard min-w-0"
       style={{
         scrollMarginTop: 140,
-        background: tint === TINT_GOLD_BG ? WASH_GOLD : WASH_GREEN,
         boxShadow: pulse
           ? '0 0 0 2px #EED98A, 0 0 0 3px rgba(182,135,31,0.35), 0 18px 40px -26px rgba(182,135,31,0.65)'
           : undefined,
@@ -686,7 +661,7 @@ export function Group({ id, title, emoji, icon, tint = TINT_GREEN_BG, hint, asid
     >
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
         <div className="gvk-hang-host">
-          <HangDisc emoji={emoji} icon={icon} tint={tint} />
+          <span className="gvk-hang" aria-hidden><Emoji3D name={emoji} size={42} fallback={icon} fallbackColor={FOREST} /></span>
           <h3 className="flex items-center gap-1.5 min-w-0" style={{ ...TYPE.card, margin: 0 }}>
             <span style={{ overflowWrap: 'anywhere' }}>{title}</span>
             {hint}

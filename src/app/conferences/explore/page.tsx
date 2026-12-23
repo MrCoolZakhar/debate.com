@@ -9,7 +9,7 @@ import { isGavellingListing } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import ConferencesExploreClient, { type HeroSeed } from './ConferencesExploreClient';
 import { supabase } from '@/lib/supabase';
-import { fetchFeatured } from '@/lib/spotlight';
+import { fetchRunningSpotlights, type FeaturedRow } from '@/lib/spotlight';
 import ExploreDirectory from './ExploreDirectory';
 import SiteFooter from '@/components/SiteFooter';
 import Loader from '@/components/Loader';
@@ -122,24 +122,24 @@ function ld(obj: object): string {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
-/** The opening picture, ready before the list is read: booked Explore Spotlights, then the next
- *  verified conferences taking applications (the same order as the client's own heroItems). */
-async function heroSeed(upcoming: ListedConference[]): Promise<HeroSeed[]> {
-  const spots = await fetchFeatured(supabase, 'explore', '');
+/** The opening picture, ready before the list is read: every Spotlight running today. Only when
+ *  fewer than two are running do verified conferences taking applications fill it up. */
+function heroSeed(upcoming: ListedConference[], spots: FeaturedRow[]): HeroSeed[] {
   const today = new Date().toISOString().slice(0, 10);
   const pictured = upcoming.filter(c => c.banner_url && !isGavellingListing(c));
   const booked = spots.flatMap(s => pictured.find(c => c.id === s.conference_id) ?? []);
   const ready = pictured
     .filter(c => c.is_verified && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && c.window === 'open')
     .sort((a, b) => (a.start_date ?? '').localeCompare(b.start_date ?? ''));
-  return [...new Set([...booked, ...ready])].slice(0, 5).map(c => ({
+  return (booked.length > 1 ? booked.slice(0, 8) : [...new Set([...booked, ...ready])].slice(0, 5)).map(c => ({
     ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null, open: c.window === 'open',
   } as HeroSeed));
 }
 
 export default async function ConferencesExplorePage() {
   const { upcoming, hubs } = await load();
-  const hero = await heroSeed(upcoming);
+  const spots = await fetchRunningSpotlights(supabase);
+  const hero = heroSeed(upcoming, spots);
   // Events need a start date (Google's minimum for the type): public
   // conferences whose dates are to be decided are never an Event.
   const dated = upcoming.filter(c => !hasNoDates(c));
@@ -215,7 +215,7 @@ export default async function ConferencesExplorePage() {
             </div>
           }
         >
-          <ConferencesExploreClient hero={hero} />
+          <ConferencesExploreClient hero={hero} running={spots} />
         </Suspense>
         <ExploreDirectory conferences={upcoming} hubs={hubs} />
         <SiteFooter />

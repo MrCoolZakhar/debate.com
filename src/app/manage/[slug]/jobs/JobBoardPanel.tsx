@@ -22,8 +22,7 @@ import ListingPeoplePopup from './ListingPeoplePopup';
 import ListingTrafficPopup from './ListingTrafficPopup';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
-import { GoldWord } from '@/components/BrandHeading';
-import { NEU, OUTFIT } from '@/components/neu';
+import {  OUTFIT } from '@/components/neu';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { STORE_CSS } from '../store/storeKit';
@@ -221,7 +220,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
   const liveListings = (panel?.listings ?? []).filter((l) => l.shown === 'live');
 
   return (
-    <div className={embedded ? 'gv-jb' : 'gv-jb px-6 md:px-10 py-8'}>
+    <div className={embedded ? 'gv-jb' : 'gv-jb gv-page'}>
       <style>{STORE_CSS}</style>
       <style>{JOB_KIT_CSS}</style>
       <style>{ROW_CSS}</style>
@@ -231,14 +230,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
       {/* Embedded in the Team page: one row of actions under its header, no title and no gap (prompt 72). */}
       <header className={`gv-jb-head${embedded ? ' gv-jb-head-embedded' : ''}`}>
         {!embedded && (
-        <div>
-          <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: NEU.inkSoft, letterSpacing: '0.06em', margin: '0 0 6px' }}>
-            {conference.acronym} / Job Board
-          </p>
-          <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: INK, margin: 0 }}>
-            Job <GoldWord>Board</GoldWord>
-          </h1>
-        </div>
+        <h1 style={{ margin: 0, fontFamily: OUTFIT, fontSize: 32, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, color: INK }}>Job Board</h1>
         )}
         {panel && (
           <div className="flex flex-wrap items-center gap-2.5">

@@ -658,12 +658,9 @@ export default function AwardsPage() {
   }
 
   return (
-    <div className="px-6 md:px-10 py-8">
-      <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 11, color: SOFT, letterSpacing: '0.12em', marginBlockEnd: 4 }}>
-        {conference.acronym} / Awards
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBlockEnd: 6 }}>
-        <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 24, color: NEU.ink }}>Awards</h1>
+    <div className="gv-page">
+      <div className="gv-title">
+        <h1>Awards</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginInlineStart: 'auto' }}>
           <Btn href={settingsHref} icon={Settings2}>Award settings</Btn>
           {config.enabled && !publishedAt && (

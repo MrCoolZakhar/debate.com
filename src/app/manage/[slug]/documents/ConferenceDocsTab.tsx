@@ -176,7 +176,7 @@ function ClassicDocsTab({ conferenceId, inPopup, onEdit }: { conferenceId: strin
       <style>{DASH_CSS}</style>
       <style>{CSS}</style>
 
-      {!inPopup && <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-cd-hero" aria-label="Documents for everyone">
+      {!inPopup && <section className="gv-st-card gv-fd-card gv-cd-hero" aria-label="Documents for everyone">
         <span className="gv-cd-hero-disc"><IconDisc icon={{ emoji: 'Books', lucide: Library, tint: TINT_GOLD }} size={68} /></span>
         <h2 className="gv-cd-hero-title">Documents for Everyone</h2>
         <p className="gv-cd-hero-line">Rules of Procedure, logistics and schedules. Accepted participants find them on their You tab.</p>

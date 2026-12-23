@@ -30,10 +30,11 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Users, FileText, ScrollText, Trophy, AlertTriangle, Info,
-  Mic, Timer, Pause, Flag, Moon, Copy, Check, UserRound, Gavel, Clock3, DoorOpen,
+  Users, FileText, ScrollText, Trophy, AlertTriangle, 
+  Mic, Timer, Pause, Flag, Moon,   UserRound, Gavel, Clock3, DoorOpen,
 } from 'lucide-react';
 import { LogoDisc } from '@/components/LogoDisc';
+import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { secretariatRoomHref } from '@/lib/secretariatView';
 import CrisisLiveLink from '@/app/crisis/components/manage/CrisisLiveLink';
 import { artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
@@ -76,7 +77,7 @@ const WARNING_SLOT_HEIGHT = 26;
  *  CONCENTRIC, exactly: outer = inner + padding. An 8px gutter gives the panel
  *  the full width of the card and lets the radii line up at 24 − 8 = 16 instead
  *  of being fudged. */
-const CARD_RADIUS = 24;
+const CARD_RADIUS = 20;
 const PANEL_GUTTER = 8;
 const PANEL_RADIUS = CARD_RADIUS - PANEL_GUTTER;
 
@@ -106,7 +107,7 @@ const PANEL_MIN_HEIGHT = 168;
 /** The card's floor, tracking `PANEL_MIN_HEIGHT` down by the same 28px. Nothing
  *  on this card truncates, so this is a floor the grid stretches from, never a
  *  cap anything is squeezed into. */
-const CARD_MIN_HEIGHT = 322;
+const CARD_MIN_HEIGHT = 250;
 
 /** The conference emblem STRADDLES the top edge — `LOGO_OVERHANG` px of it sit
  *  outside the card, on the page behind it.
@@ -1039,95 +1040,6 @@ function Chip({
 
 // ── The not-started nudge ────────────────────────────────────────────────────
 
-/** What a NEVER-OPENED room gets in the warning slot: the two things that
- *  actually stand between it and a chair gavelling in.
- *
- *  NOTHING WAS INVENTED HERE. The wording, the affordance and the states are
- *  lifted from the committees page's own session-control well
- *  (`manage/[slug]/committees/page.tsx:1736-1797`), because an organiser who
- *  reads "SESSION CODE" and "SENT" there must not meet different words for the
- *  same two facts one tab over:
- *
- *    • the SESSION CODE, click-to-copy, flipping to "COPIED" for two seconds —
- *      `handleCopyCode` (`:937-941`) and the pill at `:1739-1767`;
- *    • (whether the invite had gone to the chairs used to show here; there is
- *      no organiser release any more, owner 23 Oct 2026).
- *
- *  It is READ-ONLY, and that is a hard constraint rather than an omission:
- *  nothing on this page writes to the database. Copying a code to the clipboard
- *  is the one thing here that touches no row. Minting a code and sending the
- *  invite are writes, so this says who still needs one and sends the organiser
- *  to the page that owns that write instead of growing a second one. */
-function NotStartedNudge({ data }: { data: LiveCommittee }) {
-  const [copied, setCopied] = useState(false);
-  const code = data.conf.sessionCode;
-  // Icon + plain word, sentence case (CLAUDE.md §8: no status pills). The
-  // words are the committees page's own, only no longer set in capitals.
-  const pill: React.CSSProperties = {
-    fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700,
-    flexShrink: 0, lineHeight: 1.4,
-    display: 'inline-flex', alignItems: 'center', gap: 4,
-  };
-
-  return (
-    <div className="flex items-center gap-1.5 flex-wrap min-w-0" style={{ rowGap: 5 }}>
-      {code ? (
-        <button
-          type="button"
-          title="Copy session code"
-          onClick={(e) => {
-            e.stopPropagation();
-            void navigator.clipboard?.writeText(code);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-full focus:outline-none active:scale-[0.96] flex-shrink-0"
-          style={{
-            padding: '4px 10px', border: 'none', cursor: 'pointer',
-            backgroundColor: copied ? 'rgba(47,102,68,0.13)' : NEU.surface,
-            boxShadow: copied ? 'none' : NEU.outSm,
-            fontFamily: OUTFIT,
-            transitionProperty: 'background-color, box-shadow, scale',
-            transitionDuration: '250ms', transitionTimingFunction: EASE,
-          }}
-        >
-          {copied ? (
-            <>
-              {/* GREEN_INK, not `NEU.green`: the committees page sets this word
-                  in NEU.green (4.30:1), which fails AA as 11px text. Same
-                  family, 5.68:1. */}
-              <Check size={11} style={{ color: GREEN_INK, flexShrink: 0 }} />
-              <span style={{ ...pill, color: GREEN_INK }}>Copied</span>
-            </>
-          ) : (
-            <>
-              <span
-                style={{
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700,
-                  letterSpacing: '0.11em', color: NEU.forest,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {code}
-              </span>
-              <Copy size={10} style={{ color: SOFT, flexShrink: 0 }} />
-            </>
-          )}
-        </button>
-      ) : (
-        <span style={{ ...pill, color: AMBER_INK }}>
-          <AlertTriangle size={11} style={{ flexShrink: 0 }} />
-          No session code
-        </span>
-      )}
-
-      {/* "Sent to chairs / Chairs not invited" is gone: there is no organiser
-          release any more (owner, 23 Oct 2026). Chairs get their code by email
-          a week and a day before the conference, and on their page. */}
-    </div>
-  );
-}
-
 // ── The card ─────────────────────────────────────────────────────────────────
 
 export function CommitteeCard({
@@ -1217,7 +1129,9 @@ export function CommitteeCard({
   // The warning slot reserves height only when it has a tenant — see
   // WARNING_SLOT_HEIGHT. Its two tenants are mutually exclusive by construction:
   // `cardWarnings` returns early for `status === 'not-started'`.
-  const hasSlotContent = status === 'not-started' || !!top;
+  const hasSlotContent = !!top;
+  /** Nobody has opened this room: its name, its chairs and one line, nothing about a floor that is not there. */
+  const idle = status === 'not-started';
 
   return (
     <SeatArtProvider delegates={seatRoster}>
@@ -1230,7 +1144,7 @@ export function CommitteeCard({
       onMouseLeave={() => setHovered(false)}
       className="flex flex-col relative focus:outline-none"
       style={{
-        backgroundColor: NEU.surface,
+        backgroundColor: '#FFFFFF',
         borderRadius: CARD_RADIUS,
         border: `1px solid ${CARD_BORDER_COLOR}`,
         boxShadow: hovered ? CARD_SHADOW_HOVER : CARD_SHADOW,
@@ -1246,7 +1160,7 @@ export function CommitteeCard({
         overflow: 'visible',
         // The card must never be shorter than the shortest useful reading of a
         // room; the grid stretches it up from here, and the panel absorbs the rest.
-        minHeight: CARD_MIN_HEIGHT,
+        minHeight: idle ? 120 : CARD_MIN_HEIGHT,
       }}
     >
       {/* ── The emblem, straddling the top edge ──────────────────────────────
@@ -1255,7 +1169,7 @@ export function CommitteeCard({
           near-white disc and forest shadow are what let it read against the
           card below the edge and the ivory page above it. */}
       <LogoDisc
-        src={data.conf.logoUrl}
+        src={committeeEmblemSrc(data.conf.logoUrl, data.conf.name, data.conf.abbreviation)}
         size={LOGO_SIZE}
         fallbackText={mono}
         alt={title}
@@ -1342,24 +1256,13 @@ export function CommitteeCard({
               drives the word, the rail colour beside it and the card's position
               in the grid. */}
           <div className="flex flex-col items-end flex-shrink-0" style={{ paddingBlockStart: 3, maxWidth: '52%' }}>
-            <span
-              className="inline-flex items-center gap-1.5"
-              title="Whether this room has shown a sign of life recently, a chair action, a logged speech or a chat message"
-            >
-              <span
-                className={`rounded-full flex-shrink-0${meta.pulse ? ' animate-pulse' : ''}`}
-                style={{
-                  width: 8, height: 8, backgroundColor: meta.color,
-                  boxShadow: status === 'not-started' ? `inset 0 0 0 1px ${meta.color}` : undefined,
-                }}
-              />
-              <span
-                className="font-extrabold uppercase"
-                style={{ color: meta.ink, fontFamily: OUTFIT, fontSize: 12, letterSpacing: '0.09em' }}
-              >
+            {/* The word alone, in its colour (never a dot). A room nobody opened says so once, below. */}
+            {!idle && (
+              <span title="When this room last did something: a chair action, a speech or a message"
+                style={{ color: meta.ink, fontFamily: OUTFIT, fontSize: 14, fontWeight: 800 }}>
                 {meta.label}
               </span>
-            </span>
+            )}
 
             {/* THE DAIS, CAPPED AT TWO ROWS (owner, 23 Sep 2026: "with more
                 chairs the tab just gets taller; just have the most important
@@ -1388,13 +1291,15 @@ export function CommitteeCard({
             marginInlineEnd: -(PAD_END - PANEL_GUTTER),
           }}
         >
-          <NowPlayingPanel
-            np={np}
-            // A room with no linked session has no scoreboard rows and no
-            // roll, so its flags are inert rather than dead-ended. In practice
-            // it also has no queue, so this is belt and braces.
-            onOpenDelegate={data.conf.sessionId ? (country) => onOpenDelegate(data, country) : null}
-          />
+          {idle
+            ? <p style={{ margin: 'auto 0 16px 18px', fontFamily: OUTFIT, fontSize: 15, color: SOFT }}>Not opened yet</p>
+            : <NowPlayingPanel
+              np={np}
+              // A room with no linked session has no scoreboard rows and no
+              // roll, so its flags are inert rather than dead-ended. In practice
+              // it also has no queue, so this is belt and braces.
+              onOpenDelegate={data.conf.sessionId ? (country) => onOpenDelegate(data, country) : null}
+            />}
         </div>
 
         {/* ── BAND 4 · warning slot ───────────────────────────────────────────
@@ -1415,7 +1320,6 @@ export function CommitteeCard({
             ? { minHeight: WARNING_SLOT_HEIGHT, marginBlockStart: 8 }
             : undefined}
         >
-          {status === 'not-started' && <NotStartedNudge data={data} />}
           {top && (
             <span
               className="inline-flex items-start gap-1.5 rounded-2xl px-2.5 py-1 min-w-0"
@@ -1469,6 +1373,7 @@ export function CommitteeCard({
             `flex-wrap`, not `flex-nowrap`: a pill that will not fit drops to a
             second row WHOLE. The old `nowrap` is what forced every pill to
             shrink and clip at 1280. */}
+        {!idle && (
         <div
           className="flex items-center gap-1.5 flex-wrap min-w-0"
           style={{ marginBlockStart: 9, marginBlockEnd: 9, rowGap: 8 }}
@@ -1522,97 +1427,34 @@ export function CommitteeCard({
             )}
           </Chip>
 
-          {/* The secretariat's way into the room itself (owner, 23 Oct 2026: "with no
-              warning and silently"): a read-only Commenter view with no chair name, no
-              password and no gavel (src/lib/secretariatView.ts). A new tab, so this
-              wall keeps polling. */}
-          {data.session && (
-            <a
-              href={secretariatRoomHref(data.session.code)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-[7px] rounded-full focus:outline-none flex-shrink-0 whitespace-nowrap"
-              style={{ color: NEU.forest, fontFamily: OUTFIT, textDecoration: 'none' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-              title="Open this chair room as the secretariat. Read only; the chairs are not told."
-            >
-              <DoorOpen size={12} style={{ color: NEU.forest }} />
-              Open chair room
-            </a>
-          )}
           {/* A crisis committee's room also opens Gavelling Crisis (docs/crisis). Renders nothing otherwise. */}
           {data.session && <CrisisLiveLink code={data.session.code} />}
 
         </div>
+        )}
         </div>
 
         {/* ── BAND 6 · footer, one action ─────────────────────────────────────
             INSIDE the clipping shell, so its hover fill still squares off
             against the card's bottom corners now that the card itself is
             `overflow: visible`. */}
-        <button
-        onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}
-        className="flex items-center gap-2 w-full text-left focus:outline-none"
-        style={{
-          // `border: none` first, then the one edge we want back — the reverse
-          // order silently wipes the divider.
-          border: 'none',
-          borderBlockStart: `1px solid ${CARD_BORDER_COLOR}`,
-          padding: `12px ${PAD_END}px 12px ${PAD_START}px`,
-          color: NEU.forest, fontFamily: OUTFIT,
-          backgroundColor: 'transparent',
-          cursor: 'pointer',
-          transitionProperty: 'background-color', transitionDuration: '200ms',
-          transitionTimingFunction: EASE,
-        }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.045)'; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-        title="Open the per-committee scoreboard, the same delegate performance detail the chairs see"
-      >
-        <Trophy size={14} style={{ flexShrink: 0 }} />
-        <span className="font-bold" style={{ fontSize: 13 }}>Points &amp; performance</span>
-        <span
-          className="ml-auto text-right"
-          style={{ color: SOFT, fontVariantNumeric: 'tabular-nums', fontSize: 12 }}
-        >
-          {facts.total > 0 ? `${facts.total} delegation${facts.total === 1 ? '' : 's'}` : 'no roll yet'}
-        </span>
-        </button>
+        {!idle && (
+        <div className="flex items-center justify-between gap-4" style={{ borderBlockStart: `1px solid ${CARD_BORDER_COLOR}`, padding: `4px ${PAD_END}px 4px ${PAD_START}px` }}>
+          <button type="button" className="gv-live-door" onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}>
+            <Trophy size={15} aria-hidden />Points
+          </button>
+          {/* The secretariat's way into the room (owner, 23 Oct 2026): read only, in a new tab, and the
+              chairs are not told (src/lib/secretariatView.ts). On this line it adds no height. */}
+          {data.session && (
+            <a className="gv-live-door" href={secretariatRoomHref(data.session.code)} target="_blank" rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()} title="Read only. The chairs are not told.">
+              <DoorOpen size={15} aria-hidden />Watch the room
+            </a>
+          )}
+        </div>
+        )}
       </div>
     </div>
     </SeatArtProvider>
-  );
-}
-
-// ── Grid footnote ────────────────────────────────────────────────────────────
-//
-// `StatusFilterBar` USED TO LIVE HERE AND IS GONE, on the owner's instruction:
-// "remove the floor-wide totals strip at the top (all rooms / stalled /
-// suspended counts) — the floor overview alone is enough". Those were its first
-// three pills, in that order.
-//
-// Deleting it is also what makes "show ALL committees, including never-started
-// ones" true rather than merely true-by-default. The bar was the page's only
-// filter, and picking any status off it hid every room that did not match —
-// including all the never-opened ones. With no filter there is no state in
-// which a committee can be missing from this grid.
-
-/** The honest footnote under the grid. One thing about these cards means
- *  something narrower than it looks, and saying so costs one line. */
-export function GridFootnote({ style }: { style?: React.CSSProperties }) {
-  return (
-    <p
-      className="text-[11px] mt-4 flex items-start gap-1.5"
-      style={{ color: SOFT, fontFamily: OUTFIT, maxWidth: 760, textWrap: 'pretty', ...style }}
-    >
-      <Info size={12} style={{ flexShrink: 0, marginBlockStart: 2 }} />
-      <span>
-        Every committee in this conference is shown, and cards are ordered by what needs
-        attention rather than by name. The status word is set by when the room last did
-        anything visible: a chair action, a logged speech, or a chat message.
-      </span>
-    </p>
   );
 }

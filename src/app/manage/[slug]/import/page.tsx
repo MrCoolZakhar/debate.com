@@ -10,7 +10,6 @@ import { openCreditsPopup } from '@/lib/purchasePopup';
 import { IMPORTS_PAID_LAUNCH, importsArePaid, isChargedImportRole, isImportCreditsError, readImportQuote, transferIntoConference } from './importQuote';
 import { GavellingImportPopup, type ImportInvoice } from './ImportCheckout';
 import { useConfirmModal, type ConfirmModalConfig, type ConfirmModalResult } from '@/components/ConfirmModal';
-import { GoldWord } from '@/components/BrandHeading';
 import { NEU, NEU_GRADIENTS, NeuCard, NeuIconDisc } from '@/components/neu';
 import {
   buildImportTemplateWorkbook, parseImportFile, classifyImportRows,
@@ -808,19 +807,12 @@ export default function ImportPage() {
   ) : null;
 
   return (
-    <div className="px-4 sm:px-6 md:px-10 py-6 md:py-9">
+    <div className="gv-page">
       <style>{IMPORT_CSS}</style>
       {/* The page fills its content width like the other organiser pages (prompt 81). */}
       <div>
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 mb-6">
-          <div style={{ minWidth: 0 }}>
-            <h1 className="gv-imp-title">
-              {activeTab === 'imported' ? 'Imported' : 'Import'} <GoldWord>People</GoldWord>
-            </h1>
-            <p className="gv-imp-lead">
-              {activeTab === 'imported' ? 'Everyone you brought in, and who has joined' : 'From a spreadsheet. Everyone gets an invite by email'}
-            </p>
-          </div>
+        <header className="gv-title">
+          <h1>{activeTab === 'imported' ? 'Imported People' : 'Import People'}</h1>
           <button type="button" className="gv-imp-link" onClick={() => setActiveTab(activeTab === 'imported' ? 'import' : 'imported')}>
             {activeTab === 'imported' ? <><ArrowLeft size={15} aria-hidden /> Back to import</> : 'See imported people'}
           </button>

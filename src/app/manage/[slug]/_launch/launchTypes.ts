@@ -6,7 +6,6 @@
 
 import type { Conference } from '@/app/manage/[slug]/layout';
 import type { FeePhase } from '@/lib/finance';
-import type { ConferenceMoney } from '@/lib/conferenceMoney';
 
 export type LaunchStepKey = 'page' | 'committees' | 'applications' | 'share' | 'financials' | 'chairs';
 
@@ -36,24 +35,10 @@ export interface LaunchRole {
   custom_questions: unknown;
 }
 
-/** Applied per role, for the applicants card (not decided: everyone who sent one). */
-export interface LaunchCounts {
-  delegates: number;
-  advisors: number;
-  chairs: number;
-  observers: number;
-  /** All of the above. */
-  total: number;
-  /** conferences.expected_delegates, 0 when not set. */
-  expected: number;
-}
-
 export interface LaunchData {
   conference: Conference;
   committees: LaunchCommittee[];
   roles: LaunchRole[];
-  counts: LaunchCounts;
-  money: ConferenceMoney | null;
   /** The public link people share: the vanity /ACRONYM link once confirmed. */
   publicUrl: string;
   /** Re-read committees and roles (after a save in a step). */

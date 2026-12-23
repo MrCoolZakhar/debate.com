@@ -4,7 +4,7 @@
 // V1 · "Stagefront", the full composition (owner-approved evolution, restructured).
 //
 // Composition, top to bottom (Peter's Round 4, 22 Dec 2026):
-//   1. Hero: the photo as a rounded card, two buttons, up to three promoted conferences
+//   1. Hero: the photo fills the screen, two buttons, up to three promoted conferences
 //   2. "Chairing today?"        (HomeTop.tsx)
 //   3. MUNillion, today's game  (HomeTop.tsx; on a phone it comes before 2)
 //   4. "Running a conference?"  (HomeTop.tsx)
@@ -260,7 +260,7 @@ export default function VariantStagefront({
         /* The hero. Phone: the photo card holds the words, the search hangs over its
            lower edge, the promoted conferences slide beneath it. */
         .sf-hero { position: relative; font-family: ${SANS}; }
-        .sf-hero-photo { position: absolute; left: 8px; right: 8px; top: 8px; height: 352px; border-radius: 28px; overflow: hidden; background: #111; }
+        .sf-hero-photo { position: absolute; left: 0; right: 0; top: 0; height: 360px; overflow: hidden; background: #111; }
         .sf-hero-body { position: relative; }
         .sf-hero-copy { padding: 98px 26px 0; height: 322px; box-sizing: border-box; }
         .sf-hero h1 { margin: 0; font-weight: 800; font-size: clamp(46px, 14.4vw, 62px); line-height: 1.03; letter-spacing: -0.035em; color: #FFFFFF; }
@@ -274,9 +274,9 @@ export default function VariantStagefront({
         .sf-top { display: flex; flex-direction: column; padding-bottom: 40px; }
         .sf-top-mun { order: -1; }
         @media (min-width: 1024px) {
-          .sf-hero { --u: clamp(0.72px, calc(100vw / 1440), 1.34px); padding: 10px 16px 0; }
-          .sf-hero-photo { left: 16px; right: 16px; top: 10px; bottom: 0; height: auto; border-radius: 32px; }
-          .sf-hero-body { display: flex; align-items: stretch; justify-content: space-between; gap: 40px; height: calc(100svh - 26px); min-height: 600px; max-height: calc(850 * var(--u)); padding: 92px 28px 22px calc(48 * var(--u)); box-sizing: border-box; }
+          .sf-hero { --u: clamp(0.72px, calc(100vw / 1440), 1.34px); padding: 0; }
+          .sf-hero-photo { bottom: 0; height: auto; }
+          .sf-hero-body { display: flex; align-items: stretch; justify-content: space-between; gap: 40px; height: 100svh; min-height: 600px; max-height: calc(980 * var(--u)); padding: 88px 56px 32px 56px; box-sizing: border-box; }
           .sf-hero-copy { padding: 0 0 24px; height: auto; display: flex; flex-direction: column; justify-content: center; }
           .sf-hero h1 { font-size: min(calc(118 * var(--u)), 17svh); line-height: 1.02; letter-spacing: -0.037em; }
           .sf-hero-lead { display: block; margin-top: 24px; max-width: calc(560 * var(--u)); font-size: clamp(18px, calc(21 * var(--u)), 27px); font-weight: 500; line-height: 1.45; }
@@ -296,7 +296,7 @@ export default function VariantStagefront({
       `}</style>
 
       <div className="relative z-10">
-        {/* ── The hero: the photo as one rounded card, two buttons, the promoted
+        {/* ── The hero: the photo from edge to edge (Peter, 23 Dec 2026), two buttons, the promoted
             conferences (Peter's Round 4 drawing, 22 Dec 2026). The search lives in
             Explore; a phone keeps a small one that opens it. */}
         <section className="sf-hero">
@@ -305,7 +305,7 @@ export default function VariantStagefront({
             <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(8,18,13,0.72), rgba(8,18,13,0.40) 55%, rgba(8,18,13,0.45)), linear-gradient(180deg, rgba(8,18,13,0.45), rgba(8,18,13,0) 20%)' }} />
           </div>
 
-          <SiteNav overlay drop={10} />
+          <SiteNav overlay />
 
           <div className="sf-hero-body">
             <div className="sf-hero-copy">

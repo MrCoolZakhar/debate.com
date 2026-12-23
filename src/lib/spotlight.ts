@@ -49,6 +49,21 @@ export async function fetchFeatured(
   }
 }
 
+/** Every place a Region Spotlight can be booked for. */
+const REGION_TARGETS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania'];
+
+/** Every Spotlight running today, wherever it was booked: Explore's first, then the homepage's,
+ *  then the regions' (Peter, 23 Dec 2026: promote booked conferences wherever we can). One row per
+ *  conference. For the server only: eight small reads, once per page rebuild. */
+export async function fetchRunningSpotlights(client: SupabaseClient): Promise<FeaturedRow[]> {
+  const parts = await Promise.all([
+    fetchFeatured(client, 'explore'), fetchFeatured(client, 'homepage'),
+    ...REGION_TARGETS.map(t => fetchFeatured(client, 'region', t)),
+  ]);
+  const seen = new Set<string>();
+  return parts.flat().filter(r => r.is_spotlight && !seen.has(r.conference_id) && !!seen.add(r.conference_id));
+}
+
 function countingDisabled(): boolean {
   if (typeof window === 'undefined') return true;
   if (isPreviewFrame()) return true; // the launch track's phone counts nothing

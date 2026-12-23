@@ -258,7 +258,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
 
   return (
     <>
-      <div className={`flex flex-wrap items-start ${showNames ? 'justify-center gap-x-1 gap-y-2' : 'gap-1.5'}`}>
+      <div className={`flex flex-wrap items-start ${showNames ? 'gap-x-1 gap-y-2' : 'gap-1.5'}`}>
         {shown.map(m => {
           const who = m.title ? `${m.name} (${m.title})` : m.name;
           const label = m.kind === 'invite'

@@ -1,8 +1,8 @@
 'use client';
 
 // PublishControls — the conference's status and Publish / Unpublish, in the
-// manage header (prompt 106; they used to sit on the dashboard). A pill says
-// "Public" or "Draft" (icon and word), and the button beside it:
+// manage header (prompt 106; they used to sit on the dashboard). It says "Public"
+// or "Draft" in words, with the big button beside it (23 Dec 2026):
 //   Publish    a banner (src/lib/publishReadiness.ts; the logo and committees are optional
 //              since 4 Dec 2026; payments never block publishing, owner 12 Oct 2026),
 //              then PublishModal
@@ -13,7 +13,8 @@
 // conference is re-read so the pill and the dashboard change together.
 
 import { useRef, useState } from 'react';
-import { Globe2, PencilLine } from 'lucide-react';
+import { Globe2 } from 'lucide-react';
+import CrispButton from '@/components/CrispButton';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
@@ -23,36 +24,18 @@ import PublishModal from './PublishModal';
 import { checkPublishReady } from '@/lib/publishReadiness';
 
 const CSS = `
-.gv-pc-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
-.gv-pc-pill.gv-pc-public{background:#2F7A4D;color:#FFFFFF}
-.gv-pc-pill.gv-pc-draft{background:rgba(237,231,216,0.14);color:#EDE7D8;box-shadow:inset 0 0 0 1px rgba(237,231,216,0.28)}
-.gv-pc-btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background-color 140ms ease,opacity 140ms ease}
-.gv-pc-btn:focus{outline:none}
-.gv-pc-btn:focus-visible{outline:2px solid #EED98A;outline-offset:2px}
-.gv-pc-btn:disabled{opacity:0.6;cursor:default}
-.gv-pc-when{font-size:12.5px;font-weight:600;color:#EDE7D8;white-space:nowrap}
-.gv-pc-light .gv-pc-when{color:#1C1410}
-.gv-pc-publish{background:#EED98A;color:#1B3828}
-.gv-pc-publish:hover:not(:disabled){background:#F5E6A8}
-.gv-pc-unpublish{background:transparent;color:#EDE7D8;box-shadow:inset 0 0 0 1.5px rgba(237,231,216,0.45)}
-.gv-pc-unpublish:hover:not(:disabled){background:rgba(237,231,216,0.1)}
-/* In the phone drawer (ivory ground) */
-.gv-pc-light .gv-pc-pill.gv-pc-draft{background:rgba(27,56,40,0.08);color:#1B3828;box-shadow:none}
-.gv-pc-light .gv-pc-publish{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#EED98A}
-.gv-pc-light .gv-pc-unpublish{color:#1C1410;box-shadow:inset 0 0 0 1.5px #1C1410}
-.gv-pc-light .gv-pc-btn:focus-visible{outline-color:#1B3828}
+.gv-pc-when{font-size:14px;font-weight:600;color:#5C5248;white-space:nowrap}
+.gv-pc-when b{color:#1C1410;font-weight:800}
 /* The unpublish question: as small as its content */
 .gv-buy-panel.gv-pc-pop{max-width:440px;min-height:0}
 .gv-buy-panel.gv-pc-pop .gv-buy-body{flex-direction:column}
 @media (max-width:743px){.gv-buy-panel.gv-pc-pop{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
 `;
 
-export default function PublishControls({ conference, onChanged, light }: {
+export default function PublishControls({ conference, onChanged }: {
   conference: Conference;
   /** Re-reads the conference quietly (the layout's refreshConferenceQuiet). */
   onChanged: () => Promise<void>;
-  /** Drawn on the ivory phone drawer instead of the forest header. */
-  light?: boolean;
 }) {
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
@@ -120,22 +103,12 @@ export default function PublishControls({ conference, onChanged, light }: {
   };
 
   return (
-    <span className={`inline-flex items-center gap-2${light ? ' gv-pc-light' : ''}`}>
+    <span className="inline-flex items-center gap-3">
       <style>{CSS}</style>
-      <span className={`gv-pc-pill ${live ? 'gv-pc-public' : 'gv-pc-draft'}`}>
-        {live ? <Globe2 size={14} strokeWidth={2.4} aria-hidden /> : <PencilLine size={14} strokeWidth={2.4} aria-hidden />}
-        {live ? 'Public' : 'Draft'}
-      </span>
-      {!live && goLive && (
-        <span className="gv-pc-when" title={goLive.title}>{goLive.text}</span>
-      )}
-      {live ? (
-        <button type="button" className="gv-pc-btn gv-pc-unpublish" onClick={() => { setErr(''); setUnpublishing(true); }}>Unpublish</button>
-      ) : (
-        <button type="button" className="gv-pc-btn gv-pc-publish" disabled={checking} onClick={() => { void startPublish(); }}>
-          {checking ? 'Checking' : 'Publish'}
-        </button>
-      )}
+      <span className="gv-pc-when" title={goLive?.title}><b>{live ? 'Public' : 'Draft'}</b>{goLive ? <>, {goLive.text.replace(/^./, ch => ch.toLowerCase())}</> : null}</span>
+      {live
+        ? <CrispButton size={40} tone="line" onClick={() => { setErr(''); setUnpublishing(true); }}>Unpublish</CrispButton>
+        : <CrispButton size={46} disabled={checking} onClick={() => { void startPublish(); }}><Globe2 size={19} strokeWidth={2.2} aria-hidden />{checking ? 'Checking' : 'Publish'}</CrispButton>}
 
       {publishing && (
         <PublishModal

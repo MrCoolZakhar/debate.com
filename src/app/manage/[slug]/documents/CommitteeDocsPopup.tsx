@@ -20,13 +20,13 @@
  * or Unpublish any more.
  */
 
+import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, FileText, Upload, X } from 'lucide-react';
 import { useNow } from '@/lib/useNow';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { DatePicker } from '@/components/DatePicker';
-import { MonogramMedallion } from '@/components/CommitteeEditorModal';
 import { NEU } from '@/components/neu';
 import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
@@ -110,14 +110,8 @@ export function shortName(c: Pick<CommitteeDoc, 'abbreviation' | 'name'>): strin
 
 export function CommitteeLogo({ c, size }: { c: CommitteeDoc; size: number }) {
   return (
-    <span className="flex-shrink-0 flex items-center justify-center overflow-hidden" style={{ width: size, height: size, borderRadius: Math.round(size / 3.6) }}>
-      {c.logo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.logo_url} alt="" style={{ width: size, height: size, objectFit: 'contain' }} />
-      ) : (
-        <MonogramMedallion text={shortName(c)} isCrisis={c.committee_type === 'crisis'} size={size} />
-      )}
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={committeeEmblemSrc(c.logo_url, c.name, c.abbreviation)} alt="" className="flex-shrink-0" style={{ width: size, height: size, objectFit: 'contain' }} />
   );
 }
 

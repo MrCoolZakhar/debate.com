@@ -11,6 +11,7 @@ import { FoundersWelcome } from '@/components/conferences/FoundersWelcome';
 import EmailIssuesNotice from '@/components/conferences/EmailIssuesNotice';
 import CreateOutcomeNotice from './CreateOutcomeNotice';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import CrispButton from '@/components/CrispButton';
 import { notifyOk } from '@/lib/appNotify';
 import { notify } from '@/lib/sessionNotifications';
 import { useManage } from '@/app/manage/[slug]/layout';
@@ -20,8 +21,6 @@ import { formatFee } from '@/lib/utils';
 import { applicationsByRole, type ChairInviteRow } from '@/components/conferences/InviteAcceptance';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { conferencePaymentsReady } from '@/lib/payments';
-import { hasExploredEmails } from '@/lib/emailsExplored';
-import { hasVisitedOrganiserPage } from '@/lib/organiserVisits';
 import { roleWindowState } from '@/lib/applicationWindow';
 import { DASH_CSS } from '@/components/conferences/dashboardLayout';
 import LaunchDashboard, { LaunchSkeleton } from './_launch/LaunchDashboard';
@@ -91,11 +90,9 @@ function roleWord(role: string): string {
 }
 
 /**
- * Renders nothing. Asks the database to recompute the checkmark on mount and
- * whenever the checklist moves (cheap and idempotent: it only refetches the
- * row when the answer changed). It lived inside VerificationStrip, which is
- * not rendered once the priorities card collapses to the share hero, so it is
- * mounted on its own in both states.
+ * Renders nothing. Asks the database to recompute the checkmark once the
+ * dashboard has loaded and whenever a step turns done (cheap and idempotent:
+ * it only refetches the conference when the answer changed).
  */
 function VerificationRefresher({ doneCount }: { doneCount: number }) {
   const { refreshVerification } = useManage();
@@ -104,14 +101,7 @@ function VerificationRefresher({ doneCount }: { doneCount: number }) {
 }
 
 // ── Announcing a finished set-up priority ─────────────────────────────────
-// A ticked row is REMOVED from the checklist rather than sunk to the bottom,
-// so the tick itself is no longer the feedback: the row simply vanishes. The
-// notification is what replaces it, and it has to say both what was finished
-// and what that unlocked, because the organiser can no longer read the answer
-// off a struck-through line.
-//
-// One sentence each, no second guessing: these fire at most nine times in the
-// life of a conference.
+// One short card per step that turns done during this visit.
 
 /** Long enough to read two lines, short enough to leave on its own. */
 const SETUP_NOTICE_TTL_MS = 8_000;
@@ -133,37 +123,9 @@ const SETUP_DONE_NOTICE: Record<string, { title: string; body: string }> = {
     title: 'Applications are open',
     body: 'Delegates can apply from your public page now.',
   },
-  communications: {
-    title: 'Communications explored',
-    body: 'You have seen what goes out to applicants and where their questions land.',
-  },
-  store: {
-    title: 'You have seen the Store',
-    body: 'Spotlights and email packs are there whenever you want more delegates.',
-  },
-  email: {
-    title: 'Emails explored',
-    body: 'You have seen what goes out to applicants automatically.',
-  },
-  secretariat: {
-    // True whichever way the stage was cleared: a co-organizer invited, or the
-    // organiser saying they are running this one on their own. This card is
-    // raised by SetupCompletionNotices the moment the row flips, so the solo
-    // path deliberately does not raise a second one of its own.
-    title: 'Your secretariat is settled',
-    body: 'That stage is done. You can invite co-organizers whenever you want the help.',
-  },
   financials: {
-    title: 'Financial information is set',
-    body: 'Delegates finally have somewhere to pay their fee, so publishing is unblocked.',
-  },
-  delegate: {
-    title: 'Your first delegate applied',
-    body: 'Review applications and start accepting people into committees.',
-  },
-  publish: {
-    title: 'Registrations are live',
-    body: 'Your conference is on gavelling.com and open to applications.',
+    title: 'Payments are set up',
+    body: 'Delegates now have a way to pay their fee.',
   },
 };
 
@@ -252,10 +214,20 @@ function SetupCompletionNotices({
 
 // ── Dashboard home, single-viewport neumorphic grid, no scroll ────────────
 
+/** The committees whose chair invite is still out. */
+function pendingCommittees(rows: { committee_id: string | null; status: string }[]): string[] {
+  return rows.flatMap(r => (r.status === 'pending' && r.committee_id ? [r.committee_id] : []));
+}
+
+/** One stable empty answer, so nothing re-runs while the real one loads. */
+const NO_STEPS: Record<string, boolean> = {};
+
 export default function DashboardPage() {
-  const { conference, verification, money } = useManage();
+  const { conference, verification } = useManage();
   const { session } = useAuth();
   const [dash, setDash] = useState<DashData | null>(null);
+  const [dashFailed, setDashFailed] = useState(false);
+  const [dashTry, setDashTry] = useState(0);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
   // `now` starts at 0 (same on server + client, no hydration mismatch) and is
   // set on mount, then ticked every minute so relative times stay fresh.
@@ -287,7 +259,7 @@ export default function DashboardPage() {
     const supabase = getAuthedClient(session.access_token);
     const confId = conference.id;
     (async () => {
-      const [appsRes, committeesRes, chairInvRes, chairInvAllRes, roleCfgRes] = await Promise.all([
+      const [appsRes, committeesRes, invitesRes, roleCfgRes] = await Promise.all([
         // Paged: one request stops silently at 1,000 rows, which undercounted
         // every tile of a big conference.
         fetchAllRows((from, to) => supabase
@@ -301,18 +273,11 @@ export default function DashboardPage() {
           .from('conference_committees')
           .select('id, chair_user_ids')
           .eq('conference_id', confId),
-        // Chair invites that are still out: their committee counts as staffed
-        // for the "Invite chairs" checklist row. Only the committee id is
-        // needed — never the invitee's email.
+        // Chair invites, pending and accepted (declined and revoked are not counted). A
+        // committee with one still out counts as staffed. Never the invitee's email.
         supabase
           .from('conference_chair_invites')
-          .select('committee_id')
-          .eq('conference_id', confId)
-          .eq('status', 'pending'),
-        // Who has accepted and what is still out. Declined and revoked rows are not counted.
-        supabase
-          .from('conference_chair_invites')
-          .select('status, invited_user_id')
+          .select('committee_id, status, invited_user_id')
           .eq('conference_id', confId)
           .in('status', ['pending', 'accepted']),
         // Checklist v2, "Launch applications": is any role switched on with a
@@ -322,66 +287,26 @@ export default function DashboardPage() {
           .select('role, is_enabled, applications_open_at, applications_close_at')
           .eq('conference_id', confId),
       ]);
+      // A failed read is not an empty conference: keep the skeleton and offer a retry.
+      if (appsRes.error || committeesRes.error || invitesRes.error || roleCfgRes.error) { setDashFailed(true); return; }
+      setDashFailed(false);
+      const invites = (invitesRes.data ?? []) as (ChairInviteRow & { committee_id: string | null })[];
       setDash({
         apps: (appsRes.data ?? []) as AppRow[],
         committees: (committeesRes.data ?? []) as { id: string; chair_user_ids: string[] | null }[],
-        pendingChairInviteCommitteeIds: ((chairInvRes.data ?? []) as { committee_id: string | null }[])
-          .map(r => r.committee_id)
-          .filter((id): id is string => !!id),
-        chairInvites: (chairInvAllRes.data ?? []) as ChairInviteRow[],
+        pendingChairInviteCommitteeIds: pendingCommittees(invites),
+        chairInvites: invites,
         roleConfigs: (roleCfgRes.data ?? []) as DashData['roleConfigs'],
       });
     })();
-  }, [conference?.id, !!session]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [conference?.id, !!session, dashTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Checklist v2 (owner, 12 Oct 2026): "Go to the Communications page" and
-  // "Visit the Store" are done once an organiser has opened that page. The
-  // server stamps (conferences.comms_visited_at / store_visited_at, written by
-  // mark_organiser_visit, scratch-checklist-v2.sql) are the truth;
-  // localStorage, written by the same pages (src/lib/organiserVisits.ts and,
-  // for Communications, src/lib/emailsExplored.ts), is the instant tick on the
-  // way back. Read in an effect, never during render, so the server-rendered
-  // markup still matches.
-  const [emailsExplored, setEmailsExplored] = useState(false);
-  const [commsVisited, setCommsVisited] = useState(false);
-  const [storeVisited, setStoreVisited] = useState(false);
-  const [visitsRead, setVisitsRead] = useState(false);
-  useEffect(() => {
-    if (!conference) return;
-    // localStorage is an external store; it can only be read after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setEmailsExplored(hasExploredEmails(conference.id));
-    setCommsVisited(hasVisitedOrganiserPage(conference.id, 'communications'));
-    setStoreVisited(hasVisitedOrganiserPage(conference.id, 'store'));
-    setVisitsRead(true);
-  }, [conference?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The server's own answer per checklist key (conference_setup_status). The
+   *  layout reads it once and shares it; a verified conference has no steps left. */
+  const serverDone = verification?.done ?? NO_STEPS;
+  const serverDoneLoaded = !!conference?.is_verified || verification !== null;
 
-  /** The server's own answer per checklist key, from conference_setup_status().
-   *  Re-read whenever the layout's verification answer changes (the dashboard
-   *  asks for that whenever its checklist moves). Before the v2 SQL is applied
-   *  it carries the old keys, and the rows below simply fall back to their
-   *  client checks; nothing here assumes which keys come back. */
-  // The launch track reads the same answer (it is handed down, never asked for a second time).
-  const [serverDone, setServerDone] = useState<Record<string, boolean>>({});
-  const [serverDoneLoaded, setServerDoneLoaded] = useState(false);
-  useEffect(() => {
-    if (!conference?.id || !session) return;
-    let alive = true;
-    void (async () => {
-      const client = await getFreshAuthedClient();
-      if (!client || !alive) return;
-      const { data } = await client.rpc('conference_setup_status', { p_conference_id: conference.id });
-      const items = (data as { items?: { key?: unknown; done?: unknown }[] } | null)?.items;
-      if (!alive || !Array.isArray(items)) return;
-      const next: Record<string, boolean> = {};
-      for (const i of items) if (typeof i.key === 'string') next[i.key] = i.done === true;
-      setServerDone(next);
-      setServerDoneLoaded(true);
-    })();
-    return () => { alive = false; };
-  }, [conference?.id, !!session, verification]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The launch track's Chairs step sent invites: re-read just the invite lists (two small reads),
+  // The launch track's Chairs step sent invites: re-read just the invite list,
   // so the step and the checklist see them at once without reloading the whole dashboard.
   const confIdForInvites = conference?.id;
   const refreshChairInvites = useCallback(async () => {
@@ -389,34 +314,18 @@ export default function DashboardPage() {
     if (!confId) return;
     const client = await getFreshAuthedClient();
     if (!client) return;
-    const [pendingRes, allRes] = await Promise.all([
-      client.from('conference_chair_invites').select('committee_id').eq('conference_id', confId).eq('status', 'pending'),
-      client.from('conference_chair_invites').select('status, invited_user_id').eq('conference_id', confId).in('status', ['pending', 'accepted']),
-    ]);
-    if (pendingRes.error || allRes.error) return; // a failed read keeps what is on screen
+    const { data, error } = await client.from('conference_chair_invites').select('committee_id, status, invited_user_id').eq('conference_id', confId).in('status', ['pending', 'accepted']);
+    if (error) return; // a failed read keeps what is on screen
+    const invites = (data ?? []) as (ChairInviteRow & { committee_id: string | null })[];
     setDash(prev => prev && {
       ...prev,
-      pendingChairInviteCommitteeIds: ((pendingRes.data ?? []) as { committee_id: string | null }[])
-        .map(r => r.committee_id)
-        .filter((id): id is string => !!id),
-      chairInvites: (allRes.data ?? []) as ChairInviteRow[],
+      pendingChairInviteCommitteeIds: pendingCommittees(invites),
+      chairInvites: invites,
     });
   }, [confIdForInvites]);
 
   // True once every step is done or moved past: the feed below is read only then.
   const [trackFinished, setTrackFinished] = useState(false);
-
-  /** "Go to the Communications page": a UNION, never a precedence chain, so a
-   *  stale sibling can never outvote a true one (the old "Explore emails" row
-   *  stuck for exactly that reason). emails_explored_at is the older stamp the
-   *  same page has written on every first visit since Sep 2026, so it counts. */
-  const commsStageDone =
-    !!serverDone.communications
-    || !!conference?.emails_explored_at
-    || emailsExplored
-    || commsVisited;
-  // A verified conference has done its set-up; the Store row never nags it.
-  const storeStageDone = !!serverDone.store || storeVisited || !!conference?.is_verified;
 
   const feedOn = !!conference?.is_verified || trackFinished;
 
@@ -573,6 +482,14 @@ export default function DashboardPage() {
     })();
     return () => { cancelled = true; };
   }, [conference?.id, !!session, feedOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (conference && !dash && dashFailed) {
+    return (
+      <div className="gv-dash flex flex-col items-center justify-center gap-4 text-center" style={{ minHeight: '60vh', fontFamily: 'var(--font-brand), sans-serif', color: '#1C1410' }}>
+        <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Your dashboard could not load</p>
+        <CrispButton size={46} onClick={() => { setDashFailed(false); setDashTry(n => n + 1); }}>Try again</CrispButton>
+      </div>
+    );
+  }
   if (!conference || !dash) {
     return (
       <div className="gv-dash">
@@ -595,17 +512,15 @@ export default function DashboardPage() {
   const acceptedOf = (k: string) => byRole.find(r => r.key === k)?.accepted ?? 0;
   const paymentsReady = conferencePaymentsReady(conference);
 
-  // The seven steps of the blue checkmark: the client twin of conference_setup_status()
-  // (same keys, same order; .claude/rules/checkmark-and-launch-track.md). A step is done
-  // when either side says so.
+  // The steps of the launch track, the client twin of conference_setup_status() (same
+  // keys, same order; .claude/rules/checkmark-and-launch-track.md). A step is done when
+  // either side says so.
   const steps = [
     { key: 'page', done: !!conference.banner_url && !!conference.description?.trim() && !conference.dates_tbd && !!conference.start_date },
     { key: 'committees', done: committeeCount > 0 },
-    { key: 'financials', done: paymentsReady },
     { key: 'applications', done: applicationsLaunched },
-    { key: 'communications', done: commsStageDone },
+    { key: 'financials', done: paymentsReady },
     { key: 'chairs', done: chairOnOne || !!serverDone.chairs },
-    { key: 'store', done: storeStageDone },
   ];
   const doneOf = (k: string) => steps.find(s => s.key === k)?.done ?? false;
 
@@ -617,16 +532,14 @@ export default function DashboardPage() {
       {/* Emails the database refused to send because they were empty. Nothing is drawn while there is none. */}
       <EmailIssuesNotice conferenceId={conference.id} slug={slug} compact />
       {/* Headless: the stored checkmark, the wizard's outcome and the step-done cards. */}
-      <VerificationRefresher doneCount={steps.filter(s => s.done).length} />
+      {serverDoneLoaded && <VerificationRefresher doneCount={steps.filter(s => s.done).length} />}
       <CreateOutcomeNotice />
-      <SetupCompletionNotices conferenceId={conference.id} items={steps} ready={serverDoneLoaded && visitsRead} />
+      <SetupCompletionNotices conferenceId={conference.id} items={steps} ready={serverDoneLoaded} />
       <LaunchDashboard
         conference={conference}
         slug={slug}
         apps={dash.apps}
-        acceptedChairs={byRole.find(r => r.key === 'chairs')?.applied ?? 0}
         also={{ chairs: acceptedOf('chairs'), advisors: acceptedOf('advisors'), observers: acceptedOf('observers') }}
-        money={money}
         statusKeys={serverDone}
         statusLoaded={serverDoneLoaded}
         onChairsProgress={refreshChairInvites}
@@ -639,8 +552,6 @@ export default function DashboardPage() {
           applications: applicationsLaunched,
           financials: paymentsReady,
           chairs: doneOf('chairs'),
-          communications: commsStageDone,
-          store: storeStageDone,
         }}
       />
     </div>

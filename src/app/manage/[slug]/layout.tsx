@@ -6,7 +6,7 @@ import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import {
   LayoutDashboard, Building2, Users, MapPin, FileText,
-  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store, Clock,
+  Mail, CreditCard, Settings, Users2, Menu, X, Radio, Upload, Store,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
@@ -49,9 +49,8 @@ export interface Conference {
   auto_publish_at: string | null;
   start_date: string;
   end_date: string;
-  /** Dates "to be decided": start/end are null and the conference cannot be
-   *  published (enforced by the conferences_tbd_not_public CHECK) until real
-   *  dates are set. Applications can still open. */
+  /** Dates "to be decided": start/end are null. It can still be published
+   *  (12 Oct 2026) and applications can open. */
   dates_tbd: boolean;
   country: string;
   city: string;
@@ -144,6 +143,8 @@ export interface Conference {
 /** What is left before the checkmark, from `conference_setup_status()`. */
 export interface VerificationStatus {
   minutesLeft: number;
+  /** Done per checklist key (conference_setup_status), read here once and shared with the dashboard. */
+  done: Record<string, boolean>;
   pending: string[];
 }
 
@@ -210,9 +211,7 @@ const CONFERENCE_COLUMNS = [
  *  financial aid requests still pending. Never a decoration: a zero renders
  *  nothing at all.
  *
- *  Shown as the existing badge treatment, which is a single gold DOT on the
- *  collapsed rail (the count lives in its aria-label) and the number itself
- *  only once the label beside it is legible. */
+ *  The rail draws the number itself. */
 export interface NavBadges {
   applications: number;
   assignment: number;
@@ -235,12 +234,9 @@ interface NavItem {
   icon: LucideIcon;
   label: string;
   href: string;
-  external: boolean;
   badge: number;
   /** Settings' count is things to fix (13 Oct 2026): its own wording and 9+. */
   fixes?: boolean;
-  /** A small gold tag at the end of the row (e.g. COMING SOON). Uppercase, no full stop. */
-  tag?: string;
 }
 
 /** Is this nav item the current page? */
@@ -260,32 +256,32 @@ interface NavSection {
 const NAV_SECTIONS = (slug: string, badges: NavBadges = NO_BADGES): NavSection[] => [
   {
     items: [
-      { icon: LayoutDashboard, label: 'Dashboard',   href: `/manage/${slug}`,      external: false, badge: 0 },
-      { icon: Radio,           label: 'Live Status', href: `/manage/${slug}/live`, external: false, badge: 0 },
+      { icon: LayoutDashboard, label: 'Dashboard',   href: `/manage/${slug}`,      badge: 0 },
+      { icon: Radio,           label: 'Live Status', href: `/manage/${slug}/live`, badge: 0 },
     ],
   },
   {
     items: [
-      { icon: Building2, label: 'Committees',   href: `/manage/${slug}/committees`,   external: false, badge: 0 },
-      { icon: Users,     label: 'Applications', href: `/manage/${slug}/applications`, external: false, badge: badges.applications },
-      { icon: MapPin,    label: 'Allocations',  href: `/manage/${slug}/allocations`,  external: false, badge: badges.assignment },
-      { icon: FileText,  label: 'Documents',    href: `/manage/${slug}/documents`,    external: false, badge: 0 },
+      { icon: Building2, label: 'Committees',   href: `/manage/${slug}/committees`,   badge: 0 },
+      { icon: Users,     label: 'Applications', href: `/manage/${slug}/applications`, badge: badges.applications },
+      { icon: MapPin,    label: 'Allocations',  href: `/manage/${slug}/allocations`,  badge: badges.assignment },
+      { icon: FileText,  label: 'Documents',    href: `/manage/${slug}/documents`,    badge: 0 },
     ],
   },
   {
     items: [
-      { icon: Mail, label: 'Communications', href: `/manage/${slug}/communications`, external: false, badge: badges.communications },
+      { icon: Mail, label: 'Communications', href: `/manage/${slug}/communications`, badge: badges.communications },
       // Financial aid is a sub-page of Financials (/financials/aid) since 9 Oct
       // 2026, so its pending requests count on the Financials badge.
-      { icon: CreditCard, label: 'Financials', href: `/manage/${slug}/financials`, external: false, badge: badges.financials + badges.financialAid },
-      { icon: Store,      label: 'Store',      href: `/manage/${slug}/store`,      external: false, badge: badges.store },
+      { icon: CreditCard, label: 'Financials', href: `/manage/${slug}/financials`, badge: badges.financials + badges.financialAid },
+      { icon: Store,      label: 'Store',      href: `/manage/${slug}/store`,      badge: badges.store },
     ],
   },
   {
     items: [
-      { icon: Users2,   label: 'Team',     href: `/manage/${slug}/team`,     external: false, badge: badges.team },
-      { icon: Settings, label: 'Settings', href: `/manage/${slug}/settings`, external: false, badge: badges.settings, fixes: true },
-      { icon: Upload,   label: 'Import',   href: `/manage/${slug}/import`,   external: false, badge: 0 },
+      { icon: Users2,   label: 'Team',     href: `/manage/${slug}/team`,     badge: badges.team },
+      { icon: Settings, label: 'Settings', href: `/manage/${slug}/settings`, badge: badges.settings, fixes: true },
+      { icon: Upload,   label: 'Import',   href: `/manage/${slug}/import`,   badge: 0 },
     ],
   },
 ];
@@ -420,8 +416,6 @@ function SidebarContent({
                 <Link
                   key={item.href}
                   href={item.href}
-                  target={item.external ? '_blank' : undefined}
-                  rel={item.external ? 'noopener noreferrer' : undefined}
                   onClick={onNavClick}
                   className={`gv-drawer-item flex items-center gap-3 px-3 py-3 text-[15.5px] font-semibold${active ? ' is-on' : ''}`}
                 >
@@ -433,20 +427,6 @@ function SidebarContent({
                       aria-label={item.fixes ? fixLabel(item.badge) : undefined}
                     >
                       {item.fixes ? fixBadgeText(item.badge) : item.badge}
-                    </span>
-                  )}
-                  {item.tag && (
-                    <span
-                      className="flex-shrink-0 inline-flex items-center gap-1"
-                      style={{
-                        fontSize: 12, fontWeight: 700,
-                        lineHeight: 1.2, whiteSpace: 'nowrap',
-                        fontFamily: "var(--font-brand), sans-serif",
-                        color: '#8A6614',
-                      }}
-                    >
-                      <Clock size={13} strokeWidth={2.2} aria-hidden />
-                      {item.tag}
                     </span>
                   )}
                 </Link>
@@ -507,6 +487,11 @@ const CHROME_CSS = `
 .gv-bar{height:58px;border-radius:29px;padding:0 10px 0 22px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)}
 .gv-bar-name{font-size:19px}
 }
+.gv-page{padding:14px 14px 28px;font-family:var(--font-brand),sans-serif}
+.gv-title{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;min-height:44px;margin:0 0 14px}
+.gv-title h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.1;color:#1C1410}
+.gv-title-side{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (min-width:768px){.gv-page{padding:4px 14px 20px 6px}.gv-title{margin:0 0 12px;padding-left:4px}.gv-title h1{font-size:32px}}
 @media (prefers-reduced-motion:reduce){.gv-rail,.gv-rail *{transition:none!important}}
 `;
 
@@ -518,7 +503,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
 
-  const { user, session, signOut, loading: authLoading } = useAuth();
+  const { user, session, loading: authLoading } = useAuth();
   /** The two stable primitives the inbox badge keys on. AuthProvider replaces
    *  the session OBJECT on every auth event (token refresh, tab focus), so
    *  depending on it would refetch the badge on each of those; the token is a
@@ -700,7 +685,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
   // Auth gate
   useEffect(() => {
     if (!authLoading && !user) {
-      router.replace(`/auth/signin?next=/manage/${slug}`);
+      router.replace(`/auth/signin?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [authLoading, user, router, slug]);
 
@@ -751,17 +736,20 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     const owner = isConferenceOwner(user!.id, confRow.organizer_id, null);
     setIsOwner(owner);
     if (!owner) {
-      const { data: orgRow } = await supabase
+      const { data: orgRow, error: orgError } = await supabase
         .from('conference_organizers')
         .select('user_id, role, permissions')
         .eq('user_id', user!.id)
         .eq('conference_id', confRow.id)
         .maybeSingle();
+      // A dropped request is not "no access": offer Try again instead.
+      if (orgError) { if (!quiet) setLoadFailed(true); setLoadingConf(false); return; }
       if (!orgRow) {
         // Gavelling staff can open any conference's dashboard. The real gate is
         // is_conference_organizer() in the database, which already returns true
         // for platform admins — this only stops the UI denying them first.
-        const { data: staff } = await supabase.rpc('is_platform_admin');
+        const { data: staff, error: staffError } = await supabase.rpc('is_platform_admin');
+        if (staffError) { if (!quiet) setLoadFailed(true); setLoadingConf(false); return; }
         if (staff !== true) {
           setAccessDenied(true);
           setLoadingConf(false);
@@ -824,9 +812,12 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     if (!session) return;
     const supabase = getAuthedClient(session.access_token);
     const { data } = await supabase.rpc('conference_setup_status', { p_conference_id: id });
-    const status = data as { verification_minutes_left?: number | null; verification_pending?: string[] | null } | null;
+    const status = data as { verification_minutes_left?: number | null; verification_pending?: string[] | null; items?: { key?: unknown; done?: unknown }[] } | null;
     if (!status || typeof status !== 'object') return;
+    const done: Record<string, boolean> = {};
+    for (const i of Array.isArray(status.items) ? status.items : []) if (typeof i.key === 'string') done[i.key] = i.done === true;
     setVerificationState({
+      done,
       minutesLeft: Math.max(0, Math.round(Number(status.verification_minutes_left ?? 0))),
       pending: Array.isArray(status.verification_pending) ? status.verification_pending : [],
     });
@@ -922,9 +913,6 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     return (
       <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: '#EDE7D8' }}>
         <div className="max-w-md w-full text-center rounded-2xl p-8" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0' }}>
-          <p style={{ fontSize: 10, color: '#B8844A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.14em', fontWeight: 700, marginBottom: 12 }}>
-            COULD NOT LOAD
-          </p>
           <h1 className="text-xl font-bold mb-2" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
             We Could Not Load This Conference
           </h1>
@@ -949,9 +937,6 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     return (
       <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: '#EDE7D8' }}>
         <div className="max-w-md w-full text-center rounded-2xl p-8" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0' }}>
-          <p style={{ fontSize: 10, color: '#B8844A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.14em', fontWeight: 700, marginBottom: 12 }}>
-            ACCESS DENIED
-          </p>
           <h1 className="text-xl font-bold mb-2" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
             You Don&apos;t Have Access to Manage This Conference
           </h1>
@@ -1002,9 +987,6 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
     return (
       <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: '#EDE7D8' }}>
         <div className="max-w-md w-full text-center rounded-2xl p-8" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0' }}>
-          <p style={{ fontSize: 10, color: '#B8844A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.14em', fontWeight: 700, marginBottom: 12 }}>
-            SECTION RESTRICTED
-          </p>
           <h1 className="text-xl font-bold mb-2" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
             You Don&apos;t Have Access to This Section
           </h1>
@@ -1081,8 +1063,8 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
             {conference && (
               <span className="hidden sm:inline-flex">
                 {conference.is_public
-                  ? <CrispButton size={40} onClick={() => setSharing(true)}>Share</CrispButton>
-                  : <PublishControls conference={conference} onChanged={refreshConferenceQuiet} light />}
+                  ? <CrispButton size={44} onClick={() => setSharing(true)}>Share</CrispButton>
+                  : <PublishControls conference={conference} onChanged={refreshConferenceQuiet} />}
               </span>
             )}
             {/* Shared account menu (same hover-open dropdown as SiteNav) */}
@@ -1108,7 +1090,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
         slug={slug}
         pathname={pathname}
         badges={navBadges}
-        footer={conference?.is_public ? <PublishControls conference={conference} onChanged={refreshConferenceQuiet} light /> : undefined}
+        footer={conference?.is_public ? <PublishControls conference={conference} onChanged={refreshConferenceQuiet} /> : undefined}
       />
 
       {/* Mobile drawer overlay */}
@@ -1128,7 +1110,10 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
               {/* Phones: the status, Publish / Unpublish and View page live here (prompt 106). */}
               {conference && (
                 <div className="sm:hidden flex flex-col gap-3 px-5 pt-5 pb-1">
-                  <PublishControls conference={conference} onChanged={refreshConferenceQuiet} light />
+                  <PublishControls conference={conference} onChanged={refreshConferenceQuiet} />
+                  {conference.is_public && (
+                    <CrispButton size={44} onClick={() => { setMobileMenuOpen(false); setSharing(true); }}>Share</CrispButton>
+                  )}
                   <Link
                     href={`/conferences/${slug}`}
                     onClick={() => setMobileMenuOpen(false)}
@@ -1163,7 +1148,7 @@ export default function ManageLayout({ children }: { children: React.ReactNode }
             in full and can change none of it; saying that up front beats a
             button that silently fails. */}
         {financialsReadOnly && (currentSegment === 'financials' || currentSegment === 'financial-aid') && (
-          <div className="px-4 sm:px-6 md:px-10 pt-6">
+          <div className="gv-page">
             <p
               role="status"
               className="rounded-xl px-4 py-3 text-sm"

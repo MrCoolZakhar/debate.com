@@ -11,7 +11,7 @@
 // (?tab=members, ?tab=jobs, Committees). Reads once when it opens and after a
 // decision, never on a timer.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Plus, UserPlus } from 'lucide-react';
 import Avatar from '@/components/Avatar';
@@ -25,6 +25,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { ORGANIZER_SECTIONS, detectBundle, type PermissionMap } from '@/lib/organizerPermissions';
 import { readPanel, type OrgListing } from '../jobs/jobsApi';
 import { firstPickTitle, preselectCommittee, type TeamApplicant } from './teamApi';
+import { useFitGrid } from '../useFitGrid';
 import { useTeamDecisions, type TeamRoleConfig } from './useTeamDecisions';
 
 interface Member {
@@ -86,6 +87,8 @@ const CSS = `
 .th-cm b{font-size:13.5px;font-weight:700;line-height:1.2;margin-top:6px;overflow-wrap:anywhere}
 .th-cm small{font-size:12.5px;color:var(--gold);font-weight:600;line-height:1.3}
 
+.th-cms.fit{margin:10px -8px -4px;padding:0;gap:0;align-items:start;align-content:space-evenly;overflow:hidden}
+.th .th-cms.fit .f{zoom:var(--z)}.th .th-cms.fit b{font-size:var(--f);margin-top:5px}.th .th-cms.fit small{font-size:calc(var(--f) - .5px)}
 .th-ap{display:flex;flex-direction:column}
 .th-ap+.th-ap{margin-top:18px;padding-top:16px;border-top:1px solid rgba(28,20,16,.09)}
 .th-ap h2{margin:0;display:flex;align-items:baseline;gap:7px;font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
@@ -96,7 +99,7 @@ const CSS = `
 .th-row b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
 .th-row .w span{display:block;font-size:13.5px;color:var(--soft);line-height:1.3;overflow-wrap:anywhere}
 .th-act{display:flex;gap:6px;flex:none}
-.th-first{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.th .th-first{flex:1;padding:0;overflow:hidden}
 .th-first img{flex:1;min-height:220px;width:100%;object-fit:cover}
 .th-first div{padding:22px 24px 24px;display:flex;flex-direction:column;gap:6px}
 .th-first b{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
@@ -239,9 +242,11 @@ function Secretariat({ slug, members, canInvite }: { slug: string; members: Memb
   const aCols = admins.length > 5 ? 2 : 1, rCols = rest.length > 10 ? 3 : rest.length > 5 ? 2 : 1;
   const at = (n: number, cols: number) => rowsAt(Math.max(1, Math.ceil(n / cols)));
   const showAdm = admins.length > 0 || !!addAdmin, showRest = rest.length > 0 || !!addMember;
+  // A small team leaves the room to the chairs.
+  const depth = Math.max(top.length > 1 ? top.length : 2, Math.ceil(admins.length / aCols), Math.ceil(rest.length / rCols));
   const topAt = at(top.length, 1), admAt = at(admins.length || 1, aCols), restAt = at(rest.length || 1, rCols);
   return (
-    <section className="th-card th-sec">
+    <section className="th-card th-sec" style={{ flexGrow: depth <= 2 ? 0.62 : depth === 3 ? 0.84 : undefined }}>
       <div className="th-h"><h2>Secretariat</h2><Link href={`/manage/${slug}/team?tab=members`} className="th-link">Edit</Link></div>
       {!members ? <span className="th-bone" style={{ flex: 1, minHeight: 220, marginTop: 14 }} /> : (
         <div className="th-tree">
@@ -259,6 +264,8 @@ function Secretariat({ slug, members, canInvite }: { slug: string; members: Memb
 function Chairs({ slug, committees, invited }: { slug: string; committees: CommitteeRow[] | null; invited: Record<string, number> }) {
   const list = [...(committees ?? [])].sort((a, b) => shortOf(a.name, a.abbreviation).localeCompare(shortOf(b.name, b.abbreviation)));
   const n = new Set(list.flatMap(c => (c.display_chairs ?? []).map(d => d.user_id || d.name))).size;
+  // A committee with people is the widest picture: the emblem and up to three faces beside it.
+  const { ref, fit } = useFitGrid(list.map(c => shortOf(c.name, c.abbreviation) + ((c.display_chairs?.length ?? 0) > 3 || invited[c.id] ? ' 4 chairs' : '')), list.some(c => (c.display_chairs?.length ?? 0) > 1) ? 3 : 2.1, 72);
   const without = list.filter(c => !c.display_chairs?.length && !invited[c.id]).length;
   return (
     <section className="th-card th-ch">
@@ -278,7 +285,8 @@ function Chairs({ slug, committees, invited }: { slug: string; committees: Commi
             <CrispButton size={42} tone="forest" href={`/manage/${slug}/committees`}>Open committees</CrispButton>
           </div>
         ) : (
-          <div className={`th-cms${list.length <= 8 ? ' few' : ''}`}>
+          <div ref={ref} className={`th-cms${fit ? ' fit' : list.length <= 8 ? ' few' : ''}`}
+            style={fit ? { gridTemplateColumns: `repeat(${fit.cols},minmax(0,1fr))`, '--z': fit.size / 36, '--f': `${fit.font}px` } as CSSProperties : undefined}>
             {list.map(c => {
               const dais = c.display_chairs ?? [];
               const wait = invited[c.id] ?? 0;

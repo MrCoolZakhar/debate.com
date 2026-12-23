@@ -16,9 +16,8 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Plus, AlertTriangle, KeyRound, X, Megaphone } from 'lucide-react';
-import { GoldWord } from '@/components/BrandHeading';
-import { CARD, FONT, INK, SOFT_INK, FOREST, DANGER, PRIMARY, SECONDARY, EASE_OUT, EmojiIcon } from './commsKit';
+import { Plus, AlertTriangle, KeyRound, X } from 'lucide-react';
+import { CARD, FONT, INK, SOFT_INK, FOREST, DANGER, PRIMARY, SECONDARY, EASE_OUT } from './commsKit';
 
 export type MessagesTab = 'questions' | 'sent' | 'automatic';
 
@@ -32,7 +31,6 @@ export default function MessagesHeader({
   onTab: (t: MessagesTab) => void;
   waitingCount: number;
   onWrite: () => void;
-  /** Opens the paid announcements ("Find new delegates"). */
   /** The Store's Email Packs: /manage/<slug>/store?tab=marketing&open=email. */
   marketingHref: string;
   failedCount: number;
@@ -64,11 +62,9 @@ export default function MessagesHeader({
   return (
     <div className="mb-5">
       <div className="gv-msg-head">
-        <h1 className="gv-msg-title" style={{ fontFamily: FONT, fontWeight: 800, color: INK, fontSize: 'clamp(28px, 3vw, 36px)', lineHeight: 1.1, letterSpacing: '-0.02em', margin: 0 }}>
-          Your <GoldWord>Messages</GoldWord>
-        </h1>
+        <h1 className="gv-msg-title" style={{ fontFamily: FONT, fontWeight: 800, color: INK, fontSize: 32, lineHeight: 1.1, letterSpacing: '-0.035em', margin: 0 }}>Messages</h1>
 
-        <div role="tablist" aria-label="Messages" className="gv-msg-tabs" style={{ backgroundColor: 'rgba(27,56,40,0.07)', padding: 4, borderRadius: 12 }}>
+        <div role="tablist" aria-label="Messages" className="gv-msg-tabs" style={{ backgroundColor: '#FFFFFF', padding: 5, borderRadius: 17, boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -12px rgba(60,44,20,.3)' }}>
           {tabs.map((t, i) => {
             const on = tab === t.key;
             return (
@@ -83,17 +79,16 @@ export default function MessagesHeader({
                 onKeyDown={e => onTabKey(e, i)}
                 className="gv-msg-tab focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
                 style={{
-                  border: 'none', cursor: 'pointer', borderRadius: 9, padding: '8px 14px', minHeight: 38,
-                  backgroundColor: on ? '#FFFFFF' : 'transparent',
-                  boxShadow: on ? '0 1px 3px rgba(27,56,40,0.14)' : 'none',
-                  fontFamily: FONT, fontSize: 14, fontWeight: on ? 700 : 500, color: on ? INK : '#3A2E24',
+                  border: 'none', cursor: 'pointer', borderRadius: 12, padding: '8px 15px', minHeight: 40,
+                  backgroundColor: on ? '#1B3828' : 'transparent',
+                  fontFamily: FONT, fontSize: 14, fontWeight: 700, color: on ? '#FFFFFF' : INK,
                   lineHeight: 1.2, textWrap: 'balance',
-                  transitionProperty: 'background-color, box-shadow', transitionDuration: '160ms', transitionTimingFunction: EASE_OUT,
+                  transitionProperty: 'background-color', transitionDuration: '160ms', transitionTimingFunction: EASE_OUT,
                 }}
               >
                 {t.label}
                 {typeof t.count === 'number' && t.count > 0 && (
-                  <b style={{ color: TAB_GOLD, marginInlineStart: 6, fontVariantNumeric: 'tabular-nums' }}>{t.count.toLocaleString()}</b>
+                  <b style={{ color: on ? '#EED98A' : TAB_GOLD, marginInlineStart: 6, fontVariantNumeric: 'tabular-nums' }}>{t.count.toLocaleString()}</b>
                 )}
               </button>
             );
@@ -106,7 +101,6 @@ export default function MessagesHeader({
             className="gv-msg-market inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B3828]"
             style={{ ...SECONDARY, fontSize: 15, minHeight: 46, padding: '0 18px', textDecoration: 'none' }}
           >
-            <EmojiIcon emoji="Megaphone" icon={Megaphone} size={30} />
             Marketing
           </Link>
           <button

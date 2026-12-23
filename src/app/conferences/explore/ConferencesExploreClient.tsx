@@ -191,17 +191,17 @@ function localeCountry(): string | null {
 
 
 const PAGE_CSS = `
-.gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 64px; }
-.gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -42px; }
+.gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 56px; }
+.gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -36px; }
 .gx-bar-side { display: flex; align-items: center; gap: 22px; flex-shrink: 0; margin-bottom: -22px; }
 .gx-phonebar { display: none; }
-.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, 28.6vw, 440px); gap: 44px; align-items: start; }
-.gx-results, .gx-side { padding-top: 34px; min-width: 0; }
+.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 22.5vw, 380px); gap: 40px; align-items: start; }
+.gx-results, .gx-side { padding-top: 40px; min-width: 0; }
 .gx-head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .gx-head2 h2 { margin: 0; font-size: clamp(24px, 2.2vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
 .gx-see { border: 0; background: none; padding: 4px 0; cursor: pointer; font: 700 16px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; white-space: nowrap; border-radius: 4px; }
 .gx-see:focus-visible, .gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
-.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 20px; }
+.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 1700px) { .gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; font: 700 16px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
@@ -226,13 +226,13 @@ const PAGE_CSS = `
 @media (max-width: 899px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
   .gx-wrap { padding: 0 16px; }
-  .gx-bar { margin-top: -44px; } .gx-bar-side { display: none; }
+  .gx-bar { margin-top: -34px; } .gx-bar-side { display: none; }
   .gx-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
   .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 12px; font-size: 14.5px; }
   .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
   .gx-results, .gx-side { padding-top: 14px; }
   .gx-head2 { margin-bottom: 12px; } .gx-results > .gx-head2:first-child { display: none; }
-  .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .gv-place-chips { margin-top: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .gv-place-chips li { flex-shrink: 0; }
 }
 `;
@@ -242,7 +242,11 @@ const PAGE_CSS = `
 /** What the server already knows for the opening picture (page.tsx). */
 export type HeroSeed = ExploreConference & { open: boolean };
 
-export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] }) {
+export default function ConferencesExploreClient({ hero, running }: {
+  hero: HeroSeed[];
+  /** Every Spotlight running today, wherever it was booked (page.tsx). */
+  running: FeaturedRow[];
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -832,8 +836,10 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     }
     for (const r of spotlightRows) if (spotTarget) push(r, inFilter.get(r.conference_id));
     for (const r of exploreSpots) push(r, inFilter.get(r.conference_id));
+    // Then the Spotlights booked for the homepage or a region: they lead here too (Peter, 23 Dec 2026).
+    for (const r of running) push(r, inFilter.get(r.conference_id));
     return out;
-  }, [filtered, spotlightRows, spotTarget, exploreSpots, spotPreview.preview, conferences]);
+  }, [filtered, spotlightRows, spotTarget, exploreSpots, running, spotPreview.preview, conferences]);
 
   // One 'view' per session per spotlight booking that is on screen.
   useEffect(() => {
@@ -971,14 +977,15 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   const shortDate = (iso: string) => parseDateOnly(iso)?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) ?? '';
   const rangeSummary = customRange ? `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
 
-  // The opening picture: booked Explore Spotlights, then the next conferences taking applications here.
+  // The opening picture: every running Spotlight, then (fewer than two) the next conferences taking applications.
   const heroItems = useMemo(() => {
     // The server's five stand from the first moment, and nothing swaps under the visitor; the list
     // is worked out here only when there are none, or a Spotlight has been booked within the hour.
     if (hero.length > 0 && exploreSpots.every(r => hero.some(h => h.id === r.conference_id))) return hero.filter(h => !hasConcluded(h));
     const byId = new Map(conferences.map(c => [c.id, c]));
     const out: Conference[] = [];
-    for (const r of exploreSpots) { const c = byId.get(r.conference_id); if (c && c.banner_url && !hasConcluded(c)) out.push(c); }
+    for (const r of [...exploreSpots, ...running]) { const c = byId.get(r.conference_id); if (c && c.banner_url && !hasConcluded(c) && !out.includes(c)) out.push(c); }
+    if (out.length > 1) return out.slice(0, 8);
     // Verified ones that have not started yet, soonest first; the rest only when those run out.
     const today = new Date().toISOString().slice(0, 10);
     const ready = conferences.filter(c => c.banner_url && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c));
@@ -987,10 +994,10 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       if (!out.includes(c)) out.push(c);
     }
     return out.slice(0, 5);
-  }, [conferences, exploreSpots, isOpen, hero]);
+  }, [conferences, exploreSpots, running, isOpen, hero]);
   const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
   const heroOpen = (c: Conference) => {
-    const spot = exploreSpots.find(r => r.conference_id === c.id);
+    const spot = [...exploreSpots, ...running].find(r => r.conference_id === c.id);
     if (spot && !previewing) recordSpotlightClick(spot.booking_id);
   };
 
@@ -1148,7 +1155,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       <style>{`${FEED_CSS}${EXPLORE_CARD_CSS}${EXPLORE_HERO_CSS}${OPEN_ROLES_CSS}${PAGE_CSS}`}</style>
 
       <div className="flex flex-col flex-1">
-        <SiteNav hideLanguage />
+        <SiteNav hideLanguage overlay={!showAll || narrow} />
 
         {showAll && !narrow ? (
           <header className="gx-wrap" style={{ paddingTop: 8 }}>
@@ -1278,7 +1285,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
                   <IntentLink href="/jobs" className="gx-see">See all</IntentLink>
                 </div>
-                <OpenRoles jobs={jobs?.items ?? []} limit={9} />
+                <OpenRoles jobs={jobs?.items ?? []} limit={7} />
               </section>
             )}
           </div>

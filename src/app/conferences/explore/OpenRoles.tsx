@@ -2,7 +2,7 @@
 
 // ── Open roles on Explore (Peter's Round 4, 22 Dec 2026) ────────────────────
 // The Job Board left the top bar and lives here: a white card beside the
-// conferences on desktop (six roles, See all opens /jobs), and the whole list
+// conferences on desktop (seven roles, See all opens /jobs), and the whole list
 // under the Roles switch on phones. Same read as /jobs (`job_board`); a role
 // opens on /jobs?listing=<id>.
 
@@ -22,8 +22,7 @@ export const OPEN_ROLES_CSS = `
 .gx-role-t { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .gx-role-c { display: block; font-size: 14px; color: #5C5248; overflow-wrap: anywhere; } .gx-role-c b { color: #1C1410; font-weight: 700; }
 .gx-role-o { display: block; font-size: 14px; font-weight: 700; color: #8A6614; overflow-wrap: anywhere; }
-.gx-role-go { flex-shrink: 0; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 11px; font-size: 14px; font-weight: 700; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06); transition: background-color 150ms ease; }
-.gx-role:hover .gx-role-go { background: #FAF8F3; }
+.gx-role:hover .gx-role-t { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) { .gx-roles { padding: 6px 14px 16px; border-radius: 20px; } }
 `;
 
@@ -67,7 +66,6 @@ export default function OpenRoles({ jobs, limit }: { jobs: JobCard[]; limit?: nu
               <span className="gx-role-c"><b>{c.short || c.name}</b>{place ? `, ${place}` : ''}</span>
               {why && <span className="gx-role-o">{why}</span>}
             </span>
-            <span className="gx-role-go">View</span>
           </IntentLink>
         );
       })}

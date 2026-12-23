@@ -3,7 +3,7 @@
 // Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
 // these links, so each view pre-loaded every route they point at. Same props and look as next/link.
 import Link from '@/app/conferences/IntentLink';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
@@ -113,8 +113,6 @@ interface SiteNavProps {
    * Ink-colored controls switch to light-on-dark treatment.
    */
   overlay?: boolean;
-  /** Overlay mode only: push the header down this many px, for a hero drawn as an inset card. */
-  drop?: number;
   /**
    * Hide the language (globe) toggle. Used on conference-side surfaces that
    * are not translated yet, so the toggle would offer no working choices.
@@ -125,13 +123,12 @@ interface SiteNavProps {
 export default function SiteNav(props: SiteNavProps = {}) {
   // `logoOverride` and `brand` are still accepted (other pages pass them) but
   // no longer read: there is ONE wordmark since 25 Sep 2026.
-  const { overlay = false, drop = 0, hideLanguage: hideLanguageProp = false } = props;
+  const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
   // Languages are a sessions feature: every conferences-side page is English
   // only and shows no switcher (owner, 18 Sep 2026).
   const hideLanguage = hideLanguageProp || !isSessionsPath(pathname);
   const [requestLangOpen, setRequestLangOpen] = useState(false);
-  const router = useRouter();
   const [hovered, setHovered] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -282,7 +279,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <div
       className="hidden lg:flex fixed top-0 left-1/2 -translate-x-1/2 items-center pointer-events-none"
       // The Motion to Save bar (src/components/store/SaleBar.tsx) publishes how much of it is on screen.
-      style={{ zIndex: 40, height: 72, top: drop ? `calc(var(--gv-sale-bar-offset, 0px) + ${drop}px)` : 'var(--gv-sale-bar-offset, 0px)' }}
+      style={{ zIndex: 40, height: 72, top: 'var(--gv-sale-bar-offset, 0px)' }}
     >
         <div
           className="rounded-full pointer-events-auto"
@@ -388,7 +385,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <>
       <nav
         className={`${overlay ? 'absolute top-0 left-0 right-0' : 'relative'} z-30 flex items-center justify-between px-6 md:px-14 shrink-0`}
-        style={{ height: '72px', top: overlay && drop ? drop : undefined }}
+        style={{ height: '72px' }}
       >
         {desktopPill}
         {/* Logo + language toggle (left side) */}
@@ -601,7 +598,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         style={{
-          top: overlay ? `${72 + drop}px` : undefined,
+          top: overlay ? '72px' : undefined,
           // Measured, never guessed — see the sheetMax effect above.
           maxHeight: menuOpen ? `${sheetMax}px` : '0px',
           // Only a sheet that genuinely does not fit scrolls; `overflow-hidden`

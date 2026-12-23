@@ -5,6 +5,7 @@
 // counts of invoices, where allocations sit, the visits summary and the prices
 // of what the Store sells. No timers.
 
+import { countryShortName } from '../allocations/displayNames';
 import { useEffect, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { fetchAllRows } from '@/lib/fetchAllRows';
@@ -49,20 +50,20 @@ function offersOf(slug: string, prices: Price[], catalog: MarketingCatalog | nul
   const explore = prices.find(p => p.placement === 'explore');
   if (explore) {
     out.push({
-      key: 'explore', name: 'A week on Explore', line: 'First in the list', img: '/onboarding/globe-01.webp', position: '50% 55%',
+      key: 'explore', name: '1 week on Explore', line: 'First in the list', img: '/onboarding/globe-01.webp', position: '50% 55%',
       price: salePrice(explore.week_price, catalog?.sale), full: explore.week_price, href: `${store}?open=spotlight:explore`,
     });
   }
   const story = catalog?.social.find(s => s.package === 'story');
-  if (story) out.push({ key: 'story', name: 'An Instagram story', line: 'We design it with you', img: '/store/instagram-packs.jpg', price: story.price, full: story.credits, href: `${store}?open=instagram` });
+  if (story) out.push({ key: 'story', name: '1 Instagram story', line: 'We design it with you', img: '/store/instagram-packs.jpg', price: story.price, full: story.credits, href: `${store}?open=instagram` });
   const mail = catalog?.email.find(e => e.scope === 'country' && e.available) ?? catalog?.email.find(e => e.available);
   if (mail) {
     out.push({
-      key: 'email', name: mail.scope === 'world' || !mail.target ? 'An email to MUNers' : `An email to ${mail.target}`, line: 'To people who go to MUNs', img: '/store/email-packs.jpg',
+      key: 'email', name: mail.scope === 'world' || !mail.target ? 'Email to all MUNers' : `Email to all ${mail.scope === 'country' ? countryShortName(mail.target) : mail.target} delegates`, line: 'To people who go to MUNs', img: '/store/email-packs.jpg',
       price: mail.price, full: mail.credits, href: `${store}?open=email`,
     });
   }
-  out.push({ key: 'sponsors', name: '300+ MUN sponsors', line: 'Who gives money, and how to ask', img: '/onboarding/handshake-01.webp', price: null, full: null, href: SPONSOR_LIST_URL, external: true });
+  out.push({ key: 'sponsors', name: 'List of 300 MUN sponsors', line: 'Who gives money, and how to ask', img: '/onboarding/handshake-01.webp', price: null, full: null, href: SPONSOR_LIST_URL, external: true });
   return out;
 }
 

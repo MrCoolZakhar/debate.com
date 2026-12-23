@@ -17,9 +17,8 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, Briefcase, Inbox, Users2, type LucideIcon } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { NEU, NEU_GRADIENTS, NeuIconDisc, OUTFIT } from '@/components/neu';
 import JobBoardPanel from '../jobs/JobBoardPanel';
 import ApplicationsView from '../applications/ApplicationsView';
 import TeamMembers from './TeamMembers';
@@ -36,12 +35,7 @@ function tabFrom(sp: URLSearchParams): TeamTab | null {
   return all.includes('applications') || sp.get('app') ? 'applications' : null;
 }
 
-// The header of each tab, in the Applications page's look (24 Nov 2026).
-const HEADS: Record<TeamTab, { icon: LucideIcon; emoji: string; title: string }> = {
-  applications: { icon: Inbox, emoji: 'Inbox tray', title: 'Team Applications' },
-  jobs: { icon: Briefcase, emoji: 'Briefcase', title: 'Job Board' },
-  members: { icon: Users2, emoji: 'Busts in silhouette', title: 'Team Members' },
-};
+const HEADS: Record<TeamTab, string> = { applications: 'Team Applications', jobs: 'Job Board', members: 'Team Members' };
 
 export default function TeamPage() {
   const { conference } = useManage();
@@ -52,34 +46,13 @@ export default function TeamPage() {
 
   if (!conference) return null;
   if (!tab) return <TeamHome conference={conference} />;
-  const head = HEADS[tab];
 
   return (
     // Team Applications fills the page like Applications does (no reading-width cap); the other tabs keep 1500.
-    <div className="px-6 md:px-10 py-8" style={{ maxWidth: tab === 'applications' ? undefined : 1500 }}>
-      <Link href={`/manage/${conference.slug}/team`} className="inline-flex items-center gap-1.5 mb-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: NEU.ink, textDecoration: 'none' }}>
-        <ArrowLeft size={17} strokeWidth={2.2} aria-hidden />Your Team
-      </Link>
-      <div className="flex items-center gap-3.5 mb-5">
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={head.icon} emoji={head.emoji} size={46} />
-        <div className="min-w-0">
-          <p className="mb-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
-            {conference.acronym} · Team
-          </p>
-          <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 26, color: NEU.ink, letterSpacing: '-0.01em' }}>{head.title}</h1>
-          <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: NEU.inkSoft, margin: '4px 0 0', lineHeight: 1.5 }}>
-            {tab === 'applications' ? (
-              <>
-                Team Applications is for chairs, secretariat and staff. Delegates, head delegates, faculty advisors and observers are in{' '}
-                <Link href={`/manage/${conference.slug}/applications`} style={{ fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>Applications</Link>.
-              </>
-            ) : tab === 'jobs' ? (
-              'Post the chair, secretariat and staff roles you are hiring for'
-            ) : (
-              'Who runs the conference with you and the pages they can open'
-            )}
-          </p>
-        </div>
+    <div className="gv-page" style={{ maxWidth: tab === 'applications' ? undefined : 1500 }}>
+      <div className="gv-title" style={{ justifyContent: 'flex-start' }}>
+        <Link href={`/manage/${conference.slug}/team`} aria-label="Back to Your Team" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1C1410] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]" style={{ boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 6px 16px -8px rgba(60,44,20,.3)' }}><ArrowLeft size={20} strokeWidth={2.2} aria-hidden /></Link>
+        <h1>{HEADS[tab]}</h1>
       </div>
 
       {tab === 'applications' && (

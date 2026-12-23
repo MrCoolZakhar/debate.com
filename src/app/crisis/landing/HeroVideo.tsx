@@ -1,7 +1,7 @@
 'use client';
 // The /crisis hero's backdrop (owner, 15 Dec 2026): a 1962 war room, looping (public/crisis/hero-warroom.mp4, played forwards
-// then backwards so the loop has no seam), blurred and tinted red under the hero's glow. It drifts a few pixels against the
-// pointer for depth. Decorative.
+// then backwards so the loop has no seam), under the hero's red. No blur and no
+// drift: blurring a playing video made the page lag (23 Dec 2026). Decorative.
 // Bandwidth (owner, 20 Dec 2026: "have the hero video not load for all visitors"): everyone first gets the still
 // (hero-warroom.jpg, 40 KB). The 670 KB video is fetched only on a computer (fine pointer, at least 1024 px wide) on a fast
 // connection, not on data saver, without reduced motion, with the tab in view, once the page has settled. Phones, tablets,
@@ -25,7 +25,6 @@ function videoAllowed(): boolean {
 }
 
 export default function HeroVideo() {
-  const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -52,37 +51,30 @@ export default function HeroVideo() {
     else window.addEventListener('load', schedule, { once: true });
     document.addEventListener('visibilitychange', onVisible);
 
-    const el = wrap.current;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      if (!el) return;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const x = (e.clientX / window.innerWidth - 0.5) * -18;
-        const y = (e.clientY / window.innerHeight - 0.5) * -12;
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1.06)`;
-      });
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
+    // Paused as soon as the hero is off the screen, so the rest of the page scrolls freely.
+    const v = video.current;
+    const seen = new IntersectionObserver(([e]) => {
+      if (!v?.getAttribute('src')) return;
+      if (e.isIntersecting) void v.play().catch(() => {});
+      else v.pause();
+    });
+    if (v) seen.observe(v);
 
     return () => {
       cancelled = true;
       window.removeEventListener('load', schedule);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('pointermove', onMove);
+      seen.disconnect();
       const w = window as Window & { cancelIdleCallback?: (id: number) => void };
       if (idle && w.cancelIdleCallback) w.cancelIdleCallback(idle);
       window.clearTimeout(timer);
-      cancelAnimationFrame(raf);
     };
   }, []);
 
   return (
     <div className={styles.heroVideo} aria-hidden="true">
-      <div ref={wrap} className={styles.heroVideoMove}>
-        {/* No src until videoAllowed() and the page has settled: until then only the poster loads. */}
-        <video ref={video} poster={POSTER} muted loop playsInline preload="none" />
-      </div>
+      {/* No src until videoAllowed() and the page has settled: until then only the poster loads. */}
+      <video ref={video} poster={POSTER} muted loop playsInline preload="none" />
     </div>
   );
 }

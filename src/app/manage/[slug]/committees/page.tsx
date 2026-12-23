@@ -1,9 +1,11 @@
 'use client';
 
+import CrispButton from '@/components/CrispButton';
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { CircleFlag } from '@/components/CircleFlag';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, X, Copy, Check, Building2, CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
+import { Plus, X, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
@@ -21,11 +23,10 @@ import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import { DifficultyTile } from '@/components/DifficultyTile';
-import { NEU, OUTFIT, NeuButton, NeuCard } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
+import { NEU, OUTFIT,  NeuCard } from '@/components/neu';
 import ProfileLink from '@/components/ProfileLink';
 import { ChairCodeChip, loadOpenDaisChairCodes } from './ChairCodeChip';
-import { CommitteeCard } from './CommitteeCard';
+import { COMMITTEE_CARD_CSS, CommitteeCard } from './CommitteeCard';
 import { DaisRow, buildDaisMembers } from './DaisRow';
 import { COMMITTEE_ROW_SELECT, EASE, type Committee, type CommitteeRow, type DisplayChair } from './committeeTypes';
 import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
@@ -63,15 +64,8 @@ function SortButton({ label, dir, onClick }: { label: string; dir: 'asc' | 'desc
   return (
     <button
       onClick={onClick}
-      className="gv-lift flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11.5px] font-bold focus:outline-none"
-      style={{
-        backgroundColor: active ? '#1B3828' : 'rgba(237,231,216,0.5)',
-        color: active ? '#EED98A' : '#6B5F52',
-        border: active ? '1px solid #1B3828' : '1px solid rgba(221,212,192,0.9)',
-        fontFamily: "var(--font-brand), sans-serif",
-        whiteSpace: 'nowrap',
-        cursor: 'pointer',
-      }}
+      className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-[11px] border-0 px-2 text-[15px] font-bold cursor-pointer bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] hover:bg-white/60"
+      style={{ color: active ? '#1C1410' : '#5C5248', fontFamily: 'var(--font-brand), sans-serif' }}
     >
       {label}
       {dir === 'asc' ? (
@@ -99,7 +93,7 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
   return (
     <div
       className="inline-flex items-center gap-1 flex-shrink-0"
-      style={{ padding: 4, borderRadius: 9999, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
+      style={{ padding: 4, borderRadius: 14, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 6px 16px -8px rgba(60,44,20,.25)' }}
     >
       {opts.map(({ key, label, Icon }) => {
         const active = value === key;
@@ -110,18 +104,10 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
             onClick={() => onChange(key)}
             className="inline-flex items-center gap-1.5 focus:outline-none"
             style={{
-              padding: '0 18px',
-              minHeight: 40,
-              borderRadius: 9999,
-              border: 'none',
-              cursor: 'pointer',
-              fontFamily: OUTFIT,
-              fontSize: 14,
-              fontWeight: 800,
-              backgroundColor: active ? NEU.surface : 'transparent',
-              color: active ? NEU.forest : NEU.inkSoft,
-              boxShadow: active ? NEU.outSm : 'none',
-              transition: `color 200ms ${EASE}, box-shadow 200ms ${EASE}`,
+              padding: '0 14px', minHeight: 38, borderRadius: 11, border: 'none', cursor: 'pointer',
+              fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700,
+              backgroundColor: active ? '#1B3828' : 'transparent', color: active ? '#FFFFFF' : '#1C1410',
+              transition: `background-color 200ms ${EASE}`,
             }}
           >
             <Icon size={16} strokeWidth={2.4} />
@@ -870,34 +856,20 @@ export default function CommitteesPage() {
   };
 
   return (
-    <div className="px-6 md:px-10 pt-4 pb-8">
+    <div className="gv-page">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <p style={{ color: NEU.inkSoft, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', marginBottom: 6 }}>
-            {conference.acronym} / Committees
-          </p>
-          <h1 style={{ color: '#1C1410', fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, margin: 0 }}>
-            Your <GoldWord>Committees</GoldWord>
-          </h1>
-        </div>
-        {/* Add a committee — the header only ever holds this one action, and
-            the "+" says it on its own, so the label came off and the pill
-            became a 52px disc (the text pill sat at 40px tall). `style` is
-            spread last inside NeuButton, so padding/width/height here beat its
-            own '11px 22px'. The glyph is a child rather than the `icon` prop
-            because that prop hardcodes size 15, which would leave a small "+"
-            floating in a big circle. The glyph carries no text, so the name and
-            the tooltip come from NeuButton's ariaLabel/title props. */}
-        <NeuButton
-          onClick={() => setShowAdd(true)}
-          ariaLabel="Add committee"
-          title="Add committee"
-          style={{ padding: 0, width: 52, height: 52 }}
-        >
-          <Plus size={22} strokeWidth={2.6} />
-        </NeuButton>
-      </div>
+      <style>{COMMITTEE_CARD_CSS}</style>
+      <PageTitle title="Committees">
+        {committees.length > 1 && (
+          <>
+            <SortButton label="Level" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
+            <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
+            <SortButton label="Type" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
+          </>
+        )}
+        {committees.length > 0 && <ViewToggle value={view} onChange={changeView} />}
+        <CrispButton onClick={() => setShowAdd(true)}><Plus size={18} strokeWidth={2.4} aria-hidden />Add a committee</CrispButton>
+      </PageTitle>
 
       <DraftNoticeList
         notices={draftNotices}
@@ -917,65 +889,20 @@ export default function CommitteesPage() {
       )}
 
       {!loading && committees.length === 0 && (
-        <div
-          className="flex flex-col items-center text-center py-16 px-6 rounded-2xl"
-          style={{
-            border: '1.5px dashed #C8BEA8',
-            backgroundColor: 'rgba(250,248,243,0.6)',
-          }}
-        >
-          <span
-            className="flex items-center justify-center mb-4"
-            style={{
-              width: 56, height: 56, borderRadius: '9999px',
-              background: 'linear-gradient(150deg, rgba(27,56,40,0.12), rgba(27,56,40,0.05))',
-              border: '1.5px solid rgba(27,56,40,0.18)',
-            }}
-          >
-            <Building2 size={24} style={{ color: '#1B3828' }} />
+        <section className="flex flex-col items-center gap-4 text-center" style={{ background: '#fff', borderRadius: 20, padding: '56px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}>
+          <span aria-hidden className="flex items-center gap-3">
+            {['/logos/un.svg', '/logos/who.png', '/logos/unesco.png'].map(src => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={src} src={src} alt="" style={{ width: 62, height: 62, objectFit: 'contain' }} />
+            ))}
           </span>
-          <p className="font-bold text-lg mb-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>No committees yet</p>
-          <p className="text-sm mb-5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", maxWidth: 320 }}>
-            Committees are where delegates debate. Add your first one to give applicants somewhere to be assigned.
-          </p>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="gv-lift flex items-center gap-2 rounded-xl py-2.5 px-5 font-bold text-sm focus:outline-none"
-            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-          >
-            <Plus size={15} />
-            Add your first committee
-          </button>
-        </div>
+          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', color: '#1C1410' }}>Add Your First Committee</h2>
+          <CrispButton size={48} onClick={() => setShowAdd(true)}><Plus size={18} strokeWidth={2.4} aria-hidden />Add a committee</CrispButton>
+        </section>
       )}
 
       {!loading && committees.length > 0 && (
         <>
-          {/* Sort bar + Settings + cards/list view toggle */}
-          <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-            <div className="flex items-center gap-2.5 flex-wrap">
-            {committees.length > 1 && (
-              <div
-                className="inline-flex flex-wrap items-center gap-1.5 rounded-full px-2 py-1.5"
-                style={{
-                  backgroundColor: 'rgba(250,248,243,0.72)',
-                  backdropFilter: 'blur(16px) saturate(1.4)',
-                  WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
-                  border: '1px solid rgba(221,212,192,0.85)',
-                  boxShadow: '0 6px 20px rgba(27,56,40,0.07)',
-                }}
-              >
-                <SortButton label="Difficulty" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
-                <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
-                <SortButton label="MUN / Crisis" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
-              </div>
-            )}
-            </div>
-            <ViewToggle value={view} onChange={changeView} />
-          </div>
-
           {unseatedChairs > 0 && (
             <p className="[overflow-wrap:anywhere]" style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 13.5, fontWeight: 600, color: '#9A6B2F', margin: '0 0 12px' }}>
               {unseatedChairs} accepted {unseatedChairs === 1 ? 'chair needs' : 'chairs need'} a committee. Use the plus button on a committee to add them.
@@ -1029,22 +956,10 @@ export default function CommitteesPage() {
 
                     {/* Name + meta */}
                     <div className="min-w-0" style={{ flex: '1 1 240px' }}>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {c.abbreviation && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.16em', color: NEU.deepGold, fontVariantNumeric: 'tabular-nums' }}>
-                            {c.abbreviation.toUpperCase()}
-                          </span>
-                        )}
-                        {isCrisis && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em', color: '#8B2020' }}>CRISIS</span>
-                        )}
-                        {isCustom && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em', color: '#7A5416' }}>CUSTOM</span>
-                        )}
-                      </div>
-                      <h3 className="font-bold [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 14.5, lineHeight: 1.25, margin: '1px 0 0 0' }}>
-                        {c.name}
+                      <h3 className="[overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.25, margin: 0 }}>
+                        {c.abbreviation || c.name}{isCrisis && <span style={{ color: '#8B2020', fontSize: 14, marginInlineStart: 8 }}>Crisis</span>}
                       </h3>
+                      {c.abbreviation && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14, color: '#5C5248', lineHeight: 1.3 }}>{c.name}</p>}
                       {/* items-start, not items-center: the difficulty tile is
                           now a 47px stacked column and everything beside it is
                           a 15px line of text. Centring hung that text off the
@@ -1148,23 +1063,7 @@ export default function CommitteesPage() {
             })}
           </div>
           ) : (
-          /* ── Cards view (default) ───────────────────────────────────────
-             FIVE IN A ROW AT DESKTOP, and the card is sized to the PUBLIC
-             committee card on the conference page rather than to itself.
-
-             The manage content column is the viewport less the 96px rail and
-             the page's own 24/40px inset, so the ladder resolves to:
-
-               375  → 1 col, 327px      768  → 2 col, 289px
-               1024 → 3 col, 273px     1280 → 4 col, 265px
-               1440 → 5 col, 242px     1536+→ 5 col, 262px+
-
-             Every step lands within ~20% of the public card's 298px, which is
-             the point: the two surfaces should read as the same object. Nothing
-             below 5 columns is a compromise — a 242px card holds this content
-             comfortably now that the dais and the full release detail are one
-             click away rather than printed in full. */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1400px]:grid-cols-5 gap-3.5 items-stretch">
+          <div className="cmc-grid">
             {sortedCommittees.map(c => {
               const dais = c.display_chairs ?? [];
               // display_chairs and chair_user_ids are SEPARATE arrays, correlated only

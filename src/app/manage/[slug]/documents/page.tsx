@@ -15,8 +15,9 @@
 // pop-up; ?tab=everyone&doc=<id> opens that document's returned copies. Both
 // leave the URL once read (replaceUrlInPlace).
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useState, useEffect, useCallback } from 'react';
-import { CalendarClock, ChevronLeft, ChevronRight, FileText, ScrollText } from 'lucide-react';
+import {  ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import Link from 'next/link';
 import DocumentsTodo from './DocumentsTodo';
 import AdditionalDocuments from './AdditionalDocuments';
@@ -27,13 +28,12 @@ import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useNow } from '@/lib/useNow';
 import { NEU } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { STORE_CSS } from '../store/storeKit';
-import { DASH_CSS, DashCard, TINT_GOLD } from '../financials/dashboardKit';
+import { DASH_CSS, DashCard } from '../financials/dashboardKit';
 
 const OUTFIT = "var(--font-brand), sans-serif";
-const PER_PAGE = 5;
+const PER_PAGE = 24;
 const GREEN = '#2F6644';
 
 interface GuideMark { conference_committee_id: string; is_published: boolean; title?: string | null }
@@ -50,15 +50,6 @@ function studyGuideLine(c: CommitteeDoc, guides: GuideMark[], now: number): { te
   return { text: 'Study guide not published', short: 'Not published', on: false };
 }
 
-function StatusLine({ icon: Icon, text, short, color }: { icon: typeof ScrollText; text: string; short: string; color: string }) {
-  return (
-    <li title={text} aria-label={text} style={{ color }}>
-      <Icon size={13} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0 }} />
-      <span aria-hidden>{short}</span>
-    </li>
-  );
-}
-
 function CommitteeCard({ c, guides, now, onOpen }: {
   c: CommitteeDoc;
   guides: GuideMark[];
@@ -67,31 +58,17 @@ function CommitteeCard({ c, guides, now, onOpen }: {
 }) {
   const sg = studyGuideLine(c, guides, now);
   const label = shortName(c);
+  const papers = !c.pp_submissions_enabled ? 'Papers off' : c.position_paper_deadline ? `Papers due ${formatDate(c.position_paper_deadline)}` : 'Papers on';
   return (
-    <article className="gv-docs-ccard" title={c.name !== label ? c.name : undefined}>
-      <div className="gv-docs-cid">
-        <CommitteeLogo c={c} size={36} />
-        <div className="min-w-0">
-          <h3 className="gv-docs-cname">{label}</h3>
-        </div>
-      </div>
-      <ul className="gv-docs-lines">
-        <StatusLine icon={ScrollText} text={sg.text} short={sg.short} color={sg.on ? GREEN : NEU.inkSoft} />
-        <StatusLine
-          icon={FileText}
-          text={c.pp_submissions_enabled ? 'Position papers enabled' : 'Position papers disabled'}
-          short={c.pp_submissions_enabled ? 'Papers enabled' : 'Papers disabled'}
-          color={c.pp_submissions_enabled ? GREEN : NEU.inkSoft}
-        />
-        {/* No due date while papers are disabled (prompt 139); the saved deadline is kept. */}
-        {c.pp_submissions_enabled && c.position_paper_deadline && (
-          <StatusLine icon={CalendarClock} text={`Due ${formatDate(c.position_paper_deadline)}`} short={`Due ${formatDate(c.position_paper_deadline)}`} color={NEU.ink} />
-        )}
-      </ul>
-      <div className="gv-docs-cactions">
-        <button type="button" className="gv-docs-btn gv-docs-btn-primary" onClick={() => onOpen('submissions')}>View submissions</button>
-        <button type="button" className="gv-docs-btn gv-docs-btn-outline" onClick={() => onOpen('settings')}>Edit</button>
-      </div>
+    <article className="gv-docs-ccard">
+      <button type="button" className="gv-docs-open" onClick={() => onOpen('submissions')} aria-label={`${c.name}: see its papers`}>
+        <CommitteeLogo c={c} size={38} />
+        <span className="min-w-0">
+          <b>{label}</b>
+          <small><span style={{ color: sg.on ? GREEN : undefined }}>{sg.text}</span>, <span style={{ color: c.pp_submissions_enabled ? GREEN : undefined }}>{papers.toLowerCase()}</span></small>
+        </span>
+      </button>
+      <button type="button" className="gv-docs-edit" onClick={() => onOpen('settings')}>Edit</button>
     </article>
   );
 }
@@ -184,26 +161,17 @@ export default function DocumentsPage() {
   const guideTitles = new Map(guides.map(g => [g.conference_committee_id, g.title ?? 'Study guide'] as const));
 
   return (
-    <div className="gv-docs-page px-6 md:px-10 py-8">
+    <div className="gv-docs-page gv-page">
       <style>{STORE_CSS}</style>
       <style>{DASH_CSS}</style>
       <style>{PAGE_CSS}</style>
-      <header className="gv-docs-head">
-        <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: NEU.inkSoft, letterSpacing: '0.06em', marginBottom: 6 }}>
-          {conference.acronym} / Documents
-        </p>
-        <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: '#1C1410', margin: 0 }}>
-          Conference <GoldWord>Documents</GoldWord>
-        </h1>
-      </header>
+      <PageTitle title="Documents" />
 
       <div className="gv-docs-grid">
         {/* LEFT: Position Papers and Study Guides */}
         <DashCard
           title="Position Papers and Study Guides"
           hint="Each committee's study guide and position papers. Open a committee to see its papers or change its release date, submissions and deadline"
-          icon={{ emoji: 'Scroll', lucide: ScrollText, tint: TINT_GOLD }}
-          hang="start"
           className="gv-docs-dash gv-docs-left"
         >
           {loading ? (
@@ -281,55 +249,38 @@ export default function DocumentsPage() {
   );
 }
 
-// From 1100px wide the page is the viewport: the header, then two equal
-// columns filling what is left (no page scroll at 1280x800 and up). The six
-// committees are six full-width rows sharing the left card's height (prompt
-// 133: one committee per row); the right column's two cards share its height.
-// Below that the columns stack, the rows keep their order and the buttons may
-// wrap under the names.
+// From 1100px wide the page is the viewport. The left card holds up to 24
+// committees, two or three across (Peter, 23 Dec 2026: "Documents could show
+// more on one page"); the right column's two cards share its height. Below that
+// the columns stack and the page scrolls.
 const PAGE_CSS = `
-.gv-docs-page{display:flex;flex-direction:column;gap:22px;width:100%;box-sizing:border-box}
-.gv-docs-grid{display:grid;grid-template-columns:1fr;gap:20px;min-height:0}
+.gv-docs-page{display:flex;flex-direction:column;width:100%;box-sizing:border-box}
+.gv-docs-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-height:0}
 .gv-docs-dash{min-width:0;min-height:0}
-.gv-docs-dash .gv-st-card-head{margin-bottom:12px}
-.gv-docs-dash .gv-st-card-title{font-size:clamp(20px,1.6vw,24px);letter-spacing:-0.015em;line-height:1.15}
-.gv-docs-committees{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;container-type:inline-size}
-.gv-docs-cname{margin:0;font-family:${OUTFIT};font-size:16px;font-weight:800;letter-spacing:-0.01em;line-height:1.15;color:#1C1410;white-space:nowrap}
-.gv-docs-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;font-family:${OUTFIT};font-size:12px;font-weight:600;line-height:1.25;flex:0 1 auto;min-width:0}
-.gv-docs-lines li{display:flex;align-items:center;gap:5px;white-space:nowrap}
-.gv-docs-cactions{display:flex;gap:6px;flex-wrap:nowrap;flex:0 0 auto}
-.gv-docs-btn{flex:0 0 auto;min-height:32px;padding:0 10px;border-radius:10px;font-family:${OUTFIT};font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
-.gv-docs-btn:focus{outline:none}
-.gv-docs-btn:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
-.gv-docs-btn-primary{border:none;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF}
-.gv-docs-btn-outline{border:none;background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1.5px rgba(28,20,16,0.55)}
-.gv-docs-right{display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0}
+.gv-docs-dash .gv-st-card-head{margin-bottom:10px}
+.gv-docs-dash .gv-st-card-title{font-size:20px;letter-spacing:-0.02em;line-height:1.15}
+.gv-docs-committees{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:2px 18px;align-content:start}
+.gv-docs-ccard{display:flex;align-items:center;gap:10px;min-width:0;font-family:${OUTFIT};border-radius:14px;margin:0 -8px;padding:0 8px;transition:background-color .15s}
+.gv-docs-ccard:hover{background:#F7F2E6}
+.gv-docs-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px 0;border:0;background:none;color:#1C1410;font-family:inherit;text-align:start;cursor:pointer}
+.gv-docs-open b{display:block;font-size:16px;font-weight:800;letter-spacing:-0.015em;line-height:1.2;overflow-wrap:anywhere}
+.gv-docs-open small{display:block;font-size:13px;line-height:1.3;color:${NEU.inkSoft};margin-top:1px}
+.gv-docs-edit{flex:none;border:0;background:none;padding:0 0 1px;font:700 14px ${OUTFIT};color:#1C1410;box-shadow:0 2px 0 #1C1410;cursor:pointer}
+.gv-docs-edit:hover{opacity:.65}
+.gv-docs-open:focus,.gv-docs-edit:focus{outline:none}
+.gv-docs-open:focus-visible,.gv-docs-edit:focus-visible{outline:2px solid #B6871F;outline-offset:2px;border-radius:8px}
+.gv-docs-right{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
 .gv-docs-pager{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-top:12px;font-family:${OUTFIT};font-size:13.5px;font-weight:600;color:${NEU.inkSoft};font-variant-numeric:tabular-nums}
 .gv-docs-pager span{margin-right:4px}
 .gv-docs-arrow{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:none;border-radius:999px;background:#FAF8F3;color:#1B3828;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.12)}
 .gv-docs-arrow:disabled{opacity:0.35;cursor:default}
 .gv-docs-arrow:focus{outline:none}
 .gv-docs-arrow:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
-/* A committee row (prompt 139): the name column never gets crushed. Wide: name,
-   status lines, buttons on one line. Narrower: the status lines move under the
-   name and the buttons stay beside it; narrowest: everything stacks. */
-.gv-docs-committees .gv-docs-ccard{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(150px,1fr) auto;grid-template-areas:"id lines act";align-items:center;gap:4px 12px;padding:6px 12px;border-radius:14px;background:#FAF8F3;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.07);min-width:0;min-height:0}
-.gv-docs-ccard .gv-docs-cid{grid-area:id;display:flex;align-items:center;gap:10px;min-width:0}
-.gv-docs-ccard .gv-docs-lines{grid-area:lines;font-size:11.5px;line-height:1.2}
-.gv-docs-ccard .gv-docs-cactions{grid-area:act}
-.gv-docs-ccard .gv-docs-btn{padding:0 9px}
-@container (max-width:599px){
-  .gv-docs-committees .gv-docs-ccard{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id act" "lines lines"}
-  .gv-docs-ccard .gv-docs-lines{padding-left:46px;flex-direction:row;flex-wrap:wrap;gap:1px 12px}
-}
-@container (max-width:380px){
-  .gv-docs-committees .gv-docs-ccard{grid-template-columns:minmax(0,1fr);grid-template-areas:"id" "lines" "act"}
-}
 @media (min-width:1100px){
   .gv-docs-page{height:calc(100dvh - var(--gv-mtop));overflow:hidden}
-  .gv-docs-grid{flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:4px}
-  .gv-docs-committees{flex:1 1 auto;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr));align-content:stretch}
+  .gv-docs-grid{flex:1 1 auto;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .gv-docs-committees{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;overflow-x:hidden;padding:0 8px;margin:0 -8px}
   .gv-docs-right{height:100%}
-  .gv-docs-right>.gv-docs-dash{flex:1 1 0;box-sizing:border-box}
+  .gv-docs-right>.gv-docs-dash{flex:1 1 0;box-sizing:border-box;overflow:auto;scrollbar-width:none}
 }
 `;

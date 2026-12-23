@@ -14,11 +14,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Bell, CheckCircle2, PiggyBank, ReceiptText } from 'lucide-react';
+import {  CheckCircle2, PiggyBank } from 'lucide-react';
 import { Emoji3D } from '@/components/neu';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { OUTFIT, NEU } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
 import { PURCHASE_CSS, PurchaseShell } from '@/components/purchase/purchaseKit';
 import { friendlyError } from '@/lib/friendlyError';
 import { STORE_CSS, Big } from '../store/storeKit';
@@ -29,7 +27,7 @@ import {
 } from './financialsApi';
 import {
   DASH_CSS, DashCard, DashboardPlaceholder, FitBig, GENERATE_INVOICES_READY, READ_ONLY_LINE, moneyFitCss,
-  PaymentMethodCard, RegistrationFeeCard, AddonsCard, VouchersCard, SpecialFeesCard, IconDisc, TINT_GOLD, TINT_GREEN,
+  PaymentMethodCard, RegistrationFeeCard, AddonsCard, VouchersCard, SpecialFeesCard, IconDisc,  TINT_GREEN,
 } from './dashboardKit';
 import AidCard from './AidCard';
 import MoneyPopup from './MoneyPopup';
@@ -178,13 +176,8 @@ export default function FinancialsDashboardPage() {
       {popup || flow || setting || howOpen ? <style>{PURCHASE_CSS}</style> : null}
 
       {/* Header: the title left, the key numbers and the picker right, like the Store */}
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <IconDisc icon={{ emoji: 'Money bag', lucide: PiggyBank, tint: TINT_GREEN }} size={52} />
-          <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 30, color: NEU.ink, letterSpacing: '-0.02em', margin: 0 }}>
-            <GoldWord tone="light">Financials</GoldWord>
-          </h1>
-        </div>
+      <div className="gv-title">
+        <h1>Financials</h1>
         <div>
           <div className="gv-fd-head-nums">
             {r && o && (
@@ -241,8 +234,6 @@ export default function FinancialsDashboardPage() {
             {/* Money */}
             <DashCard
               title="Money"
-              icon={{ emoji: 'Money bag', lucide: PiggyBank, tint: TINT_GREEN }}
-              hang="start"
               hint="Everything paid to your conference and everything still owed. Received is after refunds. Outstanding counts only people you have accepted."
             >
               <div className="gv-fd-pair">
@@ -261,8 +252,6 @@ export default function FinancialsDashboardPage() {
             {/* Things to do: the anchor */}
             <DashCard
               title="Things to Do"
-              icon={{ emoji: 'Bell', lucide: Bell, tint: TINT_GOLD }}
-              hang="end"
               className={todoCount > 0 ? 'gv-fd-todo' : undefined}
               hint="Payments and refunds waiting on you: proofs to accept or deny, refund requests, and card refunds or disputes from Stripe. People are waiting until you answer."
             >
@@ -290,8 +279,6 @@ export default function FinancialsDashboardPage() {
           <div className="gv-fd-three">
             <DashCard
               title="Invoices"
-              icon={{ emoji: 'Receipt', lucide: ReceiptText, tint: TINT_GOLD }}
-              hang="start"
               hint="Every item each person was billed: tickets, registration fees and add-ons, with what is paid, owed, waived or refunded."
             >
               <Big n={data.people_billed} cap={data.people_billed === 1 ? 'person billed' : 'people billed'} />
@@ -302,8 +289,6 @@ export default function FinancialsDashboardPage() {
 
             <DashCard
               title="Receipts"
-              icon={{ emoji: 'Page facing up', lucide: ReceiptText, tint: TINT_GOLD }}
-              hang="center"
               line="Make a receipt for any payment, in your conference's name"
               hint="Schools and sponsors often ask for a formal receipt. Pick a person, tick their payments and make one under your conference's name. Invoices for what someone still owes are made from Invoices."
             >

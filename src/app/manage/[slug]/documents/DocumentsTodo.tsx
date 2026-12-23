@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCircle2 } from 'lucide-react';
+import {  CheckCircle2 } from 'lucide-react';
 import { Emoji3D } from '@/components/neu';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
@@ -29,7 +29,7 @@ import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import PdfViewer, { type PdfZoom } from '@/components/documents/PdfViewer';
 import { InfoHint } from '../settings/applicationsUi';
 import { STORE_CSS } from '../store/storeKit';
-import { DASH_CSS, DashCard, TINT_GOLD, INK, INK_SOFT, FOREST, DANGER } from '../financials/dashboardKit';
+import { DASH_CSS, DashCard,  INK, INK_SOFT, FOREST, DANGER } from '../financials/dashboardKit';
 import { CD_CSS, EXTRA_CSS } from './docsTabKit';
 import ReturnFileViewer from './ReturnFileViewer';
 
@@ -127,8 +127,6 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
       <DashCard
         title="Things to Do"
         hint="Position papers and returned documents waiting for your decision. They leave this list once you accept, reject or pass them to the chairs"
-        icon={{ emoji: 'Bell', lucide: Bell, tint: TINT_GOLD }}
-        hang="start"
         className={`gv-docs-dash gv-todo-card${count > 0 ? ' gv-fd-todo' : ''}`}
       >
         {items === null && !failed && <div className="gv-fd-ph" style={{ height: 64, marginTop: 8 }} aria-hidden />}

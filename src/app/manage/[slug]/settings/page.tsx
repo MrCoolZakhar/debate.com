@@ -8,8 +8,8 @@ import {
   Plus, Crown, Mail as MailIcon, ChevronDown, Info, ArrowLeft,
   Settings2, Globe, Eye, EyeOff, ArrowUp, ArrowDown, Trash2, Briefcase,
   CreditCard, Star, CheckCircle2, Clock, Users2,
-  ChevronRight as ChevronRightIcon, CalendarDays, Palette, Handshake, History,
-  School, ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
+  ChevronRight as ChevronRightIcon, CalendarDays, Palette,  History,
+   ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
 } from 'lucide-react';
 import { useManage, type Conference } from '@/app/manage/[slug]/layout';
 
@@ -3212,13 +3212,12 @@ export default function SettingsPage() {
   const extraListed = sheetRole && !addedRoles.includes(sheetRole) ? [...addedRoles, sheetRole] : addedRoles;
   // Things to fix on the roles the Applications tab lists (roleSetupProblems).
   const settingsFixCount = listedRoleConfigs().reduce((n, rc) => n + roleSetupProblems(rc).length, 0);
-  const shellName = <>{conferenceAcronymLabel(view) || view.full_name}{view.acronym && view.full_name ? <> · {view.full_name}</> : null}</>;
   // Every section uses the whole width (13 Oct 2026: the 1040px reading cap on
   // Payments, Delegations and Partners left an empty band on the right).
 
   return (
-    <div className={membersOnly ? undefined : 'px-4 sm:px-6 md:px-10 pt-6 pb-10'} style={membersOnly ? undefined : { maxWidth: activeTab === 'organizers' ? '1500px' : '1380px' }}>
-      <SettingsShell bare={membersOnly} active={SHELL_OF[activeTab]} onOpen={(k) => openSection(TAB_OF[k])} conferenceName={shellName} fixes={{ applications: settingsFixCount, awards: awardsWaiting }}>
+    <div className={membersOnly ? undefined : 'gv-page'} style={membersOnly ? undefined : { maxWidth: activeTab === 'organizers' ? '1500px' : '1380px' }}>
+      <SettingsShell bare={membersOnly} active={SHELL_OF[activeTab]} onOpen={(k) => openSection(TAB_OF[k])} fixes={{ applications: settingsFixCount, awards: awardsWaiting }}>
       <div>
 
       {activeTab === 'applications' && (
@@ -3245,10 +3244,6 @@ export default function SettingsPage() {
 
       {activeTab === 'delegations' && (
         <div className="flex flex-col gap-5">
-          <SectionHead emoji="School" icon={School} tint={TINT_GREEN_BG}
-            title="Delegations"
-            line={`${conference.allow_delegation_import ? 'Leaders bring in their own delegates.' : 'Each delegate applies on their own.'} ${swapMode === 'off' ? 'Only your team moves allocations.' : swapMode === 'self_serve' ? 'Leaders move allocations themselves.' : 'Leaders ask for allocation changes.'}`}
-          />
           <DelegationsSettings
             conferenceId={conference.id}
             allowImport={!!conference.allow_delegation_import}
@@ -3263,11 +3258,6 @@ export default function SettingsPage() {
       {activeTab === 'conference' && (
         <div className="flex items-start" style={{ gap: 28 }}>
         <div className="flex-1 min-w-0 flex flex-col gap-5">
-          <SectionHead emoji="Classical building" icon={Building2} tint={TINT_GOLD_BG} compact
-            title="General"
-            line={<>What your conference is and how people reach you. Changes save by themselves.{' '}
-              <a href={`/conferences/${conference.slug}?preview=1`} target="_blank" rel="noopener noreferrer" style={{ color: '#1B3828', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Open your page</a></>}
-          />
           <style>{GENERAL_CSS}</style>
 
           {/* ── Identity: banner, logo over its edge, name, and the facts in a
@@ -3730,11 +3720,6 @@ export default function SettingsPage() {
 
       {activeTab === 'partners' && (
         <div className="flex flex-col gap-5">
-          <SectionHead emoji="Handshake" icon={Handshake} tint={TINT_GREEN_BG}
-            title="Partners"
-            line="Other conferences you work with, and the companies that sponsor you. They show on your public page."
-            focal={<BigCount n={partners.length} word={partners.length === 1 ? 'partner' : 'partners'} />}
-          />
           {/* ── Partners and sponsors ── */}
           <Group
             title="Partners and Sponsors" emoji="Briefcase" icon={Briefcase} tint={TINT_GOLD_BG}

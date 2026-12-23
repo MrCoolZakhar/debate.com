@@ -14,13 +14,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, FolderOpen } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { fetchDocsOverview, loadConferenceDocs, type DocsOverviewItem } from '@/lib/conferenceDocuments';
 import { STORE_CSS } from '../store/storeKit';
-import { DASH_CSS, DashCard, TINT_GOLD } from '../financials/dashboardKit';
+import { DASH_CSS, DashCard } from '../financials/dashboardKit';
 import ConferenceDocsTab from './ConferenceDocsTab';
 import DocumentPopup, { type EditableDoc } from './DocumentPopup';
 import DocumentReturnsPopup from './DocumentReturnsPopup';
@@ -92,8 +92,6 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
       <DashCard
         title="Additional Documents"
         hint="Documents you share with participants, like Rules of Procedure or a consent form. You can ask them to send a copy back"
-        icon={{ emoji: 'File folder', lucide: FolderOpen, tint: TINT_GOLD }}
-        hang="start"
         className="gv-docs-dash gv-adoc-card"
       >
         <div className="gv-adoc-mid">

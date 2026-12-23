@@ -12,12 +12,12 @@
 // store) before this renders; my_store answering can_use:false shows the
 // same sentence as a backstop.
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Mail, Megaphone, Store } from 'lucide-react';
+import { Check, Mail, Megaphone } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { NEU, NEU_GRADIENTS, OUTFIT, NeuIconDisc } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
+import { NEU,  OUTFIT } from '@/components/neu';
 import { InfoHint } from '../settings/applicationsUi';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
@@ -292,22 +292,11 @@ export default function StorePage() {
   const emailPct = email && emailCap ? Math.min(100, Math.round((email.used / emailCap) * 100)) : 0;
 
   return (
-    <div className="gv-st px-6 md:px-10 py-8">
+    <div className="gv-st gv-page">
       <style>{STORE_CSS + PAGE_CSS}</style>
       {popup ? <style>{PURCHASE_CSS}</style> : null}
 
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-7">
-        <div className="flex items-center gap-3.5">
-          <NeuIconDisc gradient={NEU_GRADIENTS.gold} icon={Store} emoji="Shopping bags" size={46} />
-          <div>
-            <p className="mb-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
-              {conference.acronym} · Store
-            </p>
-            <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 30, color: NEU.ink, letterSpacing: '-0.02em', margin: 0 }}>
-              Conference <GoldWord tone="light">Store</GoldWord>
-            </h1>
-          </div>
-        </div>
+      <PageTitle title="Store">
         {shown && shown.can_use && (
           <div className="flex items-center gap-3 flex-wrap">
           <OrderButton count={order.items.length} onOpen={() => setPopup({ kind: 'order', start: { step: 'more' } })} />
@@ -322,7 +311,7 @@ export default function StorePage() {
           />
           </div>
         )}
-      </div>
+      </PageTitle>
 
       {loading && !shown ? (
         <p className="gv-st-quiet" aria-live="polite">Reading your Store</p>

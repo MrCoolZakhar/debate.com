@@ -9,11 +9,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { HeartHandshake } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { Big } from '../store/storeKit';
-import { DashCard, TINT_GREEN } from './dashboardKit';
+import { DashCard } from './dashboardKit';
 
 export default function AidCard({ conferenceId, slug, enabled }: { conferenceId: string; slug: string; enabled: boolean }) {
   const { session } = useAuth();
@@ -38,8 +37,6 @@ export default function AidCard({ conferenceId, slug, enabled }: { conferenceId:
   return (
     <DashCard
       title="Financial Aid"
-      icon={{ emoji: 'Heart with ribbon', lucide: HeartHandshake, tint: TINT_GREEN }}
-      hang="end"
       className={pending ? 'gv-fd-todo' : undefined}
       hint="Let participants ask for help paying, with your own questions, then decide each request. Aid reduces what that person owes."
     >

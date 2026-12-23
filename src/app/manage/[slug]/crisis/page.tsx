@@ -6,11 +6,11 @@
 // the flow uses, src/app/crisis/components/setup/setupSteps.ts) with "Continue setting up" and "Open Crisis Command". Crises are
 // read by conference, so one whose committee was deleted still shows. Two crises can be joined into one (crisis_merge).
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ShieldAlert } from 'lucide-react';
-import { GoldWord } from '@/components/BrandHeading';
 import { NEU, NeuCard, OUTFIT } from '@/components/neu';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -204,14 +204,9 @@ export default function ManageCrisisPage() {
   const joinable = active.flatMap((c) => (c.crisis ? [{ id: c.crisis.id, name: c.crisis.name, committees: c.committees.map((x) => x.name).join(', ') }] : []));
 
   return (
-    <div className="px-6 md:px-10 py-8">
+    <div className="gv-page">
       <style>{CSS}</style>
-      <header>
-        <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: '#1C1410', margin: 0 }}>
-          Crisis <GoldWord>Set-Up</GoldWord>
-        </h1>
-        <p style={{ fontFamily: OUTFIT, fontSize: 15, color: NEU.inkSoft, margin: '8px 0 0' }}>Get each crisis committee ready, one step at a time.</p>
-      </header>
+      <PageTitle title="Crisis Set-Up" />
 
       {cards === null && !failed && (
         <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: FOREST, borderTopColor: 'transparent' }} /></div>
