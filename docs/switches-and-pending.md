@@ -61,7 +61,7 @@ Client constants:
 
 **Dead code to delete:** `SpotlightRow` in `ExploreFeed.tsx`, `awards/AwardsConsole.tsx`, the `BrandLogo` fallback, `src/app/_archive/*`, the old board component in `applications/DelegationsBoard.tsx` (only `PeopleDelegationsSwitch` is used), `CoDelegateCard`'s default export and `RosterGroup` / `RosterRow` in `participant/`.
 
-- **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
+- **Cron `public-page-refresh` waits for a release** (Christian, 23 Dec 2026: an organiser's save shows on its own, never after a day). The route now checks its key with the database (`page_refresh_key_ok`), so nothing is needed on Vercel. Once that route is on production the chat schedules `send_public_page_refreshes()` every 10 seconds; the daily timer stays as the safety net.
 
 ## Round 4 redesign (22 Dec 2026), on the branch, not in production
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
