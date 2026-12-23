@@ -15,7 +15,7 @@ Database `store_flags` (read from the database 22 Dec 2026; check it live before
 | `email_attachments` | files on builder emails | on |
 | `job_board_live` | the job board | on |
 | `job_auto_listings` | automatic chair listings | off |
-| `launch_track_keys` | the launch track's checklist keys | off (flip with the launch track's production push) |
+| `launch_track_keys` | the launch track's checklist keys | on (23 Dec 2026, with the production push; no checkmark was lost) |
 | `listings_live` | Gavelling listings go public when they meet the bar | on (21 Oct 2026, owner) |
 | `fin_refund_outcome` | refund outcomes | on |
 | `fin_checkout_vouchers` | discount codes at /pay checkout | on |
@@ -38,7 +38,7 @@ Client constants:
 
 ## Pending
 
-- `scratch-launch-track.sql`: APPLIED 17 Dec 2026 (Peter, migration `launch_track_keys_and_draft_reminders`) BEHIND the switch `store_flags.launch_track_keys` (OFF). On, `conference_setup_status` returns the launch track's keys (page, committees, applications, share, financials, chairs, tour; share done = `conferences.shared_at`, verified or a self-submitted application; tour = Communications and Store visited) and the checkmark needs them; checked in a rolled-back transaction: none of the 125 verified conferences loses its mark. `shared_at` and `launch_skipped` are written only by `mark_organiser_visit` ('share', 'tour', 'skip:<key>'). **Flip the switch with the production push of the launch track**, never before (production's old dashboard reads the old keys).
+- `scratch-launch-track.sql`: APPLIED 17 Dec 2026 (Peter, migration `launch_track_keys_and_draft_reminders`) behind the switch `store_flags.launch_track_keys` (ON since 23 Dec 2026). `conference_setup_status` returns the launch track's keys (page, committees, applications, share, financials, chairs, tour; share done = `conferences.shared_at`, verified or a self-submitted application; tour = Communications and Store visited) and the checkmark needs them; checked in a rolled-back transaction: none of the 125 verified conferences loses its mark. `shared_at` and `launch_skipped` are written only by `mark_organiser_visit` ('share', 'tour', 'skip:<key>'). **Flip the switch with the production push of the launch track**, never before (production's old dashboard reads the old keys).
 - `scratch-advent-calendar.sql`: APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code). The advent calendar's draw, grants and caps (`advent_my_days`, `advent_open_day`, `advent_set_gavel_name`); `?advent_preview=1` shows a draw that grants nothing. Rules: `docs/conferences/advent-calendar.md`.
 - `scratch-advisor-push.sql` + `supabase-functions/advisor-push/index.ts`: not applied, not deployed. Web push for the faculty advisor board (owner, 23 Oct 2026); the client control stays hidden until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is set on Vercel. Steps, secrets and the one-advisor test: `docs/sessions/advisor-push.md`. Chat's Supabase work.
 - `scratch-awards-setup.sql`: an unapplied draft enforcing the awards gate in the chair INSERT policy and `submit_committee_awards`. Owners decide.
@@ -63,7 +63,9 @@ Client constants:
 
 - **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
 
-## Round 4 redesign (22 Dec 2026), on the branch, not in production
+- **Advent gifts 23 and 24**: the cards are live, but `advent_special_doors` needs a row for each (`mun_wordle`, `crisis_launch`) or the doors open as scratch cards. Tested in a rolled-back transaction 23 Dec 2026; waits for Peter's yes, before 06:00 UTC that day.
+
+## Round 4 redesign (22 Dec 2026), in production since 23 Dec 2026 (`8189a1ce`)
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
 - Share pictures made 23 Dec 2026: `public/og/gavelling.jpg` (homepage and every page without its own), `public/og/explore.jpg`, `public/games/munillion-og.jpg?v=2`.
 - The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
