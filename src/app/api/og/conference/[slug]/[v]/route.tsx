@@ -24,20 +24,15 @@
  * result is banners silently vanishing from the cards again.
  */
 import { conferenceLabels } from '@/lib/conferenceLabels';
+import { placeLabel } from '@/lib/placeLabel';
 import { formatConferenceDates } from '@/lib/conferenceDates';
 import { supabase } from '@/lib/supabase';
 import { after } from 'next/server';
 import { ogVersion, versionToken } from '@/lib/ogVersion';
 import { conferenceCardPath, saveStoredCard } from '@/lib/ogStore';
-import {
-  CARD_HEIGHT,
-  CARD_WIDTH,
-  CardShell,
-  type CardChip,
-  clampToTwoLines,
-  fallbackCard,
-  renderCard,
-} from '../../../_shared/card';
+import { CARD_WIDTH, fallbackCard, renderCard } from '../../../_shared/card';
+import { cardLetters, PhotoCard, PHOTO_HEIGHT } from '../../../_shared/photoCard';
+import { withinBudget } from '../../../_shared/budget';
 import { bannerFetchUrl, loadBannerDataUri, loadFlagDataUri, loadLogo } from '../../../_shared/remoteImage';
 
 export const runtime = 'nodejs';
@@ -96,26 +91,6 @@ async function loadConference(slug: string): Promise<ConfCard | null | undefined
   }
 }
 
-/* THE TIME BUDGET. A link preview is fetched by the SENDER's phone while they
-   type, and WhatsApp gives up on a slow image and sends the message with no
-   picture. Each organiser asset already has its own 6s fetch timeout; two of
-   them plus the flag plus a cold start could take longer than WhatsApp waits.
-   So all three share one budget: whatever is not ready by then is left off,
-   the card is drawn anyway, and it is marked degraded (short cache) so the
-   next request draws the full card. */
-const ASSET_BUDGET_MS = 2500;
-
-function withinBudget<T>(p: Promise<T | null>, onLate: () => void): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => {
-      onLate();
-      resolve(null);
-    }, ASSET_BUDGET_MS);
-  });
-  return Promise.race([p.catch(() => null), late]).finally(() => clearTimeout(timer));
-}
-
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string; v: string }> },
@@ -139,52 +114,39 @@ export async function GET(
     return res;
   }
 
-  // Every asset in parallel and inside ONE budget (see ASSET_BUDGET_MS) — each
+  // Every asset in parallel and inside ONE budget (_shared/budget.ts) — each
   // is an external fetch plus a sharp decode, and serialising them roughly
   // doubles a cold render.
   let degraded = false;
   const markLate = () => {
     degraded = true;
   };
-  const place = [conf.city?.trim(), conf.country?.trim()].filter(Boolean).join(', ');
+  const place = placeLabel(conf.city, conf.country);
   const isListing = conf.listed_by === 'gavelling';
   const [backdrop, logo, flagUri] = await Promise.all([
     // A preset banner is a relative path: fetched from our own site (bannerFetchUrl).
-    withinBudget(loadBannerDataUri(bannerFetchUrl(conf.banner_url), CARD_WIDTH, CARD_HEIGHT, isListing), markLate),
+    withinBudget(loadBannerDataUri(bannerFetchUrl(conf.banner_url), CARD_WIDTH, PHOTO_HEIGHT, isListing, 84), markLate),
     withinBudget(loadLogo(conf.logo_url, 176, isListing), markLate),
     // Resolved from our own country table, so an unrecognisable "country" (a
     // crisis committee's invented state, a typo) simply yields no flag.
     place ? withinBudget(loadFlagDataUri(conf.country), markLate) : Promise.resolve(null),
   ]);
 
-  // `conferenceLabels` is the single source of truth for how a conference is
-  // written: acronym + edition year as the primary, full name as the secondary,
-  // and `secondary: null` when the two would say the same thing — which is what
-  // stops a card reading "HULTMUN 2026 / Hult Model United Nations 2026" twice
-  // over. Never hand-roll this.
-  const { primary, secondary } = conferenceLabels(conf);
-  const headline = primary || 'Model UN Conference';
-
-  // Date and place are two SEPARATE chips, not one "date · place" line. Each is
-  // a distinct question a delegate has ("when is it", "where is it"), and a
-  // joined line answers neither at a glance.
-  const dates = formatConferenceDates(conf.start_date, conf.end_date, { fallback: '' });
-  const flag = place ? flagUri : null;
-
-  const chips: CardChip[] = [
-    ...(dates ? [{ label: dates }] : []),
-    ...(place ? [{ label: place, flag }] : []),
-  ];
+  // The acronym with its edition year (`conferenceLabels`, never hand-rolled), or the full name
+  // when there is no acronym. The full name is not repeated: the chat prints it under the picture.
+  const { primary } = conferenceLabels(conf);
+  const dates = formatConferenceDates(conf.start_date, conf.end_date, { style: 'dmy-end-year', fallback: '' });
 
   const res = await renderCard(
-    <CardShell
-      backdrop={backdrop}
+    <PhotoCard
+      photo={backdrop}
       logo={logo}
-      headline={headline}
-      // 30px type in an 820px column; see `clampToTwoLines` for why this is a
-      // character budget rather than a CSS line clamp.
-      subhead={secondary ? clampToTwoLines(secondary, 30, 820) : null}
-      chips={chips}
+      letters={cardLetters(conf.acronym, conf.full_name)}
+      title={primary || 'Model UN Conference'}
+      lines={[
+        ...(place ? [{ text: place, flag: flagUri, strong: true }] : []),
+        ...(dates ? [{ text: dates }] : []),
+      ]}
     />,
     { degraded },
   );

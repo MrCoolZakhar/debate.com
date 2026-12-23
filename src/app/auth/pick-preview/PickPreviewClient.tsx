@@ -1,7 +1,7 @@
 'use client';
 
-// The try-it page's body: the same ConferencePickStep the sign-up pop-up and
-// /auth/onboarding use, in a panel the pop-up's width, in preview mode (nothing
+// The try-it page's body: the same ConferencePickStep the sign-up pop-up
+// uses, in a panel the pop-up's width, in preview mode (nothing
 // saved). The country chips stand in for the "Where do you usually compete?"
 // step, so the recommendations can be seen changing.
 

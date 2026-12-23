@@ -93,21 +93,14 @@ export default function MeetingsPage() {
 
   if (error && !meetings) return <Card style={{ marginTop: 8 }}><p role="alert" style={{ margin: 0, color: CK.red, fontWeight: 700 }}>{error}</p></Card>;
   if (!meetings) {
-    return <div className="flex flex-col" style={{ gap: 12, marginTop: 8 }}><Skeleton h={28} w={220} /><Skeleton h={160} r={22} /><Skeleton h={160} r={22} /></div>;
+    return <div className="flex flex-col" style={{ gap: 12, marginTop: 8 }}><Skeleton h={160} r={22} /><Skeleton h={160} r={22} /></div>;
   }
-
-  const heading = (
-    <div style={{ margin: '8px 0 14px' }}>
-      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: CK.ink }}>Meetings</h1>
-      {isDelegate && <p style={{ margin: '3px 0 0', fontSize: 13.5, color: CK.inkSoft }}>Meetings happen in person. The others you ask answer first, then the backroom.</p>}
-    </div>
-  );
 
   if (isDelegate) {
     return (
-      <div style={{ paddingBottom: 40, width: '100%', minWidth: 0 }}>
+      <div style={{ padding: '8px 0 40px', width: '100%', minWidth: 0 }}>
         <ParamDeepLink name="m" onValue={setFocusMeeting} />
-        {heading}
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: CK.inkSoft }}>Meetings happen in person. The others you ask answer first, then the backroom.</p>
         <div className="grid items-start" style={{ gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))' }}>
           <AskMeeting refx={ref} people={people} pickable={pickable} cabinets={core.cabinets} myCharacterId={characterId} onDone={() => void load()} />
           <div>
@@ -181,9 +174,8 @@ export default function MeetingsPage() {
   ];
 
   return (
-    <div style={{ paddingBottom: 40, width: '100%', minWidth: 0 }}>
+    <div style={{ padding: '8px 0 40px', width: '100%', minWidth: 0 }}>
       <ParamDeepLink name="m" onValue={setFocusMeeting} />
-      {heading}
       <div className="grid items-start" style={{ gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))' }}>
         {lanes.map((l) => (
           <section key={l.key} aria-label={l.label} style={{ minWidth: 0 }}>

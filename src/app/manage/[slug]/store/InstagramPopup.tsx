@@ -59,7 +59,6 @@ const CSS = `
 .gv-ig-foot{position:sticky;bottom:0;margin:4px -28px 0;padding:14px 28px 22px;background:${CREAM};border-top:1px solid rgba(27,56,40,0.12);display:flex;flex-direction:column;gap:10px;z-index:2}
 .gv-ig-sum{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .gv-ig-sum small{font-size:13px;color:${INK_SOFT}}
-.gv-buy-panel.gv-ig .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-ig-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:20px 0 6px}
 .gv-ig-disc{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:${FOREST};color:#EED98A}
 .gv-ig-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}

@@ -5,6 +5,8 @@
 // conferences, nearest first (the visitor's country from /api/geo only, then neighbours, region,
 // continent, anywhere: src/lib/nearbyConferences.ts), conferences on Gavelling before listings.
 // Loaded only when the section comes near the screen, so a player who never scrolls costs nothing.
+// Not on phones (styles.ts hides it, so it never loads): there the row under the game is the only list
+// (Peter, 23 Dec 2026).
 // Reads only; writes nothing.
 
 import { useEffect, useMemo, useRef, useState } from 'react';

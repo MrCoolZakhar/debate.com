@@ -7,7 +7,6 @@
 //                                reviewed applicants, so it is read when the
 //                                tab opens and never for a badge
 //   accept_chair_application     a chair accepted (and seated, or seated later)
-//   countTeamWaiting             the badge: a plain head count, records nothing
 // Verified reads: an error, null data or { ok: false } is a failure.
 
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -103,20 +102,6 @@ export async function acceptChair(args: {
     }
   }
   return { ok: true, status: r.status ?? 'accepted', committeeId: r.committee_id ?? args.committeeId, followUpFailed };
-}
-
-/** Waiting (submitted) chair, secretariat and staff applications, for the Team badge. 0 on any failure. */
-export async function countTeamWaiting(conferenceId: string): Promise<number> {
-  const supabase = await getFreshAuthedClient();
-  if (!supabase) return 0;
-  const { count, error } = await supabase
-    .from('applications')
-    .select('id', { count: 'exact', head: true })
-    .eq('conference_id', conferenceId)
-    .in('role', ['chair', 'secretariat', 'staff'])
-    .eq('status', 'submitted');
-  if (error) return 0;
-  return count ?? 0;
 }
 
 export function teamRoleLabel(role: string): string {

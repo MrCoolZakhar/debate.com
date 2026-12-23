@@ -162,7 +162,7 @@ export default function DefaultEmailPreviewModal({
                   type="button"
                   onClick={onEdit}
                   className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                  style={{ background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)', color: '#FFFFFF', border: 'none', borderRadius: 11, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
+                  style={{ background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', color: '#FFFFFF', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
                 >
                   <PenLine size={16} aria-hidden /> Write it
                 </button>
@@ -242,7 +242,7 @@ export default function DefaultEmailPreviewModal({
                   type="button"
                   onClick={onEdit}
                   className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                  style={{ background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)', color: '#FFFFFF', border: 'none', borderRadius: 11, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
+                  style={{ background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', color: '#FFFFFF', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
                 >
                   <PenLine size={16} aria-hidden /> {own ? 'Edit your wording' : 'Change the wording'}
                 </button>

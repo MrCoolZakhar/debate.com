@@ -12,6 +12,7 @@ import { queueEventEmail, type QueueEventEmailResult } from '@/lib/emailEvents';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { ModalOverlay as SharedModalOverlay } from '@/components/ModalOverlay';
 import ProfileLink from '@/components/ProfileLink';
+import PersonFace from '@/components/PersonFace';
 import { committeeShortName } from '@/app/manage/[slug]/allocations/displayNames';
 
 // ── Shared bits (matches the visual language of the rest of this page) ─────────
@@ -487,9 +488,7 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 // Single avatar primitive for every person listed across the assignment page.
-// Renders profiles.avatar_url when present; otherwise an initial-disc built
-// from the (display or invited) name, forest disc, ivory letter, so imported,
-// account-less applicants still get a recognisable, legible avatar.
+// The shared PersonFace, plus the CV link.
 export function MemberAvatar({ name, url, size = 28, userId, nested }: {
   name: string; url: string | null; size?: number;
   /**
@@ -505,28 +504,7 @@ export function MemberAvatar({ name, url, size = 28, userId, nested }: {
   /** Forwarded to ProfileLink — set when a clickable (onClick) ancestor exists. */
   nested?: boolean;
 }) {
-  const initial = (name?.trim()?.charAt(0) ?? '?').toUpperCase();
-  const inner = url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt={name}
-      className="rounded-full object-cover flex-shrink-0"
-      style={{ width: size, height: size, border: '1px solid rgba(221,212,192,0.9)' }}
-    />
-  ) : (
-    <div
-      className="flex items-center justify-center rounded-full flex-shrink-0"
-      style={{
-        width: size, height: size,
-        backgroundColor: '#1B3828', color: '#EED98A',
-        border: '1px solid rgba(221,212,192,0.9)',
-        fontFamily: OUTFIT, fontWeight: 700, fontSize: Math.round(size * 0.42), lineHeight: 1,
-      }}
-    >
-      {initial}
-    </div>
-  );
+  const inner = <PersonFace name={name} url={url} size={size} />;
   if (!userId) return inner;
   // inline-flex + flex-shrink:0 so the anchor is exactly the flex item the
   // avatar itself was — the link must not change any layout. draggable={false}

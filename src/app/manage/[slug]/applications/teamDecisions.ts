@@ -145,10 +145,11 @@ export function rejectUpdates(row: RejectRow, note: string): RejectUpdates {
   return updates;
 }
 
-/** The PRIMARY write, and only that. Throws on an error. */
+/** The PRIMARY write, and only that. Throws on an error, and when no row was written. */
 export async function writeReject(supabase: Client, appId: string, updates: RejectUpdates, userId: string): Promise<void> {
-  const { error } = await supabase.from('applications').update({ ...updates, decided_by: userId, decided_at: new Date().toISOString() }).eq('id', appId);
+  const { data, error } = await supabase.from('applications').update({ ...updates, decided_by: userId, decided_at: new Date().toISOString() }).eq('id', appId).select('id');
   if (error) throw error;
+  if (!data?.length) throw new UserFacingError('Could not reject the application. Please try again.');
 }
 
 /**

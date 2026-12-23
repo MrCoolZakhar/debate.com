@@ -864,7 +864,7 @@ const POPUP_CSS = `
 .gv-cdp-link{background:none;border:none;padding:0;cursor:pointer;font-family:${F};font-size:inherit;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px}
 .gv-cdp-link:focus{outline:none}
 .gv-cdp-link:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:4px}
-.gv-cdp-secondary{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px rgba(28,20,16,0.55);color:${INK};font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
+.gv-cdp-secondary{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06);color:${INK};font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
 .gv-cdp-copy{display:flex;flex-direction:column;gap:12px;min-height:0}
 .gv-cdp-copy-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;max-height:min(52vh,520px);overflow-y:auto;padding:4px}
 .gv-cdp-copy-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border:none;border-radius:16px;background:#FFFFFF;cursor:pointer;font-family:${F};
@@ -875,7 +875,7 @@ const POPUP_CSS = `
 .gv-cdp-copy-tick{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:999px;background:${FOREST};color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center}
 .gv-cdp-copy-lines{list-style:none;margin:0;padding:0 0 0 48px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:${INK_SOFT};overflow-wrap:anywhere}
 .gv-cdp-copy-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.gv-cdp-primary{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF;font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
+.gv-cdp-primary{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF;font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
 .gv-cdp-primary:focus{outline:none}
 .gv-cdp-primary:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-cdp-delete{font-family:${F};font-size:14px;font-weight:700;color:${DANGER};background:none;border:none;cursor:pointer;min-height:40px;padding:0 6px}

@@ -4,7 +4,7 @@
 
 import { DEMO_HREF, DEMO_ID } from '../../landing/demo';
 import DemoPicker from '../../components/command/DemoPicker';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import {
@@ -27,6 +27,7 @@ import ChairDirectivePrompt from '../../components/chair/ChairDirectivePrompt';
 import DelegateReplyPrompt from '../../components/delegate/DelegateReplyPrompt';
 import MeetingInvitePrompt from '../../components/meetings/MeetingInvitePrompt';
 import GiftPrompt from '../../components/delegate/GiftPrompt';
+import { BarSlotContext } from '../../components/PageBar';
 import ViewingAsBanner from '../../components/command/ViewingAsBanner';
 import NotificationBell from '../../components/notifications/NotificationBell';
 import { HoverHint } from '@/components/HoverHint';
@@ -75,6 +76,22 @@ function navFor(role: CrisisRole, base: string): NavItem[] {
   return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters()];
 }
 
+const PAGE_TITLE: Record<string, string> = {
+  map: 'Map', history: 'Map', directives: 'Directives', messages: 'Messages', news: 'News', meetings: 'Meetings', characters: 'Characters',
+  resources: 'Resources', staff: 'Staff and Access', settings: 'Settings', export: 'Export', setup: 'Set Up',
+};
+const HOME_TITLE: Partial<Record<CrisisRole, string>> = {
+  director: 'Command', assistant_director: 'Command', organiser: 'Command', backroomer: 'Dashboard', chair: 'Front Room',
+};
+
+/** From this width the bar has room for a page's own buttons. */
+const BAR_ROOM = '(min-width: 1200px)';
+const watchBarRoom = (cb: () => void) => {
+  const m = window.matchMedia(BAR_ROOM);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+
 /** The red count on a rail or phone-bar icon (unread messages). */
 function NavBadge({ n }: { n: number | undefined }) {
   if (!n) return null;
@@ -86,13 +103,13 @@ function NavBadge({ n }: { n: number | undefined }) {
 }
 
 /** The top bar and the rail, with the unread count on Messages (one read for both). */
-function ShellNav({ v, items }: { v: CrisisContextValue; items: NavItem[] }) {
+function ShellNav({ v, items, onSlot }: { v: CrisisContextValue; items: NavItem[]; onSlot: (el: HTMLElement | null) => void }) {
   const canMessage = v.staff || (v.role === 'delegate' && !!v.characterId);
   const box = useBackroomMessages(v.ref, { enabled: canMessage, staff: v.staff, memberId: v.memberId });
   const badges = useMemo(() => ({ [`${crisisBase(v.ref)}/messages`]: box.unreadTotal }), [v.ref, box.unreadTotal]);
   return (
     <>
-      <TopBar v={v} items={items} badges={badges} />
+      <TopBar v={v} items={items} badges={badges} onSlot={onSlot} />
       <Rail v={v} items={items} badges={badges} />
     </>
   );
@@ -191,7 +208,7 @@ function Rail({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; b
   );
 }
 
-function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; badges: Record<string, number> }) {
+function TopBar({ v, items, badges, onSlot }: { v: CrisisContextValue; items: NavItem[]; badges: Record<string, number>; onSlot: (el: HTMLElement | null) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   // No background at rest (house rule); a soft one once the page scrolls under the bar.
@@ -220,6 +237,12 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
   const codeUser = !v.memberId ? false : !!readCrisisToken(v.ref.conf, v.ref.crisis);
   // A token on a device that is also signed in to an account is a director's "View as".
   const viewingAs = codeUser && !!user;
+  const page = pathname?.slice(crisisBase(v.ref).length).split('/')[1] ?? '';
+  const title = page ? PAGE_TITLE[page] ?? '' : HOME_TITLE[v.role] ?? 'My Crisis';
+  // Command and the backroom's dashboard have the crisis's own name as their heading.
+  const Title = !page && v.staff ? 'p' : 'h1';
+  // In a test view the "Test view" strip floats over the middle of the bar, so the buttons stay on the page.
+  const barRoom = useSyncExternalStore(watchBarRoom, () => window.matchMedia(BAR_ROOM).matches, () => false) && !viewingAs;
   const signOutCode = async () => {
     try { await codeLogout(v.ref); } catch { /* the token is cleared below anyway */ }
     clearCrisisToken(v.ref.conf, v.ref.crisis);
@@ -232,14 +255,12 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
     {/* Never a fixed height: a long name, a "Back to my account" button or a narrow window wraps the bar onto a second row
         instead of pushing the bell and the account menu off the edge. 56px is the one-row height (--crisis-bar-h, which the
         "Trying it as" banner and the page heights below it read). */}
-    <header className="sticky z-30 flex items-center flex-wrap" style={{ top: 'env(safe-area-inset-top, 0px)', minHeight: 'var(--crisis-bar-h, 56px)', columnGap: 14, rowGap: 2, padding: '6px 18px', fontFamily: CK.font, background: scrolled ? 'rgba(239,227,218,0.86)' : 'transparent', backdropFilter: scrolled ? 'blur(12px) saturate(1.2)' : 'none', boxShadow: scrolled ? '0 1px 0 rgba(110,30,30,0.10)' : 'none', transition: 'background 160ms ease' }}>
-      <BrandLogo height={22} priority />
-      <div className="hidden sm:flex items-center min-w-0" style={{ gap: 6, fontSize: 13, fontWeight: 600, color: CK.muted }}>
-        <span>{v.conference.acronym}</span>
-        <span aria-hidden>/</span>
-        <b style={{ color: CK.ink, fontWeight: 700, overflowWrap: 'anywhere' }}>Gavelling Crisis</b>
-      </div>
-      <div className="flex items-center flex-wrap justify-end" style={{ gap: '4px 14px', marginLeft: 'auto', minWidth: 0 }}>
+    <header className="sticky z-30 flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5" style={{ top: 'env(safe-area-inset-top, 0px)', minHeight: 'var(--crisis-bar-h, 56px)', rowGap: 2, padding: '6px 18px', fontFamily: CK.font, background: scrolled ? 'rgba(239,227,218,0.86)' : 'transparent', backdropFilter: scrolled ? 'blur(12px) saturate(1.2)' : 'none', boxShadow: scrolled ? '0 1px 0 rgba(110,30,30,0.10)' : 'none', transition: 'background 160ms ease' }}>
+      {/* A code or test view has a wide button on the right: on a phone the title takes the logo's place there. */}
+      <span className={codeUser ? 'hidden sm:inline-flex' : 'inline-flex'}><BrandLogo height={22} priority /></span>
+      <Title className="text-[15px] sm:text-[17px]" style={{ margin: 0, fontWeight: 800, lineHeight: 1.2, color: CK.ink }}>{title}</Title>
+      <div className="flex items-center flex-wrap justify-end gap-y-1 gap-x-2.5 sm:gap-x-3.5" style={{ marginLeft: 'auto', minWidth: 0 }}>
+        {barRoom && <div ref={onSlot} className="flex items-center empty:hidden" style={{ gap: 8 }} />}
         <span className="hidden sm:inline" style={{ fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
           {v.displayName ? `${v.displayName} · ` : ''}{ROLE_LABEL[v.role]}
         </span>
@@ -309,6 +330,7 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   // Re-resolve when the viewer changes: their account, or a personal code entered on this device.
   const identityKey = `${loading ? 'loading' : user?.id ?? 'anon'}:${typeof window !== 'undefined' && readCrisisToken(conf, crisisSlug) ? 'code' : ''}`;
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const { gate, retry } = useCrisisGate(conf, crisisSlug, identityKey);
   const value = gate.state === 'ready' ? gate.value : null;
   const items = useMemo(() => (value ? navFor(value.role, crisisBase(value.ref)) : []), [value]);
@@ -366,8 +388,9 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   return (
     <CrisisProvider value={v}>
       <CharacterProfileProvider>
+      <BarSlotContext.Provider value={barSlot}>
       <div className="min-h-screen" style={{ ['--crisis-bar-h' as string]: '56px', background: CK.pageBg, backgroundAttachment: 'fixed', color: CK.ink, fontFamily: CK.font }}>
-        <ShellNav v={v} items={items} />
+        <ShellNav v={v} items={items} onSlot={setBarSlot} />
         <main className="crisis-main" style={{ padding: '4px 18px 90px', marginLeft: 0 }}>
           <MotionStyles />
           <style>{'@media (min-width: 768px) { .crisis-main { padding-left: 98px !important; padding-bottom: 18px !important; } }'}</style>
@@ -382,6 +405,7 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
         <MeetingInvitePrompt />
         <GiftPrompt />
       </div>
+      </BarSlotContext.Provider>
       </CharacterProfileProvider>
     </CrisisProvider>
   );

@@ -578,8 +578,8 @@ const CSS = `
 .gv-ocp-fine{margin:0;font-size:13px;line-height:1.5;color:${INK_SOFT}}
 .gv-ocp-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:4px;padding:24px;border-radius:16px;background:${IVORY};box-shadow:inset 0 0 0 1px rgba(28,20,16,0.06)}
 .gv-ocp-empty-t{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;color:${INK}}
-.gv-ocp-btn{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:48px;padding:0 20px;border-radius:12px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%);color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none}
-.gv-ocp-btn:hover{background:linear-gradient(90deg,#22452F 0%,#316844 55%,#245638 100%)}
+.gv-ocp-btn{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:48px;padding:0 20px;border-radius:13px;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none}
+.gv-ocp-btn:hover{background:#234733}
 .gv-ocp-btn:focus{outline:none}
 .gv-ocp-btn:focus-visible{box-shadow:0 0 0 2px ${IVORY},0 0 0 4px ${FOREST}}
 .gv-ocp-a{background:none;border:none;padding:0;font:inherit;font-weight:800;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}

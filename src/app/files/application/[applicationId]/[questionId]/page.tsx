@@ -89,7 +89,7 @@ export default function ApplicationFilePage() {
               type="button"
               onClick={() => openAuth({ next: here, notice: NOTICE })}
               className="focus:outline-none"
-              style={{ border: 'none', borderRadius: 12, padding: '12px 20px', fontFamily: FONT, fontSize: 15, fontWeight: 600, color: '#FFFFFF', background: 'linear-gradient(180deg, #24493A 0%, #1B3828 100%)', cursor: 'pointer' }}
+              style={{ border: 'none', borderRadius: 12, padding: '12px 20px', fontFamily: FONT, fontSize: 15, fontWeight: 700, color: '#FFFFFF', background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', cursor: 'pointer' }}
             >
               Sign in
             </button>

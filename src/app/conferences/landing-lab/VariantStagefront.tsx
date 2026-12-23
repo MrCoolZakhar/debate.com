@@ -8,94 +8,42 @@
 //   2. "Chairing today?"        (HomeTop.tsx)
 //   3. MUNillion, today's game  (HomeTop.tsx; on a phone it comes before 2)
 //   4. "Running a conference?"  (HomeTop.tsx)
-//   5. The circuit in numbers
-//   6. Job Board (JobBoardSection.tsx), Learn MUN, the role carousel, Conferences near you
-//   7. "What is Model UN?" beside "What is Gavelling?" (HomeSections.tsx)
-//   8. The one site footer (src/components/SiteFooter.tsx)
-//
-// The near-you row uses Explore's own card (explore/ExploreCard.tsx).
+//   5. The wall of what is on (HomeWall.tsx, 23 Dec 2026)
+//   6. The one site footer (src/components/SiteFooter.tsx)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
 import Link from '@/app/conferences/IntentLink';
 import Image from 'next/image';
-import { motion, type PanInfo } from 'framer-motion';
-import { ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { rankNearbyMixed } from '@/lib/nearbyConferences';
-import ExploreCard, { EXPLORE_CARD_CSS } from '../explore/ExploreCard';
 import SiteFooter from '@/components/SiteFooter';
 import { GoldWord } from '@/components/BrandHeading';
 import {
   LabConference,
-  CREAM, FOREST, GOLD, IVORY, PALE_GOLD, SANS,
+  PALE_GOLD, SANS,
   isConcluded,
 } from './shared';
 import { recordSpotlightClick, recordSpotlightView, type FeaturedRow } from '@/lib/spotlight';
 import { PREVIEW_CLICK_HINT, PreviewHint, SpotlightPreviewBar, previewFeaturedRow, useSpotlightPreview } from '@/lib/spotlightPreview';
-import { AboutCards, LearnMunSection, type HomeGuide } from './HomeSections';
+import HomeWall, { type HomeGuide } from './HomeWall';
 import { ChairingSection, HOME_TOP_CSS, MunillionBanner, PromotedCard, RunningSection } from './HomeTop';
 import CrispButton from '@/components/CrispButton';
-import JobBoardSection from './JobBoardSection';
 import type { JobCard as JobCardData } from '@/lib/jobBoard';
 import { isGavellingListing } from '@/lib/listings';
 
 // Ink-on-cream tokens for the light slabs.
 const INK = '#1C1410';
-/** Most cards in the "Conferences near you" row (it scrolls; See every conference covers the rest). */
+/** How many of the nearest the wall may choose from (it needs three with a photo). */
 const NEAR_MAX = 24;
-const INK_55 = '#6B5F52';
-
-// The role carousel ("One platform, every role"), one slide per way to be on the circuit.
-// Recovered from the pre-neumorphic build (photo card, forest scrim, gold
-// primary pill), with one evolution: each slide LEADS with the ROLE as a
-// huge Outfit-900 uppercase wordmark, the dominant element on the slide —
-// and the short supporting line sits beneath it.
-interface RoleSlide {
-  role: string; // rendered uppercase, Outfit 900, the biggest words on the slide
-  blurb: string;
-  image: string;
-  imageAlt: string;
-  primary: { label: string; href: string };
-  secondary?: { label: string; href: string };
-}
-
-// Exactly three roles, arranged so the carousel opens on the SECRETARIAT /
-// organise path as the primary (centre) slide, with DELEGATES peeking on the
-// left and CHAIRS peeking on the right. The array order encodes that layout:
-// index 0 is the centre slide; index 1 (Chairs) resolves to the +1 right peek
-// and index 2 (Delegates) wraps to the -1 left peek. It loops among these three.
-const ROLE_SLIDES: RoleSlide[] = [
-  {
-    role: 'Secretariat',
-    blurb: 'The machine behind the weekend: run applications, allocations, delegations and communications from one place. The whole show, zero fees.',
-    image: '/roles/secretariat.webp',
-    imageAlt: 'Secretariat staff coordinating a conference',
-    primary: { label: 'See open roles', href: '/jobs' },
-    secondary: { label: 'List your conference', href: '/conferences/new' },
-  },
-  {
-    role: 'Chairs',
-    blurb: 'Gavel in hand: scoring, motions and the speakers list, run live from one dashboard.',
-    image: '/roles/chair-card.webp',
-    imageAlt: 'A chair presiding over committee from the dais',
-    primary: { label: 'Explore chairing roles', href: '/jobs' },
-    secondary: { label: 'My conferences', href: '/account/conferences?tab=chair' },
-  },
-  {
-    role: 'Delegates',
-    blurb: 'Browse the circuit, apply once with your Gavelling profile, and build a MUN CV that writes itself.',
-    image: '/roles/delegate.webp',
-    imageAlt: 'A delegate speaking in committee',
-    primary: { label: 'Explore conferences', href: '/conferences/explore' },
-    secondary: { label: 'My conferences', href: '/account/conferences?tab=delegate' },
-  },
-];
+/** A conference on the wall starts at least this far ahead, so there is still time to go. */
+const wallFrom = () => new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
 // Resolve a Vercel ISO-3166 alpha-2 code (e.g. "GB") to a full country name
 // so it can be matched against conference.country ("United Kingdom").
@@ -234,32 +182,27 @@ export default function VariantStagefront({
     // Owner, 31 Oct 2026: nearest first, always. Within the visitor's country (then
     // neighbours, region, continent, anywhere) conferences on Gavelling come before
     // Gavelling listings (src/lib/nearbyConferences.ts rankNearbyMixed).
-    const upcoming = conferences.filter(c => !isConcluded(c));
+    // The wall is pictures, so each tile needs a good one of its own: a verified conference's banner
+    // or the city photo of a listing, never our stock banners or one the top already shows. A real
+    // place, a few days long, and far enough ahead to still go (Peter, 23 Dec 2026).
+    const from = wallFrom();
+    const onTop = new Set(featured.map(f => f.conference_id));
+    const upcoming = conferences.filter(c => !c.dates_tbd && !!c.start_date && c.start_date >= from
+      && c.format !== 'online' && (Date.parse(c.end_date ?? c.start_date) - Date.parse(c.start_date)) <= 10 * 86_400_000
+      && (c.is_verified || isGavellingListing(c))
+      && !!c.banner_url && !c.banner_url.includes('/banners/preset-') && !onTop.has(c.id));
     const near = rankNearbyMixed(upcoming, geo?.code ?? null, isGavellingListing, NEAR_MAX);
     // Among the nearest, booked Spotlights lead (Peter, 23 Dec 2026).
     const spot = (c: { id: string }) => spotlights.some(s => s.id === c.id);
     return { ...near, picks: [...near.picks.filter(spot), ...near.picks.filter(c => !spot(c))] };
-  }, [conferences, geo, spotlights]);
-  const nearRowRef = useRef<HTMLDivElement>(null);
-  const scrollNear = (dir: 1 | -1) => {
-    const el = nearRowRef.current;
-    if (el) el.scrollBy({ left: dir * Math.max(300, el.clientWidth * 0.8), behavior: 'smooth' });
-  };
-
-  const nearbySub = !geo?.country
-    ? 'Coming up soon, on Gavelling first'
-    : nearby.tier === 0
-      ? `Coming up in ${geo.country}, then nearby`
-      : `Nothing in ${geo.country} yet. These are the nearest`;
+  }, [conferences, featured, geo, spotlights]);
 
   return (
-    <div style={{ backgroundColor: CREAM, minHeight: '100vh', position: 'relative' }}>
+    <div style={{ backgroundColor: '#E9E1D1', minHeight: '100vh', position: 'relative' }}>
       {spotPreview.preview && <SpotlightPreviewBar placement="homepage" preview={spotPreview.preview} onClose={spotPreview.close} />}
       <style>{`
-        .sf-near-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .sf-near-row::-webkit-scrollbar, .sf-hero-rail::-webkit-scrollbar { display: none; }
+        .sf-hero-rail::-webkit-scrollbar { display: none; }
         ${HOME_TOP_CSS}
-        ${EXPLORE_CARD_CSS}
         /* The hero. Phone: the photo card holds the words, the search hangs over its
            lower edge, the promoted conferences slide beneath it. */
         .sf-hero { position: relative; font-family: ${SANS}; }
@@ -357,154 +300,16 @@ export default function VariantStagefront({
           <div className="sf-top-run"><RunningSection /></div>
         </div>
 
-        {/* ── The circuit in numbers, a slim bar right under Run the room (owner, 25 Sep 2026):
-            three plain figures, no cards, no chrome. Real data from the board. */}
-        <section
-          className="px-6 md:px-14"
-          style={{ backgroundColor: CREAM, paddingTop: '8px', paddingBottom: '36px' }}
-        >
-          <div className="mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-0" style={{ maxWidth: '960px', borderTop: '1px solid #E6DECB', paddingTop: '22px' }}>
-            {[
-              // Conferences and countries are now real platform totals from
-              // public_conference_stats — every conference on Gavelling, not
-              // only the published ones these cards are drawn from. The
-              // delegates figure keeps its display-only launch offset.
-              { n: stats?.total_conferences ?? (counts.conferences || null), label: 'conferences' },
-              { n: counts.delegates, label: 'delegates' },
-              { n: stats?.countries ?? (counts.countries || null), label: 'countries' },
-            ].map((stat, i) => (
-              <div
-                key={stat.label}
-                className={`flex items-baseline justify-center gap-2 sm:px-8 md:px-12 ${i > 0 ? 'sm:border-l sm:border-[#DDD4C0]' : ''}`}
-              >
-                <span
-                  style={{
-                    fontFamily: SANS, fontWeight: 800, fontVariantNumeric: 'tabular-nums',
-                    fontSize: 'clamp(26px, 2.4vw, 38px)', lineHeight: 1, color: FOREST, letterSpacing: '-0.02em',
-                  }}
-                >
-                  {/* Null while both the RPC and the card fetch are still in
-                      flight; a dash holds the space instead of a false zero. */}
-                  {stat.n === null ? '…' : stat.n.toLocaleString()}
-                </span>
-                {/* The word beside the number (owner's taste board: "big number,
-                    word beside", 25 Sep 2026), not an uppercase gold label under it. */}
-                <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 'clamp(14px, 1vw, 16px)', color: INK }}>
-                  {stat.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-
-        {/* ── The Job Board, up to 6 compact cards, directly above Learn MUN
-            (owner, 19 Oct 2026). Renders nothing when there are no cards. */}
-        <JobBoardSection jobs={jobs} />
-
-        {/* ── Learn MUN, the guides from the blog, on white. Third on the
-            page by the owner's instruction (25 Sep 2026). ─────────────────── */}
-        <LearnMunSection guides={guides} />
-
-        {/* ── The role carousel, cream ──────────────────────────
-            The photo carousel is back (recovered from the pre-neumorphic
-            build): center-focus slides, dimmed side-peek neighbors, circular
-            arrows, keyboard + drag support. Each slide leads with the ROLE
-            as a huge Outfit-900 uppercase wordmark over the photo, with the
-            short supporting line and the same links beneath. */}
-        <section
-          className="px-6 md:px-14"
-          style={{ backgroundColor: CREAM, paddingTop: 'clamp(40px, 4vw, 64px)', paddingBottom: 'clamp(32px, 3vw, 48px)' }}
-        >
-          <h2
-            style={{
-              fontFamily: SANS,
-              fontWeight: 900,
-              fontSize: 'clamp(24px, 2.4vw, 38px)',
-              letterSpacing: '-0.015em',
-              color: INK,
-              margin: '0 0 clamp(20px, 2vw, 30px) 0',
-              textAlign: 'center',
-            }}
-          >
-            One platform, every role
-          </h2>
-          <RoleCarousel slides={ROLE_SLIDES} />
-        </section>
-
-        {/* The job board ("Opportunities beyond delegating") was here. Removed
-            24 Sep 2026 until the job board launches (owner: "we might readd
-            later"). The Job Board now lives at /jobs; its old figures read
-            (fetchJobStats) is gone with the legacy job tables. The
-            "Conferences on Gavelling" logo row that sat above it was removed
-            for good the same day. */}
-
-        {/* ── Conferences near you (src/lib/nearbyConferences.ts): a slim scrolling row, conferences
-            on Gavelling first, then Gavelling listings (owner, 31 Oct 2026) ── */}
-        {nearby.picks.length > 0 && (
-          <section
-            className="relative px-6 md:px-14"
-            aria-labelledby="sf-near-heading"
-            style={{ backgroundColor: IVORY, paddingTop: 'clamp(28px, 3vw, 44px)', paddingBottom: 'clamp(28px, 3vw, 44px)' }}
-          >
-            <div className="mx-auto" style={{ maxWidth: '1320px' }}>
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-                <div>
-                  <p className="flex items-center gap-2" style={{ fontFamily: SANS, fontWeight: 700, fontSize: '12px', letterSpacing: '0.14em', textTransform: 'uppercase', color: GOLD, margin: '0 0 8px 0' }}>
-                    <MapPin size={13} strokeWidth={2.25} aria-hidden="true" /> Near you
-                  </p>
-                  <h2
-                    id="sf-near-heading"
-                    style={{ fontFamily: SANS, fontWeight: 900, fontSize: 'clamp(24px, 2.4vw, 38px)', letterSpacing: '-0.015em', color: INK, margin: '0 0 4px 0', textWrap: 'balance' }}
-                  >
-                    Conferences near you
-                  </h2>
-                  <p aria-live="polite" style={{ fontFamily: SANS, fontSize: 'clamp(15px, 1.05vw, 18px)', lineHeight: 1.6, color: INK_55, margin: 0 }}>
-                    {nearbySub}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 self-start sm:self-auto">
-                  <Link
-                    href="/conferences/explore"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                    style={{ fontFamily: SANS, fontSize: '14px', fontWeight: 800, color: FOREST, textDecoration: 'underline', textUnderlineOffset: '4px', textDecorationThickness: '1.5px', whiteSpace: 'nowrap' }}
-                  >
-                    See every conference
-                  </Link>
-                  {nearby.picks.length > 3 && (
-                    <span className="hidden md:inline-flex items-center gap-2">
-                      <CarouselArrow direction="left" onClick={() => scrollNear(-1)} label="Previous conferences" />
-                      <CarouselArrow direction="right" onClick={() => scrollNear(1)} label="More conferences" />
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div
-                ref={nearRowRef}
-                className="sf-near-row flex gap-4 overflow-x-auto -mx-6 px-6 md:-mx-14 md:px-14"
-                style={{ marginTop: '14px', paddingTop: '6px', paddingBottom: '18px', scrollSnapType: 'x mandatory', scrollPaddingLeft: '24px' }}
-              >
-                {nearby.picks.map(c => (
-                  <div key={c.id} className="flex-shrink-0 w-[272px] md:w-[300px]" style={{ scrollSnapAlign: 'start' }}>
-                    <ExploreCard
-                      conf={{ ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null }}
-                      open={c.window === 'open'}
-                      spotlight={spotlights.some(s => s.id === c.id)}
-                      applied={appliedIds.has(c.id)}
-                      member={memberIds.has(c.id)}
-                      onOpen={() => { recordSpotlightClick(spotlights.find(s => s.id === c.id)?.booking); }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ── "What is Model UN?" (the SEO explainer, text unchanged) beside
-            "What is Gavelling?", the last thing before the footer (owner,
-            25 Sep 2026) ────────────────────────────────────────────────── */}
-        <AboutCards />
+        {/* ── The wall of what is on (Peter's pick, 23 Dec 2026): everything below the first three
+            sections. Spotlights near the visitor lead the conference tiles. ── */}
+        <HomeWall
+          conferences={conferences}
+          near={nearby.picks}
+          countries={stats?.countries ?? (counts.countries || null)}
+          jobs={jobs}
+          guides={guides}
+          onOpenConference={(id) => { recordSpotlightClick(spotlights.find(s => s.id === id)?.booking); }}
+        />
 
         <SiteFooter />
       </div>
@@ -539,225 +344,5 @@ function PhoneSearch() {
         <Search size={21} strokeWidth={2.5} aria-hidden />
       </button>
     </form>
-  );
-}
-
-/**
- * The role carousel, Aceternity-style center-focus carousel,
- * recovered from the pre-neumorphic build: large center slide, dimmed/scaled
- * side-peek neighbors, circular prev/next arrows below, keyboard + touch/drag
- * support, loops in both directions. Evolved so each slide leads with the
- * ROLE as a huge Outfit-900 uppercase wordmark over the photo.
- */
-const DRAG_THRESHOLD = 60;
-const VELOCITY_THRESHOLD = 400;
-
-function RoleCarousel({ slides }: { slides: RoleSlide[] }) {
-  // Always starts on the first slide (no Date, no random), so the server
-  // render and the first client render agree.
-  const [active, setActive] = useState(0);
-  const total = slides.length;
-  // Until hydration only the active slide is drawn (27 Sep 2026: on a first
-  // load two slides were painted on top of each other, SECRETARIAT over
-  // DELEGATES, because the side slides were in the page before their offset
-  // and opacity were applied). Once mounted, the neighbours join already in
-  // place (initial={false} below), with no animation from the centre.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  const goToSlide = useCallback((i: number) => setActive(((i % total) + total) % total), [total]);
-  const next = useCallback(() => goToSlide(active + 1), [active, goToSlide]);
-  const prev = useCallback(() => goToSlide(active - 1), [active, goToSlide]);
-
-  // Signed distance from the active slide, wrapped to the shortest direction.
-  const getOffset = (i: number) => {
-    let diff = i - active;
-    if (diff > total / 2) diff -= total;
-    else if (diff < -total / 2) diff += total;
-    return diff;
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-  };
-
-  const handleDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.x < -DRAG_THRESHOLD || info.velocity.x < -VELOCITY_THRESHOLD) next();
-    else if (info.offset.x > DRAG_THRESHOLD || info.velocity.x > VELOCITY_THRESHOLD) prev();
-  };
-
-  if (total === 0) return null;
-
-  return (
-    <div>
-      <div
-        role="region"
-        aria-roledescription="carousel"
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        className="relative w-full outline-none"
-        style={{ height: 'clamp(340px, 34vw, 420px)', overflowX: 'clip' }}
-      >
-        {slides.map((slide, i) => {
-          const offset = getOffset(i);
-          if (Math.abs(offset) > 2) return null;
-          const isActive = offset === 0;
-          if (!mounted && !isActive) return null;
-
-          return (
-            <motion.div
-              key={slide.role}
-              className="absolute inset-y-0 left-1/2 rounded-[30px] overflow-hidden select-none"
-              style={{
-                width: 'min(540px, 82vw)',
-                marginLeft: 'calc(min(540px, 82vw) / -2)',
-                boxShadow: isActive
-                  ? '0 32px 70px rgba(15,26,19,0.38), 0 0 0 1px rgba(250,248,243,0.14)'
-                  : '0 18px 40px rgba(15,26,19,0.22), 0 0 0 1px rgba(250,248,243,0.10)',
-                cursor: isActive ? 'grab' : 'pointer',
-                // A slide two places away is fully transparent anyway; hide it
-                // outright so it can never show part-way through a transition.
-                visibility: Math.abs(offset) > 1 ? 'hidden' : 'visible',
-              }}
-              initial={false}
-              animate={{
-                x: `${offset * 78}%`,
-                scale: isActive ? 1 : 0.82,
-                opacity: Math.abs(offset) > 1 ? 0 : isActive ? 1 : 0.5,
-                zIndex: 10 - Math.abs(offset),
-              }}
-              transition={{ type: 'spring', stiffness: 300, damping: 32 }}
-              drag={isActive ? 'x' : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.15}
-              onDragEnd={isActive ? handleDragEnd : undefined}
-              onClick={() => { if (!isActive) goToSlide(i); }}
-              aria-hidden={!isActive}
-            >
-              {/* loading="eager": mounted slides sit off-viewport (translated
-                  ±78/156%), so the default lazy loading never fetched them —
-                  every arrow click then waited on a fresh image download+decode.
-                  Eagerly loading the (small, webp) slide images makes switching
-                  instant. */}
-              <Image
-                src={slide.image}
-                alt={slide.imageAlt}
-                fill
-                loading="eager"
-                sizes="(min-width: 768px) 540px, 82vw"
-                style={{ objectFit: 'cover' }}
-                draggable={false}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(to bottom, rgba(11,20,15,0.10) 0%, rgba(11,20,15,0.18) 34%, rgba(9,17,13,0.74) 70%, rgba(8,15,11,0.94) 100%)',
-                }}
-              />
-
-              <div className="relative z-10 flex flex-col justify-end h-full p-7 sm:p-9">
-                {/* The ROLE, the dominant element on the slide. */}
-                <h3
-                  style={{
-                    fontFamily: SANS,
-                    fontWeight: 900,
-                    fontSize: 'clamp(30px, 5vw, 56px)',
-                    lineHeight: 0.98,
-                    letterSpacing: '0.01em',
-                    textTransform: 'uppercase',
-                    color: CREAM,
-                    margin: 0,
-                  }}
-                >
-                  {slide.role}
-                </h3>
-                <p
-                  style={{
-                    fontFamily: SANS, fontSize: 'clamp(13.5px, 1vw, 16px)', lineHeight: 1.6,
-                    color: 'rgba(250,248,243,0.86)', margin: '12px 0 0 0', maxWidth: '480px',
-                  }}
-                >
-                  {slide.blurb}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3" style={{ marginTop: '22px' }}>
-                  <Link
-                    href={slide.primary.href}
-                    onClick={(e) => e.stopPropagation()}
-                    tabIndex={isActive ? 0 : -1}
-                    style={{
-                      fontFamily: SANS, fontWeight: 700, fontSize: '15px',
-                      color: '#14100B', backgroundColor: PALE_GOLD, padding: '13px 22px', borderRadius: '12px',
-                      textDecoration: 'none', boxShadow: '0 10px 26px rgba(0,0,0,0.3)',
-                      transition: 'transform 160ms ease, background-color 160ms ease',
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.backgroundColor = '#F3E3A1'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = PALE_GOLD; }}
-                  >
-                    {slide.primary.label}
-                  </Link>
-                  {slide.secondary && (
-                    <Link
-                      href={slide.secondary.href}
-                      onClick={(e) => e.stopPropagation()}
-                      tabIndex={isActive ? 0 : -1}
-                      style={{
-                        fontFamily: SANS, fontWeight: 700, fontSize: '15px',
-                        color: CREAM, backgroundColor: 'transparent', padding: '12px 21px', borderRadius: '12px',
-                        textDecoration: 'none', border: '1.5px solid rgba(250,248,243,0.55)',
-                        transition: 'background-color 160ms ease, border-color 160ms ease',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(250,248,243,0.12)'; e.currentTarget.style.borderColor = 'rgba(250,248,243,0.85)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.borderColor = 'rgba(250,248,243,0.55)'; }}
-                    >
-                      {slide.secondary.label}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center justify-center gap-4 mt-4">
-        <CarouselArrow direction="left" onClick={prev} label="Previous slide" />
-        <CarouselArrow direction="right" onClick={next} label="Next slide" />
-      </div>
-    </div>
-  );
-}
-
-function CarouselArrow({
-  direction, onClick, label,
-}: {
-  direction: 'left' | 'right';
-  onClick: () => void;
-  label: string;
-}) {
-  const Icon = direction === 'left' ? ChevronLeft : ChevronRight;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="inline-flex items-center justify-center rounded-full"
-      style={{
-        width: '48px', height: '48px', backgroundColor: CREAM,
-        border: '1.5px solid rgba(27,56,40,0.18)', color: FOREST,
-        boxShadow: '0 8px 22px rgba(27,56,40,0.14)',
-        transition: 'background-color 160ms ease, transform 160ms ease',
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = FOREST; e.currentTarget.style.color = PALE_GOLD; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = CREAM; e.currentTarget.style.color = FOREST; e.currentTarget.style.transform = 'translateY(0)'; }}
-    >
-      <Icon size={20} strokeWidth={2.25} />
-    </button>
   );
 }

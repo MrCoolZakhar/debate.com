@@ -33,7 +33,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Check, ChevronLeft, Clock, LayoutGrid, Rows3, Send, X } from 'lucide-react';
 import { HoverHint, InfoHint } from '@/components/HoverHint';
 import SiteNav from '@/components/SiteNav';
-import NotificationStack from '@/components/notifications/NotificationStack';
 import { GoldWord } from '@/components/BrandHeading';
 import { useAuth } from '@/components/AuthProvider';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -615,7 +614,6 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
       <style>{PAGE_CSS}</style>
       <SiteNav hideLanguage />
       <div ref={navEndRef} aria-hidden />
-      <NotificationStack topPx={84} />
 
       {phoneListing ? (
         <main className="gv-jobs-wrap" style={{ paddingTop: 8, paddingBottom: 40 }}>

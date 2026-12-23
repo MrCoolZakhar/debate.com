@@ -45,6 +45,7 @@ import { JOB_FORMAT_LABEL, JobLogo, JobTag, OfferChips, UrgencyLine, jobDates, j
 import JobApplyPopup from './JobApplyPopup';
 import InsightsStrip from './InsightsStrip';
 import PremiumLock from './PremiumLock';
+import PersonFace from '@/components/PersonFace';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
@@ -501,16 +502,7 @@ function BackLink({ onBack }: { onBack: () => void }) {
 }
 
 export function Avatar({ name, src, size = 56 }: { name: string; src: string | null; size?: number }) {
-  const [broken, setBroken] = useState(false);
-  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  return src && !broken ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: 9999, objectFit: 'cover', flexShrink: 0, border: '2px solid #FFFFFF', boxShadow: '0 3px 10px rgba(27,56,40,0.14)' }} />
-  ) : (
-    <span aria-hidden style={{ width: size, height: size, borderRadius: 9999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(238,217,138,0.55)', color: '#4A3410', fontSize: Math.round(size * 0.3), fontWeight: 800 }}>
-      {initials}
-    </span>
-  );
+  return <PersonFace name={name} url={src} size={size} style={{ outline: 'none', border: '2px solid #FFFFFF', boxShadow: '0 3px 10px rgba(27,56,40,0.14)' }} />;
 }
 
 /** The listing read caps a conference's description at 600 characters

@@ -33,7 +33,7 @@ const SOFT = '#5C5248';
 const PALE_GOLD = '#EED98A';
 
 /** "14–18 Mar": the year is in the conference's name already. */
-function shortDates(c: LabConference): string | null {
+export function shortDates(c: LabConference): string | null {
   if (c.dates_tbd || !c.start_date) return null;
   return formatConferenceDates(c.start_date, c.end_date, { style: 'dmy' }).replace(/ \d{4}/g, '');
 }

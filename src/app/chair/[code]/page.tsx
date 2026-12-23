@@ -34,7 +34,7 @@ import ConferencePromoDialog from '@/components/ConferencePromoDialog';
 import { AlertTriangle, Ban, Check, ClockPlus, DoorOpen, FileSpreadsheet, FileText, Gavel, ListOrdered, Maximize2, MessageCircle, MessageSquareReply, Pause, Play, RotateCcw, Settings, Square, Timer, Trophy, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CaucusState, Committee, Delegate, DelegateStatus } from '@/lib/types';
+import { CaucusState, Committee, Delegate, DelegateStatus, PendingMotion } from '@/lib/types';
 import RollCallPanel from '@/components/RollCallPanel';
 import MotionsModal from '@/components/MotionsModal';
 import MotionFlightNotice from '@/components/MotionFlightNotice';
@@ -2588,7 +2588,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     if (gavelPinTimerRef.current) clearTimeout(gavelPinTimerRef.current);
     gavelPinTimerRef.current = setTimeout(() => { gavelPinTimerRef.current = null; setGavelPinTick((n) => n + 1); }, 4100);
     updateLocal(setCommittee, (prev) => ({ ...prev, dbHeadChair: name, dbHeadChairDevice: gavelDeviceId }));
-    updateCommitteeHeadChairInDB(c.id, name, c.code, c.dbChairJoinSuffix ?? undefined, gavelDeviceId);
+    void updateCommitteeHeadChairInDB(c.id, name, c.code, c.dbChairJoinSuffix ?? undefined, gavelDeviceId)
+      .then((ok) => { if (!ok) syncRef.current?.mark('row'); });   // refused: show who really holds it
   }, [gavelDeviceId, myChairName]);
   useEffect(() => {
     if (!committee?.id || accessState !== 'allowed' || !myChairName) return;
@@ -2791,7 +2792,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     if (!committee || !name) return;
     if (name === myChairName) { claimGavelForThisDevice(committee, name); return; }
     updateLocal(setCommittee, (c) => ({ ...c, dbHeadChair: name, dbHeadChairDevice: null }));
-    updateCommitteeHeadChairInDB(committee.id, name, committee.code, committee.dbChairJoinSuffix ?? undefined, null);
+    void updateCommitteeHeadChairInDB(committee.id, name, committee.code, committee.dbChairJoinSuffix ?? undefined, null)
+      .then((ok) => { if (!ok) syncRef.current?.mark('row'); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [committee?.id, committee?.code, committee?.dbChairJoinSuffix, myChairName, claimGavelForThisDevice]);
 
@@ -5314,7 +5316,10 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         delegates: c.delegates.map((d) => d.id === delegateId ? { ...d, status: desiredStatus } : d),
       }));
     }
-    await approveJoinRequest(committee.id, motionId, delegateId, desiredStatus, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const approved = await approveJoinRequest(committee.id, motionId, delegateId, desiredStatus, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    // Not saved (the toast says so): the request stays for another press, and the roster is read
+    // back so nobody looks admitted who is not.
+    if (!approved) { syncRef.current?.mark('delegates', 0); return; }
     updateLocal(setCommittee, (c) => ({
       ...c,
       delegates: c.delegates.map((d) => d.id === delegateId ? { ...d, status: desiredStatus } : d),
@@ -5323,11 +5328,23 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   };
 
   const handleDenyJoinRequest = async (motionId: string) => {
-    await denyJoinRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    if (!(await denyJoinRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined))) return;
     updateLocal(setCommittee, (c) => ({
       ...c,
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }));
+  };
+
+  /** An answer that did not save: the request goes back on screen, and with `offList` the
+   *  delegation comes off the list it never reached. Then both are read from the database. */
+  const restoreGslRequest = (request: PendingMotion | undefined, offList: string | null) => {
+    updateLocal(setCommittee, (c) => ({
+      ...c,
+      ...(offList ? { speakersList: c.speakersList.filter((s) => s.delegateId !== offList) } : {}),
+      pendingMotions: !request || c.pendingMotions.some((m) => m.id === request.id) ? c.pendingMotions : [...c.pendingMotions, request],
+    }), true);
+    syncRef.current?.mark('motions');
+    if (offList) syncRef.current?.mark('lists');
   };
 
   const handleApproveGslRequest = async (motionId: string, delegateId: string, country: string) => {
@@ -5356,17 +5373,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       speakersList: [...c.speakersList, { delegateId, country }],
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }), true);
-    await approveGslRequest(committee.id, motionId, delegateId, country, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const request = committee.pendingMotions.find((m) => m.id === motionId);
+    const result = await approveGslRequest(committee.id, motionId, delegateId, country, committee.code, committee.dbChairJoinSuffix ?? undefined);
     localUpdateTime.current = Date.now();
+    // Not saved (the toast says so): the request is still in the database, so its card comes back.
+    if (result !== 'ok') restoreGslRequest(request, result === 'not-added' ? delegateId : null);
   };
 
   const handleDenyGslRequest = async (motionId: string) => {
+    const request = committee.pendingMotions.find((m) => m.id === motionId);
     updateLocal(setCommittee, (c) => ({
       ...c,
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }), true);
-    await denyGslRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const denied = await denyGslRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
     localUpdateTime.current = Date.now();
+    if (!denied) restoreGslRequest(request, null);
   };
 
   // The notification card reuses these EXACT handlers — no second DB path.

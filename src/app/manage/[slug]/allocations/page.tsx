@@ -26,7 +26,8 @@ import { serverNow, ensureServerClock } from '@/lib/serverClock';
 import {
   queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, allocationAutoSavedMessage, type AllocationTarget,
 } from '@/app/manage/[slug]/allocations/allocationEmails';
-import { sendChairInvite, findChairInviteRoleConflict } from '@/lib/chairInvites';
+import AddChairPopup from '@/components/AddChairPopup';
+import CrispButton from '@/components/CrispButton';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { useConfirmModal } from '@/components/ConfirmModal';
 import {
@@ -215,6 +216,9 @@ async function insertAllocation(
     }
     return friendlyError(insertErr, 'Could not save this place. Please try again.');
   }
+  // No error and no row back means nothing was saved.
+  const seatId = (insertedRow as { id: string } | null)?.id ?? null;
+  if (!seatId) return 'Could not save this place. Please try again.';
 
   // This flip used to be fired and forgotten, and that is what turned a
   // one-off failure into a permanent one: the allocation row existed while the
@@ -222,25 +226,27 @@ async function insertAllocation(
   // rail, kept being suggested on every load, and every attempt to seat them
   // died on the one-seat-per-delegate index. Check it, and if the pair cannot
   // be made consistent, undo the seat rather than leave it half written.
-  const { error: statusErr } = await supabase.from('applications').update({
-    status: 'assigned',
+  //
+  // The rows are counted (a refused write is no error), and somebody already checked in stays
+  // checked in: only an 'accepted' application moves to 'assigned'.
+  const { data: placed, error: placeErr } = await supabase.from('applications').update({
     assigned_committee_id: committee.id,
     assigned_country_code: slot.country_code,
     assigned_country_name: slot.country_name,
     decided_by: actorId,
     decided_at: new Date().toISOString(),
-  }).eq('id', app.id);
-  if (statusErr) {
-    const seatId = (insertedRow as { id: string } | null)?.id ?? null;
-    if (seatId) {
-      await supabase.from('conference_allocations').delete().eq('id', seatId);
-    } else {
-      await supabase.from('conference_allocations').delete()
-        .eq('conference_committee_id', committee.id)
-        .eq('country_code', slot.country_code)
-        .eq('seat', seat);
-    }
-    return 'Could not finish this allocation, so it was undone. Nothing was half saved. Try again.';
+  }).eq('id', app.id).select('id, status');
+  let landed = !placeErr && placed?.length === 1;
+  if (landed && (placed![0] as { status: string }).status === 'accepted') {
+    const { data: flipped, error: flipErr } = await supabase.from('applications')
+      .update({ status: 'assigned' }).eq('id', app.id).select('id');
+    landed = !flipErr && flipped?.length === 1;
+  }
+  if (!landed) {
+    const { data: undone, error: undoErr } = await supabase.from('conference_allocations').delete().eq('id', seatId).select('id');
+    return undoErr || !undone?.length
+      ? 'This allocation was only half saved. Refresh the page, remove it and try again.'
+      : 'Could not finish this allocation, so it was undone. Nothing was half saved. Try again.';
   }
 
   // Strictly AFTER the applications update: queueEventEmail resolves the
@@ -262,6 +268,81 @@ async function insertAllocation(
   }
 
   return null;
+}
+
+
+/** Somebody who already has a place and is getting another: the row they leave, and its committee. */
+type Move = { row: AllocationRow; committeeId: string };
+
+/** Every place given in a pop-up: a new one, or a move. Nobody can hold two places, so a move
+ *  frees the old one first and puts it back when the new one is refused. The mixed-delegation
+ *  pop-up used to skip that, and every move onto a shared country ended in "already allocated
+ *  elsewhere" (Peter, 23 Dec 2026). */
+async function placeOrMove(
+  supabase: ReturnType<typeof getAuthedClient>,
+  conferenceId: string,
+  committee: CommitteeData,
+  app: AcceptedApp,
+  slot: SlotRow,
+  seat: number,
+  actorId: string,
+  emailNow: boolean,
+  pushDraftNotice: ((eventKey: string, outcome: 'unconfigured' | 'sent-default') => void) | undefined,
+  move: Move | null,
+): Promise<{ error: string | null; emailed: boolean }> {
+  if (!move) {
+    const error = await insertAllocation(supabase, conferenceId, committee, app, slot, seat, actorId, emailNow, pushDraftNotice);
+    return { error, emailed: !error && emailNow };
+  }
+  const old = move.row;
+  const voided = old.application_id
+    ? await cancelBufferedAllocationEmails(supabase, conferenceId, [old.application_id])
+    : new Set<string>();
+  const { data: freed, error: freeErr } = await supabase
+    .from('conference_allocations').delete().eq('id', old.id).select('allocation_sent');
+  if (freeErr || freed?.length !== 1) {
+    return { error: 'Could not free their current allocation, so nothing changed. Try again.', emailed: false };
+  }
+  // Was the delegate ever told the place they are leaving? Only then is this a "changed" email.
+  // Somebody never told (manual release, or still in the 3-minute buffer) must not learn of the
+  // old place from it (owner, 21 Oct 2026): they get the ordinary email, under the usual rule.
+  const told = !!(freed[0] as { allocation_sent?: boolean }).allocation_sent && !(old.application_id && voided.has(old.application_id));
+
+  let error: string | null;
+  try {
+    error = await insertAllocation(supabase, conferenceId, committee, app, slot, seat, actorId, emailNow && !told, pushDraftNotice);
+  } catch (e) {
+    error = friendlyError(e, 'Could not save this place. Please try again.');
+  }
+  if (error) {
+    const { data: back, error: backErr } = await supabase.from('conference_allocations').insert({
+      conference_id: conferenceId,
+      conference_committee_id: move.committeeId,
+      user_id: old.user_id,
+      country_code: old.country_code,
+      country_name: old.country_name,
+      application_id: old.application_id,
+      allocation_sent: told,
+      allocation_sent_at: told ? (old.allocation_sent_at ?? null) : null,
+      seat: old.seat,
+      assigned_by: actorId,
+    }).select('id');
+    return {
+      error: backErr || !back?.length
+        ? `${error} Their old allocation (${old.country_name}) could not be put back. Allocate them again from the list.`
+        : error,
+      emailed: false,
+    };
+  }
+  if (told) {
+    try {
+      const result = await queueEventEmail(supabase, conferenceId, 'allocation_changed', [app.id]);
+      if (pushDraftNotice) notifyIfNeeded(result, pushDraftNotice);
+    } catch {
+      // The email is secondary, the move stands.
+    }
+  }
+  return { error: null, emailed: emailNow && !told };
 }
 
 
@@ -300,16 +381,10 @@ interface AssignModalProps {
   preSelectedSlot?: SlotRow;
   preSelectedSeat?: number;
   preSelectedApp?: AcceptedApp;
-  /** Set when this assignment is really a move: the same application left
-   *  this allocation row (already deleted, see onChangeAllocation) for a
-   *  new seat within a single organizer action ("Change seat"). On success
-   *  a single allocation_changed queues instead of a removal followed by
-   *  an assignment. */
+  /** Set when this is really a move: the place this person has now. */
   moveFrom?: AllocationRow;
-  /** A drag from one seat to another (board drag, owner 21 Oct 2026): the old
-   *  row is STILL there and is freed only when Assign is pressed, so closing
-   *  this modal leaves the delegate exactly where they were. The committee
-   *  the old row is in, for putting it back if the new seat is refused. */
+  /** The committee that place is in. The old row is freed only when Assign is
+   *  pressed (placeOrMove), so closing this leaves the delegate where they were. */
   freeMoveFirst?: { committeeId: string };
   /** spreadSocieties across the whole board: no concentration penalty for these. */
   spread: ReadonlySet<string>;
@@ -367,68 +442,15 @@ function AssignModal({ committee, moveTargets, onMoveTarget, unassigned, preSele
     setError('');
     const supabase = getAuthedClient(session.access_token);
 
-    // Was the delegate ever told the seat they are leaving? Only then is this a
-    // "changed" email. A delegate whose allocation was never released (manual
-    // release, or still in the 3-minute buffer) must not learn of the old seat
-    // from a "your allocation changed" email (owner, 21 Oct 2026); they get the
-    // ordinary allocation email for the new seat instead, under the usual rule.
-    let movedFromTold = !!moveFrom?.allocation_sent;
-    if (moveFrom && freeMoveFirst) {
-      const voided = moveFrom.application_id
-        ? await cancelBufferedAllocationEmails(supabase, conference.id, [moveFrom.application_id])
-        : new Set<string>();
-      const { data: freed, error: freeErr } = await supabase
-        .from('conference_allocations').delete().eq('id', moveFrom.id).select('allocation_sent');
-      if (freeErr || !freed || freed.length !== 1) {
-        setError('Could not free their current allocation, so nothing changed. Try again.');
-        setSaving(false);
-        return;
-      }
-      movedFromTold = !!(freed[0] as { allocation_sent?: boolean }).allocation_sent && !(moveFrom.application_id && voided.has(moveFrom.application_id));
-    }
-    const announceAsChange = !!moveFrom && movedFromTold;
-
-    // A move announces itself with allocation_changed further down, so it never
-    // also queues the allocation_assigned announcement.
-    const emailNow = !announceAsChange && sendEmail;
-    const insertErr = await insertAllocation(
+    const placed = await placeOrMove(
       supabase, conference.id, committee, selectedApp, selectedSlot, seat, session.user.id,
-      emailNow, pushDraftNotice,
+      sendEmail, pushDraftNotice,
+      moveFrom && freeMoveFirst ? { row: moveFrom, committeeId: freeMoveFirst.committeeId } : null,
     );
-    if (insertErr) {
-      if (moveFrom && freeMoveFirst) {
-        // Put them back where they were: the old seat was freed a moment ago.
-        const { error: restoreErr } = await supabase.from('conference_allocations').insert({
-          conference_id: conference.id,
-          conference_committee_id: freeMoveFirst.committeeId,
-          user_id: moveFrom.user_id,
-          country_code: moveFrom.country_code,
-          country_name: moveFrom.country_name,
-          application_id: moveFrom.application_id,
-          allocation_sent: movedFromTold,
-          allocation_sent_at: movedFromTold ? (moveFrom.allocation_sent_at ?? null) : null,
-          seat: moveFrom.seat,
-          assigned_by: session.user.id,
-        });
-        setError(restoreErr
-          ? `${insertErr} Their old allocation (${moveFrom.country_name}) could not be put back. Allocate them again from the list.`
-          : insertErr);
-      } else {
-        setError(insertErr);
-      }
+    if (placed.error) {
+      setError(placed.error);
       setSaving(false);
       return;
-    }
-
-    if (announceAsChange) {
-      // The old row is already gone (freed before this modal opened, see
-      // onChangeAllocation), so all that's left is the single move email.
-      try {
-        const result = await queueEventEmail(supabase, conference.id, 'allocation_changed', [selectedApp.id]);
-        if (pushDraftNotice) notifyIfNeeded(result, pushDraftNotice);
-      } catch {
-        // Email queueing is secondary, the move stands.
-      }
     }
 
     // allocation_sent is no longer flipped here. It used to be set by this
@@ -439,7 +461,7 @@ function AssignModal({ committee, moveTargets, onMoveTarget, unassigned, preSele
     setSaving(false);
     // With the buffer on, "emailed" is stamped by the database when the row
     // leaves, so the optimistic row says not yet.
-    onAssigned(selectedApp, selectedSlot, seat, emailNow && !allocationBufferSendAfter(0));
+    onAssigned(selectedApp, selectedSlot, seat, placed.emailed && !allocationBufferSendAfter(0));
     onClose();
   }
 
@@ -510,13 +532,15 @@ function AssignModal({ committee, moveTargets, onMoveTarget, unassigned, preSele
 // individual-assignment paths) just stands down once this is showing.
 
 function DelegationConflictModal({
-  committee, app, slot, seat, sibling, pushDraftNotice, onClose, onResolved,
+  committee, app, slot, seat, sibling, move, pushDraftNotice, onClose, onResolved,
 }: {
   committee: CommitteeData;
   app: AcceptedApp;
   slot: SlotRow;
   seat: number;
   sibling: AllocationRow;
+  /** They already have a place: it is freed first. */
+  move: Move | null;
   pushDraftNotice: (eventKey: string, outcome: 'unconfigured' | 'sent-default') => void;
   onClose: () => void;
   // removedSiblingId is set only when the sibling row was actually deleted,
@@ -578,13 +602,13 @@ function DelegationConflictModal({
     setBusy('remove');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, app, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
-    const { error: delErr } = await supabase.from('conference_allocations').delete().eq('id', sibling.id);
-    if (delErr) {
+    const { data: gone, error: delErr } = await supabase.from('conference_allocations').delete().eq('id', sibling.id).select('id');
+    if (delErr || !gone?.length) {
       setBusy(null);
       onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}, but the other delegate could not be removed automatically. Deallocate them manually.`);
       return;
@@ -613,9 +637,9 @@ function DelegationConflictModal({
     setBusy('add');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, { ...app, society_id: siblingSocId }, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
     const { data, error: socErr } = await supabase
@@ -643,9 +667,9 @@ function DelegationConflictModal({
     setBusy('add');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, app, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
     const { data, error: socErr } = await supabase
@@ -733,168 +757,6 @@ function DelegationConflictModal({
 // ── CountrySlotGrid ─────────────────────────────────────────────────────────────
 
 
-// ── InviteChairModal ──────────────────────────────────────────────────────────
-
-function InviteChairModal({ conferenceId, committee, onClose, onInvited }: {
-  conferenceId: string;
-  committee: CommitteeData;
-  onClose: () => void;
-  onInvited: (name: string) => void;
-}) {
-  const { session } = useAuth();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState('');
-  // Two-roles warning, a bespoke neumorphic dialog (matches the invite card
-  // above it) rather than the shared (flat) ConfirmModal.
-  const [roleConflict, setRoleConflict] = useState<{ displayName: string; role: string; email: string; name: string } | null>(null);
-  const [confirmBusy, setConfirmBusy] = useState(false);
-
-  async function doSend(em: string, nm: string) {
-    if (!session) return;
-    const supabase = getAuthedClient(session.access_token);
-    const result = await sendChairInvite(supabase, {
-      conferenceId,
-      committeeId: committee.id,
-      committeeName: committee.name,
-      email: em,
-      name: nm,
-    });
-    if (!result.ok) {
-      setError(result.error ?? 'Could not invite that chair.');
-      return;
-    }
-    onInvited(result.invitedName ?? em);
-  }
-
-  async function handleInvite() {
-    const em = email.trim();
-    const nm = name.trim();
-    if (!em || !nm || !session) return;
-    setInviting(true);
-    setError('');
-    const supabase = getAuthedClient(session.access_token);
-
-    // Two-roles warning: this email already belongs to a registered user
-    // with an active application in another role, confirm before giving
-    // them a second one.
-    const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
-    if (conflict === 'unchecked') {
-      setInviting(false);
-      setError('Could not check their other applications. Please try again.');
-      return;
-    }
-    if (conflict) {
-      setInviting(false);
-      setRoleConflict({ ...conflict, email: em, name: nm });
-      return;
-    }
-
-    await doSend(em, nm);
-    setInviting(false);
-  }
-
-  async function handleProceedRoleConflict() {
-    if (!roleConflict || confirmBusy) return;
-    setConfirmBusy(true);
-    await doSend(roleConflict.email, roleConflict.name);
-    setConfirmBusy(false);
-    setRoleConflict(null);
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <NeuModalCard width={400}>
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CommitteeLogo committee={committee} size={34} alt={committee.name} />
-            <div className="min-w-0">
-              <h2 className="font-bold text-[17px] [overflow-wrap:anywhere]" style={{ margin: 0, color: NEU.ink, fontFamily: OUTFIT }}>
-                Invite a Chair to {committeeLabels(committee).big}
-              </h2>
-            </div>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: NEU.muted }}><X size={18} /></button>
-        </div>
-
-        <p className="text-xs mb-3" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.45 }}>
-          No Gavelling account needed. They get an email invite and show as pending until they join through the link.
-        </p>
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`chair-invite-name-${committee.id}`} style={{ fontSize: 11.5, fontWeight: 700, color: NEU.inkSoft, fontFamily: OUTFIT }}>
-            Full name
-          </label>
-          <input
-            id={`chair-invite-name-${committee.id}`}
-            type="text"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-            placeholder="Full name"
-            autoFocus
-            style={{
-              border: 'none', borderRadius: 999, padding: '10px 14px',
-              fontSize: 13, color: NEU.ink, backgroundColor: NEU.base, boxShadow: NEU.inSm, outline: 'none',
-              fontFamily: OUTFIT,
-            }}
-          />
-          <label htmlFor={`chair-invite-email-${committee.id}`} style={{ fontSize: 11.5, fontWeight: 700, color: NEU.inkSoft, fontFamily: OUTFIT, marginTop: 2 }}>
-            Email
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`chair-invite-email-${committee.id}`}
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-              placeholder="chair@example.com"
-              style={{
-                flex: 1, border: 'none', borderRadius: 999, padding: '10px 14px',
-                fontSize: 13, color: NEU.ink, backgroundColor: NEU.base, boxShadow: NEU.inSm, outline: 'none',
-                fontFamily: OUTFIT,
-              }}
-            />
-            <NeuButton onClick={handleInvite} disabled={inviting || !email.trim() || !name.trim()} style={{ padding: '10px 18px', fontSize: 11, letterSpacing: 0 }}>
-              {inviting ? 'Inviting…' : 'Invite'}
-            </NeuButton>
-          </div>
-        </div>
-        {error && <div className="mt-2"><ModalError msg={error} /></div>}
-      </NeuModalCard>
-      {roleConflict && (
-        <ModalOverlay onClose={() => { if (!confirmBusy) setRoleConflict(null); }}>
-          <NeuModalCard width={420}>
-            <p className="text-base mb-2" style={{ color: NEU.ink, fontWeight: 800, fontFamily: OUTFIT }}>
-              This Person Already Holds a Role
-            </p>
-            <p className="text-sm mb-5" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-              {roleConflict.displayName} already has an active {roleConflict.role.replace(/-/g, ' ')} application at this conference. Accepting this chair invite will give them two roles.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setRoleConflict(null)}
-                disabled={confirmBusy}
-                className="flex-1 rounded-full py-2.5 font-bold text-sm focus:outline-none"
-                style={{
-                  border: 'none', color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-                  fontFamily: OUTFIT, letterSpacing: 0, cursor: confirmBusy ? 'default' : 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-              <NeuButton onClick={handleProceedRoleConflict} disabled={confirmBusy} style={{ flex: 1, letterSpacing: 0 }}>
-                {confirmBusy ? 'Proceeding…' : 'Proceed'}
-              </NeuButton>
-            </div>
-          </NeuModalCard>
-        </ModalOverlay>
-      )}
-    </ModalOverlay>
-  );
-}
-
 // ── ChairBoardPanel ───────────────────────────────────────────────────────────
 // Chairs' mirror of CommitteeBoardPanel: same drag/drop + click-to-select
 // target semantics, but the payload is a dais (no country slots) plus the
@@ -912,13 +774,13 @@ interface ChairBoardPanelProps {
   onClickPanel: () => void;
   onRemoveChair: (userId: string, name: string) => void;
   onRevokeInvite: (invite: PendingChairInvite) => void;
-  onInvite: () => void;
+  onAdd: () => void;
 }
 
 function ChairBoardPanel({
   committee, invites, dragging, isDropTarget, selectable,
   onDragOverPanel, onDragLeavePanel, onDropPanel, onClickPanel,
-  onRemoveChair, onRevokeInvite, onInvite,
+  onRemoveChair, onRevokeInvite, onAdd,
 }: ChairBoardPanelProps) {
   const dais = committee.display_chairs ?? [];
   const chairIds = committee.chair_user_ids ?? [];
@@ -974,7 +836,7 @@ function ChairBoardPanel({
 
       {/* Dais */}
       <div className="mt-3.5">
-        <p style={{ fontSize: 10, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.12em', fontWeight: 700, marginBottom: 6 }}>DAIS</p>
+        <p style={{ fontSize: 13, color: NEU.inkSoft, fontFamily: OUTFIT, fontWeight: 700, marginBottom: 6 }}>Chairs</p>
         {dais.length === 0 && invites.length === 0 ? (
           /* Counts BOTH. A committee with an invite out is not chairless, and
              saying so above the invitee rendered directly below was the bug. */
@@ -1048,13 +910,13 @@ function ChairBoardPanel({
 
       {/* Invite */}
       <button
-        onClick={e => { e.stopPropagation(); onInvite(); }}
+        onClick={e => { e.stopPropagation(); onAdd(); }}
         className="mt-3.5 rounded-full py-2 text-xs font-bold focus:outline-none flex items-center justify-center gap-1.5"
         style={{ color: NEU.forest, backgroundColor: NEU.surface, boxShadow: NEU.outSm, border: 'none', fontFamily: OUTFIT, letterSpacing: 0, cursor: 'pointer' }}
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
       >
-        <Plus size={12} strokeWidth={2.6} /> Invite chair
+        <Plus size={12} strokeWidth={2.6} /> Add a chair
       </button>
     </div>
   );
@@ -1326,12 +1188,12 @@ export default function AssignmentPage() {
   const [introSwitching, setIntroSwitching] = useState(false);
   // The buffered allocation email stamps send_after from the database clock.
   useEffect(() => { ensureServerClock(); }, []);
-  const [conflict, setConflict] = useState<{ committee: CommitteeData; app: AcceptedApp; slot: SlotRow; seat: number; sibling: AllocationRow } | null>(null);
+  const [conflict, setConflict] = useState<{ committee: CommitteeData; app: AcceptedApp; slot: SlotRow; seat: number; sibling: AllocationRow; move: Move | null } | null>(null);
   // Chairs board interactions
   const [selectedChairAppId, setSelectedChairAppId] = useState<string | null>(null);
   const [dragChairAppId, setDragChairAppId] = useState<string | null>(null);
   const [chairDropTargetId, setChairDropTargetId] = useState<string | null>(null);
-  const [inviteModalCommitteeId, setInviteModalCommitteeId] = useState<string | null>(null);
+  const [addChairCommitteeId, setAddChairCommitteeId] = useState<string | null>(null);
   const [sendingAllocationEmails, setSendingAllocationEmails] = useState(false);
   const [pendingAuto, setPendingAuto] = useState<boolean | null>(null);
   const [quickAssigning, setQuickAssigning] = useState<string | null>(null); // suggestion key in flight
@@ -1398,7 +1260,8 @@ export default function AssignmentPage() {
           )
         `)
         .eq('conference_id', conference.id)
-        .eq('status', 'accepted')
+        // Plus anyone still marked allocated whose committee is gone: they need a new place (Peter, 23 Dec 2026).
+        .or('status.eq.accepted,and(status.in.(assigned,checked-in),assigned_committee_id.is.null)')
         .in('role', ['delegate', 'head-delegate']),
       supabase
         .from('conference_committees')
@@ -1406,7 +1269,7 @@ export default function AssignmentPage() {
           id, name, abbreviation, difficulty, total_slots, logo_url, chair_user_ids, display_chairs, committee_type, groups,
           committee_country_slots (id, country_code, country_name, delegation_size, importance, logo_url, group_id),
           conference_allocations (
-            id, user_id, country_code, country_name, allocation_sent, allocation_sent_at, application_id, society_id, seat,
+            id, user_id, country_code, country_name, allocation_sent, allocation_sent_at, created_at, application_id, society_id, seat,
             profiles (id, display_name, email, nationality, date_of_birth, mun_experience_level, avatar_url),
             delegation:society_id (name),
             applications:application_id (
@@ -1658,6 +1521,22 @@ export default function AssignmentPage() {
   }
 
 
+  /** A move freed the old place on the server: drop it here too, recorded so a stale load cannot bring it back. */
+  function dropMovedRow(move: Move) {
+    setCommittees(prev => prev.map(c => ({
+      ...c,
+      conference_allocations: c.conference_allocations.filter(a => a.id !== move.row.id),
+    })));
+    noteLocalMutation(`free:${move.row.id}`, {
+      kind: 'free',
+      settled: ++mutSeq.current,
+      at: Date.now(),
+      allocationId: move.row.id,
+      committeeId: move.committeeId,
+      app: null,
+    });
+  }
+
   // Restores exactly what applyLocalAllocation changed: drops the temp row and
   // puts the applicant back in the unassigned rail.
   function rollbackLocalAllocation(committeeId: string, app: AcceptedApp, tempRowId: string) {
@@ -1713,7 +1592,7 @@ export default function AssignmentPage() {
     const sibling = siblingSeatAllocation(sug.slot, byCountry);
     const siblingSoc = sibling ? allocationSocietyId(sibling) : null;
     if (sibling && siblingSoc !== (sug.app.society_id ?? null)) {
-      setConflict({ committee: sug.committee, app: sug.app, slot: sug.slot, seat, sibling });
+      setConflict({ committee: sug.committee, app: sug.app, slot: sug.slot, seat, sibling, move: null });
       return;
     }
 
@@ -1835,6 +1714,16 @@ export default function AssignmentPage() {
     }
     return out;
   }, [committees]);
+
+  // Never told: a country, and nobody was ever told of it. On automatic release the email waits a
+  // few minutes before it leaves, so a place given just now is not counted yet.
+  const neverTold = useMemo(() => {
+    const auto = (conference?.allocation_email_auto ?? true);
+    const fresh = serverNow() - 5 * 60_000;
+    return committees.reduce((n, c) => n + c.conference_allocations.filter(a =>
+      a.application_id && !a.allocation_sent && !a.id.startsWith('temp-')
+      && !(auto && a.created_at && new Date(a.created_at).getTime() > fresh)).length, 0);
+  }, [committees, conference?.allocation_email_auto]);
 
   // The conference row is the truth; `pendingAuto` is only the in-flight
   // override that makes the toggle answer instantly. No mirroring effect —
@@ -2014,11 +1903,11 @@ export default function AssignmentPage() {
       // RETURNING the row's own allocation_sent, so "were they ever told" is the
       // server's answer and not this board's possibly older snapshot.
       const { data: freed, error: delErr } = await supabase.from('conference_allocations').delete().eq('id', allocation.id).select('allocation_sent');
-      if (delErr) {
+      if (delErr || !freed?.length) {
         rollback();
         // The seat visibly emptied and then came back. inFlightRemoveIds keeps
         // this to one report per allocation per click.
-        reportBlocked('remove delegate allocation', delErr, {
+        reportBlocked('remove delegate allocation', delErr ?? new Error('no row was deleted'), {
           conferenceId, allocationId: allocation.id, committeeId,
         });
         showFlash('err', 'Could not remove this allocation.');
@@ -2028,18 +1917,19 @@ export default function AssignmentPage() {
         return;
       }
       if (allocation.application_id) {
-        await supabase.from('applications').update({
+        const { data: waiting, error: waitErr } = await supabase.from('applications').update({
           status: 'accepted',
           assigned_committee_id: null,
           assigned_country_code: null,
           assigned_country_name: null,
           decided_by: session.user.id, decided_at: new Date().toISOString(),
-        }).eq('id', allocation.application_id);
+        }).eq('id', allocation.application_id).select('id');
+        if (waitErr || !waiting?.length) showFlash('err', 'The place is free, but their application could not be updated. Refresh to check it.');
 
         // Only someone who was told their seat is told it is gone. An
         // allocation never released (manual release, or voided in the buffer)
         // must not reach the delegate through a "removed" email (owner, 21 Oct 2026).
-        const freedRow = (freed ?? [])[0] as { allocation_sent?: boolean } | undefined;
+        const freedRow = freed[0] as { allocation_sent?: boolean } | undefined;
         const wasTold = (freedRow ? !!freedRow.allocation_sent : allocation.allocation_sent) && !voided.has(allocation.application_id);
         if (wasTold) {
           try {
@@ -2314,7 +2204,7 @@ export default function AssignmentPage() {
     list.push(inv);
     invitesByCommittee.set(inv.committee_id, list);
   }
-  const inviteModalCommittee = inviteModalCommitteeId ? committees.find(c => c.id === inviteModalCommitteeId) ?? null : null;
+  const addChairCommittee = addChairCommitteeId ? committees.find(c => c.id === addChairCommitteeId) ?? null : null;
 
   // The seat board fills the window from lg up: the header stays put and only
   // its middle column scrolls.
@@ -2391,6 +2281,21 @@ export default function AssignmentPage() {
         </NeuCard>
       )}
 
+      {seatBoardOn && neverTold > 0 && (
+        <section
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 mb-3"
+          style={{ flex: 'none', background: '#FFFFFF', borderRadius: 20, padding: '10px 12px 10px 20px', fontFamily: OUTFIT, color: '#1C1410', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}
+        >
+          <p className="flex flex-wrap items-baseline gap-x-2.5" style={{ margin: 0, fontSize: 16.5, fontWeight: 700, lineHeight: 1.3 }}>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#8B2020', fontVariantNumeric: 'tabular-nums' }}>{neverTold}</span>
+            {neverTold === 1 ? 'delegate has a country and was never told' : 'delegates have a country and were never told'}
+          </p>
+          <CrispButton size={42} onClick={() => setReleaseFromDashboard(true)} disabled={sendingAllocationEmails}>
+            {neverTold === 1 ? 'Tell them' : 'Choose who to tell'}
+          </CrispButton>
+        </section>
+      )}
+
       {seatBoardOn && (
         <SeatBoard
           accepted={accepted}
@@ -2437,7 +2342,7 @@ export default function AssignmentPage() {
                     onClickPanel={() => handleChairClickOnCommittee(c)}
                     onRemoveChair={(userId, name) => handleRemoveChair(userId, c, name)}
                     onRevokeInvite={invite => handleRevokeInvite(invite, c)}
-                    onInvite={() => setInviteModalCommitteeId(c.id)}
+                    onAdd={() => setAddChairCommitteeId(c.id)}
                   />
                   </div>
                 ))}
@@ -2476,18 +2381,13 @@ export default function AssignmentPage() {
         );
       })()}
 
-      {inviteModalCommittee && conference && (
-        <InviteChairModal
+      {addChairCommittee && conference && (
+        <AddChairPopup
           conferenceId={conference.id}
-          committee={inviteModalCommittee}
-          onClose={() => setInviteModalCommitteeId(null)}
-          onInvited={name => {
-            setInviteModalCommitteeId(null);
-            showFlash('ok', `Invite sent to ${name}`);
-            // The invite row (id/token) is server-minted, fetch it silently
-            // instead of wiping the board behind a spinner.
-            loadData({ silent: true });
-          }}
+          committee={addChairCommittee}
+          pushDraftNotice={pushDraftNotice}
+          onClose={() => setAddChairCommitteeId(null)}
+          onDone={() => { void loadData({ silent: true }); }}
         />
       )}
 
@@ -2515,26 +2415,16 @@ export default function AssignmentPage() {
           freeMoveFirst={assignModal.freeMoveFirst}
           pushDraftNotice={pushDraftNotice}
           onClose={() => setAssignModal(null)}
-          onConflict={payload => { setConflict({ committee: assignModalCommittee, ...payload }); setAssignModal(null); }}
+          onConflict={payload => {
+            const { moveFrom, freeMoveFirst } = assignModal;
+            setConflict({ committee: assignModalCommittee, ...payload, move: moveFrom && freeMoveFirst ? { row: moveFrom, committeeId: freeMoveFirst.committeeId } : null });
+            setAssignModal(null);
+          }}
           onAssigned={(app, slot, seat, sentEmail) => {
             // A dragged move freed the old seat inside the modal: drop it here
             // too, recorded like every other free so a stale load cannot bring
             // it back.
-            const moved = assignModal.freeMoveFirst ? assignModal.moveFrom : undefined;
-            if (moved) {
-              setCommittees(prev => prev.map(c => ({
-                ...c,
-                conference_allocations: c.conference_allocations.filter(a => a.id !== moved.id),
-              })));
-              noteLocalMutation(`free:${moved.id}`, {
-                kind: 'free',
-                settled: ++mutSeq.current,
-                at: Date.now(),
-                allocationId: moved.id,
-                committeeId: assignModal.freeMoveFirst?.committeeId ?? null,
-                app: null,
-              });
-            }
+            if (assignModal.moveFrom && assignModal.freeMoveFirst) dropMovedRow({ row: assignModal.moveFrom, committeeId: assignModal.freeMoveFirst.committeeId });
             // Writes already succeeded inside the modal, commit the same
             // change locally and fetch the real row id silently.
             applyLocalAllocation(assignModalCommittee, app, slot, seat, sentEmail, true);
@@ -2605,6 +2495,7 @@ export default function AssignmentPage() {
           slot={conflict.slot}
           seat={conflict.seat}
           sibling={conflict.sibling}
+          move={conflict.move}
           pushDraftNotice={pushDraftNotice}
           onClose={() => setConflict(null)}
           onResolved={(msg, removedSiblingId) => {
@@ -2627,6 +2518,7 @@ export default function AssignmentPage() {
                 app: conflict.sibling.application_id ? allocationToApp(conflict.sibling) : null,
               });
             }
+            if (conflict.move) dropMovedRow(conflict.move);
             applyLocalAllocation(conflict.committee, conflict.app, conflict.slot, conflict.seat, false, true);
             setConflict(null);
             showFlash('ok', msg);

@@ -55,11 +55,11 @@ export const STORE_CSS = `
 .gv-s-a:focus-visible{outline:2px solid ${S.cream};outline-offset:3px;border-radius:4px}
 .gv-s-card{background:${S.card};border:1px solid ${S.line};border-radius:18px}
 
-.gv-s-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:12px;border:none;cursor:pointer;font:inherit;font-size:16px;font-weight:800;letter-spacing:-0.01em;text-decoration:none;white-space:nowrap;transition:background-color 160ms ease-out,box-shadow 160ms ease-out,color 160ms ease-out}
+.gv-s-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:15px;border:none;cursor:pointer;font:inherit;font-size:16px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background-color 160ms ease-out,box-shadow 160ms ease-out,color 160ms ease-out}
 .gv-s-btn:focus{outline:none}
 .gv-s-btn:focus-visible{outline:2px solid ${S.cream};outline-offset:3px}
-.gv-s-big{min-height:58px;padding:0 28px;font-size:17px}
-.gv-s-small{min-height:44px;padding:0 16px;font-size:14.5px}
+.gv-s-big{min-height:58px;border-radius:16px;padding:0 28px;font-size:17px}
+.gv-s-small{min-height:44px;border-radius:12px;padding:0 16px;font-size:14.5px}
 .gv-s-cream{background:${S.cream};color:${S.black}}
 .gv-s-cream:hover{background:#FFFFFF}
 .gv-s-outline{background:transparent;color:${S.cream};box-shadow:inset 0 0 0 1.5px rgba(246,242,232,.55)}
@@ -75,7 +75,7 @@ export const STORE_CSS = `
 
 .gv-s-bar{position:sticky;top:0;z-index:20;background:${S.black};border-bottom:1px solid ${S.edge}}
 @media (min-width:1024px){.gv-s-bar{top:calc(var(--gv-sale-bar-offset, 0px) + 72px)}}
-.gv-s-cue{position:absolute;right:52px;bottom:20px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:none;background:rgba(14,15,13,0.55);color:${S.cream};box-shadow:inset 0 0 0 1.5px rgba(246,242,232,.55);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;transition:opacity 200ms ease-out,box-shadow 160ms ease-out}
+.gv-s-cue{position:absolute;right:52px;bottom:20px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:none;background:rgba(14,15,13,0.55);color:${S.cream};box-shadow:inset 0 0 0 1.5px rgba(246,242,232,.55);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:opacity 200ms ease-out,box-shadow 160ms ease-out}
 .gv-s-cue:hover{box-shadow:inset 0 0 0 1.5px ${S.cream}}
 .gv-s-cue:focus{outline:none}
 .gv-s-cue:focus-visible{outline:2px solid ${S.cream};outline-offset:3px}
@@ -84,15 +84,15 @@ export const STORE_CSS = `
 @media (max-width:639px){.gv-s-cue{right:20px;bottom:14px}}
 @media (prefers-reduced-motion:reduce){.gv-s-cue{transition:none}}
 .gv-s-bar-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
-.gv-s-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;border:1px solid ${S.line};background:${S.card}}
-.gv-s-tab{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:${S.soft};transition:background-color 160ms ease-out,color 160ms ease-out}
+.gv-s-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:16px;border:1px solid ${S.line};background:${S.card}}
+.gv-s-tab{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:700;text-decoration:none;color:${S.soft};transition:background-color 160ms ease-out,color 160ms ease-out}
 .gv-s-tab:hover{color:${S.cream}}
 .gv-s-tab:focus{outline:none}
 .gv-s-tab:focus-visible{outline:2px solid ${S.cream};outline-offset:2px}
 .gv-s-tab[aria-current="page"]{background:${S.cream};color:${S.black}}
 .gv-s-bal{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:${S.soft}}
 .gv-s-bal b{color:${S.cream};font-weight:900;font-variant-numeric:tabular-nums}
-@media (max-width:639px){.gv-s-tab{padding:0 12px;font-size:12px;letter-spacing:.06em}}
+@media (max-width:639px){.gv-s-tab{padding:0 12px;font-size:14px}}
 
 .gv-s-cd{display:flex;gap:10px;flex-wrap:wrap}
 .gv-s-cd-box{min-width:84px;padding:12px 10px 10px;border-radius:14px;background:${S.card};border:1px solid ${S.line};text-align:center}

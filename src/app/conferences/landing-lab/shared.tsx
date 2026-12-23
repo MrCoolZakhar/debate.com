@@ -3,10 +3,6 @@
 
 import type { DelegatePrice } from '@/lib/publicFees';
 
-export const FOREST = '#1B3828';
-export const IVORY = '#EDE7D8';
-export const CREAM = '#FAF8F3';
-export const GOLD = '#B6871F';
 export const PALE_GOLD = '#EED98A';
 export const SANS = "var(--font-brand), sans-serif";
 

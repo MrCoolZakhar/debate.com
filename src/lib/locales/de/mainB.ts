@@ -210,7 +210,6 @@ export const deMainB: LocaleStrings = {
   voting_roster_joined: '{names} ist dem Gremium beigetreten.',
   voting_roster_open_roll_call: 'Öffne die Anwesenheitsfeststellung, um die Sitze zu vergeben.',
   voting_roster_not_in_vote: 'Diese Abstimmung schließt sie nicht ein.',
-  voting_observer_write_failed: 'Das Beobachterschild konnte nicht geändert werden. Prüfe dein Vorsitzpasswort und versuche es erneut.',
   voting_mark_present: 'Markiere mindestens 1 Delegation als anwesend',
   voting_sponsors: 'Einreicher',
   voting_in_favour: 'Dafür',

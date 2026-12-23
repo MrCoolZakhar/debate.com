@@ -210,7 +210,6 @@ export const jaMainB: LocaleStrings = {
   voting_roster_joined: '{names}がこの委員会に参加しました。',
   voting_roster_open_roll_call: '点呼を開いて着席させてください。',
   voting_roster_not_in_vote: 'この投票には含まれていません。',
-  voting_observer_write_failed: 'オブザーバーのプラカードを変更できませんでした。議長パスワードを確認して、もう一度お試しください。',
   voting_mark_present: '1人以上の大使を出席にしてください',
   voting_sponsors: 'スポンサー',
   voting_in_favour: '賛成',

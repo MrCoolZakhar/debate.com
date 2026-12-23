@@ -17,17 +17,10 @@
 // debounce — AGENTS.md RULE 4).
 
 import { useSyncExternalStore } from 'react';
-import { Timer, Gavel, Users, Mic, ScrollText } from 'lucide-react';
 import { caucusRemainingNow } from '@/lib/committeeService';
 import type { CaucusState } from '@/lib/types';
-import {
-  NeuInset, NeuIconDisc, NEU, NEU_GRADIENTS, OUTFIT, EASE,
-} from '@/components/neu';
+import { NEU, OUTFIT } from '@/components/neu';
 import { type LiveCommittee, type CaucusJson, fmtClock, votingBody } from './LiveModals';
-// Readable ink. `NEU.muted` is 2.81:1 here, `NEU.amber` 2.74:1, `NEU.green`
-// 4.30:1 and `NEU.deepGold` 2.72:1 — all four were carrying text in this file.
-// The raw palette values survive only on dots, rails and progress fills, where
-// the 3:1 non-text bar applies. See ./tokens for the measurements.
 import { SOFT, AMBER_INK, GREEN_INK, RED } from './tokens';
 
 // ── Clock plumbing ──────────────────────────────────────────────────────────
@@ -198,121 +191,55 @@ export function cardVariant(data: LiveCommittee, now: number = Date.now()): Card
 
 // ── Shared bits ─────────────────────────────────────────────────────────────
 
-function Eyebrow({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <p
-      className="text-[11px] font-bold uppercase"
-      style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.08em', ...style }}
-    >
-      {children}
-    </p>
-  );
+const LINE: React.CSSProperties = { margin: '6px 0 0', fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: SOFT, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' };
+
+function BodyTitle({ children }: { children: React.ReactNode }) {
+  return <h3 style={{ margin: 0, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: NEU.ink, overflowWrap: 'anywhere' }}>{children}</h3>;
 }
 
-/** Pressed-in track with an extruded fill. `pct` 0…100. */
-function Track({ pct, from, to, height = 9 }: { pct: number; from: string; to: string; height?: number }) {
-  const clamped = Math.max(0, Math.min(100, pct));
+/** How much of the time is used, growing from the reading-start edge. */
+function Track({ pct }: { pct: number }) {
   return (
-    <div
-      className="w-full overflow-hidden"
-      style={{ height, borderRadius: height, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-    >
-      <div
-        style={{
-          // inlineSize + marginInlineStart:0 keeps the fill growing from the
-          // reading-start edge in both LTR and RTL.
-          inlineSize: `${clamped}%`,
-          height: '100%',
-          borderRadius: height,
-          background: `linear-gradient(90deg, ${from}, ${to})`,
-          transition: `inline-size 900ms linear`,
-        }}
-      />
+    <div aria-hidden className="w-full overflow-hidden" style={{ height: 8, borderRadius: 8, backgroundColor: '#E9E1D1', marginTop: 12 }}>
+      <div style={{ inlineSize: `${Math.max(0, Math.min(100, pct))}%`, height: '100%', borderRadius: 8, backgroundColor: NEU.forest, transition: 'inline-size 900ms linear' }} />
     </div>
   );
 }
 
-/** Big tabular clock, the focal number of the two caucus variants. */
-function BigClock({ seconds, color, expired }: { seconds: number; color: string; expired: boolean }) {
+/** "4:12 left of 10:00". Smaller than the pop-up's one large number on purpose. */
+function ClockLine({ seconds, total, expired, running }: { seconds: number; total: number; expired: boolean; running: boolean }) {
   return (
-    <span
-      style={{
-        fontFamily: OUTFIT,
-        fontWeight: 900,
-        fontSize: 40,
-        lineHeight: 1,
-        letterSpacing: '0.01em',
-        color: expired ? AMBER_INK : color,
-        fontVariantNumeric: 'tabular-nums',
-      }}
-    >
-      {fmtClock(seconds)}
-    </span>
+    <p style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontSize: 16, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+      <b style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', color: expired ? AMBER_INK : NEU.forest }}>{fmtClock(seconds)}</b>
+      {' '}left of {fmtClock(total)}{expired ? ', time is up' : running ? '' : ', clock paused'}
+    </p>
   );
 }
 
 // ── Unmoderated caucus ──────────────────────────────────────────────────────
 
-/** No speakers list, no floor speaker — an unmod is a block of time and nothing
- *  else. So the card shows exactly that: how long the room asked for, and how
- *  much of it is left, ticking. */
+/** An unmod is a block of time and nothing else: no speaker, no queue. */
 export function UnmoderatedBody({ caucus }: { caucus: CaucusJson }) {
   const total = Math.max(0, caucus.totalTime ?? 0);
   const running = !!caucus.totalStartedAt;
   const now = useNowTick(running);
   const remaining = liveCaucusSeconds(caucus, now);
-  const elapsed = Math.max(0, total - remaining);
-  const pct = total > 0 ? (elapsed / total) * 100 : 0;
-  const expired = total > 0 && remaining <= 0;
+  const pct = total > 0 ? (Math.max(0, total - remaining) / total) * 100 : 0;
 
-  // A Consultation of the Whole is stored as an unmod but is a FORMAL sitting —
-  // the room stays in session under the chair, it does not break into informal
-  // lobbying. It gets its own label and its own copy.
+  // A Consultation of the Whole is stored as an unmod but is a FORMAL sitting,
+  // so it keeps its own name and its own words.
   const cow = isConsultation(caucus);
 
   return (
-    <div className="mt-4">
-      <Eyebrow style={{ fontSize: 10, marginBottom: 6 }}>
-        {cow ? 'Consultation of the Whole' : 'Unmoderated caucus'}
-      </Eyebrow>
-      <NeuInset style={{ padding: '14px 16px', borderRadius: 18 }}>
-        <div className="flex items-center gap-3.5">
-          <NeuIconDisc gradient={NEU_GRADIENTS.amber} emoji="Hourglass not done" icon={Timer} size={42} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <BigClock seconds={remaining} color={NEU.forest} expired={expired} />
-              <span className="text-xs font-bold" style={{ color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                left of {fmtClock(total)}
-              </span>
-            </div>
-            <p className="text-[11px] font-bold uppercase mt-1" style={{ color: expired ? AMBER_INK : running ? GREEN_INK : SOFT, fontFamily: OUTFIT, letterSpacing: '0.07em' }}>
-              {expired ? 'Time elapsed' : running ? 'Counting down' : 'Clock paused'}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3">
-          <Track pct={pct} from={NEU_GRADIENTS.amber[0]} to={NEU_GRADIENTS.amber[1]} />
-          <div className="flex items-center justify-between mt-1.5">
-            <span className="text-[10px] font-bold uppercase" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.07em' }}>
-              {fmtClock(elapsed)} used
-            </span>
-            <span className="text-[10px] font-bold uppercase" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.07em', fontVariantNumeric: 'tabular-nums' }}>
-              {fmtClock(total)} {cow ? 'consultation' : 'unmod'}
-            </span>
-          </div>
-        </div>
-
-        {caucus.purpose ? (
-          <p className="text-xs mt-2.5 truncate" style={{ color: SOFT, fontFamily: OUTFIT }} title={caucus.purpose}>
-            {caucus.purpose}
-          </p>
-        ) : null}
-      </NeuInset>
-      <p className="text-[11px] mt-2" style={{ color: SOFT, fontFamily: OUTFIT }}>
+    <div>
+      <BodyTitle>{cow ? 'Consultation of the Whole' : 'Unmoderated Caucus'}</BodyTitle>
+      <ClockLine seconds={remaining} total={total} expired={total > 0 && remaining <= 0} running={running} />
+      <Track pct={pct} />
+      {caucus.purpose ? <p style={{ ...LINE, marginTop: 10, color: NEU.ink }}>{caucus.purpose}</p> : null}
+      <p style={LINE}>
         {cow
           ? 'A formal sitting of the whole committee. The chair keeps the floor, but no speakers list runs.'
-          : 'The floor is informal. No speakers list runs during an unmod.'}
+          : 'The floor is informal, so no speakers list runs.'}
       </p>
     </div>
   );
@@ -320,62 +247,35 @@ export function UnmoderatedBody({ caucus }: { caucus: CaucusJson }) {
 
 // ── Moderated caucus ────────────────────────────────────────────────────────
 
-/** A moderated caucus DOES have a floor speaker and a queue, so the card keeps
- *  both (the shared speaker block and the up-next strip stay rendered around
- *  this body). What it adds is the thing the default layout could not answer
- *  for an organiser walking the corridor: how much of the caucus is left, and
- *  how many speaking slots the room has already spent. */
+/** How much of the caucus is left, and how many speaking slots it has spent. */
 export function ModeratedBody({ caucus }: { caucus: CaucusJson }) {
   const total = Math.max(0, caucus.totalTime ?? 0);
   const running = !!caucus.totalStartedAt;
   const now = useNowTick(running);
   const remaining = liveCaucusSeconds(caucus, now);
-  const elapsed = Math.max(0, total - remaining);
-  const pct = total > 0 ? (elapsed / total) * 100 : 0;
-  const expired = total > 0 && remaining <= 0;
+  const pct = total > 0 ? (Math.max(0, total - remaining) / total) * 100 : 0;
 
   const speakingTime = Math.max(0, caucus.speakingTime ?? 0);
-  // Capacity from the caucus's own totals, not the live tick — a number that
-  // reshuffles every second is unreadable. Matches the chair console's
-  // "max speakers = floor(total / speakingTime)".
+  // From the caucus's own totals, not the live tick: a number that reshuffles
+  // every second is unreadable. Matches the chair console.
   const capacity = speakingTime > 0 ? Math.floor(total / speakingTime) : 0;
   const spoken = caucus.spokenCountries?.length ?? 0;
 
-  // A Tour de Table is not a caucus with spare slots to fill — every present
-  // delegation speaks exactly once, in a fixed order, and the total time IS
-  // n x speakingTime. "3/12 slots used" reads as spare capacity; the true
-  // reading is progress through the room.
+  // In a Tour de Table every present delegation speaks once, so the count is
+  // progress through the room, never spare slots.
   const tour = isTourDeTable(caucus);
 
   return (
-    <div className="mt-4">
-      <Eyebrow style={{ fontSize: 10, marginBottom: 6 }}>
-        {tour ? 'Tour de Table' : 'Caucus clock'}
-      </Eyebrow>
-      <NeuInset style={{ padding: '13px 15px', borderRadius: 18 }}>
-        <div className="flex items-center gap-3.5">
-          <NeuIconDisc gradient={NEU_GRADIENTS.sage} emoji="Speaking head" icon={Mic} size={38} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <BigClock seconds={remaining} color={NEU.forest} expired={expired} />
-              <span className="text-xs font-bold" style={{ color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                left of {fmtClock(total)}
-              </span>
-            </div>
-            {speakingTime > 0 && (
-              <p className="text-[11px] font-bold uppercase mt-1" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.07em', fontVariantNumeric: 'tabular-nums' }}>
-                {fmtClock(speakingTime)} per speaker
-                {capacity > 0 && (tour
-                  ? <> · {spoken} of {capacity} spoken</>
-                  : <> · {spoken}/{capacity} slots used</>)}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="mt-3">
-          <Track pct={pct} from={NEU_GRADIENTS.sage[1]} to={NEU_GRADIENTS.forest[0]} height={8} />
-        </div>
-      </NeuInset>
+    <div>
+      <BodyTitle>{tour ? 'Tour de Table' : 'Moderated Caucus'}</BodyTitle>
+      <ClockLine seconds={remaining} total={total} expired={total > 0 && remaining <= 0} running={running} />
+      <Track pct={pct} />
+      {speakingTime > 0 && (
+        <p style={{ ...LINE, marginTop: 10 }}>
+          {fmtClock(speakingTime)} per speaker
+          {capacity > 0 && (tour ? <>, {spoken} of {capacity} have spoken</> : <>, {spoken} of {capacity} slots used</>)}
+        </p>
+      )}
     </div>
   );
 }
@@ -384,128 +284,44 @@ export function ModeratedBody({ caucus }: { caucus: CaucusJson }) {
 
 /** WHAT IS ACTUALLY READABLE HERE.
  *
- *  Individual ballots are NOT persisted. /voting/[code] holds the whole roll in
- *  React state (`const [votes, setVotes] = useState<DelegateVote[]>([])`) and
- *  the only thing it ever writes is the finished verdict, via
- *  `updateDocumentStatusInDB(docId, 'passed' | 'failed')` — i.e. documents.status.
- *  There is no votes table, no tally column, nothing in committees.caucus.
- *
- *  So this panel refuses to invent a "14 of 30 voted" number. It shows the two
- *  things that ARE genuine and live: the ballot BASE (the roll call, which is
- *  in `delegates.status` and moves in real time as chairs mark delegations), and
- *  the VERDICT once the chair's screen persists it. The gap is stated on the
- *  card rather than papered over. */
+ *  Individual ballots are NOT persisted: /voting/[code] holds the roll in React
+ *  state and writes only the finished verdict (documents.status). So this never
+ *  invents a "14 of 30 voted" number. It shows who can vote (the roll call,
+ *  live in `delegates.status`) and the verdict once it is saved. */
 export function VotingBody({ data }: { data: LiveCommittee }) {
   const drs = data.documents.filter((d) => d.type === 'draft-resolution');
   const onFloor = drs.find((d) => d.status === 'introduced') ?? null;
-  // Most recent verdict we can see. Documents come back in insert order, so the
-  // last resolved DR is the one the room just finished with.
+  // Documents come back in insert order, so the last resolved DR is the one the
+  // room just finished with.
   const resolved = [...drs].reverse().find((d) => d.status === 'passed' || d.status === 'failed') ?? null;
   const subject = onFloor ?? resolved;
 
-  // Observers are in the room but not in the voting body, so they can never cast
-  // a ballot and must not pad the denominator (chair/[code]/page.tsx:2627-2628).
+  // Observers can never cast a ballot, so they must not pad the total.
   const body = votingBody(data);
   const total = body.length;
   const voting = body.filter((d) => d.status === 'present-voting').length;
   const present = body.filter((d) => d.status === 'present').length;
   const absent = total - voting - present;
-  const eligible = voting + present;
 
   const verdict = onFloor ? null : resolved?.status ?? null;
-  // Was green / amber / deepGold — 4.30:1, 2.74:1 and 2.72:1 as text, all
-  // below AA, and 'failed' and 'Balloting' were nearly the same amber. Now
-  // three readable, distinguishable hues: adopted, rejected, still counting.
   const verdictColor = verdict === 'passed' ? GREEN_INK : verdict === 'failed' ? RED : AMBER_INK;
-
-  const pctOf = (n: number) => (total > 0 ? (n / total) * 100 : 0);
+  const about = subject?.docCode && subject.title ? subject.title
+    : subject?.sponsors.length ? `Sponsored by ${subject.sponsors.join(', ')}` : null;
 
   return (
-    <div className="mt-4">
-      <Eyebrow style={{ fontSize: 10, marginBottom: 6 }}>Voting procedure</Eyebrow>
-      <NeuInset style={{ padding: '14px 16px', borderRadius: 18 }}>
-        {/* Subject of the vote */}
-        <div className="flex items-center gap-3">
-          <NeuIconDisc gradient={NEU_GRADIENTS.gold} emoji="Ballot box with ballot" icon={Gavel} size={40} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-extrabold [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              {subject ? (subject.docCode || subject.title || 'Draft resolution') : 'Vote in progress'}
-            </p>
-            <p className="text-[11px] [overflow-wrap:anywhere]" style={{ color: SOFT, fontFamily: OUTFIT }}>
-              {subject?.docCode && subject.title ? subject.title : subject?.sponsors.length ? `Sponsored by ${subject.sponsors.slice(0, 3).join(', ')}` : 'On the floor'}
-            </p>
-          </div>
-          <span
-            className="text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0"
-            style={{
-              color: verdictColor,
-              backgroundColor: NEU.surface,
-              boxShadow: `0 0 0 1.5px ${verdictColor}44, ${NEU.outSm}`,
-              fontFamily: OUTFIT,
-            }}
-          >
-            {verdict === 'passed' ? 'Passed' : verdict === 'failed' ? 'Failed' : 'Balloting'}
-          </span>
-        </div>
-
-        {/* The ballot base — genuinely live, straight off the roll call */}
-        <div className="mt-3.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[10px] font-bold uppercase" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.07em' }}>
-              Ballots expected
-            </span>
-            <span style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 17, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
-              {eligible}
-              <span className="text-xs font-bold" style={{ color: SOFT }}> / {total} delegations</span>
-            </span>
-          </div>
-          {/* Three-way roll split: present & voting, present, absent. */}
-          <div
-            className="w-full overflow-hidden flex mt-2"
-            style={{ height: 10, borderRadius: 10, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-          >
-            <span
-              title={`${voting} present & voting`}
-              style={{ inlineSize: `${pctOf(voting)}%`, background: `linear-gradient(90deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`, transition: `inline-size 600ms ${EASE}` }}
-            />
-            <span
-              title={`${present} present (may abstain)`}
-              style={{ inlineSize: `${pctOf(present)}%`, background: `linear-gradient(90deg, ${NEU_GRADIENTS.sage[1]}, ${NEU_GRADIENTS.sage[0]})`, transition: `inline-size 600ms ${EASE}` }}
-            />
-            <span title={`${absent} absent`} style={{ inlineSize: `${pctOf(absent)}%`, backgroundColor: 'transparent' }} />
-          </div>
-          <div className="flex items-center gap-3 mt-2 flex-wrap">
-            {[
-              { n: voting, label: 'P & V', color: NEU.forest },
-              { n: present, label: 'Present', color: NEU.green },
-              { n: absent, label: 'Absent', color: SOFT },
-            ].map((k) => (
-              <span key={k.label} className="inline-flex items-center gap-1.5">
-                <span className="rounded-full flex-shrink-0" style={{ width: 7, height: 7, backgroundColor: k.color }} />
-                <span className="text-[10px] font-bold uppercase" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}>
-                  {k.n} {k.label}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Resolution pipeline — how far through its DRs the committee is. */}
-        {drs.length > 1 && (
-          <p className="text-[11px] mt-3 flex items-center gap-1.5" style={{ color: SOFT, fontFamily: OUTFIT }}>
-            <ScrollText size={12} style={{ flexShrink: 0 }} />
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {drs.filter((d) => d.status === 'passed' || d.status === 'failed').length} of {drs.length} draft resolutions voted on
-            </span>
-          </p>
-        )}
-      </NeuInset>
-
-      {/* The honest gap, stated on the card. */}
-      <p className="text-[11px] mt-2 flex items-start gap-1.5" style={{ color: SOFT, fontFamily: OUTFIT }}>
-        <Users size={12} style={{ flexShrink: 0, marginBlockStart: 2 }} />
-        <span>Ballots are cast on the chair&apos;s voting screen and are not stored. Only the verdict reaches this page.</span>
+    <div>
+      <BodyTitle>{subject ? (subject.docCode || subject.title || 'Draft Resolution') : 'Vote in Progress'}</BodyTitle>
+      {about && <p style={{ ...LINE, marginTop: 3, color: NEU.ink }}>{about}</p>}
+      <p style={LINE}>
+        <b style={{ color: verdictColor }}>{verdict === 'passed' ? 'Passed' : verdict === 'failed' ? 'Failed' : 'Voting now'}</b>
+        , {voting + present} of {total} delegations can vote: {voting} present and voting, {present} present, {absent} absent
       </p>
+      {drs.length > 1 && (
+        <p style={LINE}>
+          {drs.filter((d) => d.status === 'passed' || d.status === 'failed').length} of {drs.length} draft resolutions voted on
+        </p>
+      )}
+      <p style={LINE}>Votes are counted on the chair&apos;s screen. Only the result reaches this page.</p>
     </div>
   );
 }
@@ -528,8 +344,8 @@ export function FloorDetail({ data }: { data: LiveCommittee }) {
   if (!session || session.endedAt) return null;
   const variant = cardVariant(data);
   const caucus = activeCaucus(session);
-  if (variant === 'unmoderated' && caucus) return <div className="mb-5"><UnmoderatedBody caucus={caucus} /></div>;
-  if (variant === 'moderated' && caucus) return <div className="mb-5"><ModeratedBody caucus={caucus} /></div>;
-  if (variant === 'voting') return <div className="mb-5"><VotingBody data={data} /></div>;
+  if (variant === 'unmoderated' && caucus) return <div className="mb-7"><UnmoderatedBody caucus={caucus} /></div>;
+  if (variant === 'moderated' && caucus) return <div className="mb-7"><ModeratedBody caucus={caucus} /></div>;
+  if (variant === 'voting') return <div className="mb-7"><VotingBody data={data} /></div>;
   return null;
 }

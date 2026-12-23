@@ -392,7 +392,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               <button
                 onClick={() => setShowLangMenu((v) => !v)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors focus:outline-none"
-                style={{ color: overlay ? '#EDE7D8' : '#1B3828', fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', textShadow: overlay ? '0 1px 4px rgba(0,0,0,0.35)' : undefined }}
+                style={{ color: overlay ? '#EDE7D8' : '#1B3828', fontSize: '12px', fontWeight: 700, textShadow: overlay ? '0 1px 4px rgba(0,0,0,0.35)' : undefined }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = overlay ? 'rgba(250,248,243,0.14)' : 'rgba(27,56,40,0.07)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
               >
@@ -421,7 +421,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                       color: language === lang ? '#1B3828' : '#9A8A78',
                       fontWeight: language === lang ? 800 : 600,
                       fontFamily: "var(--font-brand), sans-serif",
-                      letterSpacing: '0.04em',
                       backgroundColor: 'transparent',
                       border: 'none',
                       cursor: 'pointer',
@@ -482,7 +481,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 padding: '7px 16px 7px 14px',
                 fontSize: '13px',
                 fontWeight: 700,
-                letterSpacing: '0.04em',
                 fontFamily: "var(--font-brand), sans-serif",
                 transition: 'background-color 150ms ease',
               }}
@@ -644,7 +642,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                       color: language === lang ? '#EED98A' : '#1B3828',
                       border: language === lang ? 'none' : '1px solid rgba(27,56,40,0.18)',
                       fontFamily: "var(--font-brand), sans-serif",
-                      letterSpacing: '0.06em',
                       cursor: 'pointer',
                     }}
                   >

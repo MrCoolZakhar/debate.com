@@ -37,6 +37,7 @@ import {
   AMBASSADOR_ANSWER_KEYS, fetchAmbassadorProgram, fetchMyAmbassadorApplication, submitAmbassadorApplication,
   type AmbassadorAnswerKey, type AmbassadorAnswers, type AmbassadorProgram, type MyAmbassadorApplication,
 } from '@/lib/ambassadorProgram';
+import PersonFace from '@/components/PersonFace';
 
 const FONT = 'var(--font-brand), Inter, system-ui, sans-serif';
 // The pixel font for APPLICATION SENT (not preloaded: it only draws on the Sent screen).
@@ -85,19 +86,19 @@ const CSS = `
 .gv-amb-strip{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(90% 85% at 25% 60%,#C2413F 0%,#9E2A2B 45%,#4E1314 100%);padding:24px 28px;color:#FFF8EE;display:flex;align-items:center;gap:22px;flex-wrap:wrap;text-align:left}
 .gv-amb-foot{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:10px 12px;border-radius:16px;background:rgba(237,231,216,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px -10px rgba(27,56,40,.35)}
 .gv-amb-back{display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px;border:none;border-radius:12px;background:transparent;color:${INK};font:700 15px ${FONT};cursor:pointer}
-.gv-amb-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;padding:0 26px;border:none;border-radius:12px;background:linear-gradient(90deg,#1B3828,#2A5A3C);color:${GOLD};font:700 15.5px ${FONT};cursor:pointer;box-shadow:0 8px 18px -10px rgba(27,56,40,.7);text-decoration:none}
+.gv-amb-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;padding:0 26px;border:none;border-radius:15px;background:#1B3828;color:#FFFFFF;font:700 15.5px ${FONT};cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);text-decoration:none}
 .gv-amb-primary:disabled{opacity:.6;cursor:default}
 .gv-amb-back:focus,.gv-amb-primary:focus,.gv-amb-ghost:focus,.gv-amb-add:focus,.gv-amb-icon:focus{outline:none}
 .gv-amb-back:focus-visible,.gv-amb-primary:focus-visible,.gv-amb-ghost:focus-visible,.gv-amb-add:focus-visible,.gv-amb-icon:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-amb-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border-radius:16px;border:2px dashed rgba(27,56,40,.25);background:#F6F2E8;color:${FOREST};font:700 15px ${FONT};cursor:pointer}
-.gv-amb-ghost{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border:none;border-radius:12px;box-shadow:inset 0 0 0 1.5px rgba(27,56,40,.3);background:#FFFFFF;color:${INK};font:700 14px ${FONT};cursor:pointer}
+.gv-amb-ghost{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border:none;border-radius:13px;box-shadow:inset 0 0 0 1.5px rgba(27,56,40,.3);background:#FFFFFF;color:${INK};font:700 14px ${FONT};cursor:pointer}
 .gv-amb-entry{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(27,56,40,.1)}
 .gv-amb-icon{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border:none;border-radius:10px;background:transparent;color:${INK_SOFT};cursor:pointer}
 .gv-amb-icon:hover{background:rgba(27,56,40,.06)}
 .gv-amb-link{background:none;border:none;padding:0;font:inherit;font-weight:800;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gv-amb-sent{position:relative;max-width:720px;margin:0 auto;border-radius:26px;overflow:hidden;background:radial-gradient(90% 85% at 25% 40%,#C2413F 0%,#9E2A2B 45%,#4E1314 100%);color:#FFF8EE;padding:46px 28px 40px;text-align:center;box-shadow:0 40px 80px -40px rgba(78,19,20,.7)}
-.gv-amb-gold{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 26px;border:none;border-radius:12px;background:${GOLD};color:#2A2205;font:800 15.5px ${FONT};cursor:pointer;box-shadow:0 4px 0 #B9A24B;text-decoration:none}
-.gv-amb-outline{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 22px;border:none;border-radius:12px;background:transparent;color:#FFF8EE;font:700 15.5px ${FONT};cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,248,238,.55)}
+.gv-amb-gold{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 26px;border:none;border-radius:15px;background:#EED98A;color:#1C1410;font:700 15.5px ${FONT};cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 -1px 0 rgba(120,88,10,0.22),0 1px 2px rgba(90,66,10,0.28);text-decoration:none}
+.gv-amb-outline{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 22px;border:none;border-radius:15px;background:transparent;color:#FFF8EE;font:700 15.5px ${FONT};cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,248,238,.55)}
 .gv-amb-gold:focus,.gv-amb-outline:focus{outline:none}
 .gv-amb-gold:focus-visible,.gv-amb-outline:focus-visible{outline:2px solid #FFF8EE;outline-offset:3px}
 @media (max-width:560px){.gv-amb-card{padding:18px 16px}.gv-amb-strip{padding:20px 18px}}
@@ -588,10 +589,7 @@ export default function AmbassadorApplyClient() {
           <>
             <div className="gv-amb-card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 14, background: '#F6F2E8' }}>
-                {profile?.avatar
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={profile.avatar} alt="" width={46} height={46} style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
-                  : <span aria-hidden style={{ width: 46, height: 46, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', background: FOREST, color: GOLD, fontWeight: 800 }}>{(profile?.name ?? '?').slice(0, 1).toUpperCase()}</span>}
+                <PersonFace name={profile?.name} url={profile?.avatar} size={46} country={profile?.nationality} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 16, fontWeight: 700, overflowWrap: 'anywhere' }}>{profile?.name}</div>
                   <div style={{ fontSize: 13, color: INK_SOFT, overflowWrap: 'anywhere' }}>{[profile?.email, profile?.nationality, 'from your account'].filter(Boolean).join(' · ')}</div>

@@ -210,7 +210,6 @@ export const ruMainB: LocaleStrings = {
   voting_roster_joined: 'К комитету присоединились: {names}.',
   voting_roster_open_roll_call: 'Откройте перекличку, чтобы посадить их на места.',
   voting_roster_not_in_vote: 'Они не участвуют в этом голосовании.',
-  voting_observer_write_failed: 'Не удалось изменить табличку наблюдателя. Проверьте пароль председателя и повторите попытку.',
   voting_mark_present: 'Отметьте присутствующим хотя бы одного делегата',
   voting_sponsors: 'Авторы',
   voting_in_favour: 'За',

@@ -1,9 +1,9 @@
 /**
  * The card a post wears on the index and in the "keep reading" block.
  *
- * Cover drawing, shelf (icon and word), headline, standfirst, then date and
- * reading time as plain typography. `compact` is the small "Start here" card
- * at the top of /blog.
+ * In "keep reading": the cover, shelf, headline, standfirst, then date and
+ * reading time as plain typography. On /blog (`compact`): a small picture, the
+ * headline and a line or two of overview.
  *
  * The whole card is ONE anchor, so the hit area is the card and the link is a
  * plain server-rendered <a href> (CLAUDE.md §4: every sitemap URL must be
@@ -14,16 +14,14 @@
 import Link from '@/app/conferences/IntentLink';
 import { CalendarDays, Clock } from 'lucide-react';
 import type { BlogPost } from '@/app/blog/posts';
-import { SHELVES, formatPostDate } from './blogTaxonomy';
+import { SHELVES, formatPostDate, postOverview } from './blogTaxonomy';
 import GuidePlate from './GuidePlate';
 import { CardPhoto } from './BlogPhoto';
 
 const C = {
-  surface: '#FAF8F3',
-  rule: '#D8CDB6',
-  forest: '#1B3828',
+  ink: '#1C1410',
   inkSoft: '#55483C',
-  muted: '#9A8A78',
+  muted: '#6B5F52',
 };
 
 function Meta({ post }: { post: BlogPost }) {
@@ -53,37 +51,30 @@ export default function BlogCard({
   // An edition of Gavelling Monthly shows the series name instead of its shelf's.
   const label = post.series === 'monthly' ? 'Gavelling Monthly' : shelf.label;
 
-  // The "Start here" picks at the top of /blog: a small thumbnail beside the
-  // shelf and headline, nothing else, so six fit where one lead card used to.
+  // Every card on /blog: the picture beside the title and a line or two about it.
   if (compact) {
     return (
       <Link
         href={`/blog/${post.slug}`}
-        className="gv-card group flex h-full items-stretch gap-3 overflow-hidden rounded-2xl p-2.5 no-underline"
-        style={{ background: C.surface, border: `1.5px solid ${C.rule}`, '--gv-accent': shelf.accent } as React.CSSProperties}
+        className="gv-card flex h-full items-start gap-3.5 rounded-[20px] p-3 no-underline"
       >
-        <div className="w-[92px] shrink-0 overflow-hidden rounded-xl sm:w-[104px]" style={{ aspectRatio: '1 / 1' }}>
+        <div className="w-[96px] shrink-0 overflow-hidden rounded-[10px]" style={{ aspectRatio: '1 / 1' }}>
           {post.photo ? (
             <CardPhoto id={post.photo} thumb />
           ) : (
             <GuidePlate category={post.category} slug={post.slug} tone="light" bare />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5 pr-1">
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: shelf.accent }}>
-            <Icon size={13} strokeWidth={2.3} aria-hidden="true" />
-            {label}
-          </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5 pr-1">
           <h3
             className="m-0 font-extrabold [overflow-wrap:anywhere]"
-            title={post.title}
-            style={{ color: C.forest, fontSize: '14.5px', lineHeight: 1.28, letterSpacing: '-0.005em' }}
+            style={{ color: C.ink, fontSize: '15.5px', lineHeight: 1.25, letterSpacing: '-0.012em' }}
           >
             {post.title}
           </h3>
-          <span className="text-[11.5px]" style={{ color: C.muted }}>
-            {post.readingMinutes} min read
-          </span>
+          <p className="m-0 text-[13.5px] leading-[1.42] [text-wrap:pretty]" style={{ color: C.inkSoft }}>
+            {postOverview(post.description)}
+          </p>
         </div>
       </Link>
     );
@@ -92,10 +83,10 @@ export default function BlogCard({
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="gv-card group flex h-full flex-col overflow-hidden rounded-2xl no-underline"
-      style={{ background: C.surface, border: `1.5px solid ${C.rule}`, '--gv-accent': shelf.accent } as React.CSSProperties}
+      className="gv-card flex h-full flex-col overflow-hidden rounded-[20px] no-underline"
+      style={{ '--gv-accent': shelf.accent } as React.CSSProperties}
     >
-      <div style={{ aspectRatio: '400 / 250', borderBottom: `1.5px solid ${C.rule}` }}>
+      <div style={{ aspectRatio: '400 / 250' }}>
         {post.photo ? (
           <CardPhoto id={post.photo} />
         ) : (
@@ -109,7 +100,7 @@ export default function BlogCard({
         </span>
         <h3
           className="m-0 font-extrabold"
-          style={{ color: C.forest, fontSize: '17.5px', lineHeight: 1.26, letterSpacing: '-0.008em' }}
+          style={{ color: C.ink, fontSize: '17.5px', lineHeight: 1.26, letterSpacing: '-0.008em' }}
         >
           {post.title}
         </h3>

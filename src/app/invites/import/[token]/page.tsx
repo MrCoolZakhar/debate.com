@@ -5,14 +5,14 @@
 // An imported applicant (roster uploaded by an organizer, no account yet)
 // receives a personal link to this page in their invitation email. Unlike the
 // delegation invite (which redirects immediately), this page shows a real
-// landing first: it names the conference, their seat, and offers a claim CTA.
+// landing first: it names the conference and their allocation, and offers one button.
 //
 // Flow:
 //  1. Resolve the token via the anon-callable `get_import_invite` RPC. The
 //     token is the sole credential and lives in the path.
-//  2. Signed out: CREATE MY ACCOUNT / I ALREADY HAVE AN ACCOUNT, both carrying
-//     ?next back here so they return to claim after auth.
-//  3. Signed in: CLAIM MY REGISTRATION calls `claim_import_invite`, which
+//  2. Signed out: one button opens the log in or sign up pop-up, which comes back
+//     here to claim.
+//  3. Signed in: "Claim my place" calls `claim_import_invite`, which
 //     attaches the application + allocations to the caller, then we land them
 //     on the conference role view.
 //  4. (21 Dec 2026) A used link still resolves: its card says the place is
@@ -26,23 +26,16 @@
 //     reported. Any other failure is ONE plain sentence, never a database
 //     message, and is still reported.
 
-import AuthLink from '@/components/auth/AuthLink';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
-import { Landmark } from 'lucide-react';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { useAuth } from '@/components/AuthProvider';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
-import SiteNav from '@/components/SiteNav';
-import { Eyebrow, OUTFIT } from '@/app/account/accountUi';
-import { NEU, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
-import { GoldButton, GoldButtonStyles } from '@/components/GoldButton';
+import { openAuth } from '@/lib/authModal';
+import InviteCard, { InviteLoading, useSwitchAccount } from '@/components/invites/InviteCard';
 import { formatConferenceDates } from '@/lib/conferenceDates';
 
-const MONO_STACK = "var(--font-brand), sans-serif";
-const DANGER = '#8B2020';
 const COULD_NOT_OPEN = 'We could not open this invite. Try again, or ask the person who sent it for a new link.';
 
 interface InviteConference {
@@ -83,56 +76,9 @@ interface ImportInvite {
   allocation?: InviteAllocation | null;
 }
 
-// Forest-and-gold pill, the primary link CTA — the same recipe as
-// NeuButton's rendered (non-hover) state, usable as a <Link>.
-const primaryPillStyle: React.CSSProperties = {
-  background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-  color: NEU.gold, textDecoration: 'none', fontFamily: OUTFIT, fontWeight: 800,
-  boxShadow: `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`,
+const ROLE_WORD: Record<string, string> = {
+  delegate: 'Delegate', 'head-delegate': 'Head delegate', 'faculty-advisor': 'Faculty advisor', chair: 'Chair', observer: 'Observer',
 };
-
-// Quieter secondary pill: surface fill, forest ink, soft extrusion.
-const secondaryPillStyle: React.CSSProperties = {
-  backgroundColor: NEU.surface, color: NEU.forest, textDecoration: 'none',
-  fontFamily: OUTFIT, fontWeight: 800, boxShadow: NEU.outSm,
-};
-
-function formatDateRange(start: string | null, end: string | null): string | null {
-  return formatConferenceDates(start, end, { style: 'dmy', fallback: '' }) || null;
-}
-
-function roleLabel(role: string): string {
-  return role.replace(/-/g, ' ').toUpperCase();
-}
-
-function Spinner() {
-  return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: NEU.base }}>
-      <div className="w-7 h-7 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
-    </div>
-  );
-}
-
-// Shared card shell — the same recipe as the delegation-invite failure card.
-function CardShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: NEU.base }}>
-      <SiteNav />
-      <div className="relative z-10 flex-1 px-6 py-14 flex items-start justify-center">
-        <div
-          className="w-full rounded-[24px] px-8 py-10"
-          style={{
-            maxWidth: 460,
-            backgroundColor: NEU.surface,
-            boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)`,
-          }}
-        >
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function ImportInvitePage() {
   const router = useRouter();
@@ -227,205 +173,92 @@ export default function ImportInvitePage() {
     setClaimError(COULD_NOT_OPEN);
   }
 
-  if (state === 'loading') return <Spinner />;
+  const { switching, switchAccount } = useSwitchAccount(nextPath);
 
-  if (state === 'invalid') {
-    return (
-      <CardShell>
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          This Link Doesn&apos;t Work
-        </h1>
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-          We couldn&apos;t find a registration for this link. The organisers may have removed it, or the link was cut off when it was copied. Open the full link from your email again, or ask the organisers to send you a new one.
-        </p>
-        <Link href={user ? '/account/conferences' : '/conferences/explore'} className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
-          {user ? 'My conferences' : 'Browse conferences'}
-        </Link>
-      </CardShell>
-    );
-  }
+  if (state === 'loading' || authLoading) return <InviteLoading />;
+
+  const conf = invite?.conference ?? null;
 
   if (state === 'error') {
     return (
-      <CardShell>
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          Invitation Not Opened
-        </h1>
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-          {COULD_NOT_OPEN}
-        </p>
-        <button
-          type="button"
-          onClick={() => { setState('loading'); void resolve(); }}
-          className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none"
-          style={{ ...primaryPillStyle, border: 'none', cursor: 'pointer' }}
-        >
-          Try again
-        </button>
-      </CardShell>
+      <InviteCard
+        conference={null} title="Invitation Not Opened" line={COULD_NOT_OPEN}
+        primary={{ label: 'Try again', onClick: () => { setState('loading'); void resolve(); } }}
+      />
     );
   }
+
+  if (state === 'invalid' || !invite || !conf) {
+    return (
+      <InviteCard
+        conference={null} title="This Link Doesn't Work"
+        line="The organisers may have removed your registration, or the link was cut off when it was copied. Open the full link from your email again, or ask them for a new one."
+        primary={user ? { label: 'My conferences', href: '/account/conferences' } : { label: 'Browse conferences', href: '/conferences/explore' }}
+      />
+    );
+  }
+
+  const account = user ? { email: user.email ?? '', switching, onSwitch: () => { setClaimError(''); void switchAccount(); } } : undefined;
 
   if (state === 'duplicate' && duplicate) {
     return (
-      <CardShell>
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          You Already Have a Place
-        </h1>
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-          {duplicate.message}
-        </p>
-        <Link href={duplicate.href} className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
-          Open my dashboard
-        </Link>
-      </CardShell>
+      <InviteCard
+        conference={conf} title="You Already Have a Place" line={duplicate.message} account={account}
+        primary={{ label: 'Open my dashboard', href: duplicate.href }}
+      />
     );
   }
 
+  const acr = conf.acronym || conf.full_name || 'this conference';
+
   if (state === 'claimed') {
-    const usedConf = invite?.conference;
-    const acr = usedConf?.acronym || usedConf?.full_name || 'this conference';
-    const yours = !!user && invite?.yours === true;
-    const by = invite?.claimed_email_masked ? `, using the account ${invite.claimed_email_masked}` : '';
+    if (user && invite.yours === true) {
+      return (
+        <InviteCard
+          conference={conf} title="You're Already In"
+          line={`Your place at ${acr} is on this account. This link has already done its job.`}
+          primary={{ label: 'Open my dashboard', href: `/conferences/${conf.slug}/role/${invite.role || 'delegate'}` }}
+          secondary={{ label: 'My conferences', href: '/account/conferences' }}
+        />
+      );
+    }
+    const by = invite.claimed_email_masked ? `, using the account ${invite.claimed_email_masked}` : '';
     const joined = `Someone already joined ${acr} with this link${by}.`;
-    const pill = 'inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none';
     return (
-      <CardShell>
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          {yours ? <>You&apos;re Already In</> : 'This Invitation Has Been Used'}
-        </h1>
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55, overflowWrap: 'anywhere' }}>
-          {yours
-            ? `Your place at ${acr} is on this account. This link has already done its job.`
-            : user
-              ? `${joined} You're logged in with a different account. If the place is yours, log out and log in with that account. If not, ask the organisers of ${acr} to send you a new link.`
-              : `${joined} If that's you, log in to open your dashboard.`}
-        </p>
-        {yours ? (
-          <div className="flex flex-wrap gap-3">
-            {usedConf && (
-              <Link href={`/conferences/${usedConf.slug}/role/${invite?.role || 'delegate'}`} className={pill} style={primaryPillStyle}>
-                Open my dashboard
-              </Link>
-            )}
-            <Link href="/account/conferences" className={pill} style={secondaryPillStyle}>
-              My conferences
-            </Link>
-          </div>
-        ) : user ? (
-          <Link href="/account/conferences" className={pill} style={primaryPillStyle}>
-            My conferences
-          </Link>
-        ) : (
-          <AuthLink next={nextPath} className={pill} style={primaryPillStyle}>
-            Log in
-          </AuthLink>
-        )}
-      </CardShell>
+      <InviteCard
+        conference={conf} title="This Invitation Has Been Used"
+        line={user
+          ? `${joined} If the place is yours, switch to that account. If not, ask the organisers of ${acr} to send you a new link.`
+          : `${joined} If that's you, log in to open your dashboard.`}
+        primary={user
+          ? { label: switching ? 'Signing out…' : 'Switch account', onClick: () => { void switchAccount(); }, disabled: switching }
+          : { label: 'Log in', onClick: () => openAuth({ next: nextPath }) }}
+        secondary={user ? { label: 'My conferences', href: '/account/conferences' } : undefined}
+      />
     );
   }
 
   // Open invitation
-  const conf = invite!.conference!;
-  const alloc = invite!.allocation ?? null;
-  const dateLine = conf.dates_tbd ? null : formatDateRange(conf.start_date, conf.end_date);
-  const placeLine = [conf.city, conf.country].filter(Boolean).join(', ');
-  const whenWhere = [dateLine, placeLine].filter(Boolean).join(' · ');
+  const alloc = invite.allocation ?? null;
+  const dates = conf.dates_tbd ? '' : formatConferenceDates(conf.start_date, conf.end_date, { style: 'dmy', fallback: '' });
+  const place = [conf.city, conf.country].filter(Boolean).join(', ');
+  const role = invite.role ?? 'delegate';
+  const roleWord = ROLE_WORD[role] ?? role.replace(/-/g, ' ');
 
   return (
-    <CardShell>
-      {conf.logo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={conf.logo_url}
-          alt={`${conf.acronym} logo`}
-          width={56}
-          height={56}
-          style={{ width: 56, height: 56, borderRadius: 16, objectFit: 'cover', marginBottom: 20, boxShadow: NEU.outSm }}
-        />
-      ) : (
-        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={56} style={{ marginBottom: 20 }} />
-      )}
-
-      <Eyebrow>You are invited</Eyebrow>
-      <h1 className="font-black text-2xl mt-2 mb-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.15 }}>
-        {conf.full_name}
-      </h1>
-      {whenWhere && (
-        <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-          {whenWhere}
-        </p>
-      )}
-
-      {/* Pressed-in details panel */}
-      <div className="rounded-2xl px-5 py-4 mb-7" style={{ backgroundColor: NEU.base, boxShadow: NEU.inSm }}>
-        <p className="font-black text-base" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-          {invite!.invited_name || 'Your registration'}
-        </p>
-        <p className="text-xs mt-0.5" style={{ color: NEU.deepGold, fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.1em' }}>
-          {roleLabel(invite!.role ?? 'delegate')}
-        </p>
-        {alloc && (
-          <p className="text-sm mt-2.5 flex flex-wrap items-center gap-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-            Representing {alloc.country_name} in {alloc.committee}
-            {alloc.abbreviation && (
-              <span style={{ fontFamily: MONO_STACK, fontSize: 11, fontWeight: 700, color: NEU.deepGold, letterSpacing: '0.04em' }}>
-                {alloc.abbreviation}
-              </span>
-            )}
-          </p>
-        )}
-        {invite!.invited_email_masked && (
-          <p className="text-xs mt-3" style={{ color: NEU.muted, fontFamily: OUTFIT, overflowWrap: 'anywhere' }}>
-            Invitation for {invite!.invited_email_masked}
-          </p>
-        )}
-      </div>
-
-      {/* CTAs */}
-      {user ? (
-        <>
-          {/* The site's one gold button (GoldButton), sentence case like
-              every new button (owner, 25 Sep 2026). */}
-          <GoldButtonStyles />
-          <GoldButton
-            block
-            disabled={claiming}
-            busy={claiming}
-            busyText="Claiming…"
-            onClick={handleClaim}
-            style={{ textTransform: 'none', letterSpacing: '0.01em' }}
-          >
-            Claim my registration
-          </GoldButton>
-          {claimError && (
-            <p className="text-xs mt-3" style={{ color: DANGER, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-              {claimError}
-            </p>
-          )}
-        </>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <AuthLink
-            mode="signup" next={nextPath}
-            className="inline-flex items-center justify-center rounded-full py-3 px-5 text-sm focus:outline-none"
-            style={primaryPillStyle}
-          >
-            Create my account
-          </AuthLink>
-          <AuthLink
-            next={nextPath}
-            className="inline-flex items-center justify-center rounded-full py-3 px-5 text-sm focus:outline-none"
-            style={secondaryPillStyle}
-          >
-            I already have an account
-          </AuthLink>
-        </div>
-      )}
-    </CardShell>
+    <InviteCard
+      conference={conf}
+      title={conf.full_name || acr}
+      line={<>{place}{place && dates ? <br /> : null}{dates}</>}
+      error={claimError}
+      primary={user
+        ? { label: claiming ? 'Claiming…' : 'Claim my place', onClick: () => { void handleClaim(); }, disabled: claiming }
+        : { label: 'Log in or sign up to claim', onClick: () => openAuth({ next: nextPath }) }}
+      account={account}
+    >
+      <b>{invite.invited_name || 'Your registration'}</b>, {roleWord.toLowerCase()}
+      {alloc && <><br />{alloc.country_name}, {alloc.committee}{alloc.abbreviation && alloc.abbreviation !== alloc.committee ? ` (${alloc.abbreviation})` : ''}</>}
+      {invite.invited_email_masked && <><br /><span style={{ color: '#55483C' }}>Invitation for {invite.invited_email_masked}</span></>}
+    </InviteCard>
   );
 }

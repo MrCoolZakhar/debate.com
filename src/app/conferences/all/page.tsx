@@ -153,9 +153,8 @@ export default async function AllConferencesPage() {
             textWrap: 'pretty',
           }}
         >
-          {confs.length > 0
-            ? `Every conference listed on Gavelling, ${confs.length} in all, from A to Z. `
-            : 'Every conference listed on Gavelling, from A to Z. '}
+          {/* No total here: the site's one number lives in siteCounts.ts and also counts unpublished conferences. */}
+          {'Every conference listed on Gavelling, from A to Z. '}
           {anyListing
             ? `Each page has the committees and dates. You apply as a delegate, chair or advisor with one profile, except at conferences marked ${NOT_ON_GAVELLING}, which take applications on their own website. `
             : 'Each page has the committees, dates and fees, and you apply as a delegate, chair or advisor with one profile. '}

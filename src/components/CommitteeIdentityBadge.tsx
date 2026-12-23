@@ -432,7 +432,7 @@ export default function CommitteeIdentityBadge({
               type="button"
               onClick={onSwitchAgenda}
               className="self-start inline-flex items-center gap-1 rounded-md px-1 py-0.5 -ms-1 transition-colors hover:bg-[rgba(238,217,138,0.10)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70"
-              style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'rgba(238,217,138,0.72)' }}
+              style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: 'rgba(238,217,138,0.72)' }}
             >
               <ArrowLeftRight size={11} aria-hidden />
               {switchAgendaLabel}

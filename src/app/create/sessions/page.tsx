@@ -19,7 +19,9 @@ import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import { getCommitteeDisplayName, committeeDisplayName, deriveCommitteeAcronym, matchPresetEmblem } from '@/lib/presetNames';
 import ProfileAvatarMenu from '@/components/ProfileAvatar';
-import { GhostAction, PageBackdrop } from '@/app/join/joinUi';
+import { PageBackdrop } from '@/app/join/joinUi';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import { chairNameProblem, safeChairName } from '@/lib/chairNameRules';
 import { friendlyError } from '@/lib/friendlyError';
 import { C, ChairTokenField, CreateStyles, DelegationCount, INPUT_CLS, LiveCommitteeIdentity, OUTFIT, Panel, RowIconButton, SHADOW, SmallLabel, StartSessionButton, StepHeading } from './createUi';
@@ -633,8 +635,8 @@ function CreatePageInner() {
                   placeholder={t('create_add_country_placeholder')}
                   className="h-full min-w-0 flex-1 bg-transparent text-base text-[#1C1410] placeholder-[#8A7C6B] focus:outline-none sm:text-[15px]" />
                 <button type="button" onClick={addTyped} disabled={!typedIsAddable} aria-label={t('create_add_btn')}
-                  className="relative flex h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 before:absolute before:-inset-1 before:content-[''] text-[13px] font-extrabold tracking-[0.02em] transition-[background-color,transform,opacity] duration-150 enabled:hover:bg-[#2A5A3C] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none sm:px-3.5"
-                  style={{ backgroundColor: C.forest, color: C.gold }}>
+                  className="relative flex h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 before:absolute before:-inset-1 before:content-[''] text-[13px] font-bold transition-[background-color,transform,opacity] duration-150 enabled:hover:bg-[#2A5A3C] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none sm:px-3.5"
+                  style={{ backgroundColor: C.forest, color: '#FFFFFF' }}>
                   <Plus size={15} strokeWidth={2.8} /> <span className="hidden sm:inline">{t('create_add_btn')}</span>
                 </button>
               </div>
@@ -759,7 +761,7 @@ function CreatePageInner() {
             </div>
             {delegateCount > 0 && (
               <button type="button" onClick={() => setDelegates([])}
-                className="mb-0.5 h-8 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] transition-[color,background-color,transform] duration-150 hover:bg-[#8B2020]/[0.07] hover:text-[#8B2020] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+                className="mb-0.5 h-8 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-[#8B2020]/[0.07] hover:text-[#8B2020] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
                 style={{ color: C.inkSoft }}>
                 {t('create_clear_all')}
               </button>
@@ -863,11 +865,9 @@ function CreatePageInner() {
 
       {/* Paste review modal */}
       {pasteReview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(5,4,3,0.5)', backdropFilter: 'blur(4px)' }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) setPasteReview(null); }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="create-review-title" className="w-full max-w-md flex flex-col overflow-hidden"
-            style={{ backgroundColor: C.surface, borderRadius: 24, boxShadow: SHADOW.panel, maxHeight: '82vh' }}>
+        <ModalOverlay onClose={() => setPasteReview(null)} closeOnEscape={false} labelledBy="create-review-title">
+          <div className="flex flex-col overflow-hidden"
+            style={{ width: 448, maxWidth: 'calc(100vw - 32px)', backgroundColor: C.surface, borderRadius: 28, boxShadow: SHADOW.panel, maxHeight: MODAL_PANEL_MAX_HEIGHT }}>
             <div className="px-6 pt-5 pb-4 shrink-0" style={{ boxShadow: 'inset 0 -1px 0 rgba(27,56,40,0.08)' }}>
               <h2 id="create-review-title" style={{ fontSize: 19, fontWeight: 800, color: C.forest, margin: 0 }}>{t('create_review_title')}</h2>
               <p className="mt-0.5" style={{ fontSize: 13, color: C.inkSoft }}>{t('create_review_subtitle').replace('{n}', String(pasteReview.length))}</p>
@@ -892,15 +892,13 @@ function CreatePageInner() {
               })}
             </div>
             <div className="flex items-center gap-3 px-5 py-4 shrink-0" style={{ boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }}>
-              <GhostAction onClick={() => setPasteReview(null)}>{t('create_review_cancel')}</GhostAction>
-              <button type="button" onClick={commitPasteReview} disabled={pasteReview.length === 0}
-                className="gv-lift flex-1 h-11 rounded-xl text-[14px] font-extrabold transition-[background-color,transform,opacity] duration-150 enabled:active:scale-[0.96] enabled:hover:bg-[#2A5A3C] disabled:opacity-30 focus:outline-none"
-                style={{ backgroundColor: C.forest, color: C.gold }}>
+              <CrispButton tone="line" onClick={() => setPasteReview(null)}>{t('create_review_cancel')}</CrispButton>
+              <CrispButton tone="forest" onClick={commitPasteReview} disabled={pasteReview.length === 0} className="flex-1">
                 {t('create_review_proceed')}
-              </button>
+              </CrispButton>
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

@@ -1,0 +1,9 @@
+-- APPLIED 23 Dec 2026 (migration manage_menu_counts_and_live_wall_state, Peter: "menu-counts", "live-wall").
+-- Two read-only summaries for organisers. Both answer {ok:false} to anyone who does not run the conference.
+-- manage_menu_counts(p_conf): every number beside the organiser menu in one read (4 to 11 ms), instead of nine.
+-- live_wall_state(p_conf, p_log_after): everything the Live Status page draws, in one read (20 to 48 ms the first time, 7 to 9 ms after,
+--   because only new speaking-log lines come back), instead of seven every few seconds. The browser reads everything again when
+--   log_count disagrees with what it holds. The live definitions are the truth: select pg_get_functiondef('public.live_wall_state(uuid,timestamptz)'::regprocedure);
+-- sent_email_summary(p_conf) (migrations sent_email_summary, sent_email_summary_fix, 23 Dec 2026, Peter: "outbox-sum"): everything the Messages page
+--   counts, one line per template or send and day, counted in the database (2 to 26 ms). Before, the page read the rows and stopped at 1,000 of them,
+--   so 11 conferences saw wrong totals. The people behind one email are read only when somebody opens it.

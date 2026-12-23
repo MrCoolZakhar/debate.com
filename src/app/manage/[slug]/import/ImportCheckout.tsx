@@ -108,7 +108,6 @@ export function GavellingImportPopup({ invoice, busy, err, onClose, onPay }: {
 
 const CSS = `
 .gv-buy-panel.gv-imp-pop{min-height:0}
-.gv-buy-panel.gv-imp-pop .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-imp-inv{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;background:#FFFFFF;box-shadow:0 1px 3px rgba(27,56,40,0.08);font-family:${FONT};color:${INK}}
 .gv-imp-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
 .gv-imp-line b{font-weight:800;font-variant-numeric:tabular-nums}

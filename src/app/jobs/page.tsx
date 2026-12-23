@@ -1,11 +1,15 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
-import { pageMetadata } from '@/lib/seo';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
 import { supabase } from '@/lib/supabase';
 import SiteFooter from '@/components/SiteFooter';
 import SpotlightShelf from '@/components/conferences/SpotlightShelf';
 import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import type { JobBoardPage, JobListingResult } from '@/lib/jobBoard';
 import { cleanFilters } from '@/lib/jobBoard';
+import { readJobShare } from '@/lib/jobShare';
+import { jobOgImageUrl } from '@/lib/ogVersion';
+import { warmOgImage } from '@/lib/ogWarm';
 import JobBoardClient from './JobBoardClient';
 import { jobFiltersOf, paramSource, readJobQuery } from './jobQuery';
 
@@ -16,11 +20,40 @@ import { jobFiltersOf, paramSource, readJobQuery } from './jobQuery';
 // Everything after that is the client's: the signed-in reads, the tabs, the
 // filters and the apply pop-up.
 
-export const metadata: Metadata = pageMetadata({
+const SIZE = { width: 1200, height: 630 };
+
+const BOARD: Metadata = pageMetadata({
   title: 'MUN Job Board: Chair, Secretariat and Staff Roles',
   description: 'Open chair, secretariat and staff roles at Model UN conferences worldwide. Apply in minutes with your Gavelling profile.',
   path: '/jobs',
+  image: 'https://gavelling.com/og/jobs.jpg?v=1',
+  imageAlt: 'MUN Job Board: chair, secretariat and staff roles',
+  imageSize: SIZE,
 });
+
+/** A shared listing previews as itself: its role, its conference's photo (/api/og/job). */
+export async function generateMetadata({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { listing } = readJobQuery(paramSource(await searchParams));
+  const detail = await readListing(listing);
+  const share = detail && listing ? await readJobShare(supabase, listing, detail) : null;
+  if (!share || !listing) return BOARD;
+  const image = jobOgImageUrl(listing, share);
+  warmOgImage(image);
+  const name = share.conference ? `${share.title} at ${share.conference}` : share.title;
+  return {
+    ...pageMetadata({
+      title: name,
+      description: `${name}. Read the role and apply on the MUN Job Board.`,
+      // Its own og:url: preview apps keep one picture per og:url, so /jobs here would show the board's.
+      path: `/jobs?listing=${listing}`,
+      image, imageAlt: name, imageSize: SIZE,
+    }),
+    // Search engines still file every listing under the board.
+    alternates: { canonical: absoluteUrl('/jobs') },
+  };
+}
 
 const IVORY = '#EDE7D8';
 // The paper grain every public page lays over the ivory (as Explore does).
@@ -39,7 +72,8 @@ async function readFirstPage(filters: ReturnType<typeof jobFiltersOf>): Promise<
   }
 }
 
-async function readListing(id: string | null): Promise<JobListingResult | null> {
+// Once per request: the metadata and the page both ask for it.
+const readListing = cache(async (id: string | null): Promise<JobListingResult | null> => {
   if (!id) return null;
   try {
     const { data, error } = await supabase.rpc('job_listing_get', { p_id: id });
@@ -48,7 +82,7 @@ async function readListing(id: string | null): Promise<JobListingResult | null> 
   } catch {
     return null;
   }
-}
+});
 
 export default async function JobsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

@@ -195,11 +195,11 @@ const CSS = `
 .gv-cs-full{margin:0;font-size:12px;line-height:1.35;color:#5A5046;overflow-wrap:anywhere}
 .gv-cs-desc{margin:6px 0 0;font-size:13px;line-height:1.45;color:#1C1410;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .gv-cs-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
-.gv-cs-btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:10px;font-family:${FONT};font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,transform 120ms ease}
+.gv-cs-btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:11px;font-family:${FONT};font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,transform 120ms ease}
 .gv-cs-btn:active{transform:scale(0.985)}
-.gv-cs-primary{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF}
-.gv-cs-primary:hover{background:linear-gradient(90deg,#234a35 0%,#33694a 100%)}
-.gv-cs-secondary{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1.5px #1C1410}
+.gv-cs-primary{background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF}
+.gv-cs-primary:hover{background:#234733}
+.gv-cs-secondary{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-cs-secondary:hover{background:#FAF8F3}
 @media (min-width:744px){
   .gv-cs-n2 .gv-cs-list,.gv-cs-n3 .gv-cs-list,.gv-cs-n4 .gv-cs-list{grid-template-columns:repeat(2,minmax(0,1fr))}

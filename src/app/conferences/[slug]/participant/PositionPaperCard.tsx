@@ -17,10 +17,11 @@ import { isPaperLate, countUnread, downloadPositionPaper, type PaperMessageStub 
 import { NEU, EASE, NeuCard } from '@/components/neu';
 import ProfileLink from '@/components/ProfileLink';
 import { ActionButton } from '@/components/PositionPaperButtons';
+import PopupCard from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { SectionCard, OUTFIT, useAllocationPartner } from './shared';
 import { CardHeading, CARD_TITLE_STYLE, INK_SOFT } from './dashboardKit';
 import type { ParticipantAllocation } from './types';
-import { useScrollLock } from '@/hooks/useScrollLock';
 import DocTile, { TileAction } from './delegation/overview/DocTile';
 import RequiredTag from './RequiredTag';
 import { friendlyError } from '@/lib/friendlyError';
@@ -109,8 +110,6 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
   const [ppError, setPPError] = useState('');
   const [isReplacing, setIsReplacing] = useState(false);
   const [showPPWarning, setShowPPWarning] = useState(false);
-  // The replace-paper confirm is a modal — freeze the participant page behind it.
-  useScrollLock(showPPWarning);
   const ppFileInputRef = useRef<HTMLInputElement>(null);
   // A failed read of the paper is NOT "no paper": the card used to say
   // "NOT SUBMITTED" to a delegate whose paper was on file, whenever the read
@@ -563,10 +562,9 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
                 if (myPositionPaper.status === 'rejected') { setIsReplacing(true); setPPFile(null); setPPError(''); }
                 else setShowPPWarning(true);
               }}
-              background="linear-gradient(135deg, var(--gv-main), var(--gv-main-mid))"
+              background="var(--gv-main)"
               color="var(--gv-on-main)"
-              boxShadowColor="color-mix(in srgb, var(--gv-main) 35%, transparent)"
-              style={{ padding: '10px 18px', fontSize: 13, borderRadius: 12 }}
+              style={{ padding: '10px 18px' }}
             >
               Upload and Replace
             </ActionButton>
@@ -577,8 +575,7 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
             icon={Download}
             background={NEU.surface}
             color={NEU.ink}
-            boxShadowColor="color-mix(in srgb, var(--gv-main) 12%, transparent)"
-            style={{ padding: '10px 18px', fontSize: 13, borderRadius: 12 }}
+            style={{ padding: '10px 18px' }}
           >
             Download
           </ActionButton>
@@ -586,39 +583,29 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
         {ppError && <p style={{ fontSize: 13, color: '#8B2020', fontFamily: OUTFIT, margin: '8px 0 0' }}>{ppError}</p>}
 
         {showPPWarning && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ backgroundColor: 'rgba(28,20,16,0.5)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}>
-            <div className="rounded-[20px] p-6 max-w-sm w-full" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', boxShadow: '0 24px 64px rgba(16,28,21,0.35)' }}>
-              <h3 className="font-semibold text-base mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>Replace Position Paper?</h3>
-              <p className="text-sm" style={{ color: '#6B5F52', fontFamily: OUTFIT, marginBottom: deadlinePassed ? 8 : 24 }}>
-                This uploads a new version and reopens it for review. The conversation with your reviewer stays intact.
-              </p>
-              {deadlinePassed && (
-                <p className="text-sm mb-6" style={{ color: '#8A5A2E', fontFamily: OUTFIT, fontWeight: 600 }}>
-                  The deadline has passed, so a new version will be marked late.
-                </p>
-              )}
-              <div className="flex gap-3">
-                <ActionButton
-                  onClick={() => setShowPPWarning(false)}
-                  background={NEU.surface}
-                  color={NEU.ink}
-                  boxShadowColor="color-mix(in srgb, var(--gv-main) 10%, transparent)"
-                  style={{ flex: 1, padding: '10px 0', fontSize: 13, borderRadius: 12 }}
-                >
-                  Cancel
-                </ActionButton>
-                <ActionButton
-                  onClick={() => { setShowPPWarning(false); setIsReplacing(true); setPPFile(null); setPPError(''); }}
-                  background="linear-gradient(135deg, var(--gv-main), var(--gv-main-mid))"
-                  color="var(--gv-on-main)"
-                  boxShadowColor="color-mix(in srgb, var(--gv-main) 35%, transparent)"
-                  style={{ flex: 1, padding: '10px 0', fontSize: 13, borderRadius: 12 }}
-                >
+          <PopupCard
+            title="Replace Position Paper?"
+            onClose={() => setShowPPWarning(false)}
+            width={440}
+            footer={(
+              <>
+                <CrispButton tone="line" onClick={() => setShowPPWarning(false)}>Cancel</CrispButton>
+                <CrispButton tone="forest" className="hover:brightness-110" style={{ background: 'var(--gv-main)', color: 'var(--gv-on-main)' }}
+                  onClick={() => { setShowPPWarning(false); setIsReplacing(true); setPPFile(null); setPPError(''); }}>
                   Replace
-                </ActionButton>
-              </div>
-            </div>
-          </div>
+                </CrispButton>
+              </>
+            )}
+          >
+            <p className="text-sm" style={{ color: '#6B5F52', fontFamily: OUTFIT, margin: 0, padding: '0 6px 8px' }}>
+              This uploads a new version and reopens it for review. The conversation with your reviewer stays intact
+            </p>
+            {deadlinePassed && (
+              <p className="text-sm" style={{ color: '#8A5A2E', fontFamily: OUTFIT, fontWeight: 600, margin: 0, padding: '0 6px 8px' }}>
+                The deadline has passed, so a new version will be marked late
+              </p>
+            )}
+          </PopupCard>
         )}
       </SectionCard>
     );
@@ -725,8 +712,7 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
                     onClick={() => { setIsReplacing(false); setPPFile(null); setPPError(''); }}
                     background={NEU.surface}
                     color={NEU.ink}
-                    boxShadowColor="color-mix(in srgb, var(--gv-main) 10%, transparent)"
-                    style={{ padding: '10px 18px', fontSize: 13, borderRadius: 12 }}
+                    style={{ padding: '10px 18px' }}
                   >
                     Cancel
                   </ActionButton>
@@ -734,10 +720,9 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
                 <ActionButton
                   onClick={() => { void (isReplacing ? handleReplace() : handlePPSubmit()); }}
                   disabled={!ppFile || ppUploading}
-                  background="linear-gradient(135deg, var(--gv-main), var(--gv-main-mid))"
+                  background="var(--gv-main)"
                   color="var(--gv-on-main)"
-                  boxShadowColor="color-mix(in srgb, var(--gv-main) 35%, transparent)"
-                  style={{ flex: 1, minHeight: 48, padding: '12px 0', fontSize: 15, borderRadius: 12 }}
+                  style={{ flex: 1, minHeight: 48, padding: '12px 0', fontSize: 15, borderRadius: 13 }}
                 >
                   {ppUploading ? 'Uploading…' : isReplacing ? 'Submit new version' : 'Submit position paper'}
                 </ActionButton>

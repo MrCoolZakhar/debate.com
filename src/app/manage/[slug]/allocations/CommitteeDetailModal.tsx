@@ -162,7 +162,7 @@ export function NeuModalCard({ children, width = 480 }: { children: React.ReactN
       style={{
         width: `min(92vw, ${width}px)`,
         backgroundColor: NEU.surface,
-        borderRadius: 24,
+        borderRadius: 28,
         maxHeight: '88dvh',
         overflowY: 'auto',
         boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)`,
@@ -198,10 +198,10 @@ export const LIGHT_PRIMARY: React.CSSProperties = {
 export function LightModalCard({ children, width = 620 }: { children: React.ReactNode; width?: number }) {
   return (
     <div
-      className="relative"
+      className="relative max-sm:mb-0!"
       style={{
         width: `min(94vw, ${width}px)`, marginTop: POPUP_RING_RISE + 8, marginBottom: 16,
-        padding: '16px 20px 20px', borderRadius: 24, background: '#FFFFFF', boxShadow: LIGHT_CARD_SHADOW,
+        padding: '16px 20px 20px', borderRadius: 28, background: '#FFFFFF', boxShadow: LIGHT_CARD_SHADOW,
         fontFamily: OUTFIT, color: NEU.ink, boxSizing: 'border-box',
       }}
     >

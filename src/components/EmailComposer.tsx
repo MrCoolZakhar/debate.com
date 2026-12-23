@@ -284,9 +284,8 @@ function HighlightedText({ text }: { text: string }) {
   );
 }
 
-/** The one button shape this screen uses for a real action. Gradient fill,
- *  lift on hover, 0.96 on press — the live-status system's button, local so it
- *  can carry a size and an icon-only mode. */
+/** This screen's button: CrispButton's three looks ('quiet' is its line look),
+ *  local so it can carry a tooltip and an icon-only mode. */
 function ActionButton({
   children, onClick, icon: Icon, tone = 'forest', disabled, size = 'md', title, style,
 }: {
@@ -299,41 +298,26 @@ function ActionButton({
   title?: string;
   style?: React.CSSProperties;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const g = tone === 'gold' ? NEU_GRADIENTS.gold : NEU_GRADIENTS.forest;
-  const quiet = tone === 'quiet';
+  const look = tone === 'gold'
+    ? 'bg-[#EED98A] text-[#1C1410] enabled:hover:bg-[#F3E3A1] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(120,88,10,0.22),0_1px_2px_rgba(90,66,10,0.28)]'
+    : tone === 'quiet'
+      ? 'bg-white text-[#1C1410] enabled:hover:bg-[#FAF8F3] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18),0_1px_1px_rgba(28,20,16,0.06)]'
+      : 'bg-[#1B3828] text-white enabled:hover:bg-[#234733] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(16,34,24,0.4)]';
   return (
     <button
       type="button"
       title={title}
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      className="inline-flex items-center justify-center gap-1.5 focus:outline-none"
+      className={`inline-flex items-center justify-center gap-1.5 border-0 transition-[background-color,transform] duration-150 enabled:active:scale-[0.96] disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] ${look}`}
       style={{
         minHeight: size === 'sm' ? 34 : 40,
         padding: size === 'sm' ? '7px 13px' : '10px 18px',
-        borderRadius: 999,
-        border: quiet ? CARD_BORDER : 'none',
-        background: disabled
-          ? 'rgba(27,56,40,0.12)'
-          : quiet
-            ? (hovered ? 'rgba(27,56,40,0.06)' : 'transparent')
-            : `linear-gradient(135deg, ${g[0]}, ${g[1]})`,
-        color: disabled ? NEU.muted : quiet ? FOREST : tone === 'gold' ? FOREST : GOLD,
+        borderRadius: size === 'sm' ? 10 : 11,
         fontFamily: OUTFIT,
         fontSize: size === 'sm' ? 13 : 14,
         fontWeight: 700,
         cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled || quiet ? 'none' : hovered ? `0 7px 18px ${g[0]}59, ${NEU.outSmHover}` : `0 4px 11px ${g[0]}40, ${NEU.outSm}`,
-        transform: disabled ? 'none' : pressed ? 'scale(0.96)' : hovered && !quiet ? 'translateY(-2px)' : 'translateY(0)',
-        transitionProperty: 'box-shadow, transform, background-color, color',
-        transitionDuration: '220ms',
-        transitionTimingFunction: EASE,
         ...style,
       }}
     >

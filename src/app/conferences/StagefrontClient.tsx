@@ -9,7 +9,7 @@
 // the landing-lab/ directory for history.
 
 import VariantStagefront from './landing-lab/VariantStagefront';
-import type { HomeGuide } from './landing-lab/HomeSections';
+import type { HomeGuide } from './landing-lab/HomeWall';
 import type { LabConference } from './landing-lab/shared';
 import type { FeaturedRow } from '@/lib/spotlight';
 import type { JobCard } from '@/lib/jobBoard';

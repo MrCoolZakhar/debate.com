@@ -80,10 +80,10 @@ const CSS = `
 .gv-ph-part:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-ph-who{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:${INK_SOFT}}
 .gv-ph-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #EFE9DC}
-.gv-ph-btn,.gv-ph-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.gv-ph-btn{border:0;background:linear-gradient(180deg,#24493A,${FOREST});color:#FFFFFF;margin-left:auto}
+.gv-ph-btn,.gv-ph-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.gv-ph-btn{border:0;background:${FOREST};box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF;margin-left:auto}
 .gv-ph-btn:disabled{opacity:.5;cursor:default}
-.gv-ph-btn2{border:1px solid #D9D1BF;background:#FFFFFF;color:${INK}}
+.gv-ph-btn2{border:0;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06);background:#FFFFFF;color:${INK}}
 .gv-ph-p{margin:0;font-size:14px;line-height:1.55;color:${INK};white-space:pre-wrap;overflow-wrap:anywhere}
 .gv-ph-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:30px 10px}
 .gv-ph-disc{width:56px;height:56px;border-radius:28px;background:#E7EFE9;color:${FOREST};display:grid;place-items:center}

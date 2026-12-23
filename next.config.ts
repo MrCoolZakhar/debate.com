@@ -110,7 +110,7 @@ const nextConfig: NextConfig = {
       { source: '/pricing', destination: '/store/credits', permanent: true },
       { source: '/pricing/credits', destination: '/store/credits', permanent: true },
       { source: '/pricing/subscription', destination: '/store/credits?plan=unlimited', permanent: true },
-      // The conference map is archived (src/app/_archive/conferences-map, 25 Sep 2026).
+      // The conference map was archived on 25 Sep 2026 and deleted on 23 Dec 2026.
       { source: '/conferences/map', destination: '/conferences/explore', permanent: false },
       // Financial aid moved inside Financials (9 Oct 2026). The query is kept;
       // the old page file still redirects too, as a fallback.

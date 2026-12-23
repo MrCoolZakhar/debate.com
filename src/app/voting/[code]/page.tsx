@@ -6,6 +6,7 @@ import { openAuth } from '@/lib/authModal';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import FitToScreen from '@/components/FitToScreen';
 import Portal from '@/components/Portal';
+import SaveStatusToast from '@/components/notifications/SaveStatusToast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
@@ -259,24 +260,6 @@ function VotingBanner({ tone, text, actionLabel, onAction, onDismiss }: {
         )}
       </div>
     </div>
-  );
-}
-
-/** An observer write that the DB never confirmed. Portaled above the roll call
- *  modal so it is visible whether or not that modal is still open. */
-function ObserverWriteFailedBanner({ onDismiss }: { onDismiss: () => void }) {
-  const t = useT();
-  return (
-    <Portal>
-      <div
-        className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-xl px-4 py-3 flex items-start gap-3 shadow-2xl"
-        style={{ backgroundColor: '#8B2020', color: 'white' }}
-        role="alert"
-      >
-        <span className="flex-1 text-sm font-semibold leading-snug">{t('voting_observer_write_failed')}</span>
-        <button onClick={onDismiss} aria-label={t('voting_dismiss')} className="shrink-0 opacity-80 hover:opacity-100 focus:outline-none inline-flex"><X size={18} strokeWidth={1.5} aria-hidden /></button>
-      </div>
-    </Portal>
   );
 }
 
@@ -615,7 +598,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   useEffect(() => { committeeRef.current = committee; });
   const [observerOverrides, setObserverOverrides] = useState<Record<string, boolean>>({});
   const [observerReconcileTick, setObserverReconcileTick] = useState(0);
-  const [observerWriteFailed, setObserverWriteFailed] = useState(false);
   /**
    * The room as it stood when this ballot opened.
    *
@@ -1908,7 +1890,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
     const seq = ++observerSeqRef.current;
     observerWriteRef.current[d.id] = { value: next, at: nowMs(), seq, landed: false };
     setObserverOverrides((prev) => ({ ...prev, [d.id]: next }));
-    setObserverWriteFailed(false);
     void setDelegateObserverInDB(d.id, next, committee.code, suffix).then((ok) => {
       const entry = observerWriteRef.current[d.id];
       if (!entry || entry.seq !== seq) return;   // a newer tap owns the placard now
@@ -1924,7 +1905,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         delete rest[d.id];
         return rest;
       });
-      setObserverWriteFailed(true);
     });
     // An observer holds no voting placard, so present-voting drops to present.
     if (next && seatStatus(d) === 'present-voting') setRollCallStatus(d.id, 'present');
@@ -2038,9 +2018,9 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   const headerFor = (screen: Partial<VotingHeaderProps>): VotingHeaderProps =>
     ({ ...headerProps, ...screen, ...(rollCallHeader ?? {}) });
 
-  const observerFailBanner = observerWriteFailed
-    ? <ObserverWriteFailedBanner onDismiss={() => setObserverWriteFailed(false)} />
-    : null;
+  // Roll call, observer placards and rule changes made here report like the chair page's own
+  // writes. Portaled, so it sits above the roll call.
+  const saveToast = <Portal><SaveStatusToast /></Portal>;
 
   const rosterNotice = newSeats.length > 0 && !isViewOnly ? (
     <RosterNotice
@@ -2185,7 +2165,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
       <div className="h-[100dvh] bg-[#EDE7D8] flex flex-col overflow-hidden">
         <VotingHeader {...headerFor({ docsLabel: drPlural })} />
         {rollCallModal}
-        {observerFailBanner}
+        {saveToast}
         {endDebateModal}
         {showSettings && <SettingsPanel committee={committee} onClose={() => setShowSettings(false)} isViewOnly={isViewOnly} myChairName={urlChairName} />}
         {headerDialogs}
@@ -2317,7 +2297,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         })}
       />
       {rollCallModal}
-      {observerFailBanner}
+      {saveToast}
       {rosterNotice}
       {statusBanners}
 

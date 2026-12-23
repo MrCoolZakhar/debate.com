@@ -3,12 +3,12 @@
 // The two extra tabs the Documents dialog shows FIRST in a crisis room (owner, 14 Dec 2026):
 //   Directives     the ones waiting for the chair first, then the rest, newest first; a press opens the directive IN PLACE of the list,
 //                  in the same card as the pop-up (RoomDirectiveCard), where the Moderator decides it (Peter, 22 Dec 2026);
-//   Crisis Updates the crisis news and press releases the room received, newest first, with the outlet, the text and the image.
+//   Crisis Updates the crisis news the room received, newest first (no conference press releases), with the outlet, the text and the image.
 // Presentation only. The reader itself is mounted by CrisisRoomCards, so it also sits over this dialog.
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, ChevronRight, Megaphone, Newspaper, ScrollText } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Megaphone, ScrollText } from 'lucide-react';
 import { timeAgo } from '@/lib/crisis/format';
 import type { RoomDirective } from '@/lib/crisis/roomDirectives';
 import type { SessionBroadcast } from '@/lib/committeeService';
@@ -132,20 +132,18 @@ function DirectivesList({ docs }: { docs: CrisisRoomDocs }) {
 
 function UpdatesList({ docs }: { docs: CrisisRoomDocs }) {
   const items = docs.history
-    .filter((b) => b.source === 'crisis' || b.source === 'press')
+    .filter((b) => b.source === 'crisis')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  if (items.length === 0) return <Empty title="No updates yet" line="Crisis news and press releases show here as they come in." />;
+  if (items.length === 0) return <Empty title="No updates yet" line="Crisis news shows here as it comes in." />;
   return (
     <div className="px-7 pb-7 space-y-2.5" style={BRAND_FONT}>
       {items.map((b) => {
-        const press = b.source === 'press';
-        const Icon = press ? Newspaper : Megaphone;
         return (
           <article key={b.id} className="rounded-2xl bg-white px-4 py-3" style={{ boxShadow: '0 1px 2px rgba(27,56,40,0.08), 0 6px 16px -8px rgba(27,56,40,0.22)' }}>
             <div className="flex items-center gap-2" style={{ fontSize: 12.5, color: '#5A4A3C' }}>
-              <Icon size={16} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ color: FOREST }} />
+              <Megaphone size={16} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ color: FOREST }} />
               <span className="font-bold [overflow-wrap:anywhere]" style={{ color: FOREST }}>
-                {press ? 'Press release' : 'Crisis update'}{b.authorLabel ? `, ${b.authorLabel}` : ''}
+                Crisis update{b.authorLabel ? `, ${b.authorLabel}` : ''}
               </span>
               <span className="ms-auto shrink-0 tabular-nums">{new Date(b.createdAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             </div>

@@ -210,7 +210,6 @@ export const koMainB: LocaleStrings = {
   voting_roster_joined: '이 위원회에 참가한 대표단: {names}',
   voting_roster_open_roll_call: '출석 확인을 열어 좌석에 앉혀 주세요.',
   voting_roster_not_in_vote: '이 투표에는 포함되지 않아요.',
-  voting_observer_write_failed: '옵서버 명패를 변경하지 못했어요. 의장 비밀번호를 확인하고 다시 시도해 주세요.',
   voting_mark_present: '대표 1명 이상을 출석으로 표시하세요',
   voting_sponsors: '제안국',
   voting_in_favour: '찬성',

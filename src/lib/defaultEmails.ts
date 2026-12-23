@@ -88,7 +88,7 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     subject: 'An update on your {{conference_name}} application',
     blocks: [
       { type: 'paragraph', variant: 'heading', content: 'About your application' },
-      { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThank you for applying to {{conference_name}}. After review, we aren't able to offer you a place this time.\n\nWe know that's a disappointing thing to read, and it isn't a judgement on you as a delegate. Good conferences turn away strong applicants every year simply because there are more of them than there are seats. We hope you'll apply again." },
+      { type: 'paragraph', content: "Hi {{delegate_name}},\n\nThank you for applying to {{conference_name}}. After review, we aren't able to offer you a place this time.\n\nWe know that's a disappointing thing to read, and it isn't a judgement on you as a delegate. Good conferences turn away strong applicants every year simply because there are more of them than there are places. We hope you'll apply again." },
     ],
   },
   payment_available: {
@@ -172,7 +172,7 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     subject: 'Your committee allocation for {{conference_name}}',
     blocks: [
       { type: 'paragraph', variant: 'heading', content: 'Your allocation is ready' },
-      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYou have your seat for {{conference_name}}.' },
+      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYou have your allocation for {{conference_name}}.' },
       // The committee and the country as FACTS, not buried mid-sentence. This
       // is the line a delegate comes back to this email for, weeks later.
       // The emblem and the flag, not just the words. This is the email a
@@ -193,7 +193,7 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
   // each with one plain line. The test send in scratch-press-and-parties.sql
   // (section T) is the older text-only copy and is not this email any more.
   press_allocation_assigned: {
-    subject: 'Your press seat at {{conference_name}}',
+    subject: 'Your press allocation at {{conference_name}}',
     blocks: [
       { type: 'paragraph', variant: 'heading', content: 'You are on the press team' },
       { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYou are on the press team for {{conference_name}}. During the conference you report from your Press Desk. Here is what you can do there.' },
@@ -221,7 +221,7 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     subject: 'Your co-delegate for {{conference_name}}',
     blocks: [
       { type: 'paragraph', variant: 'heading', content: 'Meet your co-delegate' },
-      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\n{{co_delegate}} will represent {{country}} in {{committee}} with you. You share one seat, one position paper and one placard in the live session.' },
+      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\n{{co_delegate}} will represent {{country}} in {{committee}} with you. You share one allocation, one position paper and one placard in the live session.' },
       { type: 'facts', items: [
         { label: 'Your co-delegate', value: '{{co_delegate}} ({{co_delegate_email}})' },
         { label: 'Committee', value: '{{committee}}', iconFrom: 'committee' },
@@ -238,10 +238,10 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
   // paragraphs, so the seat list is not a token here. The image is the
   // conference's own banner and logo in the masthead, as on every email.
   delegation_allocations: {
-    subject: "Your delegation's seats for {{conference_name}}",
+    subject: "Your delegation's allocations for {{conference_name}}",
     blocks: [
-      { type: 'paragraph', variant: 'heading', content: 'Your delegation has its seats' },
-      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nThe organising team has given {{delegation_name}} its seats at {{conference_name}}. Place your delegates in them from your delegation page.' },
+      { type: 'paragraph', variant: 'heading', content: 'Your delegation has its allocations' },
+      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nThe organising team has given {{delegation_name}} its allocations at {{conference_name}}. Place your delegates in them from your delegation page.' },
       { type: 'facts', items: [
         { label: 'Delegation', value: '{{delegation_name}}' },
       ] },
@@ -562,10 +562,10 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     ],
   },
   chair_invite_reminder_2: {
-    subject: '{{conference_name}} is still holding a dais seat for you',
+    subject: '{{conference_name}} is still holding a dais place for you',
     blocks: [
-      { type: 'paragraph', variant: 'heading', content: 'Still holding a seat for you' },
-      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYour seat on the {{conference_name}} dais has not been claimed yet. Chairing on Gavelling means a live committee room: roll call, the speakers list, motions, documents and voting, all from one screen. There is nothing to install and nothing to pay.' },
+      { type: 'paragraph', variant: 'heading', content: 'Still holding a place for you' },
+      { type: 'paragraph', content: 'Hi {{delegate_name}},\n\nYour place on the {{conference_name}} dais has not been claimed yet. Chairing on Gavelling means a live committee room: roll call, the speakers list, motions, documents and voting, all from one screen. There is nothing to install and nothing to pay.' },
       { type: 'facts', items: [
         { label: 'Committee', value: '{{committee}}' },
         { label: 'Dates', value: '{{conference_dates}}' },
@@ -603,9 +603,9 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
     ],
   },
   organizer_invite_reminder_2: {
-    subject: 'The {{conference_name}} team seat is still open',
+    subject: 'Your place on the {{conference_name}} team is still open',
     blocks: [
-      { type: 'paragraph', variant: 'heading', content: 'The team seat is still open' },
+      { type: 'paragraph', variant: 'heading', content: 'Your place on the team is still open' },
       { type: 'paragraph', content: 'Hi,\n\nYour place on the {{conference_name}} organising team has not been claimed yet. The dashboard handles applications, committees, allocations, finances and communications in one place, and organisers are never charged to use it.' },
       { type: 'facts', items: [
         { label: 'Conference', value: '{{conference_name}}' },

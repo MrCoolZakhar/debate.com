@@ -97,11 +97,11 @@ export const DASH_CSS = `
 /* Every Financials pop-up is as tall as its content (prompt 106): no 560px minimum, a bottom sheet on phones. */
 .gv-buy-panel.gv-fd-wide,.gv-buy-panel.gv-fd-mid{min-height:0}
 .gv-buy-panel.gv-fd-wide .gv-buy-body,.gv-buy-panel.gv-fd-mid .gv-buy-body{flex-direction:column}
-@media (max-width:743px){.gv-buy-panel.gv-fd-wide,.gv-buy-panel.gv-fd-mid{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-fd-wide,.gv-buy-panel.gv-fd-mid{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 /* A money to-do (prompt 104): 620px, as tall as its content, a bottom sheet on phones, bigger type and buttons. */
 .gv-buy-panel.gv-fd-fit{min-height:0}
 .gv-buy-panel.gv-fd-fit .gv-buy-body{flex-direction:column}
-@media (max-width:743px){.gv-buy-panel.gv-fd-fit{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-fd-fit{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 .gv-fd-todo-body{width:100%}
 .gv-fd-todo-body .gv-fd-rows{width:100%}
 .gv-fd-todo-body .gv-fd-who-name{font-size:22px!important}
@@ -112,7 +112,7 @@ export const DASH_CSS = `
 /* A pop-up as small as its content (the cleared Things to do): no 560px minimum, a bottom sheet on phones. */
 .gv-buy-panel.gv-fd-small{max-width:440px;min-height:0}
 .gv-buy-panel.gv-fd-small .gv-buy-body{flex-direction:column}
-@media (max-width:743px){.gv-buy-panel.gv-fd-small{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-fd-small{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 .gv-fd-pop{flex:1 1 auto;min-width:0;width:100%;padding:30px 28px 26px;display:flex;flex-direction:column;gap:18px}
 .gv-fd-pop-title{margin:0;padding-right:40px;font-size:28px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;color:${INK}}
 .gv-fd-sect{margin:0 0 6px;font-size:12px;font-weight:800;color:${INK_SOFT}}

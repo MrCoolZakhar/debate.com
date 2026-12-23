@@ -265,7 +265,7 @@ export const MUNILLION_CSS = `
 .mn-board-place.is-silver { background: #C9D1DB; color: #1C1410; border: 2px solid #0B0E13; box-shadow: 2px 2px 0 #0B0E13; }
 .mn-board-place.is-bronze { background: #D69A6A; color: #1C1410; border: 2px solid #0B0E13; box-shadow: 2px 2px 0 #0B0E13; }
 .mn-board-who { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 9px; align-items: center; min-width: 0; color: inherit; text-decoration: none; text-align: left; }
-.mn-board-av { width: 36px; height: 36px; border: 2px solid #0B0E13; background: #2A2F38; object-fit: cover; display: flex; align-items: center; justify-content: center; color: #EED98A; font-size: 11px; }
+.mn-board-av { width: 36px; height: 36px; border: 2px solid #0B0E13; border-radius: 9999px; background: #2A2F38; }
 .mn-board-name { display: block; color: #FFFFFF; font-size: 21px; line-height: 1.05; overflow-wrap: anywhere; }
 .mn-board-from { display: flex; gap: 6px; align-items: center; color: #D8D0BC; font-size: 16px; overflow-wrap: anywhere; margin-top: 2px; }
 .mn-board-pts { color: #EED98A; font-size: 14px; }
@@ -410,9 +410,19 @@ export const MUNILLION_CSS = `
   .mn-real-h { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 4px 12px; }
   .mn-real-h h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.025em; line-height: 1.2; }
   .mn-real-h a { font-size: 15px; font-weight: 700; color: #1C1410; text-decoration: none; box-shadow: 0 2px 0 #1C1410; white-space: nowrap; }
-  .mn-real-l { display: grid; gap: 11px; }
+  /* one row you swipe, the next card peeking in (Peter, 23 Dec 2026): Explore's card, upright again */
+  .mn-real-l { display: flex; gap: 12px; margin: 0 -16px; padding: 4px 16px 26px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+  .mn-real-l::-webkit-scrollbar { display: none; }
+  .mn-real-l > .gx-card { flex: 0 0 78%; scroll-snap-align: start; flex-direction: column; gap: 0; padding: 0; height: auto; }
+  .mn-real-l > .gx-card:only-child { flex-basis: 100%; }
+  .mn-real-l .gx-photo { width: auto; min-height: 0; aspect-ratio: 16 / 10; align-self: auto; }
+  .mn-real-l .gx-photo-in { border-radius: 20px 20px 0 0; }
+  .mn-real-l .gx-logo { right: 12px; bottom: -12px; }
+  .mn-real-l .gx-logo > * { width: 54px !important; height: 54px !important; }
+  .mn-real-l .gx-body { padding: 14px 14px 13px; justify-content: flex-start; }
+  .mn-real-l .gx-line.is-first { margin-top: auto; }
 
-  /* the guide and the conferences near you, on the light page */
+  /* the guide, on the light page */
   .mn-page .mn-about { background: none; border-top: 0; padding: 28px 20px 8px; }
   .mn-page .mn-about .mn-px, .mn-page .mn-about .mn-tx, .mn-page .mn-about h2 { font-family: var(--font-brand), sans-serif; letter-spacing: 0; }
   .mn-page .mn-about h2 { color: #1C1410; font-size: 21px; font-weight: 800 !important; letter-spacing: -.025em; line-height: 1.2; margin: 14px 0 0; }
@@ -421,8 +431,8 @@ export const MUNILLION_CSS = `
   .mn-page .mn-about-faq { grid-template-columns: minmax(0, 1fr); }
   .mn-page .mn-about-faq dt { color: #1C1410; font-size: 17px; font-weight: 700; }
   .mn-page .mn-about-links a { color: #1C1410; }
-  .mn-page .mn-near { padding-bottom: 32px; }
-  .mn-page .mn-near-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .mn-page .mn-near { display: none; }
+  .mn-page .mn-about { padding-bottom: 32px; }
   .mn-page .mn-near-card { background: #FFFFFF; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(60,44,20,.10), 0 8px 20px -12px rgba(60,44,20,.24); font-family: var(--font-brand), sans-serif; }
   .mn-page .mn-near-card.is-skeleton { background: #EFE9DB; }
   .mn-page .mn-near-name { color: #1C1410; font-size: 18px; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; }

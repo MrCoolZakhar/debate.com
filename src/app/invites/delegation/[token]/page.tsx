@@ -18,21 +18,17 @@
 //       joined         their existing application was added to the delegation
 //       already        they are already in it
 //       confirm_move   they are a delegate of ANOTHER delegation: say so, name any
-//                      block seat they would give up, and move only on a press
+//                      block place they would give up, and move only on a press
 //       leader / role  a head delegate, faculty advisor, chair or observer is never
 //                      moved by a link; they are told who can do it
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowRight, CircleCheck, TriangleAlert, Users2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, supabaseAuthClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
-import { openAuth } from '@/lib/authModal';
-import SiteNav from '@/components/SiteNav';
-import Loader from '@/components/Loader';
-import { NEU, OUTFIT } from '@/components/neu';
+import { isAuthModalOpen, openAuth } from '@/lib/authModal';
+import InviteCard, { InviteLoading, conferenceLine, useInviteConference, useSwitchAccount } from '@/components/invites/InviteCard';
 
 interface JoinResult {
   ok: boolean;
@@ -48,8 +44,6 @@ interface JoinResult {
   seat?: string | null;
   moved_from?: string | null;
   released_seat?: string | null;
-  /** Read on the page for the leader message (prompt 85); not from the RPC. */
-  acronym?: string | null;
 }
 
 type View =
@@ -98,7 +92,8 @@ export default function DelegationInvitePage() {
       if (error) { friendlyError(error, COULD_NOT_OPEN); setView({ kind: 'error', message: COULD_NOT_OPEN }); return; }
       if (!r?.ok) { setView({ kind: 'invalid', message: plainOrFallback(r?.error, 'This invite link is not valid.') }); return; }
       setView({ kind: 'signin', r: { ...r, conference_name: r.conference_name } });
-      openAuth({ next: `/invites/delegation/${encodeURIComponent(token)}`, apply: true });
+      // Not on top of itself: "Switch account" has already opened it.
+      if (!isAuthModalOpen()) openAuth({ next: `/invites/delegation/${encodeURIComponent(token)}`, apply: true });
       return;
     }
 
@@ -113,12 +108,6 @@ export default function DelegationInvitePage() {
     if (r.ok && r.action === 'already') { setView({ kind: 'already', r }); return; }
     if (r.reason === 'invalid') { setView({ kind: 'invalid', message: plainOrFallback(r.error, 'This invite link is not valid.') }); return; }
     if (r.reason === 'confirm_move') { setView({ kind: 'confirm_move', r }); return; }
-    if (r.reason === 'leader' && r.slug) {
-      // The leader sentence names the conference by its acronym (prompt 85).
-      const { data: c } = await client.from('conferences').select('acronym').eq('slug', r.slug).maybeSingle();
-      setView({ kind: 'blocked', r: { ...r, acronym: (c as { acronym?: string | null } | null)?.acronym ?? null } });
-      return;
-    }
     if (r.reason === 'leader' || r.reason === 'role') { setView({ kind: 'blocked', r }); return; }
     setView({ kind: 'error', message: COULD_NOT_OPEN });
   }, [token, userId, accessToken, router]);
@@ -128,115 +117,87 @@ export default function DelegationInvitePage() {
     void Promise.resolve().then(() => run(false));
   }, [authLoading, run]);
 
-  if (view.kind === 'loading') {
+  const slug = 'r' in view ? view.r.slug : null;
+  const conference = useInviteConference(slug);
+  const { switching, switchAccount } = useSwitchAccount(`/invites/delegation/${encodeURIComponent(token)}`);
+
+  if (view.kind === 'loading' || conference === undefined) return <InviteLoading />;
+
+  const account = user ? { email: user.email ?? '', switching, onSwitch: () => { void switchAccount(); } } : undefined;
+
+  if (view.kind === 'invalid') {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: NEU.base }}>
-        <Loader size={72} label="Opening your invitation" />
-      </div>
+      <InviteCard
+        conference={null}
+        title={/expired/i.test(view.message) ? 'This Invite Has Expired' : 'This Invite Is Not Valid'}
+        line="Ask your head delegate for a new link"
+        primary={{ label: 'Browse conferences', href: '/conferences/explore' }}
+      />
+    );
+  }
+  if (view.kind === 'error') {
+    return (
+      <InviteCard
+        conference={null} title="Something Went Wrong" line={view.message}
+        primary={{ label: 'Try again', onClick: () => { setView({ kind: 'loading' }); void run(false); } }}
+      />
     );
   }
 
-  const conf = (r: JoinResult) => r.conference_name || 'the conference';
-  let icon = Users2;
-  let tone: string = NEU.forest;
-  let title = '';
-  let body: React.ReactNode = null;
-  let actions: React.ReactNode = null;
-
-  const primary = (label: string, onClick: () => void, disabled = false) => (
-    <button type="button" onClick={onClick} disabled={disabled} className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2"
-      style={{ padding: '11px 18px', borderRadius: 12, border: 'none', backgroundColor: NEU.forest, color: NEU.gold, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.55 : 1 }}>
-      {label} <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
-    </button>
-  );
-  const secondary = (label: string, href: string) => (
-    <Link href={href} className="inline-flex items-center focus:outline-none focus-visible:ring-2"
-      style={{ padding: '11px 18px', borderRadius: 12, border: NEU.hairline, color: NEU.forest, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
-      {label}
-    </Link>
-  );
+  const { r } = view;
+  const society = r.society_name ?? 'this delegation';
+  const confName = conference?.acronym?.trim() || r.conference_name || 'the conference';
+  const line = conferenceLine(conference, r.conference_name);
+  const toConference = { label: 'Go to the conference', href: `/conferences/${r.slug}` };
 
   switch (view.kind) {
     case 'signin':
-      title = `Join ${view.r.society_name ?? 'This Delegation'}`;
-      body = <>Sign in or create your account to apply to {conf(view.r)} as a delegate of {view.r.society_name}. If you already applied, you are added to the delegation.</>;
-      actions = primary('Continue', () => openAuth({ next: `/invites/delegation/${encodeURIComponent(token)}`, apply: true }));
-      break;
+      return (
+        <InviteCard
+          conference={conference} title={`Join ${r.society_name ?? 'This Delegation'}`} line={line}
+          primary={{ label: 'Log in or sign up to join', onClick: () => openAuth({ next: `/invites/delegation/${encodeURIComponent(token)}`, apply: true }) }}
+        >
+          You apply as a delegate of {society}. If you already applied, you are added to it.
+        </InviteCard>
+      );
     case 'joined':
-      icon = CircleCheck;
-      title = `You Joined ${view.r.society_name}`;
-      body = (
-        <>
-          Your application to {conf(view.r)} is now part of {view.r.society_name}.
-          {view.r.moved_from ? <> You left {view.r.moved_from}.</> : null}
-          {view.r.released_seat ? <> Your allocation in {view.r.released_seat} went back to {view.r.moved_from}.</> : null}
-        </>
+      return (
+        <InviteCard conference={conference} title={`You Joined ${society}`} line={line} primary={toConference}>
+          Your application is now part of {society}.
+          {r.moved_from ? <> You left {r.moved_from}.</> : null}
+          {r.released_seat ? <> Your allocation in {r.released_seat} went back to {r.moved_from}.</> : null}
+        </InviteCard>
       );
-      actions = secondary('Go to the conference', `/conferences/${view.r.slug}`);
-      break;
     case 'already':
-      icon = CircleCheck;
-      title = `You Are Already in ${view.r.society_name}`;
-      body = <>Nothing to do. Your application to {conf(view.r)} is already part of this delegation.</>;
-      actions = secondary('Go to the conference', `/conferences/${view.r.slug}`);
-      break;
+      return (
+        <InviteCard conference={conference} title={`You Are Already in ${society}`} line={line} primary={toConference} account={account}>
+          Nothing to do. Your application is already part of this delegation.
+        </InviteCard>
+      );
     case 'confirm_move':
-      icon = TriangleAlert;
-      tone = '#8A5A1E';
-      title = `Move to ${view.r.society_name}?`;
-      body = (
-        <>
-          You applied to {conf(view.r)} with {view.r.other_name}. Moving takes your application out of {view.r.other_name} and puts it in {view.r.society_name}.
-          {view.r.seat ? <> Your allocation in {view.r.seat} belongs to {view.r.other_name} and goes back to them.</> : null}
-        </>
+      return (
+        <InviteCard
+          conference={conference} title={`Move to ${society}?`} line={line} account={account}
+          primary={{ label: busy ? 'Moving…' : `Move to ${society}`, disabled: busy, onClick: () => { setBusy(true); void run(true).finally(() => setBusy(false)); } }}
+          secondary={{ label: 'Stay where I am', href: `/conferences/${r.slug}` }}
+        >
+          You applied with {r.other_name}. Moving takes your application out of {r.other_name} and puts it in {society}.
+          {r.seat ? <> Your allocation in {r.seat} belongs to {r.other_name} and goes back to them.</> : null}
+        </InviteCard>
       );
-      actions = (
-        <>
-          {primary(busy ? 'Moving…' : `Move to ${view.r.society_name}`, async () => { setBusy(true); await run(true); setBusy(false); }, busy)}
-          {secondary('Stay where I am', `/conferences/${view.r.slug}`)}
-        </>
-      );
-      break;
     case 'blocked': {
-      icon = TriangleAlert;
-      tone = '#8A5A1E';
-      const role = ROLE_WORD[view.r.role ?? ''] ?? view.r.role ?? 'participant';
-      title = view.r.reason === 'leader' ? 'You\'re a Leader in Another Delegation' : 'This Link Cannot Move You';
-      body = view.r.reason === 'leader'
-        ? <>You applied to {view.r.acronym || conf(view.r)} as {role} of {view.r.other_name ?? 'another delegation'}. Delegation leaders cannot switch delegations with a link. Ask the organiser if you need to change delegations.</>
-        : <>You applied to {conf(view.r)} as a {role}, and delegations are for delegates. Ask the organiser if you need to change.</>;
-      actions = secondary('Go to the conference', `/conferences/${view.r.slug}`);
-      break;
+      const role = ROLE_WORD[r.role ?? ''] ?? r.role ?? 'participant';
+      const leader = r.reason === 'leader';
+      return (
+        <InviteCard
+          conference={conference} line={line} primary={toConference} account={account}
+          title={leader ? "You're a Leader in Another Delegation" : 'This Link Cannot Move You'}
+        >
+          {leader
+            ? <>You applied to {confName} as {role} of {r.other_name ?? 'another delegation'}. Delegation leaders cannot switch delegations with a link. Ask the organiser if you need to change delegations.</>
+            : <>You applied to {confName} as a {role}, and delegations are for delegates. Ask the organiser if you need to change.</>}
+        </InviteCard>
+      );
     }
-    case 'invalid':
-      icon = TriangleAlert;
-      tone = '#8B2020';
-      title = /expired/i.test(view.message) ? 'This Invite Has Expired' : 'This Invite Is Not Valid';
-      body = <>Ask your head delegate for a new link.</>;
-      actions = secondary('Browse conferences', '/conferences/explore');
-      break;
-    case 'error':
-      icon = TriangleAlert;
-      tone = '#8B2020';
-      title = 'Something Went Wrong';
-      body = view.message;
-      actions = primary('Try again', () => { setView({ kind: 'loading' }); void run(false); });
-      break;
   }
-
-  const I = icon;
-  return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: NEU.base }}>
-      <SiteNav />
-      <main className="flex-1 px-4 sm:px-6 py-10 sm:py-14 flex items-start justify-center">
-        <div className="w-full" style={{ maxWidth: 480, backgroundColor: NEU.surface, border: NEU.hairline, borderRadius: 22, padding: '28px 24px' }}>
-          <I size={34} strokeWidth={2} aria-hidden style={{ color: tone, marginBottom: 14 }} />
-          <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.inkSoft, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Delegation invite</p>
-          <h1 style={{ fontFamily: OUTFIT, fontSize: 24, fontWeight: 800, color: NEU.ink, letterSpacing: '-0.02em', lineHeight: 1.2, marginTop: 6, textWrap: 'balance' }}>{title}</h1>
-          <p style={{ fontFamily: OUTFIT, fontSize: 15, color: NEU.inkSoft, lineHeight: 1.55, marginTop: 10 }}>{body}</p>
-          <div className="flex flex-wrap gap-2 mt-6">{actions}</div>
-        </div>
-      </main>
-    </div>
-  );
 }

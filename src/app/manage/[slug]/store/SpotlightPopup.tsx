@@ -838,7 +838,6 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
 
 const SPOT_CSS = `
 .gv-buy-panel.gv-sp{max-width:980px}
-.gv-buy-panel.gv-sp .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-sp-left{gap:18px}
 .gv-sp-right{padding-bottom:0!important;display:flex;flex-direction:column}
 .gv-sp-steps{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:16px}

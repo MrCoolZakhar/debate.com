@@ -30,39 +30,56 @@ interface CommitteeRow {
 }
 type Row = Record<string, unknown>;
 
-/** Reads each cabinet's live room in four batched reads (all rooms at once): conference_committees -> committees,
- *  current_speaker, delegates, speakers_list, and builds the organiser's LiveCommittee for each. */
-export async function loadRoomStates(ref: CrisisRef, cabinets: Cabinet[]): Promise<RoomState[]> {
+/** The tables a live room is drawn from. conference_committees says which session each cabinet has; the rest are that session's rows. */
+export const ROOM_TABLES = ['conference_committees', 'committees', 'current_speaker', 'delegates', 'speakers_list', 'documents'] as const;
+export type RoomTable = (typeof ROOM_TABLES)[number];
+export type RoomRows = Record<RoomTable, Row[]>;
+
+/** The live sessions these rows are about, sorted. */
+export const roomSessionIds = (rows: RoomRows): string[] =>
+  rows.conference_committees.map((l) => l.session_id as string | null).filter((x): x is string => !!x).sort();
+
+/** Reads the asked-for tables for every cabinet's room at once (one request a table) and keeps the rest from `prev`. Throws when a read
+ *  fails, so a failed read never shows as an empty room. */
+export async function readRoomRows(ref: CrisisRef, cabinets: Cabinet[], prev: RoomRows | null, tables: ReadonlySet<RoomTable>): Promise<RoomRows> {
   const client = await getCrisisClient(ref.conf, ref.crisis);
-  const ccIds = cabinets.map((c) => c.conference_committee_id).filter((x): x is string => !!x);
-  const links = new Map<string, { session_id: string | null; session_code: string | null }>();
-  if (ccIds.length) {
-    const r = await client.from('conference_committees').select('id, session_id, session_code').in('id', ccIds);
-    if (r.error) throw r.error;
-    for (const row of (r.data ?? []) as Array<{ id: string; session_id: string | null; session_code: string | null }>) links.set(row.id, row);
+  const rowsOf = (r: { data: unknown; error: unknown }): Row[] => { if (r.error) throw r.error; return (r.data ?? []) as Row[]; };
+  const next: RoomRows = prev ? { ...prev } : { conference_committees: [], committees: [], current_speaker: [], delegates: [], speakers_list: [], documents: [] };
+  if (!prev || tables.has('conference_committees')) {
+    const ccIds = cabinets.map((c) => c.conference_committee_id).filter((x): x is string => !!x);
+    next.conference_committees = ccIds.length ? rowsOf(await client.from('conference_committees').select('id, session_id, session_code').in('id', ccIds)) : [];
   }
-  const sessionIds = [...links.values()].map((l) => l.session_id).filter((x): x is string => !!x);
+  const ids = roomSessionIds(next);
+  // A cabinet got another room: nothing kept is about it.
+  const all = !prev || roomSessionIds(prev).join() !== ids.join();
+  const read = async (table: Exclude<RoomTable, 'conference_committees'>, run: () => PromiseLike<{ data: unknown; error: unknown }>) => {
+    if (!ids.length) next[table] = [];
+    else if (all || tables.has(table)) next[table] = rowsOf(await run());
+  };
+  await Promise.all([
+    read('committees', () => client.from('committees').select('id, code, name, phase, caucus, chair_names, suspended_at, ended_at, updated_at, resuming_chair, settings').in('id', ids)),
+    read('current_speaker', () => client.from('current_speaker').select('committee_id, country, time_remaining, started_at').in('committee_id', ids)),
+    read('delegates', () => client.from('delegates').select('committee_id, country, status, is_observer, logo_url, group_color, group_short').in('committee_id', ids)),
+    read('speakers_list', () => client.from('speakers_list').select('committee_id, country, position, list_type').in('committee_id', ids).order('position', { ascending: true })),
+    read('documents', () => client.from('documents').select('committee_id, type, status').in('committee_id', ids)),
+  ]);
+  return next;
+}
+
+/** Builds the organiser's LiveCommittee for each cabinet's room. */
+export function roomStatesFrom(cabinets: Cabinet[], from: RoomRows): RoomState[] {
+  const links = new Map(from.conference_committees.map((l) => [l.id as string, l as { session_id: string | null; session_code: string | null }]));
   const rooms = new Map<string, CommitteeRow>();
   const speakers = new Map<string, Row>();
   const delegates = new Map<string, Row[]>();
   const lists = new Map<string, Row[]>();
   const docs = new Map<string, Row[]>();
   const push = (m: Map<string, Row[]>, id: string, row: Row) => { const l = m.get(id); if (l) l.push(row); else m.set(id, [row]); };
-  if (sessionIds.length) {
-    const [cm, sp, dl, ql, dc] = await Promise.all([
-      client.from('committees').select('id, code, name, phase, caucus, chair_names, suspended_at, ended_at, updated_at, resuming_chair, settings').in('id', sessionIds),
-      client.from('current_speaker').select('committee_id, country, time_remaining, started_at').in('committee_id', sessionIds),
-      client.from('delegates').select('committee_id, country, status, is_observer, logo_url, group_color, group_short').in('committee_id', sessionIds),
-      client.from('speakers_list').select('committee_id, country, position, list_type').in('committee_id', sessionIds).order('position', { ascending: true }),
-      client.from('documents').select('committee_id, type, status').in('committee_id', sessionIds),
-    ]);
-    if (cm.error) throw cm.error;
-    for (const row of (cm.data ?? []) as unknown as CommitteeRow[]) rooms.set(row.id, row);
-    for (const row of (sp.data ?? []) as Row[]) speakers.set(row.committee_id as string, row);
-    for (const row of (dl.data ?? []) as Row[]) push(delegates, row.committee_id as string, row);
-    for (const row of (ql.data ?? []) as Row[]) push(lists, row.committee_id as string, row);
-    for (const row of (dc.data ?? []) as Row[]) push(docs, row.committee_id as string, row);
-  }
+  for (const row of from.committees as unknown as CommitteeRow[]) rooms.set(row.id, row);
+  for (const row of from.current_speaker) speakers.set(row.committee_id as string, row);
+  for (const row of from.delegates) push(delegates, row.committee_id as string, row);
+  for (const row of from.speakers_list) push(lists, row.committee_id as string, row);
+  for (const row of from.documents) push(docs, row.committee_id as string, row);
   return cabinets.map((c) => {
     const link = c.conference_committee_id ? links.get(c.conference_committee_id) : undefined;
     const room = link?.session_id ? rooms.get(link.session_id) : undefined;

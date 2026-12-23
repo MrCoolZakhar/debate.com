@@ -16,8 +16,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
-import Portal from '@/components/Portal';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { NeuCard, NEU, OUTFIT } from '@/components/neu';
 import { BENTO_BORDER } from '@/components/conferences/bento';
 import { TRAFFIC_SOURCES, TRAFFIC_SOURCE_LABEL, type TrafficSource } from '@/lib/trafficSource';
@@ -258,7 +257,6 @@ export function last30(summary: TrafficSummary) {
 }
 
 export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; onClose: () => void }) {
-  useScrollLock(true);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
@@ -268,13 +266,9 @@ export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; o
     return () => { window.removeEventListener('keydown', onKey); back?.focus?.(); };
   }, [onClose]);
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 80, background: 'rgba(28,20,16,0.45)', padding: 16 }}
-        onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
-      >
-        <div role="dialog" aria-modal="true" aria-label="Where applicants come from" className="relative w-full" style={{ maxWidth: 680, maxHeight: '90%', overflowY: 'auto', borderRadius: 22 }}>
+    // Escape is handled above.
+    <ModalOverlay onClose={onClose} closeOnEscape={false} label="Where applicants come from" paddingClassName="px-4 py-10 z-[80]!">
+        <div className="relative" style={{ width: 680, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto', borderRadius: 28, backgroundColor: '#FFFFFF' }}>
           <button
             ref={closeRef}
             type="button"
@@ -287,7 +281,6 @@ export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; o
           </button>
           <TrafficSourcesView summary={summary} inDialog />
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

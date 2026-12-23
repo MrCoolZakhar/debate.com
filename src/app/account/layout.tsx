@@ -14,15 +14,16 @@ import { useDraftCount } from '@/hooks/useDraftCount';
 import { useCredits } from '@/hooks/useCredits';
 import { useReceivedGifts } from '@/lib/giftVouchers';
 import SiteNav from '@/components/SiteNav';
+import PersonFace from '@/components/PersonFace';
 import Loader from '@/components/Loader';
 import { AccountStyles, DuoIcon, RAISED, FOREST, DEEP_GOLD, INK, INK_SOFT } from './accountShell';
 
-// The account area (26 Sep 2026 redesign). ONE sticky side nav on desktop,
-// built as a raised white card: the person at the top (avatar, name that
+// The account area (26 Sep 2026; the new look 23 Dec 2026). ONE sticky side nav on desktop,
+// built as a white card: the person at the top (photo, name that
 // wraps, the plan as a plain word), then the pages with duotone icons, then
 // Manage account with its two pages beneath it, and a quiet
 // Sign out at the foot. On phones and tablets the same entries are a
-// horizontal row of pills under the site header that scrolls sideways; the
+// horizontal row of tabs under the site header that scrolls sideways; the
 // site's own bottom tab bar (MobileTabBar, mounted by SiteNav) keeps its
 // clearance because nothing here is fixed to the bottom.
 
@@ -87,30 +88,6 @@ function NavCount({ n, label }: { n: number; label?: string }) {
   );
 }
 
-function Avatar({ url, initial, size }: { url: string | null | undefined; initial: string; size: number }) {
-  // A rimmed round portrait: white ring, then a hairline, then a soft drop.
-  const ring = '0 0 0 3px #FFFFFF, 0 0 0 4px rgba(27,56,40,0.10), 0 6px 14px -4px rgba(27,56,40,0.30)';
-  if (url) {
-    return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img src={url} alt="" className="rounded-full object-cover flex-shrink-0" style={{ width: size, height: size, boxShadow: ring }} />
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="rounded-full flex items-center justify-center flex-shrink-0"
-      style={{
-        width: size, height: size, boxShadow: ring,
-        background: 'linear-gradient(150deg, rgba(238,217,138,0.55), rgba(238,217,138,0.25))',
-        color: FOREST, fontFamily: FONT, fontWeight: 800, fontSize: Math.round(size * 0.42),
-      }}
-    >
-      {initial}
-    </span>
-  );
-}
-
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -152,7 +129,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#EDE7D8' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#E9E1D1' }}>
         <Loader size={72} label="Loading your account" />
       </div>
     );
@@ -160,7 +137,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   if (!user) return null;
 
-  const avatarInitial = (profile?.display_name?.[0] ?? user.email?.[0] ?? '?').toUpperCase();
   const displayName = profile?.display_name ?? user.email?.split('@')[0] ?? '';
   const unlimited = isUnlimited(unlimitedStatus);
 
@@ -177,40 +153,26 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const onManage = isActive(MANAGE_PARENT, pathname);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#EDE7D8' }}>
+    <div className="min-h-screen" style={{ backgroundColor: '#E9E1D1' }}>
       <AccountStyles />
       <style>{`
         .gv-acct-tabs{scrollbar-width:none;-ms-overflow-style:none}
         .gv-acct-tabs::-webkit-scrollbar{display:none}
-        .gv-acct-row{position:relative;transition:background-color 150ms ease-out,color 150ms ease-out,box-shadow 180ms ease-out}
+        .gv-acct-row{transition:background-color 150ms ease-out,color 150ms ease-out}
         .gv-acct-row:hover{background-color:rgba(27,56,40,0.045);color:${INK}}
-        .gv-acct-row[data-active="true"]{background:linear-gradient(180deg,#FFFFFF,#F7F3EA);color:${FOREST};
-          box-shadow:inset 0 1px 0 #FFFFFF,0 0 0 1px rgba(27,56,40,0.08),0 4px 10px -4px rgba(27,56,40,0.28)}
-        .gv-acct-row[data-active="true"]::before{content:'';position:absolute;left:-2px;top:10px;bottom:10px;width:3px;border-radius:3px;background:${DEEP_GOLD}}
+        .gv-acct-row[data-active="true"]{background-color:rgba(27,56,40,0.08);color:${FOREST}}
         .gv-acct-pill{transition:background-color 150ms ease-out,box-shadow 180ms ease-out}
         .gv-acct-signout{transition:background-color 150ms ease-out,color 150ms ease-out}
         .gv-acct-signout:hover{background-color:rgba(139,32,32,0.06);color:#8B2020}
       `}</style>
 
-      {/* Grain */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`,
-          backgroundRepeat: 'repeat',
-          backgroundSize: '300px 300px',
-          mixBlendMode: 'multiply',
-          opacity: 0.16,
-        }}
-      />
-
-      <div className="relative z-10">
+      <div>
         <SiteNav />
 
-        {/* ── Phone and tablet: who, then the pages as a sideways row of pills ── */}
+        {/* ── Phone and tablet: who, then the pages as a sideways row ── */}
         <div className="lg:hidden px-4 pt-4">
           <div className="flex items-center gap-3 mb-3">
-            <Avatar url={profile?.avatar_url} initial={avatarInitial} size={40} />
+            <PersonFace name={displayName} url={profile?.avatar_url} size={40} />
             <div className="min-w-0 flex-1">
               <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25, color: INK }}>
                 {displayName}
@@ -232,14 +194,12 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                   href={link.href}
                   data-acct-tab={active ? 'active' : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`gv-acct-pill flex-shrink-0 inline-flex items-center gap-2 px-3.5 rounded-full ${FOCUS}`}
+                  className={`gv-acct-pill flex-shrink-0 inline-flex items-center gap-2 px-3.5 rounded-xl ${FOCUS}`}
                   style={{
                     minHeight: 44,
                     color: active ? FOREST : INK_SOFT,
-                    background: active ? 'linear-gradient(180deg,#FFFFFF,#F7F3EA)' : 'rgba(255,255,255,0.55)',
-                    boxShadow: active
-                      ? 'inset 0 1px 0 #FFFFFF,0 0 0 1.5px rgba(27,56,40,0.55),0 4px 10px -4px rgba(27,56,40,0.28)'
-                      : '0 0 0 1px rgba(27,56,40,0.08)',
+                    background: active ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
+                    boxShadow: active ? `inset 0 0 0 2px ${FOREST}` : 'inset 0 0 0 1px rgba(28,20,16,0.10)',
                     textDecoration: 'none',
                     fontFamily: FONT,
                     fontSize: 14,
@@ -271,10 +231,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                     style={{
                       minHeight: 52,
                       color: active ? FOREST : INK_SOFT,
-                      background: active ? 'linear-gradient(180deg,#FFFFFF,#F7F3EA)' : 'transparent',
-                      boxShadow: active
-                        ? 'inset 0 1px 0 #FFFFFF,0 0 0 1px rgba(27,56,40,0.10),0 4px 10px -4px rgba(27,56,40,0.28)'
-                        : 'none',
+                      background: active ? '#FFFFFF' : 'transparent',
+                      boxShadow: active ? '0 1px 2px rgba(60,44,20,.18)' : 'none',
                       textDecoration: 'none',
                       fontFamily: FONT,
                       fontSize: 13,
@@ -316,8 +274,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             aria-label="Account"
           >
             <div
-              className="rounded-[24px] p-3"
-              style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #FBF8F1 100%)', boxShadow: RAISED, marginBottom: 16 }}
+              className="rounded-[20px] p-3"
+              style={{ background: '#FFFFFF', boxShadow: RAISED, marginBottom: 16 }}
             >
               {/* Who */}
               <Link
@@ -325,7 +283,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                 className={`flex items-center gap-3 rounded-[18px] px-2.5 py-3 ${FOCUS}`}
                 style={{ textDecoration: 'none' }}
               >
-                <Avatar url={profile?.avatar_url} initial={avatarInitial} size={52} />
+                <PersonFace name={displayName} url={profile?.avatar_url} size={52} />
                 <div className="min-w-0 flex-1">
                   <p className="[overflow-wrap:anywhere]" style={{ margin: 0, color: INK, fontFamily: FONT, fontWeight: 800, fontSize: 16, lineHeight: 1.25 }}>
                     {displayName}

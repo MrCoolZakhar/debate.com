@@ -12,8 +12,10 @@ import { companyLegalLines } from '@/lib/companyDetails';
  *
  * Only links to routes that exist: the public hubs (/conferences/explore,
  * /conferences/all, /blog), the organiser landing page (/organisers), the two
- * session tools (/create, /join), /store, /munillion, /terms, /privacy (and its #your-rights
- * anchor). Do NOT add a /cookies link here until that page actually exists.
+ * session tools (/create, /join), /store, /munillion, /terms and /privacy#your-rights.
+ *
+ * No link twice (Peter, 23 Dec 2026): Help Center and Privacy Policy are in SiteFooter's top row,
+ * and "Your Rights" is in the sentence below, so none of them is repeated here. Do NOT add a /cookies link here until that page actually exists.
  *
  * Information links only (CLAUDE.md §4): never a list of conferences and never
  * a per-conference link. "All conferences" is a link TO the directory page,
@@ -30,8 +32,8 @@ export default function FooterLegal({ className = '' }: { className?: string }) 
   const companyLines = companyLegalLines();
 
   // These links are 11.5px text, which gave them a 17px-tall hit area — a third
-  // of the 44px tap-target floor, on a row where "Terms of Service" and
-  // "Privacy Policy" sit two pixels apart. Padding the anchor (rather than
+  // of the 44px tap-target floor, on a row of links that sit
+  // two pixels apart. Padding the anchor (rather than
   // growing the type) makes each one thumb-sized on a phone and leaves the
   // desktop footer exactly as it was. 44px on phones and on any touch screen.
   const hubLink = `${LINK} inline-flex items-center px-1.5 min-h-[44px] md:min-h-0 md:px-0 md:pointer-coarse:min-h-[44px]`;
@@ -85,14 +87,10 @@ export default function FooterLegal({ className = '' }: { className?: string }) 
           Crisis committees
         </Link>
         <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
-        {/* The Store and the help center are public, indexable pages; this is
-            their plain server-rendered crawl path from every public footer. */}
+        {/* The Store is a public, indexable page; this is its plain
+            server-rendered crawl path from every public footer. */}
         <Link href="/store" className={hubLink}>
           Store
-        </Link>
-        <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
-        <Link href="/help" className={hubLink}>
-          Help Center
         </Link>
         <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
         <Link href="/contact" className={hubLink}>
@@ -121,14 +119,6 @@ export default function FooterLegal({ className = '' }: { className?: string }) 
         <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
         <Link href="/terms" className={hubLink}>
           Terms of Service
-        </Link>
-        <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
-        <Link href="/privacy" className={hubLink}>
-          Privacy Policy
-        </Link>
-        <span aria-hidden="true" style={{ color: TEXT, opacity: 0.5 }}>·</span>
-        <Link href="/privacy#your-rights" className={hubLink}>
-          Your Data &amp; GDPR Rights
         </Link>
       </nav>
 

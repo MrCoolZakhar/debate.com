@@ -11,7 +11,7 @@
 // a row per answer. Edit opens that row's own editor IN the row (one at a time; Done closes it),
 // writing straight to the wizard's state through `set`, so the preview follows every keystroke;
 // committees (only a draft saved before 4 Dec 2026 has any) open the dashboard's committee pop-up. The Publish dock is fixed to the
-// bottom of the window, always in view: a big forest button with the 3D gavel that swings on
+// bottom of the window, always in view: the large gold button with the 3D gavel that swings on
 // hover, strikes on press and keeps tapping while it publishes, with Save as draft beside it.
 // Hovering or editing a row lights the matching part of the preview.
 
@@ -20,6 +20,7 @@ import { CalendarDays, MapPin, Users, LayoutGrid, FileText, Link2, Banknote, Spa
 import { CircleFlag } from '@/components/CircleFlag';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';
+import CrispButton from '@/components/CrispButton';
 import { Emoji3D } from '@/components/neu';
 import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { UN_COUNTRIES } from '@/lib/countries';
@@ -107,23 +108,20 @@ const CSS = `
 .gv-rv{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(18px,2.4vw,32px);width:100%;align-items:start;padding-bottom:120px}
 @media (min-width:1000px){.gv-rv{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.gv-rv-left{position:sticky;top:84px}}
 .gv-rv-cap{display:flex;align-items:center;gap:8px;margin:0 0 10px 4px;font-size:13px;font-weight:700;color:#5B4F43}
-.gv-rv-dot{width:8px;height:8px;border-radius:999px;background:#2F7A4D;box-shadow:0 0 0 4px rgba(47,122,77,0.16);animation:gv-rv-pulse 1.8s ease-in-out infinite}
-@keyframes gv-rv-pulse{50%{box-shadow:0 0 0 7px rgba(47,122,77,0.05)}}
-.gv-rv-frame{border-radius:18px;background:#FFFFFF;overflow:hidden;box-shadow:0 2px 6px rgba(27,56,40,0.08),0 24px 60px rgba(27,56,40,0.16);animation:gv-rv-in 520ms cubic-bezier(.2,.8,.2,1) both}
+.gv-rv-frame{border-radius:20px;background:#FFFFFF;overflow:hidden;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);animation:gv-rv-in 520ms cubic-bezier(.2,.8,.2,1) both}
 .gv-rv-bar{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;background:#F4EFE3;border-bottom:1px solid #E6DECB}
 .gv-rv-dots{display:flex;gap:5px}.gv-rv-dots i{width:9px;height:9px;border-radius:999px;background:#D9CFBA}
 .gv-rv-url{flex:1;min-width:0;height:22px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#5B4F43;overflow-wrap:anywhere}
-.gv-rv-list{background:#FFFFFF;border-radius:20px;box-shadow:0 1px 2px rgba(27,56,40,0.06),0 10px 28px rgba(27,56,40,0.10);padding:6px 0;animation:gv-rv-in 520ms 80ms cubic-bezier(.2,.8,.2,1) both}
-.gv-rv-row{padding:11px 18px;transition:background-color 160ms ease}
-.gv-rv-row + .gv-rv-row{box-shadow:inset 0 1px 0 #EFE8D8}
+.gv-rv-list{background:#FFFFFF;border-radius:20px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);padding:8px;animation:gv-rv-in 520ms 80ms cubic-bezier(.2,.8,.2,1) both}
+.gv-rv-row{padding:11px 12px;border-radius:12px;transition:background-color 160ms ease}
 .gv-rv-row:hover,.gv-rv-row.gv-open{background:#FAF6EC}
 .gv-rv-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;column-gap:12px}
 .gv-rv-ico{color:#1C1410;display:flex}
-.gv-rv-k{font-size:11.5px;font-weight:700;color:#8A7B69;margin-bottom:2px}
+.gv-rv-k{font-size:11.5px;font-weight:700;color:#5A5046;margin-bottom:2px}
 .gv-rv-v{font-size:14.5px;font-weight:700;color:#1C1410;line-height:1.35;overflow-wrap:anywhere}
 .gv-rv-s{font-size:12.5px;font-weight:500;color:#5B4F43;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
 .gv-rv-edit{font-family:inherit;font-size:12.5px;font-weight:700;color:#1C1410;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 4px;cursor:pointer;border-radius:6px}
-.gv-rv-edit.gv-done{text-decoration:none;background:#1B3828;color:#EED98A;padding:6px 12px;border-radius:999px}
+.gv-rv-edit.gv-done{text-decoration:none;background:#1B3828;color:#FFFFFF;padding:8px 14px;border-radius:10px}
 .gv-rv-edit:focus{outline:none}.gv-rv-edit:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-rv-thumbs{display:flex;align-items:center;gap:10px}
 .gv-rv-banner{width:72px;height:40px;border-radius:9px;background:#1B3828 center/cover no-repeat;flex-shrink:0;box-shadow:0 3px 8px rgba(27,56,40,0.12)}
@@ -133,11 +131,12 @@ const CSS = `
 .gv-rv-chip svg{width:58%;height:58%}
 /* Inline editors */
 .gv-ed{margin:12px 0 4px 34px;display:flex;flex-direction:column;gap:10px;animation:gv-rv-open 220ms cubic-bezier(.2,.8,.2,1) both}
-.gv-ed label{display:block;font-size:11.5px;font-weight:700;color:#8A7B69;margin-bottom:4px}
+.gv-ed label{display:block;font-size:11.5px;font-weight:700;color:#5A5046;margin-bottom:4px}
 .gv-ed input[type=text],.gv-ed input[type=number],.gv-ed textarea{width:100%;font-family:inherit;font-size:14px;color:#1C1410;background:#FFFFFF;border:1.5px solid #E2D9C6;border-radius:12px;padding:9px 12px;outline:none;transition:border-color 160ms ease,box-shadow 160ms ease}
 .gv-ed input:focus,.gv-ed textarea:focus{border-color:#1B3828;box-shadow:0 0 0 3px rgba(27,56,40,0.10)}
 .gv-ed textarea{min-height:110px;resize:vertical;line-height:1.5}
 .gv-ed-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:767px){.gv-rv{padding-bottom:170px}}
 @media (max-width:480px){.gv-ed{margin-left:0}.gv-ed-two{grid-template-columns:minmax(0,1fr)}}
 .gv-seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:rgba(27,56,40,0.07);flex-wrap:wrap}
 .gv-seg button{font-family:inherit;font-size:13px;font-weight:700;color:#5B4F43;background:transparent;border:0;border-radius:9px;padding:7px 12px;cursor:pointer}
@@ -159,46 +158,29 @@ const CSS = `
 .gv-ed-comm button:focus{outline:none}.gv-ed-comm button:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-ed-intents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gv-ed-intent{display:flex;align-items:center;gap:8px;text-align:left;font-family:inherit;font-size:13px;font-weight:700;color:#1C1410;background:#FFFFFF;border:1.5px solid #E2D9C6;border-radius:12px;padding:7px 9px;cursor:pointer}
-.gv-ed-intent[aria-checked="true"]{border-color:#1B3828;background:#F7F1DF}
+.gv-ed-intent[aria-checked="true"]{border-color:#1B3828;box-shadow:inset 0 0 0 1px #1B3828}
 .gv-ed-intent:focus{outline:none}.gv-ed-intent:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-ed-err{font-size:12.5px;font-weight:600;color:#8B2020}
 .gv-rv-extra{margin-top:10px}
 /* The Publish dock */
 .gv-dock{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:18px;
-  padding:10px 10px 10px 22px;border-radius:26px;width:min(780px,calc(100vw - 32px));
-  background:rgba(255,253,247,0.80);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
-  box-shadow:0 0 0 1px rgba(27,56,40,0.08),0 18px 50px rgba(27,56,40,0.22);animation:gv-dock-in 600ms 200ms cubic-bezier(.2,.9,.2,1.1) both}
-@media (max-width:767px){.gv-dock{bottom:calc(76px + env(safe-area-inset-bottom));padding:8px 8px 4px;gap:2px;border-radius:22px;flex-direction:column;align-items:stretch}.gv-dock-text{display:none}.gv-dock-text.gv-need{display:block;flex:none;text-align:center;padding:4px 0 6px}.gv-dock-text.gv-need span{display:none}.gv-draft{order:2;padding:6px}}
+  padding:12px 12px 12px 22px;border-radius:20px;width:min(780px,calc(100vw - 32px));
+  background:#FFFFFF;box-shadow:0 1px 2px rgba(60,44,20,.10),0 24px 50px -18px rgba(40,28,12,.5);animation:gv-dock-in 600ms 200ms cubic-bezier(.2,.9,.2,1.1) both}
+@media (max-width:767px){.gv-dock{bottom:calc(76px + env(safe-area-inset-bottom));padding:10px;gap:8px;flex-direction:column;align-items:stretch}.gv-dock-text{display:none}.gv-dock-text.gv-need{display:block;flex:none;text-align:center;padding:4px 0 6px}.gv-dock-text.gv-need span{display:none}.gv-draft{order:2}}
 /* The wizard's "Saved on this device" pill sits where the dock is on a phone: the dock wins. */
 @media (max-width:1023px){.gv-draft-saved{display:none!important}}
 .gv-dock-text{flex:1;min-width:0}
 .gv-dock-text b{display:block;font-size:14px;font-weight:800;color:#1C1410;overflow-wrap:anywhere}
 .gv-dock-text span{display:block;font-size:12px;font-weight:600;color:#5B4F43;overflow-wrap:anywhere}
-.gv-draft{font-family:inherit;font-size:13px;font-weight:700;color:#1C1410;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:8px 6px;cursor:pointer;white-space:nowrap;border-radius:8px}
-.gv-draft:disabled{opacity:0.45;cursor:not-allowed}
-.gv-draft:focus{outline:none}.gv-draft:focus-visible{box-shadow:0 0 0 2px #EED98A}
-.gv-pub{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 30px 0 14px;border:0;border-radius:20px;cursor:pointer;font-family:inherit;
-  background:linear-gradient(120deg,#1B3828 0%,#2A5A3C 55%,#1B3828 100%);background-size:200% 100%;color:#EED98A;font-size:18px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;
-  box-shadow:0 10px 26px rgba(27,56,40,0.38),inset 0 1px 0 rgba(255,255,255,0.14);
-  transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 200ms ease,background-position 600ms ease;animation:gv-pub-glow 2.8s ease-in-out infinite}
-@media (max-width:767px){.gv-pub{justify-content:center;min-height:56px;font-size:17px;padding:0 18px 0 10px}}
-.gv-pub::after{content:"";position:absolute;top:0;bottom:0;width:60%;left:-80%;background:linear-gradient(100deg,transparent,rgba(238,217,138,0.35),transparent);transform:skewX(-18deg);animation:gv-pub-shine 3.6s ease-in-out infinite;pointer-events:none}
-.gv-pub img{width:44px;height:44px;transform-origin:70% 75%;transition:transform 260ms cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 3px 5px rgba(0,0,0,0.35))}
-@media (hover:hover){.gv-pub:hover:not(:disabled){transform:translateY(-2px) scale(1.02);background-position:100% 0;box-shadow:0 16px 36px rgba(27,56,40,0.45),inset 0 1px 0 rgba(255,255,255,0.18)}
-  .gv-pub:hover:not(:disabled) img{transform:rotate(-24deg)}}
-.gv-pub:active:not(:disabled){transform:scale(0.97)}
+.gv-pub img{width:40px;height:40px;transform-origin:70% 75%;transition:transform 260ms cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 2px 3px rgba(60,44,20,.35))}
+@media (hover:hover){.gv-pub:hover:not(:disabled) img{transform:rotate(-24deg)}}
 .gv-pub:active:not(:disabled) img{transform:rotate(14deg)}
 .gv-pub.gv-busy img{animation:gv-gavel-tap 520ms ease-in-out infinite}
-.gv-pub:disabled{cursor:not-allowed;opacity:0.55;animation:none}
-.gv-pub:disabled::after{display:none}
-.gv-pub:focus{outline:none}.gv-pub:focus-visible{box-shadow:0 0 0 3px #EED98A,0 10px 26px rgba(27,56,40,0.38)}
-@keyframes gv-pub-shine{0%,55%{left:-80%}85%,100%{left:130%}}
-@keyframes gv-pub-glow{50%{box-shadow:0 10px 30px rgba(27,56,40,0.42),0 0 0 6px rgba(238,217,138,0.22),inset 0 1px 0 rgba(255,255,255,0.14)}}
 @keyframes gv-gavel-tap{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(12deg)}}
 @keyframes gv-dock-in{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes gv-rv-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes gv-rv-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.gv-rv-frame,.gv-rv-list,.gv-rv-dot,.gv-pub,.gv-pub::after,.gv-dock,.gv-ed,.gv-pub.gv-busy img{animation:none}}
+@media (prefers-reduced-motion:reduce){.gv-rv-frame,.gv-rv-list,.gv-dock,.gv-ed,.gv-pub.gv-busy img{animation:none}}
 `;
 
 const SOCIAL_STYLE: Record<string, string> = {
@@ -285,7 +267,7 @@ export default function ReviewStep(p: ReviewStepProps) {
       <div className="gv-rv">
         {/* ── How the page will look ─────────────────────────────── */}
         <div className="gv-rv-left">
-          <p className="gv-rv-cap"><span className="gv-rv-dot" aria-hidden />How your page will look</p>
+          <p className="gv-rv-cap">How your page will look</p>
           <div className="gv-rv-frame">
             <div className="gv-rv-bar" aria-hidden>
               <span className="gv-rv-dots"><i /><i /><i /></span>
@@ -466,14 +448,14 @@ export default function ReviewStep(p: ReviewStepProps) {
           <b>{p.publish.need || `${v.fullName.trim() || 'Your conference'} is ready`}</b>
           <span>Goes live at gavelling.com/conferences/{p.slug}</span>
         </div>
-        <button type="button" className="gv-draft" onClick={p.publish.onDraft} disabled={p.publish.disabled}>
+        <CrispButton tone="line" size={52} className="gv-draft" onClick={p.publish.onDraft} disabled={p.publish.disabled}>
           {p.publish.busy === 'draft' ? 'Saving' : p.publish.draftLabel}
-        </button>
-        <button type="button" className={`gv-pub${p.publish.busy === 'publish' ? ' gv-busy' : ''}`} onClick={p.publish.onPublish} disabled={p.publish.disabled}>
+        </CrispButton>
+        <CrispButton large className={`gv-pub${p.publish.busy === 'publish' ? ' gv-busy' : ''}`} onClick={p.publish.onPublish} disabled={p.publish.disabled}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/gavel-3d.webp" alt="" aria-hidden draggable={false} />
           {p.publish.busy === 'publish' ? 'Publishing' : p.publish.publishLabel}
-        </button>
+        </CrispButton>
       </div>
     </>
   );

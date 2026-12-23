@@ -10,6 +10,7 @@
 
 import { Document, Font, Image, Link, Page, Path, StyleSheet, Svg, Text, View, Defs, LinearGradient, Stop, Rect } from '@react-pdf/renderer';
 import type { CvPdfModel, CvPdfEntry, CvPdfAssets } from './cvPdfModel';
+import { personColour, personLetter } from '@/components/PersonFace';
 
 const FOREST = '#1B3828';
 const FOREST_MID = '#2A5A3C';
@@ -88,7 +89,6 @@ function Star({ color, size = 9 }: { color: string; size?: number }) {
 }
 
 function Header({ model, assets }: { model: CvPdfModel; assets: CvPdfAssets }) {
-  const initial = (model.name.trim()[0] ?? '?').toUpperCase();
   // A long name steps its size down so it stays on one or two rows, never cut.
   const nameSize = model.name.length > 44 ? 17 : model.name.length > 30 ? 20 : model.name.length > 22 ? 23 : 25;
   return (
@@ -121,8 +121,8 @@ function Header({ model, assets }: { model: CvPdfModel; assets: CvPdfAssets }) {
           // eslint-disable-next-line jsx-a11y/alt-text
           <Image src={model.avatarSrc} style={{ width: AVATAR - 8, height: AVATAR - 8, borderRadius: (AVATAR - 8) / 2, objectFit: 'cover' }} />
         ) : (
-          <View style={{ width: AVATAR - 8, height: AVATAR - 8, borderRadius: (AVATAR - 8) / 2, backgroundColor: FOREST, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 36, fontWeight: 800, color: GOLD }}>{initial}</Text>
+          <View style={{ width: AVATAR - 8, height: AVATAR - 8, borderRadius: (AVATAR - 8) / 2, backgroundColor: personColour(model.name), alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 36, fontWeight: 800, color: '#FFFFFF' }}>{personLetter(model.name)}</Text>
           </View>
         )}
       </View>

@@ -14,35 +14,14 @@ import type { JobRole } from '@/lib/jobBoard';
 import { CARD_ACCENT, BoardCard, JobCount } from './jobKit';
 import InvitesPopup from './InvitesPopup';
 import { conferenceInvites, type SentInvite } from './jobsApi';
+import PersonFace from '@/components/PersonFace';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK_SOFT = '#5C5140';
-const FOREST = '#1B3828';
 
-
-export function initialsOf(name: string | null | undefined): string {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[words.length - 1][0]).toUpperCase();
-}
 
 export function PersonAvatar({ name, url, size = 40 }: { name: string | null; url: string | null; size?: number }) {
-  const [broken, setBroken] = useState(false);
-  const box: React.CSSProperties = {
-    width: size, height: size, borderRadius: 9999, flexShrink: 0, overflow: 'hidden',
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    background: '#EDE7D8', color: FOREST, fontFamily: FONT, fontWeight: 800, fontSize: Math.round(size * 0.36),
-    boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.08)',
-  };
-  if (url && !broken) {
-    return (
-      <span style={box} aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="" width={size} height={size} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={() => setBroken(true)} />
-      </span>
-    );
-  }
-  return <span style={box} aria-hidden>{initialsOf(name)}</span>;
+  return <PersonFace name={name} url={url} size={size} />;
 }
 
 export default function SentInvitesCard({ confId, refreshKey, listings, onFindPeople }: {

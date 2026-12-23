@@ -80,8 +80,8 @@ export default async function CountryListPage() {
       <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country' }]} />
       <HubTitle>Model UN Conferences by Country</HubTitle>
       <Lead>
-        {countries.length > 0
-          ? `${countries.length} countries have Model UN conferences on Gavelling, ${upcomingTotal} of them upcoming. `
+        {upcomingTotal > 0
+          ? `${upcomingTotal.toLocaleString('en')} upcoming Model UN conferences, country by country. `
           : 'Every country with Model UN conferences on Gavelling. '}
         Pick a country for its conferences, cities, dates and delegate fees, or browse online conferences and
         conferences by month. For every conference A to Z, see{' '}

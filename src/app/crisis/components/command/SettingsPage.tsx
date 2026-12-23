@@ -17,7 +17,6 @@ import { readSettings, type CrisisSettings } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, fieldStyle, Segmented } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { DirectorOnlyCard, ToggleRow } from './setupKit';
-import PageTitle from './crisisPageTitle';
 import PriceNote from '../PriceNote';
 import ZoneTypesEditor from '../map/ZoneTypesEditor';
 import CustomTroopsEditor from './CustomTroopsEditor';
@@ -35,7 +34,7 @@ type Powers = CrisisSettings['backroomPowers'] & { characters?: boolean };
 
 export default function SettingsPage() {
   const v = useCrisis();
-  if (!v.director) return <DirectorOnlyCard title="Settings" />;
+  if (!v.director) return <DirectorOnlyCard />;
   return <SettingsBody />;
 }
 
@@ -81,8 +80,7 @@ function SettingsBody() {
   const priceLines = price ? crisisPriceLines(price) : null;
 
   return (
-    <div style={{ fontFamily: CK.font }}>
-      <PageTitle title="Settings" />
+    <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
       {/* The rule sits OUTSIDE the column box: inside it, `.crisis-settings-cols>*{display:block}` turned the <style> element itself
           into a visible block and its CSS showed up as text on the page. */}
       <style>{`.crisis-settings-cols{column-width:340px;column-gap:12px}.crisis-settings-cols>*{break-inside:avoid;margin-bottom:12px;display:block}`}</style>

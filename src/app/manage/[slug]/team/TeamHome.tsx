@@ -14,11 +14,12 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Plus, UserPlus } from 'lucide-react';
-import Avatar from '@/components/Avatar';
+import AddChairPopup from '@/components/AddChairPopup';
+import PersonFace from '@/components/PersonFace';
 import CrispButton from '@/components/CrispButton';
 import ProfileLink from '@/components/ProfileLink';
 import { DraftNoticeList, useDraftNotices } from '@/components/DraftNotice';
-import type { Conference } from '@/app/manage/[slug]/layout';
+import { useManage, type Conference } from '@/app/manage/[slug]/layout';
 import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { committeeShort as shortOf } from '@/app/manage/[slug]/applications/delegations/kit';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
@@ -134,6 +135,7 @@ const CSS = `
   .th-apps{flex:1 1 0;min-height:0}
   .th-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
   .th-roles{flex:0 1 auto;max-height:42%;min-height:0}
+  .th-roles:first-child{flex:1;max-height:none}
   .th-apps.calm{flex:0 0 auto}.th-apps.calm+.th-roles{flex:1;max-height:none}
   /* Both kinds always show; "See all" has the rest. */
   .th-apps.both .th-ap:first-child .th-row:nth-child(n+5),.th-apps.both .th-ap+.th-ap .th-row:nth-child(n+4){display:none}
@@ -200,7 +202,7 @@ const rowsAt = (rows: number) => Array.from({ length: rows }, (_, i) => ((i + 0.
 
 function Person({ m, tier, size, one = false }: { m: Member; tier: 0 | 1 | 2; size: number; one?: boolean }) {
   const name = m.profiles?.display_name ?? 'Someone on your team';
-  const face = <Avatar rounded url={m.profiles?.avatar_url ?? null} name={name} size={size} />;
+  const face = <PersonFace url={m.profiles?.avatar_url ?? null} name={name} size={size} />;
   return (
     <div className={`th-p${one ? ' one' : ''}`}>
       <ProfileLink userId={m.user_id} name={name}>{one ? <span className="th-ring">{face}</span> : face}</ProfileLink>
@@ -261,7 +263,7 @@ function Secretariat({ slug, members, canInvite }: { slug: string; members: Memb
   );
 }
 
-function Chairs({ slug, committees, invited }: { slug: string; committees: CommitteeRow[] | null; invited: Record<string, number> }) {
+function Chairs({ slug, committees, invited, canFind, onAdd }: { slug: string; committees: CommitteeRow[] | null; invited: Record<string, number>; canFind: boolean; onAdd?: (c: CommitteeRow) => void }) {
   const list = [...(committees ?? [])].sort((a, b) => shortOf(a.name, a.abbreviation).localeCompare(shortOf(b.name, b.abbreviation)));
   const n = new Set(list.flatMap(c => (c.display_chairs ?? []).map(d => d.user_id || d.name))).size;
   // A committee with people is the widest picture: the emblem and up to three faces beside it.
@@ -274,7 +276,7 @@ function Chairs({ slug, committees, invited }: { slug: string; committees: Commi
         {list.length > 0 && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {without > 0 && <span className="th-warn">{without === 1 ? '1 committee has no chair' : `${without} committees have no chair`}</span>}
-            <CrispButton size={36} tone={without > 0 ? 'forest' : 'line'} href={`/manage/${slug}/team?tab=jobs&open=find`}>Find chairs</CrispButton>
+            {canFind && <CrispButton size={36} tone={without > 0 ? 'forest' : 'line'} href={`/manage/${slug}/team?tab=jobs&open=find`}>Find chairs</CrispButton>}
           </span>
         )}
       </div>
@@ -290,17 +292,23 @@ function Chairs({ slug, committees, invited }: { slug: string; committees: Commi
             {list.map(c => {
               const dais = c.display_chairs ?? [];
               const wait = invited[c.id] ?? 0;
-              return (
-                <Link key={c.id} href={`/manage/${slug}/committees`} className="th-cm" aria-label={`${c.name}: ${dais.length ? dais.map(d => d.name).join(', ') : 'no chair yet'}`}>
+              const face = (
+                <>
                   <span className={`f${dais.length > 2 ? ' three' : ''}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="e" src={committeeEmblemSrc(c.logo_url, c.name, c.abbreviation)} alt="" />
-                    {dais.slice(0, 3).map((d, i) => <span key={i} className="a"><Avatar rounded url={d.avatar_url} name={d.name} size={34} /></span>)}
+                    {dais.slice(0, 3).map((d, i) => <span key={i} className="a"><PersonFace url={d.avatar_url} name={d.name} size={34} /></span>)}
                     {dais.length === 0 && <span className="th-dash"><Plus size={16} strokeWidth={2.4} aria-hidden /></span>}
                   </span>
                   <b>{shortOf(c.name, c.abbreviation)}</b>
                   {(dais.length > 3 || wait > 0) && <small>{dais.length > 3 ? `${dais.length} chairs` : `${wait} invited`}</small>}
-                </Link>
+                </>
+              );
+              // No chair yet: the plus opens the box here instead of sending them to another page.
+              return dais.length === 0 && onAdd ? (
+                <button key={c.id} type="button" className="th-cm" style={{ border: 0, padding: 0, background: 'none', font: 'inherit', cursor: 'pointer' }} onClick={() => onAdd(c)} aria-label={`Add a chair to ${c.name}`}>{face}</button>
+              ) : (
+                <Link key={c.id} href={`/manage/${slug}/committees`} className="th-cm" aria-label={`${c.name}: ${dais.length ? dais.map(d => d.name).join(', ') : 'no chair yet'}`}>{face}</Link>
               );
             })}
           </div>
@@ -334,7 +342,7 @@ function Applied({ slug, kind, people, committeeName, canAccept, onAccept, onRej
           const ask = asking === a.application_id;
           return (
             <li key={a.application_id} className="th-row">
-              <ProfileLink userId={a.user_id} name={name}><Avatar rounded url={a.avatar_url} name={name} size={44} /></ProfileLink>
+              <ProfileLink userId={a.user_id} name={name}><PersonFace url={a.avatar_url} name={name} size={44} /></ProfileLink>
               <div className="w"><b>{ask ? `Reject ${name}?` : name}</b><span>{ask ? 'They get an email' : wants(a)}</span></div>
               <div className="th-act">
                 {ask ? (
@@ -359,10 +367,14 @@ function Applied({ slug, kind, people, committeeName, canAccept, onAccept, onRej
 
 export default function TeamHome({ conference }: { conference: Conference }) {
   const { id, slug } = conference;
+  // The same access as the Applications page and the Job Board: without it, neither is read or shown.
+  const { canOpen } = useManage();
+  const canApps = canOpen('applications'), canJobs = canOpen('job_board');
   const [data, setData] = useState<Loaded | null>(null);
   const [listings, setListings] = useState<OrgListing[] | null>(null);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [tick, setTick] = useState(0);
+  const [addChairTo, setAddChairTo] = useState<CommitteeRow | null>(null);
   const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
 
   useEffect(() => {
@@ -387,12 +399,12 @@ export default function TeamHome({ conference }: { conference: Conference }) {
         roles: (r.data ?? []) as unknown as TeamRoleConfig[], failed,
       }));
     })();
-    void readPanel(id).then(p => { if (off) return; setRolesFailed(!p.ok); if (p.ok) setListings(p.listings.filter(l => l.shown === 'live')); });
+    if (canJobs) void readPanel(id).then(p => { if (off) return; setRolesFailed(!p.ok); if (p.ok) setListings(p.listings.filter(l => l.shown === 'live')); });
     return () => { off = true; };
-  }, [id, tick]);
+  }, [id, tick, canJobs]);
 
   const reload = useCallback(() => setTick(t => t + 1), []);
-  const team = useTeamDecisions({ enabled: true, conferenceId: id, roleConfigs: data?.roles ?? [], pushDraftNotice, onChanged: reload });
+  const team = useTeamDecisions({ enabled: canApps, conferenceId: id, roleConfigs: data?.roles ?? [], pushDraftNotice, onChanged: reload });
   const waiting = useMemo(() => (team.applicants ?? []).filter(a => a.status === 'submitted'), [team.applicants]);
   const chairs = waiting.filter(a => a.role === 'chair'), staff = waiting.filter(a => a.role !== 'chair');
   const names = useMemo(() => new Map(team.committees.map(c => [c.id, shortOf(c.name, c.abbreviation)] as const)), [team.committees]);
@@ -421,17 +433,17 @@ export default function TeamHome({ conference }: { conference: Conference }) {
         <h1>Your Team</h1>
         <div style={{ display: 'flex', gap: 10 }}>
           <CrispButton tone="line" size={44} href={`/manage/${slug}/team?tab=members&invite=1`}><UserPlus size={18} aria-hidden />Invite someone</CrispButton>
-          <CrispButton size={44} href={`${jobs}&open=post`}><Plus size={18} strokeWidth={2.4} aria-hidden />Post a role</CrispButton>
+          {canJobs && <CrispButton size={44} href={`${jobs}&open=post`}><Plus size={18} strokeWidth={2.4} aria-hidden />Post a role</CrispButton>}
         </div>
       </div>
       <DraftNoticeList notices={draftNotices} conferenceSlug={slug} onDismiss={dismissDraftNotice} />
       {data?.failed && <p className="th-none" role="alert" style={{ margin: '0 8px' }}>We could not load your whole team. <button type="button" className="th-link" onClick={reload}>Try again</button></p>}
-      <div className="th-grid">
+      <div className="th-grid" style={canApps || canJobs ? undefined : { gridTemplateColumns: 'minmax(0,1fr)' }}>
         <div className="th-col">
-          <Secretariat slug={slug} members={data?.members ?? null} canInvite={team.canAccept} />
-          <Chairs slug={slug} committees={data?.committees ?? null} invited={data?.invited ?? {}} />
+          <Secretariat slug={slug} members={data?.members ?? null} canInvite={team.canAccept || canOpen('team')} />
+          <Chairs slug={slug} committees={data?.committees ?? null} invited={data?.invited ?? {}} canFind={canJobs} onAdd={canOpen('committees') ? setAddChairTo : undefined} />
         </div>
-        <div className="th-col">
+        {(canApps || canJobs) && <div className="th-col">
           {nothing ? (
             <section className="th-card th-first">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -443,7 +455,7 @@ export default function TeamHome({ conference }: { conference: Conference }) {
               </div>
             </section>
           ) : <>
-          <section className={`th-card th-apps${team.applicants && waiting.length === 0 ? ' calm' : ''}${chairs.length > 0 && staff.length > 0 ? ' both' : ''}`}>
+          {canApps && <section className={`th-card th-apps${team.applicants && waiting.length === 0 ? ' calm' : ''}${chairs.length > 0 && staff.length > 0 ? ' both' : ''}`}>
             <div className="th-scroll">
               {!team.applicants ? <><span className="th-bone" style={{ width: 190, height: 24 }} />{[0, 1, 2, 3].map(i => <span key={i} className="th-bone" style={{ height: 44, marginTop: 14 }} />)}</>
                 : waiting.length === 0 ? (
@@ -458,8 +470,8 @@ export default function TeamHome({ conference }: { conference: Conference }) {
                   </>
                 )}
             </div>
-          </section>
-          <section className="th-card th-roles">
+          </section>}
+          {canJobs && <section className="th-card th-roles">
             <div className="th-h"><h2>{listings && roles.length === 0 ? 'No Open Roles' : roles.length > 0 ? plural(roles.length, 'Open Role') : 'Open Roles'}</h2><Link href={jobs} className="th-link">{roles.length > 0 ? 'Edit' : 'Job Board'}</Link></div>
             {!listings && rolesFailed ? <p className="th-none" role="alert">Could not load your roles. <button type="button" className="th-link" onClick={reload}>Try again</button></p>
               : !listings ? <span className="th-bone" style={{ height: 90, marginTop: 12 }} /> : roles.length > 0 && (
@@ -472,11 +484,14 @@ export default function TeamHome({ conference }: { conference: Conference }) {
                 ))}
               </div>
             )}
-          </section>
+          </section>}
           </>}
-        </div>
+        </div>}
       </div>
       {team.popup}
+      {addChairTo && (
+        <AddChairPopup conferenceId={id} committee={addChairTo} pushDraftNotice={pushDraftNotice} onDone={reload} onClose={() => setAddChairTo(null)} />
+      )}
     </div>
   );
 }

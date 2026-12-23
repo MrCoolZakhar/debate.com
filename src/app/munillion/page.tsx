@@ -82,12 +82,12 @@ const faqSchema = {
 
 // The game fills exactly one screen (owner, 26 Nov 2026); the top bar floats over the hall.
 // Below it, out of the way of play, a short guide so search engines and new players know what this is.
-// On phones three real conferences sit under the game (Peter, 22 Dec 2026). Read once an hour for
-// everybody, never per visitor.
+// On phones real conferences sit under the game in one row you swipe (Peter, 23 Dec 2026). Read once
+// an hour for everybody, never per visitor.
 export const revalidate = 3600;
 
 export default async function GamesPage() {
-  const [real, spots] = await Promise.all([fetchReadyConferences(3), loadSpotlights()]);
+  const [real, spots] = await Promise.all([fetchReadyConferences(6), loadSpotlights()]);
   const booked = new Map(spots.map((s) => [s.id, s.booking_id]));
   return (
     <div className="mn-page">

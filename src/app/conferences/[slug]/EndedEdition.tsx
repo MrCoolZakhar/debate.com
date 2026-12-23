@@ -34,16 +34,16 @@ export default function EndedEdition({ conference, initialNext, children }: {
   return (
     <div
       className="rounded-[20px] p-6"
-      style={{ backgroundColor: 'var(--gv-main)', boxShadow: '0 16px 40px color-mix(in srgb, var(--gv-main) 28%, transparent)' }}
+      style={{ backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)' }}
     >
-      <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
+      <p className="font-bold" style={{ color: '#1C1410', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
         This Edition Has Ended
       </p>
       {next && (
         <Link
           href={`/conferences/${next.slug}`}
           className="mt-4 flex items-center justify-center gap-2 w-full rounded-xl py-3.5 font-bold text-[15px] transition-[filter,transform] hover:brightness-105 active:scale-[0.98] focus:outline-none focus-visible:ring-2"
-          style={{ backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: FONT, boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none' }}
+          style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: FONT, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
         >
           See the {next.year ?? 'next'} edition
           <ArrowRight size={18} strokeWidth={1.5} aria-hidden />

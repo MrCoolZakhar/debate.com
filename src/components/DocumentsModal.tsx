@@ -30,6 +30,7 @@ import SeatName from '@/components/SeatName';
 import CrisisDocumentsTabs, { CrisisTabButtons, type CrisisDocsTab, type CrisisRoomDocs } from '@/components/crisisRoom/CrisisDocumentsTabs';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import Loader from '@/components/Loader';
+import { notifyErr } from '@/lib/appNotify';
 import { supabase } from '@/lib/supabase';
 import { safeStorageKey } from '@/lib/storageKey';
 import {
@@ -746,6 +747,10 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
   const [flowError, setFlowError] = useState(false);
   /** An Approve or Reject that did not reach the database. Cleared by the next press. */
   const [approvalError, setApprovalError] = useState(false);
+  /** The banners below live in this window: a write that fails after it closed is said by the
+   *  chair page's notification instead. */
+  const openRef = useRef(true);
+  useEffect(() => { openRef.current = true; return () => { openRef.current = false; }; }, []);
   /** Write order for this modal, and the failures still standing (doc id -> seq of the
    *  failed write). A success clears ONLY failures of the same document issued before it:
    *  a later success on another paper (or an older write landing late) used to hide the
@@ -759,6 +764,7 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
       if (failedAt !== undefined && failedAt < seq) failures.delete(docId);
     } else {
       failures.set(docId, Math.max(failures.get(docId) ?? 0, seq));
+      if (!openRef.current) notifyErr(t('session_save_failed'), 'documents');
     }
     setFlowError(failures.size > 0);
   };
@@ -800,7 +806,8 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
       if (ok) return;
       // Put the decision back, so the buttons return, rather than pretend it was saved.
       update((c) => ({ ...c, documents: (c.documents ?? []).map((d) => d.id === docId && d.approval === approval ? { ...d, approval: before } : d) }));
-      setApprovalError(true);
+      if (openRef.current) setApprovalError(true);
+      else notifyErr(t('session_save_failed'), 'documents');
     });
   };
 

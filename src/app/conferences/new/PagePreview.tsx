@@ -6,15 +6,14 @@
 // Laid out at the public page's own size (DESIGN_W px wide, the page's own paddings and type) and
 // scaled down to its column with one transform, so it IS the page in miniature: the hero with its
 // banner, logo disc, eyebrow, title, flag, city and dates; the stat strip overlapping the hero with
-// NeuIconDisc tiles exactly as ConferenceDetailClient draws them; the real RoleApplyCards inside
-// the "Choose how you apply" rail; the Overview / You / Reviews tabs; About; and the committee cards
+// tiles as ConferenceDetailClient draws them; the real RoleApplyCards inside the "Apply as" card; the Overview / You / Reviews tabs; About; and the committee cards
 // (emblem over the top edge, acronym, name, seats, topics, the filled bar, View members). The
 // Gavelling theme fills the --gv-* variables, as on a conference that has not picked colours yet.
 // Inert: nothing in it can be clicked or focused. Writes nothing.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Monitor, GraduationCap, Users, LayoutGrid, User, Star, Globe } from 'lucide-react';
-import { NEU, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
+import { Landmark, Monitor, GraduationCap, Users, LayoutGrid, User, Star, Globe } from 'lucide-react';
+import { NEU } from '@/components/neu';
 import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { CircleFlag } from '@/components/CircleFlag';
 import { themeCssVars } from '@/lib/theme';
@@ -85,20 +84,16 @@ export default function PagePreview(p: PagePreviewProps) {
   });
   const roleTiles: RoleTile[] = [{ role: 'delegate', label: 'Delegate', state: p.delegateOpen ? 'open' : 'closed', price: '' }];
   const place = [p.city.trim(), p.countryCode || p.country.trim()].filter(Boolean).join(', ');
-  const level = p.studentLevel === 'school' ? 'High School' : p.studentLevel === 'both' ? 'University and High School' : cap(p.studentLevel) || 'Not set';
   const stats = [
-    { icon: Monitor, gradient: NEU_GRADIENTS.forest, label: 'Format', value: cap(p.format.replace('-', ' ')) || 'Not set', sec: 'where' },
-    { icon: GraduationCap, gradient: NEU_GRADIENTS.amber, label: 'Level', value: level, sec: 'where' },
+    { icon: p.format === 'online' ? Monitor : Landmark, value: cap(p.format.replace('-', ' ')) || 'In person', sub: p.format === 'online' ? 'join from anywhere' : 'conference', sec: 'where' },
+    { icon: GraduationCap, value: p.studentLevel === 'school' ? 'High school' : p.studentLevel === 'both' ? 'All levels' : cap(p.studentLevel) || 'All levels', sub: p.studentLevel === 'both' ? 'school and university' : 'students', sec: 'where' },
     ...(Number(p.expectedDelegates) > 0
-      ? [{ icon: Users, gradient: NEU_GRADIENTS.green, label: 'Delegates', value: Number(p.expectedDelegates).toLocaleString('en-US'), sec: 'delegates' }]
+      ? [{ icon: Users, value: Number(p.expectedDelegates).toLocaleString('en-US'), sub: 'delegates', sec: 'delegates' }]
       : []),
   ];
 
   return (
     <div ref={outer} className="gv-pv-desk" style={{ position: 'relative', height: box.h, overflow: 'hidden' }} aria-hidden inert>
-      {/* The preview is the DESKTOP page at any window size: RoleApplyCards switches layout on
-          the window's width (md:), so its desktop list is forced here. */}
-      <style>{'.gv-pv-desk ul[class~="md:hidden"]{display:none!important}.gv-pv-desk ul[class~="md:flex"]{display:flex!important}'}</style>
       <div
         ref={inner}
         style={{
@@ -133,21 +128,21 @@ export default function PagePreview(p: PagePreviewProps) {
         </div>
 
         {/* The apply rail, beside the hero like on the page */}
-        <div style={{ position: 'absolute', top: 300, right: 56, width: 340, borderRadius: 24, padding: '22px 18px 20px', background: 'linear-gradient(165deg, var(--gv-main) 0%, var(--gv-main-mid, #24493A) 100%)', boxShadow: '0 18px 44px rgba(27,56,40,0.30)', zIndex: 3 }}>
-          <p style={{ margin: '0 4px', fontSize: 17, fontWeight: 800, color: '#EED98A' }}>Choose how you apply</p>
+        <div style={{ position: 'absolute', top: 300, right: 56, width: 340, borderRadius: 20, padding: 24, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)', zIndex: 3 }}>
+          <p style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em' }}>Apply as</p>
           <div style={{ height: 12 }} />
-          <RoleApplyCards tiles={roleTiles} onPick={() => {}} />
+          <RoleApplyCards tiles={roleTiles} onPick={() => {}} name="gv-preview-apply" />
         </div>
 
         {/* Stat strip overlapping the hero */}
         <div style={{ position: 'relative', zIndex: 2, marginTop: -44, padding: '0 56px', paddingRight: 56 + 372 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
             {stats.map((s) => (
-              <div key={s.label} style={{ ...hot(s.sec), display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', backgroundColor: NEU.surface, borderRadius: 16, boxShadow: NEU.outSm, minWidth: 0 }}>
-                <NeuIconDisc gradient={s.gradient} icon={s.icon} size={38} />
+              <div key={s.sub} style={{ ...hot(s.sec), display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', backgroundColor: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)', minWidth: 0 }}>
+                <s.icon size={30} strokeWidth={1.8} style={{ color: 'var(--gv-main)', flex: 'none' }} />
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ margin: '0 0 3px', fontSize: 9.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: NEU.muted }}>{s.label}</p>
-                  <p style={{ margin: 0, fontSize: 15, fontWeight: 800, color: NEU.ink, lineHeight: 1.2 }}>{s.value}</p>
+                  <p style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: '-0.01em', color: NEU.ink, lineHeight: 1.15 }}>{s.value}</p>
+                  <p style={{ margin: '3px 0 0', fontSize: 14, fontWeight: 500, color: '#5C5248', lineHeight: 1.25 }}>{s.sub}</p>
                 </div>
               </div>
             ))}

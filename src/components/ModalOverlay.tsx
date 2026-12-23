@@ -122,6 +122,16 @@ const MODAL_CSS = `
   padding-left:env(safe-area-inset-left,0px);
   padding-right:env(safe-area-inset-right,0px);
 }
+/* On a phone every pop-up is a sheet from the bottom edge (Peter, 23 Dec 2026). Whatever card
+   is inside spans the width and keeps only its top corners; the notch and home bar stay clear. */
+@media (max-width:639px){
+  .gv-modal-backdrop{ padding:0 !important; --gv-modal-gutter: calc(44px + env(safe-area-inset-top,0px)); }
+  .gv-modal-panel{ margin:auto 0 0; width:100%; padding:calc(44px + env(safe-area-inset-top,0px)) 0 0; animation:gv-sheet-in 260ms cubic-bezier(.32,.72,0,1); }
+  .gv-modal-panel > :not(style){ width:100% !important; max-width:none !important; border-radius:28px 28px 0 0 !important; padding-bottom:max(var(--gv-sheet-pb,16px), env(safe-area-inset-bottom,0px)); }
+  .gv-modal-panel > .gv-pop{ --gv-sheet-pb:0px; }
+}
+@keyframes gv-sheet-in{ from{ transform:translateY(40px); opacity:0 } }
+@media (prefers-reduced-motion:reduce){ .gv-modal-panel{ animation:none } }
 `;
 
 /**
@@ -163,11 +173,7 @@ export interface ModalOverlayProps {
   labelledBy?: string;
   label?: string;
   /**
-   * Backdrop colour. Defaults to the neutral scrim the four original copies
-   * used. The newer surfaces pass the warm `rgba(27,20,16,0.42)`, which is the
-   * house language over an ivory app — neutral black reads cold against it.
-   * The two should converge on the warm value; kept as a prop rather than a
-   * silent global change so that lands as its own reviewable decision.
+   * Backdrop colour: one warm brown everywhere (Peter, 23 Dec 2026).
    */
   scrimColor?: string;
 }
@@ -180,7 +186,7 @@ export function ModalOverlay({
   dialogRole = 'dialog',
   labelledBy,
   label,
-  scrimColor = 'rgba(0,0,0,0.4)',
+  scrimColor = 'rgba(40,30,16,0.55)',
 }: ModalOverlayProps) {
   useScrollLock(true);
   // The same hook the stand-alone surfaces use, rather than a second copy of

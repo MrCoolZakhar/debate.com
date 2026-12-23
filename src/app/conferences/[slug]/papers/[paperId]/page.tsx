@@ -25,7 +25,7 @@ import Avatar from '@/components/Avatar';
 import { downloadPositionPaper, isPaperLate, openPositionPaper, signedPositionPaperUrlOrNull } from '@/lib/positionPapers';
 import { SkeletonBlock } from '@/components/Skeleton';
 import { notifyErr } from '@/lib/appNotify';
-import { NEU, NEU_GRADIENTS, EASE, OUTFIT, NeuCard } from '@/components/neu';
+import { NEU, NEU_GRADIENTS, OUTFIT, NeuCard } from '@/components/neu';
 import { ActionButton } from '@/components/PositionPaperButtons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -105,29 +105,21 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ── Circular send button, same physics, gradient-filled disc ──────────────
+// ── Send button ──────────────────────────────────────────────────────────
 
 function SendButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={() => { if (!disabled) setHovered(true); }}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => { if (!disabled) setPressed(true); }}
-      onPointerUp={() => setPressed(false)}
-      className="flex items-center justify-center flex-shrink-0 focus:outline-none"
+      aria-label="Send"
+      className="flex items-center justify-center flex-shrink-0 focus:outline-none focus-visible:ring-2 enabled:hover:brightness-110 enabled:active:scale-[0.96]"
       style={{
-        width: 38, height: 38, borderRadius: 12, border: 'none',
-        background: disabled ? 'color-mix(in srgb, var(--gv-main) 12%, transparent)' : `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        color: disabled ? NEU.muted : NEU.gold,
+        width: 38, height: 38, borderRadius: 11, border: 'none',
+        background: disabled ? 'color-mix(in srgb, var(--gv-main) 12%, transparent)' : 'var(--gv-main)',
+        color: disabled ? NEU.muted : 'var(--gv-on-main)',
         cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled ? 'none' : hovered ? `0 6px 14px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent), ${NEU.outSmHover}` : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent), ${NEU.outSm}`,
-        transform: disabled ? 'none' : pressed ? 'scale(0.94)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 220ms ${EASE}, transform 140ms ${EASE}`,
       }}
     >
       <Send size={15} />
@@ -135,27 +127,17 @@ function SendButton({ onClick, disabled }: { onClick: () => void; disabled: bool
   );
 }
 
-// ── Sign-in link, same physics but stays a next/link for client nav ───────
+// ── Sign-in link (a link, for client navigation) ──────────────────────────
 
 function SignInLink({ next }: { next: string }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   return (
     <AuthLink
       next={next}
-      className="inline-flex items-center justify-center rounded-full mt-4 focus:outline-none"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
+      className="inline-flex items-center justify-center mt-4 focus:outline-none focus-visible:ring-2 hover:brightness-110 active:scale-[0.96]"
       style={{
-        padding: '9px 22px',
-        background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        color: NEU.gold, fontFamily: OUTFIT, fontWeight: 800, fontSize: 13,
-        textDecoration: 'none',
-        boxShadow: hovered ? `0 6px 14px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent), ${NEU.outSmHover}` : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent), ${NEU.outSm}`,
-        transform: pressed ? 'scale(0.96)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 220ms ${EASE}, transform 140ms ${EASE}`,
+        height: 44, padding: '0 22px', borderRadius: 12,
+        background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 15,
+        textDecoration: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.3)',
       }}
     >
       Sign in
@@ -216,12 +198,11 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center justify-center gap-2.5 focus:outline-none"
+        className="flex items-center justify-center gap-2.5 focus:outline-none focus-visible:ring-2 hover:brightness-110 active:scale-[0.96]"
         style={{
-          minHeight: 48, borderRadius: 14, textDecoration: 'none', cursor: 'pointer', border: 'none',
-          background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-          color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 800, fontSize: 14,
-          boxShadow: `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent)`,
+          minHeight: 48, borderRadius: 13, textDecoration: 'none', cursor: 'pointer', border: 'none',
+          background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 15,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.3)',
         }}
       >
         <ExternalLink size={17} strokeWidth={2.2} />
@@ -233,9 +214,9 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
         onClick={onDownload}
         className="flex items-center justify-center gap-2 focus:outline-none"
         style={{
-          minHeight: 44, borderRadius: 14, textDecoration: 'none', cursor: 'pointer',
-          backgroundColor: NEU.surface, border: '1.5px solid #D8CDB6',
-          color: NEU.forest, fontFamily: OUTFIT, fontWeight: 700, fontSize: 13,
+          minHeight: 44, borderRadius: 12, textDecoration: 'none', cursor: 'pointer',
+          backgroundColor: '#FFFFFF', border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)',
+          color: '#1C1410', fontFamily: OUTFIT, fontWeight: 700, fontSize: 14,
         }}
       >
         <Download size={16} strokeWidth={2.2} />
@@ -487,8 +468,7 @@ export default function PositionPaperPage() {
           background={NEU.surface}
           color={NEU.muted}
           hoverColor={NEU.forest}
-          boxShadowColor="color-mix(in srgb, var(--gv-main) 14%, transparent)"
-          style={{ marginBottom: 24, padding: '7px 14px', fontSize: 11.5 }}
+          style={{ marginBottom: 24, padding: '7px 14px' }}
         >
           Back
         </ActionButton>
@@ -567,9 +547,8 @@ export default function PositionPaperPage() {
                         onClick={() => updateStatus('approved')}
                         disabled={savingStatus}
                         icon={Check}
-                        background={`linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`}
-                        color={NEU.gold}
-                        boxShadowColor={`color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 33%, transparent)`}
+                        background="var(--gv-main)"
+                        color="var(--gv-on-main)"
                       >
                         Approve
                       </ActionButton>
@@ -583,7 +562,6 @@ export default function PositionPaperPage() {
                         hoverBackground="rgba(139,32,32,0.15)"
                         color="#8B2020"
                         border="1px solid rgba(139,32,32,0.28)"
-                        boxShadowColor="rgba(139,32,32,0.18)"
                       >
                         Reject
                       </ActionButton>
@@ -708,9 +686,8 @@ export default function PositionPaperPage() {
                       void downloadPositionPaper(getAuthedClient(session.access_token), paper.file_url, paper.file_name);
                     }}
                     icon={Download}
-                    background={`linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`}
+                    background="var(--gv-main)"
                     color="var(--gv-on-main)"
-                    boxShadowColor={`color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent)`}
                     style={{ flexShrink: 0 }}
                   >
                     Download

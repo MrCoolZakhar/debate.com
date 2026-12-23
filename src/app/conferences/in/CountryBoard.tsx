@@ -131,8 +131,8 @@ export default function CountryBoard({ name, code, sub, orbit, conferences, lead
                   onClick={() => setCity(label)}
                   className="shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
                   style={{
-                    fontSize: 14, fontWeight: 600, cursor: 'pointer', border: 0,
-                    background: on ? 'linear-gradient(180deg, #2A5240, #1B3828)' : '#fff',
+                    fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 0,
+                    background: on ? '#1B3828' : '#fff',
                     color: on ? '#fff' : INK,
                     boxShadow: '0 1px 2px rgba(27,56,40,0.08), 0 6px 16px -8px rgba(27,56,40,0.2)',
                   }}

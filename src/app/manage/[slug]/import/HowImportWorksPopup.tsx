@@ -177,7 +177,7 @@ const CSS = `
 .gv-hiw-stitle{margin:2px 0 0;font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.3;color:${INK}}
 .gv-hiw-text{margin:0;font-size:15px;line-height:1.55;color:#3E352C;text-wrap:pretty}
 .gv-hiw-small{font-size:13.5px;color:${INK_SOFT}}
-.gv-hiw-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:600;color:${INK};background:#FFFFFF;border:1.5px solid rgba(28,20,16,0.22)}
+.gv-hiw-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};background:#FFFFFF;border:none;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-hiw-btn:hover{border-color:rgba(27,56,40,0.5)}
 .gv-hiw-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid rgba(27,56,40,0.1)}
 .gv-hiw-table{width:100%;min-width:540px;border-collapse:collapse;font-size:13.5px;line-height:1.45;color:${INK}}

@@ -210,7 +210,6 @@ export const zhMainB: LocaleStrings = {
   voting_roster_joined: '{names}已加入本委员会。',
   voting_roster_open_roll_call: '请打开点名为其安排席位。',
   voting_roster_not_in_vote: '本次表决不包括他们。',
-  voting_observer_write_failed: '无法更改观察员牌。请检查主席密码后重试。',
   voting_mark_present: '请至少标记 1 位代表出席',
   voting_sponsors: '起草国',
   voting_in_favour: '赞成',

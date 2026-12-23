@@ -25,6 +25,7 @@ import { versionToken } from '@/lib/ogVersion';
 import { CARD_FONTS, FONT_FAMILY } from '../../../_shared/fonts';
 import { FOREST, FOREST_DEEP, MARK_DATA_URI } from '../../../_shared/card';
 import { bannerFetchUrl, loadBannerDataUri, loadLogo } from '../../../_shared/remoteImage';
+import { withinBudget } from '../../../_shared/budget';
 import { mix } from '@/lib/theme';
 
 export const runtime = 'nodejs';
@@ -56,19 +57,6 @@ async function loadConference(slug: string): Promise<IconRow | null | undefined>
   } catch {
     return undefined;
   }
-}
-
-const ASSET_BUDGET_MS = 2500;
-
-function withinBudget<T>(p: Promise<T | null>, onLate: () => void): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => {
-      onLate();
-      resolve(null);
-    }, ASSET_BUDGET_MS);
-  });
-  return Promise.race([p.catch(() => null), late]).finally(() => clearTimeout(timer));
 }
 
 /** One short label for the disc when there is no logo: the acronym, else initials. */

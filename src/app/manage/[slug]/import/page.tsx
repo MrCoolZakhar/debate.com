@@ -2,15 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, AlertTriangle, Mail, Loader2, CheckCircle2, UserCheck, ArrowLeft, Pencil, X } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
+import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { IMPORTS_PAID_LAUNCH, importsArePaid, isChargedImportRole, isImportCreditsError, readImportQuote, transferIntoConference } from './importQuote';
 import { GavellingImportPopup, type ImportInvoice } from './ImportCheckout';
-import { useConfirmModal, type ConfirmModalConfig, type ConfirmModalResult } from '@/components/ConfirmModal';
-import { NEU, NEU_GRADIENTS, NeuCard, NeuIconDisc } from '@/components/neu';
+import { useConfirmModal } from '@/components/ConfirmModal';
 import {
   buildImportTemplateWorkbook, parseImportFile, classifyImportRows,
   type ClassifiedImportRow, type CommitteeLite, type ImportableRole, type RosterSlot,
@@ -20,11 +19,11 @@ import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
 import { chunk, fetchAllRows } from '@/lib/fetchAllRows';
 import { notifyErr } from '@/lib/appNotify';
-import { asciiEmailSuggestion } from '@/lib/emailAscii';
 import {
-  AMBER, BigCount, GREEN, IMPORT_CSS, ImportDropZone, ImportReview, OUTFIT, RED, roleLabel,
+  AMBER, IMPORT_CSS, ImportDropZone, ImportReview, RED,
   type ImportFilter, type ResultRow,
 } from './importView';
+import ImportedPeople from './ImportedPeople';
 
 
 // ── Pool accounting (mirrors applications/page.tsx) ─────────────────────────
@@ -800,11 +799,11 @@ export default function ImportPage() {
     });
   }
 
-  async function handleSendInvites() {
+  async function handleSendInvites(count: number) {
     if (!conference || !session || sendingInvites) return;
     const { confirmed } = await confirm({
-      title: `Send ${unclaimedCount} Gavelling Invite${unclaimedCount === 1 ? '' : 's'}?`,
-      body: 'Each unclaimed imported applicant gets an email with their personal invitation link. Their registration attaches automatically when they claim it, whichever email address they sign up with.',
+      title: `Send ${count} Gavelling Invite${count === 1 ? '' : 's'}?`,
+      body: 'Everyone who has not joined yet gets an email with their personal invitation link, except anyone rejected, withdrawn or not attending. Their registration attaches automatically when they claim it, whichever email address they sign up with.',
       confirmLabel: 'Send invites',
     });
     if (!confirmed) return;
@@ -825,8 +824,11 @@ export default function ImportPage() {
         .filter((a): a is { id: string; invited_email: string; invited_name: string } => !!a.invited_email)
         .map(a => ({ applicationId: a.id, invitedEmail: a.invited_email, invitedName: a.invited_name ?? '' }));
       const result = await queueImportJoinInviteEmails(supabase, conference.id, recipients);
+      if (result.queued === 0) { notifyErr('No invites were sent. Try again in a moment.', 'import-invites'); return; }
       setLastInviteQueued(result.queued);
       await loadUnclaimedCount();
+    } catch (e) {
+      notifyErr(friendlyError(e, 'The invites were not sent. Try again in a moment.'), 'import-invites');
     } finally {
       setSendingInvites(false);
     }
@@ -843,7 +845,7 @@ export default function ImportPage() {
       <p style={{ flex: 1, margin: 0, color: '#5A4210', minWidth: 180 }}>
         {people(unclaimedCount)} {unclaimedCount === 1 ? "hasn't" : "haven't"} joined yet
       </p>
-      <button type="button" onClick={handleSendInvites} disabled={sendingInvites} className="gv-imp-link">
+      <button type="button" onClick={() => { void handleSendInvites(unclaimedCount); }} disabled={sendingInvites} className="gv-imp-link">
         {sendingInvites ? 'Sending…' : 'Send the invite again'}
       </button>
     </div>
@@ -864,7 +866,10 @@ export default function ImportPage() {
         <input ref={fileInputRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={handleFileInputChange} />
 
         {activeTab === 'imported' ? (
-          <ImportedDelegatesTab conference={conference} session={session} confirm={confirm} fixApplicationId={fixApplicationId} />
+          <ImportedPeople
+            conference={conference} session={session} confirm={confirm} fixApplicationId={fixApplicationId}
+            onInviteAll={n => { void handleSendInvites(n); }} inviting={sendingInvites} invitedCount={lastInviteQueued}
+          />
         ) : isLanding ? (
           <>
             <ImportDropZone
@@ -928,294 +933,5 @@ export default function ImportPage() {
         )}
       </div>
     </div>
-  );
-}
-
-// ── Imported delegates tab ────────────────────────────────────────────────────
-// A completed import lives on as applications rows with invited_email set —
-// there's no import marker column, invited_email IS the signal. Unlike the
-// wizard's in-memory resultRows (gone the moment you navigate away), this
-// queries live so a run is never a dead end once you leave the page.
-
-interface ImportedDelegateRow {
-  id: string;
-  invited_name: string | null;
-  invited_email: string;
-  role: string;
-  status: string;
-  user_id: string | null;
-  /** The account's CURRENT name once the invite is claimed. */
-  profiles?: { display_name: string | null } | null;
-}
-
-const STATUS_LABEL: Record<string, string> = {
-  accepted: 'Accepted', assigned: 'Allocated', rejected: 'Rejected',
-  'not-attending': 'Not attending', waitlisted: 'Waitlisted', submitted: 'Submitted',
-};
-
-// Same rule as applicantImport.ts's EMAIL_PATTERN and Postgres
-// is_sendable_email(): a real multi-character TLD, so a truncated address is
-// caught in the roster editor exactly as it is at paste time.
-// Plain printable ASCII only: Resend refuses an address with accents
-// ("sofía.rübel@..."), so an imported one shows as unsendable here and can be
-// fixed with the same edit.
-const SENDABLE_EMAIL = /^(?=[\x21-\x7E]+$)[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/;
-
-function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }: {
-  conference: Conference;
-  session: { access_token: string } | null;
-  confirm: (config: ConfirmModalConfig) => Promise<ConfirmModalResult>;
-  fixApplicationId?: string | null;
-}) {
-  const [rows, setRows] = useState<ImportedDelegateRow[] | null>(null);
-  const [resendingId, setResendingId] = useState<string | null>(null);
-  const [resentIds, setResentIds] = useState<Set<string>>(new Set());
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftEmail, setDraftEmail] = useState('');
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
-  const autoFixedRef = useRef(false);
-
-  // accessToken, not the session object: the token is a string, so this only
-  // re-runs when auth first arrives or genuinely rotates, not on the churn
-  // AuthProvider produces on every auth event.
-  const accessToken = session?.access_token;
-
-  const load = useCallback(async () => {
-    if (!accessToken) return;
-    const supabase = getAuthedClient(accessToken);
-    const { data, error } = await fetchAllRows((from, to) => supabase
-      .from('applications')
-      .select('id, invited_name, invited_email, role, status, user_id, profiles (display_name)')
-      .eq('conference_id', conference.id)
-      .not('invited_email', 'is', null)
-      .order('user_id', { ascending: true, nullsFirst: true })
-      .order('invited_name', { ascending: true })
-      .order('id')
-      .range(from, to));
-    if (error) { notifyErr('The imported people could not be loaded. Refresh to try again.', 'import-list'); return; }
-    setRows((data ?? []) as unknown as ImportedDelegateRow[]);
-  }, [conference.id, accessToken]);
-
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (autoFixedRef.current || !fixApplicationId || !rows) return;
-    const target = rows.find(r => r.id === fixApplicationId);
-    if (!target) return;
-    autoFixedRef.current = true;
-    if (!target.user_id) {
-      setEditingId(target.id);
-      setDraftEmail(asciiEmailSuggestion(target.invited_email) ?? target.invited_email);
-    }
-    requestAnimationFrame(() => {
-      document.getElementById(`imported-row-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }, [fixApplicationId, rows]);
-
-  async function handleSaveEmail(row: ImportedDelegateRow) {
-    if (!session || savingId) return;
-    const next = draftEmail.trim();
-    if (next.toLowerCase() === row.invited_email.toLowerCase()) { setEditingId(null); return; }
-    setSavingId(row.id);
-    setRowError(null);
-    try {
-      const supabase = getAuthedClient(session.access_token);
-      const { data, error } = await supabase.rpc('fix_imported_applicant_email', {
-        p_application_id: row.id,
-        p_email: next,
-      });
-      const result = (data ?? null) as { ok: boolean; message?: string; requeued?: number } | null;
-      if (error || !result?.ok) {
-        setRowError({ id: row.id, message: result?.message ?? friendlyError(error, 'Could not save that email address.') });
-        return;
-      }
-      setEditingId(null);
-      await load();
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function handleResend(row: ImportedDelegateRow) {
-    if (!session || resendingId) return;
-    const { confirmed } = await confirm({
-      title: 'Resend the Gavelling Invite?',
-      body: `Send another account invite to ${row.invited_name || row.invited_email}?`,
-      confirmLabel: 'Resend',
-    });
-    if (!confirmed) return;
-    setResendingId(row.id);
-    try {
-      const supabase = getAuthedClient(session.access_token);
-      const { queued } = await queueImportJoinInviteEmails(supabase, conference.id, [{
-        applicationId: row.id, invitedEmail: row.invited_email, invitedName: row.invited_name ?? '',
-      }]);
-      if (queued === 0) { notifyErr('The invite was not sent. Try again in a moment.', 'import-resend'); return; }
-      setResentIds(prev => new Set(prev).add(row.id));
-    } finally {
-      setResendingId(null);
-    }
-  }
-
-  if (rows === null) {
-    return (
-      <div className="flex justify-center py-16">
-        <Loader2 size={22} className="animate-spin" style={{ color: NEU.forest }} />
-      </div>
-    );
-  }
-
-  if (rows.length === 0) {
-    return (
-      <NeuCard style={{ padding: '48px 24px' }}>
-        <div className="text-center">
-          <div className="flex justify-center mb-3">
-            <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={UserCheck} size={48} />
-          </div>
-          <p className="font-black text-base mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>No imported delegates yet</p>
-          <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT }}>Applicants brought in through Import will show up here.</p>
-        </div>
-      </NeuCard>
-    );
-  }
-
-  const unclaimed = rows.filter(r => !r.user_id).length;
-  const unsendableCount = rows.filter(r => !r.user_id && !SENDABLE_EMAIL.test(r.invited_email)).length;
-
-  return (
-    <>
-      <div className="gv-imp-summary">
-        <BigCount n={rows.length} word="imported" color={GREEN} />
-        {unclaimed > 0 && <BigCount n={unclaimed} word="not joined yet" color={AMBER} />}
-      </div>
-      {unsendableCount > 0 && (
-        <div
-          className="flex items-center gap-3 rounded-xl px-4 py-3 mb-5"
-          style={{ backgroundColor: 'rgba(139,32,32,0.10)', border: '1px solid rgba(139,32,32,0.30)' }}
-        >
-          <AlertTriangle size={15} style={{ color: '#8B2020', flexShrink: 0 }} />
-          <p className="flex-1 text-sm" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
-            {unsendableCount} imported {unsendableCount === 1 ? 'delegate has an email address that' : 'delegates have email addresses that'} cannot receive mail. Fix {unsendableCount === 1 ? 'it' : 'them'} below and their pending emails will send automatically.
-          </p>
-        </div>
-      )}
-      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #DDD4C0' }}>
-        <div className="overflow-x-auto" style={{ maxHeight: 560, overflowY: 'auto' }}>
-          <table className="w-full" style={{ borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#F0EDE6' }}>
-                {['Name', 'Email', 'Role', 'Status', 'Invite', ''].map(h => (
-                  <th key={h} className="text-left px-3 py-2.5" style={{ fontSize: 12.5, color: '#6B5F52', fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => {
-                const claimed = !!r.user_id;
-                const resent = resentIds.has(r.id);
-                const editing = editingId === r.id;
-                const unsendable = !claimed && !SENDABLE_EMAIL.test(r.invited_email);
-                const isFixTarget = r.id === fixApplicationId;
-                return (
-                  <tr id={`imported-row-${r.id}`} key={r.id} style={{ borderTop: '1px solid #F0EDE6', backgroundColor: isFixTarget ? 'rgba(238,217,138,0.30)' : '#FAF8F3' }}>
-                    <td className="px-3 py-3 text-[14.5px] font-semibold" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{r.profiles?.display_name?.trim() || r.invited_name || 'None'}</td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                      {claimed ? (
-                        r.invited_email
-                      ) : editing ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <input
-                            type="email"
-                            value={draftEmail}
-                            autoFocus
-                            disabled={savingId === r.id}
-                            onChange={e => setDraftEmail(e.target.value)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') { e.preventDefault(); handleSaveEmail(r); }
-                              else if (e.key === 'Escape') { e.preventDefault(); setEditingId(null); setRowError(null); }
-                            }}
-                            className="rounded-lg px-2.5 py-1.5 text-base sm:text-sm focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#1C1410', backgroundColor: '#FFFFFF', fontFamily: OUTFIT, minWidth: 180 }}
-                          />
-                          <button
-                            onClick={() => handleSaveEmail(r)}
-                            disabled={savingId === r.id}
-                            aria-label="Save email"
-                            className="inline-flex items-center gap-1 rounded-lg py-1.5 px-3 text-sm font-bold focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#2A5A3C', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: savingId === r.id ? 'not-allowed' : 'pointer' }}
-                          >
-                            {savingId === r.id ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />} Save
-                          </button>
-                          <button
-                            onClick={() => { setEditingId(null); setRowError(null); }}
-                            disabled={savingId === r.id}
-                            aria-label="Cancel"
-                            className="inline-flex items-center gap-1 rounded-lg py-1.5 px-3 text-sm font-bold focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#1C1410', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: savingId === r.id ? 'not-allowed' : 'pointer' }}
-                          >
-                            <X size={11} /> Cancel
-                          </button>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span style={{ color: unsendable ? '#8B2020' : '#1C1410' }}>
-                            {r.invited_email}
-                            {unsendable && (
-                              <span className="block" style={{ color: '#8B2020', fontSize: 12.5, marginTop: 2 }}>Cannot receive email</span>
-                            )}
-                          </span>
-                          <button
-                            onClick={() => { setEditingId(r.id); setDraftEmail(asciiEmailSuggestion(r.invited_email) ?? r.invited_email); setRowError(null); }}
-                            aria-label="Edit email"
-                            className="inline-flex items-center justify-center rounded-lg p-1 focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#6B5F52', backgroundColor: 'transparent', cursor: 'pointer' }}
-                          >
-                            <Pencil size={11} />
-                          </button>
-                        </span>
-                      )}
-                      {rowError?.id === r.id && (
-                        <p className="mt-1.5" style={{ color: '#8B2020', fontSize: 13, fontFamily: OUTFIT }}>{rowError.message}</p>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{roleLabel(r.role)}</td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{STATUS_LABEL[r.status] ?? r.status}</td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className="inline-flex items-center gap-1 text-sm font-bold"
-                        style={{ color: claimed ? '#2A5A3C' : '#9A6B2F', whiteSpace: 'nowrap' }}
-                      >
-                        {claimed ? <CheckCircle2 size={14} aria-hidden="true" /> : <Mail size={14} aria-hidden="true" />}
-                        {claimed ? 'Claimed' : 'Unclaimed'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {!claimed && (
-                        <button
-                          onClick={() => handleResend(r)}
-                          disabled={resendingId === r.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg py-2 px-3.5 text-sm font-bold focus:outline-none"
-                          style={{
-                            border: '1px solid #DDD4C0', color: resent ? '#2A5A3C' : '#1C1410',
-                            backgroundColor: 'transparent', fontFamily: OUTFIT,
-                            cursor: resendingId === r.id ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          {resendingId === r.id ? <Loader2 size={12} className="animate-spin" /> : <Mail size={12} />}
-                          {resent ? 'Resent' : 'Resend invite'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
   );
 }

@@ -4,8 +4,8 @@
  * ProfileAvatar: the signed-in user's circle in the top-right of every
  * non-session top bar (SiteNav, the /manage bar, /join, /create, the public CV).
  *
- * Only the picture (`profiles.avatar_url`), or 1 to 2 initials on a calm
- * forest-tinted ground when there is none or it fails to load. A very faint
+ * Only the picture (`profiles.avatar_url`), or the letter and colour `PersonFace`
+ * gives that person when there is none or it fails to load. A very faint
  * forest-green gradient ring sits around it, over a soft forest-tinted drop
  * shadow that lifts it off the bar. Nothing else: no name, no pill.
  *
@@ -41,22 +41,9 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import ProfileDropdown from '@/components/ProfileDropdown';
 import { useMyActivity, markActivityKeySeen, activityWeight } from '@/lib/myActivity';
+import { personColour, personLetter } from '@/components/PersonFace';
 
 const OUTFIT = "var(--font-brand), sans-serif";
-
-/** 1 to 2 letters: first + last word of the display name, else the email's first letter. */
-export function profileInitials(name: string | null | undefined, email?: string | null): string {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return (Array.from(words[0])[0] + Array.from(words[words.length - 1])[0]).toUpperCase();
-  }
-  if (words.length === 1) {
-    const chars = Array.from(words[0]);
-    return chars[0].toUpperCase();
-  }
-  const e = (email ?? '').trim();
-  return e ? Array.from(e)[0].toUpperCase() : '?';
-}
 
 export type ProfileAvatarTone = 'light' | 'dark';
 
@@ -77,11 +64,6 @@ const RING: Record<ProfileAvatarTone, string> = {
   dark: 'linear-gradient(145deg, rgba(168,208,178,0.50) 0%, rgba(168,208,178,0.12) 100%)',
 };
 
-const GROUND: Record<ProfileAvatarTone, { bg: string; ink: string }> = {
-  light: { bg: 'linear-gradient(150deg, #DDE5D6 0%, #C8D6C4 100%)', ink: '#1B3828' },
-  dark: { bg: 'linear-gradient(150deg, #2E5A40 0%, #244A34 100%)', ink: '#EED98A' },
-};
-
 export function ProfileAvatar({
   url,
   name,
@@ -98,7 +80,8 @@ export function ProfileAvatar({
   // Remember which URL failed, so a new picture gets a fresh chance.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = !!url && failedUrl !== url;
-  const initials = profileInitials(name, email);
+  // The same letter and colour as PersonFace; with no name, the first half of the email.
+  const who = name?.trim() || email?.split('@')[0] || '';
   // The ring keeps its weight relative to the circle, so a bigger avatar does not
   // look like a thin hairline around a big disc.
   const ring = Math.max(1.5, size * 0.04);
@@ -128,16 +111,15 @@ export function ProfileAvatar({
           style={{
             width: inner,
             height: inner,
-            background: GROUND[tone].bg,
-            color: GROUND[tone].ink,
+            background: personColour(who),
+            color: '#FFFFFF',
             fontFamily: OUTFIT,
-            fontWeight: 700,
-            fontSize: Math.round(size * (initials.length > 1 ? 0.36 : 0.42)),
-            letterSpacing: initials.length > 1 ? '0.02em' : 0,
+            fontWeight: 800,
+            fontSize: Math.round(size * 0.42),
             lineHeight: 1,
           }}
         >
-          {initials}
+          {personLetter(who)}
         </span>
       )}
     </span>

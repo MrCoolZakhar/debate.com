@@ -40,9 +40,9 @@ export const LAUNCH_CSS = `
 .lt-go:focus{outline:none}
 .lt-go:focus-visible{outline:3px solid #B6871F;outline-offset:2px}
 .lt-go[disabled],.lt-go[aria-disabled="true"]{opacity:.55;cursor:default}
-.lt-go.sm{height:32px;font-size:12.5px;padding:0 12px}
+.lt-go.sm{height:32px;border-radius:9px;font-size:12.5px;padding:0 12px}
 .lt-go:hover{background:#234733}
-.lt-go.big{height:54px;padding:0 23px;border-radius:15px;font-size:18px}
+.lt-go.big{height:54px;padding:0 23px;border-radius:15px;font-size:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px rgba(16,34,24,.4),0 14px 28px -10px rgba(16,34,24,.5)}
 .lt-go.big svg{width:20px;height:20px;stroke-width:2.2}
 .lt-go.alt{background:#fff;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,.18),0 1px 1px rgba(28,20,16,.06)}
 .lt-go.alt:hover{background:#FAF8F3}

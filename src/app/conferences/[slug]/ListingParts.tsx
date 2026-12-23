@@ -69,13 +69,13 @@ export function ListingCta({ fullName, shortName, slug, website_url, instagram_u
     <>
       <div
         className="relative rounded-[20px] p-6"
-        style={{ backgroundColor: 'var(--gv-main)', boxShadow: '0 16px 40px color-mix(in srgb, var(--gv-main) 28%, transparent)' }}
+        style={{ backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)' }}
       >
-        <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
+        <p className="font-bold" style={{ color: '#1C1410', fontFamily: FONT, margin: 0, fontSize: 19, lineHeight: 1.2 }}>
           {past ? 'This Edition Has Ended' : 'How to Apply'}
         </p>
         {(!past || out) && (
-          <p style={{ color: 'color-mix(in srgb, var(--gv-on-main) 78%, transparent)', fontFamily: FONT, fontSize: 13, lineHeight: 1.55, margin: '6px 0 16px 0' }}>
+          <p style={{ color: '#5C5248', fontFamily: FONT, fontSize: 13, lineHeight: 1.55, margin: '6px 0 16px 0' }}>
             {past
               ? `See ${shortName}'s own website for the next edition.`
               : `${shortName} takes applications on its own website, not on Gavelling.`}
@@ -89,8 +89,8 @@ export function ListingCta({ fullName, shortName, slug, website_url, instagram_u
             rel="noopener noreferrer"
             className={`flex items-center justify-center gap-2 w-full rounded-xl font-bold transition-[filter,transform] hover:brightness-105 active:scale-[0.98] focus:outline-none focus-visible:ring-2 ${bell ? 'mt-4 py-3 text-sm' : 'py-3.5 text-[15px]'}`}
             style={bell
-              ? { color: 'var(--gv-on-main)', fontFamily: FONT, textDecoration: 'none', border: '1px solid color-mix(in srgb, var(--gv-on-main) 45%, transparent)' }
-              : { backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: FONT, boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none' }}
+              ? { color: '#1C1410', fontFamily: FONT, textDecoration: 'none', boxShadow: 'inset 0 0 0 1.5px rgba(28,20,16,0.18)' }
+              : { backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: FONT, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
           >
             <ExternalLink size={17} strokeWidth={1.5} aria-hidden />
             {out.label}

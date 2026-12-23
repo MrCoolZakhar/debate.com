@@ -22,6 +22,7 @@ import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 import { LogoDisc } from '@/components/LogoDisc';
 import { committeeEmblemSrc } from '@/app/manage/[slug]/allocations/delegationSeatsGrid';
 import ProfileLink from '@/components/ProfileLink';
+import PersonFace from '@/components/PersonFace';
 import { NEU, NEU_GRADIENTS, NeuInset, NeuButton } from '@/components/neu';
 import { SWAP_REASON, fitLight, fitPercent, type FitLight, type FitSuggestion, type ImportanceTier } from '@/lib/assignmentFit';
 
@@ -77,6 +78,7 @@ export interface AllocationRow {
   // somebody was told when they were not.
   allocation_sent: boolean;
   allocation_sent_at?: string | null;
+  created_at?: string | null;
   application_id: string | null;
   // Which seat of the slot this row occupies (1 or 2). Uniqueness is now
   // (conference_committee_id, country_code, seat); a delegation_size 1 slot
@@ -221,13 +223,11 @@ export const MONO = "var(--font-brand), sans-serif";
 export const FLAG_SHADOW = '0 1px 3px rgba(27,56,40,0.18)';
 
 // ── PersonAvatar ───────────────────────────────────────────────────────────────
-// Every participant avatar on the assignment page. Renders avatar_url when it
-// loads; on a missing/blank url OR a load error it ALWAYS falls back to a
-// neumorphic user silhouette (a lucide UserRound head-and-shoulders glyph in
-// gold on a forest seat). Custom characters, unregistered invitees and broken
-// image URLs therefore never surface a broken <img> anywhere.
-export function PersonAvatar({ name, url, size = 28, userId, nested }: {
+// Every participant avatar on the Allocations page: the shared PersonFace, plus the CV link.
+export function PersonAvatar({ name, url, size = 28, country, userId, nested }: {
   name: string; url: string | null; size?: number;
+  /** Draws their round flag on the edge. */
+  country?: string | null;
   /**
    * profiles.id — OPT-IN ONLY. When passed, the avatar wraps itself in a
    * <ProfileLink> to that person's public MUN CV. When it is NOT passed the
@@ -241,33 +241,7 @@ export function PersonAvatar({ name, url, size = 28, userId, nested }: {
   /** Forwarded to ProfileLink — set when a clickable (onClick) ancestor exists. */
   nested?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const cleanUrl = typeof url === 'string' && url.trim() ? url.trim() : null;
-  const showImage = !!cleanUrl && !failed;
-  const inner = showImage ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={cleanUrl}
-      alt={name}
-      onError={() => setFailed(true)}
-      draggable={false}
-      className="rounded-full object-cover flex-shrink-0"
-      style={{ width: size, height: size, boxShadow: NEU.outSm }}
-    />
-  ) : (
-    <span
-      className="inline-flex items-center justify-center rounded-full flex-shrink-0"
-      style={{
-        width: size, height: size,
-        background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        boxShadow: NEU.outSm,
-      }}
-      aria-label={name || 'Participant'}
-      title={name || undefined}
-    >
-      <UserRound size={Math.round(size * 0.56)} strokeWidth={2} style={{ color: NEU.gold }} />
-    </span>
-  );
+  const inner = <PersonFace name={name} url={typeof url === 'string' ? url.trim() : null} size={size} country={country} />;
   if (!userId) return inner;
   // inline-flex + flex-shrink:0 so the anchor occupies exactly the space the
   // avatar did as a flex item — the link must not change any layout.

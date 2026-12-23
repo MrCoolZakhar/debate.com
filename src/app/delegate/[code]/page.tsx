@@ -985,6 +985,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
 
   // GSL denial state
   const [gslDenied, setGslDenied] = useState(false);
+  /** The request to speak on its way to the chair, or the one that never got there. */
+  const [gslSend, setGslSend] = useState<'idle' | 'sending' | 'failed'>('idle');
   const prevPendingRef = useRef<Committee['pendingMotions']>([]);
   // Persisted request/denial clocks (see GSL_RETRY_MS / GSL_DENIED_MS above) plus
   // the coarse clock that drives the countdown on the button. The clock only runs
@@ -1626,6 +1628,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   // (one read ~400 ms after a burst of events), never per second.
   const myStatusNow = committee?.delegates.find((d) => sameSeat(d.country, country))?.status ?? null;
   const myGslPendingNow = !!committee && (committee.pendingMotions ?? []).some((m) => (m.type as string) === 'gsl-request' && sameSeat(m.proposedBy, country));
+  // A request that landed after all (its answer was lost on the way back) clears the message.
+  useEffect(() => { if (myGslPendingNow) setGslSend((s) => (s === 'failed' ? 'idle' : s)); }, [myGslPendingNow]);
   const myOnListNow = !!committee && (committee.speakersList.some((s) => sameSeat(s.country, country)) || sameSeat(committee.currentSpeaker?.country, country));
   useEffect(() => {
     if (!committee?.id || !country) return;
@@ -1975,12 +1979,19 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     // strictly worse here — deleting a motion row needs the chair suffix under
     // RLS, and it would yank the request out of the chair's queue and re-add it
     // at the bottom, punishing the delegate for the chair's silence.
-    const next: GslCooldown = { requestedAt: Date.now() };
-    setGslCooldown(next);
-    writeGslCooldown(committee.id, country, next);
-    requestGslSpot(committee.id, myDelegate.id, myDelegate.country, committee.code);
-    // Shared with every phone of this delegation: the other one shows the same wait.
-    void countAllowance('gsl_request');
+    if (gslSend === 'sending') return;
+    setGslSend('sending');
+    const { id } = committee;
+    void requestGslSpot(id, myDelegate.id, myDelegate.country, committee.code).catch(() => false).then((sent) => {
+      setGslSend(sent ? 'idle' : 'failed');
+      // The wait starts only for a request the chair has: one that never left costs nothing.
+      if (!sent) return;
+      const next: GslCooldown = { requestedAt: Date.now() };
+      setGslCooldown(next);
+      writeGslCooldown(id, country, next);
+      // Shared with every phone of this delegation: the other one shows the same wait.
+      void countAllowance('gsl_request');
+    });
   };
 
   // ── Derived presentation data ─────────────────────────────────────────────
@@ -2045,6 +2056,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     if (deniedLeft > 0) {
       return { label: t('delegate_request_retry_in', { t: formatCooldown(deniedLeft, t) }), disabled: true, onClick: undefined as (() => void) | undefined };
     }
+    if (gslSend === 'sending') return { label: t('lang_request_sending'), disabled: true, onClick: undefined as (() => void) | undefined };
     if (isGslRequestPending) {
       // Still pending and inside the no-response window → wait. Past it, the
       // chair has not acted, so the delegate may nudge again (same motion).
@@ -2872,7 +2884,21 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
             <section className="dgv-bottom">
               {bottomLeft}
 
-              <div className="dgv-actions">
+              <div className="dgv-actions relative">
+                {/* Laid over the board, not in it: the board never scrolls or reflows. */}
+                {gslSend === 'failed' && !speakCta.disabled && (
+                  <p
+                    role="alert"
+                    className="text-start"
+                    style={{
+                      position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, bottom: 'calc(100% + 8px)', zIndex: 20, margin: 0,
+                      padding: '10px 12px', borderRadius: 14, background: '#FFFFFF', boxShadow: LIFT.sm,
+                      fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, lineHeight: 1.3, color: DG.danger, pointerEvents: 'none',
+                    }}
+                  >
+                    {t('delegate_admit_failed')}
+                  </p>
+                )}
                 {/* Flat monochrome glyphs, and the three silhouettes are
                     deliberately distinct at a squint — tall/pointed, blocky,
                     round — so a delegate watching the speakers list can hit

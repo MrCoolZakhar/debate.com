@@ -44,13 +44,13 @@ export const GIFT_THEMES: Record<GiftTheme, Record<string, string>> = {
 export const GIFT_FONT = 'var(--font-brand), Inter, system-ui, sans-serif';
 
 export const GIFT_BUTTON_CSS = `
-.gv-gift-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;border:none;cursor:pointer;
+.gv-gift-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:13px;border:none;cursor:pointer;
   background:var(--g-btn-bg);color:var(--g-btn-fg);font-family:${GIFT_FONT};font-size:16px;font-weight:700;white-space:nowrap;
   box-shadow:0 8px 18px -8px rgba(28,20,16,0.55),inset 0 1px 0 rgba(255,255,255,0.14);transition:filter 150ms ease-out,transform 150ms ease-out}
 .gv-gift-btn:hover:not(:disabled){filter:brightness(1.08)}
 .gv-gift-btn:active:not(:disabled){transform:scale(0.98)}
 .gv-gift-btn:disabled{opacity:0.5;cursor:not-allowed}
-.gv-gift-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;cursor:pointer;
+.gv-gift-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:13px;cursor:pointer;
   background:var(--g-btn2-bg);color:var(--g-btn2-fg);border:1.5px solid var(--g-btn2-fg);font-family:${GIFT_FONT};font-size:16px;font-weight:700;white-space:nowrap;
   transition:background-color 150ms ease-out,transform 150ms ease-out}
 .gv-gift-btn2:hover:not(:disabled){background:var(--g-btn2-hover)}

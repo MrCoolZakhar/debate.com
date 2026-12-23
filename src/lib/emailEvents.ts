@@ -66,7 +66,7 @@ export const EVENT_REGISTRY = [
   // minutes, listing every seat. Nothing on the client queues it; the row exists
   // so Communications lists it (DELEGATION_ALLOCATION_EMAIL_DB). Opt-in: off
   // until the organiser switches it on.
-  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its allocations stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of seat giving.", defaultDelivery: 'immediate' },
+  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its allocations stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of allocating.", defaultDelivery: 'immediate' },
   { key: 'co_delegate_assigned', label: 'Co-delegate assigned', description: "Double delegations only. Sent to a delegate who was already told their allocation when their co-delegate's allocation is announced later, naming the co-delegate and their email address so the two can prepare together. Once per pair. If both are announced together, each allocation email already names the other and this does not send.", defaultDelivery: 'immediate' },
   { key: 'allocation_changed', label: 'Allocation Changed', description: "Sent when a delegate's allocation changes.", defaultDelivery: 'immediate' },
   { key: 'allocation_removed', label: 'Allocation Removed', description: "Sent when a delegate's allocation is removed.", defaultDelivery: 'manual' },
@@ -1426,12 +1426,12 @@ export async function queueImportJoinInviteEmails(
       blocks = sharedBlocks.flatMap((b): EmailBlock[] => {
         if (b.type !== 'paragraph' || b.variant === 'heading' || b.variant === 'small') return [b];
         return [
-          { ...b, content: 'Hi {{delegate_name}},\n\n{{conference_name}} runs on Gavelling, and your seat is already there under this email address.' },
+          { ...b, content: 'Hi {{delegate_name}},\n\n{{conference_name}} runs on Gavelling, and your place is already there under this email address.' },
           { type: 'facts', items: [
             { label: 'Committee', value: '{{committee}}', iconFrom: 'committee' },
             { label: 'Representing', value: '{{country}}', iconFrom: 'country' },
           ] },
-          { type: 'paragraph', content: 'Open your invitation to confirm your seat and activate your account. Everything attaches itself; you do not need to register again.' },
+          { type: 'paragraph', content: 'Open your invitation to confirm your place and activate your account. Everything attaches itself; you do not need to register again.' },
         ];
       });
     }
@@ -1669,14 +1669,13 @@ export async function queueParticipantEventEmail(
   conferenceId: string,
   eventKey: string,
   applicationIds: string[],
-  extraCtx?: EmailTokenContext
 ): Promise<QueueEventEmailResult> {
   const eventLabel = getEventLabel(eventKey);
   try {
     const res = await fetch('/api/emails/queue-participant', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ conferenceId, eventKey, applicationIds, extraCtx }),
+      body: JSON.stringify({ conferenceId, eventKey, applicationIds }),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null) as { error?: string } | null;

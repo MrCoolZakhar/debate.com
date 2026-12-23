@@ -18,8 +18,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {  CheckCircle2 } from 'lucide-react';
-import { Emoji3D } from '@/components/neu';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -120,6 +118,8 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
   }, []);
 
   const count = items?.length ?? 0;
+  // Nothing waiting: the column belongs to the documents, not to an empty card.
+  if (!openId && (items ? count === 0 : !failed)) return null;
 
   return (
     <>
@@ -129,16 +129,7 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
         hint="Position papers and returned documents waiting for your decision. They leave this list once you accept, reject or pass them to the chairs"
         className={`gv-docs-dash gv-todo-card${count > 0 ? ' gv-fd-todo' : ''}`}
       >
-        {items === null && !failed && <div className="gv-fd-ph" style={{ height: 64, marginTop: 8 }} aria-hidden />}
         {items === null && failed && <p className="gv-todo-empty">Things to do could not be read. They will show when the page reloads.</p>}
-        {items && items.length === 0 && (
-          <div className="gv-fd-clear">
-            <span className="gv-fd-clear-disc" aria-hidden>
-              <Emoji3D name="Check mark button" size={30} fallback={CheckCircle2} fallbackColor="#1B3828" />
-            </span>
-            <span className="gv-fd-clear-text">You&apos;re all caught up</span>
-          </div>
-        )}
         {items && items.length > 0 && (
           <>
             <div>

@@ -19,7 +19,7 @@ import { Pill } from '@/app/account/accountUi';
 import { useConfirmModal, ConfirmModal } from '@/components/ConfirmModal';
 import Portal from '@/components/Portal';
 import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { LogoDisc } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
@@ -77,6 +77,7 @@ import {
   planTimeline, linkPhases, copySourcesFor as sharedCopySources, copyConfirmText, copiedQuestionBlocks,
   blocksRefusal, clampSubmission, RoleQuestionsSlot, RoleAfterFields,
 } from './roleSetupShared';
+import PersonFace from '@/components/PersonFace';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -655,10 +656,6 @@ export default function SettingsPage() {
   // identical stale-closure defect the permission chips used to have — see
   // toggleOrganizerPublic below.
   const publicWriteChain = useRef<Map<string, Promise<void>>>(new Map());
-
-  // House rule: the page behind a modal must not scroll. The bundle menu and
-  // the tier hint are non-modal floating layers and deliberately do NOT lock.
-  useScrollLock(inviteOpen || memberSheetId !== null);
 
   // Gavelling staff have no conference_organizers row, so nothing in the team
   // list identifies them. Ask the database directly — is_conference_owner()
@@ -4317,7 +4314,6 @@ export default function SettingsPage() {
         // permissions audit.
         const renderMember = (org: Organizer, t: typeof TIERS[number], accent: string) => {
           const name = org.profiles?.display_name ?? 'Unknown';
-          const initials = name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
           const orgIsOwner = org.role === 'owner';
           // Hidden from the public page: the portrait goes quiet — desaturated
           // and dimmed — and wears a struck-through eye. No pill needed; the
@@ -4352,38 +4348,17 @@ export default function SettingsPage() {
                 }}
               >
                 <ProfileLink userId={org.user_id} name={name} className="flex-shrink-0">
-                  {org.profiles?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={org.profiles.avatar_url}
-                      alt={name}
-                      className="rounded-full object-cover"
-                      style={{
-                        width: t.avatar, height: t.avatar, display: 'block',
-                        outline: '1px solid rgba(0, 0, 0, 0.1)', outlineOffset: -1,
-                        filter: hidden ? 'grayscale(1)' : 'none',
-                        opacity: hidden ? 0.5 : 1,
-                        transitionProperty: 'filter, opacity',
-                        transitionDuration: '200ms', transitionTimingFunction: EASE,
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className="flex items-center justify-center rounded-full font-bold"
-                      style={{
-                        width: t.avatar, height: t.avatar, fontFamily: OUTFIT,
-                        fontSize: Math.round(t.avatar * 0.32),
-                        background: orgIsOwner
-                          ? 'linear-gradient(150deg, rgba(238,217,138,0.5), rgba(182,135,31,0.28))'
-                          : `linear-gradient(150deg, ${accent}26, ${accent}12)`,
-                        color: orgIsOwner ? '#7A5A10' : '#1B3828',
-                        filter: hidden ? 'grayscale(1)' : 'none',
-                        opacity: hidden ? 0.5 : 1,
-                      }}
-                    >
-                      {initials}
-                    </div>
-                  )}
+                  <PersonFace
+                    name={name}
+                    url={org.profiles?.avatar_url}
+                    size={t.avatar}
+                    style={{
+                      filter: hidden ? 'grayscale(1)' : 'none',
+                      opacity: hidden ? 0.5 : 1,
+                      transitionProperty: 'filter, opacity',
+                      transitionDuration: '200ms', transitionTimingFunction: EASE,
+                    }}
+                  />
                 </ProfileLink>
 
                 {/* Struck-through eye, bottom-left of the portrait. */}
@@ -4816,20 +4791,11 @@ export default function SettingsPage() {
 
       {/* ── Invite flow: email → role → privileges ────────────────────────── */}
       {inviteOpen && (
-        <Portal>
-          <div
-            className="fixed inset-0 flex items-center justify-center px-4"
-            style={{ zIndex: 130, backgroundColor: 'rgba(28,20,16,0.42)', backdropFilter: 'blur(3px)' }}
-            onMouseDown={(e) => { if (e.target === e.currentTarget && !inviting) setInviteOpen(false); }}
-          >
+          <ModalOverlay onClose={() => { if (!inviting) setInviteOpen(false); }} closeOnEscape={false} label="Invite a team member" paddingClassName="px-4 py-10 z-[130]!">
             <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Invite a team member"
-              className="w-full"
               style={{
-                maxWidth: 520, maxHeight: '86vh', overflowY: 'auto',
-                backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 24,
+                width: 520, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto',
+                backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 28,
                 boxShadow: '0 26px 70px rgba(27,56,40,0.30)', padding: 24,
               }}
             >
@@ -5097,8 +5063,7 @@ export default function SettingsPage() {
                 )}
               </div>
             </div>
-          </div>
-        </Portal>
+          </ModalOverlay>
       )}
       {/* ── Member sheet ─────────────────────────────────────────────────────
           Everything that would otherwise crowd a node of the tree: the public
@@ -5114,7 +5079,6 @@ export default function SettingsPage() {
         // handleMoveOrganizer expects.
         const idx = organizers.findIndex(o => o.id === org.id);
         const name = org.profiles?.display_name ?? 'Unknown';
-        const initials = name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
         const orgIsOwner = org.role === 'owner';
         const perms = org.permissions ?? {};
         const bundle = detectBundle(perms);
@@ -5129,45 +5093,17 @@ export default function SettingsPage() {
         );
 
         return (
-          <Portal>
-            <div
-              className="fixed inset-0 flex items-center justify-center px-4"
-              style={{ zIndex: 130, backgroundColor: 'rgba(28,20,16,0.42)', backdropFilter: 'blur(3px)' }}
-              onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
-            >
+          <ModalOverlay onClose={close} closeOnEscape={false} label={`Manage ${name}`} paddingClassName="px-4 py-10 z-[130]!">
               <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Manage ${name}`}
-                className="w-full"
                 style={{
-                  maxWidth: 520, maxHeight: '86vh', overflowY: 'auto',
-                  backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 24,
+                  width: 520, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto',
+                  backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 28,
                   boxShadow: '0 26px 70px rgba(27,56,40,0.30)', padding: 24,
                 }}
               >
                 {/* Identity */}
                 <div className="flex items-center gap-3.5">
-                  {org.profiles?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={org.profiles.avatar_url}
-                      alt={name}
-                      className="rounded-full object-cover flex-shrink-0"
-                      style={{ width: 52, height: 52, outline: '1px solid rgba(0, 0, 0, 0.1)', outlineOffset: -1 }}
-                    />
-                  ) : (
-                    <div
-                      className="flex items-center justify-center rounded-full font-bold flex-shrink-0"
-                      style={{
-                        width: 52, height: 52, fontFamily: OUTFIT, fontSize: TYPE_PX.card,
-                        backgroundColor: orgIsOwner ? 'rgba(182,135,31,0.16)' : 'rgba(27,56,40,0.10)',
-                        color: orgIsOwner ? '#7A5A10' : '#1B3828',
-                      }}
-                    >
-                      {initials}
-                    </div>
-                  )}
+                  <PersonFace name={name} url={org.profiles?.avatar_url} size={52} />
                   <div className="flex-1 min-w-0">
                     <p className="font-black text-lg [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
                       {name}
@@ -5435,8 +5371,7 @@ export default function SettingsPage() {
                 )}
 
               </div>
-            </div>
-          </Portal>
+          </ModalOverlay>
         );
       })()}
 

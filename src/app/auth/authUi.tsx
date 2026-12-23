@@ -17,6 +17,8 @@ import { ArrowLeft, Globe2, KeyRound, RotateCw, Sparkles, Star } from 'lucide-re
 import type { SupabaseClient } from '@supabase/supabase-js';
 import DecorativeBleed from '@/components/DecorativeBleed';
 import BrandLogo from '@/components/BrandLogo';
+import CrispButton from '@/components/CrispButton';
+import { isNewAccount, withAuthFinish } from '@/lib/authFinish';
 
 export const OUTFIT = "var(--font-brand), sans-serif";
 
@@ -294,21 +296,9 @@ export function PrimaryButton({
   loadingText: string;
 }) {
   return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="w-full rounded-xl py-3 font-bold text-sm tracking-widest transition-colors focus:outline-none"
-      style={{
-        backgroundColor: loading ? '#DDD4C0' : '#1B3828',
-        color: loading ? '#9A8A78' : '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-      }}
-      onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large type="submit" disabled={loading} className="w-full">
       {loading ? loadingText : children}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -325,45 +315,18 @@ export function PrimaryActionButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={loading}
-      className="w-full rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: loading ? '#DDD4C0' : '#1B3828',
-        color: loading ? '#9A8A78' : '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large onClick={onClick} disabled={loading} className="w-full">
       {loading ? loadingText : children}
-    </button>
+    </CrispButton>
   );
 }
 
 /** Primary-styled link (for CTA navigation like "Request a new link"). */
 export function PrimaryLinkButton({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      className="w-full inline-flex items-center justify-center rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: '#1B3828',
-        color: '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-        textDecoration: 'none',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large href={href} className="w-full">
       {children}
-    </Link>
+    </CrispButton>
   );
 }
 
@@ -580,32 +543,11 @@ export function IconBadge({ children }: { children: React.ReactNode }) {
 }
 
 /** Secondary (outline) button — used for resend and other lower-emphasis actions. */
-export function SecondaryButton({
-  children,
-  disabled,
-  onClick,
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function SecondaryButton({ children, disabled, onClick }: { children: React.ReactNode; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="w-full rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: 'transparent',
-        color: disabled ? '#B6AC98' : '#1B3828',
-        border: `1.5px solid ${disabled ? '#DDD4C0' : '#1B3828'}`,
-        fontFamily: OUTFIT,
-        letterSpacing: '0.06em',
-        cursor: disabled ? 'default' : 'pointer',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-      {...rest}
-    >
+    <CrispButton tone="line" size={48} onClick={onClick} disabled={disabled} className="w-full">
       {children}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -796,8 +738,8 @@ export function CodeVerifyScreen({
 /**
  * The single success state for email confirmation, shown by /auth/signup,
  * /auth/signin and /auth/confirm alike. Confirmation must always be
- * acknowledged before the onboarding gate; dropping someone straight into
- * onboarding reads as if nothing happened.
+ * acknowledged before the sign-up questions; dropping someone straight into
+ * them reads as if nothing happened.
  */
 export function VerifiedScreen({ onContinue, busy }: { onContinue: () => void; busy?: boolean }) {
   return (
@@ -816,14 +758,11 @@ export function VerifiedScreen({ onContinue, busy }: { onContinue: () => void; b
 }
 
 /**
- * Mirrors destinationFor() in src/app/auth/callback/route.ts. The signup
- * wizard never collects education_level, so a user who confirms by code and
- * skips the callback would otherwise land in the app with no education level
- * and no MUN CV.
+ * Mirrors destinationFor() in src/app/auth/callback/route.ts: confirming by code
+ * must not land anywhere different from confirming by link.
  */
 export async function destinationAfterVerify(supabase: SupabaseClient, next: string): Promise<string> {
-  // Mirrors the recovery guard in destinationFor: a destination of the reset
-  // form is a repair, not a sign-in, and must not be gated behind onboarding.
+  // The reset form is a repair, not a sign-in: no questions in front of it.
   if (next === '/auth/reset' || next.startsWith('/auth/reset?')) return next;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return `/auth/signin?next=${encodeURIComponent(next)}&verified=1`;
@@ -832,15 +771,8 @@ export async function destinationAfterVerify(supabase: SupabaseClient, next: str
     .select('education_level, nationality, date_of_birth')
     .eq('id', user.id)
     .maybeSingle();
-  // Same two reasons as destinationFor. education_level is the original "has
-  // not onboarded" signal; nationality/date_of_birth are required at sign-up
-  // but only the e-mail form asks for them, so an account can be missing them
-  // while having onboarded long ago. Confirming by code must not answer this
-  // differently from confirming by link.
-  const needsOnboarding = !profile || profile.education_level == null;
-  const needsBasics = !!profile && (!profile.nationality || !profile.date_of_birth);
-  if (needsOnboarding || needsBasics) {
-    return next === '/auth/onboarding' ? '/auth/onboarding' : `/auth/onboarding?next=${encodeURIComponent(next)}`;
-  }
-  return next;
+  const needsBasics = !profile || !profile.nationality || !profile.date_of_birth;
+  const needsQuestions = isNewAccount(user) && profile?.education_level == null;
+  if (needsBasics || needsQuestions) return withAuthFinish(next);
+  return next.startsWith('/auth/onboarding') ? '/' : next;
 }

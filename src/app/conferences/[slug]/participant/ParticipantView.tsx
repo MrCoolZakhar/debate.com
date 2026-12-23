@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { ClipboardList, CreditCard, FileText, FolderOpen, Gavel, Landmark, LayoutDashboard, LifeBuoy, LogOut, MessageCircle, Pencil, Radio, Trophy, Users, X } from 'lucide-react';
+import { ClipboardList, CreditCard, FileText, FolderOpen, Gavel, Landmark, LayoutDashboard, LifeBuoy, LogOut, Pencil, Radio, Trophy, Users, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { roleFeeToday } from '@/lib/freeRegistration';
@@ -953,7 +953,7 @@ export default function ParticipantView({
             )}
 
             {/* Questions & requests, never gated. */}
-            <Pane show={activeSection === 'support'} title="Ask the Organisers" icon={MessageCircle} anchor="ask-organisers">
+            <Pane show={activeSection === 'support'} anchor="ask-organisers">
               <RequestsPanel conferenceId={conferenceId} applicationId={selected.id} myApplications={myApplications} activeRole={selected.role} />
             </Pane>
           </div>

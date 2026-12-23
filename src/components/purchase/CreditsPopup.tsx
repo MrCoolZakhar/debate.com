@@ -230,7 +230,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
           <>
             <h3 className="gv-buy-rtitle">Log in to buy credits</h3>
             <p className="gv-buy-sub" style={{ margin: 0 }}>Credits live on your account, so we need to know whose they are.</p>
-            <GoldButton onClick={() => { closePurchasePopup(); openAuth(); }}>LOG IN OR SIGN UP</GoldButton>
+            <GoldButton onClick={() => { closePurchasePopup(); openAuth(); }}>Log in or sign up</GoldButton>
           </>
         ) : stage === 'pay' && checkout ? (
           <>
@@ -348,8 +348,8 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
             ) : null}
             {err ? <ErrorLine>{err}</ErrorLine> : null}
 
-            <GoldButton onClick={pay} busy={busy} busyText="PREPARING YOUR PAYMENT…" disabled={!table || price === null} testId="credits-pay">
-              {price === null ? 'LOADING PRICES…' : `PAY ${formatUsd(price)}`}
+            <GoldButton onClick={pay} busy={busy} busyText="Preparing your payment…" disabled={!table || price === null} testId="credits-pay">
+              {price === null ? 'Loading prices…' : `Pay ${formatUsd(price)}`}
             </GoldButton>
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? (
               <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p>

@@ -23,16 +23,12 @@
 
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Megaphone, Info, Zap, PauseCircle, Flag, ImagePlus, X, Trash2,
-  Check, Clock, AlertTriangle, Loader2, Radio, CheckCircle2, Hourglass,
-} from 'lucide-react';
-import Portal from '@/components/Portal';
+import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
-import {
-  NeuInset, NeuIconDisc, NEU, NEU_GRADIENTS, type NeuGradient, OUTFIT, EASE,
-} from '@/components/neu';
+import { NEU, OUTFIT } from '@/components/neu';
+import { SOFT, AMBER_INK, GREEN_INK, RED } from './tokens';
 import { type LiveCommittee, type CardStatus, cardStatus } from './LiveModals';
 import { friendlyError } from '@/lib/friendlyError';
 
@@ -348,16 +344,14 @@ export async function uploadBroadcastImage(
 
 // ── Small shared bits ───────────────────────────────────────────────────────
 
-function Eyebrow({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <p
-      className="text-[11px] font-bold uppercase"
-      style={{ color: NEU.muted, fontFamily: OUTFIT, letterSpacing: '0.08em', ...style }}
-    >
-      {children}
-    </p>
-  );
-}
+const H3: React.CSSProperties = { margin: 0, display: 'block', fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: NEU.ink };
+const LINE: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: SOFT };
+const LINK = 'inline-flex items-center min-h-[44px] p-0 border-0 bg-transparent cursor-pointer text-[15px] font-bold text-[#1B3828] underline underline-offset-4 rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]';
+const FIELD = 'border-0 bg-white shadow-[inset_0_0_0_1px_rgba(28,20,16,0.28)] focus:outline-none focus:shadow-[inset_0_0_0_2px_#1B3828]';
+const RING = 'transition-shadow focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]';
+const CHOSEN = `bg-[#F4EFE4] shadow-[inset_0_0_0_2px_#1B3828] ${RING}`;
+const OPEN = `bg-white shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] hover:shadow-[inset_0_0_0_1px_rgba(28,20,16,0.4)] ${RING}`;
+const DANGER: React.CSSProperties = { backgroundColor: RED, color: '#FFFFFF' };
 
 function relTime(iso: string, now: number): string {
   const ms = Date.parse(iso);
@@ -400,68 +394,33 @@ const STATUS_TEXT: Record<CardStatus, string> = {
   // The two statuses that really are one now say so.
   'not-started': 'Not started',
   'roll-call': 'Roll call',
-  resumed: 'Roll call · resuming',
+  resumed: 'Roll call, resuming',
   live: 'In session',
   suspended: 'Suspended',
   ended: 'Adjourned',
 };
 
-function statusColor(s: CardStatus): string {
-  if (s === 'live') return NEU.green;
-  if (s === 'roll-call' || s === 'resumed') return NEU.deepGold;
-  if (s === 'suspended') return NEU.amber;
-  return NEU.muted;
-}
-
-/** Segmented choice, one row of pressed/extruded tiles. */
-function Segment<T extends string>({
-  options, value, onChange, disabled = false,
-}: {
-  options: { value: T; label: string; sub?: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>; gradient: NeuGradient }[];
+/** Two plain options side by side, one under the other on a phone. */
+function Choice<T extends string>({ label, options, value, onChange, disabled = false }: {
+  label: string;
+  options: { value: T; label: string; sub: string }[];
   value: T;
   onChange: (v: T) => void;
   disabled?: boolean;
 }) {
   return (
-    <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange(o.value)}
-            className="flex items-center gap-3 focus:outline-none"
-            style={{
-              padding: '11px 13px',
-              borderRadius: 16,
-              border: 'none',
-              textAlign: 'start',
-              backgroundColor: active ? NEU.base : NEU.surface,
-              boxShadow: active ? `inset 0 0 0 1.5px color-mix(in srgb, ${o.gradient[0]} 40%, transparent), ${NEU.inSm}` : NEU.outSm,
-              cursor: disabled ? 'default' : 'pointer',
-              opacity: disabled ? 0.55 : 1,
-              transition: `box-shadow 220ms ${EASE}`,
-            }}
-          >
-            <NeuIconDisc gradient={o.gradient} icon={o.icon} size={32} />
-            <span className="min-w-0">
-              <span
-                className="block text-sm font-extrabold"
-                style={{ color: active ? NEU.ink : NEU.forest, fontFamily: OUTFIT }}
-              >
-                {o.label}
-              </span>
-              {o.sub && (
-                <span className="block text-[11px]" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                  {o.sub}
-                </span>
-              )}
-            </span>
-          </button>
-        );
-      })}
+    <div role="group" aria-label={label} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {options.map((o) => (
+        <button
+          key={o.value} type="button" disabled={disabled} aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`border-0 text-start cursor-pointer disabled:opacity-55 disabled:cursor-default ${o.value === value ? CHOSEN : OPEN}`}
+          style={{ padding: '12px 14px', borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT }}
+        >
+          <span className="block" style={{ fontSize: 16, fontWeight: 700, color: NEU.ink }}>{o.label}</span>
+          <span className="block" style={{ fontSize: 14, color: SOFT }}>{o.sub}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -519,12 +478,6 @@ export function BroadcastComposer({
       return next;
     });
   }, [targets]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const selectedTargets = useMemo(
     () => targets.filter((t) => selected.has(t.sessionId)),
@@ -593,433 +546,207 @@ export function BroadcastComposer({
     ? 'immediately'
     : `in ${delay} minute${delay === 1 ? '' : 's'}`;
 
-  return (
-    <Portal>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center px-4 py-4"
-        style={{ backgroundColor: 'rgba(27,20,16,0.42)' }}
-        onClick={onClose}
+  const committees = `${count} committee${count === 1 ? '' : 's'}`;
+
+  if (targets.length === 0) {
+    return (
+      <PopupCard title="Message the Floor" onClose={onClose} width={520}>
+        <p style={{ ...LINE, padding: '4px 6px 12px' }}>No room can receive a message: every committee has either no room or has ended.</p>
+      </PopupCard>
+    );
+  }
+
+  // The second screen of the same pop-up, never a pop-up on a pop-up.
+  if (ending && confirmEnd) {
+    return (
+      <PopupCard
+        title={`End ${count} ${count === 1 ? 'Committee' : 'Committees'}?`} onClose={onClose} onBack={resetConfirm} width={560}
+        footer={
+          <>
+            <CrispButton tone="line" onClick={resetConfirm} disabled={sending}>Go back</CrispButton>
+            <CrispButton tone="forest" onClick={handlePrimary} disabled={!canSend || !ack} style={DANGER}>{sending ? 'Sending…' : `End ${committees}`}</CrispButton>
+          </>
+        }
       >
-        <div
-          className="w-full rounded-[22px] relative flex flex-col"
-          style={{
-            maxWidth: 720,
-            backgroundColor: NEU.surface,
-            boxShadow: NEU.out,
-            // dvh, not vh: Safari's toolbar would hide Send under 100vh.
-            // The body below scrolls inside the card.
-            maxHeight: 'calc(100dvh - 32px)',
-            fontFamily: OUTFIT,
-          }}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Compose a broadcast"
-        >
-          {/* Header */}
-          <div className="flex items-center gap-3.5" style={{ padding: '26px 30px 16px' }}>
-            <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Loudspeaker" icon={Megaphone} size={46} />
-            <div className="min-w-0 flex-1">
-              <Eyebrow>Broadcast · {conferenceLabel}</Eyebrow>
-              <h2 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 23, lineHeight: 1.1, marginTop: 2 }}>
-                Message the Floor
-              </h2>
-            </div>
-            <button
-              onClick={onClose}
-              className="inline-flex items-center justify-center rounded-full focus:outline-none flex-shrink-0"
-              style={{ width: 32, height: 32, border: 'none', color: NEU.muted, backgroundColor: NEU.surface, boxShadow: NEU.outSm, cursor: 'pointer', transition: `box-shadow 200ms ${EASE}` }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
-              aria-label="Close"
-            >
-              <X size={16} />
-            </button>
-          </div>
+        <div style={{ padding: '4px 6px 10px', fontFamily: OUTFIT }}>
+          <p className="[overflow-wrap:anywhere]" style={{ ...LINE, color: NEU.ink }}>
+            {selectedTargets.map((t) => t.label).join(', ')} will end {delayLabel}.{' '}
+            {conferenceId
+              ? 'Chairs can restart it until the last day of the conference. Nothing is deleted.'
+              : 'A committee that is not part of a conference is deleted 24 hours after it ends.'}
+          </p>
+          <label className="flex items-center gap-3 mt-4 cursor-pointer" style={{ minHeight: 44, fontSize: 15, fontWeight: 700, color: NEU.ink }}>
+            <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ inlineSize: 20, blockSize: 20, accentColor: RED, cursor: 'pointer' }} />
+            I want to end debate
+          </label>
+          {error && <p role="alert" style={{ ...LINE, marginTop: 10, color: RED, fontWeight: 600 }}>{error}</p>}
+        </div>
+      </PopupCard>
+    );
+  }
 
-          {/* Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto" style={{ padding: '0 30px 4px' }}>
-            {targets.length === 0 ? (
-              <NeuInset className="text-center" style={{ padding: '34px 20px', borderRadius: 18, marginBottom: 18 }}>
-                <p className="text-sm font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                  No room can receive a message
-                </p>
-                <p className="text-xs mt-1.5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                  Every committee has either no room or has ended
-                </p>
-              </NeuInset>
+  return (
+    <PopupCard
+      title="Message the Floor" onClose={onClose} width={640}
+      footer={
+        <CrispButton onClick={handlePrimary} disabled={!canSend} tone="forest" style={ending ? DANGER : undefined}>
+          {sending ? 'Sending…' : ending ? 'End debate…' : `Send to ${committees}`}
+        </CrispButton>
+      }
+    >
+      <div className="flex flex-col gap-6" style={{ padding: '4px 6px 12px', fontFamily: OUTFIT }}>
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" style={{ margin: 0 }}>
+          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, color: count === 0 ? AMBER_INK : NEU.forest, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 600, color: SOFT }}>
+            {count === 0 ? 'committees chosen, so nothing can be sent' : `of ${targets.length} committee${targets.length === 1 ? '' : 's'} at ${conferenceLabel} will see this`}
+          </span>
+        </p>
+
+        <Choice
+          label="Kind of message"
+          value={kind}
+          onChange={(v) => { setKind(v); resetConfirm(); setError(''); }}
+          disabled={sending}
+          options={[
+            { value: 'informational', label: 'A notice', sub: 'Shown to the chairs and delegates' },
+            { value: 'actionable', label: 'Pause or end debate', sub: 'Acts on the rooms you choose' },
+          ]}
+        />
+
+        <div>
+          <label htmlFor="broadcast-message" style={H3}>Message</label>
+          <textarea
+            id="broadcast-message"
+            value={message}
+            maxLength={MESSAGE_MAX}
+            onChange={(e) => { setMessage(e.target.value); resetConfirm(); }}
+            disabled={sending}
+            rows={3}
+            placeholder={kind === 'actionable'
+              ? 'Tell the dais why, e.g. "Lunch break, please suspend and return at 14:00."'
+              : 'e.g. "Photos in the main hall at 15:30, delegates in formal dress."'}
+            className={`w-full mt-2 block ${FIELD}`}
+            style={{ padding: '12px 14px', borderRadius: POPUP_INNER_RADIUS, resize: 'vertical', color: NEU.ink, fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.45, textAlign: 'start' }}
+          />
+          {trimmed.length > MESSAGE_MAX - 100 && (
+            <p style={{ ...LINE, marginTop: 6, color: AMBER_INK }}>{MESSAGE_MAX - trimmed.length} characters left</p>
+          )}
+        </div>
+
+        {kind === 'informational' && (
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept={BROADCAST_IMAGE_TYPES.join(',')}
+              className="hidden"
+              onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ''; }}
+            />
+            {imageUrl ? (
+              <div className="flex items-center gap-4 flex-wrap">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageUrl} alt="" style={{ width: 72, height: 72, borderRadius: POPUP_INNER_RADIUS, objectFit: 'cover', display: 'block', flexShrink: 0 }} />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ ...LINE, color: NEU.ink }}>{imageName || 'Attached image'}</span>
+                <CrispButton tone="line" onClick={() => { setImageUrl(null); setImageName(''); }}>Remove</CrispButton>
+              </div>
             ) : (
-              <>
-                {/* Mode */}
-                <Eyebrow style={{ marginBottom: 8 }}>Type</Eyebrow>
-                <Segment
-                  value={kind}
-                  onChange={(v) => { setKind(v); resetConfirm(); setError(''); }}
-                  disabled={sending}
-                  options={[
-                    { value: 'informational', label: 'Informational', sub: 'A notice on the dais', icon: Info, gradient: NEU_GRADIENTS.sage },
-                    { value: 'actionable', label: 'Actionable', sub: 'Pause or end debate', icon: Zap, gradient: NEU_GRADIENTS.gold },
-                  ]}
-                />
-
-                {/* Message */}
-                <div className="mt-5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <Eyebrow>Message</Eyebrow>
-                    <span
-                      className="text-[10px] font-bold"
-                      style={{ color: trimmed.length > MESSAGE_MAX - 40 ? NEU.amber : NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}
-                    >
-                      {trimmed.length}/{MESSAGE_MAX}
-                    </span>
-                  </div>
-                  <textarea
-                    value={message}
-                    maxLength={MESSAGE_MAX}
-                    onChange={(e) => { setMessage(e.target.value); resetConfirm(); }}
-                    disabled={sending}
-                    rows={3}
-                    placeholder={kind === 'actionable'
-                      ? 'Tell the dais why, e.g. "Lunch break, please suspend and return at 14:00."'
-                      : 'e.g. "Photos in the main hall at 15:30, delegates in formal dress."'}
-                    className="w-full mt-2 focus:outline-none max-sm:text-[16px]!"
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 16,
-                      border: 'none',
-                      resize: 'vertical',
-                      backgroundColor: NEU.base,
-                      boxShadow: NEU.inSm,
-                      color: NEU.ink,
-                      fontFamily: OUTFIT,
-                      fontSize: 14,
-                      lineHeight: 1.45,
-                      textAlign: 'start',
-                    }}
-                  />
-                </div>
-
-                {/* Informational: optional image */}
-                {kind === 'informational' && (
-                  <div className="mt-4">
-                    <Eyebrow style={{ marginBottom: 8 }}>Image (optional)</Eyebrow>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept={BROADCAST_IMAGE_TYPES.join(',')}
-                      className="hidden"
-                      onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ''; }}
-                    />
-                    {imageUrl ? (
-                      <NeuInset className="flex items-center gap-3" style={{ padding: 10, borderRadius: 16 }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={imageUrl}
-                          alt=""
-                          style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover', display: 'block', boxShadow: NEU.outSm, flexShrink: 0 }}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-bold truncate" style={{ color: NEU.ink, fontFamily: OUTFIT }} title={imageName || 'Attached image'}>
-                            {imageName || 'Attached image'}
-                          </span>
-                          <span className="block text-[11px]" style={{ color: NEU.green, fontFamily: OUTFIT }}>
-                            Uploaded. Delegates and chairs will see it with the message
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => { setImageUrl(null); setImageName(''); }}
-                          className="inline-flex items-center gap-1.5 rounded-full focus:outline-none flex-shrink-0"
-                          style={{ padding: '6px 12px', border: 'none', backgroundColor: NEU.surface, boxShadow: NEU.outSm, color: NEU.muted, fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
-                        >
-                          <X size={12} /> Remove
-                        </button>
-                      </NeuInset>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => fileRef.current?.click()}
-                        disabled={uploading}
-                        className="inline-flex items-center gap-2 rounded-full focus:outline-none"
-                        style={{
-                          padding: '10px 16px', border: 'none', backgroundColor: NEU.surface,
-                          boxShadow: NEU.outSm, color: NEU.forest, fontFamily: OUTFIT,
-                          fontSize: 12, fontWeight: 800,
-                          cursor: uploading ? 'default' : 'pointer', opacity: uploading ? 0.6 : 1,
-                          transition: `box-shadow 200ms ${EASE}`,
-                        }}
-                      >
-                        {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
-                        {uploading ? 'Uploading…' : 'Attach an image'}
-                      </button>
-                    )}
-                    {!imageUrl && (
-                      <p className="text-[11px] mt-1.5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                        JPEG, PNG, WebP or GIF, up to 5 MB
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Actionable: which action + when */}
-                {kind === 'actionable' && (
-                  <div className="mt-5">
-                    <Eyebrow style={{ marginBottom: 8 }}>Action</Eyebrow>
-                    <Segment
-                      value={action}
-                      onChange={(v) => { setAction(v); resetConfirm(); }}
-                      disabled={sending}
-                      options={[
-                        { value: 'pause', label: 'Pause', sub: 'Suspend the session', icon: PauseCircle, gradient: NEU_GRADIENTS.amber },
-                        { value: 'end', label: 'End', sub: 'Adjourn for good', icon: Flag, gradient: ['#9A3030', '#7A1F1F'] as NeuGradient },
-                      ]}
-                    />
-
-                    <div className="mt-4">
-                      <Eyebrow style={{ marginBottom: 8 }}>When</Eyebrow>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {DELAY_PRESETS.map((m) => {
-                          const active = delay === m && customDelay === '';
-                          return (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => { setDelay(m); setCustomDelay(''); resetConfirm(); }}
-                              className="inline-flex items-center gap-1.5 rounded-full focus:outline-none"
-                              style={{
-                                padding: '7px 14px', border: 'none',
-                                background: active ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.surface,
-                                color: active ? NEU.gold : NEU.ink,
-                                boxShadow: active ? `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent), ${NEU.outSm}` : NEU.outSm,
-                                fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800,
-                                fontVariantNumeric: 'tabular-nums', cursor: 'pointer',
-                                transition: `box-shadow 200ms ${EASE}`,
-                              }}
-                            >
-                              {m === 0 ? <><Zap size={12} /> Now</> : <><Clock size={12} /> {m} min</>}
-                            </button>
-                          );
-                        })}
-                        <span className="inline-flex items-center gap-2" style={{ marginInlineStart: 4 }}>
-                          <input
-                            type="number"
-                            min={1}
-                            max={480}
-                            value={customDelay}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              setCustomDelay(raw);
-                              const n = Number(raw);
-                              if (raw !== '' && Number.isFinite(n) && n >= 1) setDelay(Math.min(480, Math.round(n)));
-                              resetConfirm();
-                            }}
-                            placeholder="Custom"
-                            className="focus:outline-none max-sm:text-[16px]!"
-                            style={{
-                              inlineSize: 92, padding: '7px 12px', borderRadius: 999, border: 'none',
-                              backgroundColor: NEU.base, boxShadow: NEU.inSm, color: NEU.ink,
-                              fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700,
-                              fontVariantNumeric: 'tabular-nums', textAlign: 'start',
-                            }}
-                          />
-                          <span className="text-[11px]" style={{ color: NEU.muted, fontFamily: OUTFIT }}>min</span>
-                        </span>
-                      </div>
-                      <p className="text-[11px] mt-2" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                        {action === 'pause'
-                          ? `Chairs will be asked to suspend ${delayLabel}.`
-                          : `Debate will be ended ${delayLabel}.`}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Targets */}
-                <div className="mt-5">
-                  <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                    <Eyebrow>Committees</Eyebrow>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { resetConfirm(); setSelected(new Set(targets.map((t) => t.sessionId))); }}
-                        className="text-[11px] font-bold focus:outline-none"
-                        style={{ color: NEU.forest, fontFamily: OUTFIT, background: 'none', border: 'none', cursor: 'pointer' }}
-                      >
-                        Select all
-                      </button>
-                      <span style={{ color: NEU.muted }}>·</span>
-                      <button
-                        type="button"
-                        onClick={() => { resetConfirm(); setSelected(new Set()); }}
-                        className="text-[11px] font-bold focus:outline-none"
-                        style={{ color: NEU.muted, fontFamily: OUTFIT, background: 'none', border: 'none', cursor: 'pointer' }}
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    className="mt-2 overflow-y-auto flex flex-col gap-1.5"
-                    style={{ maxHeight: 210, paddingInlineEnd: 4 }}
-                  >
-                    {targets.map((t) => {
-                      const on = selected.has(t.sessionId);
-                      return (
-                        <button
-                          key={t.sessionId}
-                          type="button"
-                          onClick={() => toggle(t.sessionId)}
-                          className="flex items-center gap-3 focus:outline-none"
-                          style={{
-                            padding: '9px 12px', borderRadius: 14, border: 'none',
-                            textAlign: 'start',
-                            backgroundColor: on ? NEU.base : NEU.surface,
-                            boxShadow: on ? NEU.inSm : NEU.outSm,
-                            cursor: 'pointer', transition: `box-shadow 200ms ${EASE}`,
-                          }}
-                          aria-pressed={on}
-                        >
-                          <span
-                            className="inline-flex items-center justify-center rounded-lg flex-shrink-0"
-                            style={{
-                              width: 20, height: 20,
-                              background: on ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.surface,
-                              boxShadow: on ? `0 2px 6px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent)` : NEU.inSm,
-                              color: NEU.gold,
-                            }}
-                          >
-                            {on && <Check size={13} strokeWidth={3} />}
-                          </span>
-                          <LogoDisc src={t.logoUrl} size={28} fallbackText={t.label.slice(0, 3)} alt={t.label} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-bold [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                              {t.label}
-                            </span>
-                            {t.fullName && (
-                              <span className="block text-[11px] [overflow-wrap:anywhere]" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                                {t.fullName}
-                              </span>
-                            )}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 flex-shrink-0">
-                            <span className="rounded-full" style={{ width: 7, height: 7, backgroundColor: statusColor(t.status) }} />
-                            <span className="text-[11px] font-bold" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                              {STATUS_TEXT[t.status]}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* End confirmation */}
-                {ending && confirmEnd && (
-                  <NeuInset
-                    className="mt-5"
-                    style={{ padding: '14px 16px', borderRadius: 18, boxShadow: `inset 0 0 0 1.5px rgba(154,48,48,0.4), ${NEU.inSm}` }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <AlertTriangle size={18} style={{ color: '#9A3030', flexShrink: 0, marginBlockStart: 2 }} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-extrabold" style={{ color: '#7A1F1F', fontFamily: OUTFIT }}>
-                          This ends {count} committee{count === 1 ? '' : 's'}
-                        </p>
-                        <p className="text-xs mt-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.5 }}>
-                          {selectedTargets.map((t) => t.label).join(', ')} will end {delayLabel}.{' '}
-                          {conferenceId
-                            ? 'Chairs can restart it until the last day of the conference. Nothing is deleted.'
-                            : 'A committee that is not part of a conference is deleted 24 hours after it ends.'}
-                        </p>
-                        <label
-                          className="flex items-center gap-2.5 mt-3"
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={ack}
-                            onChange={(e) => setAck(e.target.checked)}
-                            style={{ inlineSize: 16, blockSize: 16, accentColor: '#9A3030', cursor: 'pointer' }}
-                          />
-                          <span className="text-xs font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                            I want to end debate
-                          </span>
-                        </label>
-                      </div>
-                    </div>
-                  </NeuInset>
-                )}
-
-                {error && (
-                  <p className="text-xs font-bold mt-4" style={{ color: '#9A3030', fontFamily: OUTFIT }}>
-                    {error}
-                  </p>
-                )}
-              </>
+              <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
+                <CrispButton tone="line" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? 'Uploading…' : 'Add a picture'}</CrispButton>
+                <span style={LINE}>JPEG, PNG, WebP or GIF, up to 5 MB</span>
+              </div>
             )}
           </div>
+        )}
 
-          {/* Footer */}
-          <div
-            className="flex items-center justify-between gap-4 flex-wrap"
-            style={{ padding: '16px 30px 24px', borderBlockStart: '1px solid rgba(27,56,40,0.1)', marginBlockStart: 14 }}
-          >
-            <p className="text-xs" style={{ color: count === 0 ? NEU.amber : NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-              {count === 0
-                ? 'No committees selected: nothing to send'
-                : `Reaches ${count} of ${targets.length} committee${targets.length === 1 ? '' : 's'}`}
-            </p>
-            <div className="flex items-center gap-2.5">
-              {ending && confirmEnd && (
-                <button
-                  type="button"
-                  onClick={resetConfirm}
-                  className="inline-flex items-center rounded-full focus:outline-none"
-                  style={{ padding: '10px 18px', border: 'none', backgroundColor: NEU.surface, boxShadow: NEU.outSm, color: NEU.ink, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}
-                >
-                  Go back
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handlePrimary}
-                disabled={!canSend || (ending && confirmEnd && !ack)}
-                className="inline-flex items-center gap-2 rounded-full focus:outline-none"
-                style={{
-                  padding: '11px 22px', border: 'none',
-                  background: !canSend || (ending && confirmEnd && !ack)
-                    ? 'rgba(27,56,40,0.14)'
-                    : ending
-                      ? 'linear-gradient(135deg, #9A3030, #7A1F1F)'
-                      : `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-                  color: !canSend || (ending && confirmEnd && !ack) ? NEU.muted : ending ? '#FFFFFF' : NEU.gold,
-                  fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
-                  cursor: !canSend || (ending && confirmEnd && !ack) ? 'default' : 'pointer',
-                  boxShadow: !canSend ? 'none' : NEU.outSm,
-                  transition: `box-shadow 220ms ${EASE}`,
-                }}
-              >
-                {sending
-                  ? <><Loader2 size={14} className="animate-spin" /> Sending…</>
-                  : ending
-                    ? <><Flag size={14} /> {confirmEnd ? `End ${count} committee${count === 1 ? '' : 's'}` : 'End debate…'}</>
-                    : <><Megaphone size={14} /> Send to {count}</>}
-              </button>
+        {kind === 'actionable' && (
+          <>
+            <Choice
+              label="What happens"
+              value={action}
+              onChange={(v) => { setAction(v); resetConfirm(); }}
+              disabled={sending}
+              options={[
+                { value: 'pause', label: 'Pause', sub: 'Suspend the session' },
+                { value: 'end', label: 'End', sub: 'Adjourn for good' },
+              ]}
+            />
+            <div>
+              <h3 style={H3}>When</h3>
+              <div className="flex items-center gap-2 flex-wrap mt-2">
+                {DELAY_PRESETS.map((m) => {
+                  const active = delay === m && customDelay === '';
+                  return (
+                    <button
+                      key={m} type="button" aria-pressed={active}
+                      onClick={() => { setDelay(m); setCustomDelay(''); resetConfirm(); }}
+                      className={`cursor-pointer border-0 ${active ? CHOSEN : OPEN}`}
+                      style={{ height: 44, padding: '0 16px', borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      {m === 0 ? 'Now' : `${m} min`}
+                    </button>
+                  );
+                })}
+                <label className="inline-flex items-center gap-2" style={LINE}>
+                  <span>or in</span>
+                  <input
+                    type="number" min={1} max={480} value={customDelay} aria-label="Minutes from now"
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setCustomDelay(raw);
+                      const n = Number(raw);
+                      if (raw !== '' && Number.isFinite(n) && n >= 1) setDelay(Math.min(480, Math.round(n)));
+                      resetConfirm();
+                    }}
+                    className={FIELD}
+                    style={{ inlineSize: 80, height: 44, padding: '0 12px', borderRadius: POPUP_INNER_RADIUS, color: NEU.ink, fontFamily: OUTFIT, fontSize: 16, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+                  />
+                  <span>minutes</span>
+                </label>
+              </div>
+              <p style={{ ...LINE, marginTop: 8 }}>
+                {action === 'pause' ? `Chairs will be asked to suspend ${delayLabel}` : `Debate will be ended ${delayLabel}`}
+              </p>
+            </div>
+          </>
+        )}
+
+        <div>
+          <div className="flex items-center justify-between gap-x-4 flex-wrap">
+            <h3 style={H3}>Committees</h3>
+            <div className="flex items-center gap-5">
+              <button type="button" className={LINK} onClick={() => { resetConfirm(); setSelected(new Set(targets.map((t) => t.sessionId))); }}>Choose all</button>
+              <button type="button" className={LINK} onClick={() => { resetConfirm(); setSelected(new Set()); }}>Clear</button>
             </div>
           </div>
+          <div className="flex flex-col">
+            {targets.map((t) => (
+              <label key={t.sessionId} className="flex items-center gap-3 cursor-pointer rounded-xl hover:bg-[#FAF8F3]" style={{ padding: '7px 6px', marginInline: -6 }}>
+                <input
+                  type="checkbox" checked={selected.has(t.sessionId)} onChange={() => toggle(t.sessionId)}
+                  className="flex-shrink-0 cursor-pointer" style={{ inlineSize: 20, blockSize: 20, accentColor: '#1B3828' }}
+                />
+                <LogoDisc src={t.logoUrl} size={36} fallbackText={t.label.slice(0, 3)} alt={t.label} />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="block" style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: NEU.ink }}>{t.label}</span>
+                  {t.fullName && <span className="block" style={{ fontSize: 13.5, lineHeight: 1.35, color: SOFT }}>{t.fullName}</span>}
+                </span>
+                <span className="flex-shrink-0 text-end" style={{ fontSize: 13.5, fontWeight: 600, color: t.status === 'live' ? GREEN_INK : SOFT }}>{STATUS_TEXT[t.status]}</span>
+              </label>
+            ))}
+          </div>
         </div>
+
+        {error && <p role="alert" style={{ ...LINE, color: RED, fontWeight: 600 }}>{error}</p>}
       </div>
-    </Portal>
+    </PopupCard>
   );
 }
 
 // ── Recent broadcasts ───────────────────────────────────────────────────────
 
-function kindVisual(g: BroadcastGroup): { gradient: NeuGradient; icon: React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>; label: string } {
-  if (g.kind === 'informational') return { gradient: NEU_GRADIENTS.sage, icon: Info, label: 'Notice' };
-  if (g.action === 'end') return { gradient: ['#9A3030', '#7A1F1F'], icon: Flag, label: 'End debate' };
-  return { gradient: NEU_GRADIENTS.amber, icon: PauseCircle, label: 'Pause' };
+function kindLabel(g: BroadcastGroup): string {
+  if (g.kind === 'informational') return 'Notice';
+  return g.action === 'end' ? 'End debate' : 'Pause';
 }
 
 /** Compact log of what this conference has already broadcast. */
@@ -1045,16 +772,10 @@ export function RecentBroadcasts({
   if (groups.length === 0) return null;
 
   return (
-    <div className="mb-7">
-      <div className="flex items-center gap-2 mb-2.5">
-        <Radio size={13} style={{ color: NEU.muted }} />
-        <p className="text-[11px] font-bold uppercase" style={{ color: NEU.muted, fontFamily: OUTFIT, letterSpacing: '0.08em' }}>
-          Recent broadcasts
-        </p>
-      </div>
-      <div className="flex flex-col gap-2">
+    <section className="mb-7" aria-labelledby="recent-messages">
+      <h2 id="recent-messages" style={{ ...H3, marginBottom: 10 }}>Messages Sent</h2>
+      <div className="flex flex-col gap-3">
         {groups.map((g) => {
-          const v = kindVisual(g);
           const pending = !!g.actionAt && Date.parse(g.actionAt) > now;
           const withdrawable = canWithdraw(g, now);
           const busy = busyKey === g.key;
@@ -1063,102 +784,53 @@ export function RecentBroadcasts({
           return (
             <div
               key={g.key}
-              className="flex items-center gap-3"
-              style={{ padding: '11px 14px', borderRadius: 16, backgroundColor: NEU.surface, boxShadow: NEU.outSm }}
+              className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3"
+              style={{ padding: '16px 18px', borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)', fontFamily: OUTFIT }}
             >
-              <NeuIconDisc gradient={v.gradient} icon={v.icon} size={34} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-extrabold uppercase" style={{ color: NEU.forest, fontFamily: OUTFIT, letterSpacing: '0.07em' }}>
-                    {v.label}
-                  </span>
-                  <span className="text-[11px]" style={{ color: NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                    {g.count} committee{g.count === 1 ? '' : 's'} · {relTime(g.createdAt, now)}
-                    {g.imageUrl && <> · with image</>}
-                  </span>
-                  {pending && g.actionAt && (
-                    <span
-                      className="inline-flex items-center gap-1 text-[11px] font-bold"
-                      style={{ color: NEU.ink, fontFamily: OUTFIT }}
-                    >
-                      <Clock size={10} /> {inTime(g.actionAt, now)}
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm truncate" style={{ color: NEU.ink, fontFamily: OUTFIT, marginBlockStart: 2 }} title={g.message}>
-                  {g.message}
+              <div className="min-w-0 flex-1 basis-[260px]">
+                <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35, color: NEU.ink }}>{g.message}</p>
+                <p style={{ ...LINE, marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
+                  {kindLabel(g)} to {g.count} committee{g.count === 1 ? '' : 's'}{g.imageUrl ? ', with a picture' : ''}, sent {relTime(g.createdAt, now)}
+                  {pending && g.actionAt && <b style={{ color: NEU.ink }}>, takes effect {inTime(g.actionAt, now)}</b>}
                 </p>
                 {notApplied.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap" style={{ marginBlockStart: 4 }}>
-                    <span className="inline-flex items-start gap-1 text-[12px] font-bold" style={{ color: '#7A5A10', fontFamily: OUTFIT }}>
-                      <AlertTriangle size={12} style={{ flexShrink: 0, marginBlockStart: 2 }} aria-hidden />
-                      <span className="[overflow-wrap:anywhere]">
-                        Not applied yet in {notApplied.map((r) => r.label).join(', ')}, no chair device open
-                      </span>
-                    </span>
-                    {onApplyNow && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (applyKey === g.key) { setApplyKey(null); onApplyNow(g, notApplied.map((r) => r.id)); return; }
-                          setApplyKey(g.key);
-                          setTimeout(() => setApplyKey((k) => (k === g.key ? null : k)), 4000);
-                        }}
-                        className="inline-flex items-center rounded-full focus:outline-none"
-                        style={{
-                          padding: '4px 11px', border: 'none', backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-                          color: applyKey === g.key ? '#9A3030' : NEU.forest, fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-                          cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
-                        }}
-                        title={g.action === 'end' ? 'End debate in these rooms now' : 'Pause these rooms now'}
-                      >
-                        {applyKey === g.key ? 'Confirm' : g.action === 'end' ? 'End it now' : 'Pause now'}
-                      </button>
-                    )}
-                  </div>
+                  <p className="[overflow-wrap:anywhere]" style={{ ...LINE, marginTop: 4, color: AMBER_INK, fontWeight: 600 }}>
+                    Not applied yet in {notApplied.map((r) => r.label).join(', ')}, no chair device open
+                  </p>
                 )}
               </div>
+              {notApplied.length > 0 && onApplyNow && (
+                <CrispButton
+                  tone="line" disabled={busy}
+                  onClick={() => {
+                    if (applyKey === g.key) { setApplyKey(null); onApplyNow(g, notApplied.map((r) => r.id)); return; }
+                    setApplyKey(g.key);
+                    setTimeout(() => setApplyKey((k) => (k === g.key ? null : k)), 4000);
+                  }}
+                  style={applyKey === g.key ? { color: RED } : undefined}
+                >
+                  {applyKey === g.key ? 'Press again to confirm' : g.action === 'end' ? 'End it now' : 'Pause now'}
+                </CrispButton>
+              )}
               {withdrawable ? (
-                <button
-                  type="button"
-                  disabled={busy}
+                <CrispButton
+                  tone="line" disabled={busy}
                   onClick={() => {
                     if (confirming) { setConfirmKey(null); onDelete(g); return; }
                     setConfirmKey(g.key);
                     setTimeout(() => setConfirmKey((k) => (k === g.key ? null : k)), 4000);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full focus:outline-none flex-shrink-0"
-                  style={{
-                    padding: '6px 13px', border: 'none',
-                    backgroundColor: confirming ? 'rgba(154,48,48,0.12)' : NEU.surface,
-                    boxShadow: NEU.outSm,
-                    color: confirming ? '#9A3030' : NEU.muted,
-                    fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-                    cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
-                    transition: `box-shadow 200ms ${EASE}, color 200ms ${EASE}`,
-                  }}
-                  title={g.kind === 'actionable' ? 'Cancel before it takes effect' : 'Withdraw from the dais'}
+                  style={confirming ? { color: RED } : undefined}
                 >
-                  {busy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                  {confirming ? 'Confirm' : g.kind === 'actionable' ? 'Cancel' : 'Withdraw'}
-                </button>
+                  {busy ? 'Working…' : confirming ? 'Press again to confirm' : g.kind === 'actionable' ? 'Cancel' : 'Withdraw'}
+                </CrispButton>
               ) : notApplied.length > 0 ? null : (
-                <span
-                  className="inline-flex items-center gap-1 text-[12px] font-bold flex-shrink-0"
-                  style={{ color: '#6B5F52', fontFamily: OUTFIT }}
-                  title={g.kind === 'actionable' ? 'Already delivered to the dais. Deleting the row would not undo it' : 'Expired'}
-                >
-                  {g.kind === 'actionable'
-                    ? <CheckCircle2 size={14} strokeWidth={2.2} aria-hidden />
-                    : <Hourglass size={14} strokeWidth={2.2} aria-hidden />}
-                  {g.kind === 'actionable' ? 'Delivered' : 'Expired'}
-                </span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: SOFT }}>{g.kind === 'actionable' ? 'Delivered' : 'Expired'}</span>
               )}
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

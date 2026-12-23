@@ -27,7 +27,7 @@ const MAX_MESSAGE = 1000;
 
 const CSS = `
 .gv-pvp-back{position:fixed;inset:0;z-index:9085;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,8,6,0.55);font-family:${OUTFIT}}
-.gv-pvp-panel{position:relative;width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow:hidden;display:flex;flex-direction:column;gap:14px;border-radius:20px;background:#FFFFFF;color:${INK};padding:22px 24px 22px;box-shadow:0 30px 70px rgba(0,0,0,0.35)}
+.gv-pvp-panel{position:relative;width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow:hidden;display:flex;flex-direction:column;gap:14px;border-radius:28px;background:#FFFFFF;color:${INK};padding:22px 24px 22px;box-shadow:0 30px 70px rgba(0,0,0,0.35)}
 .gv-pvp-panel:focus{outline:none}
 .gv-pvp-top{display:flex;align-items:center;gap:8px;min-height:44px;padding-right:48px}
 .gv-pvp-top h2{margin:0;font-size:22px;font-weight:800;line-height:1.2;color:${INK}}
@@ -63,6 +63,7 @@ const CSS = `
 .gv-pvp-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5}
 .gv-pvp-burst svg{position:absolute;left:0;top:0;opacity:0;transform:translate(-50%,-50%) scale(.4);animation:gvPvpBurst 700ms cubic-bezier(.2,.8,.3,1) 630ms both}
 @keyframes gvPvpBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(90deg)}}
+@media (max-width:639px){.gv-pvp-back{align-items:flex-end;padding:0}.gv-pvp-panel{max-width:none;max-height:calc(100dvh - 44px);border-radius:28px 28px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.gv-pvp-shake{animation:none}.gv-pvp-burst{display:none}}
 `;
 

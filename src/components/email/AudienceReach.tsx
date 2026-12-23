@@ -27,11 +27,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown, Plus, X, Search, Users, Send, AlertTriangle, Check, SlidersHorizontal,
 } from 'lucide-react';
-import { Emoji3D, NEU, NEU_GRADIENTS, OUTFIT, EASE } from '@/components/neu';
+import { Emoji3D, NEU, OUTFIT, EASE } from '@/components/neu';
 import { SOFT, AMBER_INK, GREEN_INK, RED, CARD_BORDER, CARD_SHADOW } from '@/app/manage/[slug]/live/tokens';
 import ProfileLink from '@/components/ProfileLink';
 import PopoverLayer from '@/components/email/PopoverLayer';
 import Portal from '@/components/Portal';
+import PersonFace from '@/components/PersonFace';
+import CrispButton from '@/components/CrispButton';
 
 const FOREST = '#1B3828';
 const GOLD = '#EED98A';
@@ -480,7 +482,7 @@ export default function AudienceReach({
               // add-a-person typeahead portal themselves to the same layer and
               // have to float ABOVE this dialog, not behind it.
               zIndex: 120,
-              backgroundColor: 'rgba(27,56,40,0.42)',
+              backgroundColor: 'rgba(40,30,16,0.55)',
               display: 'flex',
               alignItems: wide ? 'center' : 'flex-end',
               justifyContent: 'center',
@@ -496,7 +498,7 @@ export default function AudienceReach({
                 // against the screen edge, and room left above it so the page
                 // behind stays visible and the sheet reads as a layer.
                 maxHeight: wide ? '86vh' : '92vh',
-                borderRadius: wide ? 24 : '22px 22px 0 0',
+                borderRadius: wide ? 28 : '28px 28px 0 0',
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
@@ -816,22 +818,7 @@ export default function AudienceReach({
                                 >
                                   <ProfileLink userId={p.userId} name={p.name}>
                                     <span className="flex items-center gap-2 min-w-0">
-                                      {p.avatarUrl ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img
-                                          src={p.avatarUrl}
-                                          alt=""
-                                          className="rounded-full object-cover flex-shrink-0"
-                                          style={{ width: 26, height: 26, outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: -1 }}
-                                        />
-                                      ) : (
-                                        <span
-                                          className="flex items-center justify-center rounded-full flex-shrink-0"
-                                          style={{ width: 26, height: 26, backgroundColor: 'rgba(27,56,40,0.1)', color: FOREST, fontSize: 11, fontWeight: 800, fontFamily: OUTFIT }}
-                                        >
-                                          {p.name.charAt(0).toUpperCase()}
-                                        </span>
-                                      )}
+                                      <PersonFace name={p.name} url={p.avatarUrl} size={26} />
                                       <span className="min-w-0">
                                         <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: p.optedOut ? SOFT : INK }}>
                                           {p.name}
@@ -907,10 +894,10 @@ export default function AudienceReach({
                   onClick={() => setOpen(false)}
                   className="inline-flex items-center justify-center gap-1.5 focus:outline-none flex-shrink-0"
                   style={{
-                    minHeight: 44, padding: '11px 22px', borderRadius: 999, border: 'none',
-                    background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-                    color: GOLD, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-                    cursor: 'pointer', boxShadow: NEU.outSm,
+                    minHeight: 44, padding: '11px 22px', borderRadius: 12, border: 'none',
+                    background: '#1B3828',
+                    color: '#FFFFFF', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
+                    cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
                   }}
                 >
                   <Check size={15} strokeWidth={3} />
@@ -925,39 +912,14 @@ export default function AudienceReach({
   );
 }
 
-/** The one irreversible button on the screen, so it is the one that looks
- *  most like an object: gold, lifted, and it says the number out loud. */
+/** The one irreversible button on the screen: gold, and it says the number out loud. */
 export function SendButton({ onClick, disabled, count, busy, block }: { onClick: () => void; disabled: boolean; count: number; busy: string | null; block?: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const g = NEU_GRADIENTS.gold;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      className={`inline-flex items-center justify-center gap-2 focus:outline-none flex-shrink-0 ${block ? 'w-full' : ''}`}
-      style={{
-        minHeight: block ? 50 : 44, padding: '11px 20px', borderRadius: 999, border: 'none',
-        background: disabled ? 'rgba(27,56,40,0.12)' : `linear-gradient(135deg, ${g[0]}, ${g[1]})`,
-        color: disabled ? NEU.muted : FOREST,
-        fontFamily: OUTFIT, fontSize: 14, fontWeight: 800,
-        cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled ? 'none' : hovered ? `0 8px 20px ${g[1]}66, ${NEU.outSmHover}` : `0 5px 13px ${g[1]}4D, ${NEU.outSm}`,
-        transform: disabled ? 'none' : pressed ? 'scale(0.96)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transitionProperty: 'box-shadow, transform, background, color',
-        transitionDuration: '220ms',
-        transitionTimingFunction: EASE,
-      }}
-    >
+    <CrispButton tone="gold" size={block ? 50 : 44} onClick={onClick} disabled={disabled} className={`flex-shrink-0 ${block ? 'w-full' : ''}`}>
       <Send size={15} strokeWidth={2.6} />
       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
         {busy ?? (count > 0 ? `Send to ${count.toLocaleString()}` : 'Send')}
       </span>
-    </button>
+    </CrispButton>
   );
 }

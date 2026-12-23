@@ -5,13 +5,11 @@ import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { CircleFlag } from '@/components/CircleFlag';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, X, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
+import { Plus, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
 import {
-  sendChairInvite,
-  findChairInviteRoleConflict,
   fetchPendingChairInvites,
   resendChairInvite,
   revokeChairInvite,
@@ -24,33 +22,21 @@ import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import { DifficultyTile } from '@/components/DifficultyTile';
 import { NEU, OUTFIT,  NeuCard } from '@/components/neu';
-import ProfileLink from '@/components/ProfileLink';
 import { ChairCodeChip, loadOpenDaisChairCodes } from './ChairCodeChip';
 import { COMMITTEE_CARD_CSS, CommitteeCard } from './CommitteeCard';
 import { DaisRow, buildDaisMembers } from './DaisRow';
 import { COMMITTEE_ROW_SELECT, EASE, type Committee, type CommitteeRow, type DisplayChair } from './committeeTypes';
 import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
-import { ChairTitleChips } from '@/components/conferences/ChairTitlePicker';
-import type { ChairTitle } from '@/lib/chairTitles';
+import AddChairPopup from '@/components/AddChairPopup';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import {
   CommitteeEditorModal,
   MonogramMedallion,
   medallionTone,
-  ModalOverlay,
   sessionCommitteeClient,
 } from '@/components/CommitteeEditorModal';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-// Accepted chair applicant (AddChairModal list), same shape the assignment page reads.
-interface ChairApplicant {
-  id: string;
-  user_id: string;
-  status: string;
-  assigned_committee_id: string | null;
-  profiles: { id: string; display_name: string; email: string; avatar_url: string | null } | null;
-}
 
 // ── Design constants ──────────────────────────────────────────────────────────
 
@@ -126,244 +112,6 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
 // (`queue_chair_session_reminders`). The release pickers, Send buttons and
 // their handlers that sat here, unreachable since the release settings were
 // removed on 12 Oct 2026, are deleted.
-
-// ── AddChairModal, assign an accepted chair applicant, or invite by email ────
-
-function AddChairModal({ conferenceId, committee, committees, onClose, onDone, onInvited, onAssign }: {
-  conferenceId: string;
-  committee: Committee;
-  committees: Committee[];
-  onClose: () => void;
-  onDone: () => void;
-  onInvited: (name: string) => void;
-  // Optimistic path, the parent patches its list, closes this modal, and
-  // persists in the background (AGENTS.md Rule 5).
-  onAssign: (app: ChairApplicant) => void;
-}) {
-  const { session } = useAuth();
-  const { confirm, modal: confirmModal } = useConfirmModal();
-  const [applicants, setApplicants] = useState<ChairApplicant[] | null>(null);
-  const [email, setEmail] = useState('');
-  const [inviteTitle, setInviteTitle] = useState<ChairTitle | null>(null);
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState('');
-  // Its own component, its own useAuth() — so its own stable token. See the
-  // note on loadCommittees: depending on the session OBJECT re-runs this on
-  // every token refresh and around tab focus.
-  const accessToken = session?.access_token;
-
-  useEffect(() => {
-    if (!accessToken) return;
-    let cancelled = false;
-    (async () => {
-      const supabase = getAuthedClient(accessToken);
-      const { data } = await supabase
-        .from('applications')
-        .select('id, user_id, status, assigned_committee_id, profiles (id, display_name, email, avatar_url)')
-        .eq('conference_id', conferenceId)
-        .eq('role', 'chair')
-        .in('status', ['accepted', 'assigned']);
-      if (!cancelled) setApplicants((data ?? []) as unknown as ChairApplicant[]);
-    })();
-    return () => { cancelled = true; };
-  }, [accessToken, conferenceId]);
-
-  const currentIds = new Set(committee.chair_user_ids ?? []);
-  const visible = (applicants ?? [])
-    .filter(a => !currentIds.has(a.user_id))
-    .sort((a, b) => {
-      // Accepted chairs not seated anywhere first (status 'accepted', Team 14 Nov 2026), then unassigned.
-      const na = a.status === 'accepted' ? 0 : 1;
-      const nb = b.status === 'accepted' ? 0 : 1;
-      if (na !== nb) return na - nb;
-      const ua = a.assigned_committee_id ? 1 : 0;
-      const ub = b.assigned_committee_id ? 1 : 0;
-      if (ua !== ub) return ua - ub; // unassigned first
-      return (a.profiles?.display_name ?? '').localeCompare(b.profiles?.display_name ?? '');
-    });
-
-  async function handleInvite() {
-    const em = email.trim();
-    if (!em || !session) return;
-    setInviting(true); setError('');
-    const supabase = getAuthedClient(session.access_token);
-
-    async function doSend() {
-      const result = await sendChairInvite(supabase, {
-        conferenceId,
-        committeeId: committee.id,
-        committeeName: committee.name,
-        email: em,
-        title: inviteTitle,
-      });
-      if (!result.ok) {
-        setError(result.error ?? 'Could not invite that chair.');
-        return;
-      }
-      onInvited(result.invitedName ?? em);
-      setEmail('');
-      onDone();
-    }
-
-    // Two-roles warning: this email already holds an active application in
-    // another role, confirm before giving them a second one. The confirm
-    // dialog's own loading state (onConfirm) is the busy-state guard on
-    // PROCEED here, so the outer `inviting` flag can drop immediately.
-    const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
-    if (conflict === 'unchecked') {
-      setInviting(false);
-      setError('Could not check their other applications. Please try again.');
-      return;
-    }
-    if (conflict) {
-      setInviting(false);
-      await confirm({
-        title: 'This Person Already Holds a Role',
-        body: `${conflict.displayName} already has an active ${conflict.role.replace(/-/g, ' ')} application at this conference. Accepting this chair invite will give them two roles.`,
-        confirmLabel: 'Proceed',
-        cancelLabel: 'Cancel',
-        onConfirm: doSend,
-      });
-      return;
-    }
-
-    await doSend();
-    setInviting(false);
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <div className="rounded-2xl p-6" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: '80dvh', overflowY: 'auto' }}>
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div>
-            <h2 className="font-bold text-[18px] [overflow-wrap:anywhere]" style={{ margin: 0, color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '-.02em', lineHeight: 1.25 }}>
-              Add a Chair to {committee.abbreviation || committee.name}
-            </h2>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: '#9A8A78' }}><X size={18} /></button>
-        </div>
-
-        {/* Accepted chair applicants */}
-        <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 14, fontWeight: 700, color: '#1C1410' }}>
-          Accepted chair applicants
-        </p>
-        {applicants === null ? (
-          <div className="flex justify-center py-6">
-            <div className="w-5 h-5 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
-          </div>
-        ) : visible.length === 0 ? (
-          <p className="text-sm" style={{ margin: 0, color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
-            Nobody is waiting. Invite a chair by email below.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            {visible.map(app => {
-              const name = app.profiles?.display_name ?? 'Unknown';
-              const assignedTo = app.assigned_committee_id
-                ? committees.find(cc => cc.id === app.assigned_committee_id)
-                : null;
-              return (
-                <div key={app.id} className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ border: '1px solid #EDE7D8', backgroundColor: 'rgba(237,231,216,0.3)' }}>
-                  {/* Avatar + name link to this applicant's public MUN CV. The row is a
-                      plain div and ASSIGN is a sibling button, so no nesting concerns.
-                      An invited-but-unclaimed applicant has no user_id — ProfileLink
-                      then renders the children bare. */}
-                  <ProfileLink userId={app.user_id} name={name} className="flex items-center gap-3 min-w-0 flex-1">
-                    {app.profiles?.avatar_url ? (
-                      <img
-                        src={app.profiles.avatar_url}
-                        alt={name}
-                        style={{ width: 30, height: 30, borderRadius: '9999px', objectFit: 'cover', backgroundColor: '#EDE7D8', flexShrink: 0 }}
-                      />
-                    ) : (
-                      <span
-                        className="flex items-center justify-center flex-shrink-0"
-                        style={{ width: 30, height: 30, borderRadius: '9999px', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 12, fontWeight: 700, fontFamily: "var(--font-brand), sans-serif" }}
-                      >
-                        {name.charAt(0)}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>{name}</p>
-                      <p className="text-[11px] [overflow-wrap:anywhere]" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>{app.profiles?.email ?? ''}</p>
-                      {app.status === 'accepted' && (
-                        <p className="text-[11px] font-bold" style={{ color: '#9A6B2F', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Needs a committee</p>
-                      )}
-                    </div>
-                  </ProfileLink>
-                  {app.assigned_committee_id && (
-                    <span
-                      className="flex-shrink-0 [overflow-wrap:anywhere]"
-                      style={{ fontSize: '11px', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif", color: '#7A5A10', maxWidth: 110, textAlign: 'right' }}
-                    >
-                      {assignedTo ? `On ${assignedTo.abbreviation ?? assignedTo.name}` : 'Assigned'}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => onAssign(app)}
-                    className="gv-lift rounded-lg py-1.5 px-3 font-bold text-[11.5px] focus:outline-none flex-shrink-0"
-                    style={{
-                      backgroundColor: '#1B3828',
-                      color: '#EED98A',
-                      fontFamily: "var(--font-brand), sans-serif", cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-                  >
-                    Assign
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Invite by email */}
-        <div className="mt-5 pt-5" style={{ borderTop: '1px solid #EDE7D8' }}>
-          <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 14, fontWeight: 700, color: '#1C1410' }}>
-            Invite by email
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-              placeholder="chair@example.com"
-              style={{
-                flex: 1, border: '1px solid #DDD4C0', borderRadius: 8, padding: '8px 12px',
-                fontSize: 13, color: '#1C1410', backgroundColor: '#FAF8F3', outline: 'none',
-                fontFamily: "var(--font-brand), sans-serif",
-              }}
-            />
-            <button
-              onClick={handleInvite}
-              disabled={inviting || !email.trim()}
-              className="gv-lift rounded-lg px-4 font-bold text-[12px] focus:outline-none"
-              style={{
-                backgroundColor: inviting || !email.trim() ? '#DDD4C0' : '#1B3828',
-                color: inviting || !email.trim() ? '#9A8A78' : '#EED98A',
-                fontFamily: "var(--font-brand), sans-serif", cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {inviting ? 'Inviting…' : 'Invite'}
-            </button>
-          </div>
-          <p className="text-[11px] mt-3 mb-1.5" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif", fontWeight: 600 }}>
-            Title on the dais <span style={{ fontWeight: 400, color: '#9A8A78' }}>(optional, display only)</span>
-          </p>
-          <ChairTitleChips value={inviteTitle} onChange={setInviteTitle} disabled={inviting} />
-          <p className="text-[11px] mt-2" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.45 }}>
-            We&apos;ll email them an invite. If they don&apos;t have a Gavelling account yet, they can make one from the email. They join this dais when they accept.
-          </p>
-          {error && <p className="text-xs mt-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>{error}</p>}
-        </div>
-      </div>
-      {confirmModal}
-    </ModalOverlay>
-  );
-}
 
 // ── CommitteesPage ────────────────────────────────────────────────────────────
 
@@ -459,7 +207,7 @@ export default function CommitteesPage() {
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   // Stale-response guard for background (silent) reloads.
   const loadSeq = useRef(0);
-  const { draftNotices, dismissDraftNotice } = useDraftNotices();
+  const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
   const { confirm, modal: confirmModal } = useConfirmModal();
 
   function showFlash(msg: string) {
@@ -543,6 +291,32 @@ export default function CommitteesPage() {
     setTimeout(() => setCopiedCode(null), 2000);
   }
 
+  // Nobody may stay "assigned" to a committee that is gone (Peter, 23 Dec 2026). The database frees
+  // most delegates with their allocation; this catches the rest, and the chairs. Payment is never
+  // part of the write. False = a read or a write failed.
+  async function returnToWaiting(supabase: ReturnType<typeof getAuthedClient>, deletedId: string): Promise<boolean> {
+    if (!conference || !session) return false;
+    const stamp = { decided_by: session.user.id, decided_at: new Date().toISOString() };
+    const delegates = await supabase.from('applications')
+      .update({ status: 'accepted', assigned_country_code: null, assigned_country_name: null, ...stamp })
+      .eq('conference_id', conference.id).in('role', ['delegate', 'head-delegate'])
+      .eq('status', 'assigned').is('assigned_committee_id', null)
+      .select('id');
+    const [chairs, daises] = await Promise.all([
+      supabase.from('applications').select('id, user_id')
+        .eq('conference_id', conference.id).eq('role', 'chair').eq('status', 'assigned').is('assigned_committee_id', null),
+      supabase.from('conference_committees').select('chair_user_ids').eq('conference_id', conference.id).neq('id', deletedId),
+    ]);
+    if (delegates.error || chairs.error || daises.error) return false;
+    // A chair of a second committee keeps their place there.
+    const elsewhere = new Set((daises.data ?? []).flatMap(d => (d.chair_user_ids as string[] | null) ?? []));
+    const free = (chairs.data ?? []).filter(a => !a.user_id || !elsewhere.has(a.user_id)).map(a => a.id as string);
+    if (free.length === 0) return true;
+    const { data: freed, error } = await supabase.from('applications')
+      .update({ status: 'accepted', ...stamp }).in('id', free).select('id');
+    return !error && (freed?.length ?? 0) === free.length;
+  }
+
   // Optimistic (AGENTS.md Rule 5): the card disappears immediately; the DB
   // deletes run in the background and the row is re-inserted on failure.
   function handleDeleteCommittee(c: CommitteeRow) {
@@ -612,6 +386,10 @@ export default function CommitteesPage() {
         .select('id');
       if (error) throw error;
       if (!removed || removed.length === 0) throw new UserFacingError('the committee refused the delete');
+      if (!(await returnToWaiting(supabase, c.id).catch(() => false))) {
+        setActionError(`"${c.name}" is deleted, but some of its people may still show as allocated. Open Allocations to give them a new place.`);
+      }
+      loadCommittees({ silent: true });
     })().catch((e: unknown) => {
       const reason = friendlyError(e, 'the delete was rejected');
       if (removedRow) {
@@ -639,13 +417,13 @@ export default function CommitteesPage() {
   /** The dais the database will write (sync_display_chairs, 26 Nov 2026): the account chairs in
    *  chair_user_ids order (by user_id when an entry has one, else by its old position), then every
    *  chair typed in by name, kept in order. */
-  function optimisticDais(prevDc: DisplayChair[], prevIds: string[], nextIds: string[], added?: DisplayChair & { user_id: string }): DisplayChair[] {
+  function optimisticDais(prevDc: DisplayChair[], prevIds: string[], nextIds: string[]): DisplayChair[] {
     const accountAt = (id: string): DisplayChair | null => {
       const byId = prevDc.find(e => e.user_id === id);
       if (byId) return byId;
       const pos = prevIds.indexOf(id);
       if (pos >= 0 && pos < prevDc.length && !prevDc[pos].user_id) return prevDc[pos];
-      return added && added.user_id === id ? added : null;
+      return null;
     };
     const accounts = nextIds.map(accountAt).filter((e): e is DisplayChair => !!e);
     const typed = prevDc.filter((e, i) => !e.user_id && i >= prevIds.length);
@@ -654,7 +432,13 @@ export default function CommitteesPage() {
 
   async function handleRemoveChair(c: Committee, index: number, name: string) {
     if (!session || !conference || busyIds.has(c.id)) return;
-    if (!window.confirm(`Remove ${name} from the ${c.abbreviation || c.name} dais?`)) return;
+    const { confirmed } = await confirm({
+      title: 'Remove This Chair?',
+      body: `${name} stops chairing ${c.abbreviation || c.name}. Their application stays accepted.`,
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!confirmed) return;
     const supabase = getAuthedClient(session.access_token);
     const ids = c.chair_user_ids ?? [];
     const dc = c.display_chairs ?? [];
@@ -669,7 +453,7 @@ export default function CommitteesPage() {
       userId = ((data ?? []) as { id: string; display_name: string }[]).find(p => p.display_name === name)?.id ?? null;
     }
     if (!userId) {
-      window.alert('This dais entry is not linked to a Gavelling account, so it cannot be removed here.');
+      setActionError(`${name} has no Gavelling account, so they cannot be removed here.`);
       return;
     }
     // Optimistic: drop the chair from the card immediately; the trigger's
@@ -682,11 +466,11 @@ export default function CommitteesPage() {
     setActionError('');
     markBusy(c.id, true);
     (async () => {
-      const { error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id);
-      if (primaryError) {
+      const { data: saved, error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id).select('id');
+      if (primaryError || !saved?.length) {
         // Primary write failed, restore exactly the fields we touched.
         setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: prevIds, display_chairs: prevDisplay } : x));
-        setActionError(`Couldn't remove ${name}. The dais was restored.`);
+        setActionError(`Could not remove ${name}. They are still on the committee.`);
         return;
       }
       // Still a chair somewhere else: their application stays assigned.
@@ -695,10 +479,11 @@ export default function CommitteesPage() {
         .update({ status: 'accepted', assigned_committee_id: null, decided_by: session.user.id, decided_at: new Date().toISOString() })
         .eq('conference_id', conference.id)
         .eq('user_id', userId)
-        .eq('role', 'chair');
+        .eq('role', 'chair')
+        .in('status', ['assigned', 'checked-in']);
       if (appError) {
         // Secondary effect failed, surface it, but the removal stands.
-        setActionError(`${name} was removed from the dais, but their application couldn't be reset to accepted.`);
+        setActionError(`${name} was removed, but their application still says assigned.`);
       }
       loadCommittees({ silent: true });
     })().finally(() => markBusy(c.id, false));
@@ -777,40 +562,6 @@ export default function CommitteesPage() {
       return;
     }
     showFlash(`Invite to ${label} removed.`);
-  }
-
-  // Optimistic assign (mirrors assignment/page.tsx handleAssignChair semantics):
-  // dedup-append to chair_user_ids, patch the card at once, persist in the
-  // background; the DB trigger recomputes display_chairs and the silent
-  // refetch syncs the authoritative version.
-  function handleAssignChair(c: Committee, app: ChairApplicant) {
-    if (!session || busyIds.has(c.id)) return;
-    const prevIds = c.chair_user_ids;
-    const prevDisplay = c.display_chairs;
-    const nextIds = Array.from(new Set([...(c.chair_user_ids ?? []), app.user_id]));
-    const alreadyOnDais = (c.chair_user_ids ?? []).includes(app.user_id);
-    // Typed chairs stay after the account chairs (sync_display_chairs, 26 Nov 2026).
-    const nextDisplay = alreadyOnDais
-      ? (c.display_chairs ?? [])
-      : optimisticDais(c.display_chairs ?? [], c.chair_user_ids ?? [], nextIds, { name: app.profiles?.display_name ?? 'Unknown', avatar_url: app.profiles?.avatar_url ?? null, user_id: app.user_id });
-    setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: nextIds, display_chairs: nextDisplay } : x));
-    setAddChairTarget(null);
-    setActionError('');
-    markBusy(c.id, true);
-    const supabase = getAuthedClient(session.access_token);
-    (async () => {
-      const { error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id);
-      if (primaryError) {
-        setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: prevIds, display_chairs: prevDisplay } : x));
-        setActionError(`Couldn't add ${app.profiles?.display_name ?? 'that chair'} to the dais. The change was reverted.`);
-        return;
-      }
-      const { error: appError } = await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: c.id, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
-      if (appError) {
-        setActionError(`${app.profiles?.display_name ?? 'The chair'} was added to the dais, but their application couldn't be marked assigned.`);
-      }
-      loadCommittees({ silent: true });
-    })().finally(() => markBusy(c.id, false));
   }
 
   if (!conference) return null;
@@ -1125,20 +876,18 @@ export default function CommitteesPage() {
         />
       )}
       {addChairTarget && (
-        <AddChairModal
+        <AddChairPopup
           conferenceId={conference.id}
           committee={addChairTarget}
-          committees={committees}
+          pushDraftNotice={pushDraftNotice}
           onClose={() => setAddChairTarget(null)}
-          onDone={() => { setAddChairTarget(null); loadCommittees({ silent: true }); }}
-          onInvited={name => showFlash(`Invite sent to ${name}`)}
-          onAssign={app => handleAssignChair(addChairTarget, app)}
+          onDone={() => { void loadCommittees({ silent: true }); }}
         />
       )}
       {deleteTarget && (
         <ConfirmModal
           title="Delete This Committee?"
-          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with every delegate, document, message, country slot and allocation. Applicants are kept and go back to unassigned. This can&apos;t be undone{crisisFate?.id === deleteTarget.id && <span style={{ display: 'block', marginTop: 8, fontWeight: 700, color: '#1C1410' }}>{crisisFate.line}</span>}</>}
+          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with its documents, messages, countries and allocations. Its delegates and chairs are kept and wait for a new place. This can&apos;t be undone{crisisFate?.id === deleteTarget.id && <span style={{ display: 'block', marginTop: 8, fontWeight: 700, color: '#1C1410' }}>{crisisFate.line}</span>}</>}
           confirmLabel="Delete committee"
           danger
           onConfirm={() => handleDeleteCommittee(deleteTarget)}

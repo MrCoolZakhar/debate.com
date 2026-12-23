@@ -68,7 +68,7 @@ export function FloatPassword({
   );
 }
 
-/** The green Continue. A soft light follows the pointer, as on Airbnb. */
+/** The green Continue: the one flat forest button. */
 export function GreenButton({
   children, busy, busyText, type = 'submit', onClick, disabled,
 }: {
@@ -191,11 +191,14 @@ export const KIT_CSS = `
 .gv-hint{margin:0;font-size:12.5px;line-height:1.5;color:${INK_SOFT}}
 .gv-hint .gv-textbtn{font-size:inherit}
 .gv-err{margin:0;font-size:13.5px;line-height:1.45;color:${DANGER}}
-.gv-green{position:relative;overflow:hidden;width:100%;height:52px;padding:0 20px;border:none;border-radius:10px;cursor:pointer;color:#FFFFFF;font-family:${OUTFIT};font-size:16px;font-weight:600;background:linear-gradient(90deg,${FOREST} 0%,#24593A 45%,#2F7A4C 100%);transition:transform 120ms ease,opacity 160ms ease}
-.gv-green:active{transform:scale(0.985)}
+.gv-green{position:relative;overflow:hidden;width:100%;height:52px;padding:0 20px;border:none;border-radius:15px;cursor:pointer;color:#FFFFFF;font-family:${OUTFIT};font-size:16.5px;font-weight:700;background:${FOREST};box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);transition:transform 120ms ease,opacity 160ms ease,background-color 150ms ease}
+/* :where keeps this weaker than a themed override (the crisis side paints it red). */
+.gv-green:where(:hover:not(:disabled)){background:#234733}
+.gv-green:active{transform:scale(0.96)}
 .gv-green:disabled{cursor:default;opacity:0.7}
 .gv-green:disabled:not([aria-busy]){opacity:0.45}
-.gv-green-shine{position:absolute;inset:0;background:radial-gradient(circle at var(--spot-x,50%) var(--spot-y,50%),rgba(120,210,150,0.45) 0%,rgba(120,210,150,0) 60%);transition:opacity 200ms ease;pointer-events:none}
+/* Flat here; only a theme that gives the light a colour (crisis) shows it. */
+.gv-green-shine{position:absolute;inset:0;transition:opacity 200ms ease;pointer-events:none}
 .gv-or{display:flex;align-items:center;gap:10px;margin:14px 0}
 .gv-or span{flex:1;height:1px;background:${HAIR}}
 .gv-or em{font-family:${OUTFIT};font-style:normal;font-weight:500;font-size:12px;line-height:1;color:#6A6A6A}
@@ -315,7 +318,7 @@ export const KIT_CSS = `
   .gv-auth-panel[data-step="email"] .gv-or{margin-top:auto}
   /* Thumb-sized targets, 16px type (never a zoom on focus). */
   .gv-fl input,.gv-chip,.gv-add,.gv-dp>div>button{height:58px!important}
-  .gv-green{height:56px;font-size:16.5px}
+  .gv-green{height:56px;border-radius:16px;font-size:17px}
   .gv-textbtn,.gv-auth-skip{padding-top:8px;padding-bottom:8px}
   .gv-socials{display:block}
   .gv-social{width:100%;height:56px;gap:12px;border:1px solid ${INK};border-radius:12px;font-family:${OUTFIT};font-size:16px;font-weight:600;color:${INK}}

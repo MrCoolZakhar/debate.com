@@ -23,7 +23,9 @@ import { OverviewTab, PreferencesTab, ExperienceTab, type AnswerItem, type Overv
 import PaymentTab, { type AidInfo } from './PaymentTab';
 import NotesPanel from './NotesPanel';
 import ApplicantBestSeats, { bestSeatsShown } from '../ApplicantBestSeats';
-import { C, OUTFIT, SeatFlag, fmtDay } from './kit';
+import { C, OUTFIT, fmtDay } from './kit';
+import PersonFace from '@/components/PersonFace';
+import { getCountryByName } from '@/lib/countries';
 import { type ApplicantTab, initialApplicantTab, writeApplicantTab } from './url';
 import type { JobPick } from '../JobPicksBlock';
 
@@ -81,7 +83,7 @@ const CSS = `
   .apdActions { order: 99; border-top: 1px solid ${C.parchment}; border-bottom: none !important; padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
   .apdBig > .flex-col { flex-direction: column; }
   .apdPrefGrid { grid-template-columns: minmax(0, 1fr); }
-  .apdAvatar, .apdAvatar > img, .apdAvatar > span:first-child { width: 58px !important; height: 58px !important; }
+  .apdAvatar, .apdAvatar > span, .apdAvatar > span > :first-child { width: 58px !important; height: 58px !important; }
   .apdName { font-size: 21px !important; }
   .apdMoney { grid-template-columns: minmax(0, 1fr) !important; }
   .apdMoney > div { border-inline-start: none !important; }
@@ -170,12 +172,13 @@ export default function ApplicantDetailDialog({
     tabRefs.current[t]?.focus();
   };
 
-  // One line of who they are. Role and status are the pills beneath it and
+  // One line of who they are. Role and status are the line beneath it and
   // the delegation is its own card in Overview, so neither is repeated here.
   const nationality = app.profiles?.nationality ?? null;
+  const nationalityCode = nationality ? getCountryByName(nationality)?.code ?? null : null;
   const meta: ReactNode[] = [];
   if (nationality) {
-    meta.push(<span key="nat" className="inline-flex items-center gap-2"><SeatFlag name={nationality} size={18} />{nationality}</span>);
+    meta.push(<span key="nat">{nationality}</span>);
   }
   if (dob) {
     meta.push(<span key="dob" className="inline-flex items-center gap-1.5"><Cake size={14} aria-hidden style={{ color: C.gold }} />Born {fmtDay(dob)}{age !== null ? `, ${age}` : ''}</span>);
@@ -207,14 +210,7 @@ export default function ApplicantDetailDialog({
             {/* Avatar → public MUN CV in a new tab, so the review stays open. */}
             <ProfileLink userId={app.user_id} name={name} newTab style={{ display: 'block', flexShrink: 0, position: 'relative' }}>
               <span className="apdAvatar block relative" style={{ width: 76, height: 76 }}>
-                {app.profiles?.avatar_url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={app.profiles.avatar_url} alt="" className="object-cover" style={{ width: 76, height: 76, borderRadius: 999, border: `2.5px solid ${C.gold}`, boxShadow: '0 10px 24px rgba(0,0,0,0.3)' }} />
-                ) : (
-                  <span className="flex items-center justify-center" style={{ width: 76, height: 76, borderRadius: 999, background: 'linear-gradient(135deg, #3D7A52, #1B3828)', border: `2.5px solid ${C.gold}`, boxShadow: '0 10px 24px rgba(0,0,0,0.3)' }}>
-                    <span style={{ fontFamily: OUTFIT, fontSize: 30, fontWeight: 900, color: C.gold }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
-                  </span>
-                )}
+                <PersonFace name={name} url={app.profiles?.avatar_url} size={76} country={nationalityCode} style={{ outline: 'none', border: `2.5px solid ${C.gold}`, boxShadow: '0 10px 24px rgba(0,0,0,0.3)' }} />
               </span>
             </ProfileLink>
 

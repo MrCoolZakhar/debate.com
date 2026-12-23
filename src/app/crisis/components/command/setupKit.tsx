@@ -11,11 +11,10 @@ import type { Member } from '@/lib/crisis/types';
 
 // ─────────── Who may change things ───────────
 
-export function DirectorOnlyCard({ title }: { title: string }) {
+export function DirectorOnlyCard() {
   return (
     <Card style={{ marginTop: 8 }}>
-      <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: CK.ink }}>{title}</h1>
-      <p className="flex items-center gap-2" style={{ margin: '8px 0 0', fontSize: 14, color: CK.inkSoft }}>
+      <p className="flex items-center gap-2" style={{ margin: 0, fontSize: 14, color: CK.inkSoft }}>
         <Lock size={16} strokeWidth={1.5} aria-hidden />
         Only the Crisis Director can change this
       </p>
@@ -23,11 +22,12 @@ export function DirectorOnlyCard({ title }: { title: string }) {
   );
 }
 
+/** The heading of a view inside a page (Delegate Chats in Messages). A page's own name is in the top bar only. */
 export function PageHeading({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between flex-wrap" style={{ gap: '10px 16px', margin: '4px 0 14px' }}>
       <div style={{ minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h1>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h2>
       </div>
       {right}
     </div>

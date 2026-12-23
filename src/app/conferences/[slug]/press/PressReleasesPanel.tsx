@@ -99,7 +99,7 @@ function PendingRow({ r, onDone }: { r: PendingRelease; onDone: () => void }) {
         ) : (
           <>
             <button type="button" onClick={() => void act(true)} disabled={!!busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"
-              style={{ ...SMALL_BTN, border: 'none', background: 'linear-gradient(90deg, var(--gv-main) 0%, var(--gv-main-mid) 100%)', color: 'var(--gv-on-main)' }}>
+              style={{ ...SMALL_BTN, border: 'none', background: 'var(--gv-main)', color: 'var(--gv-on-main)' }}>
               {busy === 'approve' ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Check size={15} aria-hidden />} Approve and send
             </button>
             <button type="button" onClick={() => setAsking(true)} disabled={!!busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, X, Clock, Send, UserRound } from 'lucide-react';
 import { OUTFIT } from '@/components/neu';
+import PersonFace from '@/components/PersonFace';
 import ProfileLink from '@/components/ProfileLink';
 import Portal from '@/components/Portal';
 import { pendingInviteName, type PendingChairInvite } from '@/lib/chairInvites';
@@ -70,36 +71,9 @@ export function buildDaisMembers(
 // anything.
 function DaisAvatar({ member, size }: { member: DaisMember; size: number }) {
   const pending = member.kind === 'invite';
-  const inner = member.avatarUrl ? (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
-      src={member.avatarUrl}
-      alt=""
-      style={{
-        width: size, height: size, borderRadius: 9999, objectFit: 'cover',
-        backgroundColor: '#EDE7D8', display: 'block',
-        // Pure black at 10%, never a tinted neutral — a tinted outline picks
-        // up the ivory behind it and reads as dirt on the avatar's edge.
-        outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: -1,
-        opacity: pending ? 0.62 : 1,
-      }}
-    />
-  ) : (
-    <span
-      className="flex items-center justify-center"
-      style={{
-        width: size, height: size, borderRadius: 9999,
-        backgroundColor: pending ? 'rgba(27,56,40,0.10)' : '#1B3828',
-        color: pending ? '#7A5A10' : '#EED98A',
-        fontSize: size * 0.38, fontWeight: 700, fontFamily: OUTFIT,
-      }}
-    >
-      {member.name.charAt(0).toUpperCase()}
-    </span>
-  );
   return (
     <span className="relative inline-block" style={{ lineHeight: 0 }}>
-      {inner}
+      <span style={{ display: 'block', opacity: pending ? 0.62 : 1 }}><PersonFace name={member.name} url={member.avatarUrl} size={size} /></span>
       {pending && (
         <>
           <span
@@ -382,7 +356,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
           <div
             ref={morePopRef}
             role="menu"
-            aria-label="Everyone on this dais"
+            aria-label="Everyone who chairs this committee"
             onMouseEnter={showMore}
             onMouseLeave={hideMoreSoon}
             style={{
@@ -394,8 +368,8 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
               padding: 6, fontFamily: OUTFIT,
             }}
           >
-            <p style={{ margin: 0, padding: '4px 8px 6px', fontSize: 9.5, fontWeight: 800, letterSpacing: '0.12em', color: '#6B5F52' }}>
-              THE DAIS · {members.length}
+            <p style={{ margin: 0, padding: '4px 8px 6px', fontSize: 13, fontWeight: 700, color: '#6B5F52' }}>
+              {members.length} {members.length === 1 ? 'chair' : 'chairs'}
             </p>
             {members.map(m => (
               <button
@@ -440,8 +414,8 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
                 <span style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#1C1410', overflowWrap: 'anywhere' }}>
                   {open.name}
                 </span>
-                <span style={{ display: 'block', fontSize: 9, fontWeight: 800, letterSpacing: '0.12em', color: open.kind === 'invite' ? '#7A5A10' : '#6B5F52', marginTop: 1 }}>
-                  {open.title ? `${open.title.toUpperCase()} · ` : ''}{open.kind === 'invite' ? 'INVITE PENDING' : 'ON THE DAIS'}
+                <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: open.kind === 'invite' ? '#7A5A10' : '#6B5F52', marginTop: 1 }}>
+                  {open.kind === 'invite' ? `${open.title ?? 'Chair'}, invited` : (open.title ?? 'Chair')}
                 </span>
               </span>
             </div>

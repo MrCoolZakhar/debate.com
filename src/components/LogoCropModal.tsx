@@ -33,6 +33,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, ZoomIn, ZoomOut, Move } from 'lucide-react';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useModalEscape } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 
 /** Object URLs waiting to be freed after an unmount (see the effect beside createObjectURL). */
 const pendingRevokes = new Map<string, ReturnType<typeof setTimeout>>();
@@ -374,15 +375,16 @@ export function LogoCropModal({
   const circleInset = (stage - D) / 2;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Position your ${noun}`}>
+    // Not on ModalOverlay: the wheel listener needs the stage on the first render.
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Position your ${noun}`}>
       <div
         className="absolute inset-0"
-        style={{ backgroundColor: 'rgba(0,0,0,0.45)' }}
+        style={{ backgroundColor: 'rgba(40,30,16,0.55)' }}
         onClick={() => { if (!saving) onCancel(); }}
       />
       <div
-        className="relative rounded-2xl p-5"
-        style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', width: `min(${stage + 40}px, 94vw)`, boxShadow: '0 24px 64px rgba(27,56,40,0.28)' }}
+        className="relative rounded-t-[28px] sm:rounded-[28px] p-5 w-full sm:w-[var(--crop-w)]"
+        style={{ '--crop-w': `min(${stage + 40}px, 94vw)`, backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 24px 64px rgba(27,56,40,0.28)' } as React.CSSProperties}
       >
         <div className="flex items-center justify-between mb-3">
           <p className="text-base font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>
@@ -471,12 +473,12 @@ export function LogoCropModal({
                 key={m}
                 onClick={() => applyMode(m)}
                 disabled={!fits}
-                className="rounded-full px-4 py-1.5 text-[12px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                className="rounded-[10px] px-4 py-1.5 text-[13px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
                 style={{
                   fontFamily: "var(--font-brand), sans-serif",
                   border: `1.5px solid ${active ? '#1B3828' : '#DDD4C0'}`,
                   backgroundColor: active ? '#1B3828' : 'transparent',
-                  color: active ? '#EED98A' : '#4A3F33',
+                  color: active ? '#FFFFFF' : '#4A3F33',
                   cursor: fits ? 'pointer' : 'default',
                   opacity: fits ? 1 : 0.6,
                 }}
@@ -540,27 +542,12 @@ export function LogoCropModal({
         </div>
 
         <div className="flex gap-3 mt-5">
-          <button
-            onClick={() => { if (!saving) onCancel(); }}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none"
-            style={{ border: '1.5px solid #DDD4C0', color: '#1C1410', backgroundColor: 'transparent', fontFamily: "var(--font-brand), sans-serif", cursor: 'pointer' }}
-          >
-            CANCEL
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving || !natural}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none"
-            style={{
-              backgroundColor: saving || !natural ? '#DDD4C0' : '#1B3828',
-              color: saving || !natural ? '#9A8A78' : '#EED98A',
-              fontFamily: "var(--font-brand), sans-serif",
-              border: 'none',
-              cursor: saving || !natural ? 'default' : 'pointer',
-            }}
-          >
-            {saving ? 'SAVING...' : `SAVE ${noun.toUpperCase()}`}
-          </button>
+          <CrispButton tone="line" className="flex-1" onClick={() => { if (!saving) onCancel(); }}>
+            Cancel
+          </CrispButton>
+          <CrispButton tone="forest" className="flex-1" onClick={handleSave} disabled={saving || !natural}>
+            {saving ? 'Saving…' : `Save ${noun}`}
+          </CrispButton>
         </div>
       </div>
     </div>

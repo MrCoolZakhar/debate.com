@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Gamepad2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { GoldWord } from '@/components/BrandHeading';
+import CrispButton from '@/components/CrispButton';
 import { TierIcon } from '@/components/munillion/PixelArt';
 import { conferenceHref, munHistory, tierMeta, MAX_POINTS, type MunHistory, type MunHistoryPlay } from '@/lib/munillion';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr } from '@/lib/appNotify';
 import { T } from '../accountUi';
-import { AccountHero, HeroOverlap, RaisedCard, SectionHeading, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
+import { AccountHero, RaisedCard, SectionHeading, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
 
 const FONT = 'var(--font-brand), sans-serif';
 const LOAD_FAILED = 'Could not load your games. Try again.';
@@ -69,43 +69,37 @@ export default function GamesPage() {
   const best = data?.best ?? 0;
 
   const stats = [
-    { value: streak, word: 'day streak' },
+    { value: streak, word: 'Day streak' },
     { value: played, word: played === 1 ? 'Game played' : 'Games played' },
     { value: best, word: `Best score out of ${MAX_POINTS}` },
   ];
 
   return (
     <div>
-      <AccountHero
-        label="MUNillion"
-        title={<>Your <GoldWord>Games</GoldWord></>}
-        line="Every daily MUNillion you have played, answer by answer"
-      />
+      <AccountHero title="Your Games" />
 
-      <HeroOverlap>
-        <RaisedCard className="grid grid-cols-3 gap-2 md:gap-3">
-          {stats.map((s) => (
-            <div
-              key={s.word}
-              className="rounded-[18px] px-3 py-3 md:px-5 md:py-4 text-center"
-              style={{ backgroundColor: 'rgba(27,56,40,0.035)', minWidth: 0 }}
-            >
-              {loading ? (
-                <div className="flex justify-center"><Skeleton h={40} w={64} r={10} /></div>
-              ) : (
-                <p style={{ margin: 0, fontFamily: FONT, fontWeight: 800, fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1, letterSpacing: '-0.03em', color: FOREST, fontVariantNumeric: 'tabular-nums' }}>
-                  {s.value}
-                </p>
-              )}
-              <p lang="en" className="[hyphens:auto] max-sm:!text-[11px]" style={{ margin: '6px 0 0', fontFamily: FONT, fontWeight: 600, fontSize: T.caption + 1, color: INK_SOFT }}>
-                {s.word}
+      <RaisedCard className="grid grid-cols-3 gap-2 md:gap-3">
+        {stats.map((s) => (
+          <div
+            key={s.word}
+            className="rounded-[18px] px-3 py-3 md:px-5 md:py-4 text-center"
+            style={{ backgroundColor: 'rgba(27,56,40,0.035)', minWidth: 0 }}
+          >
+            {loading ? (
+              <div className="flex justify-center"><Skeleton h={40} w={64} r={10} /></div>
+            ) : (
+              <p style={{ margin: 0, fontFamily: FONT, fontWeight: 800, fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1, letterSpacing: '-0.03em', color: FOREST, fontVariantNumeric: 'tabular-nums' }}>
+                {s.value}
               </p>
-            </div>
-          ))}
-        </RaisedCard>
-      </HeroOverlap>
+            )}
+            <p lang="en" className="[hyphens:auto] max-sm:!text-[11px]" style={{ margin: '6px 0 0', fontFamily: FONT, fontWeight: 600, fontSize: T.caption + 1, color: INK_SOFT }}>
+              {s.word}
+            </p>
+          </div>
+        ))}
+      </RaisedCard>
 
-      <div className="mt-6 px-2 sm:px-4 md:px-6">
+      <div className="mt-8">
         <SectionHeading title="Game History" count={loading || failed ? undefined : plays.length} />
 
         {loading ? (
@@ -122,9 +116,7 @@ export default function GamesPage() {
             <p style={{ margin: '0 0 16px', fontFamily: FONT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
               We could not load your games
             </p>
-            <button type="button" onClick={() => void load(() => false)} className="gv-acct-btn">
-              Try again
-            </button>
+            <CrispButton tone="forest" onClick={() => void load(() => false)}>Try again</CrispButton>
           </RaisedCard>
         ) : plays.length === 0 ? (
           <RaisedCard className="flex flex-col items-center gap-3 text-center !py-12">

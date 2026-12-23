@@ -29,7 +29,7 @@ import { useCharacterStats, type CharacterStats } from '../character/useCharacte
 import CrisisDialog from '../delegate/CrisisDialog';
 import { STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from '../character/characterStatus';
 import { delegateLabel } from '../character/delegateName';
-import PageTitle from './crisisPageTitle';
+import PageActions, { useActionsInBar } from '../PageBar';
 import AddCabinetDialog from './AddCabinetDialog';
 import { ConfirmInline } from './setupKit';
 
@@ -168,17 +168,14 @@ export default function CharactersPage() {
   const unassigned = limited ? [] : byCabinet.get(null) ?? [];
 
   return (
-    <div style={{ fontFamily: CK.font }}>
+    <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
       <style>{FLY_CSS}</style>
-      <PageTitle
-        title="Characters"
-        right={(
-          <span className="inline-flex items-center flex-wrap" style={{ gap: 8 }}>
+      {(gone.length > 0 || v.director) && (
+        <PageActions>
             {gone.length > 0 && <Btn tone="ghost" icon={<Skull size={15} strokeWidth={1.5} />} onClick={() => setCemetery(true)}>Cemetery</Btn>}
             {v.director && <Btn tone="ghost" icon={<Landmark size={15} strokeWidth={1.5} />} onClick={() => setAddingCabinet(true)}>Add a cabinet</Btn>}
-          </span>
-        )}
-      />
+        </PageActions>
+      )}
 
       <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', alignItems: 'start' }}>
         {shownCabinets.filter((cab) => !limited || cab.id === v.cabinetId || (byCabinet.get(cab.id)?.length ?? 0) > 0).map((cab) => (
@@ -317,6 +314,7 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
   onHover: (h: HoverState | null) => void;
 }) {
   const { ref, reloadCore, staff, characterId } = useCrisis();
+  const inBar = useActionsInBar();
   const color = cab?.color ?? CK.muted;
   const [editing, setEditing] = useState(false);
 
@@ -331,7 +329,7 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
 
   // Side by side, each cabinet scrolls inside itself; stacked on a phone the page is the only scroll.
   return (
-    <Card className="md:max-h-[calc(100dvh-150px)]" style={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <Card className={inBar ? 'md:max-h-[calc(100dvh-90px)]' : 'md:max-h-[calc(100dvh-150px)]'} style={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div
         className="flex items-center flex-wrap"
         style={{ gap: '6px 12px', padding: '10px 14px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, flex: 'none' }}

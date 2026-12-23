@@ -8,8 +8,6 @@ import { RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
-import { supabase as anonSupabase } from '@/lib/supabase';
-import { fetchAllRows } from '@/lib/fetchAllRows';
 import {
   NeuCard, NeuInset,
   NEU,  OUTFIT, 
@@ -48,11 +46,25 @@ import { notifyErr, clearErr } from '@/lib/appNotify';
 import { seatGroupFromRow } from '@/lib/committeeService';
 
 /** Deadline on the in-flight load guard. Longer than any healthy load (the
- *  batch is eight indexed `in` queries) but short enough that a hung request
+ *  floor is one summary call) but short enough that a hung request
  *  costs at most a couple of poll cycles rather than the whole session. */
 const LOAD_TIMEOUT_MS = 30_000;
 
-// ── Small shared bits ───────────────────────────────────────────────────────
+/** What live_wall_state(p_conf, p_log_after) returns: the raw rows of every room. */
+interface LiveWallState {
+  ok: boolean;
+  sessions: Record<string, unknown>[];
+  speakers: Record<string, unknown>[];
+  delegates: Record<string, unknown>[];
+  queues: Record<string, unknown>[];
+  documents: Record<string, unknown>[];
+  feedback: Record<string, unknown>[];
+  /** The ledger rows newer than p_log_after (all of them without it), oldest first. */
+  log: Record<string, unknown>[];
+  log_count: number;
+  /** The newest message of any kind in each room, by session id. */
+  last_messages: Record<string, string | null>;
+}
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
@@ -107,6 +119,8 @@ export default function LiveStatusPage() {
   const loadStartedRef = useRef(0);
   // Each room's roll-call history, re-read only when somebody's status changed:
   // a room where nobody moved costs nothing on the 10 second poll.
+  /** The speaking log held between polls, oldest first (live_wall_state). */
+  const logRef = useRef<{ conf: string; rows: Record<string, unknown>[] } | null>(null);
   const historyRef = useRef(new Map<string, { sig: string; set: Set<string> | null }>());
 
   const loadAll = useCallback(async () => {
@@ -119,9 +133,6 @@ export default function LiveStatusPage() {
     loadingRef.current = true;
     loadStartedRef.current = Date.now();
     setRefreshing(true);
-    // Every read that failed this pass, so a silent failure can't render as a
-    // calm, empty floor stamped "Refreshed 2s ago".
-    const failures: string[] = [];
     try {
       const authed = await getFreshAuthedClient();
       if (!authed) {
@@ -165,10 +176,8 @@ export default function LiveStatusPage() {
       // never merged into `conf.chairs`: `nowPlaying` says "Chairs have the
       // code" off that length, and an invitee does not have the code.
       //
-      // Not in the `failures` roll-call above, because it cannot produce a
-      // WRONG floor: `fetchPendingChairInvites` logs and returns [] on a failed
-      // read, which degrades this card to exactly what it printed before today.
-      // Every read in that roll-call can instead render a live room as empty.
+      // A failed read here cannot draw a wrong floor: `fetchPendingChairInvites` logs and
+      // returns [], and the card then says what it said before invites were shown.
       //
       // Issued ALONGSIDE the chair-profiles read, not after it. This page polls
       // every 10 seconds; a second serialised round trip on that clock is a real
@@ -192,7 +201,6 @@ export default function LiveStatusPage() {
         chairProfiles.set(p.id, { display_name: p.display_name, avatar_url: p.avatar_url });
       }
 
-      // Batched anon reads, live session tables carry public RLS.
       let sessions: Record<string, unknown>[] = [];
       let speakers: Record<string, unknown>[] = [];
       let delegates: Record<string, unknown>[] = [];
@@ -200,92 +208,44 @@ export default function LiveStatusPage() {
       let documents: Record<string, unknown>[] = [];
       let sysMessages: Record<string, unknown>[] = [];
       let feedback: Record<string, unknown>[] = [];
+      let lastMessages: Record<string, string | null> = {};
       // Delegations ever present per session (the roll-call history), so attendance
       // scores "present at any point" like the chair's board. A failed read is null:
       // that room's attendance follows the current status.
       const everPresentBy = new Map<string, Set<string> | null>();
 
       if (sessionIds.length > 0) {
-        // The `motions` table is NOT read here. The cards state the stage a room
-        // is in, not what is sitting on the chair's desk, and the recap's
-        // "Motions raised" tile counts `motion-raised` ledger events out of
-        // `messages`. Nothing else consumed the rows, so the whole query came
-        // out — one fewer table scan on a poll that runs every 10 seconds.
-        const [sRes, csRes, dRes, qRes, docRes, msgRes, fbRes] = await Promise.all([
-          // `updated_at` and `resuming_chair` are the STATUS axis. Without
-          // `updated_at` this page had no way to tell a room that is running
-          // from a room whose chair walked out three hours ago — "In session"
-          // meant nothing more than `phase !== 'pre-session'`.
-          anonSupabase.from('committees')
-            .select('id, code, name, phase, caucus, chair_names, suspended_at, ended_at, settings, updated_at, resuming_chair')
-            .in('id', sessionIds),
-          anonSupabase.from('current_speaker')
-            .select('committee_id, country, time_remaining, started_at')
-            .in('committee_id', sessionIds),
-          fetchAllRows((from, to) => anonSupabase.from('delegates')
-            // logo_url is the seat's own crest, flattened from the conference
-            // side at seed time — see `src/lib/sessionFlags.ts`. It lets a card
-            // draw a delegation's real mark without the slot index having to
-            // resolve it by name.
-            // group_color / group_short: a custom committee seat's party
-            // (live since 23 Oct 2026), drawn as the chair draws it.
-            .select('committee_id, country, status, is_observer, logo_url, group_color, group_short')
-            .in('committee_id', sessionIds).order('id', { ascending: true }).range(from, to)),
-          fetchAllRows((from, to) => anonSupabase.from('speakers_list')
-            .select('committee_id, country, position, list_type')
-            .in('committee_id', sessionIds)
-            .order('position', { ascending: true }).order('id', { ascending: true }).range(from, to)),
-          // Only what the cards count: the recap reads the documents' text itself, so
-          // the poll never carries it.
-          fetchAllRows((from, to) => anonSupabase.from('documents')
-            .select('committee_id, type, status, approval, doc_code, title, sponsors, created_at')
-            .in('committee_id', sessionIds).order('id', { ascending: true }).range(from, to)),
-          // The `sender = '__system__'` filter is deliberately GONE. The ledger
-          // still only ever comes from `__system__` rows (filtered below), but
-          // `max(created_at)` over EVERY message is the second half of the
-          // activity clock, and delegates chatting is the one kind of life that
-          // touches neither the `committees` row nor the ledger.
-          //
-          // Cost, measured: 483 message rows across the whole platform, 459 of
-          // them already `__system__`, so this widens the read by 24 rows today.
-          // At a busy conference chat becomes the bulk of this table, and this
-          // query — like the ledger read it replaces — is unbounded. If that
-          // ever bites, the fix is a per-committee `max(created_at)` view, not
-          // narrowing the clock back to `updated_at`.
-          // `recipient` is what marks a ledger row (`__log__`) for scoring.ts, which scores
-          // this committee exactly as the chair's board does (`sessionHeadlineScores`).
-          // Paged (fetchAllRows): one request stops at 1,000 rows across EVERY room here,
-          // silently, so a conference past that scored its rooms from a cut ledger.
-          fetchAllRows((from, to) => anonSupabase.from('messages')
-            .select('id, committee_id, sender, recipient, content, created_at')
-            .in('committee_id', sessionIds)
-            .order('created_at', { ascending: true }).order('id', { ascending: true })
-            .range(from, to)),
-          // Chair feedback: ratings AND private notes. In practice almost every
-          // row is a factor rating with no prose, so factor_scores is as much
-          // the payload as `content` is.
-          fetchAllRows((from, to) => authed.from('feedback')
-            .select('committee_id, country, chair_name, content, created_at, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at')
-            .in('committee_id', sessionIds)
-            .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)),
-        ]);
-        // Name each read so a partial outage can say WHICH slice is missing
-        // instead of quietly rendering zeroes for it.
-        for (const [label, res] of [
-          ['sessions', sRes], ['current speaker', csRes], ['delegates', dRes],
-          ['queues', qRes], ['documents', docRes],
-          ['speaking log', msgRes], ['feedback', fbRes],
-        ] as const) {
-          if (res.error) failures.push(label);
+        // The whole floor in one request (live_wall_state, 23 Dec 2026). It was seven
+        // paged reads, about 33 requests every 10 seconds with 20 rooms. The speaking
+        // log is sent whole once, then only the rows after the newest one held. Its
+        // count comes with every answer, so an undone or cleared speech is noticed and
+        // the log is read whole again.
+        const readWall = (after: string | null) => authed.rpc('live_wall_state', { p_conf: conference.id, p_log_after: after });
+        const held = logRef.current?.conf === conference.id ? logRef.current.rows : [];
+        const newest = held.length > 0 ? held[held.length - 1].created_at as string : null;
+        let { data: wallData, error: wallError } = await readWall(newest);
+        let wall = wallData as LiveWallState | null;
+        let log = [...held, ...(wall?.log ?? [])];
+        if (!wallError && wall?.ok && newest && log.length !== wall.log_count) {
+          ({ data: wallData, error: wallError } = await readWall(null));
+          wall = wallData as LiveWallState | null;
+          log = wall?.log ?? [];
         }
-
-        sessions = sRes.data ?? [];
-        speakers = csRes.data ?? [];
-        delegates = dRes.data ?? [];
-        queues = qRes.data ?? [];
-        documents = docRes.data ?? [];
-        sysMessages = msgRes.data ?? [];
-        feedback = fbRes.data ?? [];
+        // The floor is unknown, not empty. Do not draw it and do not stamp a
+        // refresh time over it.
+        if (wallError || !wall?.ok) {
+          setLoadError('Live session data is unreachable. Showing the last known floor.');
+          return;
+        }
+        logRef.current = { conf: conference.id, rows: log };
+        sessions = wall.sessions;
+        speakers = wall.speakers;
+        delegates = wall.delegates;
+        queues = wall.queues;
+        documents = wall.documents;
+        sysMessages = log;
+        feedback = wall.feedback;
+        lastMessages = wall.last_messages;
 
         await Promise.all(sessionIds.map(async (id) => {
           const sig = rosterStatusSig((delegates as { committee_id: string; country: string; status: string }[]).filter((d) => d.committee_id === id));
@@ -296,13 +256,6 @@ export default function LiveStatusPage() {
           if (rows) historyRef.current.set(id, { sig, set });
           everPresentBy.set(id, set);
         }));
-
-        // Everything failed: the floor is unknown, not empty. Do not draw it and
-        // do not stamp a refresh time over it.
-        if (failures.length === 7) {
-          setLoadError('Live session data is unreachable. Showing the last known floor.');
-          return;
-        }
       }
 
       const bySession = <T extends Record<string, unknown>>(list: T[], sid: string) =>
@@ -321,8 +274,6 @@ export default function LiveStatusPage() {
         // right-of-reply, 1 manual-deduct — 121 of 454 (27%) are not speeches,
         // so treating the whole feed as speeches over-reported every speech
         // count on this page by 36% (454/333).
-        // The messages read is no longer pre-filtered to `__system__`, so the
-        // ledger filter now states both halves of what a ledger row is.
         const allLogs = sid
           ? bySession(sysMessages, sid)
               .filter((m) => m.sender === '__system__'
@@ -398,12 +349,7 @@ export default function LiveStatusPage() {
         // `max(messages.created_at)` over every message in the room, chat rows
         // included — the second term of the activity clock the STATUS axis runs
         // on (`lastActiveAt` in cardModel.ts).
-        const messageTimes = (sid ? bySession(sysMessages, sid) : [])
-          .map((m) => Date.parse((m.created_at as string | null) ?? ''))
-          .filter((n) => Number.isFinite(n));
-        const lastMessageAt = messageTimes.length > 0
-          ? new Date(Math.max(...messageTimes)).toISOString()
-          : null;
+        const lastMessageAt = (sid && lastMessages[sid]) || null;
 
         // Has this room ever actually SAT? A resume roll call and a session that
         // was never opened both sit at phase='pre-session'
@@ -529,9 +475,7 @@ export default function LiveStatusPage() {
       });
 
       setRows(assembled);
-      setLoadError(failures.length > 0
-        ? `Partly loaded: ${failures.join(', ')} could not be read. Those figures may be wrong.`
-        : null);
+      setLoadError(null);
       setLastRefreshed(Date.now());
     } catch (e) {
       // A thrown request (network down, aborted fetch) is a failed load, not an

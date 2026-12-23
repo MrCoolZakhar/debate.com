@@ -9,12 +9,12 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { X, Languages } from 'lucide-react';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { CircleFlag } from '@/components/CircleFlag';
-import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import ProfileLink from '@/components/ProfileLink';
 import { DifficultyTile } from '@/components/DifficultyTile';
 import { truncateAtWord } from '@/components/TruncatedTopic';
-import { useScrollLock } from '@/hooks/useScrollLock';
 import { chairTitleLabel } from '@/lib/chairTitles';
+import PersonFace from '@/components/PersonFace';
 
 const FONT = "var(--font-brand), sans-serif";
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -161,30 +161,9 @@ export function CommitteeDais({
   );
 }
 
-/** Round photo, or the initial on forest. Shared by the dais and the Secretariat. */
+/** The dais and the Secretariat: the shared face, lifted in the conference's colour. */
 export function PersonAvatar({ name, url, px }: { name: string; url: string | null; px: number }) {
-  const base: CSSProperties = {
-    width: px, height: px, borderRadius: 9999, flexShrink: 0,
-    boxShadow: '0 4px 12px color-mix(in srgb, var(--gv-main) 22%, transparent)',
-  };
-  if (url) {
-    return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        src={url}
-        alt={name}
-        style={{ ...base, objectFit: 'cover', backgroundColor: 'var(--gv-bg)', outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: '-1px' }}
-      />
-    );
-  }
-  return (
-    <span
-      className="flex items-center justify-center"
-      style={{ ...base, backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontSize: Math.round(px / 3.1), fontWeight: 700, fontFamily: FONT }}
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
+  return <PersonFace name={name} url={url} size={px} style={{ boxShadow: '0 4px 12px color-mix(in srgb, var(--gv-main) 22%, transparent)' }} />;
 }
 
 /** True when the card cuts at least one topic, i.e. "Show more" has something to show. */
@@ -225,7 +204,6 @@ export function CommitteeInfoDialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
-  useScrollLock(true);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -267,20 +245,15 @@ export function CommitteeInfoDialog({
   const titleId = `committee-info-${c.id}`;
 
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 z-[100] flex items-center justify-center px-4 sm:px-6"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--gv-on-bg) 45%, transparent)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-        onClick={onClose}
-      >
+    // Escape and Tab are handled above, in the capture phase.
+    <ModalOverlay onClose={onClose} closeOnEscape={false} dialogRole={null} paddingClassName="px-4 py-10 z-[100]!">
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-lg rounded-[24px] flex flex-col"
-          style={{ maxHeight: '86%', backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', boxShadow: '0 28px 72px rgba(16,28,21,0.35)' }}
+          className="relative flex flex-col"
+          style={{ width: 512, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, borderRadius: 28, backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', boxShadow: '0 28px 72px rgba(16,28,21,0.35)' }}
         >
           <button
             ref={closeRef}
@@ -358,8 +331,7 @@ export function CommitteeInfoDialog({
             )}
           </div>
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }
 

@@ -5,7 +5,7 @@ import { PayLink } from './participant/PaymentsLocked';
 import { Fragment, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Globe, MessageCircle, Music, Users, GraduationCap, Monitor, Mail, Landmark, ChevronDown, ChevronLeft, ChevronRight, Check, Circle, X, Plus, ArrowUp, ArrowDown, ArrowUpDown, Star, LayoutDashboard, UserRound, CreditCard, Languages, Cake, Clock, CheckCircle2, Hourglass, XCircle, MinusCircle } from 'lucide-react';
+import { Globe, MessageCircle, Music, Users, GraduationCap, Monitor, MonitorSmartphone, Mail, Landmark, ChevronDown, ChevronLeft, ChevronRight, Check, Circle, X, Plus, ArrowUp, ArrowDown, ArrowUpDown, Star, LayoutDashboard, UserRound, CreditCard, Languages, Cake, Clock, CheckCircle2, Hourglass, XCircle, MinusCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { committeeLanguageCode, committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -45,7 +45,7 @@ import ParticipantView from '@/app/conferences/[slug]/participant/ParticipantVie
 import { effectiveReleaseTime } from '@/app/conferences/[slug]/participant/shared';
 import type { ParticipantAllocation } from '@/app/conferences/[slug]/participant/types';
 import RegistrationConfirmation from '@/components/RegistrationConfirmation';
-import { NEU, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
+import { NEU } from '@/components/neu';
 import { SidebarCardSkeleton } from '@/components/Skeleton';
 import Loader from '@/components/Loader';
 import VerifiedCheck from '@/components/VerifiedCheck';
@@ -55,7 +55,6 @@ import {
   MODAL_PANEL_MAX_HEIGHT,
   type EditableCommittee,
 } from '@/components/CommitteeEditorModal';
-import { useScrollLock } from '@/hooks/useScrollLock';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import { isPreviewFrame, onPreviewMessage } from '@/lib/previewFrame';
 import { friendlyError } from '@/lib/friendlyError';
@@ -85,6 +84,7 @@ import ConferenceReviewGate from '@/components/reviews/ConferenceReviewGate';
 import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog';
 import { reviewWindowOpen } from '@/lib/conferenceReviews';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
+import PersonFace from '@/components/PersonFace';
 
 const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`;
 
@@ -340,7 +340,21 @@ function fmtReviewDate(iso: string): string {
 
 // ── Sub-components ────────────────────────────────────────────────────────
 
-/** Small age-limit chip shown near the apply CTA on the dark green card.
+/** The white card of the page's top: the three facts and Apply. */
+const APPLY_CARD: React.CSSProperties = {
+  backgroundColor: '#FFFFFF', borderRadius: 20,
+  boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)',
+};
+
+const DAY_WORDS = ['', 'one day', 'two days', 'three days', 'four days', 'five days', 'six days', 'seven days'];
+/** "three days", from the dates; null when they are not set. */
+function daysLabel(c: { start_date: string | null; end_date: string | null; dates_tbd?: boolean | null }): string | null {
+  if (c.dates_tbd || !c.start_date || !c.end_date) return null;
+  const n = Math.round((Date.parse(c.end_date.slice(0, 10)) - Date.parse(c.start_date.slice(0, 10))) / 86_400_000) + 1;
+  return DAY_WORDS[n] ?? null;
+}
+
+/** Small age-limit chip shown near Apply.
  *  Reads "16+", "up to 26" or "16–26" depending on which bounds are set.
  *  A button: hover, focus or a tap shows the explanation in a small popover
  *  (through Portal at fixed coordinates, flipped near the edges), because a
@@ -425,7 +439,7 @@ function MinAgeChip({ minAge, maxAge }: { minAge: number | null; maxAge: number 
         onBlur={hideSoon}
         className="flex-shrink-0 inline-flex items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)] rounded-full"
         style={{
-          color: 'var(--gv-on-main)',
+          color: '#1C1410',
           fontFamily: "var(--font-brand), sans-serif",
           fontSize: '12.5px',
           fontWeight: 700,
@@ -568,16 +582,7 @@ function ReviewCard({ review }: { review: ConferenceReview }) {
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            className="flex items-center justify-center flex-shrink-0"
-            style={{
-              width: '30px', height: '30px', borderRadius: '9999px',
-              backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)',
-              fontSize: '12px', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif",
-            }}
-          >
-            {(review.display_name ?? 'V').charAt(0).toUpperCase()}
-          </span>
+          <PersonFace name={review.display_name ?? 'Verified delegate'} url={null} size={30} />
           <span className="text-[13.5px] font-semibold min-w-0 [overflow-wrap:anywhere]" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
             {review.display_name ?? 'Verified delegate'}
           </span>
@@ -656,9 +661,7 @@ function SectionCard({ children, className = '' }: { children: React.ReactNode; 
     <div
       className={`rounded-[20px] p-6 md:p-7 ${className}`}
       style={{
-        backgroundColor: 'var(--gv-surface)',
-        border: '1px solid var(--gv-border)',
-        boxShadow: '0 1px 3px color-mix(in srgb, var(--gv-main) 4%, transparent)',
+        ...APPLY_CARD,
       }}
     >
       {children}
@@ -1169,7 +1172,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   const [committeeInfoId, setCommitteeInfoId] = useState<string | null>(null);
   const [expandedRoster, setExpandedRoster] = useState<string | null>(null);
   // The committee roster modal is a modal — freeze the conference page behind it.
-  useScrollLock(!!expandedRoster);
   // The right rail sticks below the nav pill only while it fits the window;
   // taller, it sticks by its bottom edge instead (useFitSticky).
   const railRef = useRef<HTMLDivElement>(null);
@@ -2180,7 +2182,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
           <div className="absolute bottom-0 left-0 right-0 px-6 md:px-14 z-10" style={{ paddingBottom: '68px' }}>
             {/* sm:gap-7 leaves room for the partner circles that reach 20px
                 past the logo's right edge (PartnerOrbit), clear of the title. */}
-            <div className="flex items-end gap-5 sm:gap-7">
+            <div className="flex items-end gap-5 sm:gap-7" style={{ maxWidth: pageMaxWidth, margin: '0 auto', transition: WIDTH_TRANSITION }}>
               {/* Partners ride the logo's rim. Without a logo a visitor still
                   gets the monogram disc when there are partners to hang on it. */}
               {logoSrc || (orbitPartners.length > 0 && !isOrganizerViewer) ? (
@@ -2338,45 +2340,27 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   so the three markers fit one tight row instead of three tall
                   stacked cards; on ≥sm they open into the full label/value row. */}
               {[
-                { icon: Monitor, gradient: NEU_GRADIENTS.forest, label: 'Format', value: capitalize(conference.format.replace('-', ' ')) },
-                { icon: GraduationCap, gradient: NEU_GRADIENTS.amber, label: 'Level', value: conference.student_level === 'school' ? 'High School' : conference.student_level === 'both' ? 'University and High School' : capitalize(conference.student_level) },
+                isOnline
+                  ? { icon: Monitor, value: 'Online', sub: 'join from anywhere' }
+                  : { icon: conference.format === 'hybrid' ? MonitorSmartphone : Landmark, value: capitalize(conference.format.replace('-', ' ')), sub: daysLabel(conference) ?? 'conference' },
+                conference.student_level === 'school'
+                  ? { icon: GraduationCap, value: 'High school', sub: 'students' }
+                  : conference.student_level === 'both'
+                    ? { icon: GraduationCap, value: 'All levels', sub: 'school and university' }
+                    : { icon: GraduationCap, value: capitalize(conference.student_level), sub: 'students' },
                 ...(conference.expected_delegates > 0 && (!isListing || listingInfo?.delegates_known)
-                  ? [{ icon: Users, gradient: NEU_GRADIENTS.green, label: 'Delegates', value: conference.expected_delegates.toLocaleString() }]
+                  ? [{ icon: Users, value: conference.expected_delegates.toLocaleString('en-US'), sub: 'delegates' }]
                   : []),
               ].map((cell, i) => (
                 <div
-                  key={cell.label}
-                  className="conf-rise flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-3 text-center sm:text-left px-1.5 py-2 sm:px-3.5 sm:py-2.5"
-                  style={{
-                    animationDelay: `${i * 60}ms`,
-                    backgroundColor: NEU.surface,
-                    borderRadius: 16,
-                    boxShadow: NEU.outSm,
-                    minWidth: 0,
-                  }}
+                  key={cell.sub}
+                  className="conf-rise flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3.5 text-center sm:text-left px-1.5 py-3 sm:px-4 sm:py-3.5"
+                  style={{ ...APPLY_CARD, animationDelay: `${i * 60}ms`, minWidth: 0, fontFamily: "var(--font-brand), sans-serif" }}
                 >
-                  <span className="sm:hidden">
-                    <NeuIconDisc gradient={cell.gradient} icon={cell.icon} size={30} />
-                  </span>
-                  <span className="hidden sm:block">
-                    <NeuIconDisc gradient={cell.gradient} icon={cell.icon} size={38} />
-                  </span>
+                  <cell.icon strokeWidth={1.8} aria-hidden className="shrink-0 h-[24px] w-[24px] sm:h-[30px] sm:w-[30px]" style={{ color: 'var(--gv-main)' }} />
                   <div className="min-w-0">
-                    <p
-                      className="hidden sm:block"
-                      style={{
-                        fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9.5px',
-                        letterSpacing: '0.14em', textTransform: 'uppercase', color: NEU.muted, margin: '0 0 3px 0',
-                      }}
-                    >
-                      {cell.label}
-                    </p>
-                    <p
-                      className="text-[12px] sm:text-[15px] font-extrabold leading-tight"
-                      style={{ color: NEU.ink, fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums', margin: 0 }}
-                    >
-                      {cell.value}
-                    </p>
+                    <p className="text-[14px] sm:text-[19px]" style={{ color: '#1C1410', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', margin: 0 }}>{cell.value}</p>
+                    <p className="text-[12px] sm:text-[14px]" style={{ color: '#5C5248', fontWeight: 500, lineHeight: 1.25, margin: '3px 0 0' }}>{cell.sub}</p>
                   </div>
                 </div>
               ))}
@@ -2385,7 +2369,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
         </div>
 
         {/* ── Main content ───────────────────────────────────────────── */}
-        <div style={{ maxWidth: pageMaxWidth, margin: '0 auto', width: '100%', isolation: 'isolate', zIndex: 21, transition: WIDTH_TRANSITION }} className={`relative px-6 ${youWide ? 'md:px-10' : 'md:px-14'} pt-5 pb-14 flex-1`}>
+        <div style={{ maxWidth: `calc(${pageMaxWidth} + ${youWide ? 80 : 112}px)`, margin: '0 auto', width: '100%', isolation: 'isolate', zIndex: 21, transition: WIDTH_TRANSITION }} className={`relative px-6 ${youWide ? 'md:px-10' : 'md:px-14'} pt-5 pb-14 flex-1`}>
           {/* No decorative glyphs here (owner, 18 Oct 2026: the faded gavel
               and scroll behind the columns read as random floating icons on a
               phone, peeking out wherever the cards left a gap). */}
@@ -2560,8 +2544,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       style={{ position: 'absolute', top: 12, right: 12 }}
                     />
                   )}
-                  <p className="mb-3" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 12px 0' }}>
-                    ORGANISED BY
+                  <p className="mb-3" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '19px', letterSpacing: '-0.01em', color: 'var(--gv-on-surface)', margin: '0 0 12px 0' }}>
+                    Organised by
                   </p>
                   <div
                     className="flex items-center gap-4"
@@ -2682,8 +2666,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               {/* The Secretariat, trigger-maintained public roster */}
               {pane === 'overview' && !isListing && (conference.display_secretariat?.length ?? 0) > 0 && (
                 <SectionCard className="mb-6">
-                  <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 18px 0' }}>
-                    THE SECRETARIAT
+                  <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '19px', letterSpacing: '-0.01em', color: 'var(--gv-on-surface)', margin: '0 0 18px 0' }}>
+                    The Secretariat
                   </p>
                   <div className="flex flex-wrap justify-center gap-x-7 gap-y-6">
                     {(conference.display_secretariat ?? []).map((m, i) => {
@@ -2694,7 +2678,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                             {m.name}
                           </span>
                           {m.title && (
-                            <span className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '10px', letterSpacing: '0.1em', color: 'var(--gv-accent)', textTransform: 'uppercase' }}>
+                            <span className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 500, fontSize: '13px', lineHeight: 1.3, color: '#5C5248' }}>
                               {m.title}
                             </span>
                           )}
@@ -2936,22 +2920,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   />
                 ) : (<>
                 {/* Apply CTA, always first */}
-                <div
-                  className="relative rounded-[20px] p-6 overflow-hidden"
-                  style={{ backgroundColor: 'var(--gv-main)', boxShadow: '0 16px 40px color-mix(in srgb, var(--gv-main) 28%, transparent)' }}
-                >
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px', mixBlendMode: 'overlay', opacity: 0.07 }}
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute"
-                    style={{
-                      top: '-60px', right: '-40px', width: '200px', height: '200px',
-                      background: 'radial-gradient(circle, color-mix(in srgb, var(--gv-accent-light) 14%, transparent) 0%, transparent 65%)',
-                    }}
-                  />
+                <div className="rounded-[20px] p-5 sm:p-6" style={APPLY_CARD}>
                   <div className="relative">
                     {(authLoading || participantDataLoading) ? (
                       /* 0, Applications/allocation not yet resolved: skeleton,
@@ -2961,28 +2930,28 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     ) : isOrganizerViewer ? (
                       /* 1, Organizer/secretariat: manage affordances, never apply buttons */
                       <>
-                        <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-on-main)', margin: '0 0 8px 0' }}>
-                          {(organizerRole ?? 'owner').toUpperCase()}
+                        <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontSize: '14px', color: '#1C1410', margin: '0 0 8px 0' }}>
+                          {capitalize(organizerRole ?? 'owner')}
                         </p>
-                        <p className="font-bold text-base mb-1" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif" }}>
+                        <p className="font-bold text-base mb-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
                           You run this conference
                         </p>
-                        <p className="text-xs mb-4" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 70%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
+                        <p className="text-xs mb-4" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
                           Manage applications, committees, and your public page
                         </p>
                         {myApp && (
                           <div
                             className="flex items-center justify-between rounded-xl px-3.5 py-2.5 mb-3"
-                            style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent-light) 18%, transparent)' }}
+                            style={{ backgroundColor: '#F5F0E5', border: 'none' }}
                           >
-                            <span className="text-[12px] font-semibold" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 90%, transparent)', fontFamily: "var(--font-brand), sans-serif" }}>
+                            <span className="text-[12px] font-semibold" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif" }}>
                               Also applied as {roleLabel(myApp.role)}
                             </span>
                             {(() => {
                               const m = appStatusMark(myApp.status);
                               const Icon = m.icon;
                               return (
-                                <span className="inline-flex items-center gap-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: 'var(--gv-on-main)' }}>
+                                <span className="inline-flex items-center gap-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: '#1C1410' }}>
                                   <Icon size={14} strokeWidth={2.2} aria-hidden />
                                   {m.word}
                                 </span>
@@ -2993,9 +2962,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         <Link
                           href={`/manage/${slug}`}
                           className="flex items-center justify-center gap-2 w-full rounded-xl py-3 font-bold text-sm transition-colors focus:outline-none"
-                          style={{ backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: "var(--font-brand), sans-serif", boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none' }}
-                          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'white'; }}
-                          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--gv-accent)'; }}
+                          style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
+                          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.04)'; }}
+                          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ''; }}
                         >
                           <LayoutDashboard size={15} strokeWidth={2.2} />
                           Manage conference
@@ -3005,15 +2974,15 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       /* 2, Existing applicant/participant: status card, no apply buttons */
                       (() => {
                         const STATUS_META: Record<string, { color: string; hint: string }> = {
-                          submitted:    { color: 'var(--gv-on-main)',              hint: 'Your application is under review.' },
-                          accepted:     { color: '#A8D5B8',              hint: 'You are in. Your allocation will follow.' },
-                          assigned:     { color: '#A8D5B8',              hint: '' },
-                          'checked-in': { color: '#A8D5B8',              hint: '' },
-                          waitlisted:   { color: 'color-mix(in srgb, var(--gv-on-main) 80%, transparent)', hint: 'You are on the waitlist. We will notify you if a spot opens.' },
-                          rejected:     { color: '#E8A9A9',              hint: 'Your application was not accepted this time.' },
-                          withdrawn:    { color: 'color-mix(in srgb, var(--gv-on-main) 80%, transparent)', hint: 'You withdrew this application. Contact the organizing team if you want this role back.' },
+                          submitted:    { color: '#1C1410',              hint: 'Your application is under review.' },
+                          accepted:     { color: '#1D6B3C',              hint: 'You are in. Your allocation will follow.' },
+                          assigned:     { color: '#1D6B3C',              hint: '' },
+                          'checked-in': { color: '#1D6B3C',              hint: '' },
+                          waitlisted:   { color: '#5C5248', hint: 'You are on the waitlist. We will notify you if a spot opens.' },
+                          rejected:     { color: '#8B2020',              hint: 'Your application was not accepted this time.' },
+                          withdrawn:    { color: '#5C5248', hint: 'You withdrew this application. Contact the organizing team if you want this role back.' },
                         };
-                        const meta = STATUS_META[myApp.status] ?? { color: 'color-mix(in srgb, var(--gv-on-main) 80%, transparent)', hint: '' };
+                        const meta = STATUS_META[myApp.status] ?? { color: '#5C5248', hint: '' };
                         const statusMark = appStatusMark(myApp.status);
                         const StatusIcon = statusMark.icon;
                         const allocCountry = myAllocation ? getCountryByName(myAllocation.country_name) : null;
@@ -3042,11 +3011,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         const payLabel = conference.financial_aid_enabled ? 'Payments and aid' : 'Payments';
                         return (
                           <>
-                            <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-on-main)', margin: '0 0 8px 0' }}>
-                              YOUR APPLICATION
+                            <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontSize: '14px', color: '#1C1410', margin: '0 0 8px 0' }}>
+                              Your application
                             </p>
                             <div className="flex items-center justify-between gap-3 mb-1">
-                              <p className="font-bold text-base" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>
+                              <p className="font-bold text-base" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>
                                 {roleLabel(myApp.role)}
                               </p>
                               <span
@@ -3058,7 +3027,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               </span>
                             </div>
                             {meta.hint && (
-                              <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 70%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6, margin: '4px 0 0 0' }}>
+                              <p className="text-xs" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6, margin: '4px 0 0 0' }}>
                                 {meta.hint}
                               </p>
                             )}
@@ -3068,9 +3037,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                 conferenceId={conference.id}
                                 slug={slug}
                                 className="w-full flex items-center justify-center gap-2 rounded-xl py-3 mt-4 font-bold text-sm transition-colors focus:outline-none"
-                                style={{ backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: "var(--font-brand), sans-serif", boxShadow: '0 4px 16px rgba(0,0,0,0.2)', textDecoration: 'none', border: 'none' }}
-                                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'white'; }}
-                                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--gv-accent)'; }}
+                                style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none', border: 'none' }}
+                                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.04)'; }}
+                                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ''; }}
                               >
                                 <CreditCard size={15} strokeWidth={2.2} />
                                 {payLabel}
@@ -3079,12 +3048,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                             {myAllocation && (
                               <div
                                 className="mt-4 rounded-xl px-4 py-3.5"
-                                style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent-light) 18%, transparent)' }}
+                                style={{ backgroundColor: '#F5F0E5', border: 'none' }}
                               >
-                                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '8.5px', letterSpacing: '0.14em', color: 'color-mix(in srgb, var(--gv-on-main) 75%, transparent)', margin: '0 0 6px 0' }}>
-                                  YOUR ALLOCATION
+                                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontSize: '14px', color: '#5C5248', margin: '0 0 6px 0' }}>
+                                  Your allocation
                                 </p>
-                                <p className="text-[13.5px] font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>
+                                <p className="text-[13.5px] font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>
                                   {myAllocation.conference_committees?.name ?? 'Committee'}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1.5">
@@ -3095,7 +3064,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       style={{ width: '18px', height: '12px', borderRadius: '2px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }}
                                     />
                                   )}
-                                  <span className="text-[12.5px] font-semibold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif" }}>
+                                  <span className="text-[12.5px] font-semibold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
                                     {myAllocation.country_name}
                                   </span>
                                 </div>
@@ -3112,9 +3081,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                 showTab('participant', myApp.role);
                               }}
                               className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 mt-3 font-bold text-xs transition-colors focus:outline-none"
-                              style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)', color: 'var(--gv-on-main)', border: '1px solid color-mix(in srgb, var(--gv-accent-light) 22%, transparent)', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
-                              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'color-mix(in srgb, var(--gv-accent-light) 16%, transparent)'; }}
-                              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)'; }}
+                              style={{ backgroundColor: '#F5F0E5', color: '#1C1410', border: 'none', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+                              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#EFE8D8'; }}
+                              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#F5F0E5'; }}
                             >
                               View your dashboard
                             </a>
@@ -3127,7 +3096,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       bell ? (
                         <>
                           <div className="flex items-start justify-between gap-2 mb-4">
-                            <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>Applications Are Not Open Yet</p>
+                            <p className="font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 22, letterSpacing: '-0.015em', lineHeight: 1.2 }}>Applications Are Not Open Yet</p>
                             {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
                           </div>
                           {bell}
@@ -3136,26 +3105,26 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         /* 4, Signed out, nothing set up yet: one Apply now through sign-in */
                         <>
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <p className="font-bold text-base" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Ready to take the floor?</p>
+                            <p className="font-bold text-base" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Ready to take the floor?</p>
                             {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
                           </div>
-                          <p className="text-xs mb-4" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 70%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
+                          <p className="text-xs mb-4" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
                             Sign in with a free account to start your application.
                           </p>
                           <button
                             onClick={() => openAuth()}
                             className="w-full rounded-xl py-3 font-bold text-sm focus:outline-none"
-                            style={{ backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: "var(--font-brand), sans-serif", boxShadow: '0 4px 16px rgba(0,0,0,0.2)', border: 'none', cursor: 'pointer', transition: `background-color 200ms ${EASE}, transform 160ms ${EASE}` }}
-                            onMouseEnter={(e) => { const el = (e.currentTarget as HTMLElement); el.style.backgroundColor = 'white'; el.style.color = 'var(--gv-main)'; }}
-                            onMouseLeave={(e) => { const el = (e.currentTarget as HTMLElement); el.style.backgroundColor = 'var(--gv-accent)'; el.style.color = 'var(--gv-on-accent)'; }}
+                            style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', border: 'none', cursor: 'pointer', transition: `background-color 200ms ${EASE}, transform 160ms ${EASE}` }}
+                            onMouseEnter={(e) => { const el = (e.currentTarget as HTMLElement); el.style.filter = 'brightness(1.04)'; el.style.color = 'var(--gv-main)'; }}
+                            onMouseLeave={(e) => { const el = (e.currentTarget as HTMLElement); el.style.filter = ''; el.style.color = 'var(--gv-on-accent)'; }}
                           >
                             Apply now
                           </button>
                         </>
                       ) : (
                         <>
-                          <p className="font-bold text-base" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif" }}>No open applications</p>
-                          <p className="text-xs mt-1" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 70%, transparent)', fontFamily: "var(--font-brand), sans-serif" }}>
+                          <p className="font-bold text-base" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>No open applications</p>
+                          <p className="text-xs mt-1" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif" }}>
                             Check back when applications open.
                           </p>
                         </>
@@ -3168,13 +3137,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                          opened sign-in here first is fixed). */
                       <>
                         <div className="flex items-start justify-between gap-2">
-                          <p className="font-bold" style={{ color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 19, lineHeight: 1.2 }}>
-                            {hasOpenRoles ? 'Choose how you apply' : someRoleOpensSoon ? 'Applications Open Soon' : 'Applications are closed'}
+                          <p className="font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 22, letterSpacing: '-0.015em', lineHeight: 1.2 }}>
+                            {hasOpenRoles ? 'Apply as' : someRoleOpensSoon ? 'Applications Open Soon' : 'Applications are closed'}
                           </p>
                           {(conference.min_age != null || conference.max_age != null) && <MinAgeChip minAge={conference.min_age} maxAge={conference.max_age} />}
                         </div>
                         {!hasOpenRoles && !bell && (
-                          <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '6px 0 0 0' }}>
+                          <p className="text-xs" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '6px 0 0 0' }}>
                             Check back when applications open.
                           </p>
                         )}
@@ -3198,7 +3167,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                           onPick={openApply}
                         />
                         {externalApplyUrl && (
-                          <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
+                          <p className="text-xs" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
                             Applications for {conference.acronym || conference.full_name}{' '}are on their website. You&apos;ll join on Gavelling once they import you.
                           </p>
                         )}
@@ -3213,33 +3182,20 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   </div>
                 </div>
 
-                {/* Pricing medallion */}
-                <SectionCard>
-                  <div className="flex flex-col items-center pt-2">
-                    <div
-                      className="relative flex flex-col items-center justify-center"
-                      style={{
-                        width: '150px', height: '150px', borderRadius: '9999px',
-                        background: 'radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--gv-accent-light) 30%, transparent) 0%, rgba(250,248,243,0) 72%)',
-                        border: '1.5px solid color-mix(in srgb, var(--gv-accent) 42%, transparent)',
-                        boxShadow: '0 10px 30px color-mix(in srgb, var(--gv-main) 10%, transparent), 0 0 0 8px color-mix(in srgb, var(--gv-accent-light) 12%, transparent)',
-                      }}
-                    >
-                      {heroPrice === null ? (
-                        <span aria-hidden style={{ display: 'block', height: '30px' }} />
-                      ) : heroPrice.kind === 'tbd' ? (
-                        <span title="Price to be announced" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 900, fontSize: '30px', color: 'var(--gv-muted)', lineHeight: 1 }}>TBD</span>
-                      ) : heroPrice.kind === 'free' ? (
-                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 900, fontSize: '30px', color: 'var(--gv-main)', lineHeight: 1 }}>FREE</span>
-                      ) : (
-                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 900, fontVariantNumeric: 'tabular-nums', fontSize: '38px', color: 'var(--gv-on-surface)', lineHeight: 1 }}>
-                          {formatFeeCompact(heroPrice.amount, heroPrice.currency)}
-                        </span>
+                {/* Prices: the headline, then every stage on a press. Each role above says its own, so
+                    a free conference with one role and nothing to add has no second card. */}
+                {!(heroPrice?.kind === 'free' && enabledRoles.length === 1 && !regFee && medallionOptions.length === 0 && !creditSponsored) && <SectionCard>
+                  <div className="flex flex-col items-center">
+                    <p style={{ margin: 0, fontFamily: "var(--font-brand), sans-serif", textAlign: 'center', color: 'var(--gv-on-surface)', minHeight: 38 }}>
+                      {heroPrice === null ? null : (
+                        <>
+                          <b title={heroPrice.kind === 'tbd' ? 'Price to be announced' : undefined} style={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', fontSize: heroPrice.kind === 'tbd' ? 21 : 32, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
+                            {heroPrice.kind === 'tbd' ? 'Price not announced yet' : heroPrice.kind === 'free' ? 'Free' : formatFeeCompact(heroPrice.amount, heroPrice.currency)}
+                          </b>
+                          {heroPrice.kind !== 'tbd' && <span style={{ marginLeft: 8, fontSize: 15, fontWeight: 500, color: '#5C5248' }}>{heroPrice.kind === 'free' ? 'for delegates' : 'per delegate'}</span>}
+                        </>
                       )}
-                      <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '8.5px', letterSpacing: '0.14em', color: 'var(--gv-muted)', marginTop: '7px' }}>
-                        PER DELEGATE
-                      </span>
-                    </div>
+                    </p>
                     {regFee && heroPrice !== null && (
                       <p className="text-center" style={{ margin: '12px 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', fontWeight: 600, color: 'var(--gv-muted)', overflowWrap: 'anywhere' }}>
                         + {regFee.label}
@@ -3265,12 +3221,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       /* 17px tall before: the only way into the fee breakdown
                          was a hairline of text. 44px on a phone, unchanged
                          from `sm` up. */
-                      className="mt-4 flex items-center gap-1.5 text-[11px] font-bold focus:outline-none transition-colors min-h-11 sm:min-h-0 px-2 -mx-2 sm:px-0 sm:mx-0"
-                      style={{ color: 'var(--gv-main)', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.12em', background: 'none', border: 'none', cursor: 'pointer' }}
+                      className="mt-1 flex items-center gap-1.5 text-[15px] font-bold underline underline-offset-4 focus:outline-none focus-visible:ring-2 rounded transition-colors min-h-11 px-2"
+                      style={{ color: 'var(--gv-main)', fontFamily: "var(--font-brand), sans-serif", background: 'none', border: 'none', cursor: 'pointer' }}
                       onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--gv-accent)'; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--gv-main)'; }}
                     >
-                      PRICING DETAILS
+                      All prices
                       <ChevronDown
                         size={13}
                         style={{ transform: pricingOpen ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 240ms ease' }}
@@ -3396,7 +3352,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     )}
                     </>)}
                   </div>
-                </SectionCard>
+                </SectionCard>}
                 </>)}
 
               </div>
@@ -3918,16 +3874,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         for (const slot of slots) orderedSlots.push({ slot, header: null });
                       }
                       return (
-                        <Portal>
-                        <div
-                          className="fixed inset-0 z-[100] flex items-center justify-center px-6"
-                          style={{ backgroundColor: 'color-mix(in srgb, var(--gv-on-bg) 45%, transparent)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-                          onClick={() => setExpandedRoster(null)}
-                        >
+                        <ModalOverlay onClose={() => setExpandedRoster(null)} label={c.name} paddingClassName="px-4 py-10 z-[100]!">
                           <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-full max-w-md rounded-[24px] overflow-hidden"
-                            style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', boxShadow: '0 28px 72px rgba(16,28,21,0.35)' }}
+                            className="overflow-hidden"
+                            style={{ width: 448, maxWidth: 'calc(100vw - 32px)', borderRadius: 28, backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', boxShadow: '0 28px 72px rgba(16,28,21,0.35)' }}
                           >
                             <div className="px-6 pt-6 pb-4">
                               <div className="flex items-start justify-between gap-4">
@@ -4050,8 +4000,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                               )}
                             </div>
                           </div>
-                        </div>
-                        </Portal>
+                        </ModalOverlay>
                       );
                     })()}
                   </div>
@@ -4071,7 +4020,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
         {/* ── Organizer edit modals ──────────────────────────────────── */}
         {isOrganizerViewer && editModal === 'banner' && (
           <ModalOverlay onClose={() => { if (!assetUploading && !editSaving) setEditModal(null); }}>
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(520px, 92vw)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}>
+            <div className="rounded-[28px] p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(520px, 92vw)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}>
               <div className="flex items-center justify-between mb-4">
                 <p className="text-base font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Conference Banner</p>
                 <button onClick={() => { if (!assetUploading && !editSaving) setEditModal(null); }} className="focus:outline-none" style={{ color: 'var(--gv-muted)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close"><X size={18} /></button>
@@ -4142,7 +4091,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
         {isOrganizerViewer && editModal === 'logo' && (
           <ModalOverlay onClose={() => { if (!assetUploading && !editSaving) setEditModal(null); }}>
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(420px, 92vw)' }}>
+            <div className="rounded-[28px] p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(420px, 92vw)' }}>
               <div className="flex items-center justify-between mb-4">
                 <p className="text-base font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Conference Logo</p>
                 <button onClick={() => { if (!assetUploading && !editSaving) setEditModal(null); }} className="focus:outline-none" style={{ color: 'var(--gv-muted)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close"><X size={18} /></button>
@@ -4206,7 +4155,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
         {isOrganizerViewer && editModal === 'description' && (
           <ModalOverlay onClose={() => { if (!editSaving) setEditModal(null); }}>
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(560px, 92vw)' }}>
+            <div className="rounded-[28px] p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(560px, 92vw)' }}>
               <div className="flex items-center justify-between mb-4">
                 <p className="text-base font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>About the Conference</p>
                 <button onClick={() => { if (!editSaving) setEditModal(null); }} className="focus:outline-none" style={{ color: 'var(--gv-muted)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close"><X size={18} /></button>
@@ -4231,7 +4180,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
         {isOrganizerViewer && editModal === 'about' && (
           <ModalOverlay onClose={() => { if (!editSaving) setEditModal(null); }}>
-            <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(480px, 92vw)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}>
+            <div className="rounded-[28px] p-6" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 'min(480px, 92vw)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}>
               <div className="flex items-center justify-between mb-4">
                 <p className="text-base font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Contact &amp; Social Links</p>
                 <button onClick={() => { if (!editSaving) setEditModal(null); }} className="focus:outline-none" style={{ color: 'var(--gv-muted)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close"><X size={18} /></button>

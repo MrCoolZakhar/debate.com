@@ -448,3 +448,10 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - The page's animation is lighter: things fade in once, and nothing keeps moving by itself.
 - Five features, not four: the fifth is tracking resources, shown with the new dashboard.
 - The main dashboard picture is a little smaller.
+
+## Part 71: titles in the bar, no press releases, a quieter Command (Peter, 23 Dec 2026)
+
+- **The page's name is in the top bar and nowhere else**, with no topic, conference or "Gavelling Crisis" beside it. A page never repeats it as a big heading. Command and the backroom's dashboard keep the crisis's own name as their heading.
+- A page's own buttons (Add person, Add a cabinet) go in the bar through `PageActions` (`components/PageBar.tsx`) from 1200px wide. Narrower, or in a test view, they are a row at the top of the page. Filters and tabs stay on the page.
+- **Conference press releases are not in crisis at all**: not on News, not as pop-up cards for the directors, not as cards or in the Updates tab of a crisis committee's room. They are approved on the conference's Press Desk. Crisis news drafts still pop up for the directors. This replaces what earlier parts say about press releases in crisis; the "Press release" directive is crisis's own and stays.
+- **Front Rooms on Command reads only what changed** (`useRoomStates`): one live channel for all the rooms names the table, at most one read every 10 s, everything again every 90 s, and the old 10 s re-read only while the channel is down. It must not use `startSessionSync`: that keeps one channel per room in a tab, and the room pop-up's chat needs it.

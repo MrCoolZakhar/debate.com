@@ -30,6 +30,7 @@ import {
 } from '@/lib/giftVouchers';
 import GiftVoucher from './GiftVoucher';
 import { GIFT_BUTTON_CSS, GIFT_FONT, GIFT_THEMES } from './giftKit';
+import PersonFace from '@/components/PersonFace';
 
 const CREDIT_STEPS = [1, 5, 10, 15, 20, 25, 50, 100];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,14 +73,15 @@ const CSS = `
 .gv-gift-back{position:fixed;inset:0;z-index:9085;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,8,6,0.55);font-family:${GIFT_FONT};animation:gvGiftFade 200ms ease-out}
 @keyframes gvGiftFade{from{opacity:0}to{opacity:1}}
 @media (max-width:759px){.gv-gift-back{padding:8px}.gv-gift-panel{max-height:calc(100dvh - 16px);overflow:auto}}
-.gv-gift-panel{position:relative;width:100%;max-width:1000px;max-height:calc(100dvh - 48px);overflow:hidden;border-radius:20px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
+@media (max-width:639px){.gv-gift-back{align-items:flex-end;padding:0}.gv-gift-panel{max-width:none;max-height:calc(100dvh - 44px);border-radius:28px 28px 0 0!important}}
+.gv-gift-panel{position:relative;width:100%;max-width:1000px;max-height:calc(100dvh - 48px);overflow:hidden;border-radius:28px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
   box-shadow:0 30px 60px -20px rgba(10,8,6,0.55);display:grid;grid-template-columns:1fr;overscroll-behavior:contain}
 .gv-gift-panel:focus{outline:none}
 @media (min-width:760px){.gv-gift-panel{grid-template-columns:minmax(0,0.9fr) minmax(0,1fr);height:min(calc(100dvh - 48px),560px)}}
 @media (min-width:1100px){.gv-gift-panel{grid-template-columns:480px 1fr}}
 .gv-gift-left{background:var(--g-left);padding:28px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
 @media (min-width:560px){.gv-gift-left{padding:28px 24px}}
-@media (min-width:760px){.gv-gift-left{padding:32px 24px;border-radius:20px 0 0 20px}}
+@media (min-width:760px){.gv-gift-left{padding:32px 24px;border-radius:28px 0 0 28px}}
 .gv-gift-left h3{margin:0;font-size:22px;font-weight:800;line-height:1.2}
 .gv-gift-left p{margin:0;font-size:15px;line-height:1.5;color:var(--g-soft);max-width:var(--gv-vw,420px)}
 .gv-gift-right{padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
@@ -127,7 +129,6 @@ textarea.gv-gift-field{resize:vertical;min-height:72px}
 .gv-gift-match:hover{background:var(--g-btn2-hover)}
 .gv-gift-match:focus{outline:none}
 .gv-gift-match:focus-visible{outline:2px solid var(--g-accent);outline-offset:-2px}
-.gv-gift-avatar{width:36px;height:36px;border-radius:9999px;object-fit:cover;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:var(--g-chip);border:1px solid var(--g-border);font-weight:800;font-size:15px}
 .gv-gift-chip{display:inline-flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:9999px;background:var(--g-chip);border:1.5px solid var(--g-border);max-width:100%}
 .gv-gift-chip span{font-weight:700;overflow-wrap:anywhere}
 .gv-gift-sum{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0;font-size:16px}
@@ -467,7 +468,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                 <label className="gv-gift-label" htmlFor="gv-gift-who">Their email, or their name on Gavelling</label>
                 {who ? (
                   <span className="gv-gift-chip">
-                    <Avatar name={who.name} url={who.avatar_url} />
+                    <PersonFace name={who.name} url={who.avatar_url} size={36} />
                     <span>{who.name}</span>
                     <button type="button" className="gv-gift-x" aria-label={`Remove ${who.name}`} onClick={() => { setWho(null); setQuery(''); }} style={{ width: 36, height: 36 }}>
                       <X size={16} strokeWidth={1.8} />
@@ -493,7 +494,7 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
                         className="gv-gift-match"
                         onClick={() => { setWho({ kind: 'user', id: m.id, name: m.name, avatar_url: m.avatar_url }); setQuery(''); }}
                       >
-                        <Avatar name={m.name} url={m.avatar_url} />
+                        <PersonFace name={m.name} url={m.avatar_url} size={36} />
                         <span style={{ overflowWrap: 'anywhere' }}>{m.name}</span>
                       </button>
                     ))}
@@ -590,12 +591,4 @@ export default function SendGiftPopup({ request }: { request: GiftPopupRequest }
     </div>,
     document.body,
   );
-}
-
-function Avatar({ name, url }: { name: string; url: string | null }) {
-  if (url) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" className="gv-gift-avatar" />;
-  }
-  return <span className="gv-gift-avatar" aria-hidden>{(name.trim()[0] ?? '?').toUpperCase()}</span>;
 }

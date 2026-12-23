@@ -18,7 +18,6 @@ import { InfoHint } from '../settings/applicationsUi';
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
 const INK_SOFT = '#5C5140';
-const FOREST = '#1B3828';
 
 /** Style A: fine line, bare ink. */
 export const ICON_STROKE = 1.6;
@@ -224,8 +223,4 @@ export const JOB_KIT_CSS = `
 .gv-jk-empty-roles{position:absolute;left:10px;bottom:10px;z-index:1;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
 .gv-jk-empty-role{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border-radius:8px;border-left:3px solid;background:rgba(28,20,16,0.86);color:#FFFFFF;font-family:${FONT};font-size:12px;font-weight:700}
 .gv-jk-empty-body{min-width:0}
-/* Light secondary buttons, as on the allocation board (SOFT_BTN_CLASS); the one solid forest button stays gv-st-forest. */
-.gv-jb .gv-st-outline{background:#FFFFFF;color:${FOREST};font-weight:600;border:1px solid rgba(27,56,40,0.20);box-shadow:0 1px 2px rgba(27,56,40,0.07);transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),box-shadow 150ms cubic-bezier(0.22,1,0.36,1),transform 150ms cubic-bezier(0.22,1,0.36,1)}
-.gv-jb .gv-st-outline:hover:not(:disabled){background:#F4F0E6;border-color:rgba(27,56,40,0.45);box-shadow:0 2px 8px rgba(27,56,40,0.12)}
-.gv-jb .gv-st-outline:active:not(:disabled){transform:scale(0.96)}
 `;

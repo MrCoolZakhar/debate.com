@@ -1,5 +1,5 @@
 // listedConferences.ts — the server-side read of the public conference list
-// for discovery pages (the homepage, /organisers, /conferences/in/[country]).
+// for discovery pages (the homepage, /conferences/in/[country]).
 //
 // One select of public conferences, the test/demo rows dropped
 // (publicConferences.ts), each row given its public delegate price
@@ -162,25 +162,8 @@ export function isUpcoming(c: { start_date: string | null; end_date: string | nu
 
 export interface PlatformStats { total_conferences: number; published_conferences: number; countries: number }
 
-/** The homepage's conference figure: every organiser conference (the
- *  platform total) plus every Gavelling listing a visitor can see. The
- *  /organisers page keeps the organiser-only total. */
-export async function fetchHomepageConferenceTotal(stats: PlatformStats | null): Promise<number | null> {
-  if (!stats) return null;
-  try {
-    const { count, error } = await supabase
-      .from('conferences')
-      .select('id', { count: 'exact', head: true })
-      .eq('listed_by', 'gavelling')
-      .eq('is_public', true);
-    if (error || count == null) return stats.total_conferences;
-    return stats.total_conferences + count;
-  } catch {
-    return stats.total_conferences;
-  }
-}
-
-/** Platform totals (every conference, not only public ones), counts only. */
+/** Platform totals (every organiser conference, not only public ones), counts only. A page that
+ *  states a number takes it from src/lib/siteCounts.ts, never from here. */
 export async function fetchPlatformStats(): Promise<PlatformStats | null> {
   try {
     const { data, error } = await supabase.rpc('public_conference_stats');

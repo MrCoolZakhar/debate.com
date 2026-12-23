@@ -244,13 +244,10 @@ export default function BackroomInbox() {
     <div className="flex flex-col" style={{ gap: 10, marginTop: 6, width: '100%' }}>
       <DirectiveDeepLink onId={setLinkedId} />
       <div className="flex items-center justify-between flex-wrap" style={{ gap: 10 }}>
-        <h1 className="flex items-center" style={{ margin: 0, gap: 8, fontSize: 22, fontWeight: 800, color: CK.ink }}><ListChecks size={22} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />Directives</h1>
-        <div className="flex items-center flex-wrap" style={{ gap: 8, maxWidth: '100%' }}>
-          <MyDraftsButton count={replyDrafts.length} open={showDrafts} onToggle={() => setShowDrafts((v) => !v)} />
-          <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
-            <LaneTabs value={lane} options={laneOptions} onChange={setLane} />
-          </div>
+        <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
+          <LaneTabs value={lane} options={laneOptions} onChange={setLane} />
         </div>
+        <MyDraftsButton count={replyDrafts.length} open={showDrafts} onToggle={() => setShowDrafts((v) => !v)} />
       </div>
 
       {showDrafts && (

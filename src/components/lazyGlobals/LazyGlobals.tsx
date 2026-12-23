@@ -14,6 +14,8 @@
 //     query string that opens them (?auth=, ?credits= / ?unlimited=, ?gift=).
 //     Each host reads the store's current state when it mounts, so a request
 //     made before its chunk arrived still opens it, a moment later.
+//   - SiteNotifications: the success and error messages. Its stack is fetched with
+//     the first message, or shortly after the page loads once someone is signed in.
 
 import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useState } from 'react';
@@ -23,6 +25,7 @@ import { useAuthModal } from '@/lib/authModal';
 import { usePurchasePopup } from '@/lib/purchasePopup';
 import { useGiftPopup } from '@/lib/giftVouchers';
 import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
+import SiteNotifications from '@/components/notifications/SiteNotifications';
 
 const SignedInGates = dynamic(() => import('./SignedInGates'), { ssr: false });
 const AdventGate = dynamic(() => import('@/components/advent/AdventGate'), { ssr: false });
@@ -62,6 +65,7 @@ export default function LazyGlobals() {
   if (!outsideFrame) return null;
   return (
     <>
+      <SiteNotifications preload={!!user} />
       <Suspense fallback={null}><Hosts /></Suspense>
       {loading ? null : user ? <SignedInGates /> : <AdventGate />}
     </>

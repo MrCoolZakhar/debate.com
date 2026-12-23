@@ -4,7 +4,8 @@
 // — queueEventEmail called from their session silently no-ops. This route
 // re-authorizes the specific (event, applicationIds) pair against the
 // caller's own JWT, then queues with the service role. Only the
-// participant-triggered events below are reachable here; every other event
+// participant-triggered events below are reachable here, and the caller never supplies any
+// of the email's words (23 Dec 2026: it could put its own text and links in); every other event
 // key stays organizer-only through the manage pages calling queueEventEmail
 // directly with their own authed client.
 
@@ -13,7 +14,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { queueEventEmail, queueRequestReceivedEmail, type QueueEventEmailResult } from '@/lib/emailEvents';
 import { queueAllocationEmails, ALLOCATION_EVENT_KEY } from '@/lib/allocationEmail';
 import type { getAuthedClient } from '@/lib/supabase-auth';
-import type { EmailTokenContext } from '@/lib/emailTokens';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,6 @@ interface QueueParticipantBody {
   conferenceId?: string;
   eventKey?: string;
   applicationIds?: string[];
-  extraCtx?: EmailTokenContext;
   /** 'request_received' only: the conference_requests row that was just opened. */
   requestId?: string;
   /** 'allocation_assigned' only: the seat that was just filled. */
@@ -157,7 +156,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
-  const { conferenceId, eventKey, applicationIds, extraCtx, requestId, allocationId } = body;
+  const { conferenceId, eventKey, applicationIds, requestId, allocationId } = body;
   if (!conferenceId || !eventKey) {
     return NextResponse.json({ error: 'Missing conferenceId or eventKey.' }, { status: 400 });
   }
@@ -286,7 +285,7 @@ export async function POST(req: NextRequest) {
     // and queuing the outbox row is what actually matters. A minute-cadence
     // server cron drains any pending row regardless of whether the
     // immediate delivery trigger landed.
-    result = await queueEventEmail(admin as unknown as ReturnType<typeof getAuthedClient>, conferenceId, eventKey, applicationIds!, extraCtx);
+    result = await queueEventEmail(admin as unknown as ReturnType<typeof getAuthedClient>, conferenceId, eventKey, applicationIds!);
   } catch (err) {
     console.error('[queue-participant] queueEventEmail threw:', eventKey, err);
     return NextResponse.json({ outcome: 'unconfigured', drafted: false, queued: 0, eventKey } satisfies QueueEventEmailResult);

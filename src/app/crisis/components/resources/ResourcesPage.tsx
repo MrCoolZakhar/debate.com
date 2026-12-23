@@ -13,6 +13,7 @@ import { isFromMap, isPie } from '@/lib/crisis/resourceKinds';
 import type { Resource, ResourceType } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, Skeleton, cabinetTint } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
+import PageActions from '../PageBar';
 import ChangeStrip, { type LogRow } from './ChangeStrip';
 import EditResourceTypes from './EditResourceTypes';
 import ResourceTemplates from './ResourceTemplates';
@@ -183,7 +184,7 @@ export default function ResourcesPage() {
   const onSet = (saved: boolean) => { if (saved) refresh(); };
 
   if (error && !data) return <Card style={{ marginTop: 8 }}><p role="alert" style={{ margin: 0, color: CK.red, fontWeight: 700 }}>{error}</p></Card>;
-  if (!data) return <div className="flex flex-col" style={{ gap: 12, marginTop: 8 }}><Skeleton h={28} w={220} /><Skeleton h={130} r={22} /><Skeleton h={130} r={22} /></div>;
+  if (!data) return <div className="flex flex-col" style={{ gap: 12, marginTop: 8 }}><Skeleton h={130} r={22} /><Skeleton h={130} r={22} /></div>;
 
   // A shared total and the land are one pie for the whole crisis, beside the cabinets; everything else is a tile in its cabinet's card.
   const pieTypes = data.types.filter(isPie);
@@ -202,17 +203,14 @@ export default function ResourcesPage() {
   const realLog = log.filter((l) => l.reason !== STARTING);
 
   return (
-    <div className={mode ? 'res-page' : 'res-page res-fit'} style={{ fontFamily: CK.font }}>
+    <div className={mode ? 'res-page' : 'res-page res-fit'} style={{ fontFamily: CK.font, paddingTop: 8 }}>
       <style>{PAGE_CSS}</style>
-      <div className="flex items-center justify-between gap-3 flex-wrap" style={{ margin: '8px 0 12px', flex: 'none' }}>
-        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: CK.ink }}>Resources</h1>
-        {canEdit && !mode && (
-          <div className="flex items-center gap-2 flex-wrap">
+      {canEdit && !mode && (
+        <PageActions>
             <Btn tone="green" icon={<LayoutTemplate size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('templates')}>Add a resource</Btn>
             {data.types.length > 0 && <Btn tone="ghost" icon={<Ruler size={15} strokeWidth={1.5} aria-hidden />} onClick={() => setMode('edit')}>Names and measures</Btn>}
-          </div>
-        )}
-      </div>
+        </PageActions>
+      )}
 
       {staff && !mode && data.types.length > 0 && <ChangeStrip rows={realLog} types={data.types} resources={data.resources} now={now} />}
 

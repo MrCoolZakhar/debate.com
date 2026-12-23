@@ -14,6 +14,7 @@
 // With no ?tab= it is Your Team (TeamHome.tsx, Peter, 22 Dec 2026, Round 4): the
 // secretariat by access level, the chairs per committee, who applied and the open
 // roles on one screen; the three tabs above open from it.
+// Applications and Job Board need the same access as those pages: the layout checks it.
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -23,17 +24,7 @@ import JobBoardPanel from '../jobs/JobBoardPanel';
 import ApplicationsView from '../applications/ApplicationsView';
 import TeamMembers from './TeamMembers';
 import TeamHome from './TeamHome';
-
-type TeamTab = 'applications' | 'jobs' | 'members';
-
-/** The tab from the URL, null for Your Team; the old Settings links (team, organizers, highlight) open Team Members. */
-function tabFrom(sp: URLSearchParams): TeamTab | null {
-  const all = sp.getAll('tab');
-  if (all.includes('jobs')) return 'jobs';
-  if (all.some(t => t === 'members' || t === 'team' || t === 'organizers') || sp.get('highlight')) return 'members';
-  // An old link to one application, without its tab.
-  return all.includes('applications') || sp.get('app') ? 'applications' : null;
-}
+import { teamTabFrom, type TeamTab } from './teamTab';
 
 const HEADS: Record<TeamTab, string> = { applications: 'Team Applications', jobs: 'Job Board', members: 'Team Members' };
 
@@ -42,7 +33,7 @@ export default function TeamPage() {
   const searchParams = useSearchParams();
   // The left menu's Team links (layout.tsx) drive the tab through ?tab=; read on every render,
   // so a menu click, back and forward all switch it (24 Nov 2026).
-  const tab = tabFrom(new URLSearchParams(searchParams.toString()));
+  const tab = teamTabFrom(new URLSearchParams(searchParams.toString()));
 
   if (!conference) return null;
   if (!tab) return <TeamHome conference={conference} />;

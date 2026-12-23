@@ -147,7 +147,6 @@ export default function MyDirectivesPage() {
       <DirectiveDeepLink onId={setOpenId} />
       {loadError && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: CK.danger }}>{loadError}</p>}
       <div className="flex items-center flex-wrap" style={{ gap: '8px 16px', margin: '0 0 12px' }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink }}>{view === 'mine' ? 'My Directives' : 'Cabinet Directives'}</h1>
         <div role="tablist" aria-label="Which directives" className="inline-flex" style={{ background: CK.well, borderRadius: 13, padding: 3, gap: 2 }}>
           {([['mine', 'My directives', all.length], ['cabinet', 'Cabinet directives', cabinetList.length]] as const).map(([key, label, n]) => {
             const on = view === key;

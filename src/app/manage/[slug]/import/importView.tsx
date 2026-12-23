@@ -137,12 +137,12 @@ export const IMPORT_CSS = `
 .gv-imp-drop-disc{width:68px;height:68px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:${FOREST};background:radial-gradient(circle at 35% 30%,#F4E4A6,#EED98A 60%,#E2C772);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 6px 16px rgba(182,135,31,0.25)}
 .gv-imp-drop-title{margin:0;font-family:${OUTFIT};font-size:clamp(20px,2.2vw,24px);font-weight:700;color:${INK};line-height:1.25}
 .gv-imp-drop-sub{margin:0;font-family:${OUTFIT};font-size:13.5px;color:${INK_SOFT}}
-.gv-imp-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);box-shadow:0 4px 12px rgba(27,56,40,0.22);transition:transform 120ms ease,opacity 160ms ease}
+.gv-imp-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:13px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);box-shadow:0 4px 12px rgba(27,56,40,0.22);transition:transform 120ms ease,opacity 160ms ease}
 .gv-imp-primary:active{transform:scale(0.98)}
 .gv-imp-primary:disabled{opacity:0.45;cursor:default;transform:none}
 .gv-imp-primary:focus{outline:none}
 .gv-imp-primary:focus-visible{outline:2px solid ${FOREST};outline-offset:3px}
-.gv-imp-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK};background:#FFFFFF;border:1.5px solid rgba(28,20,16,0.22)}
+.gv-imp-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:13px;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:700;color:${INK};background:#FFFFFF;border:none;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-imp-secondary:focus{outline:none}
 .gv-imp-secondary:focus-visible{outline:2px solid ${FOREST};outline-offset:3px}
 .gv-imp-error{margin:12px 0 0;font-family:${OUTFIT};font-size:14.5px;font-weight:600;color:${RED};line-height:1.45}
@@ -205,7 +205,7 @@ function AcceptSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         style={{
           width: 46, height: 28, borderRadius: 999, border: 'none', padding: 3, cursor: 'pointer', flexShrink: 0,
-          background: on ? 'linear-gradient(90deg,#1B3828,#2A5A3C)' : '#D9D1BF',
+          background: on ? '#1B3828' : '#D9D1BF',
           transition: 'background 160ms ease',
         }}
       >

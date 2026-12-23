@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Star } from 'lucide-react';
 import Portal from '@/components/Portal';
+import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
 import { useAuth } from '@/components/AuthProvider';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -139,7 +140,7 @@ export default function ConferenceReviewDialog({
   return (
     <Portal>
       <div
-        className="fixed inset-0 flex items-center justify-center px-4 py-6"
+        className="fixed inset-0 flex items-end sm:items-center justify-center sm:px-4 sm:py-6"
         style={{ ...themeStyle, zIndex: 1000, backgroundColor: 'rgba(28,20,16,0.36)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
         onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
         {...{ [REVIEW_DIALOG_ATTR]: '' }}
@@ -150,10 +151,9 @@ export default function ConferenceReviewDialog({
           aria-modal="true"
           aria-labelledby="conference-review-title"
           tabIndex={-1}
-          className="w-full max-w-[460px] max-h-full overflow-y-auto focus:outline-none"
+          className="w-full sm:max-w-[460px] max-h-[calc(100dvh-44px)] sm:max-h-full overflow-y-auto focus:outline-none rounded-t-[28px] sm:rounded-[28px]"
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 28,
             padding: 'clamp(22px, 4vw, 32px)',
             boxShadow: '0 28px 70px rgba(27,56,40,0.22), 0 6px 18px rgba(27,56,40,0.10)',
             fontFamily: FONT,
@@ -220,28 +220,10 @@ export default function ConferenceReviewDialog({
           />
 
           <div className="mt-5 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-xl px-4 focus:outline-none transition-colors hover:bg-black/[0.04]"
-              style={{ minHeight: 44, fontSize: 14, fontWeight: 600, color: INK_SOFT, background: 'transparent', border: 'none', cursor: saving ? 'default' : 'pointer' }}
-            >
-              Not now
-            </button>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!ready}
-              className="rounded-xl px-5 focus:outline-none transition-[transform,opacity] active:scale-[0.97]"
-              style={{
-                minHeight: 44, fontSize: 14, fontWeight: 600, border: 'none',
-                backgroundColor: MAIN, color: ON_MAIN,
-                opacity: ready ? 1 : 0.45, cursor: ready ? 'pointer' : 'default',
-              }}
-            >
+            <CrispButton tone="line" onClick={onClose} disabled={saving}>Not now</CrispButton>
+            <CrispButton tone="forest" onClick={() => { void submit(); }} disabled={!ready} className="hover:brightness-110" style={{ background: MAIN, color: ON_MAIN }}>
               {saving ? 'Saving' : 'Submit review'}
-            </button>
+            </CrispButton>
           </div>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { DifficultyTile } from '@/components/DifficultyTile';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { committeeShort } from '@/app/manage/[slug]/applications/delegations/kit';
-import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
+import CrisisOnCard from '@/app/manage/[slug]/crisis/CrisisOnCard';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import type { Committee } from './committeeTypes';
 
@@ -91,7 +91,7 @@ export function CommitteeCard({ c, conferenceSlug, copiedCode, chairCode, onCopy
       </div>
       {topics.length > 0 && <ul className="cmc-topics">{topics.map(t => <li key={t}>{t}</li>)}</ul>}
       <div className="cmc-dais">{daisSlot}</div>
-      {c.committee_type === 'crisis' && <CrisisEnableButton layout="tile" conferenceSlug={conferenceSlug} conferenceCommitteeId={c.id} committeeName={c.name} />}
+      {c.committee_type === 'crisis' && <CrisisOnCard conferenceSlug={conferenceSlug} conferenceCommitteeId={c.id} committeeName={c.name} />}
       <div className="cmc-foot">
         {c.session_code && <Code label="Room code" code={c.session_code} copied={copiedCode === c.session_code} onCopy={onCopyCode} />}
         {chairCode && <Code label="Chair password" code={chairCode} copied={copiedCode === chairCode} onCopy={onCopyCode}

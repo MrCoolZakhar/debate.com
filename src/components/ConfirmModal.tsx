@@ -151,18 +151,18 @@ export function ConfirmModal({
 // a Title Case title, one plain line, and sentence-case buttons on the right
 // (an outline Cancel, then the forest or danger action, with a busy spinner).
 const CONFIRM_CSS = `
-.gv-confirm{gap:12px;padding:24px 24px 20px;border-radius:22px;background:#FFFFFF;font-family:${OUTFIT};box-shadow:0 30px 70px -28px color-mix(in srgb, var(--gv-main) 55%, transparent),0 0 0 1px color-mix(in srgb, var(--gv-main) 6%, transparent)}
-.gv-confirm-title{margin:0;font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;color:#1C1410;overflow-wrap:anywhere}
-.gv-confirm-body{font-size:15px;line-height:1.5;color:#544B3E;overflow-wrap:anywhere}
+.gv-confirm{gap:12px;padding:22px 16px 16px;border-radius:28px;background:#FFFFFF;font-family:${OUTFIT};box-shadow:0 30px 70px -28px color-mix(in srgb, var(--gv-main) 55%, transparent),0 0 0 1px color-mix(in srgb, var(--gv-main) 6%, transparent)}
+.gv-confirm-title{margin:0;padding:0 6px;font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;color:#1C1410;overflow-wrap:anywhere}
+.gv-confirm-body{padding:0 6px;font-size:15px;line-height:1.5;color:#544B3E;overflow-wrap:anywhere}
 .gv-confirm-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:8px}
-.gv-confirm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border:none;border-radius:12px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;transition:filter 140ms ease,transform 120ms ease,opacity 140ms ease}
+.gv-confirm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:none;border-radius:12px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;transition:filter 140ms ease,transform 120ms ease,opacity 140ms ease}
 .gv-confirm-btn:active:not(:disabled){transform:scale(0.98)}
 .gv-confirm-btn:disabled{opacity:0.55;cursor:not-allowed}
 .gv-confirm-btn:focus{outline:none}
 .gv-confirm-btn:focus-visible{outline:2px solid var(--gv-main);outline-offset:2px}
 .gv-confirm-cancel{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1.5px #1C1410}
 .gv-confirm-cancel:hover:not(:disabled){background:#F6F3EC}
-.gv-confirm-main{background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);color:#FFFFFF}
+.gv-confirm-main{background:var(--gv-main);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF}
 .gv-confirm-danger{background:#8B2020;color:#FFFFFF}
 .gv-confirm-main:hover:not(:disabled),.gv-confirm-danger:hover:not(:disabled){filter:brightness(1.1)}
 .gv-confirm-spin{width:14px;height:14px;border-radius:999px;border:2px solid currentColor;border-top-color:transparent;animation:gv-confirm-spin 0.8s linear infinite;flex-shrink:0}

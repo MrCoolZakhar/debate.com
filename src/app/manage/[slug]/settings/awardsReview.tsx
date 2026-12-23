@@ -27,7 +27,8 @@ import { useManage, type Conference } from '@/app/manage/[slug]/layout';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { Emoji3D } from '@/components/neu';
 import { LogoDisc } from '@/components/LogoDisc';
-import { CircleFlag, flagMonogram } from '@/components/CircleFlag';
+import { CircleFlag } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import {
   committeeSlots, configForCommittee, slateCompleteness, slateState, SLATE_STATE_LABEL,
@@ -142,10 +143,7 @@ function RecipientCard({ row, awardLabel }: { row: ConferenceAwardRow; awardLabe
       {row.country_code || place ? (
         <CircleFlag code={row.country_code} country={place || null} size={40} decorative />
       ) : (
-        <span aria-hidden className="inline-flex items-center justify-center shrink-0"
-          style={{ width: 40, height: 40, borderRadius: 999, background: FOREST, color: '#EED98A', fontFamily: F, fontSize: TYPE_PX.body, fontWeight: 800 }}>
-          {flagMonogram(big)}
-        </span>
+        <PersonFace name={person} url={null} size={40} />
       )}
       <div className="min-w-0" style={{ fontFamily: F }}>
         <p style={{ fontSize: TYPE_PX.hint, fontWeight: 700, color: AMBER, overflowWrap: 'anywhere' }}>{awardLabel}</p>

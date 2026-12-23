@@ -13,7 +13,7 @@ Two multipliers caused it:
 
 - `src/lib/crisis/live.ts`: ONE safety poll per crisis per tab, owned by the shared channel entry, not one per hook. It fires every listener's full re-read at the same moment (so the shared reads collapse them), every 60 s while the channel is down (was 20 s) and every 180 s while it is up (was 90 s), each wait jittered by 0.8 to 1.2 so screens never poll in step. A re-subscribe re-read runs at most once every 30 s per crisis per tab. Pings still re-read about 250 ms after the first one; tab-visible still re-reads.
 - `src/lib/crisis/api.ts`: `sharedRead(key, refId, run)` runs a read once: a caller with the same key gets the read in flight, or its result if it finished under 1.5 s ago; a failed read is never kept. The key is the function name, the crisis id, the conference and crisis slugs and the client used (an account user and a personal-code user never share a result). `listDirectives`, `listCoauthors` (delegateData.ts) and `listNotifications` go through it. `forgetSharedReads(refId)` is called before and after every write to directives, co-authors, notes or notifications.
-- `PressReleasesCard` polls every 60 s (was 20 s); `useMeetingResponses`' fast re-read runs every 15 s (was 8 s).
+- `PressReleasesCard` polls every 60 s (was 20 s; removed from crisis on 23 Dec 2026); `useMeetingResponses`' fast re-read runs every 15 s (was 8 s).
 
 ## The Rule for New Crisis Code
 

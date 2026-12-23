@@ -210,7 +210,6 @@ export const skMainB: LocaleStrings = {
   voting_roster_joined: 'Do tohto výboru sa pripojili: {names}.',
   voting_roster_open_roll_call: 'Otvorte prezenciu a usaďte ich.',
   voting_roster_not_in_vote: 'Toto hlasovanie sa ich netýka.',
-  voting_observer_write_failed: 'Tabuľku pozorovateľa sa nepodarilo zmeniť. Skontrolujte heslo predsedajúceho a skúste to znova.',
   voting_mark_present: 'Označte aspoň 1 delegáta ako prítomného',
   voting_sponsors: 'Predkladatelia',
   voting_in_favour: 'Za',

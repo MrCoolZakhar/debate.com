@@ -20,6 +20,7 @@ import { SetupStep, SETUP_INPUT_CLS } from '@/components/committeeSetupKit';
 import { ChairTitleChips, ChairTitleSelect } from '@/components/conferences/ChairTitlePicker';
 import { isValidEmail } from '@/lib/languageRequests';
 import type { ChairTitle } from '@/lib/chairTitles';
+import PersonFace from '@/components/PersonFace';
 
 /** One chair to invite once the conference exists. Display-only title. */
 export interface DraftChairInvite {
@@ -68,7 +69,7 @@ export function DraftChairsSection({ invites, onChange, onTyping }: {
             return (
               <div key={inv.email.toLowerCase()} className="flex items-center gap-2">
                 <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
-                  <span className="flex items-center justify-center" style={{ width: 28, height: 28, borderRadius: '9999px', backgroundColor: 'rgba(27,56,40,0.10)', color: '#7A5A10', fontSize: 11, fontWeight: 700, fontFamily: OUTFIT }}>{label.charAt(0).toUpperCase()}</span>
+                  <PersonFace name={label} url={null} size={28} />
                   <span aria-hidden className="absolute inset-0 pointer-events-none" style={{ borderRadius: 9999, border: '1.5px dashed #B6871F' }} />
                 </span>
                 <span className="min-w-0 flex-1">

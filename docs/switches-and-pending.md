@@ -61,7 +61,11 @@ Client constants:
 
 **Parked on purpose, do not delete:** `src/components/store/SalePopupGate.tsx`, the Store sale pop-up, mounted nowhere until the next sale (put it back in the root layout then).
 
-**Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*`.
+- Crons `allocation-notices` and `allocation-release`: written, tested and OFF (23 Dec 2026), waiting for Peter to read the emails (`.claude/rules/email.md`).
+- `scratch-import-one-step.sql`: a draft for Christian, not applied. All the money items from Peter's audit answers: `docs/handovers/2026-12-23-christian-money-items.md`.
+- The chair console redraws whole every second; a four-step plan is in the 23 Dec 2026 commit message. Not started.
+
+**Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*` (the conferences map in it went on 23 Dec 2026).
 
 - **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
 
@@ -70,7 +74,8 @@ Client constants:
 ## Round 4 redesign (22 Dec 2026), in production since 23 Dec 2026 (`8189a1ce`)
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
 - Share pictures made 23 Dec 2026: `public/og/gavelling.jpg` (homepage and every page without its own), `public/og/explore.jpg`, `public/games/munillion-og.jpg?v=2`.
-- The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
+- The default email texts no longer say "seat" (23 Dec 2026). The error sentences inside `delegation_request_move`, `respond_delegation_move_request` and `delegation_assign_seat` still do: Christian's delegation code.
 - `check:indexability` still lists three known, older leftovers: two public CVs that no longer exist linked from old conference pages, and one blog link to `/conferences/organise` that redirects.
 - **Conference page, three drawings (23 Dec 2026)** were not chosen: Peter said "build none" the same day. The page keeps its look. https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6
 - `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.
+- `public/ambassador-photos/*.png`: 14 of the old PNG copies stay because profiles store them as profile pictures (`profiles.avatar_url`, 23 Dec 2026). Before deleting any file in `public/`, search the picture columns in the database too, not only the code.

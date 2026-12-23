@@ -9,9 +9,8 @@
 import { useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
-import { NEU, OUTFIT } from '@/components/neu';
-import Portal from '@/components/Portal';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import PopupCard from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { useAuth } from '@/components/AuthProvider';
 import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
 
@@ -26,8 +25,6 @@ export default function PublishModal({
   onClose: () => void;
   onPublished: () => void;
 }) {
-  // Modal: freeze the dashboard behind it.
-  useScrollLock(true);
   const { user } = useAuth();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState('');
@@ -74,53 +71,24 @@ export default function PublishModal({
   }
 
   return (
-    <Portal><div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
-      onClick={onClose}
+    <PopupCard
+      title="Publish Your Conference?"
+      onClose={onClose}
+      footer={(
+        <>
+          <CrispButton tone="line" onClick={onClose}>Cancel</CrispButton>
+          <CrispButton tone="forest" onClick={() => { void handlePublish(); }} disabled={publishing}>
+            {publishing ? 'Publishing…' : 'Publish now'}
+          </CrispButton>
+        </>
+      )}
     >
-      <div
-        className="w-full max-w-md rounded-2xl p-8"
-        style={{ backgroundColor: NEU.surface, boxShadow: NEU.out }}
-        onClick={(e) => e.stopPropagation()}
-      >
-          <>
-            <h2 className="font-black text-xl mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              Publish Your Conference?
-            </h2>
-            <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-              Your conference will appear publicly on gavelling.com/conferences/explore and delegates will be able to apply.
-            </p>
-            {publishError && (
-              <p className="text-sm mb-4" style={{ color: RED, fontFamily: OUTFIT }}>{publishError}</p>
-            )}
-            <div className="flex gap-3">
-              <button
-                onClick={onClose}
-                className="flex-1 rounded-xl py-2.5 font-bold text-sm transition-colors focus:outline-none gv-lift"
-                style={{ border: '1.5px solid #DDD4C0', color: NEU.ink, backgroundColor: 'transparent', fontFamily: OUTFIT }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#1B3828'; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#DDD4C0'; }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handlePublish}
-                disabled={publishing}
-                className="flex-1 rounded-xl py-2.5 font-bold text-sm transition-colors focus:outline-none gv-lift"
-                style={{
-                  backgroundColor: publishing ? '#DDD4C0' : '#1B3828',
-                  color: publishing ? NEU.muted : NEU.gold,
-                  fontFamily: OUTFIT,
-                }}
-                onMouseEnter={(e) => { if (!publishing) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-                onMouseLeave={(e) => { if (!publishing) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-              >
-                {publishing ? 'Publishing…' : 'Publish now'}
-              </button>
-            </div>
-          </>
-      </div>
-    </div></Portal>
+      <p style={{ margin: 0, padding: '0 6px 8px', fontSize: 14.5, lineHeight: 1.55, color: '#5A5046' }}>
+        Your conference will appear publicly on gavelling.com/conferences/explore and delegates will be able to apply
+      </p>
+      {publishError && (
+        <p role="alert" style={{ margin: 0, padding: '0 6px 8px', fontSize: 14, color: RED }}>{publishError}</p>
+      )}
+    </PopupCard>
   );
 }

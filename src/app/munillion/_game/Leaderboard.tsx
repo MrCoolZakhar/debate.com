@@ -15,11 +15,7 @@ import { friendlyError } from '@/lib/friendlyError';
 import { munFinalBoard, munLeaderboard, rememberSaveAfterAuth, type MunBoard, type MunBoardRow } from '@/lib/munillion';
 import ProfileLink from '@/components/ProfileLink';
 import CountryFlag from './Flag';
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
-}
+import PersonFace from '@/components/PersonFace';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -30,21 +26,12 @@ function placeClass(place: number | null | undefined): string {
   return '';
 }
 
-function Avatar({ name, avatar }: { name: string; avatar: string | null | undefined }) {
-  return avatar ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className="mn-board-av" src={avatar} alt="" width={32} height={32} loading="lazy" decoding="async" />
-  ) : (
-    <span className="mn-board-av mn-px" aria-hidden>{initials(name)}</span>
-  );
-}
-
 function Row({ r, rowRef }: { r: MunBoardRow; rowRef?: (el: HTMLLIElement | null) => void }) {
   return (
     <li ref={rowRef} className={`mn-board-row${r.me ? ' is-me' : ''}${placeClass(r.place)}`}>
       <span className={`mn-board-place mn-px${placeClass(r.place)}`}>{fmt(r.place)}</span>
       <ProfileLink userId={r.id} name={r.name} newTab className="mn-board-who">
-        <Avatar name={r.name} avatar={r.avatar} />
+        <PersonFace name={r.name} url={r.avatar} size={36} style={{ outline: 'none', border: '2px solid #0B0E13' }} />
         <span style={{ minWidth: 0 }}>
           <span className="mn-board-name mn-tx">{r.name}</span>
           {r.country ? <span className="mn-board-from mn-tx"><CountryFlag country={r.country} size={14} />{r.country}</span> : null}
@@ -163,7 +150,7 @@ export function BoardBody({ signedIn, preview, playing, refreshKey, tall = false
           >
             <span className={`mn-board-place mn-px${placeClass(me.place)}`}>{fmt(me.place)}</span>
             <span className="mn-board-who">
-              <Avatar name={name} avatar={me.avatar} />
+              <PersonFace name={name} url={me.avatar} size={36} style={{ outline: 'none', border: '2px solid #0B0E13' }} />
               <span style={{ minWidth: 0 }}>
                 <span className="mn-board-name mn-tx">{name}</span>
                 {me.country ? <span className="mn-board-from mn-tx"><CountryFlag country={me.country} size={14} />{me.country}</span> : null}

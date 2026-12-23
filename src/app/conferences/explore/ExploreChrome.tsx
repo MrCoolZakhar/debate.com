@@ -25,13 +25,13 @@ const FOREST = '#1B3828';
 
 /** The main button (taste board two): a forest gradient rounded rectangle, sentence case. */
 export const PRIMARY_BUTTON: React.CSSProperties = {
-  background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)',
-  color: '#FFFFFF', border: 'none', borderRadius: '11px', cursor: 'pointer',
+  background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
+  color: '#FFFFFF', border: 'none', borderRadius: '12px', cursor: 'pointer',
   fontFamily: FONT, fontWeight: 700,
 };
 /** The second button: an ink outline rectangle. */
 export const SECONDARY_BUTTON: React.CSSProperties = {
-  background: '#FFFFFF', color: INK, border: `1.5px solid ${INK}`, borderRadius: '11px', cursor: 'pointer',
+  background: '#FFFFFF', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)', borderRadius: '12px', cursor: 'pointer',
   fontFamily: FONT, fontWeight: 700,
 };
 

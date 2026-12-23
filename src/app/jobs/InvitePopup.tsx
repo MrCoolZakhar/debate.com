@@ -183,7 +183,7 @@ export default function InvitePopup({ invite, onClose, onViewListing, onDeclined
 
 const CSS = `
 .gv-inv-scrim{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:56px 16px 16px;background:rgba(28,20,16,0.45);overflow-y:auto}
-.gv-inv-panel{position:relative;width:100%;max-width:520px;margin:auto 0;border-radius:24px;background:#FFFFFF;box-shadow:0 30px 80px -20px rgba(0,0,0,0.45);outline:none;color:${INK}}
+.gv-inv-panel{position:relative;width:100%;max-width:520px;margin:auto 0;border-radius:28px;background:#FFFFFF;box-shadow:0 30px 80px -20px rgba(0,0,0,0.45);outline:none;color:${INK}}
 .gv-inv-logo{position:absolute;top:-38px;left:50%;transform:translateX(-50%);display:inline-flex;border-radius:9999px;background:#FFFFFF;padding:4px;box-shadow:0 8px 22px -8px rgba(27,56,40,0.35)}
 .gv-inv-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:none;border-radius:9999px;background:transparent;color:${INK_SOFT};cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .gv-inv-x:hover{background:rgba(28,20,16,0.06);color:${INK}}
@@ -199,10 +199,11 @@ const CSS = `
 .gv-inv-about{margin:0;font-size:14.5px;line-height:1.55;color:#2E271F;text-align:left;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .gv-inv-body>ul.flex-wrap{justify-content:center}
 .gv-inv-btns{display:flex;gap:10px;margin-top:6px}
-.gv-inv-btns>button{flex:1 1 0;min-height:50px;border-radius:11px;font-family:${FONT};font-size:15.5px;font-weight:700;cursor:pointer}
-.gv-inv-second{border:1.5px solid ${INK};background:#FFFFFF;color:${INK}}
-.gv-inv-second:hover{background:#F7F4EE}
-.gv-inv-main{border:none;color:#FFFFFF;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%);box-shadow:0 6px 16px rgba(27,56,40,0.22)}
+.gv-inv-btns>button{flex:1 1 0;min-height:50px;border-radius:14px;font-family:${FONT};font-size:15.5px;font-weight:700;cursor:pointer}
+.gv-inv-second{border:none;background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
+.gv-inv-second:hover{background:#FAF8F3}
+.gv-inv-main{border:none;color:#FFFFFF;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)}
+.gv-inv-main:hover:not(:disabled){background:#234733}
 .gv-inv-main:disabled{opacity:0.6;cursor:default}
 .gv-inv-decline{display:flex;justify-content:center}
 .gv-inv-decline button{min-height:40px;padding:0 8px;border:none;background:none;cursor:pointer;font-family:${FONT};font-size:14.5px;font-weight:700;color:${DANGER};text-decoration:underline;text-underline-offset:3px}
@@ -210,5 +211,6 @@ const CSS = `
 .gv-inv-err{margin:0;font-size:13.5px;color:${DANGER}}
 .gv-inv-panel :is(button):focus{outline:none}
 .gv-inv-panel :is(button):focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
+@media (max-width:639px){.gv-inv-scrim{padding:56px 0 0}.gv-inv-panel{max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}}
 @media (max-width:480px){.gv-inv-body{padding:50px 20px 20px}.gv-inv-btns{flex-direction:column}}
 `;

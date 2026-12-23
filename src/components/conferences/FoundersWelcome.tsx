@@ -152,7 +152,7 @@ const CSS = `
 .gv-fw-ways{display:flex;flex-wrap:wrap;gap:8px}
 .gv-fw-way{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:10px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px rgba(27,56,40,0.18);font-family:${OUTFIT};font-size:12.5px;font-weight:700;color:#1B3828;text-decoration:none;cursor:pointer}
 .gv-fw-way:hover{background:#F3F0E7}
-.gv-fw-go{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 24px;text-decoration:none;border-radius:12px;border:none;cursor:pointer;background-image:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:700;box-shadow:0 2px 4px rgba(27,56,40,0.16),0 10px 24px rgba(27,56,40,0.22);transition:transform 120ms ease}
+.gv-fw-go{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 24px;text-decoration:none;border-radius:13px;border:none;cursor:pointer;background:#1B3828;color:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);transition:transform 120ms ease}
 .gv-fw-go:active{transform:scale(0.98)}
 .gv-fw-skip{align-self:flex-start;padding:0;border:none;background:none;cursor:pointer;font-family:${OUTFIT};font-size:13px;font-weight:700;color:#1B3828;text-decoration:underline;text-underline-offset:3px}
 .gv-fw-x{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;border-radius:999px;border:none;background:rgba(255,255,255,0.92);color:#544B3E;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(27,56,40,0.14)}

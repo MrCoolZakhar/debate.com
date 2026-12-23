@@ -210,7 +210,6 @@ export const trMainB: LocaleStrings = {
   voting_roster_joined: '{names} bu komiteye katıldı.',
   voting_roster_open_roll_call: 'Onları oturtmak için yoklamayı açın.',
   voting_roster_not_in_vote: 'Bu oylamaya dahil değiller.',
-  voting_observer_write_failed: 'Gözlemci levhası değiştirilemedi. Başkan şifrenizi kontrol edip tekrar deneyin.',
   voting_mark_present: 'En az 1 delegeyi mevcut işaretleyin',
   voting_sponsors: 'Sunucular',
   voting_in_favour: 'Kabul',

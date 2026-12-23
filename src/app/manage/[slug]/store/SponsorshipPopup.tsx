@@ -110,7 +110,6 @@ export default function SponsorshipPopup({ conferenceId, available, used, confer
 
 /** The kit's bundle chips are drawn for forest; these sit on cream. */
 export const LIGHT_CHIP_CSS = `
-.gv-buy-panel.gv-st-pop .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 /* Sponsorship fits one screen at 1280x800 (25 Sep 2026): tighter rhythm. */
 .gv-buy-panel.gv-sp-fit{min-height:0}
 .gv-buy-panel.gv-sp-fit .gv-buy-left{gap:14px;padding-top:26px;padding-bottom:22px}

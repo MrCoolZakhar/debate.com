@@ -20,6 +20,7 @@ import type { Conference } from '@/app/manage/[slug]/layout';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyIfNeeded, turnOnDefaultEmail } from '@/lib/emailEvents';
 import { useConfirmModal } from '@/components/ConfirmModal';
+import CrispButton from '@/components/CrispButton';
 import {
   OUTFIT, MONO, POOL_MEMBER_SELECT,
   fetchSearchPool, performSwap, markNotAttending, undoNotAttending, eligibleTransferRecipients,
@@ -52,7 +53,7 @@ function TransferSpotModal({
     <ModalOverlay onClose={onClose}>
       <div
         className="p-6"
-        style={{ width: 'min(92vw, 440px)', backgroundColor: NEU.surface, borderRadius: 24, maxHeight: '80dvh', overflowY: 'auto', boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)` }}
+        style={{ width: 'min(92vw, 440px)', backgroundColor: NEU.surface, borderRadius: 28, maxHeight: '80dvh', overflowY: 'auto', boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)` }}
       >
         <h3 className="font-black text-base mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>Transfer Spot</h3>
         <p className="text-xs mb-4" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
@@ -87,13 +88,7 @@ function TransferSpotModal({
             </NeuInset>
           ))}
         </div>
-        <button
-          onClick={onClose}
-          className="w-full mt-4 rounded-full py-2.5 font-bold text-sm focus:outline-none"
-          style={{ border: 'none', color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm, fontFamily: OUTFIT, letterSpacing: 0 }}
-        >
-          Cancel
-        </button>
+        <CrispButton tone="line" onClick={onClose} className="w-full mt-4">Cancel</CrispButton>
       </div>
     </ModalOverlay>
   );
@@ -103,19 +98,9 @@ function TransferSpotModal({
 
 function ActionButton({ label, onClick, danger, busy }: { label: string; onClick: () => void; danger?: boolean; busy?: boolean }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={busy}
-      className="focus:outline-none"
-      style={{
-        fontSize: 10, fontWeight: 800, color: danger ? NEU.muted : NEU.forest, fontFamily: MONO, letterSpacing: 0,
-        opacity: busy ? 0.5 : 1, cursor: busy ? 'wait' : 'pointer',
-      }}
-      onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.color = danger ? '#8B2020' : NEU.green; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = danger ? NEU.muted : NEU.forest; }}
-    >
+    <CrispButton tone="line" size={32} onClick={onClick} disabled={busy} style={danger ? { color: '#8B2020', fontSize: 13 } : { fontSize: 13 }}>
       {busy ? '…' : label}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -171,7 +156,7 @@ function IndependentCard({
       )}
 
       {!waived && (
-        <div className="mt-3.5 flex items-center gap-4">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
           {paid && !notAttending && <ActionButton label="Transfer spot" onClick={onTransfer} busy={busy} />}
           {openSpot && <ActionButton label="Give spot" onClick={onTransfer} busy={busy} />}
           {!notAttending && <ActionButton label="Not attending" onClick={onNotAttending} danger busy={busy} />}

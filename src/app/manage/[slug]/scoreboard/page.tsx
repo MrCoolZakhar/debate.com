@@ -212,8 +212,8 @@ export default function ScoreboardPage() {
               onClick={exportCsv}
               className="focus:outline-none"
               style={{
-                fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: NEU.gold, background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%)',
-                border: 'none', borderRadius: 12, padding: '0 20px', minHeight: 46, cursor: 'pointer',
+                fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: '#FFFFFF', background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
+                border: 'none', borderRadius: 13, padding: '0 20px', minHeight: 46, cursor: 'pointer',
                 display: 'inline-flex', alignItems: 'center', gap: 7,
               }}
             >

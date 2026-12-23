@@ -20,10 +20,11 @@ export type PlateMotif = 'gavel' | 'ladder' | 'podium' | 'rooms' | 'panels' | 'b
 
 export interface Shelf {
   key: BlogCategory;
-  /** The filter chip and the card eyebrow. Sentence case, never a shouted eyebrow. */
+  /** The shelf's title and the line on its cards. Title Case, never capitals. */
   label: string;
-  /** One line under the shelf heading on the index. Short: §7 hates walls of text. */
-  lead: string;
+  /** The premium guide highlighted on this shelf of /blog. One the row at the top
+   *  does not lead with, so the page sells as many of them as it can. */
+  premium: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties; className?: string }>;
   /** Ink-strength accent: glyphs, rules, the cover drawing's line work. */
   accent: string;
@@ -39,7 +40,7 @@ export const SHELVES: Record<BlogCategory, Shelf> = {
   chairing: {
     key: 'chairing',
     label: 'Chairing',
-    lead: 'Running the room, from the gavel down.',
+    premium: 'paid-chairing-playbook',
     icon: Gavel,
     accent: '#2A5A3C',
     wash: 'rgba(42, 90, 60, 0.10)',
@@ -47,8 +48,8 @@ export const SHELVES: Record<BlogCategory, Shelf> = {
   },
   procedure: {
     key: 'procedure',
-    label: 'Rules and procedure',
-    lead: 'What the rules actually say, and what conferences actually do.',
+    label: 'Rules and Procedure',
+    premium: 'clause-bank',
     icon: Scale,
     accent: '#2F6076',
     wash: 'rgba(47, 96, 118, 0.10)',
@@ -56,8 +57,8 @@ export const SHELVES: Record<BlogCategory, Shelf> = {
   },
   delegates: {
     key: 'delegates',
-    label: 'For delegates',
-    lead: 'Speeches, papers, blocs and the awards at the end of them.',
+    label: 'For Delegates',
+    premium: 'specialised-committees',
     icon: Mic,
     accent: '#3D7A52',
     wash: 'rgba(61, 122, 82, 0.11)',
@@ -65,8 +66,8 @@ export const SHELVES: Record<BlogCategory, Shelf> = {
   },
   organisers: {
     key: 'organisers',
-    label: 'For organisers',
-    lead: 'Planning a conference, briefing a dais, getting through the day.',
+    label: 'For Organisers',
+    premium: 'partnerships-playbook',
     icon: CalendarRange,
     accent: '#8A3B12',
     wash: 'rgba(138, 59, 18, 0.09)',
@@ -74,8 +75,8 @@ export const SHELVES: Record<BlogCategory, Shelf> = {
   },
   software: {
     key: 'software',
-    label: 'Tools and comparisons',
-    lead: 'What the software does, what it costs, and where each one wins.',
+    label: 'Tools and Comparisons',
+    premium: 'committee-design',
     icon: LayoutGrid,
     accent: '#7A5812',
     wash: 'rgba(122, 88, 18, 0.10)',
@@ -138,4 +139,15 @@ export function byNewest(posts: BlogPost[]): BlogPost[] {
       return d !== 0 ? d : a.i - b.i;
     })
     .map((x) => x.p);
+}
+
+/** A post's description cut to the line or two a small card holds, at a comma or the
+ *  end of a sentence, never inside a phrase. Without such a place it comes back whole. */
+export function postOverview(description: string): string {
+  let end = 0;
+  for (const m of description.matchAll(/[,:;.](?= )/g)) {
+    const at = m.index ?? 0;
+    if (at >= 45 && at <= 88) end = at;
+  }
+  return end ? description.slice(0, end) : description;
 }

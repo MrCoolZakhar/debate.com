@@ -44,7 +44,7 @@ const CSS = `
 .gv-bye-title{margin:0;font-size:clamp(28px,3.4vw,38px);font-weight:800;letter-spacing:-0.02em;line-height:1.1;padding-right:36px}
 .gv-bye-line{margin:0;font-size:16px;line-height:1.55;color:#4A4238}
 .gv-bye-link{color:#1B3828;font-weight:800;text-decoration:underline;text-underline-offset:3px}
-.gv-bye-btn{align-self:flex-start;min-height:50px;padding:0 24px;border:none;border-radius:11px;cursor:pointer;font-family:${FONT};font-size:16px;font-weight:700;color:#FFFFFF;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%);box-shadow:0 6px 16px rgba(27,56,40,0.22)}
+.gv-bye-btn{align-self:flex-start;min-height:50px;padding:0 24px;border:none;border-radius:14px;cursor:pointer;font-family:${FONT};font-size:16px;font-weight:700;color:#FFFFFF;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)}
 .gv-bye-btn:disabled{opacity:0.7;cursor:default}
 .gv-bye-btn:focus{outline:none}
 .gv-bye-btn:focus-visible{outline:2px solid #1B3828;outline-offset:3px}

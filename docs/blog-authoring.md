@@ -56,7 +56,7 @@ In `src/app/blog/posts.ts`, in the array, at the position you want it read in
 | `date` | ISO, the day it is published. |
 | `updated` | ISO. **Leave it out** until the content really changes. It is the sitemap's `lastmod`, and a lastmod that moves for nothing teaches Google to ignore ours. |
 | `readingMinutes` | Whole minutes: words / 220, rounded up. |
-| `featured` | At most ONE post in the file may set it. That post is the first of the "Start here" thumbnails at the top of `/blog`. |
+| `featured` | At most ONE post in the file may set it. That post is the first of the "Start Here" cards at the top of `/blog`. |
 | `related` | Optional. Slugs to put FIRST in this post's "Keep reading" block. Rarely needed; see below. |
 | `photo` | Optional. A photo id from `src/components/blog/photos.ts`: the article hero and the index card. Leave it out and the post gets the drawn cover. See section 5. |
 | `author` | Optional. `'peter'` (see `src/components/blog/authors.ts`). Adds a byline and an author box; the post's JSON-LD `author` must then be `authorJsonLd('peter')`. Leave it out for a post published by Gavelling. |

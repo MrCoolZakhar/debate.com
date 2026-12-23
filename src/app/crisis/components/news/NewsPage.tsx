@@ -1,9 +1,9 @@
 'use client';
-// Gavelling Crisis: the news page (/news, and the press home).
+// Gavelling Crisis: the news page (/news). The crisis's own news only: conference press releases live on the Press Desk (Peter, 23 Dec 2026).
 // Staff write news, save drafts and publish. Everyone reads the published history (RLS decides what they see).
 
 import { useMemo, useState } from 'react';
-import { FileText, Newspaper, Pencil, Radio, Send } from 'lucide-react';
+import { FileText, Pencil, Radio, Send } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { crisisError, publishNews, saveNews } from '@/lib/crisis/api';
@@ -11,7 +11,6 @@ import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Btn, Card, CardTitle, CK } from '../../crisisKit';
 import NewsComposer from './NewsComposer';
-import PressReleasesCard from './PressReleasesCard';
 import { audienceLabel, newsTime, newsTimeTitle, NewsHistory } from './NewsList';
 import { useCrisisNews } from './useCrisisNews';
 import { ALL_ROOMS, useNewsDraft } from './useNewsDraft';
@@ -164,10 +163,9 @@ export default function NewsPage() {
 
   return (
     <div style={{ paddingTop: 8 }}>
-      <h1 className="flex items-center gap-2" style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800, color: CK.ink }}><Newspaper size={24} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />News</h1>
       {v.staff ? (
         <div className="grid gap-4 lg:grid-cols-2 items-start">
-          <div className="grid gap-4"><PressReleasesCard />{composer}{draftList}</div>
+          <div className="grid gap-4">{composer}{draftList}</div>
           {history}
         </div>
       ) : (

@@ -25,7 +25,7 @@ import {
 import { FitTip, explainReason, missingSignals } from '@/app/manage/[slug]/allocations/fitReasons';
 import {
   type AcceptedApp, type AllocationRow, type CommitteeData, type Suggestion,
-  CommitteeLogo, CountryFlag, PersonAvatar, ageOf, committeeLabels, FIT_LIGHT_COLORS, fitLightColors, fitPctLabel, reasonContext, OUTFIT,
+  CommitteeLogo, PersonAvatar, ageOf, committeeLabels, FIT_LIGHT_COLORS, fitLightColors, fitPctLabel, reasonContext, OUTFIT,
 } from '@/app/manage/[slug]/allocations/assignmentKit';
 
 export const CARD_SHADOW = '0 1px 2px rgba(27,56,40,0.06), 0 8px 24px rgba(27,56,40,0.08)';
@@ -72,22 +72,9 @@ export function AvatarWithFlag({ name, url, size, nationality, userId, nested }:
   userId?: string | null;
   nested?: boolean;
 }) {
-  const f = Math.max(14, Math.round(size * 0.4));
-  const r = size / 2;
-  // The flag's centre on the avatar's edge at 45 degrees, bottom right.
-  const off = Math.round(r + r * Math.SQRT1_2 - f / 2);
   return (
-    <span className="relative inline-flex flex-shrink-0" style={{ width: size, height: size }}>
-      <PersonAvatar name={name} url={url} size={size} userId={userId} nested={nested} />
-      {nationality && (
-        <span
-          className="absolute inline-flex"
-          title={nationality.name}
-          style={{ left: off, top: off, lineHeight: 0, borderRadius: 999, boxShadow: '0 0 0 2px #FFFFFF, 0 1px 3px rgba(27,56,40,0.28)', pointerEvents: 'none' }}
-        >
-          <CountryFlag code={nationality.code} w={f} h={f} alt={nationality.name} />
-        </span>
-      )}
+    <span className="inline-flex flex-shrink-0" title={nationality?.name}>
+      <PersonAvatar name={name} url={url} size={size} country={nationality?.code} userId={userId} nested={nested} />
     </span>
   );
 }
@@ -142,16 +129,14 @@ export function PersonIdentity({ app, avatar = 38, nameSize = 15, lineSize = 12.
 // ── The soft secondary button (owner, 21 Oct 2026) ──────────────────────────
 // "I really don't like the dark green buttons, especially when there are
 // multiple": at most ONE solid forest button per view; every repeated row
-// action (Assign, Give, Cancel) is this white pill with forest text and a thin
-// border, a tint on hover and a press scale.
+// action (Assign, Give, Cancel) is the white line button (CrispButton's line look).
 export const SOFT_BTN_CLASS = [
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/25',
-  'inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap rounded-full',
-  'bg-white text-[#1B3828] font-semibold border border-[#1B3828]/20',
-  'shadow-[0_1px_2px_rgba(27,56,40,0.07)]',
-  'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]',
-  'enabled:hover:bg-[#F4F0E6] enabled:hover:border-[#1B3828]/45 enabled:hover:shadow-[0_2px_8px_rgba(27,56,40,0.12)]',
-  'enabled:active:scale-[0.96] disabled:opacity-55 disabled:cursor-default',
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]',
+  'inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap border-0',
+  'bg-white text-[#1C1410] font-bold',
+  'shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18),0_1px_1px_rgba(28,20,16,0.06)]',
+  'transition-[background-color,transform] duration-150',
+  'enabled:hover:bg-[#FAF8F3] enabled:active:scale-[0.96] disabled:opacity-55 disabled:cursor-default',
 ].join(' ');
 
 export function SoftButton({ children, onClick, disabled, size = 'md', title, ariaLabel, style }: {
@@ -172,7 +157,7 @@ export function SoftButton({ children, onClick, disabled, size = 'md', title, ar
       title={title}
       aria-label={ariaLabel}
       className={SOFT_BTN_CLASS}
-      style={{ height: sm ? 30 : 34, padding: sm ? '0 13px' : '0 16px', fontFamily: OUTFIT, fontSize: sm ? 12.5 : 13, cursor: disabled ? 'default' : 'pointer', ...style }}
+      style={{ height: sm ? 30 : 34, padding: sm ? '0 13px' : '0 16px', borderRadius: sm ? 8 : 10, fontFamily: OUTFIT, fontSize: sm ? 12.5 : 13, cursor: disabled ? 'default' : 'pointer', ...style }}
     >
       {children}
     </button>

@@ -42,7 +42,7 @@ export async function GET(
   // separate facts read as two facts, where a joined line reads as a caption.
   const chips: CardChip[] = counts
     ? [
-        { label: plural(counts.conferences, 'conference', 'conferences') },
+        { label: plural(counts.conferences, 'upcoming conference', 'upcoming conferences') },
         { label: plural(counts.countries, 'country', 'countries') },
       ]
     : [{ label: 'gavelling.com' }];

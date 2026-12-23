@@ -210,7 +210,6 @@ export const csMainB: LocaleStrings = {
   voting_roster_joined: 'K tomuto výboru se připojili: {names}.',
   voting_roster_open_roll_call: 'Otevřete prezenci a usaďte je.',
   voting_roster_not_in_vote: 'Tohoto hlasování se neúčastní.',
-  voting_observer_write_failed: 'Cedulku pozorovatele se nepodařilo změnit. Zkontrolujte heslo předsedajícího a zkuste to znovu.',
   voting_mark_present: 'Označte alespoň 1 delegáta jako přítomného',
   voting_sponsors: 'Předkladatelé',
   voting_in_favour: 'Pro',

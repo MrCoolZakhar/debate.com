@@ -5,15 +5,10 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
-import {
-  Mail, AlertTriangle, Send, Bell, Copy, X, ChevronDown,
-  Wrench,
-  Zap, Clock,  PenLine, Plus,  Users, CheckCircle2,
-    FileText,  Info, XCircle, CircleDashed,
-  
-} from 'lucide-react';
+import { AlertTriangle, FileText, Info } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
+import { readAllRows } from '@/lib/publicConferences';
 import { readFeeTokens } from '@/lib/feeToken';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
@@ -24,7 +19,7 @@ import {
 } from '@/lib/emailTokens';
 import { ALWAYS_ON_EMAILS } from './alwaysOnEmails';
 import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, type EventDef, type EventKey } from '@/lib/emailEvents';
-import { EASE, NEU, NEU_GRADIENTS, Emoji3D, NeuIconDisc } from '@/components/neu';
+import { NEU, Emoji3D } from '@/components/neu';
 import {
   SOFT, GREEN_INK, RED,
   CARD_BORDER, 
@@ -57,12 +52,15 @@ import GuidedWalkthrough, {
   TourGold, TourGreen, OTTER_INTRO, OTTER_OUTRO, type WalkthroughStep,
 } from '@/components/GuidedWalkthrough';
 import ProfileLink from '@/components/ProfileLink';
-import Portal from '@/components/Portal';
+import PersonFace from '@/components/PersonFace';
+import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { friendlyError, plainOrFallback, UserFacingError } from '@/lib/friendlyError';
 import { formatConferenceDates } from '@/lib/conferenceDates';
 import { waitingSince } from './waitingOnReply';
 import MessagesHeader, { type MessagesTab } from './MessagesHeader';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import SentSplit, { type SentDetail, type SentItem } from './SentSplit';
 import InboxSplit, { type SplitThread, type SplitDetail } from './InboxSplit';
 import AutomaticEmailsList, { type AutoGroup, type AutoRow } from './AutomaticEmailsList';
 import { JOURNEY, EVENT_JOURNEY, EVENT_COPY, REMINDER_OF, automaticEventListed } from './automaticEmails';
@@ -199,15 +197,22 @@ interface OutboxDetailRow {
   fallback_fields?: string[] | null;
 }
 
-/** One row of the whole outbox, summary columns only (no bodies). This is what
- *  lets the Sent feed show AUTOMATIC traffic — the majority of real sends have
- *  no email_sends row at all, only outbox rows written by queueEventEmail. */
-interface OutboxFeedRow extends OutboxDetailRow {
+/** One line of `sent_email_summary`: a template (or a subject with none), a day
+ *  and a send, already counted by the database. Reading the rows themselves
+ *  stopped at 1,000, so the biggest conferences saw wrong numbers. */
+interface OutboxSummaryRow {
   template_id: string | null;
   email_send_id: string | null;
-  subject: string;
-  created_at: string;
-  send_after: string | null;
+  day: string;
+  subject: string | null;
+  latest_at: string;
+  count: number;
+  delivered: number;
+  failed: number;
+  pending: number;
+  held: number;
+  fallback: number;
+  fallback_fields: string[] | null;
 }
 
 /** Automatic outbox rows grouped by event + day — one feed entry per burst. */
@@ -225,7 +230,8 @@ interface AutoSendGroup {
   /** Rows that went out as our default copy (fallback_fields), and their fields. */
   fallback: number;
   fallbackFields: string[];
-  rows: OutboxFeedRow[];
+  /** What to ask the database for when its people are opened. */
+  sources: { templateId: string | null; subject: string | null }[];
 }
 
 
@@ -560,7 +566,7 @@ function formatSentAt(iso: string | null): string | null {
   const d = new Date(iso);
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const isToday = d.toDateString() === new Date().toDateString();
-  return isToday ? time : `${time} · ${formatDate(iso)}`;
+  return isToday ? time : `${time}, ${formatDate(iso)}`;
 }
 
 function formatDateRange(start: string, end: string): string {
@@ -659,90 +665,22 @@ function toggleInSet<T>(set: Set<T>, value: T): Set<T> {
   return next;
 }
 
-// Dots keep their status hues; TEXT uses the inks that actually pass on the
-// tinted chip surfaces (see ../live/tokens for the measurements — #3D7A52 is
-// 4.30:1 and #B6871F 2.72:1, both fail as text).
-const STATUS_COLORS: Record<string, { text: string; Icon: typeof Clock }> = {
-  sent:      { text: GREEN_INK, Icon: CheckCircle2 },
-  scheduled: { text: GOLD_INK, Icon: Clock },
-  draft:     { text: SOFT, Icon: PenLine },
-  failed:    { text: RED, Icon: XCircle },
-  pending:   { text: GOLD_INK, Icon: Clock },
+/** What the outbox says about one person, in the organiser's words. */
+const OUTBOX_WORDS: Record<string, { text: string; ink: string }> = {
+  sent: { text: 'Delivered', ink: GREEN_INK },
+  failed: { text: 'Failed', ink: RED },
+  pending: { text: 'Sending', ink: GOLD_INK },
+  sending: { text: 'Sending', ink: GOLD_INK },
+  held: { text: 'Paused', ink: GOLD_INK },
 };
 
-function outboxStatusColor(status: string) {
-  return STATUS_COLORS[status] ?? { text: SOFT, Icon: CircleDashed };
+const peopleCount = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'person' : 'people'}`;
+
+/** "21 Dec", with the year only when it is not this one. */
+function shortDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 }
-
-// ── Small shared bits ─────────────────────────────────────────────────────────
-
-
-function GhostBtn({
-  onClick, children, title: btnTitle, danger = false, disabled = false,
-}: {
-  onClick: () => void; children: React.ReactNode; title?: string; danger?: boolean; disabled?: boolean;
-}) {
-  const ink = danger ? RED : '#1C1410';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={btnTitle}
-      disabled={disabled}
-      className="rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none active:scale-[0.96] disabled:opacity-50"
-      style={{
-        border: danger ? '1px solid rgba(139,32,32,0.3)' : CARD_BORDER,
-        color: ink, backgroundColor: 'transparent', fontFamily: OUTFIT,
-        cursor: disabled ? 'default' : 'pointer', minHeight: 32,
-        transitionProperty: 'background-color, transform', transitionDuration: '180ms', transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={e => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = danger ? 'rgba(139,32,32,0.06)' : 'rgba(27,56,40,0.05)'; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** The landing's primary action. One step past the live page's forest buttons:
- *  a two-stop forest gradient, an inner top highlight so it reads extruded,
- *  gold ink (#EED98A on #1B3828 is 8.9:1), lift on hover, 0.96 press. */
-function PrimaryBtn({
-  onClick, children, icon: Icon, disabled = false,
-}: {
-  onClick: () => void; children: React.ReactNode; icon?: typeof Plus; disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-xl px-4 text-xs font-bold focus:outline-none active:scale-[0.96] disabled:opacity-60"
-      style={{
-        minHeight: 40,
-        background: 'linear-gradient(160deg, #24513A 0%, #1B3828 62%)',
-        color: '#EED98A', fontFamily: OUTFIT,
-        border: 'none', cursor: disabled ? 'default' : 'pointer',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px -2px rgba(27,56,40,0.28)',
-        transitionProperty: 'box-shadow, filter, transform', transitionDuration: '180ms', transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={e => {
-        if (disabled) return;
-        const el = e.currentTarget as HTMLElement;
-        el.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.22), 0 7px 16px -3px rgba(27,56,40,0.34)';
-        el.style.filter = 'brightness(1.06)';
-      }}
-      onMouseLeave={e => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px -2px rgba(27,56,40,0.28)';
-        el.style.filter = 'none';
-      }}
-    >
-      {Icon && <Icon size={14} strokeWidth={2.5} />} {children}
-    </button>
-  );
-}
-
 
 // ── New-email picker ─────────────────────────────────────────────────────────
 //
@@ -765,10 +703,6 @@ function PrimaryBtn({
 //   • The saved-emails list left with it: those rows already have a home in
 //     "In the works" on the landing, and duplicating them here made a picker
 //     that grew without bound.
-//
-// Rendered through `Portal` per the repo's floating-layer rule — no ancestor's
-// `overflow` can clip it, and it cannot inherit a stacking context from the
-// band it was opened from.
 function NewEmailModal({
   onClose, onPick, onCustom, reach,
 }: {
@@ -782,116 +716,37 @@ function NewEmailModal({
    *  use, so the card and the SEND button can never disagree. */
   reach: Record<string, number | null>;
 }) {
-  // Escape closes, and the scroll lock stops the landing drifting behind the
-  // scrim on trackpads.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-y-auto"
-        style={{ backgroundColor: 'rgba(27,56,40,0.42)', backdropFilter: 'blur(3px)' }}
-        onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Start a new email"
-      >
-        <div
-          className="relative w-full rounded-3xl p-5 sm:p-6 my-auto"
-          style={{
-            ...PANEL,
-            maxWidth: 760,
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.75), 0 0 0 1px rgba(27,56,40,0.07), 16px 18px 46px rgba(27,56,40,0.34)',
-            animation: `commsPop 220ms ${EASE} both`,
-          }}
-        >
-          <style>{`@keyframes commsPop{from{opacity:0;transform:translateY(10px) scale(0.985)}to{opacity:1;transform:none}}`}</style>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute focus:outline-none rounded-lg"
-            style={{ top: 12, right: 12, padding: 8, border: 'none', background: 'none', color: SOFT, cursor: 'pointer', lineHeight: 0 }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = SOFT; }}
-          >
-            <X size={16} />
-          </button>
-
-          <h2
-            style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 24, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.15, textWrap: 'balance' }}
-          >
-            What are you sending?
-          </h2>
-          <p style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 15, marginBlockStart: 4, textWrap: 'pretty' }}>
-            Pick a starting point. You can change every word.
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-2" style={{ marginBlockStart: 18 }}>
-            {AD_HOC_SEEDS.map(seed => {
-              const reachOf = seed.id in reach ? reach[seed.id] : null;
-              return (
-              <button
-                key={seed.id}
-                type="button"
-                onClick={() => onPick(seed)}
-                className="gv-seed rounded-2xl p-4 text-left flex items-start gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                style={{
-                  backgroundColor: '#FFFFFF', border: '2px solid rgba(27,56,40,0.10)', cursor: 'pointer',
-                  transitionProperty: 'border-color, transform', transitionDuration: '160ms', transitionTimingFunction: EASE,
-                }}
-              >
-                <span
-                  className="flex items-center justify-center rounded-xl flex-shrink-0"
-                  style={{ width: 44, height: 44, backgroundColor: 'rgba(238,217,138,0.5)' }}
-                  aria-hidden
-                >
-                  <Emoji3D name={seed.emoji} size={26} fallback={FileText} fallbackColor="#1B3828" />
-                </span>
-                <span className="min-w-0 flex-1 block">
-                  <span className="block" style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 16, fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                    {seed.title}
+    <PopupCard
+      title="What Are You Sending?" onClose={onClose} width={720}
+      footer={<CrispButton tone="line" onClick={onCustom}>Write my own</CrispButton>}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        {AD_HOC_SEEDS.map(seed => {
+          const reachOf = seed.id in reach ? reach[seed.id] : null;
+          return (
+            <button
+              key={seed.id}
+              type="button"
+              onClick={() => onPick(seed)}
+              className="text-start flex items-start gap-3 border-0 cursor-pointer bg-white shadow-[inset_0_0_0_1px_rgba(28,20,16,0.16)] hover:shadow-[inset_0_0_0_2px_#1B3828] transition-shadow focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]"
+              style={{ padding: 16, borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT }}
+            >
+              <Emoji3D name={seed.emoji} size={36} fallback={FileText} fallbackColor="#1B3828" />
+              <span className="min-w-0 flex-1 block">
+                <span className="block [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontSize: 16.5, fontWeight: 700, lineHeight: 1.25 }}>{seed.title}</span>
+                <span className="block" style={{ color: SOFT, fontSize: 14, lineHeight: 1.4, marginBlockStart: 3 }}>{seed.blurb}</span>
+                {reachOf !== null && (
+                  <span className="block" style={{ marginBlockStart: 6, color: reachOf === 0 ? SOFT : '#1B3828', fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    {reachOf === 0 ? 'Nobody yet' : `Goes to ${peopleCount(reachOf)}`}
                   </span>
-                  <span className="block" style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.4, marginBlockStart: 3, textWrap: 'pretty' }}>
-                    {seed.blurb}
-                  </span>
-                  {reachOf !== null && (
-                    <span className="flex items-center gap-1.5" style={{ marginBlockStart: 6, color: reachOf === 0 ? '#5A4A3C' : '#1B3828', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      <Users size={14} aria-hidden />
-                      {reachOf === 0 ? 'Nobody yet' : `Goes to ${reachOf.toLocaleString()} ${reachOf === 1 ? 'person' : 'people'}`}
-                    </span>
-                  )}
-                </span>
-              </button>
-              );
-            })}
-          </div>
-          <style>{`.gv-seed:hover{border-color:rgba(27,56,40,0.45)!important;transform:translateY(-1px)}@media (prefers-reduced-motion: reduce){.gv-seed{transition:none!important}.gv-seed:hover{transform:none}}`}</style>
-
-          {/* The one custom button, under a rule so it reads as the other
-              branch rather than a fifth template. */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-3"
-            style={{ marginBlockStart: 18, paddingBlockStart: 15, borderTop: '1px solid rgba(27,56,40,0.11)' }}
-          >
-            <p style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 14, textWrap: 'pretty', flex: '1 1 200px' }}>
-              Nothing here fits? Start with a blank email.
-            </p>
-            <PrimaryBtn icon={PenLine} onClick={onCustom}>Write my own</PrimaryBtn>
-          </div>
-        </div>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
-    </Portal>
+    </PopupCard>
   );
 }
 
@@ -987,7 +842,7 @@ function CommunicationsPageInner() {
   const [societies, setSocieties] = useState<Society[]>([]);
   const [roleConfigs, setRoleConfigs] = useState<RoleFeeConfig[]>([]);
   const [emailSends, setEmailSends] = useState<EmailSend[]>([]);
-  const [outboxFeed, setOutboxFeed] = useState<OutboxFeedRow[]>([]);
+  const [outboxFeed, setOutboxFeed] = useState<OutboxSummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
@@ -996,14 +851,13 @@ function CommunicationsPageInner() {
   // registry of self-sending emails, one click off the landing. Below 1024px
   // the inbox column collapses into its own tab.
   const [view, setView] = useState<CommsView>('home');
-  const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null);
-  /** Sent bodies are heavy, so each is read when its "View" is first pressed. */
-  const [sentBodies, setSentBodies] = useState<Record<string, string | null | 'loading'>>({});
-  const [recipientsExpandedId, setRecipientsExpandedId] = useState<string | null>(null);
-  const [autoExpandedKey, setAutoExpandedKey] = useState<string | null>(null);
-  const [worklistOpen, setWorklistOpen] = useState(true);
+  /** The email open under Emails you sent: `draft:`, `send:` or `auto:` and its id. */
+  const [sentKey, setSentKey] = useState<string | null>(null);
+  const [sentPeople, setSentPeople] = useState(false);
+  /** Sent bodies are heavy, so each is read when that email is first opened. */
+  const [sentBodies, setSentBodies] = useState<Record<string, { html: string | null } | 'loading' | 'error'>>({});
   const [dismissedRail, setDismissedRail] = useState<Record<string, number>>({});
-  const [outboxBySend, setOutboxBySend] = useState<Record<string, OutboxDetailRow[] | 'loading'>>({});
+  const [outboxBySend, setOutboxBySend] = useState<Record<string, OutboxDetailRow[] | 'loading' | 'error'>>({});
 
   // ── Inbox state ──
   const [inboxRequests, setInboxRequests] = useState<InboxRequest[]>([]);
@@ -1257,23 +1111,17 @@ function CommunicationsPageInner() {
   }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
 
-  // The whole outbox, summary columns only (no bodies) — feeds the Sent band's
-  // automatic-send groups, the delivered/failed splits and the fire counts on
-  // the Automatic emails registry. READ ONLY: this page stays a writer of
-  // pending rows + the delivery kicker; the cron jobs own everything else.
+  // Everything sent, counted by the database: feeds the automatic-send groups,
+  // the delivered/failed splits and the failure banner. The people behind one
+  // line are read only when somebody opens them (loadSentPeople).
   const loadOutboxFeed = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('outboxFeed');
-    const supabase = getAuthedClient(accessToken);
-    const { data, error } = await supabase
-      .from('email_outbox')
-      .select('id, template_id, email_send_id, recipient_application_id, recipient_email, subject, status, error, sent_at, created_at, send_after, fallback_fields')
-      .eq('conference_id', conferenceId)
-      .order('created_at', { ascending: false })
-      .limit(4000);
+    const { data, error } = await getAuthedClient(accessToken).rpc('sent_email_summary', { p_conf: conferenceId });
     if (!fresh()) return;
-    if (error) { loadFailed(); return; }
-    setOutboxFeed((data ?? []) as OutboxFeedRow[]);
+    const res = data as { ok?: boolean; groups?: OutboxSummaryRow[] } | null;
+    if (error || !res?.ok) { loadFailed(); return; }
+    setOutboxFeed(res.groups ?? []);
   }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
 
@@ -1381,20 +1229,13 @@ function CommunicationsPageInner() {
     });
   }, [conferenceId, accessToken, loadEmailSends, loadOutboxFeed]);
 
-  async function toggleSentBody(id: string) {
-    if (historyExpandedId === id) { setHistoryExpandedId(null); return; }
-    setHistoryExpandedId(id);
-    if (!accessToken || sentBodies[id] !== undefined) return;
+  async function loadSentBody(key: string) {
+    const id = key.startsWith('send:') ? key.slice(5) : null;
+    if (!id || !accessToken || (sentBodies[id] !== undefined && sentBodies[id] !== 'error')) return;
     setSentBodies(prev => ({ ...prev, [id]: 'loading' }));
     const { data, error } = await getAuthedClient(accessToken)
       .from('email_sends').select('body_html').eq('id', id).maybeSingle();
-    if (error || !data) {
-      setSentBodies(prev => { const next = { ...prev }; delete next[id]; return next; });
-      setHistoryExpandedId(open => (open === id ? null : open));
-      notifyErr(friendlyError(error, "Couldn't open this email. Please try again."), 'communications');
-      return;
-    }
-    setSentBodies(prev => ({ ...prev, [id]: (data as { body_html: string | null }).body_html }));
+    setSentBodies(prev => ({ ...prev, [id]: error || !data ? 'error' : { html: (data as { body_html: string | null }).body_html } }));
   }
 
   // ── Inbox derived data ───────────────────────────────────────────────────
@@ -1460,28 +1301,25 @@ function CommunicationsPageInner() {
       const t = r.template_id ? templateById.get(r.template_id) : undefined;
       if (t && !t.event_key) continue; // legacy ad-hoc rows without a send id
       const eventKey = t?.event_key ?? null;
-      const day = r.created_at.slice(0, 10);
-      const key = `${eventKey ?? `s:${r.subject}`}|${day}`;
+      const key = `${eventKey ?? `s:${r.subject}`}|${r.day}`;
       let g = map.get(key);
       if (!g) {
         g = {
-          key, eventKey, day, latestAt: r.created_at,
+          key, eventKey, day: r.day, latestAt: r.latest_at,
           label: eventKey ? getEventLabel(eventKey) : (r.subject || '(No subject)'),
-          count: 0, delivered: 0, failed: 0, pending: 0, held: 0, fallback: 0, fallbackFields: [], rows: [],
+          count: 0, delivered: 0, failed: 0, pending: 0, held: 0, fallback: 0, fallbackFields: [], sources: [],
         };
         map.set(key, g);
       }
-      g.count += 1;
-      if ((r.fallback_fields?.length ?? 0) > 0) {
-        g.fallback += 1;
-        for (const f of r.fallback_fields ?? []) if (!g.fallbackFields.includes(f)) g.fallbackFields.push(f);
-      }
-      if (r.status === 'sent') g.delivered += 1;
-      else if (r.status === 'failed') g.failed += 1;
-      else if (r.status === 'pending' || r.status === 'sending') g.pending += 1;
-      else if (r.status === 'held') g.held += 1;
-      if (r.created_at > g.latestAt) g.latestAt = r.created_at;
-      g.rows.push(r);
+      g.count += r.count;
+      g.delivered += r.delivered;
+      g.failed += r.failed;
+      g.pending += r.pending;
+      g.held += r.held;
+      g.fallback += r.fallback;
+      for (const f of r.fallback_fields ?? []) if (!g.fallbackFields.includes(f)) g.fallbackFields.push(f);
+      if (r.latest_at > g.latestAt) g.latestAt = r.latest_at;
+      g.sources.push({ templateId: r.template_id, subject: r.subject });
     }
     return [...map.values()].sort((a, b) => b.latestAt.localeCompare(a.latestAt));
   }, [outboxFeed, templateById]);
@@ -1492,9 +1330,9 @@ function CommunicationsPageInner() {
     for (const r of outboxFeed) {
       if (!r.email_send_id) continue;
       const s = m.get(r.email_send_id) ?? { delivered: 0, failed: 0, pending: 0 };
-      if (r.status === 'sent') s.delivered += 1;
-      else if (r.status === 'failed') s.failed += 1;
-      else s.pending += 1;
+      s.delivered += r.delivered;
+      s.failed += r.failed;
+      s.pending += r.count - r.delivered - r.failed;
       m.set(r.email_send_id, s);
     }
     return m;
@@ -1512,7 +1350,7 @@ function CommunicationsPageInner() {
     return items.sort((a, b) => b.at.localeCompare(a.at));
   }, [emailSends, autoGroups]);
 
-  const failedTotal = useMemo(() => outboxFeed.filter(r => r.status === 'failed').length, [outboxFeed]);
+  const failedTotal = useMemo(() => outboxFeed.reduce((n, r) => n + r.failed, 0), [outboxFeed]);
 
 
   // THE `lifecycle` COLUMN IS GONE FROM THIS FILE. It was a draft→ready flag
@@ -1870,6 +1708,21 @@ function CommunicationsPageInner() {
     }
     return ctx;
   }, [conference, profile, roleConfigs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The chosen draft or automatic email, drawn here from its wording: no read.
+  const sentDraft = sentKey ? adhocTemplates.find(t => `draft:${t.id}` === sentKey) ?? null : null;
+  const sentGroup = sentKey ? autoGroups.find(g => `auto:${g.key}` === sentKey) ?? null : null;
+  const sentEventKey = sentGroup?.eventKey ?? null;
+  const sentRender = useMemo(() => {
+    if (!conference) return '';
+    if (sentDraft) return renderEmailHtml({ blocks: normalizeBlocks(sentDraft.body_blocks, sentDraft.body), conference, ctx: testSendContext });
+    if (!sentEventKey) return '';
+    const functional = !!(EVENT_REGISTRY as readonly EventDef[]).find(e => e.key === sentEventKey)?.functional;
+    return eventEmailHtml(
+      eventEmailSource({ eventKey: sentEventKey, template: templatesByEvent.get(sentEventKey) ?? null, functional }),
+      sentEventKey, conference, testSendContext,
+    );
+  }, [conference, sentDraft, sentEventKey, templatesByEvent, testSendContext]);
 
   // The Design section's own preview iframe went with the section. The
   // composer's canvas already IS the live preview, rendering the sheet
@@ -2577,17 +2430,48 @@ function CommunicationsPageInner() {
     void loadOutboxFeed();
   }
 
-  async function toggleRecipientsExpanded(sendId: string) {
-    if (recipientsExpandedId === sendId) { setRecipientsExpandedId(null); return; }
-    setRecipientsExpandedId(sendId);
-    if (outboxBySend[sendId] || !session) return;
-    setOutboxBySend(prev => ({ ...prev, [sendId]: 'loading' }));
-    const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase
-      .from('email_outbox')
-      .select('id, recipient_email, status, error, sent_at, recipient_application_id, fallback_fields')
-      .eq('email_send_id', sendId);
-    setOutboxBySend(prev => ({ ...prev, [sendId]: (data ?? []) as OutboxDetailRow[] }));
+  /** Read once per email, when its people are first asked for. An automatic
+   *  email is one day of one event, so its rows are found by template and day. */
+  async function loadSentPeople(key: string) {
+    if (!session || !conferenceId || (outboxBySend[key] && outboxBySend[key] !== 'error')) return;
+    const group = key.startsWith('auto:') ? autoGroups.find(g => `auto:${g.key}` === key) : undefined;
+    if (!key.startsWith('send:') && !group) return;
+    setOutboxBySend(prev => ({ ...prev, [key]: 'loading' }));
+    const db = getAuthedClient(session.access_token);
+    const cols = 'id, recipient_email, status, error, sent_at, recipient_application_id, fallback_fields';
+    const reads = group
+      ? group.sources.map(src => readAllRows<OutboxDetailRow>((from, to) => {
+          const next = new Date(`${group.day}T00:00:00Z`);
+          next.setUTCDate(next.getUTCDate() + 1);
+          const q = db.from('email_outbox').select(cols)
+            .eq('conference_id', conferenceId).is('email_send_id', null)
+            .gte('created_at', `${group.day}T00:00:00Z`).lt('created_at', next.toISOString());
+          return (src.templateId ? q.eq('template_id', src.templateId) : q.is('template_id', null).eq('subject', src.subject ?? ''))
+            .order('id').range(from, to);
+        }))
+      : [readAllRows<OutboxDetailRow>((from, to) =>
+          db.from('email_outbox').select(cols).eq('email_send_id', key.slice(5)).order('id').range(from, to))];
+    const res = await Promise.all(reads);
+    setOutboxBySend(prev => ({ ...prev, [key]: res.some(x => x.error) ? 'error' : res.flatMap(x => x.data) }));
+  }
+
+  function showSentPeople(v: boolean) {
+    setSentPeople(v);
+    if (!sentKey) return;
+    if (v) void loadSentPeople(sentKey); else void loadSentBody(sentKey);
+  }
+
+  function openSent(key: string, people = false) {
+    setSentKey(key);
+    setSentPeople(people);
+    if (people) void loadSentPeople(key); else void loadSentBody(key);
+  }
+
+  /** "See who": the newest email that somebody did not get, opened on its people. */
+  function seeFailed() {
+    const hit = feedItems.find(i => (i.kind === 'auto' ? i.group.failed : splitBySendId.get(i.send.id)?.failed ?? 0) > 0);
+    selectTab('sent');
+    if (hit) openSent(hit.kind === 'auto' ? `auto:${hit.group.key}` : `send:${hit.send.id}`, true);
   }
 
   // ── "Explore emails" walkthrough ──────────────────────────────────────────
@@ -2748,134 +2632,135 @@ function CommunicationsPageInner() {
   const attachProblem = attachOn ? attachmentsProblem(builderAttachments) : null;
   const shownAttachments = attachOn ? builderAttachments : [];
 
-  // ── Row renderer for ad-hoc templates (SEND lives in the editor and is
-  // always visible, so these rows carry no state of their own) ─────────────
+  // ── Emails you sent ──────────────────────────────────────────────────────
 
-  function renderAdHocRow(t: EmailTemplate) {
+  function renderRecipientRow(r: OutboxDetailRow) {
+    const app = r.recipient_application_id ? appById.get(r.recipient_application_id) : undefined;
+    const name = app?.profiles?.display_name ?? app?.invited_name ?? null;
+    const word = OUTBOX_WORDS[r.status] ?? { text: r.status, ink: SOFT };
+    const sentLabel = formatSentAt(r.sent_at);
+    const failure = r.status === 'failed' && r.error ? friendlyDeliveryError(r.error, r.recipient_email) : null;
+    const noFields = r.fallback_fields?.length ? joinFieldLabels([...r.fallback_fields].sort()) : null;
     return (
-      <div
-        key={t.id}
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl px-4 py-3"
-        style={PANEL}
-      >
-        <div className="min-w-0 flex-1" style={{ minWidth: 180 }}>
-          <p className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{t.name}</p>
-          <p className="text-xs truncate mt-0.5" style={{ color: SOFT, fontFamily: OUTFIT }} title={`${t.subject || '(No subject)'} · Edited ${formatDate(t.updated_at)}`}>
-            {t.subject || '(No subject)'} · Edited {formatDate(t.updated_at)}
+      <li key={r.id} className="flex items-start gap-3 py-2.5" style={{ fontFamily: OUTFIT }}>
+        <PersonFace url={app?.profiles?.avatar_url} name={name ?? r.recipient_email} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 15.5, fontWeight: 700, lineHeight: 1.3, color: '#1C1410' }}>
+            <ProfileLink userId={app?.user_id} name={name}>{name ?? r.recipient_email ?? 'No email'}</ProfileLink>
           </p>
+          {name && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: SOFT }}>{r.recipient_email ?? 'No email'}</p>}
+          {failure && (
+            <p className="[overflow-wrap:anywhere]" style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.45, color: RED }}>
+              {failure.text}{' '}
+              {failure.fixable && (
+                <Link
+                  href={`/manage/${conference?.slug}/import?tab=imported${r.recipient_application_id ? `&fix=${r.recipient_application_id}` : ''}`}
+                  className="font-bold underline underline-offset-4 rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-[#B6871F]"
+                  style={{ color: '#1B3828' }}
+                >
+                  Fix it now
+                </Link>
+              )}
+            </p>
+          )}
+          {noFields && <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.45, color: RED }}>{`Got our default copy: no ${noFields} yet`}</p>}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <GhostBtn onClick={() => handleDuplicateTemplate(t)} title="Duplicate" disabled={duplicatingIds.has(t.id)}>
-            <Copy size={13} />
-          </GhostBtn>
-          <GhostBtn onClick={() => openBuilderForAdHoc(t)}>Edit</GhostBtn>
-          <button
-            onClick={() => openBuilderForAdHoc(t)}
-            className="rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none active:scale-[0.96]"
-            style={{
-              background: 'linear-gradient(160deg, #24513A 0%, #1B3828 62%)', color: '#EED98A', fontFamily: OUTFIT,
-              border: 'none', cursor: 'pointer', minHeight: 32,
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 3px 4px 9px rgba(27,56,40,0.26)',
-              transitionProperty: 'filter, transform', transitionDuration: '160ms', transitionTimingFunction: EASE,
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.07)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.filter = 'none'; }}
-          >
-            Send
-          </button>
-          <GhostBtn onClick={() => handleDeleteTemplate(t)} title="Delete" danger disabled={deletingIds.has(t.id)}>
-            <X size={13} />
-          </GhostBtn>
-        </div>
-      </div>
+        <p className="flex-shrink-0 text-end" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+          <b className="block" style={{ color: word.ink }}>{word.text}</b>
+          {sentLabel}
+        </p>
+      </li>
     );
   }
 
-  // ── Shared recipient row (avatar + name + delivery state) ─────────────────
-  // One renderer for both ad-hoc recipient breakdowns (lazy-fetched per send)
-  // and automatic groups (already loaded via the feed).
-  function renderRecipientRow(r: OutboxDetailRow) {
-    const rc = outboxStatusColor(r.status);
-    const app = r.recipient_application_id ? appById.get(r.recipient_application_id) : undefined;
-    const name = app?.profiles?.display_name ?? app?.invited_name ?? null;
-    const avatarUrl = app?.profiles?.avatar_url ?? null;
-    const sentLabel = formatSentAt(r.sent_at);
-    return (
-      <div
-        key={r.id}
-        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
-        style={{ backgroundColor: '#FAF8F3', border: '1px solid rgba(27,56,40,0.09)' }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <ProfileLink userId={app?.user_id} name={name}>
-            <span className="flex items-center gap-2 min-w-0">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="rounded-full object-cover flex-shrink-0"
-                  style={{ width: 24, height: 24, outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: -1 }}
-                />
-              ) : (
-                <span
-                  className="flex items-center justify-center rounded-full flex-shrink-0"
-                  style={{ width: 24, height: 24, backgroundColor: 'rgba(27,56,40,0.1)', color: '#1B3828', fontSize: 11, fontWeight: 700, fontFamily: OUTFIT }}
-                >
-                  {(name ?? r.recipient_email ?? '?').charAt(0).toUpperCase()}
-                </span>
-              )}
-              <span className="min-w-0">
-                {name && (
-                  <span className="block text-xs font-semibold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{name}</span>
-                )}
-                <span className="block [overflow-wrap:anywhere]" style={{ fontSize: name ? 10.5 : 12, color: name ? SOFT : '#1C1410', fontFamily: OUTFIT }}>
-                  {r.recipient_email ?? 'No email'}
-                </span>
-              </span>
-            </span>
-          </ProfileLink>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {(r.fallback_fields?.length ?? 0) > 0 && (
-            <span className="text-xs" style={{ color: RED, fontFamily: OUTFIT }}>
-              {`Default copy: no ${joinFieldLabels([...(r.fallback_fields ?? [])].sort())} yet`}
-            </span>
-          )}
-          {r.status === 'failed' && r.error && (() => {
-            const failure = friendlyDeliveryError(r.error, r.recipient_email);
-            return (
-              <>
-                <span className="text-xs [overflow-wrap:anywhere]" style={{ color: RED, fontFamily: OUTFIT }}>
-                  {failure.text}
-                </span>
-                {failure.fixable && (
-                  <Link
-                    href={`/manage/${conference?.slug}/import?tab=imported${r.recipient_application_id ? `&fix=${r.recipient_application_id}` : ''}`}
-                    className="inline-flex items-center gap-1 rounded-lg py-1 px-2.5 text-xs font-bold flex-shrink-0 focus:outline-none"
-                    style={{ border: '1px solid rgba(139,32,32,0.35)', color: RED, backgroundColor: 'rgba(139,32,32,0.06)', fontFamily: OUTFIT, textDecoration: 'none', whiteSpace: 'nowrap' }}
-                  >
-                    <Wrench size={11} /> Fix it now
-                  </Link>
-                )}
-              </>
-            );
-          })()}
-          {sentLabel && (
-            <span className="text-xs flex-shrink-0" style={{ color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-              {sentLabel}
-            </span>
-          )}
-          <span
-            className="inline-flex items-center gap-1 flex-shrink-0"
-            style={{ fontSize: 12, fontWeight: 700, fontFamily: OUTFIT, color: rc.text }}
-          >
-            <rc.Icon size={14} strokeWidth={2.2} aria-hidden />
-            {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
-          </span>
-        </div>
-      </div>
-    );
+  function recipientList(rows: OutboxDetailRow[]) {
+    // Whoever did not get it comes first.
+    const sorted = [...rows].sort((a, b) => Number(b.status === 'failed') - Number(a.status === 'failed'));
+    return <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{sorted.map(renderRecipientRow)}</ul>;
+  }
+
+  const quiet = (text: string) => <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: 15, color: SOFT }}>{text}</p>;
+
+  /** "412 delivered, 3 failed", or how many people when nothing is known per person. */
+  function sentCounts(c: { delivered: number; failed: number; pending: number; held?: number } | undefined, people: number): React.ReactNode {
+    const parts: React.ReactNode[] = [];
+    if (c?.delivered) parts.push(<span key="d">{c.delivered.toLocaleString('en-GB')} delivered</span>);
+    if (c?.failed) parts.push(<span key="f" style={{ color: RED }}>{c.failed.toLocaleString('en-GB')} failed</span>);
+    if (c?.pending) parts.push(<span key="p">{c.pending.toLocaleString('en-GB')} sending</span>);
+    if (c?.held) parts.push(<span key="h">{c.held.toLocaleString('en-GB')} paused</span>);
+    if (parts.length === 0) return peopleCount(people);
+    return parts.flatMap((x, i) => (i ? [', ', x] : [x]));
+  }
+
+  const sentItems: SentItem[] = [
+    ...adhocTemplates.map(t => ({ key: `draft:${t.id}`, title: t.name || t.subject || '(No subject)', line: `Draft, edited ${shortDate(t.updated_at)}`, draft: true })),
+    ...feedItems.map((i): SentItem => {
+      if (i.kind === 'auto') {
+        const g = i.group;
+        return { key: `auto:${g.key}`, title: g.label, line: `Automatic, ${shortDate(g.latestAt)}, ${peopleCount(g.count)}`, problem: g.failed ? `${g.failed} failed` : null };
+      }
+      const e = i.send;
+      const failed = splitBySendId.get(e.id)?.failed ?? 0;
+      return {
+        key: `send:${e.id}`, title: e.subject || '(No subject)',
+        line: [e.status === 'scheduled' ? 'Scheduled' : e.status === 'draft' ? 'Not sent' : null, shortDate(i.at), e.recipient_count > 0 ? peopleCount(e.recipient_count) : null].filter(Boolean).join(', '),
+        problem: failed ? `${failed} failed` : e.status === 'failed' ? 'not sent' : null,
+      };
+    }),
+  ];
+
+  function sentDetail(): SentDetail | null {
+    if (!sentKey) return null;
+    const rows = outboxBySend[sentKey];
+    const people = !rows || rows === 'loading'
+      ? <div className="animate-pulse flex flex-col gap-3 mt-2" aria-busy="true">{[0, 1, 2].map(i => <div key={i} style={{ height: 44, borderRadius: 12, backgroundColor: '#E8E6E1' }} />)}</div>
+      : rows === 'error'
+        ? <div className="flex flex-col items-start gap-3">{quiet('The list of people could not be loaded.')}<CrispButton tone="line" onClick={() => loadSentPeople(sentKey)}>Try again</CrispButton></div>
+        : rows.length === 0 ? quiet('Nothing was recorded per person for this email.') : recipientList(rows);
+    if (sentDraft) {
+      const t = sentDraft;
+      return {
+        title: t.name || t.subject || '(No subject)',
+        counts: t.subject || '(No subject)',
+        about: `Draft, edited ${formatDate(t.updated_at)}`,
+        preview: sentRender ? { state: 'html', content: sentRender } : null,
+        people: null,
+        actions: (
+          <>
+            <CrispButton onClick={() => openBuilderForAdHoc(t)}>Edit and send</CrispButton>
+            <CrispButton tone="line" disabled={duplicatingIds.has(t.id)} onClick={() => handleDuplicateTemplate(t)}>Duplicate</CrispButton>
+            <CrispButton tone="line" disabled={deletingIds.has(t.id)} onClick={() => handleDeleteTemplate(t)} style={{ color: RED }}>Delete</CrispButton>
+          </>
+        ),
+      };
+    }
+    if (sentGroup) {
+      const g = sentGroup;
+      return {
+        title: g.label,
+        counts: sentCounts(g, g.count),
+        about: `Automatic, ${formatDate(g.latestAt)}`,
+        warning: g.fallback > 0
+          ? `${g.fallback === 1 ? '1 person' : `${g.fallback} people`} got our default copy: your version uses ${joinFieldLabels([...g.fallbackFields].sort())}, which they do not have yet.`
+          : null,
+        preview: sentRender ? { state: 'html', content: sentRender } : null,
+        previewNote: 'This is how the email looks today, with sample details',
+        people,
+      };
+    }
+    const email = emailSends.find(e => `send:${e.id}` === sentKey);
+    if (!email) return null;
+    const body = sentBodies[email.id];
+    return {
+      title: email.subject || '(No subject)',
+      counts: sentCounts(splitBySendId.get(email.id), email.recipient_count),
+      about: `${formatFilter(email.recipient_filter, societies, committees)}, ${email.sent_at ? `sent ${formatDate(email.sent_at)}` : formatDate(email.created_at)}`,
+      preview: body === undefined || body === 'loading' ? { state: 'loading' }
+        : body === 'error' ? { state: 'error' }
+          : !body.html ? { state: 'missing' }
+            : { state: looksLikeHtmlDoc(body.html) ? 'html' : 'text', content: body.html },
+      people,
+    };
   }
 
   // ── Inbox actions ────────────────────────────────────────────────────────
@@ -3346,7 +3231,7 @@ function CommunicationsPageInner() {
           onWrite={openPicker}
           marketingHref={`/manage/${conference.slug}/store?tab=marketing&open=email`}
           failedCount={failedTotal}
-          onSeeFailed={() => selectTab('sent')}
+          onSeeFailed={seeFailed}
           sessionCodesHint={sessionCodesNudge && railCardVisible('session-codes') ? `The conference starts ${daysToStart === 0 ? 'today' : `in ${daysToStart} day${daysToStart === 1 ? '' : 's'}`} and delegates do not have their session codes yet.` : null}
           onSessionCodes={() => {
             const def = EVENT_REGISTRY.find(e => e.key === 'session_join_invite');
@@ -3421,216 +3306,19 @@ function CommunicationsPageInner() {
         </InboxSplit>
       )}
 
-      {/* ═══ SENT: everything that went out, and saved emails ═══ */}
+      {/* ═══ SENT: drafts, then everything that went out, beside the chosen email ═══ */}
       {!builderOpen && !loading && view === 'sent' && (
-        <div>
-          <section>
-
-            {/* In-the-works strip: drafts + ready-to-send, tucked above the feed. */}
-            {adhocTemplates.length > 0 && (
-              <div className="mb-6">
-                <button
-                  type="button"
-                  onClick={() => setWorklistOpen(v => !v)}
-                  aria-expanded={worklistOpen}
-                  className="flex items-center gap-2 focus:outline-none"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0' }}
-                >
-                  <ChevronDown size={15} style={{ color: '#1C1410', transform: worklistOpen ? 'rotate(180deg)' : 'rotate(0)', transitionProperty: 'transform', transitionDuration: '200ms', transitionTimingFunction: EASE }} />
-                  <span className="font-semibold text-base" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                    Your emails
-                  </span>
-                  {/* "N drafts" was a lie. The `lifecycle` column that word
-                      came from is gone from this file entirely (see
-                      `adhocTemplates` above); while it existed nothing could
-                      advance it, so it labelled already-sent emails as
-                      drafts. Production still holds 150 'draft' rows and 7
-                      orphaned 'ready' ones, which is proof enough that it
-                      never tracked anything. These are SAVED emails, some
-                      sent and some not, and the word now says so. */}
-                  <span className="text-xs font-bold" style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
-                    {adhocTemplates.length} saved
-                  </span>
-                </button>
-                {worklistOpen && (
-                  <div className="flex flex-col gap-2 mt-2">
-                    {adhocTemplates.map(t => renderAdHocRow(t))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* The feed */}
-            {feedItems.length === 0 ? (
-              <div className="flex flex-col items-center py-16">
-                <Mail size={40} style={{ color: SOFT, marginBottom: 16 }} />
-                <p className="font-semibold text-lg mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
-                  Nothing sent yet
-                </p>
-                <p className="text-sm" style={{ color: SOFT, fontFamily: OUTFIT }}>
-                  Broadcasts and automatic emails will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {feedItems.map(item => {
-                  if (item.kind === 'auto') {
-                    const g = item.group;
-                    const isOpen = autoExpandedKey === g.key;
-                    return (
-                      <div key={`auto-${g.key}`} className="rounded-2xl p-5" style={PANEL}>
-                        <div className="flex items-center gap-3">
-                          <NeuIconDisc gradient={NEU_GRADIENTS.gold} emoji="Bellhop bell" icon={Bell} size={34} />
-                          <p className="font-semibold text-sm flex-1 min-w-0 [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                            {g.label}
-                          </p>
-                          <span
-                            className="flex-shrink-0 inline-flex items-center gap-1"
-                            style={{ fontSize: 12, fontFamily: OUTFIT, fontWeight: 700, color: GOLD_INK }}
-                          >
-                            <Zap size={14} strokeWidth={2.2} aria-hidden />
-                            Automatic
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5" style={{ fontSize: 12, color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                          <span>{g.count} recipient{g.count === 1 ? '' : 's'}</span>
-                          {g.delivered > 0 && <span style={{ color: GREEN_INK, fontWeight: 700 }}>{g.delivered} delivered</span>}
-                          {g.failed > 0 && <span style={{ color: RED, fontWeight: 700 }}>{g.failed} failed</span>}
-                          {g.pending > 0 && <span style={{ color: GOLD_INK, fontWeight: 700 }}>{g.pending} sending</span>}
-                          {g.held > 0 && <span style={{ color: GOLD_INK, fontWeight: 700 }}>{g.held} paused</span>}
-                          <span className="ml-auto flex-shrink-0">{formatDate(g.latestAt)}</span>
-                        </div>
-                        {g.fallback > 0 && (
-                          <p className="mt-1.5 [overflow-wrap:anywhere]" style={{ fontSize: 12, color: RED, fontWeight: 700, fontFamily: OUTFIT, margin: '6px 0 0' }}>
-                            {`${g.fallback === 1 ? '1 person' : `${g.fallback} people`} got our default copy: your version uses ${joinFieldLabels([...g.fallbackFields].sort())}, which they do not have yet.`}
-                          </p>
-                        )}
-                        <div className="mt-3 pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid rgba(27,56,40,0.09)' }}>
-                          <div>
-                            <button
-                              onClick={() => setAutoExpandedKey(isOpen ? null : g.key)}
-                              className="text-xs font-bold focus:outline-none"
-                              style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                            >
-                              {isOpen ? 'Hide recipients' : 'Recipients'}
-                            </button>
-                          </div>
-                          {isOpen && (
-                            <div className="flex flex-col gap-1" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                              {g.rows.map(r => renderRecipientRow(r))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  const email = item.send;
-                  const sc = STATUS_COLORS[email.status] ?? STATUS_COLORS.draft;
-                  const isExpanded = historyExpandedId === email.id;
-                  const filterText = formatFilter(email.recipient_filter, societies, committees);
-                  const body = sentBodies[email.id];
-                  const bodyText = typeof body === 'string' && body !== 'loading' ? body : null;
-                  const isHtml = looksLikeHtmlDoc(bodyText);
-                  const split = splitBySendId.get(email.id);
-
-                  return (
-                    <div key={email.id} className="rounded-2xl p-5" style={PANEL}>
-                      <div className="flex items-center gap-3">
-                        <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Outbox tray" icon={Send} size={34} />
-                        <p className="font-semibold text-sm flex-1 min-w-0 [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                          {email.subject || '(No subject)'}
-                        </p>
-                        <span
-                          className="flex-shrink-0 inline-flex items-center gap-1"
-                          style={{ fontSize: 12, fontFamily: OUTFIT, fontWeight: 700, color: sc.text }}
-                        >
-                          <sc.Icon size={14} strokeWidth={2.2} aria-hidden />
-                          {email.status.charAt(0).toUpperCase() + email.status.slice(1)}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5" style={{ fontSize: 12, color: SOFT, fontFamily: OUTFIT }}>
-                        <span className="[overflow-wrap:anywhere]" style={{ maxWidth: 420 }}>
-                          {filterText}
-                          {email.recipient_count > 0 ? ` · ${email.recipient_count} recipient${email.recipient_count === 1 ? '' : 's'}` : ''}
-                        </span>
-                        {split && split.delivered > 0 && <span style={{ color: GREEN_INK, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.delivered} delivered</span>}
-                        {split && split.failed > 0 && <span style={{ color: RED, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.failed} failed</span>}
-                        {split && split.pending > 0 && <span style={{ color: GOLD_INK, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.pending} sending</span>}
-                        <span className="ml-auto flex-shrink-0">
-                          {email.sent_at ? `Sent ${formatDate(email.sent_at)}` : `${formatDate(email.created_at)}`}
-                        </span>
-                      </div>
-
-                      <div className="mt-3 pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid rgba(27,56,40,0.09)' }}>
-                        <div className="flex items-center gap-4">
-                          <button
-                            onClick={() => toggleSentBody(email.id)}
-                            className="text-xs font-bold focus:outline-none"
-                            style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                          >
-                            {isExpanded ? 'Hide' : 'View'}
-                          </button>
-                          <button
-                            onClick={() => toggleRecipientsExpanded(email.id)}
-                            className="text-xs font-bold focus:outline-none"
-                            style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                          >
-                            {recipientsExpandedId === email.id ? 'Hide recipients' : 'Recipients'}
-                          </button>
-                        </div>
-
-                        {isExpanded && body === 'loading' && (
-                          <div className="animate-pulse rounded-lg" style={{ height: 120, backgroundColor: '#E8E6E1' }} aria-busy="true" />
-                        )}
-                        {isExpanded && body === null && (
-                          <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>No copy of this email was kept.</p>
-                        )}
-                        {isExpanded && bodyText && (
-                          isHtml ? (
-                            <iframe
-                              srcDoc={bodyText}
-                              sandbox="allow-same-origin"
-                              title="Sent email"
-                              style={{ width: '100%', height: 480, border: `1px solid ${BORDER}`, borderRadius: 8, backgroundColor: '#FFFFFF' }}
-                            />
-                          ) : (
-                            <p
-                              className="text-sm leading-relaxed"
-                              style={{ color: '#1C1410', fontFamily: OUTFIT, whiteSpace: 'pre-wrap' }}
-                            >
-                              {bodyText}
-                            </p>
-                          )
-                        )}
-
-                        {recipientsExpandedId === email.id && (() => {
-                          const detail = outboxBySend[email.id];
-                          if (detail === 'loading') {
-                            return <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>Loading…</p>;
-                          }
-                          if (!detail || detail.length === 0) {
-                            return (
-                              <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>
-                                No per-recipient delivery data recorded for this send.
-                              </p>
-                            );
-                          }
-                          return (
-                            <div className="flex flex-col gap-1" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                              {detail.map(r => renderRecipientRow(r))}
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
+        <SentSplit
+          items={sentItems}
+          openKey={sentKey}
+          detail={sentDetail()}
+          showPeople={sentPeople}
+          onShowPeople={showSentPeople}
+          onOpen={key => openSent(key)}
+          onBack={() => setSentKey(null)}
+          onRetry={() => { if (sentKey) void loadSentBody(sentKey); }}
+          onWrite={openPicker}
+        />
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════════

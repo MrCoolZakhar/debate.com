@@ -54,6 +54,7 @@ import ApplicationQuestionsStage, { ConferencePlate, SectionStrip, MissingSummar
 import { focusQuestion } from '@/components/ApplicationQuestionCard';
 import { buildQuestionPages, leadTitleBlock } from '@/lib/applyQuestionPages';
 import Loader from '@/components/Loader';
+import CrispButton from '@/components/CrispButton';
 import ApplyCommitteeCard from './ApplyCommitteeCard';
 import { rankSocieties, isSameSocietyName, societyDedupeKey, looksIndependentName, MAX_SOCIETY_NAME_CHARS } from './societyMatch';
 import {
@@ -889,6 +890,10 @@ function ConferenceApplyInner() {
   const [otherRoleApps, setOtherRoleApps] = useState<OtherActiveApp[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // A read failed (bad connection). `loading` stays true with it, so nothing below (drafts,
+  // autosave, quotes) runs on half an answer.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadRunRef = useRef(0);
   // Whether the signed-in user may preview this conference at all — set once
   // fetchAll loads the conference, via the is_conference_organizer RPC.
   // ?preview=1 alone is never enough: a stranger who appends it must see the
@@ -2322,7 +2327,20 @@ function ConferenceApplyInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [creditBalance, canApply]);
 
-  async function fetchAll() {
+  function fetchAll() {
+    const run = ++loadRunRef.current;
+    setLoadFailed(false);
+    setNotFound(false);
+    readAll().catch((err) => {
+      if (loadRunRef.current !== run) return;
+      if (!isNetworkError(err)) reportBlocked('load the apply page', err, { conferenceSlug: slug, role });
+      setLoadFailed(true);
+    });
+  }
+
+  /** Throws when a read failed: a failed read must never look like "not found", "not open" or
+   *  "you have not applied". */
+  async function readAll() {
     // GUARD BEFORE setLoading(true), not after. The other order flipped the
     // page into its loading state and then bailed, and nothing resets it — so
     // a run that arrives before the session leaves the apply page on its
@@ -2334,12 +2352,13 @@ function ConferenceApplyInner() {
     setLoading(true);
     const supabase = authed ? getAuthedClient(session!.access_token) : anonSupabase;
 
-    const { data: confData } = await supabase
+    const { data: confData, error: confError } = await supabase
       .from('conferences')
       .select('id, slug, full_name, acronym, fee_amount, fee_currency, start_date, min_age, max_age, logo_url, banner_url, credits_sponsored, external_apply_url, theme, theme_draft')
       .eq('slug', slug)
       .maybeSingle();
 
+    if (confError) throw confError;
     if (!confData?.id) {
       setNotFound(true);
       setLoading(false);
@@ -2388,7 +2407,7 @@ function ConferenceApplyInner() {
         .eq('conference_id', confData.id)
         .eq('user_id', user!.id)
         .eq('role', role)
-        .maybeSingle() : Promise.resolve({ data: null }),
+        .maybeSingle() : Promise.resolve({ data: null, error: null }),
       // One-active-application-per-conference check: any OTHER role this
       // user already holds an active application under, at this same
       // conference. Rejected/withdrawn are excluded on purpose (#1 — they
@@ -2401,12 +2420,12 @@ function ConferenceApplyInner() {
         .eq('conference_id', confData.id)
         .eq('user_id', user!.id)
         .neq('role', role)
-        .in('status', ['submitted', 'accepted', 'assigned', 'checked-in']) : Promise.resolve({ data: null }),
+        .in('status', ['submitted', 'accepted', 'assigned', 'checked-in']) : Promise.resolve({ data: null, error: null }),
       authed ? supabase
         .from('profiles')
         .select('nationality, date_of_birth, is_ambassador, unlimited_conferences_remaining, mun_experience_level')
         .eq('id', user!.id)
-        .maybeSingle() : Promise.resolve({ data: null }),
+        .maybeSingle() : Promise.resolve({ data: null, error: null }),
       // Personal Gavelling Unlimited subscription: owner_user_id = the
       // applicant, conference_id NULL (never conference-scoped), active/
       // trialing and not expired. Drives has_active_subscription below,
@@ -2420,7 +2439,7 @@ function ConferenceApplyInner() {
         .in('status', ['active', 'trialing'])
         .or(`current_period_end.is.null,current_period_end.gt.${new Date().toISOString()}`)
         .limit(1)
-        .maybeSingle() : Promise.resolve({ data: null }),
+        .maybeSingle() : Promise.resolve({ data: null, error: null }),
       // MUN CV entry count — the applicant's rank is derived from this (same
       // source the CV page uses: entries.length → experienceProgress). head+
       // count avoids pulling any rows.
@@ -2429,6 +2448,10 @@ function ConferenceApplyInner() {
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user!.id) : Promise.resolve({ data: null, count: null, error: null }),
     ]);
+
+    // The plan and the CV count only change a label or a price line, so they may fail.
+    const readError = roleRes.error ?? committeesRes.error ?? societiesRes.error ?? appRes.error ?? otherAppRes.error ?? profileRes.error;
+    if (readError) throw readError;
 
     const committeesData = (committeesRes.data as CommitteeOption[]) ?? [];
     const societiesData = (societiesRes.data as Society[]) ?? [];
@@ -2506,11 +2529,12 @@ function ConferenceApplyInner() {
       // the CV count above), never a stale manual choice.
       setCustomAnswers(appData.custom_answers ?? {});
 
-      const { data: prefRows } = await supabase
+      const { data: prefRows, error: prefRowsError } = await supabase
         .from('application_preferences')
         .select('preference_order, conference_committee_id, country_code, country_name')
         .eq('application_id', appData.id)
         .order('preference_order', { ascending: true });
+      if (prefRowsError) throw prefRowsError;
       const existingPrefs = ((prefRows ?? []) as { preference_order: number; conference_committee_id: string; country_code: string | null; country_name: string | null }[])
         .map((p): Preference | null => {
           const committee = committeesData.find(c => c.id === p.conference_committee_id);
@@ -5967,6 +5991,23 @@ function ConferenceApplyInner() {
 
   // ── Early returns ─────────────────────────────────────────────────────────
 
+  if (loadFailed && !authLoading) {
+    return (
+      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+        <SiteNav />
+        <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
+          <div role="alert" className="flex w-full max-w-sm flex-col items-center gap-5 text-center" style={{ backgroundColor: '#FFFFFF', borderRadius: 20, padding: '32px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)', fontFamily: 'var(--font-brand), sans-serif', color: '#1C1410' }}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>Could Not Load</h1>
+              <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.5, color: '#5A5046' }}>Check your connection and try again. Nothing you saved is lost.</p>
+            </div>
+            <CrispButton tone="forest" onClick={fetchAll}>Try again</CrispButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
@@ -6469,7 +6510,7 @@ function ConferenceApplyInner() {
           <Link
             href={`/conferences/${slug}`}
             className="text-xs inline-flex items-center"
-            style={{ minHeight: 44, color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, letterSpacing: '0.06em', textDecoration: 'none' }}
+            style={{ minHeight: 44, color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, textDecoration: 'none' }}
           >
             ← {conferenceAcronymLabel(conference)}
           </Link>

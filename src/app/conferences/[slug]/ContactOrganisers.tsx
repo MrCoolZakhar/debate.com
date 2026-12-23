@@ -7,8 +7,7 @@
  * directly to their email").
  *
  * 18 Oct 2026 (owner: the "Contact the organiser" button was "weird"): no
- * button. A see-through gold card per address (white role rows above it): the 3D email picture with "Contact" small
- * beneath it, the address beside it. A press anywhere on the card copies the
+ * button. A see-through gold card per address (white role rows above it): a plain envelope, "Contact" and the address. A press anywhere on the card copies the
  * address and slides "Email copied" up from the bottom of the screen
  * (`BottomToast.tsx`; the page mounts the one host). Only the conference's OWN
  * address (`conferences.contact_email`); several separated by commas or spaces
@@ -18,7 +17,6 @@
  */
 
 import { Mail } from 'lucide-react';
-import { Emoji3D } from '@/components/neu';
 import { showBottomToast } from './BottomToast';
 import { useFitOneLine } from '@/lib/useFitOneLine';
 
@@ -87,9 +85,9 @@ export async function copyEmailWithToast(address: string, select?: HTMLElement |
 
 const CARD_CSS = `
 .gv-contact-card{transition:transform 200ms cubic-bezier(.32,.72,0,1),box-shadow 200ms cubic-bezier(.32,.72,0,1)}
-.gv-contact-card:hover{transform:translateY(-1px);background-color:color-mix(in srgb, var(--gv-accent-light) 20%, transparent)!important}
+.gv-contact-card:hover{transform:translateY(-1px);background-color:#EFE8D8!important}
 .gv-contact-card:active{transform:scale(0.98)}
-.gv-contact-card:focus-visible{outline:2px solid var(--gv-accent-light);outline-offset:3px}
+.gv-contact-card:focus-visible{outline:2px solid #1C1410;outline-offset:3px}
 @media (prefers-reduced-motion: reduce){.gv-contact-card,.gv-contact-card:hover,.gv-contact-card:active{transition:none;transform:none}}
 `;
 
@@ -100,32 +98,23 @@ function ContactEmailCard({ address }: { address: string }) {
     <button
       type="button"
       onClick={() => { void copyEmailWithToast(address, addressRef.current); }}
-      className="gv-contact-card w-full flex items-center gap-2.5 text-left rounded-[12px] focus:outline-none"
+      className="gv-contact-card w-full flex items-center gap-3.5 text-left rounded-[12px] focus:outline-none"
       aria-label={`Copy the organisers' email, ${address}`}
       title="Copy email address"
-      // Told apart from the white role rows above (owner, 18 Oct 2026): a
-      // see-through gold card on the forest, ivory text, not another white row.
       style={{
         minHeight: 54,
-        padding: '7px 12px 7px 8px',
-        border: '1px solid color-mix(in srgb, var(--gv-accent-light) 45%, transparent)',
-        backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 10%, transparent)',
+        padding: '8px 14px',
+        border: 'none',
+        backgroundColor: '#F5F0E5',
         cursor: 'pointer',
       }}
     >
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: 44 }}>
-        <Emoji3D name="E-mail" size={26} fallback={Mail} fallbackColor="var(--gv-accent-light)" />
-        <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 600, lineHeight: 1.2, color: 'rgba(250,246,234,0.82)', marginTop: 2 }}>
-          Contact
+      <Mail size={22} strokeWidth={1.9} aria-hidden className="shrink-0" style={{ color: 'var(--gv-main)' }} />
+      <span className="flex-1 min-w-0" style={{ fontFamily: FONT }}>
+        <span style={{ display: 'block', fontSize: 13, lineHeight: 1.25, color: '#5C5248' }}>Contact</span>
+        <span ref={addressRef} data-contact-address style={{ display: 'block', fontSize: 14, fontWeight: 700, lineHeight: 1.3, color: '#1C1410' }}>
+          {address}
         </span>
-      </span>
-      <span
-        ref={addressRef}
-        data-contact-address
-        className="flex-1 min-w-0"
-        style={{ fontFamily: FONT, fontSize: 14, fontWeight: 700, lineHeight: 1.3, color: '#FAF6EA' }}
-      >
-        {address}
       </span>
     </button>
   );
@@ -138,7 +127,7 @@ export function ContactOrganisers({ email }: {
   const addresses = conferenceContactEmails(email);
   if (addresses.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid color-mix(in srgb, var(--gv-accent-light) 22%, transparent)' }}>
+    <div className="flex flex-col gap-2" style={{ marginTop: 14, paddingTop: 0 }}>
       <style>{CARD_CSS}</style>
       {addresses.map(a => <ContactEmailCard key={a} address={a} />)}
     </div>

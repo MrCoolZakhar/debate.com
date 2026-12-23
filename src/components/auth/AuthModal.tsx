@@ -49,6 +49,7 @@ import {
 } from './authModalKit';
 import AuthQuestionnaire, { QUESTION_COUNT } from './AuthQuestionnaire';
 import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
+import { isNewAccount } from '@/lib/authFinish';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
 import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, namePartProblem, nameProblem, nameProblemMessage, tidyName, titleCaseSuggestion, toTitleCase } from '@/lib/personName';
@@ -65,10 +66,6 @@ type Step =
   | 'questions';
 
 type EmailStatus = 'new' | 'password' | 'google' | 'invalid';
-
-/** An account younger than this, still without an education level, gets the
- *  questionnaire. Older accounts that skipped it are not asked again. */
-const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -152,7 +149,7 @@ async function checkProfile(fresh: boolean): Promise<ProfileCheck> {
       .maybeSingle();
     if (!res.error && res.data) {
       const row = res.data as { nationality: string | null; date_of_birth: string | null; education_level: string | null };
-      const isNew = fresh || (Date.now() - Date.parse(user.created_at ?? '') < NEW_ACCOUNT_MS);
+      const isNew = fresh || isNewAccount(user);
       return {
         basicsMissing: !row.nationality?.trim() || !row.date_of_birth,
         wantsQuestions: isNew && row.education_level == null,
@@ -958,7 +955,7 @@ function FinishStep({
       if (cancelled) return;
       // Unreadable: fail open, CompleteBasicsGate asks on the next page.
       if (!row) { onDone(false); return; }
-      const isNew = fresh || (Date.now() - Date.parse(user.created_at ?? '') < NEW_ACCOUNT_MS);
+      const isNew = fresh || isNewAccount(user);
       const wantsQuestions = isNew && row.education_level == null;
       const needNat = !row.nationality || !row.nationality.trim();
       const needDob = !row.date_of_birth;

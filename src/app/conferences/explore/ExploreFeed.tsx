@@ -293,7 +293,7 @@ function RowAction({ slug, canApply, compact = false }: { slug: string; canApply
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/conferences/${slug}/apply`); }}
       onMouseEnter={() => router.prefetch(`/conferences/${slug}/apply`)}
       className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
-      style={{ ...base, border: 0, cursor: 'pointer', color: '#FFFFFF', background: 'linear-gradient(90deg, #1B3828 0%, #2A5A3C 55%, #1E4A31 100%)', boxShadow: '0 6px 14px -8px rgba(27,56,40,0.6)' }}
+      style={{ ...base, border: 0, cursor: 'pointer', color: '#FFFFFF', background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' }}
     >
       Apply
     </button>

@@ -14,6 +14,7 @@ import PublicCVSignupPrompt from '@/components/PublicCVSignupPrompt';
 import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import { downloadCvPdf, CV_PDF_FAILED } from '@/components/cv/downloadCvPdf';
 import { notifyErr } from '@/lib/appNotify';
+import PersonFace from '@/components/PersonFace';
 
 export interface PublicProfile {
   id: string;
@@ -59,7 +60,6 @@ export default function PublicCVClient({ profile, entries: rawEntries, isPrivate
 
   const country = profile.nationality ? getCountryByName(profile.nationality) : undefined;
   const name = profile.display_name || 'Delegate';
-  const initial = name.trim().charAt(0).toUpperCase() || 'D';
 
   // The PDF is built from the entries and profile this page already shows, and
   // only when the CV is public: a private CV has no download.
@@ -102,27 +102,7 @@ export default function PublicCVClient({ profile, entries: rawEntries, isPrivate
       <main className="mx-auto w-full max-w-3xl px-4 md:px-6 pb-20">
         {/* Hero: avatar + name + nationality */}
         <section className="flex flex-wrap items-center gap-4 md:gap-5 py-8" style={{ animation: 'gvRise 480ms cubic-bezier(0.2,0,0,1) both', animationDelay: '0ms' }}>
-          {profile.avatar_url ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={profile.avatar_url}
-              alt={name}
-              className="flex-shrink-0"
-              style={{ width: 84, height: 84, borderRadius: '9999px', objectFit: 'cover', border: '2px solid #FDFCF9', boxShadow: '0 8px 22px rgba(27,56,40,0.20)' }}
-            />
-          ) : (
-            <span
-              className="flex items-center justify-center flex-shrink-0"
-              style={{
-                width: 84, height: 84, borderRadius: '9999px',
-                background: 'radial-gradient(120% 120% at 30% 25%, #2A5A3C 0%, #1B3828 70%)',
-                color: '#EED98A', fontFamily: OUTFIT, fontWeight: 900, fontSize: 34,
-                boxShadow: '0 8px 22px rgba(27,56,40,0.20)',
-              }}
-            >
-              {initial}
-            </span>
-          )}
+          <PersonFace name={name} url={profile.avatar_url} size={84} style={{ outline: 'none', border: '2px solid #FDFCF9', boxShadow: '0 8px 22px rgba(27,56,40,0.20)' }} />
           <div className="min-w-0">
             <Eyebrow className="mb-1.5">Model UN CV</Eyebrow>
             <h1 className="font-black leading-tight [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 28, letterSpacing: '-0.015em', margin: 0 }}>

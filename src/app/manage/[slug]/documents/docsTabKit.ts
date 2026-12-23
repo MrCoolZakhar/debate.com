@@ -35,8 +35,7 @@ export const CD_CSS = `
 .gv-cd-row-main{flex:1 1 auto;min-width:0}
 .gv-cd-row-title{margin:0;font-size:17.5px;font-weight:800;line-height:1.3;color:${INK};overflow-wrap:anywhere}
 .gv-cd-row-sub{margin:4px 0 0;font-size:14px;line-height:1.45;color:${INK_SOFT};overflow-wrap:anywhere}
-.gv-cd-row-who{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;color:${FOREST};background:rgba(61,122,82,0.10)}
-.gv-cd-row-who[data-some="true"]{color:#7A5A10;background:rgba(238,217,138,0.40)}
+.gv-cd-row-who{display:block;margin-top:4px;font-size:14px;font-weight:600;color:${INK_SOFT}}
 .gv-cd-row-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .gv-cd-row-actions .gv-st-btn{min-height:44px;padding:0 16px;font-size:14.5px}
 .gv-cd-move{width:44px;height:44px;border-radius:12px;border:none;background:#F6F3EC;color:${FOREST};display:inline-flex;align-items:center;justify-content:center;cursor:pointer}

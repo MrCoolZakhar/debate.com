@@ -651,8 +651,6 @@ export function NeuButton({
   ariaLabel?: string;
   title?: string;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   const color = textColor ?? 'var(--gv-on-main)';
   return (
     <button
@@ -660,26 +658,18 @@ export function NeuButton({
       disabled={disabled}
       aria-label={ariaLabel}
       title={title}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      className="inline-flex items-center justify-center gap-2 focus:outline-none"
+      className="inline-flex items-center justify-center gap-2 transition-[filter,transform] duration-150 hover:brightness-[1.06] active:scale-[0.96] disabled:hover:brightness-100 disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2"
       style={{
         padding: '11px 22px',
-        borderRadius: 999,
+        borderRadius: 12,
         border: 'none',
-        background: disabled ? 'rgba(27,56,40,0.14)' : grad(gradient),
+        background: disabled ? 'rgba(27,56,40,0.14)' : gradient[0],
         color: disabled ? NEU.muted : color,
         fontFamily: OUTFIT,
-        fontSize: 13,
-        fontWeight: 800,
-        letterSpacing: '0.05em',
+        fontSize: 15,
+        fontWeight: 700,
         cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled ? 'none' : hovered ? `0 6px 16px color-mix(in srgb, ${gradient[0]} 40%, transparent), ${NEU.outSmHover}` : `0 4px 10px color-mix(in srgb, ${gradient[0]} 30%, transparent), ${NEU.outSm}`,
-        // Scale-on-press (0.96) for tactile feedback; hover lifts, press depresses.
-        transform: disabled ? 'none' : pressed ? 'scale(0.96)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 260ms ${EASE}, transform 160ms ${EASE}`,
+        boxShadow: disabled ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(60,44,20,0.3)',
         ...style,
       }}
     >

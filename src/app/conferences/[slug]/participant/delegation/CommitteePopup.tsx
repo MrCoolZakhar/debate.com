@@ -26,9 +26,9 @@
 // avatar opens their public MUN CV whenever their user id is known (CLAUDE.md
 // §8), with no link otherwise.
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { FileText, X } from 'lucide-react';
-import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { CircleFlag } from '@/components/CircleFlag';
 import { SkeletonBlock } from '@/components/Skeleton';
 import { committeeDisplayName } from '@/lib/presetNames';
@@ -66,25 +66,10 @@ export function PopupShell({ label, onClose, width = 460, head, children }: {
   head: React.ReactNode;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <Portal>
-      <div
-        onClick={onClose}
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 90, background: 'rgba(28,20,16,0.32)', padding: 16 }}
-      >
+    <ModalOverlay onClose={onClose} label={label} paddingClassName="px-4 py-10 z-[90]!">
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={label}
-          onClick={(e) => e.stopPropagation()}
-          style={{ width, maxWidth: '100%', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', background: '#FFFFFF', borderRadius: 20, boxShadow: LIFT_SHADOW, padding: 24 }}
+          style={{ width, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto', background: '#FFFFFF', borderRadius: 28, boxShadow: LIFT_SHADOW, padding: 24 }}
         >
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">{head}</div>
@@ -100,8 +85,7 @@ export function PopupShell({ label, onClose, width = 460, head, children }: {
           </div>
           {children}
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }
 

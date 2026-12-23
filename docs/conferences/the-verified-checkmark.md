@@ -36,12 +36,12 @@ one Email field, Continue, "or", a square Google tile (no Apple). Continue asks 
 `auth_email_status(email)` (`new` | `password` | `google` | `invalid`; it discloses whether an address has an
 account, a trade-off the owner approved) and the dialog moves to the password step, a "signs in with Google"
 step, or "Finish signing up" (name, date of birth, nationality, password) then the 6-digit code. A new
-account (made here, or under a day old with no `education_level`) then gets the /auth/onboarding
+account (made here, or made or confirmed in the last day with no `education_level`) then gets the
 questionnaire as four steps in the same pop-up (same writes: `education_level` (`high_school` | `university` | `both`,
 plain text, no CHECK), `mun_countries`, `mun_experience_level`, conference picks). All four steps are REQUIRED
 (Continue disabled until answered; no X, Escape or backdrop, with Sign out in the header as the only exit);
-/auth/onboarding follows the same rule. Google and email links return through
-`/auth/callback?via=modal` to the page the visitor was on (never `/auth/onboarding`), with `?auth=finish` when
+`/auth/onboarding` only redirects since 23 Dec 2026. Google and email links return through
+`/auth/callback` to the page the visitor was on, with `?auth=finish` when
 basics are missing or the account is new; the basics step is non-dismissable (Sign out is the only exit).
 `/auth/signin`, `/auth/signup` and `/auth/forgot` only redirect to `/?auth=...&next=...`; redirect guards
 still go through them. While the modal is open `CompleteBasicsGate` stands down and `useBasicsGateBlocking()`

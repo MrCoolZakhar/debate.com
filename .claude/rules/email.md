@@ -64,3 +64,10 @@ Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`,
 - This rule exists because an agent once called `queue_checkmark_emails(null, true)` believing the flag meant dry run, and 440 emails reached 424 organisers.
 - Senders with NO preview flag, which always send to real people at once: `queue_organizer_reminder_emails`, `queue_request_digest_emails`, `queue_study_guide_release_emails`, `queue_chair_session_reminders`, `compose_daily_platform_report`, `admin_email_conference_organisers`, `mark_invoice_paid`, `settle_invoice_effects`, `review_payment_batch`, `queue_prereg_credit_campaign`, `queue_email_campaigns_tick`, `queue_email_campaign_test`, and others.
 - Never re-enable cron `payment-reminders`.
+
+## Added 23 Dec 2026 (Peter's answers to the site audit)
+- **The same email is never queued twice**: a BEFORE INSERT guard (`scratch-email-repeat-guard.sql`).
+- **`/api/emails/queue-participant` takes no words from the browser**: only a conference, an event and application ids. Everything the email says comes from the database.
+- **Allocations that nobody sent** (`scratch-allocation-release.sql`): `queue_allocation_notices` writes to the organiser 14 days before the start about people with a country who were never told, and `release_due_allocations` sends what is left 7 days before, even on manual. Both functions default to a preview. **Their two cron jobs do not exist yet**: Peter reads the wording first. The schedule lines are in the SQL file.
+- **Emails say allocation or place, never seat** (migration `emails_say_allocation_not_seat`, and `defaultEmails.ts`, `emailEvents.ts`). An organiser's own saved copy is never rewritten.
+- **The Messages page counts through `sent_email_summary(p_conf)`**, never by reading `email_outbox` rows: that stopped at 1,000. The people of one email are read when it is opened.

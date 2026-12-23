@@ -168,12 +168,12 @@ const CSS = `
 .gv-spe-input:focus{outline:none;border-color:#1B3828;box-shadow:0 0 0 3px rgba(27,56,40,0.12)}
 .gv-spe-err{margin:4px 0 0;font-size:13px;font-weight:600;color:${DANGER}}
 .gv-spe-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.gv-spe-btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 14px;border:none;border-radius:10px;font-family:${FONT};font-size:13.5px;font-weight:800;cursor:pointer}
+.gv-spe-btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 14px;border:none;border-radius:12px;font-family:${FONT};font-size:13.5px;font-weight:700;cursor:pointer}
 .gv-spe-btn:focus{outline:none}
 .gv-spe-btn:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
 .gv-spe-btn:disabled{opacity:0.6;cursor:default}
-.gv-spe-primary{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF}
-.gv-spe-secondary{background:#FFFFFF;color:${INK};box-shadow:inset 0 0 0 1.5px ${INK}}
+.gv-spe-primary{background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF}
+.gv-spe-secondary{background:#FFFFFF;color:${INK};box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 `;
 
 /** Right after a Country or Region Spotlight (or a bundle holding one) is

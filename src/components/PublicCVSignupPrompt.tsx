@@ -45,9 +45,7 @@ import AuthLink from '@/components/auth/AuthLink';
 import { useEffect, useState } from 'react';
 import { X, ArrowRight, Trophy, Images, ClipboardCheck } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
-import Portal from '@/components/Portal';
-import { useScrollLock } from '@/hooks/useScrollLock';
-import { useModalEscape } from '@/components/ModalOverlay';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { useAuth } from '@/components/AuthProvider';
 
 /** One dismissal silences the prompt on every public CV, permanently. */
@@ -155,37 +153,22 @@ export default function PublicCVSignupPrompt() {
 // The card itself, split out so the hooks it needs (scroll lock, escape) mount
 // with the modal and unmount with it, rather than running for every visitor.
 function Prompt({ onClose }: { onClose: () => void }) {
-  useScrollLock(true);
-  useModalEscape(onClose);
 
   return (
-    <Portal>
-      <div
-        onClick={onClose}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="gv-cv-prompt-title"
-        className="fixed inset-0 z-[2147483000] flex items-center justify-center px-4"
-        style={{
-          backgroundColor: 'rgba(28,20,16,0.42)',
-          backdropFilter: 'blur(3px)',
-          WebkitBackdropFilter: 'blur(3px)',
-          animation: 'gvCvPromptFade 220ms ease',
-        }}
-      >
-        <style>{`@keyframes gvCvPromptFade{from{opacity:0}to{opacity:1}}@keyframes gvCvPromptPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
+    <ModalOverlay onClose={onClose} labelledBy="gv-cv-prompt-title" paddingClassName="px-4 py-10 z-[2147483000]!">
+        <style>{`@keyframes gvCvPromptPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
 
         <div
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full text-center"
+          className="relative text-center"
           style={{
-            maxWidth: 420,
+            width: 420,
+            maxWidth: 'calc(100vw - 32px)',
             // A short viewport (a phone in landscape, a small laptop) must not
             // trap the card's own content off-screen — it scrolls inside
             // itself rather than overflowing the locked page.
-            maxHeight: 'calc(100dvh - 32px)',
+            maxHeight: MODAL_PANEL_MAX_HEIGHT,
             overflowY: 'auto',
-            borderRadius: 26,
+            borderRadius: 28,
             backgroundColor: NEU.surface,
             boxShadow: NEU.out,
             padding: '0 clamp(20px, 6vw, 30px) 26px',
@@ -248,7 +231,7 @@ function Prompt({ onClose }: { onClose: () => void }) {
             next="/account/cv"
             onClick={onClose}
             className="inline-flex items-center justify-center gap-2 w-full"
-            style={{ borderRadius: 14, padding: '13px 18px', backgroundColor: '#1B3828', color: '#EED98A', fontFamily: OUTFIT, fontWeight: 800, fontSize: 14, letterSpacing: '0.04em', textTransform: 'uppercase', textDecoration: 'none', boxShadow: NEU.outSm }}
+            style={{ borderRadius: 13, height: 48, backgroundColor: '#1B3828', color: '#FFFFFF', fontFamily: OUTFIT, fontWeight: 700, fontSize: 15.5, textDecoration: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' }}
           >
             Register now <ArrowRight size={16} strokeWidth={2.4} />
           </AuthLink>
@@ -259,7 +242,6 @@ function Prompt({ onClose }: { onClose: () => void }) {
             No thanks, just reading
           </button>
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

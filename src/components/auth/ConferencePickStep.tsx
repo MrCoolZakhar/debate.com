@@ -2,9 +2,8 @@
 
 // "Pick 3 or more conferences", whole: the picker (two tabs, Want to go and
 // Been to), the button that counts down ("Pick 2 more"), the save and the one
-// way past a network problem. Used by the sign-up pop-up (AuthQuestionnaire),
-// the /auth/onboarding page and the localhost try-it page, so the three can
-// never drift apart (owner: Peter, 19 to 20 Dec 2026). The rules live in
+// way past a network problem. Used by the sign-up pop-up (AuthQuestionnaire)
+// and the localhost try-it page, so the two can never drift apart (owner: Peter, 19 to 20 Dec 2026). The rules live in
 // src/lib/conferencePicks.ts.
 
 import { useCallback, useEffect, useState } from 'react';

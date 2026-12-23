@@ -281,10 +281,10 @@ export default function SubmissionToast({ conferenceName, message, linkLabel, li
           style={{
             marginTop: 12,
             padding: '8px 16px',
-            borderRadius: 999,
+            borderRadius: 10,
             backgroundColor: 'var(--gv-main)',
             color: 'var(--gv-on-main, var(--gv-accent-light))',
-            fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, letterSpacing: '0.04em',
+            fontFamily: OUTFIT, fontWeight: 700, fontSize: 13,
             textDecoration: 'none', cursor: 'pointer',
           }}
         >

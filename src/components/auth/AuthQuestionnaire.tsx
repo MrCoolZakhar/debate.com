@@ -1,8 +1,8 @@
 'use client';
 
-// The /auth/onboarding questionnaire, as the last steps of the sign-up pop-up
-// (owner, 18 Sep 2026: "I would still like the questionnaire to pop up when
-// they are signing up"). Same four questions and the same writes as the page:
+// The sign-up questionnaire, the last steps of the sign-up pop-up and the only
+// copy of these questions (Peter, 23 Dec 2026: one questionnaire, also for people
+// who confirm by email):
 //   1. Where do you do MUN?       → profiles.education_level
 //   2. Which countries?           → profiles.mun_countries (ISO codes)
 //   3. How experienced?           → profiles.mun_experience_level
@@ -71,7 +71,7 @@ export default function AuthQuestionnaire({
     supabaseAuthClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
 
-  /** The same patch /auth/onboarding writes. Only what was answered. False when it did not save. */
+  /** Only what was answered. False when it did not save. */
   const persist = useCallback(async () => {
     if (!userId) return true;
     const patch: Record<string, unknown> = {};

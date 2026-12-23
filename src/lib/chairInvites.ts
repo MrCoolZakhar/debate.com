@@ -1,5 +1,4 @@
-// Shared "invite a chair by email" flow for both call sites (the committees
-// page's Add Chair modal and the assignment page's Chairs mode). Wraps the
+// Shared "invite a chair by email" flow (AddChairPopup, the one way to add a chair). Wraps the
 // create_chair_invite RPC and the invite email in one call so both UIs stay
 // in sync.
 

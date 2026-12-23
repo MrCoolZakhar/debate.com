@@ -580,7 +580,7 @@ function AllocationPicker({
         className="flex flex-col"
         style={{
           width: 'min(94vw, 560px)', maxHeight: '84dvh',
-          backgroundColor: NEU.surface, borderRadius: 24, padding: 24,
+          backgroundColor: NEU.surface, borderRadius: 28, padding: 24,
           boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)`,
         }}
       >

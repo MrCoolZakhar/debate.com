@@ -21,7 +21,7 @@ import { getCountryByCode } from '@/lib/countries';
 import { isPaperLate, countUnread, downloadPositionPaper, type PaperMessageStub } from '@/lib/positionPapers';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyErr } from '@/lib/appNotify';
-import { NEU, NEU_GRADIENTS, NeuCard } from '@/components/neu';
+import { NEU, NeuCard } from '@/components/neu';
 import { ActionButton } from '@/components/PositionPaperButtons';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -223,7 +223,6 @@ export default function PositionPaperRoster({
                         icon={Download}
                         background={NEU.surface}
                         color={NEU.ink}
-                        boxShadowColor="color-mix(in srgb, var(--gv-main) 12%, transparent)"
                       >
                         Download
                       </ActionButton>
@@ -235,9 +234,8 @@ export default function PositionPaperRoster({
                         onClick={() => onApprove(paper.id)}
                         disabled={busy}
                         icon={Check}
-                        background={`linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`}
+                        background="var(--gv-main)"
                         color={NEU.gold}
-                        boxShadowColor={`color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 33%, transparent)`}
                       >
                         APPROVE
                       </ActionButton>
@@ -253,7 +251,6 @@ export default function PositionPaperRoster({
                         hoverBackground="rgba(139,32,32,0.15)"
                         color="#8B2020"
                         border="1px solid rgba(139,32,32,0.28)"
-                        boxShadowColor="rgba(139,32,32,0.18)"
                       >
                         REJECT
                       </ActionButton>

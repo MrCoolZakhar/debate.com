@@ -144,7 +144,7 @@ export default function TalentPrompt({ className, style }: { className?: string;
             className="rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
             style={{
               minHeight: 40, padding: '0 18px', border: 'none',
-              background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)',
+              background: '#1B3828',
               boxShadow: '0 8px 18px -8px rgba(27,56,40,0.55), inset 0 1px 0 rgba(255,255,255,0.14)',
               fontFamily: FONT, fontSize: 14, fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap',
               cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1,

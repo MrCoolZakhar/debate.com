@@ -591,10 +591,10 @@ const CSS = `
 .gv-ord-ico{flex:none;display:inline-flex;color:${INK};margin-top:1px}
 .gv-ord-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 32px 28px}
 .gv-ord-btns{display:flex;gap:12px;flex-wrap:wrap}
-.gv-ord-btn,.gv-ord-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;font-family:${OUTFIT};font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.gv-ord-btn{border:0;background:linear-gradient(180deg,#24493A,${FOREST});color:#FFFFFF}
+.gv-ord-btn,.gv-ord-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;font-family:${OUTFIT};font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.gv-ord-btn{border:0;background:${FOREST};box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF}
 .gv-ord-btn:disabled{opacity:.5;cursor:default}
-.gv-ord-btn2{border:1px solid #D9D1BF;background:#FFFFFF;color:${INK}}
+.gv-ord-btn2{border:0;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06);background:#FFFFFF;color:${INK}}
 .gv-ord-sq{width:44px;padding:0}
 .gv-ord-donebox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:40px}
 .gv-ord-disc{width:64px;height:64px;border-radius:32px;background:#E7EFE9;color:${FOREST};display:grid;place-items:center}

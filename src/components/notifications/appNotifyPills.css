@@ -181,6 +181,11 @@
   .gvp-pill { width: 100%; }
 }
 
+/* Above the phone tab bar (MobileTabBar.tsx), never over it. */
+@media (max-width: 1023px) {
+  body:has(.gv-tabbar) .gvp-host { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* No backdrop-filter: a solid near-white pane, so the ink keeps its contrast. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .gvp-pill { background: rgb(250, 249, 246); }

@@ -246,7 +246,7 @@ export default function NameGate() {
 
 const GATE_CSS = `
 .gv-name-backdrop{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(0,0,0,0.45);animation:gvAuthFade 200ms ease}
-.gv-name-panel{position:relative;width:100%;max-width:440px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:#FFFFFF;border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.5);padding:28px 28px 22px;font-family:var(--font-brand),sans-serif;color:#222222;animation:gvAuthRise 320ms cubic-bezier(0.2,0.8,0.2,1)}
+.gv-name-panel{position:relative;width:100%;max-width:440px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:#FFFFFF;border-radius:28px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.5);padding:28px 28px 22px;font-family:var(--font-brand),sans-serif;color:#222222;animation:gvAuthRise 320ms cubic-bezier(0.2,0.8,0.2,1)}
 .gv-name-disc{width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:rgba(238,217,138,0.32);box-shadow:inset 0 1px 0 rgba(255,255,255,0.8),0 0 0 1px rgba(182,135,31,0.18);margin-bottom:14px}
 .gv-name-title{margin:0 0 8px;font-size:26px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:#222222;text-wrap:balance}
 .gv-name-now{margin:0 0 4px;font-size:15px;line-height:1.5;color:#222222;overflow-wrap:anywhere}
@@ -255,7 +255,7 @@ const GATE_CSS = `
 .gv-name-later{display:flex;justify-content:center;margin-top:6px}
 @media (max-width:743px){
   .gv-name-backdrop{align-items:flex-end;padding:0}
-  .gv-name-panel{max-width:none;border-radius:22px 22px 0 0;max-height:calc(100dvh - 24px);padding:22px calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));animation:gvNameSheet 320ms cubic-bezier(0.2,0.8,0.2,1)}
+  .gv-name-panel{max-width:none;border-radius:28px 28px 0 0;max-height:calc(100dvh - 24px);padding:22px calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));animation:gvNameSheet 320ms cubic-bezier(0.2,0.8,0.2,1)}
   .gv-name-title{font-size:24px}
 }
 @keyframes gvNameSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}

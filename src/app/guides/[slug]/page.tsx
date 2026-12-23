@@ -8,7 +8,7 @@ import GuideToc from '@/components/premiumGuides/GuideToc';
 import GuideBlocks from '@/components/premiumGuides/GuideBlocks';
 import GuideIcon from '@/components/premiumGuides/GuideIcon';
 import PremiumBody from '@/components/premiumGuides/PremiumBody';
-import { JSONLD_PUBLISHER, OG_IMAGE_URL, SITE_URL, pageMetadata } from '@/lib/seo';
+import { JSONLD_PUBLISHER, SITE_URL, pageMetadata } from '@/lib/seo';
 import { getGuide, listGuides } from '@/lib/premiumGuides';
 import GuideCard from '../GuideCard';
 
@@ -24,6 +24,9 @@ export function generateStaticParams() {
   return listGuides().map((g) => ({ slug: g.slug }));
 }
 
+/** Drawn by scripts/share-pictures/build.mjs: a new guide needs its line there and a run. */
+const shareImage = (slug: string) => `${SITE_URL}/og/guide-${slug}.jpg?v=1`;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const guide = getGuide(slug);
@@ -32,6 +35,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: guide.meta.title,
     description: guide.meta.description,
     path: `/guides/${slug}`,
+    image: shareImage(slug),
+    imageAlt: guide.meta.title,
+    imageSize: { width: 1200, height: 630 },
     type: 'article',
   });
 }
@@ -59,7 +65,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     description: meta.description,
     url,
     mainEntityOfPage: url,
-    image: OG_IMAGE_URL,
+    image: shareImage(slug),
     datePublished: meta.updated,
     dateModified: meta.updated,
     wordCount: meta.words,

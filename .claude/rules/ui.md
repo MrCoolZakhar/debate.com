@@ -7,7 +7,7 @@ paths:
 # Screens, Design and Copy
 
 ## Where the design stands
-On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4 of the drawings (https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r4). Built so far: the homepage top, Explore, the organiser's frame (top bar and menu), the dashboard, the committees step and Team. Those pages are the reference: white cards of radius 20 with a soft brown shadow on `#E9E1D1`, one big number or picture per card, `CrispButton`, underlined "See all". Pages he has not talked about keep their look until he does. The old look is described in `docs/history/design-rules-2026-12-22.md`.
+On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4 of the drawings (https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r4). Built so far: the homepage (top and wall), Explore, /create, the top of the conference page, the CV pop-up, the organiser's frame (top bar and menu), the dashboard, the committees step, Team, the account pages and the creation wizard (its look is scoped CSS in `wizardMotion.tsx`; the apply flow shares the cards and keeps its own). Those pages are the reference: white cards of radius 20 with a soft brown shadow on `#E9E1D1`, one big number or picture per card, `CrispButton`, underlined "See all". Pages he has not talked about keep their look until he does. The old look is described in `docs/history/design-rules-2026-12-22.md`.
 
 **Words (22 Dec 2026):** never "seat" on any organiser or participant screen: an *allocation* is a committee and country given to a person, a *place* is room for one delegate. A Spotlight card always names the city and the country, at least its code (Karachi, PK).
 
@@ -35,7 +35,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 - Delegations list advisors first, then head delegates, then delegates.
 - Dashboards and consoles fit one screen from 1280x800. Page content fills its width at 1440 and 1920; only long text gets a reading width. Delegate and applicant screens are phone-first.
 - A pop-up never opens on top of another: replace its content, with a back button, and ask confirmations in place.
-- Outcomes use `notifyOk` / `notifyErr`, never a banner. Loading is grey skeletons, and a refresh of data never brings back a full-page loader.
+- Outcomes use `notifyOk` / `notifyErr`, never a banner. One stack shows them on every page (`SiteNotifications.tsx`, in `LazyGlobals`); only `/manage` and the live session pages mount their own, so never add another. Loading is grey skeletons, and a refresh of data never brings back a full-page loader.
 - No SEO blocks (directories, FAQ cards, link rows) on the homepage, Explore or a conference page unless Peter asks.
 
 ## Copy
@@ -51,7 +51,9 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 | Dropdown | `GSelect` |
 | Popover, menu | `Portal`, at fixed coordinates, flipped near edges, never clipped |
 | Hint | `HoverHint` / `InfoHint`, opening on hover, not the browser's `title` |
-| Any button on a new screen | `CrispButton` (gold, forest, line); `GoldButton` on pages not redrawn yet |
+| Any button on a new screen | `CrispButton` (gold, forest, line; `large` for the one main button). `GoldButton` and `neu.tsx` now draw the same look (Peter, 23 Dec 2026: one look for every button) |
+| Pop-up | `PopupCard` in `ModalOverlay`: inner corners follow the outer ones, so the gap is the same all round (Peter, 23 Dec 2026) |
+| A person's face | `PersonFace`, with the country flag on its edge where the country matters and is not drawn beside it, above all in applications (Peter, 23 Dec 2026) |
 | Logo in a circle | `LogoDisc` (small copies in `logoSize.ts`) |
 | Organiser's rich text | `RichDescriptionText`; plain text through `descriptionPlainText` |
 

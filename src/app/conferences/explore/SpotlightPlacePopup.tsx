@@ -198,13 +198,13 @@ const CSS = `
 .gv-sp-hl li{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.4;color:#1C1410;overflow-wrap:anywhere}
 .gv-sp-hl svg{color:#2A5A3C;flex-shrink:0;margin-top:1px}
 .gv-sp-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
-.gv-sp-btn{flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:10px;font-family:${FONT};font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,transform 120ms ease}
+.gv-sp-btn{flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:13px;font-family:${FONT};font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,transform 120ms ease}
 .gv-sp-btn:active{transform:scale(0.985)}
 .gv-sp-btn:focus{outline:none}
 .gv-sp-btn:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
-.gv-sp-primary{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF}
-.gv-sp-primary:hover{background:linear-gradient(90deg,#234a35 0%,#33694a 100%)}
-.gv-sp-secondary{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1.5px #1C1410}
+.gv-sp-primary{background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF}
+.gv-sp-primary:hover{background:#234733}
+.gv-sp-secondary{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-sp-secondary:hover{background:#FAF8F3}
 .gv-sp-btn[aria-disabled="true"]{cursor:default}
 @media (min-width:744px){
@@ -214,7 +214,7 @@ const CSS = `
    Spotlights swiped sideways with scroll snap, never rotated for them. */
 @media (max-width:743px){
   .gv-buy-backdrop:has(.gv-sp){align-items:flex-end}
-  .gv-buy-panel.gv-sp{height:auto;max-height:90dvh;border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,0.25)}
+  .gv-buy-panel.gv-sp{height:auto;max-height:90dvh;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,0.25)}
   .gv-sp-body{padding:22px 0 calc(18px + env(safe-area-inset-bottom))}
   .gv-sp-list{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 16px;scrollbar-width:none}
   .gv-sp-list::-webkit-scrollbar{display:none}

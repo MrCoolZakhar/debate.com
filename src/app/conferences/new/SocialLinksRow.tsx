@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Globe } from 'lucide-react';
 import Portal from '@/components/Portal';
+import CrispButton from '@/components/CrispButton';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { BRAND } from './brandMarks';
 
@@ -41,7 +42,6 @@ const NETWORKS: Network[] = [
 const POP_W = 300;
 const GAP = 10;
 const MARGIN = 10;
-const FOREST_BUTTON = 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)';
 
 function Glyph({ net, size, color }: { net: Network; size: number; color: string }) {
   const mark = net.brand ? BRAND[net.brand] : null;
@@ -94,7 +94,7 @@ export default function SocialLinksRow({ values, onChange }: {
                 className="absolute flex items-center justify-center"
                 style={{
                   right: -3, bottom: -3, width: 20, height: 20, borderRadius: 999,
-                  background: `linear-gradient(135deg, ${NEU.gold}, ${NEU.deepGold})`,
+                  background: '#EED98A',
                   border: '2px solid #FFFFFF', pointerEvents: 'none',
                 }}
               >
@@ -222,21 +222,14 @@ function LinkPopover({ net, initial, anchorEl, onSave, onRemove, onClose }: {
           autoComplete="off"
           style={{
             width: '100%', backgroundColor: '#FFFFFF', border: '1.5px solid rgba(27,56,40,0.22)', borderRadius: 11,
-            padding: '11px 13px', fontSize: 14, fontWeight: 600, color: NEU.ink, fontFamily: OUTFIT, outline: 'none',
+            padding: '11px 13px', fontSize: 16, fontWeight: 600, color: NEU.ink, fontFamily: OUTFIT, outline: 'none',
             transition: `border-color 180ms ${EASE}`,
           }}
           onFocus={(e) => { e.currentTarget.style.borderColor = NEU.forest; }}
           onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(27,56,40,0.22)'; }}
         />
         <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            onClick={() => onSave(value)}
-            className="focus:outline-none focus-visible:shadow-[0_0_0_3px_#EED98A] transition-[transform,filter] duration-200 hover:brightness-110 active:scale-[0.98]"
-            style={{ background: FOREST_BUTTON, color: '#FFFFFF', border: 'none', borderRadius: 11, padding: '10px 22px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
-          >
-            Save
-          </button>
+          <CrispButton tone="forest" onClick={() => onSave(value)}>Save</CrispButton>
           {hadValue && (
             <button
               type="button"
