@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import SpotlightShelf from '@/components/conferences/SpotlightShelf';
+import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
+import { H2 as h2Style } from '../in/hubKit';
 import IntentLink from '@/app/conferences/IntentLink';
 import { MapPin } from 'lucide-react';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
@@ -50,7 +53,7 @@ interface DirectoryConf {
   start_date: string | null;
   end_date: string | null;
   updated_at: string | null;
-  /** 'gavelling' = a Gavelling listing (src/lib/listings.ts), marked "Not on Gavelling yet". */
+  /** 'gavelling' = a Gavelling listing (src/lib/listings.ts), marked "Added by Gavelling". */
   listed_by: string | null;
 }
 
@@ -90,18 +93,10 @@ function groupByInitial(confs: DirectoryConf[]): [string, DirectoryConf[]][] {
   return [...groups.entries()].sort(([a], [b]) => (a === '#' ? -1 : b === '#' ? 1 : a.localeCompare(b)));
 }
 
-const h2Style: React.CSSProperties = {
-  fontFamily: SANS,
-  fontWeight: 800,
-  fontSize: 12,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
-  color: INK_SOFT,
-  margin: '0 0 16px',
-};
-
 export default async function AllConferencesPage() {
-  const confs = await loadConferences();
+  const [confs, spots] = await Promise.all([loadConferences(), loadSpotlights()]);
+  // An empty list means the read failed: throw, so the last good copy stays up.
+  if (confs.length === 0) throw new Error('Listed conferences could not be read');
   // Every indexable hub (countryHubs.ts): countries, then online, years and
   // months. Each is a plain link, so every hub is one hop from this page.
   const indexableHubs = allHubs(confs).filter((h) => h.indexable);
@@ -123,9 +118,9 @@ export default async function AllConferencesPage() {
   return (
     <div style={{ backgroundColor: '#FAF8F3', minHeight: '100vh' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
-      <SiteNav brand="conferences" />
+      <SiteNav />
       <main
-        className="mx-auto w-full max-w-5xl px-4 sm:px-6"
+        className="mx-auto w-full max-w-[1760px] px-4 sm:px-8 lg:px-12"
         style={{ paddingTop: 40, paddingBottom: 72, fontFamily: SANS }}
       >
         <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: INK_SOFT }}>
@@ -171,13 +166,15 @@ export default async function AllConferencesPage() {
           .
         </p>
 
+        <SpotlightShelf conferences={spotlightsFor(spots)} style={{ marginTop: 36 }} />
+
         {hubs.length > 0 && (
           <section aria-labelledby="by-country" style={{ marginTop: 44 }}>
             <h2 id="by-country" style={h2Style}>
               By Country
             </h2>
             <ul
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-1"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-8 gap-y-1"
               style={{ listStyle: 'none', margin: 0, padding: 0 }}
             >
               {hubs.map((h) => (
@@ -189,8 +186,8 @@ export default async function AllConferencesPage() {
                   >
                     <MapPin size={15} aria-hidden="true" style={{ color: GOLD, flexShrink: 0 }} />
                     <span className="group-hover:underline">Model UN in {h.name}</span>
-                    <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                      {h.count} upcoming
+                    <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      {h.count}<span className="sr-only"> upcoming</span>
                     </span>
                   </IntentLink>
                 </li>
@@ -210,7 +207,7 @@ export default async function AllConferencesPage() {
               Online and By Date
             </h2>
             <ul
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-1"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-8 gap-y-1"
               style={{ listStyle: 'none', margin: 0, padding: 0 }}
             >
               {datedHubs.map((h) => (
@@ -221,8 +218,8 @@ export default async function AllConferencesPage() {
                     style={{ color: FOREST, textDecoration: 'none', fontSize: 15, fontWeight: 600 }}
                   >
                     <span className="group-hover:underline">{h.kind === 'online' ? 'Online Model UN conferences' : `Model UN in ${h.name}`}</span>
-                    <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                      {h.count} upcoming
+                    <span style={{ color: INK_SOFT, fontWeight: 500, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      {h.count}<span className="sr-only"> upcoming</span>
                     </span>
                   </IntentLink>
                 </li>
@@ -235,16 +232,6 @@ export default async function AllConferencesPage() {
           <h2 id="a-to-z" style={h2Style}>
             A to Z
           </h2>
-          {confs.length === 0 ? (
-            <p style={{ fontSize: 15, color: INK_SOFT, margin: 0 }}>
-              The list could not be loaded just now. Please try again in a moment, or{' '}
-              <Link href="/conferences/explore" className="hover:text-[#0F3A28]" style={{ color: FOREST, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                explore conferences
-              </Link>
-              .
-            </p>
-          ) : (
-            <>
             {/* Jump to a letter: plain anchors in the server HTML, only for the
                 letters that have conferences. Not sticky. */}
             <nav aria-label="Jump to a letter" style={{ margin: '0 0 22px' }}>
@@ -285,7 +272,7 @@ export default async function AllConferencesPage() {
                     {letter}
                   </h3>
                   <ul
-                    className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2"
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-2"
                     style={{
                       listStyle: 'none',
                       margin: 0,
@@ -320,8 +307,6 @@ export default async function AllConferencesPage() {
                 </div>
               ))}
             </div>
-            </>
-          )}
         </section>
       </main>
       <SiteFooter />

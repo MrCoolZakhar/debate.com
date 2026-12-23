@@ -51,12 +51,3 @@ export async function activateMyGift(giftId: string, userId?: string): Promise<{
     return { ok: false, message: fail };
   }
 }
-
-/** Every gift the signed-in account can still activate, saved or not. */
-export async function fetchMyGifts(): Promise<OpenGift[]> {
-  const client = await getFreshAuthedClient();
-  if (!client) return [];
-  const res = await client.rpc('my_gifts');
-  if (res.error || !Array.isArray(res.data)) return [];
-  return (res.data as unknown[]).map(parseGift).filter((g): g is OpenGift => !!g);
-}

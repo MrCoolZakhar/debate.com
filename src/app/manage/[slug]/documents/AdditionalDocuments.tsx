@@ -6,9 +6,8 @@
  * "View Documents" and "Add Document", in the Financials card look.
  *
  * Everything opens in ONE pop-up whose content changes (owner: a pop-up never
- * opens another pop-up on top of itself): the list (ConferenceDocsTab in its
- * pop-up mode), the add flow (DocumentPopup embedded, step 1 has "Back to
- * Documents"), Edit (the same flow on Review) and a document's submissions
+ * opens another pop-up on top of itself): the list (ConferenceDocsTab), the
+ * add flow (DocumentPopup embedded, step 1 has "Back to Documents"), Edit (the same flow on Review) and a document's submissions
  * (DocumentReturnsPopup embedded). Add from the page card opens straight on the
  * flow; its "Back to Documents" shows the list. After a save the list is shown.
  */
@@ -18,7 +17,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
-import { fetchDocsOverview, loadConferenceDocs, type DocsOverviewItem } from '@/lib/conferenceDocuments';
+import { fetchDocsOverview, loadConferenceDocs, type DocsOverview, type DocsOverviewItem } from '@/lib/conferenceDocuments';
 import { STORE_CSS } from '../store/storeKit';
 import { DASH_CSS, DashCard } from '../financials/dashboardKit';
 import ConferenceDocsTab from './ConferenceDocsTab';
@@ -32,16 +31,19 @@ type View =
   | { kind: 'returns'; doc: DocsOverviewItem };
 
 
-export default function AdditionalDocuments({ conferenceId, extra, initialDocId, onInitialDocUsed, onChanged }: {
+export default function AdditionalDocuments({ conferenceId, overview, initialDocId, onInitialDocUsed, onChanged }: {
   conferenceId: string;
-  /** docs_extra on: the extra list, View submissions and step 4 of the flow. */
-  extra: boolean;
+  /** The page's own overview read: undefined while pending, null when docs_extra
+   *  is off or the read failed. It gives the first count without a second read. */
+  overview: DocsOverview | null | undefined;
   /** ?tab=everyone&doc=<id>: open that document's submissions once. */
   initialDocId?: string | null;
   onInitialDocUsed?: () => void;
   /** Something changed here (the page refreshes Things to Do). */
   onChanged?: () => void;
 }) {
+  /** docs_extra on: step 4 of the add flow. */
+  const extra = !!overview;
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [count, setCount] = useState<number | null>(null);
@@ -65,7 +67,12 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
     if (res.kind === 'ok') setCount(res.docs.length);
   }, [userId, extra, conferenceId]);
 
-  useEffect(() => { void Promise.resolve().then(() => loadCount()); }, [loadCount]);
+  // The first count: from the page's read, or the classic read when that is off.
+  useEffect(() => {
+    if (overview === undefined) return;
+    void Promise.resolve().then(() => { if (overview) setCount(overview.documents.length); else void loadCount(); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overview, userId, conferenceId]);
 
   // A ?doc= deep link opens the list, which opens that document's copies.
   if (initialDocId && deepDoc !== initialDocId) {
@@ -120,10 +127,9 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
                 <ConferenceDocsTab
                   key={listKey}
                   conferenceId={conferenceId}
-                  inPopup
                   initialDocId={initialDocId}
                   onInitialDocUsed={onInitialDocUsed}
-                  onViewSubmissions={extra ? doc => setView({ kind: 'returns', doc }) : undefined}
+                  onViewSubmissions={doc => setView({ kind: 'returns', doc })}
                   onEdit={doc => { setFlowSize('wide'); setView({ kind: 'edit', doc }); }}
                 />
               </div>

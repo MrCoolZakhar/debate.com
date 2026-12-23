@@ -558,11 +558,3 @@ export interface ImportSummary {
   warning: number;
   error: number;
 }
-
-export function summarizeRows(rows: ClassifiedImportRow[]): ImportSummary {
-  return {
-    valid: rows.filter(r => r.cls === 'valid').length,
-    warning: rows.filter(r => r.cls === 'warning').length,
-    error: rows.filter(r => r.cls === 'error').length,
-  };
-}

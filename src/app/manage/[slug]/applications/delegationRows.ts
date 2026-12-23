@@ -1,13 +1,13 @@
 // delegationRows.ts: one delegation, as the organiser decides about it.
 //
-// Pure derivation, no I/O. The Delegations list in Applications
-// (DelegationsBoard.tsx) feeds it three things it already has or reads once:
+// Pure derivation, no I/O. The Delegations list and pop-up
+// (delegations/useDelegationsData.ts) feed it three things it already has or reads once:
 // the applications the page loaded, the conference's societies, and the
 // conference's invoices + succeeded payments. Everything a delegation row
 // shows is computed here, so the row, the counts above the list and the
 // filters can never disagree.
 //
-// MONEY FOLLOWS CLAUDE.md §3. Money is the payments ledger, never
+// MONEY FOLLOWS .claude/rules/money.md. Money is the payments ledger, never
 // `applications.payment_status` multiplied by a fee:
 //   received     succeeded Stripe payments on the delegation's invoices
 //   offline      succeeded manual payments (marked paid, approved proof),

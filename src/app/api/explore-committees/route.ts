@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { matchPresetEmblemEntry } from '@/lib/presetNames';
 import { experienceBit, type CommitteeIndex } from '@/app/conferences/explore/exploreCommittees';
+import { readAllRows } from '@/lib/publicConferences';
 
 /**
  * GET /api/explore-committees
@@ -47,10 +48,11 @@ function keyOf(r: Row): { key: string; label: string; logo: string | null } | nu
 
 export async function GET() {
   const today = new Date().toISOString().slice(0, 10);
-  const { data: confs, error } = await supabase
-    .from('conferences').select('id').eq('is_public', true).or(`end_date.gte.${today},end_date.is.null`).limit(PAGE * 5);
+  const { data: confs, error } = await readAllRows<{ id: string }>((from, to) => supabase
+    .from('conferences').select('id').eq('is_public', true).or(`end_date.gte.${today},end_date.is.null`)
+    .order('id').range(from, to));
   if (error) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-  const live = new Set(((confs as { id: string }[]) ?? []).map((c) => c.id));
+  const live = new Set(confs.map((c) => c.id));
 
   const rows: Row[] = [];
   for (let from = 0; from < PAGE * 40; from += PAGE) {

@@ -54,7 +54,7 @@ export default function SponsorNotesView({ committee, doc, chairName, readOnly, 
   onBack: () => void;
   /** The paper, drawn by DocumentsModal exactly as on the stage screen. */
   paper: React.ReactNode;
-  /** Bumped by the chair page on every `feedback` realtime event (optional; a 15 s poll
+  /** Bumped by the chair page on every `feedback` realtime event (optional; a 60 s poll
    *  covers a page that does not pass it). */
   feedbackVersion?: number;
 }) {
@@ -142,7 +142,7 @@ export default function SponsorNotesView({ committee, doc, chairName, readOnly, 
     timers.current.set(country, setTimeout(() => { timers.current.delete(country); void saveRef.current(country); }, SAVE_DELAY_MS));
   };
 
-  // ── Reading the notes: on open, on every feedback event, and every 15 s while visible ──
+  // ── Reading the notes: on open, on every feedback event, and every 60 s while visible ──
   const load = useCallback(async () => {
     const rows = await loadDocumentNotes(committee.id, doc.docCode, code, suffix);
     if (!rows || !alive.current) return;   // a failed read changes nothing

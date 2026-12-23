@@ -9,7 +9,7 @@
 // see "Reserved kinds" below.
 //
 // Why a module-level store and `useSyncExternalStore` rather than context or
-// Zustand: it matches `Toast.tsx`, and it lets non-React code (a realtime
+// Zustand: it lets non-React code (a realtime
 // subscription callback, a service helper) fire a notification without a
 // provider threaded through props. Notifications originate from realtime
 // events, which are exactly that kind of caller.

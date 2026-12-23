@@ -26,6 +26,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { pressOutletLogo } from '@/lib/pressOutlets';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 export interface SlotGroup {
   /** Stable id, generated once (`grp_` + random). Slots reference it. */
@@ -141,15 +142,18 @@ export async function loadSlotArtIndex(
   const ids = [...new Set(conferenceCommitteeIds)];
   const [{ data: ccRows }, { data: slotRows }] = await Promise.all([
     supabase.from('conference_committees').select('id, groups').in('id', ids),
-    supabase
+    // Paged: large parliament presets pass 1,000 allocations.
+    fetchAllRows<{ conference_committee_id: string; country_code: string; logo_url: string | null; group_id: string | null }>((from, to) => supabase
       .from('committee_country_slots')
       .select('conference_committee_id, country_code, logo_url, group_id')
       .in('conference_committee_id', ids)
-      .or('logo_url.not.is.null,group_id.not.is.null'),
+      .or('logo_url.not.is.null,group_id.not.is.null')
+      .order('id')
+      .range(from, to)),
   ]);
   const groupsByCc = new Map<string, SlotGroup[]>();
   for (const r of (ccRows ?? []) as { id: string; groups: unknown }[]) groupsByCc.set(r.id, parseGroups(r.groups));
-  for (const s of (slotRows ?? []) as { conference_committee_id: string; country_code: string; logo_url: string | null; group_id: string | null }[]) {
+  for (const s of slotRows) {
     const g = s.group_id ? groupsByCc.get(s.conference_committee_id)?.find((x) => x.id === s.group_id) ?? null : null;
     index.set(slotArtKey(s.conference_committee_id, s.country_code), {
       logoUrl: s.logo_url ?? null,

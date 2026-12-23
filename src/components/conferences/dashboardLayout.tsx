@@ -21,9 +21,6 @@
 //   │ (fills)      │                                      │
 //   └──────────────┴──────────────────────────────────────┘
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-
 /** Scoped CSS for the grid. Plain CSS because the fit mode is a width AND a
  *  height media query, which reads far better here than as Tailwind variants. */
 export const DASH_CSS = `
@@ -49,67 +46,3 @@ export const DASH_CSS = `
   .gv-dash-chart { grid-column: 2 / 4; grid-row: 2; height: auto; min-height: 0; }
 }
 `;
-
-/**
- * The dial's diameter: whatever the card's width leaves beside the 196 px key
- * (roles read "applied · N accepted", so it is wider than the old 150),
- * never more than 200 and never so tall that the chart row starves on a short
- * window. Measured, not guessed, because the middle column is a fraction.
- */
-export function useDialSize(): [(el: HTMLElement | null) => void, number] {
-  // A callback ref held in state: the card mounts after the loading skeleton,
-  // so an object ref read once on mount would never see it.
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  const [size, setSize] = useState(176);
-  useEffect(() => {
-    if (!el) return;
-    const read = () => {
-      const byWidth = el.clientWidth - 22 - 196 - 10;
-      const byHeight = window.innerHeight * 0.25;
-      const next = Math.round(Math.max(120, Math.min(200, byWidth, byHeight)));
-      setSize(prev => (prev === next ? prev : next));
-    };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    window.addEventListener('resize', read);
-    return () => { ro.disconnect(); window.removeEventListener('resize', read); };
-  }, [el]);
-  return [setEl, size];
-}
-
-/**
- * Accepted delegates still without a committee and country, as a red circle
- * with the number (owner, 21 Sep 2026: "put the delegate numbers that still
- * need to be assigned in a red circle on top to save space"). Links to the
- * assignment board. Nothing at all at zero.
- */
-export function UnallocatedBadge({ count, href }: { count: number; href: string }) {
-  if (count <= 0) return null;
-  const words = `${count} accepted ${count === 1 ? 'delegate needs' : 'delegates need'} a committee and country. Open the assignment board.`;
-  return (
-    <Link
-      href={href}
-      title={words}
-      aria-label={words}
-      className="inline-flex items-center flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2020] rounded-full transition-transform hover:scale-[1.04] active:scale-[0.97]"
-      style={{ gap: 6, textDecoration: 'none' }}
-    >
-      <span
-        aria-hidden
-        className="inline-flex items-center justify-center"
-        style={{
-          minWidth: 28, height: 28, padding: '0 7px', borderRadius: 999,
-          background: 'linear-gradient(135deg, #C0392B 0%, #9E2A1F 100%)', color: '#FFFFFF',
-          fontFamily: "var(--font-brand), sans-serif", fontSize: 13.5, fontWeight: 900, fontVariantNumeric: 'tabular-nums',
-          boxShadow: '0 2px 6px -1px rgba(158,42,31,0.35), inset 0 0 0 1px rgba(110,26,18,0.35)',
-        }}
-      >
-        {count > 999 ? '999+' : count}
-      </span>
-      <span aria-hidden style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 800, color: '#9E2A1F', whiteSpace: 'nowrap' }}>
-        to assign
-      </span>
-    </Link>
-  );
-}

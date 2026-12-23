@@ -16,7 +16,7 @@ import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
 import { formatSpeakingTime } from '@/lib/conferenceScoreboard';
-import { crisisError, removeCabinet, saveCabinet, uploadCrisisFile, type RemoveCabinetResult } from '@/lib/crisis/api';
+import { crisisError, removeCabinet, saveCabinet, uploadCrisisPicture, type RemoveCabinetResult } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import type { Cabinet, Character, Member } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, cabinetTint, fieldStyle } from '../../crisisKit';
@@ -274,9 +274,9 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
     if (!file.type.startsWith('image/')) { notifyErr('Use a JPG, PNG, WebP or GIF image.', 'crisis-characters'); return; }
     setBusy(true);
     try {
-      const r = await uploadCrisisFile(ref, file);
+      const url = await uploadCrisisPicture(ref, file, 'logo');
       const client = await getCrisisClient(ref.conf, ref.crisis);
-      const res = await client.from('crisis_cabinets').update({ logo_url: r.url }).eq('id', cab.id).select('id');
+      const res = await client.from('crisis_cabinets').update({ logo_url: url }).eq('id', cab.id).select('id');
       if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not save the logo.'));
       notifyOk('Logo changed', 'crisis-characters');
       await reloadCore();

@@ -202,6 +202,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
   // pass must not offer a Pay button the conference cannot honour yet.
   const payable = timing !== 'after_acceptance';
 
+  const accepted = app?.status === 'accepted' || app?.status === 'assigned' || app?.status === 'checked-in';
   const timeline = [
     timing === 'with_application'
       ? { icon: Send, label: 'Paid and sent', sub: 'Your payment and application are in', state: 'done' as const }
@@ -250,7 +251,7 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
           conference={conference}
           state={passState}
           // Only an accepted application reads as a place (26 Nov 2026); before it, "Application Sent".
-          accepted={app?.status === 'accepted' || app?.status === 'assigned' || app?.status === 'checked-in'}
+          accepted={accepted}
           role={role}
           delegation={delegation}
           // Allocations do not exist at registration, and there is no
@@ -268,81 +269,83 @@ function ConfirmationInner({ conference }: { conference: ConfRow }) {
         >
           {/* What happens next: the application still has to be read. */}
           <div className="w-full mx-auto mt-12" style={{ maxWidth: 440 }}>
-            <div
-              className="rounded-2xl px-5 py-6"
-              style={{
-                backgroundColor: 'var(--gv-surface)',
-                border: '1.5px solid var(--gv-border)',
-                boxShadow: '0 2px 6px color-mix(in srgb, var(--gv-main) 5%, transparent), 0 16px 40px color-mix(in srgb, var(--gv-main) 8%, transparent)',
-              }}
-            >
-              <p
-                className="mb-5"
-                style={{ fontFamily: OUTFIT, fontSize: '10px', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--gv-accent)', textTransform: 'uppercase' }}
+            {!accepted && (
+              <div
+                className="rounded-2xl px-5 py-6"
+                style={{
+                  backgroundColor: 'var(--gv-surface)',
+                  border: '1.5px solid var(--gv-border)',
+                  boxShadow: '0 2px 6px color-mix(in srgb, var(--gv-main) 5%, transparent), 0 16px 40px color-mix(in srgb, var(--gv-main) 8%, transparent)',
+                }}
               >
-                What happens next
-              </p>
-              <div className="flex items-start justify-between">
-                {timeline.map((t, i) => {
-                  const Icon = t.icon;
-                  const done = t.state === 'done';
-                  const active = t.state === 'active';
-                  const discBg = done
-                    ? 'linear-gradient(150deg, #16301F, var(--gv-main-mid))'
-                    : active
-                    ? 'radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--gv-accent) 28%, transparent) 0%, color-mix(in srgb, var(--gv-surface) 0%, transparent) 74%)'
-                    : 'var(--gv-bg)';
-                  const discBorder = done
-                    ? '1.5px solid color-mix(in srgb, var(--gv-accent) 40%, transparent)'
-                    : active
-                    ? '1.5px solid color-mix(in srgb, var(--gv-accent) 50%, transparent)'
-                    : '1.5px solid var(--gv-border)';
-                  const iconColor = done ? 'var(--gv-on-main)' : active ? 'var(--gv-accent)' : 'var(--gv-muted)';
-                  return (
-                    <div key={t.label} className="flex items-start flex-1" style={{ animation: 'gvRise 480ms cubic-bezier(0.2,0,0,1) both', animationDelay: `${900 + i * 60}ms` }}>
-                      <div className="flex flex-col items-center flex-1 min-w-0">
-                        <span
-                          className="flex items-center justify-center rounded-full flex-shrink-0"
-                          style={{
-                            width: '44px',
-                            height: '44px',
-                            background: discBg,
-                            border: discBorder,
-                            boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--gv-accent) 18%, transparent)' : 'none',
-                          }}
-                        >
-                          <Icon size={19} strokeWidth={2.2} style={{ color: iconColor }} />
-                        </span>
-                        <p
-                          className="mt-2.5 text-center"
-                          style={{ fontFamily: OUTFIT, fontSize: '12.5px', fontWeight: 700, color: active || done ? 'var(--gv-on-surface)' : 'var(--gv-muted)' }}
-                        >
-                          {t.label}
-                        </p>
-                        <p
-                          className="mt-0.5 px-1 text-center"
-                          style={{ fontFamily: OUTFIT, fontSize: '10.5px', color: 'var(--gv-muted)', lineHeight: 1.35 }}
-                        >
-                          {t.sub}
-                        </p>
+                <p
+                  className="mb-5"
+                  style={{ fontFamily: OUTFIT, fontSize: '10px', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--gv-accent)', textTransform: 'uppercase' }}
+                >
+                  What happens next
+                </p>
+                <div className="flex items-start justify-between">
+                  {timeline.map((t, i) => {
+                    const Icon = t.icon;
+                    const done = t.state === 'done';
+                    const active = t.state === 'active';
+                    const discBg = done
+                      ? 'linear-gradient(150deg, #16301F, var(--gv-main-mid))'
+                      : active
+                      ? 'radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--gv-accent) 28%, transparent) 0%, color-mix(in srgb, var(--gv-surface) 0%, transparent) 74%)'
+                      : 'var(--gv-bg)';
+                    const discBorder = done
+                      ? '1.5px solid color-mix(in srgb, var(--gv-accent) 40%, transparent)'
+                      : active
+                      ? '1.5px solid color-mix(in srgb, var(--gv-accent) 50%, transparent)'
+                      : '1.5px solid var(--gv-border)';
+                    const iconColor = done ? 'var(--gv-on-main)' : active ? 'var(--gv-accent)' : 'var(--gv-muted)';
+                    return (
+                      <div key={t.label} className="flex items-start flex-1" style={{ animation: 'gvRise 480ms cubic-bezier(0.2,0,0,1) both', animationDelay: `${900 + i * 60}ms` }}>
+                        <div className="flex flex-col items-center flex-1 min-w-0">
+                          <span
+                            className="flex items-center justify-center rounded-full flex-shrink-0"
+                            style={{
+                              width: '44px',
+                              height: '44px',
+                              background: discBg,
+                              border: discBorder,
+                              boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--gv-accent) 18%, transparent)' : 'none',
+                            }}
+                          >
+                            <Icon size={19} strokeWidth={2.2} style={{ color: iconColor }} />
+                          </span>
+                          <p
+                            className="mt-2.5 text-center"
+                            style={{ fontFamily: OUTFIT, fontSize: '12.5px', fontWeight: 700, color: active || done ? 'var(--gv-on-surface)' : 'var(--gv-muted)' }}
+                          >
+                            {t.label}
+                          </p>
+                          <p
+                            className="mt-0.5 px-1 text-center"
+                            style={{ fontFamily: OUTFIT, fontSize: '10.5px', color: 'var(--gv-muted)', lineHeight: 1.35 }}
+                          >
+                            {t.sub}
+                          </p>
+                        </div>
+                        {i < timeline.length - 1 && (
+                          <div
+                            className="flex-shrink-0"
+                            style={{
+                              width: '20px',
+                              height: '2px',
+                              marginTop: '21px',
+                              borderRadius: '2px',
+                              backgroundColor: done ? 'var(--gv-main-mid)' : 'var(--gv-border)',
+                            }}
+                          />
+                        )}
                       </div>
-                      {i < timeline.length - 1 && (
-                        <div
-                          className="flex-shrink-0"
-                          style={{
-                            width: '20px',
-                            height: '2px',
-                            marginTop: '21px',
-                            borderRadius: '2px',
-                            backgroundColor: done ? 'var(--gv-main-mid)' : 'var(--gv-border)',
-                          }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex justify-center">
               <Link

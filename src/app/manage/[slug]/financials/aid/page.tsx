@@ -29,9 +29,9 @@ export default function FinancialAidPage() {
         initialBlocks={conference.aid_questions}
       />
 
-      <p className="mb-3 mt-2" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
+      <h2 className="mb-3 mt-2" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 18, color: NEU.ink }}>
         Requests
-      </p>
+      </h2>
       <AidRequestsSection conferenceId={conference.id} conferenceSlug={conference.slug} aidBlocks={conference.aid_questions} currency={conference.fee_currency} />
     </div>
   );

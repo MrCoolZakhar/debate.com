@@ -28,7 +28,7 @@ import { CVEntryModal, type CVEntry } from '@/components/CVEntryModal';
 import CvImportPopup from '@/components/cv/CvImportPopup';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';
-import { openAdventCalendar } from '@/lib/advent';
+import { openAdventCalendar, todayDoor } from '@/lib/advent';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -487,7 +487,9 @@ export default function AmbassadorApplyClient() {
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 28, flexWrap: 'wrap' }}>
             <button type="button" className="gv-amb-gold" onClick={() => { setView('mine'); replaceUrlInPlace('/ambassadors/apply?view=mine'); }}>See your application</button>
-            <button type="button" className="gv-amb-outline" onClick={() => openAdventCalendar()}>Back to the calendar</button>
+            {todayDoor() !== null ? (
+              <button type="button" className="gv-amb-outline" onClick={() => openAdventCalendar()}>Back to the calendar</button>
+            ) : null}
           </div>
         </div>
       </div>,
@@ -710,12 +712,7 @@ export default function AmbassadorApplyClient() {
           userId={uid}
           onClose={() => setCvModal(null)}
           onSaved={() => { setCvModal(null); setErrors((e) => ({ ...e, experience: undefined })); void loadCv(); }}
-          onDelete={async (id) => {
-            const c = await getFreshAuthedClient();
-            if (c) await c.from('mun_cv_entries').delete().eq('id', id);
-            setCvModal(null);
-            await loadCv();
-          }}
+          onDelete={removeEntry}
         />
       ) : null}
       {importOpen ? (

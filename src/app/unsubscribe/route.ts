@@ -48,20 +48,21 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publi
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Action = 'all' | 'marketing' | 'resubscribe';
-type Result = { ok: true; email: string } | { ok: false };
+// `failed`: the database call itself errored, so nothing is known and it is worth trying again.
+type Result = { ok: true; email: string } | { ok: false; failed: boolean };
 
 async function run(token: string, action: Action): Promise<Result> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   if (action === 'resubscribe') {
-    const { data } = await supabase.rpc('cancel_unsubscribe', { p_token: token });
+    const { data, error } = await supabase.rpc('cancel_unsubscribe', { p_token: token });
     const r = data as { ok: boolean; email?: string } | null;
-    return r?.ok ? { ok: true, email: r.email! } : { ok: false };
+    return r?.ok ? { ok: true, email: r.email! } : { ok: false, failed: !!error };
   }
-  const { data } = await supabase.rpc('apply_unsubscribe', { p_token: token, p_scope: action });
+  const { data, error } = await supabase.rpc('apply_unsubscribe', { p_token: token, p_scope: action });
   const r = data as { ok: boolean; email?: string } | null;
-  return r?.ok ? { ok: true, email: r.email! } : { ok: false };
+  return r?.ok ? { ok: true, email: r.email! } : { ok: false, failed: !!error };
 }
 
 /** Renders the confirmation page. Mutates nothing — see the note above. */
@@ -101,9 +102,11 @@ export async function POST(req: NextRequest) {
   const result = await run(token, action);
 
   if (oneClick && !formAction) {
-    return new NextResponse('ok', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+    // A 500 when the database call failed, so the mail provider does not count it as done.
+    const failed = !result.ok && result.failed;
+    return new NextResponse(failed ? 'error' : 'ok', { status: failed ? 500 : 200, headers: { 'Content-Type': 'text/plain' } });
   }
-  if (!result.ok) return html(page({ state: 'bad-link' }));
+  if (!result.ok) return html(page(result.failed ? { state: 'failed', token, retry: action } : { state: 'bad-link' }));
   return html(page({
     state: action === 'resubscribe' ? 'resubscribed' : action === 'marketing' ? 'marketing' : 'all',
     email: result.email,
@@ -128,9 +131,9 @@ function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-type PageState = 'confirm' | 'all' | 'marketing' | 'resubscribed' | 'bad-link';
+type PageState = 'confirm' | 'all' | 'marketing' | 'resubscribed' | 'bad-link' | 'failed';
 
-function page(o: { state: PageState; email?: string; token?: string }): string {
+function page(o: { state: PageState; email?: string; token?: string; retry?: Action }): string {
   const FOREST = '#1B3828';
   const INK = '#1C1410';
   const SOFT = '#544B3E';
@@ -139,6 +142,7 @@ function page(o: { state: PageState; email?: string; token?: string }): string {
 
   const heading =
     o.state === 'bad-link' ? 'This link has expired'
+    : o.state === 'failed' ? 'That did not work'
     : o.state === 'resubscribed' ? "You're back on the list"
     : o.state === 'marketing' ? 'Only the essentials from now on'
     : o.state === 'all' ? 'You have been unsubscribed'
@@ -162,6 +166,10 @@ function page(o: { state: PageState; email?: string; token?: string }): string {
       body = `<p>We could not read that unsubscribe link. It may have been broken by the email client that displayed it.</p>
               <p>You can change every email setting yourself from your account, or reply to any email from a conference and ask their team to remove you.</p>`;
       actions = `<a class="btn" href="/account/profile">Open my email settings</a>`;
+      break;
+    case 'failed':
+      body = `<p>Nothing has changed. Try again in a moment.</p>`;
+      actions = form('Try again', o.retry ?? 'all', 'btn');
       break;
     case 'resubscribed':
       body = `<p>That unsubscribe has been undone. You will receive email from Gavelling again, including about conferences you have applied to.</p>`;
@@ -199,9 +207,7 @@ function page(o: { state: PageState; email?: string; token?: string }): string {
          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   .card { width:100%; max-width:540px; background:${CARD}; border-radius:24px; padding:38px 34px;
           box-shadow: 0 18px 44px rgba(27,56,40,0.13), 0 2px 6px rgba(27,56,40,0.06); }
-  .mark { width:46px; height:46px; border-radius:999px; background:${FOREST}; color:#EED98A;
-          display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px;
-          margin-bottom:20px; letter-spacing:-0.02em; }
+  .mark { display:block; width:170px; height:auto; margin-bottom:20px; }
   h1 { margin:0 0 6px; font-size:26px; line-height:1.2; font-weight:800; color:${FOREST}; letter-spacing:-0.02em; }
   p { margin:0 0 14px; font-size:15px; line-height:1.65; color:${SOFT}; }
   p.who { margin:0 0 18px; font-size:14px; }
@@ -226,7 +232,7 @@ function page(o: { state: PageState; email?: string; token?: string }): string {
   }
 </style></head>
 <body><div class="card">
-  <div class="mark">G</div>
+  <img class="mark" src="/gavelling-lockup.webp" alt="Gavelling">
   <h1>${esc(heading)}</h1>
   ${who}
   ${body}

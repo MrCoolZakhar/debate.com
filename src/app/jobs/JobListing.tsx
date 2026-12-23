@@ -3,8 +3,8 @@
 // ── One listing: the right pane of /jobs, and the phone's full screen ───────
 //
 // Top to bottom: the header card (logo, title, the conference, place, dates,
-// offer chips, urgency) with the action row inside it; a reserved spot for
-// prompt 5's Unlimited insights strip (renders nothing yet); then the body.
+// offer chips, urgency) with the action row inside it; the Unlimited insights
+// strip; then the body.
 // From 1100px (prompt 50, owner 18 Nov 2026) the left column holds About the
 // Role with About the Conference directly under it, the right column Posted
 // by and the question count, a little larger, so the two end at about the

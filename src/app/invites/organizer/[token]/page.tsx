@@ -22,7 +22,7 @@ import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { Eyebrow, OUTFIT } from '@/app/account/accountUi';
 import { NEU, NEU_GRADIENTS, NeuButton, NeuIconDisc } from '@/components/neu';
-import { MonogramMedallion } from '@/components/CommitteeEditorModal';
+import { MonogramMedallion } from '@/components/MonogramMedallion';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 
 interface InviteData {
@@ -237,16 +237,22 @@ export default function OrganizerInvitePage() {
               <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Users2} size={52} style={{ marginBottom: 20 }} />
               <Eyebrow>Organizer Invite</Eyebrow>
               <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                Invite Not Found
+                {!invite && error ? 'Invite Not Opened' : 'Invite Not Found'}
               </h1>
               <p className="text-sm mb-6" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
                 {invite?.error
                   ? plainOrFallback(invite.error, "This invite link isn't valid. It may have been mistyped or removed.")
                   : error || "This invite link isn't valid. It may have been mistyped or removed."}
               </p>
-              <Link href="/account/conferences" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
-                Go to my conferences
-              </Link>
+              {!invite && error ? (
+                <button type="button" onClick={() => { void load(); }} className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={{ ...primaryPillStyle, border: 'none', cursor: 'pointer' }}>
+                  Try again
+                </button>
+              ) : (
+                <Link href="/account/conferences" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
+                  Go to my conferences
+                </Link>
+              )}
             </>
           ) : resolvedCopy ? (
             <>

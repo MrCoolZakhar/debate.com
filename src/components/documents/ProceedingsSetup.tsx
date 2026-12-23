@@ -24,6 +24,7 @@ import type { Committee, CommitteeDocument } from '@/lib/types';
 import { docName } from '@/lib/docNames';
 import { serverNow } from '@/lib/serverClock';
 import PdfViewer, { type PdfZoom } from './PdfViewer';
+import PaperText from './PaperText';
 
 const INK = '#1C1410';
 const INK_SOFT = '#5C4E40';
@@ -136,7 +137,7 @@ export default function ProceedingsSetup({ doc, committee, onStart, onSkip, onBa
           <div className="absolute inset-0 overflow-auto bg-[#E4DCCA] px-5 py-6">
             <div className="mx-auto max-w-[640px] bg-[#FFFDF8] rounded-[3px] px-7 py-7"
               style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.06), 0 10px 28px rgba(27,56,40,0.14)' }}>
-              <pre className="whitespace-pre-wrap font-sans text-[14px] leading-relaxed" style={{ color: INK, textWrap: 'pretty' }}>{doc.content}</pre>
+              <pre className="whitespace-pre-wrap font-sans text-[14px] leading-relaxed" style={{ color: INK, textWrap: 'pretty' }}><PaperText text={doc.content} /></pre>
             </div>
           </div>
         ) : (

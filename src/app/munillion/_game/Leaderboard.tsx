@@ -193,7 +193,7 @@ function Title({ id }: { id?: string }) {
   );
 }
 
-/** The board on the side of the hall (wide screens only; CSS hides .mn-side below 1200px). */
+/** The board on the side of the hall (wide screens only; CSS hides .mn-side below 1340px). */
 export function SideBoard(props: { signedIn: boolean; preview: boolean; playing: boolean; refreshKey: string }) {
   return (
     <aside className="mn-side" aria-label="Leaderboard">

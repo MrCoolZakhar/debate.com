@@ -1,6 +1,6 @@
 'use client';
 
-// ── Settings > Team: one applicant's review pop-up ─────────────────────────
+// ── Applications (team scope): one applicant's review pop-up ─────────────────────────
 //
 // Job Board prompt 3. One pop-up, its contents replacing each other, never a pop-up on a pop-up:
 //   review   who they are, their MUN experience, their application answers

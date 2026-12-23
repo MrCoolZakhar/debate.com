@@ -1,7 +1,7 @@
 'use client';
 
 // Delegate participant view, reused for both 'delegate' and 'head-delegate'
-// applications. This whole tree sits inside the spine's PayGate.
+// applications.
 //
 // Dashboard sections (26 Sep 2026): the parent owns the sub-nav and passes the
 // active `section`. Every card here stays MOUNTED and is hidden with

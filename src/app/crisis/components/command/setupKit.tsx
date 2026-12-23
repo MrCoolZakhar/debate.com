@@ -1,12 +1,12 @@
 'use client';
 // Gavelling Crisis: shared pieces of the set-up pages (Characters, Staff and access, Settings).
-// A hover hint, a switch row, a side drawer, an in-place confirm, copy to clipboard and the
+// A hover hint, a switch row, an in-place confirm, copy to clipboard and the
 // director-only card. Nothing here talks to the database.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Info, Lock, X } from 'lucide-react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Info, Lock } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { Btn, Card, CK, useScrollLock } from '../../crisisKit';
+import { Btn, Card, CK } from '../../crisisKit';
 import type { Member } from '@/lib/crisis/types';
 
 // ─────────── Who may change things ───────────
@@ -141,61 +141,6 @@ export function ChoiceRow({ title, hint, children }: { title: string; hint?: str
       </span>
       <div style={{ flex: '0 1 auto', minWidth: 0 }}>{children}</div>
     </div>
-  );
-}
-
-// ─────────── Side drawer ───────────
-
-export function Drawer({ title, sub, onClose, children, footer }: {
-  title: string; sub?: string; onClose: () => void; children: ReactNode; footer?: ReactNode;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-  useScrollLock();
-  useEffect(() => {
-    panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      // A dropdown inside the drawer closes first.
-      if (e.key === 'Escape' && !document.querySelector('[data-gsel-popover]')) onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <Portal>
-      <div style={{ position: 'fixed', inset: 0, zIndex: 200, fontFamily: CK.font }}>
-        <div aria-hidden onMouseDown={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(58,14,15,0.38)' }} />
-        <div
-          ref={panel}
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          tabIndex={-1}
-          className="focus:outline-none"
-          style={{
-            position: 'absolute', top: 0, right: 0, bottom: 0, width: 'min(560px, 100vw)', background: CK.surface, display: 'flex', flexDirection: 'column',
-            boxShadow: '-12px 0 40px rgba(58,14,15,0.28)',
-          }}
-        >
-          <div className="flex items-start justify-between gap-3" style={{ padding: '16px 18px 12px', borderBottom: `1px solid ${CK.hair}` }}>
-            <div style={{ minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h2>
-              {sub && <p style={{ margin: '2px 0 0', fontSize: 12.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{sub}</p>}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-              style={{ border: 0, background: CK.card, borderRadius: 10, width: 34, height: 34, cursor: 'pointer', color: CK.forest, boxShadow: CK.shadowSm }}
-            >
-              <X size={17} strokeWidth={1.6} style={{ margin: 'auto' }} />
-            </button>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px 20px' }}>{children}</div>
-          {footer && <div style={{ padding: '12px 18px', borderTop: `1px solid ${CK.hair}`, background: CK.card }}>{footer}</div>}
-        </div>
-      </div>
-    </Portal>
   );
 }
 

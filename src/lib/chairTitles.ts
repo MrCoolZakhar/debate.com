@@ -19,10 +19,6 @@ export const CHAIR_TITLES = [
 
 export type ChairTitle = (typeof CHAIR_TITLES)[number]['key'];
 
-export function isChairTitle(v: unknown): v is ChairTitle {
-  return typeof v === 'string' && CHAIR_TITLES.some(t => t.key === v);
-}
-
 /** The label for a stored title, or null when none is set (or it is unknown). */
 export function chairTitleLabel(v: unknown): string | null {
   return CHAIR_TITLES.find(t => t.key === v)?.label ?? null;

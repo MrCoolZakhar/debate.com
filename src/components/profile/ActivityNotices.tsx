@@ -364,10 +364,10 @@ export default function ActivityNotices({
               >
                 <Mark item={item} size={sheet ? 30 : 28} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold" style={{ color: INK, fontSize: sheet ? 13.5 : 12.5, lineHeight: 1.25 }}>
+                  <span className="block [overflow-wrap:anywhere] font-semibold" style={{ color: INK, fontSize: sheet ? 13.5 : 12.5, lineHeight: 1.25 }}>
                     {item.title}
                   </span>
-                  <span className="block truncate" title={item.detail} style={{ color: INK_SOFT, fontSize: sheet ? 12 : 11, lineHeight: 1.3 }}>
+                  <span className="block [overflow-wrap:anywhere]" style={{ color: INK_SOFT, fontSize: sheet ? 12 : 11, lineHeight: 1.3 }}>
                     {fresh && (
                       <span className="font-semibold" style={{ color: ORANGE_TEXT }}>{item.newCount} new · </span>
                     )}

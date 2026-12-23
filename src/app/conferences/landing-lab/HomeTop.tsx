@@ -22,9 +22,8 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { getCountryByName } from '@/lib/countries';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { isGavellingListing } from '@/lib/listings';
-import { gradientFor } from '../ConferenceCard';
 import type { LabConference } from './shared';
-import { SANS } from './shared';
+import { SANS, gradientFor } from './shared';
 
 // Only the word MUNillion is set in it; fetched after the page, never ahead of the hero.
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });

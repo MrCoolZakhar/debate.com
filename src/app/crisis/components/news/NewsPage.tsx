@@ -3,15 +3,14 @@
 // Staff write news, save drafts and publish. Everyone reads the published history (RLS decides what they see).
 
 import { useMemo, useState } from 'react';
-import { FileText, Newspaper, Pencil, Radio, Send, X } from 'lucide-react';
+import { FileText, Newspaper, Pencil, Radio, Send } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { UserFacingError } from '@/lib/friendlyError';
-import { crisisError, publishNews, rejectPressRelease, saveNews } from '@/lib/crisis/api';
+import { crisisError, publishNews, saveNews } from '@/lib/crisis/api';
 import type { News } from '@/lib/crisis/types';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { Btn, Card, CardTitle, CK } from '../../crisisKit';
 import NewsComposer from './NewsComposer';
-import PressRedirect from './PressRedirect';
 import PressReleasesCard from './PressReleasesCard';
 import { audienceLabel, newsTime, newsTimeTitle, NewsHistory } from './NewsList';
 import { useCrisisNews } from './useCrisisNews';
@@ -25,17 +24,11 @@ function roomsText(rooms: number): string {
   return `Published to ${rooms} committee ${rooms === 1 ? 'room' : 'rooms'}`;
 }
 
-/** The crisis has no press desk of its own: a press member uses the conference Press Desk. */
 export default function NewsPage() {
-  const { role } = useCrisis();
-  return role === 'press' ? <PressRedirect /> : <NewsPageBody />;
-}
-
-function NewsPageBody() {
   const v = useCrisis();
   const { items: allItems, error, reload } = useCrisisNews(v.ref);
   const cabinets = v.core.cabinets;
-  // Staff see every room's news. A chair or the press sees what went to every room and to their own cabinet, never another cabinet's.
+  // Staff see every room's news. A chair sees what went to every room and to their own cabinet, never another cabinet's.
   const items = useMemo(
     () => (allItems && !v.staff ? allItems.filter((n) => !n.audience_cabinet_id || n.audience_cabinet_id === v.cabinetId) : allItems),
     [allItems, v.staff, v.cabinetId],
@@ -46,7 +39,6 @@ function NewsPageBody() {
   const [busy, setBusy] = useState<null | 'save' | 'publish'>(null);
 
   const drafts = (items ?? []).filter((n) => n.status === 'draft');
-  const pressIds = useMemo(() => new Set(v.core.members.filter((m) => m.role === 'press').map((m) => m.id)), [v.core.members]);
 
   const edit = async (n: News) => {
     // Something else is being written: it is saved as a draft first, never replaced.
@@ -122,20 +114,6 @@ function NewsPageBody() {
     }
   };
 
-  const rejectDraft = async (n: News) => {
-    if (busy) return;
-    setBusy('publish');
-    try {
-      await rejectPressRelease(v.ref, n.id);
-      notifyOk('Rejected. The press member is told.');
-      await reload();
-    } catch (e) {
-      notifyErr(crisisError(e, 'Could not reject that.'));
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const composer = (
     <NewsComposer
       form={form}
@@ -159,7 +137,7 @@ function NewsPageBody() {
             {n.banner_url && (
               <ZoomableImage src={n.banner_url} alt="Newsflash picture" style={{ width: '100%', maxWidth: 260, aspectRatio: '16 / 6', borderRadius: 10, marginBottom: 8 }} />
             )}
-            <b style={{ display: 'block', fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Press release: ' : ''}{n.title}</b>
+            <b style={{ display: 'block', fontSize: 14, color: CK.ink, overflowWrap: 'anywhere' }}>{n.title}</b>
             <span style={{ fontSize: 12, color: CK.muted }}>
               {n.source_label ? `${n.source_label} · ` : ''}{audienceLabel(n, cabinets)} · <HoverHint text={newsTimeTitle(n.created_at) ?? ''}><span>{newsTime(n.created_at)}</span></HoverHint>
             </span>
@@ -167,8 +145,7 @@ function NewsPageBody() {
             {n.attachment_url && <div style={{ margin: '0 0 8px' }}><AttachmentView url={n.attachment_url} name={n.attachment_name} /></div>}
             <div className="flex flex-wrap gap-2">
               <Btn size="sm" tone="ghost" icon={<Pencil size={13} strokeWidth={1.5} />} onClick={() => { void edit(n); }}>Edit</Btn>
-              {canPublish && <Btn size="sm" tone="green" icon={<Send size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => publishDraft(n)}>{n.author_member_id && pressIds.has(n.author_member_id) ? 'Approve and send' : 'Publish'}</Btn>}
-              {v.director && n.author_member_id && pressIds.has(n.author_member_id) && <Btn size="sm" tone="danger" icon={<X size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => rejectDraft(n)}>Reject</Btn>}
+              {canPublish && <Btn size="sm" tone="green" icon={<Send size={13} strokeWidth={1.5} />} disabled={!!busy} onClick={() => publishDraft(n)}>Publish</Btn>}
             </div>
           </div>
         ))}

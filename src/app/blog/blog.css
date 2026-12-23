@@ -80,13 +80,6 @@
   box-shadow: 0 14px 30px rgba(27, 56, 40, 0.14);
 }
 
-/* The lead card is already the most elevated thing on the page; it lifts
-   further rather than dropping to the ordinary card's shadow. */
-.gv-card-lead:hover {
-  box-shadow: 0 24px 56px rgba(27, 56, 40, 0.28);
-  border-color: transparent;
-}
-
 .gv-card:focus-visible {
   outline: 2.5px solid #b6871f;
   outline-offset: 3px;

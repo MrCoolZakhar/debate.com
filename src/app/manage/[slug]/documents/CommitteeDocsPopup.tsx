@@ -864,7 +864,6 @@ const POPUP_CSS = `
 .gv-cdp-link{background:none;border:none;padding:0;cursor:pointer;font-family:${F};font-size:inherit;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px}
 .gv-cdp-link:focus{outline:none}
 .gv-cdp-link:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:4px}
-.gv-cdp-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(238,217,138,0.30);font-family:${F};font-size:14px;line-height:1.45;color:${INK}}
 .gv-cdp-secondary{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px rgba(28,20,16,0.55);color:${INK};font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
 .gv-cdp-copy{display:flex;flex-direction:column;gap:12px;min-height:0}
 .gv-cdp-copy-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;max-height:min(52vh,520px);overflow-y:auto;padding:4px}

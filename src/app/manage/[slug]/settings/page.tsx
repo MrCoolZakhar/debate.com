@@ -7,7 +7,7 @@ import {
   Building2, X, Lock, Copy, Check, Pencil,
   Plus, Crown, Mail as MailIcon, ChevronDown, Info, ArrowLeft,
   Settings2, Globe, Eye, EyeOff, ArrowUp, ArrowDown, Trash2, Briefcase,
-  CreditCard, Star, CheckCircle2, Clock, Users2,
+  CreditCard, Star, CheckCircle2, Clock,
   ChevronRight as ChevronRightIcon, CalendarDays, Palette,  History,
    ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
 } from 'lucide-react';
@@ -65,10 +65,11 @@ import { PlatformLogo } from '@/components/conferences/ApplicationSourceMark';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { descriptionVisibleLength } from '@/lib/richDescription';
 import { SettingsShell, type ShellSection } from './settingsShell';
+import CrispButton from '@/components/CrispButton';
 import { CountryPicker } from './countryPicker';
 import { SettingsMembersOnlyContext } from './settingsMode';
 import {
-  SectionHead, Group, Row, SwitchRow, SwitchGrid, BigCount, Switch as KitSwitch, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, TYPE,
+  SectionHead, Group, Row, SwitchRow, SwitchGrid, Switch as KitSwitch, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, TYPE,
   listedRoles, generalAnswer, inGeneralScope, GENERAL_FIELDS, TYPE_PX,
   rolePlural, shortDate, closedByDate,
 } from './panelKit';
@@ -354,10 +355,9 @@ export default function SettingsPage() {
   const accessToken = session?.access_token;
   // Deep-links from the dashboard checklist pass ?tab= to land on the right
   // sub-tab (e.g. "Set up your conference page" → conference). Falls back to
-  // applications for any missing/unknown value. 'team' is the alias the
-  // secretariat accept redirect uses (?tab=team&highlight=<organizer id>) —
-  // same tab as 'organizers', named the way a person reading the URL would
-  // expect rather than the internal section key.
+  // General for any missing/unknown value. Team has its own page: ?tab=team,
+  // ?tab=organizers (still in old emails) and ?highlight=<organizer id> are sent
+  // on to Team > Team Members by the effect below.
   // The section shown is read from the URL every render, so the back button,
   // the bookmarks rail and every deep link agree (settingsShell.tsx).
   const tabParam = searchParams.get('tab') ?? searchParams.get('section');
@@ -382,6 +382,14 @@ export default function SettingsPage() {
     // applications"; Applications is one section among equals now).
     return 'conference';
   })();
+  // An old Team link to Settings goes to Team > Team Members, keeping highlight.
+  const teamLinkOnSettings = !membersOnly && activeTab === 'organizers';
+  const teamHighlight = searchParams.get('highlight');
+  useEffect(() => {
+    if (!teamLinkOnSettings) return;
+    const path = window.location.pathname.replace(/\/settings\/?$/, '/team');
+    router.replace(`${path}?tab=members${teamHighlight ? `&highlight=${encodeURIComponent(teamHighlight)}` : ''}`);
+  }, [teamLinkOnSettings, teamHighlight, router]);
   /** A render-time clock for the sentences ("open now", "until 3 Apr"). */
   const nowMs = useNow();
   const showHome = activeTab === 'applications';
@@ -913,6 +921,7 @@ export default function SettingsPage() {
     const supabase = getAuthedClient(accessToken);
     const rows = await listPendingOrganizerInvites(supabase, conference.id);
     if (seq !== invitesSeq.current) return;
+    if (!rows) { notifyErr('Could not load pending invites. Refresh before inviting again.', 'settings-team'); return; }
     setPendingInvites(rows);
   }, [conference, accessToken]);
 
@@ -1445,6 +1454,8 @@ export default function SettingsPage() {
     setInviting(false);
     if (!res.ok) {
       setInviteError(res.error ?? "Couldn't send that invite. Please try again.");
+      // The invite may be saved even though its email did not go.
+      void loadPendingInvites();
       return;
     }
     const sentTo = res.invitedEmail;
@@ -4159,15 +4170,6 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {activeTab === 'organizers' && (
-        <div className="mb-5">
-          <SectionHead emoji="Busts in silhouette" icon={Users2} tint={TINT_GREEN_BG}
-            title="Your Team"
-            line={pendingInvites.length > 0 ? `${pendingInvites.length} ${pendingInvites.length === 1 ? 'invite is' : 'invites are'} waiting.` : 'Who runs it with you, and what each person can open.'}
-            focal={<BigCount n={organizers.length} word={organizers.length === 1 ? 'person' : 'people'} />}
-          />
-        </div>
-      )}
       {activeTab === 'organizers' && (() => {
         // ── The team, drawn as a hierarchy ──────────────────────────────────
         // Not a stack of rows: a tree. Rank 1 holds the owner AND the super
@@ -4472,55 +4474,13 @@ export default function SettingsPage() {
 
         return (
         <div>
-          {/* Header: title, one-line purpose, and the "+" that starts the flow */}
-          <div className="flex items-start gap-3 mb-1">
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-base" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
-                Organizing Team
-              </p>
-              <p className="text-sm mt-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty' }}>
-                {canManageTeam
-                  ? 'Your team as a hierarchy: who holds the conference, who can do everything, and who has been given a hand-picked set of pages. Hide anyone from your public page from their card.'
-                  : 'Your team as a hierarchy: who holds the conference, who can do everything, and who has been given a hand-picked set of pages.'}
-              </p>
+          {/* The page is already titled Team Members and each level counts itself. From md the
+              button sits on the title's own line (team/page.tsx, 44px + 12px margin). */}
+          {canManageTeam && (
+            <div className="relative flex justify-end mb-3 md:-mt-14">
+              <CrispButton onClick={openInviteFlow}><Plus size={16} strokeWidth={2.6} aria-hidden /> Invite someone</CrispButton>
             </div>
-            {canManageTeam && (
-              <button
-                onClick={openInviteFlow}
-                aria-label="Invite someone to the organizing team"
-                className="flex items-center justify-center rounded-2xl flex-shrink-0 focus:outline-none"
-                style={{
-                  width: 44, height: 44, backgroundColor: '#1B3828', color: '#EED98A', border: 'none',
-                  boxShadow: '0 2px 6px rgba(27,56,40,0.22)', cursor: 'pointer',
-                  transitionProperty: 'background-color, scale, box-shadow',
-                  transitionDuration: '160ms', transitionTimingFunction: EASE,
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-                onMouseLeave={(e) => { const t = e.currentTarget as HTMLElement; t.style.backgroundColor = '#1B3828'; t.style.scale = '1'; }}
-                onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.scale = '0.96'; }}
-                onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.scale = '1'; }}
-              >
-                <Plus size={20} strokeWidth={2.6} />
-              </button>
-            )}
-          </div>
-
-          {/* Team shape at a glance — tabular so it does not jitter as members
-              move between ranks. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-4 mb-6">
-            {visibleRanks.map(r => (
-              <span key={r.id} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: r.accent }}>
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{r.rows.length}</span>
-                {r.label}
-              </span>
-            ))}
-            {showInvited && (
-              <span className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.inkSoft }}>
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{pendingInvites.length}</span>
-                Invited
-              </span>
-            )}
-          </div>
+          )}
 
           {organizers.length === 0 && !showInvited && (
             <p className="text-sm py-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>No team members yet.</p>

@@ -45,7 +45,7 @@ const COMMITTEE_POINTS = [
 ];
 
 const CONFERENCE_POINTS = [
-  'Take applications and allocate every seat',
+  'Take applications and allocate every delegate',
   'Get paid by card or by your own method, with no platform fee',
   'Run every committee room and follow them all from one page',
 ];
@@ -79,7 +79,7 @@ function ConferenceMock() {
         <div>
           <p className="gv-create-dash-label">Applications</p>
           <p className="gv-create-dash-big">
-            312 <span>of 400 seats</span>
+            312 <span>of 400 places</span>
           </p>
         </div>
         <svg width="54" height="54" viewBox="0 0 54 54" className="gv-create-dash-ring">

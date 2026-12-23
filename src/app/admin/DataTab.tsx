@@ -46,7 +46,7 @@ import Avatar from '@/components/Avatar';
 import { CircleFlag } from '@/components/CircleFlag';
 import { InfoHint } from '@/components/HoverHint';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { getCountryByName, countryToContinent, type Continent } from '@/lib/countries';
 import CancellationsCard from './CancellationsCard';
 import ConferencePicksCard from './ConferencePicksCard';
@@ -432,6 +432,7 @@ function ExceptionRow({ x }: { x: Exception }) {
 
 export default function DataTab() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [m, setM] = useState<Metrics | null>(null);
   const [lists, setLists] = useState<Lists | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -445,15 +446,16 @@ export default function DataTab() {
 
   /** Refresh button only. Re-reads the aggregate, never the people. */
   const refresh = useCallback(async () => {
-    if (!session) { setError('Not signed in.'); return; }
+    if (!userId) { setError('Not signed in.'); return; }
     setRefreshing(true);
-    const supabase = getAuthedClient(session.access_token);
+    const supabase = await getFreshAuthedClient();
+    if (!supabase) { setRefreshing(false); setError('Not signed in.'); return; }
     const { data, error: e } = await supabase.rpc('admin_platform_metrics', { p_days: 30 });
     setRefreshing(false);
     if (e) { setError(e.message); return; }
     setError(null);
     setM(data as Metrics);
-  }, [session]);
+  }, [userId]);
 
   // First load fetches both halves together. The PII-bearing half is fetched
   // exactly once; Refresh re-polls only the aggregate, which is the half that
@@ -462,10 +464,11 @@ export default function DataTab() {
   // stops a slow response landing on an unmounted tab (only the selected tab
   // mounts, so switching away mid-fetch is the normal case, not an edge one).
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
     void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
       const [agg, lst] = await Promise.all([
         supabase.rpc('admin_platform_metrics', { p_days: 30 }),
         supabase.rpc('admin_data_lists', { p_limit: 20 }),
@@ -480,7 +483,7 @@ export default function DataTab() {
       if (lst.data) setLists(lst.data as Lists);
     })();
     return () => { alive = false; };
-  }, [authLoading, session]);
+  }, [authLoading, userId]);
 
   // Sparklines for the headline tiles: the last 14 days of the same series the
   // chart draws, so a tile and the chart can never tell different stories.

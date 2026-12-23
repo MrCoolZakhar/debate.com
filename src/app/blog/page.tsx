@@ -109,12 +109,6 @@ export default function BlogIndexPage() {
             >
               MUN Guides
             </h1>
-            <p
-              className="m-0 mt-4 max-w-[52ch]"
-              style={{ color: '#55483C', fontSize: 'clamp(16.5px, 2.4vw, 19px)', lineHeight: 1.6 }}
-            >
-              {articles.length} free guides to running a Model UN committee, for chairs, delegates and secretariats.
-            </p>
           </header>
 
           {/* Premium guides sit on top of the free posts (owner, 25 Sep 2026).
@@ -135,16 +129,15 @@ export default function BlogIndexPage() {
               </Link>
             </div>
             <p className="m-0 mt-2 max-w-[62ch] text-[15px] leading-[1.55]" style={{ color: '#55483C' }}>
-              The opening sections are free to read. The rest comes with Gavelling Unlimited.
+              The opening sections are free to read. The rest comes with Gavelling Unlimited, or 1 credit a guide.
             </p>
             {/* Three: one each for delegates, chairs and organisers. */}
             <GuideCardGrid guides={premiumGuides} picks />
           </section>
 
-          {/* The lead guide. One post is the protagonist of this page; the rest
-              are shelved below it (rulebook §2: every viewport has one obvious
-              protagonist). Which post it is comes from `featured` in the
-              manifest, so it is an editorial decision, not a date accident. */}
+          {/* Six "Start here" thumbnails. The first is the post marked
+              `featured` in the manifest, so it is an editorial decision, not a
+              date accident. */}
           <section aria-labelledby="start-here" className="pb-2">
             <h2
               id="start-here"

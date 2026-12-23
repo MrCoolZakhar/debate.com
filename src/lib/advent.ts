@@ -283,10 +283,6 @@ export function formatCountdown(ms: number): string {
   return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-export function doorDateLabel(day: number): string {
-  return `${day} December`;
-}
-
 // ── Shown once a day per browser and account ──────────────────────────────────
 
 const shownKey = (uid: string, day: number) => `gv-advent-shown-${ADVENT_YEAR}-${day}:${uid}`;

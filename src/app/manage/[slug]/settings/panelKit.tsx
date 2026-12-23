@@ -54,42 +54,6 @@ export const TYPE: Record<keyof typeof TYPE_PX, CSSProperties> = {
   hint: { fontFamily: F, fontSize: TYPE_PX.hint, fontWeight: 400, lineHeight: 1.45, color: INK_SOFT },
 };
 
-export const CARD: CSSProperties = {
-  backgroundColor: '#FFFFFF',
-  borderRadius: 20,
-  border: '1px solid rgba(27,56,40,0.07)',
-  boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 10px 28px rgba(27,56,40,0.09)',
-};
-
-/** The Airbnb button in forest (taste board two): rounded rectangle, sentence case. */
-export const PRIMARY_BTN: CSSProperties = {
-  background: 'linear-gradient(90deg, #1B3828 0%, #2A5A3C 100%)',
-  color: '#FFFFFF',
-  borderRadius: 10,
-  padding: '10px 16px',
-  fontFamily: F,
-  fontSize: 14,
-  fontWeight: 600,
-  border: 'none',
-  boxShadow: '0 4px 12px rgba(27,56,40,0.22)',
-  cursor: 'pointer',
-  textDecoration: 'none',
-};
-
-/** Second action: an ink outline rectangle. */
-export const SECOND_BTN: CSSProperties = {
-  backgroundColor: '#FFFFFF',
-  color: INK,
-  borderRadius: 10,
-  padding: '9px 15px',
-  fontFamily: F,
-  fontSize: 14,
-  fontWeight: 600,
-  border: '1.5px solid rgba(28,20,16,0.22)',
-  cursor: 'pointer',
-  textDecoration: 'none',
-};
-
 /** Every inline link is bold and underlined (CLAUDE.md §8). */
 export const TEXT_LINK: CSSProperties = {
   color: FOREST,
@@ -152,12 +116,6 @@ export function roleIsFree(config: Pick<RoleSetupConfig, 'fee_amount' | 'fee_pha
 /** Nobody charges their own volunteers or their own secretariat. */
 export function roleHasPrice(role: string): boolean {
   return role !== 'secretariat' && role !== 'staff';
-}
-
-/** Roles whose preference_mode can be anything other than 'none'. Mirrors the
- *  database's second CHECK constraint on application_role_configs. */
-export function roleCanHavePreference(role: string): boolean {
-  return role === 'delegate' || role === 'head-delegate' || role === 'chair';
 }
 
 // What a role may express as preferences on the apply form. Persisted per role
@@ -392,31 +350,6 @@ export const SWITCH_CSS = `
   .gvk-sw[data-state="on"] .gvk-sw-glint { transform: scale(1); }
 }
 `;
-
-/** A setting with a label, an optional one-line explanation and a switch. */
-export function ToggleRow({ title, desc, checked, onChange, hint }: {
-  title: string;
-  desc?: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  /** An InfoHint (or any small node) beside the title. */
-  hint?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3.5" style={{ borderTop: `1px solid ${HAIRLINE}` }}>
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5" style={TYPE.label}>
-          <span style={{ overflowWrap: 'anywhere' }}>{title}</span>
-          {hint}
-        </p>
-        {desc && (
-          <p style={{ ...TYPE.hint, marginTop: 2, overflowWrap: 'anywhere' }}>{desc}</p>
-        )}
-      </div>
-      <Switch checked={checked} onChange={onChange} label={title} />
-    </div>
-  );
-}
 
 /** A field label in the house style. */
 export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {

@@ -88,6 +88,9 @@ export default function ProfilePage() {
   // Awards on the MUN CV, for the stat card (read only, counted the way the
   // CV page counts them: the awards list, else the single legacy award).
   const [awardCount, setAwardCount]   = useState<number | null>(null);
+  const [cvFailed, setCvFailed]       = useState(false);
+  const storedLevelRef = useRef<string | null>(null);
+  const [notifError, setNotifError]   = useState('');
   const { balance: creditBalance }    = useCredits();
   const unlimitedStatus               = useUnlimitedStatus();
   const [dataLoading, setDataLoading] = useState(true);
@@ -165,20 +168,8 @@ export default function ProfilePage() {
         }
         setDataLoading(false);
 
-        // Experience level is derived from the MUN CV. Self-heal the stored
-        // column if it has drifted (application flows read it).
-        supabase
-          .from('mun_cv_entries')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .then(({ count }) => {
-            const n = count ?? 0;
-            setCvCount(n);
-            const derived = deriveExperienceLevel(n);
-            if (data && data.mun_experience_level !== derived) {
-              supabase.from('profiles').update({ mun_experience_level: derived }).eq('id', user.id).then(() => {});
-            }
-          });
+        storedLevelRef.current = data?.mun_experience_level ?? null;
+        void loadCvCount(!!data);
       });
 
     void loadReviewable(session.access_token);
@@ -187,7 +178,8 @@ export default function ProfilePage() {
       .from('mun_cv_entries')
       .select('award, awards')
       .eq('user_id', user.id)
-      .then(({ data: cvRows }) => {
+      .then(({ data: cvRows, error }) => {
+        if (error) return;
         const rows = (cvRows ?? []) as { award: string | null; awards: string[] | null }[];
         setAwardCount(rows.reduce((n, r) => n + ((r.awards?.length ?? 0) > 0 ? r.awards!.length : (r.award && r.award !== 'None' ? 1 : 0)), 0));
       });
@@ -218,6 +210,24 @@ export default function ProfilePage() {
       window.removeEventListener('scroll', onReflow, true);
     };
   }, [natOpen, placeNat]);
+
+  // Experience level is derived from the MUN CV. Self-heal the stored column if
+  // it has drifted (application flows read it), but never from a failed read.
+  async function loadCvCount(haveProfile: boolean) {
+    if (!user || !session) return;
+    const supabase = getAuthedClient(session.access_token);
+    const { count, error } = await supabase
+      .from('mun_cv_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id);
+    if (error || count === null) { setCvFailed(true); return; }
+    setCvFailed(false);
+    setCvCount(count);
+    const derived = deriveExperienceLevel(count);
+    if (haveProfile && storedLevelRef.current !== derived) {
+      supabase.from('profiles').update({ mun_experience_level: derived }).eq('id', user.id).then(() => {});
+    }
+  }
 
   async function loadReviewable(accessToken: string) {
     if (!user) return;
@@ -354,7 +364,8 @@ export default function ProfilePage() {
       if (upErr) { setAvatarError('Upload failed. Please try again.'); setAvatarUploading(false); return; }
       const { data: urlData } = supabase.storage.from('conference-assets').getPublicUrl(path);
       const publicUrl = urlData.publicUrl;
-      await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+      const { data: saved, error: saveErr } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id).select('id');
+      if (saveErr || !saved?.length) { setAvatarError('Could not save your photo. Please try again.'); setAvatarUploading(false); return; }
       setAvatarUrl(publicUrl);
       setAvatarUploading(false);
       // The sidebar avatar is driven by AuthProvider's profile: re-read it in
@@ -366,11 +377,17 @@ export default function ProfilePage() {
     }
   }
 
-  function handleToggle(field: keyof NotifFields, value: boolean) {
+  async function handleToggle(field: keyof NotifFields, value: boolean) {
     setNotifications((prev) => ({ ...prev, [field]: value }));
-    if (!session) return;
+    setNotifError('');
+    if (!session || !user) return;
     const supabase = getAuthedClient(session.access_token);
-    supabase.from('profiles').update({ [field]: value }).eq('id', user!.id);
+    // The await is what sends the request: supabase-js only runs it when awaited.
+    const { data, error } = await supabase.from('profiles').update({ [field]: value }).eq('id', user.id).select('id');
+    if (error || !data?.length) {
+      setNotifications((prev) => ({ ...prev, [field]: !value }));
+      setNotifError(friendlyError(error, 'Could not save that email setting. Please try again.'));
+    }
   }
 
   // Education level — where the delegate does MUN. Meaningful downstream: it is
@@ -619,7 +636,7 @@ export default function ProfilePage() {
               <StatBlock
                 emoji="Classical building"
                 fallback={Landmark}
-                value={cvCount ?? 0}
+                value={cvCount ?? '…'}
                 word={(cvCount ?? 0) === 1 ? 'conference' : 'conferences'}
                 note="On your MUN CV"
                 href="/account/cv"
@@ -627,7 +644,7 @@ export default function ProfilePage() {
               <StatBlock
                 emoji="Trophy"
                 fallback={Trophy}
-                value={awardCount ?? 0}
+                value={awardCount ?? '…'}
                 word={(awardCount ?? 0) === 1 ? 'award' : 'awards'}
                 note="Across your conferences"
                 href="/account/cv"
@@ -643,6 +660,12 @@ export default function ProfilePage() {
             </div>
 
             {/* Rank: a white card, the insignia large, a gold progress line */}
+            {cvFailed ? (
+              <RaisedCard className="flex flex-wrap items-center justify-between gap-3">
+                <p style={{ margin: 0, fontSize: T.body, color: '#1C1410', fontFamily: OUTFIT }}>Could not load your MUN CV</p>
+                <button type="button" onClick={() => void loadCvCount(true)} className="gv-acct-btn2">Try again</button>
+              </RaisedCard>
+            ) : (
             <Link
               href="/account/cv"
               className="gv-acct-card-link block rounded-[22px] p-5 md:p-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
@@ -691,6 +714,7 @@ export default function ProfilePage() {
                 </span>
               </p>
             </Link>
+            )}
           </div>
         </div>
       </HeroOverlap>
@@ -1057,6 +1081,9 @@ export default function ProfilePage() {
                 );
               })}
             </div>
+            {notifError && (
+              <p role="alert" style={{ fontSize: T.caption, color: '#8B2020', fontFamily: OUTFIT, margin: '12px 0 0' }}>{notifError}</p>
+            )}
             {/* Functional emails (chair/import invites, replies to your own
                requests) aren't gated by these toggles, see ALWAYS_SEND_EVENTS
                in src/lib/emailEvents.ts, opting out would break the product. */}

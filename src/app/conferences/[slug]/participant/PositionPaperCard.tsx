@@ -186,6 +186,13 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
 
   useEffect(() => { loadMyPositionPaper(); }, [loadMyPositionPaper]);
 
+  // The card is mounted twice (Overview tile and Documents): a submit in one tells the other.
+  useEffect(() => {
+    function onChanged() { void loadMyPositionPaper(); }
+    window.addEventListener('gv-paper-changed', onChanged);
+    return () => window.removeEventListener('gv-paper-changed', onChanged);
+  }, [loadMyPositionPaper]);
+
   // A tab left open never learns about new reviewer messages on its own,
   // refetch when the user actually comes back to it (window focus, or the
   // tab becoming visible again after being backgrounded).
@@ -270,7 +277,7 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
     publicUrl: string,
   ): Promise<{ ok: true } | { ok: false; error: unknown; unknown: boolean }> {
     const oldPath = oldUrl === publicUrl ? null : storagePathFromUrl(oldUrl);
-    const { error: updateError } = await supabase.from('position_papers').update({
+    const { data: updated, error: updateError } = await supabase.from('position_papers').update({
       file_url: publicUrl,
       file_name: file.name,
       file_size_bytes: file.size,
@@ -279,8 +286,9 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
       submitted_at: new Date().toISOString(),
       reviewed_by: null,
       reviewed_at: null,
-    }).eq('id', paperId);
-    if (updateError) {
+    }).eq('id', paperId).select('id');
+    // No row changed (not allowed to) counts as a failure: the old file stays.
+    if (updateError || !updated?.length) {
       const { data: back, error: readError } = await supabase
         .from('position_papers').select('file_url').eq('id', paperId).maybeSingle();
       if (readError) return { ok: false, error: updateError, unknown: true };
@@ -354,6 +362,7 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
     setPPUploading(false);
     setPPFile(null);
     await loadMyPositionPaper();
+    window.dispatchEvent(new CustomEvent('gv-paper-changed'));
     return true;
   }
 
@@ -381,6 +390,7 @@ export default function PositionPaperCard({ conferenceId, conferenceSlug, myAllo
     setPPFile(null);
     setIsReplacing(false);
     await loadMyPositionPaper();
+    window.dispatchEvent(new CustomEvent('gv-paper-changed'));
     return true;
   }
 

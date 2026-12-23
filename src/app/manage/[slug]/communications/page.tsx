@@ -185,7 +185,6 @@ interface EmailSend {
   sent_at: string | null;
   status: 'draft' | 'scheduled' | 'sent' | 'failed';
   created_at: string;
-  body_html: string | null;
 }
 
 interface OutboxDetailRow {
@@ -998,6 +997,8 @@ function CommunicationsPageInner() {
   // the inbox column collapses into its own tab.
   const [view, setView] = useState<CommsView>('home');
   const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null);
+  /** Sent bodies are heavy, so each is read when its "View" is first pressed. */
+  const [sentBodies, setSentBodies] = useState<Record<string, string | null | 'loading'>>({});
   const [recipientsExpandedId, setRecipientsExpandedId] = useState<string | null>(null);
   const [autoExpandedKey, setAutoExpandedKey] = useState<string | null>(null);
   const [worklistOpen, setWorklistOpen] = useState(true);
@@ -1247,7 +1248,7 @@ function CommunicationsPageInner() {
     const supabase = getAuthedClient(accessToken);
     const { data, error } = await supabase
       .from('email_sends')
-      .select('id, subject, recipient_filter, recipient_count, scheduled_at, sent_at, status, created_at, body_html')
+      .select('id, subject, recipient_filter, recipient_count, scheduled_at, sent_at, status, created_at')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false });
     if (!fresh()) return;
@@ -1373,11 +1374,28 @@ function CommunicationsPageInner() {
   useEffect(() => {
     if (sweptRef.current || !conferenceId || !accessToken) return;
     sweptRef.current = true;
-    triggerEmailDelivery(getAuthedClient(accessToken)).then(() => {
+    triggerEmailDelivery(getAuthedClient(accessToken)).then(({ sent, failed }) => {
+      if (sent + failed === 0) return;
       loadEmailSends();
       loadOutboxFeed();
     });
   }, [conferenceId, accessToken, loadEmailSends, loadOutboxFeed]);
+
+  async function toggleSentBody(id: string) {
+    if (historyExpandedId === id) { setHistoryExpandedId(null); return; }
+    setHistoryExpandedId(id);
+    if (!accessToken || sentBodies[id] !== undefined) return;
+    setSentBodies(prev => ({ ...prev, [id]: 'loading' }));
+    const { data, error } = await getAuthedClient(accessToken)
+      .from('email_sends').select('body_html').eq('id', id).maybeSingle();
+    if (error || !data) {
+      setSentBodies(prev => { const next = { ...prev }; delete next[id]; return next; });
+      setHistoryExpandedId(open => (open === id ? null : open));
+      notifyErr(friendlyError(error, "Couldn't open this email. Please try again."), 'communications');
+      return;
+    }
+    setSentBodies(prev => ({ ...prev, [id]: (data as { body_html: string | null }).body_html }));
+  }
 
   // ── Inbox derived data ───────────────────────────────────────────────────
 
@@ -3341,12 +3359,10 @@ function CommunicationsPageInner() {
       {/* ═══ AUTOMATIC EMAILS: a plain list of switches (AutomaticEmailsList) ═══ */}
       {!builderOpen && !loading && view === 'automatic' && (
         <AutomaticEmailsList
-          embedded
           groups={automaticGroups}
           alwaysSent={ALWAYS_ON_EMAILS}
           accent={resolveEmailTheme(conference.email_theme).accentColor}
           acronym={conference.acronym}
-          onBack={() => setView('home')}
           onToggle={(key) => {
             const ev = EVENT_REGISTRY.find(e => e.key === key);
             if (!ev || togglingEventKeys.has(key)) return;
@@ -3513,7 +3529,9 @@ function CommunicationsPageInner() {
                   const sc = STATUS_COLORS[email.status] ?? STATUS_COLORS.draft;
                   const isExpanded = historyExpandedId === email.id;
                   const filterText = formatFilter(email.recipient_filter, societies, committees);
-                  const isHtml = looksLikeHtmlDoc(email.body_html);
+                  const body = sentBodies[email.id];
+                  const bodyText = typeof body === 'string' && body !== 'loading' ? body : null;
+                  const isHtml = looksLikeHtmlDoc(bodyText);
                   const split = splitBySendId.get(email.id);
 
                   return (
@@ -3547,15 +3565,13 @@ function CommunicationsPageInner() {
 
                       <div className="mt-3 pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid rgba(27,56,40,0.09)' }}>
                         <div className="flex items-center gap-4">
-                          {email.body_html && (
-                            <button
-                              onClick={() => setHistoryExpandedId(isExpanded ? null : email.id)}
-                              className="text-xs font-bold focus:outline-none"
-                              style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                            >
-                              {isExpanded ? 'Hide' : 'View'}
-                            </button>
-                          )}
+                          <button
+                            onClick={() => toggleSentBody(email.id)}
+                            className="text-xs font-bold focus:outline-none"
+                            style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
+                          >
+                            {isExpanded ? 'Hide' : 'View'}
+                          </button>
                           <button
                             onClick={() => toggleRecipientsExpanded(email.id)}
                             className="text-xs font-bold focus:outline-none"
@@ -3565,10 +3581,16 @@ function CommunicationsPageInner() {
                           </button>
                         </div>
 
-                        {isExpanded && email.body_html && (
+                        {isExpanded && body === 'loading' && (
+                          <div className="animate-pulse rounded-lg" style={{ height: 120, backgroundColor: '#E8E6E1' }} aria-busy="true" />
+                        )}
+                        {isExpanded && body === null && (
+                          <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>No copy of this email was kept.</p>
+                        )}
+                        {isExpanded && bodyText && (
                           isHtml ? (
                             <iframe
-                              srcDoc={email.body_html}
+                              srcDoc={bodyText}
                               sandbox="allow-same-origin"
                               title="Sent email"
                               style={{ width: '100%', height: 480, border: `1px solid ${BORDER}`, borderRadius: 8, backgroundColor: '#FFFFFF' }}
@@ -3578,7 +3600,7 @@ function CommunicationsPageInner() {
                               className="text-sm leading-relaxed"
                               style={{ color: '#1C1410', fontFamily: OUTFIT, whiteSpace: 'pre-wrap' }}
                             >
-                              {email.body_html}
+                              {bodyText}
                             </p>
                           )
                         )}
@@ -3753,7 +3775,6 @@ function CommunicationsPageInner() {
               )}
               name={builderName}
               onNameChange={builderEventKey === null ? setBuilderName : undefined}
-              recipients={{ groups: reachGroups, reachCount: finalRecipients.length }}
               conference={conference}
               conferenceId={conference.id}
               eventKey={builderEventKey}
@@ -3824,7 +3845,6 @@ function CommunicationsPageInner() {
               testAttachments={shownAttachments.length > 0 && !attachProblem ? shownAttachments : undefined}
               reachSlot={builderEventKey === null ? (
                 <AudienceReach
-                  layout="column"
                   sections={audienceSections}
                   onToggle={toggleAudience}
                   onClearSection={clearAudienceSection}
@@ -3844,9 +3864,6 @@ function CommunicationsPageInner() {
                   manualAddedCount={manuallyAddedIds.size}
                   excludedCount={excludedIds.size}
                   restored={audienceRestored}
-                  onSend={handleOpenSendConfirm}
-                  sendDisabled={sending || openingSend || finalRecipients.length === 0 || !!attachProblem}
-                  sendBusyLabel={sending ? 'Queueing…' : openingSend ? 'Saving…' : null}
                 />
               ) : undefined}
             />

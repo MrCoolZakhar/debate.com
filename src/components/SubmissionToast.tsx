@@ -23,8 +23,7 @@ import { GLASS, glassFallbackCss, SPRING_BEZIER, SPRING_LINEAR } from './notific
 const OUTFIT = "var(--font-brand), sans-serif";
 const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
-/** Far longer than Toast.tsx's DISMISS_MS (2200ms) — long enough to read a
- *  sentence and reach for the button. */
+/** Long enough to read a sentence and reach for the button. */
 const AUTO_DISMISS_MS = 20000;
 const EXIT_MS = 220;
 const CARD_W = 320;

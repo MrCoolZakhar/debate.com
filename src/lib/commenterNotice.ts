@@ -5,7 +5,7 @@
 // A Commenter (a chair whose name does not hold the gavel, see AGENTS.md → CHAIR ROLES) sees
 // the Moderator's controls disabled. When they try one anyway (a speaker button, the clock,
 // an add bar, a queue row or flag, raising or deciding a motion), ONE glass card in the
-// NotificationStack says why and how to take control (the GavelChip's "Take the gavel").
+// NotificationStack says why and how to take control (the "Take over" switch).
 //
 // UI only (rule 15): nothing here is a permission and nothing is written. One key, so a burst
 // of attempts restarts the same card instead of stacking; urgent, so it shows during a

@@ -90,11 +90,6 @@ export function newKey(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** A spotlight (or a bundle's spotlights) needs nothing more after the checkout. */
-export function isBooked(it: OrderItem): boolean {
-  return it.kind === 'spotlight';
-}
-
 /** Set up: a spotlight, or an email / Instagram item whose text is filled. A bundle counts when it has no
  *  email or Instagram part to write (its spotlights are chosen in the flow). */
 export function isSetUp(it: OrderItem, bundleHasExtras: (kind: string) => boolean): boolean {

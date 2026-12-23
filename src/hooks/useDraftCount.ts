@@ -54,13 +54,6 @@ export interface DraftSummary {
   updatedAt: string;
 }
 
-/** Where "continue this draft" goes: straight back into the apply wizard for
- *  that (conference, role). The draft is keyed on exactly those two, so the
- *  flow rehydrates itself from `loadApplyDraft` on arrival. */
-export function draftResumeHref(d: DraftSummary): string {
-  return `/conferences/${d.slug}/apply?role=${encodeURIComponent(d.role)}`;
-}
-
 /** Tell every mounted draft badge that the draft set changed. */
 export function notifyDraftsChanged(): void {
   if (typeof window === 'undefined') return;

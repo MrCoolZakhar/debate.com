@@ -30,8 +30,6 @@ import { supabase } from '@/lib/supabase';
 import { getGavelDeviceId } from '@/lib/gavelDevice';
 import { updateCommitteeHeadChairInDB } from '@/lib/committeeService';
 
-export type LiveRole = 'organiser' | 'chair' | 'delegate' | 'advisor';
-
 export interface LiveRoomInfo {
   conferenceCommitteeId: string;
   /** `committees.id` of the live session: the anon chair-presence channel's topic. */
@@ -310,10 +308,10 @@ export function chairIdentity(displayName: string | null | undefined, email: str
  * gavel to this chair ONLY when nobody holds it, which is right for a Commenter too
  * (a room always has one Moderator; the Commenter card says so). A MODERATOR whom
  * the RPC did not make Moderator then takes the gavel for this device, exactly as
- * the join page's 'head' role and the GavelChip do: `updateCommitteeHeadChairInDB`
+ * the join page's 'head' role does: `updateCommitteeHeadChairInDB`
  * with this device's id, authorised by the chair suffix read from the (anon-readable)
- * committee row. A failed take still enters the room; the chair page's GavelChip is
- * one tap away.
+ * committee row. A failed take still enters the room; the chair page's take-over
+ * switch is one tap away.
  */
 export async function resolveEntryHref(
   e: LiveEntry,

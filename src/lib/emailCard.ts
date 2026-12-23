@@ -7,12 +7,6 @@
 // public.gavelling_email_html_v2 (every email the database writes), so the two
 // renderers produce the same card.
 //
-// SWITCH: EMAIL_CARD_DESIGN below (or NEXT_PUBLIC_EMAIL_CARD_DESIGN=on). Off,
-// renderEmailHtml renders the classic design exactly as before. The DB side is
-// switched separately (see scratchpad cardv2/99_switch_on.sql in the handover);
-// switch the DB FIRST, because its insert trigger is what turns the footer
-// unsubscribe mark into each recipient's one-click link.
-//
 // Mobile and dark-mode rules this renderer keeps (learned on real phones):
 //  1. No background images anywhere. Gmail's app dark mode inverts colours but
 //     never images, so a gradient hero stayed dark while its gold text turned
@@ -70,14 +64,6 @@ import {
   buildPreheader,
   BUTTON_FALLBACK_LABEL,
 } from './emailHtml';
-
-/** THE switch for app-rendered email. Flip to true (or set the env var) to
- *  send every app email in the card design. */
-export const EMAIL_CARD_DESIGN = true;
-
-export function emailCardDesignEnabled(): boolean {
-  return EMAIL_CARD_DESIGN || process.env.NEXT_PUBLIC_EMAIL_CARD_DESIGN === 'on';
-}
 
 /** A working link on its own (the profile page, where a signed-in reader can
  *  switch email off). The email_outbox insert trigger (v2) replaces this exact
@@ -323,12 +309,10 @@ interface PassRow { label: string; valueHtml: string; icon?: RowIcon | null; fro
 // named secretariat, the conference's own social icons, and a small Gavelling
 // footer line.
 
-/** "[LIMUN 2027] Payment received". Card design only (the classic design keeps
- *  its subjects). Our default subjects end with ": {conference}", " for
+/** "[LIMUN 2027] Payment received". Our default subjects end with ": {conference}", " for
  *  {conference}" or " at {conference}"; with the prefix that tail is noise and
  *  is dropped. Organiser-written subjects are only prefixed, never cut. */
 export function emailCardSubject(subject: string, conference: { acronym: string; full_name: string; start_date?: string | null }, isDefault: boolean): string {
-  if (!emailCardDesignEnabled()) return subject;
   const label = shortName(conference as Parameters<typeof shortName>[0]);
   const s = subject.trim();
   if (!label || s.startsWith('[')) return s;

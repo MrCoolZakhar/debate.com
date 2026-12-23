@@ -326,6 +326,11 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             .select(CONF)
             .eq('organizer_id', userId),
         ]);
+        // A failed read is not "no conferences": read again next time the menu opens.
+        if (appsRes.error || orgRes.error || ownedRes.error) {
+          confsFetched.current = false;
+          return;
+        }
 
         type ConfRow = { id: string; slug: string; acronym: string; logo_url: string | null; start_date: string; end_date: string | null; is_public?: boolean | null };
         const privateIds = new Set<string>();
@@ -472,7 +477,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
         }
         setMyConfs(list);
       } catch {
-        setMyConfs([]);
+        confsFetched.current = false;
       } finally {
         setConfsLoading(false);
       }

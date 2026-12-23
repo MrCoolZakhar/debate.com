@@ -131,18 +131,6 @@ export function settleRollCall(code: string, delegateId: string, field: RollCall
   syncHeartbeat();
 }
 
-/** What this device pressed for a row and has not saved yet. */
-export function pendingRollCallFor(code: string, delegateId: string): { status?: DelegateStatus; observer?: boolean } {
-  if (!OFFLINE_RESILIENCE) return {};
-  const e = registry.get(norm(code))?.get(delegateId);
-  return e ? { status: e.status?.value as DelegateStatus | undefined, observer: e.observer?.value as boolean | undefined } : {};
-}
-
-export function hasPendingRollCall(code: string): boolean {
-  if (!OFFLINE_RESILIENCE) return false;
-  return (registry.get(norm(code))?.size ?? 0) > 0;
-}
-
 /** Lay every unsaved press over a delegates array. Returns the SAME array when nothing
  *  changes, so a memo keyed on it keeps its identity. */
 export function overlayPendingRollCall<T extends { id: string; status: DelegateStatus; isObserver?: boolean }>(code: string, delegates: T[]): T[] {

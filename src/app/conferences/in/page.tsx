@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import SpotlightShelf from '@/components/conferences/SpotlightShelf';
+import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { fetchListedConferences } from '@/lib/listedConferences';
 import { allHubs, hubPath, HUB_INDEX_PATH, todayUtc, type Hub } from '@/lib/countryHubs';
@@ -12,7 +14,7 @@ import { Breadcrumbs, breadcrumbSchema, H2, HubGrid, HubShell, HubTitle, INLINE_
 // and month hubs. Server-rendered plain links (the crawl path to the hubs,
 // with /conferences/all). Which hubs exist is src/lib/countryHubs.ts.
 
-// ISR: a static page re-rendered at most hourly. Nothing here is per visitor.
+// ISR: a static page, rebuilt on a timer. Nothing here is per visitor.
 // A day, not an hour (Vercel cost, 3 Dec 2026): 114 hub pages rebuilt hourly were the largest
 // share of page rebuilds. A new conference reaches its hub within a day.
 export const revalidate = 86400;
@@ -31,7 +33,7 @@ function anchor(c: string): string {
 }
 
 export default async function CountryListPage() {
-  const all = await fetchListedConferences();
+  const [all, spots] = await Promise.all([fetchListedConferences(), loadSpotlights()]);
   // Empty = the read failed. Throw so ISR keeps the last good copy instead of
   // caching an empty list for an hour.
   if (all.length === 0) throw new Error('Listed conferences could not be read');
@@ -85,6 +87,8 @@ export default async function CountryListPage() {
         conferences by month. For every conference A to Z, see{' '}
         <Link href="/conferences/all" className="focus:outline-none" style={INLINE_LINK}>all conferences</Link>.
       </Lead>
+
+      <SpotlightShelf conferences={spotlightsFor(spots)} style={{ marginTop: 32 }} />
 
       {ordered.length > 1 && (
         <nav aria-label="Jump to a continent" style={{ marginTop: 20 }}>

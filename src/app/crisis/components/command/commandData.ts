@@ -2,9 +2,8 @@
 // adds locally (the front rooms' live state and the resource log); everything else comes from api.ts.
 
 import { getCrisisClient } from '@/lib/crisis/client';
-import { amount, isChairSendBack } from '@/lib/crisis/format';
 import { isCrisisTeamName } from '@/lib/crisis/staffChatName';
-import type { Cabinet, Character, Directive, Member, Resource } from '@/lib/crisis/types';
+import type { Cabinet, Directive, Member, Resource } from '@/lib/crisis/types';
 import { loadResourceLastChanges, type CrisisRef, type DirectiveStatRow } from '@/lib/crisis/api';
 import { startOfDayMs } from '@/lib/crisis/conferenceZone';
 import type { CaucusJson, LiveCommittee } from '@/app/manage/[slug]/live/LiveModals';
@@ -116,10 +115,6 @@ export async function loadLastChanges(ref: CrisisRef): Promise<Map<string, numbe
   return out;
 }
 
-export function formatAmount(n: number): string {
-  return amount(n);
-}
-
 // ─────────── Backroom load ───────────
 
 export interface StaffLoad {
@@ -200,33 +195,6 @@ export function backroomStats(members: Member[], directives: Directive[], rows: 
     const oldest = open.reduce<string | null>((o, d) => (o === null || new Date(d.waiting_since) < new Date(o) ? d.waiting_since : o), null);
     return { member, open: open.length, answered: done.length, answeredToday: today, avgReplyMin: avg, writing, oldestWaiting: oldest };
   }).sort((a, b) => b.open - a.open || b.answered - a.answered || a.member.display_name.localeCompare(b.member.display_name));
-}
-
-export interface DelegateStat {
-  character: Character;
-  sent: number;
-  approved: number;
-  partial: number;
-  denied: number;
-  waiting: number;
-}
-
-/** The Delegates ranking: only characters somebody plays (a delegate member holds them), never a spare or an empty seat.
- *  `rows` is every directive of the crisis (loadDirectiveStatRows). */
-export function delegateStats(characters: Character[], rows: DirectiveStatRow[], members: Member[]): DelegateStat[] {
-  const played = new Set(members.filter((m) => m.role === 'delegate' && m.character_id).map((m) => m.character_id as string));
-  return characters.filter((c) => c.status !== 'spare' && played.has(c.id)).map((character) => {
-    // A directive the chair sent back never reached the backroom: it is not sent, not denied and not waiting (same as the points).
-    const mine = rows.filter((d) => d.author_character_id === character.id && d.status !== 'withdrawn' && !isChairSendBack(d));
-    return {
-      character,
-      sent: mine.length,
-      approved: mine.filter((d) => d.status === 'answered' && d.outcome === 'approved').length,
-      partial: mine.filter((d) => d.status === 'answered' && d.outcome === 'partial').length,
-      denied: mine.filter((d) => d.status === 'answered' && d.outcome === 'denied').length,
-      waiting: mine.filter((d) => d.status !== 'answered').length,
-    };
-  }).sort((a, b) => b.sent - a.sent || a.character.name.localeCompare(b.character.name));
 }
 
 export function minutesLabel(min: number | null): string {

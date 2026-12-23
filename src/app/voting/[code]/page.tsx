@@ -3,7 +3,7 @@
 import Loader from '@/components/Loader';
 import { leaveVotingPhaseKeepalive, markVotingTabAlive } from '@/lib/votingPhaseUnload';
 import { openAuth } from '@/lib/authModal';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import FitToScreen from '@/components/FitToScreen';
 import Portal from '@/components/Portal';
 import Link from 'next/link';
@@ -1020,6 +1020,24 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, accessGranted, committee?.id]);
 
+  // Chat off: only the Secretariat's messages (organiser broadcasts) under their own read key.
+  // The unread mark is counted only when the chat changes, not on every tick of the right of
+  // reply clock. Above the early returns (hooks).
+  const chatOff = !!committee && getCommitteeFlags(committee).disableChat;
+  const secretariatChatShown = committee?.sessionOrigin === 'conference' || broadcastHistory.length > 0;
+  const chatEnded = !!committee?.endedAt;
+  const chatMessages = committee?.messages;
+  const chatChairNames = committee?.chairNames;
+  const chatDelegates = committee?.delegates;
+  const chatUnread = useMemo(() => {
+    if (chatEnded || !chatMessages) return 0;
+    if (chatOff) return secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0;
+    return chatUnreadTotal(
+      withBroadcastMessages(chatMessages, broadcastHistory), urlChairName || 'Chair', true,
+      chatChairNames ?? [], chatReadCounts, (chatDelegates ?? []).map((d) => d.country),
+    );
+  }, [chatEnded, chatOff, secretariatChatShown, chatMessages, chatChairNames, chatDelegates, broadcastHistory, chatReadCounts, urlChairName]);
+
   if (
     loading || authLoading || confAccess === 'checking' ||
     (confAccess === 'standalone' && chairGate === 'checking')
@@ -1786,12 +1804,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   // hosts therefore keeps its open state while votes are being cast.
   const drPlural = docName(committee, 'draft-resolution', 'plural', t('documents_draft_resolutions_tab'));
   const drSingular = docName(committee, 'draft-resolution', 'singular', t('documents_draft_resolution_type'));
-  // Chat off: only the Secretariat's messages (organiser broadcasts) under their own read key.
-  const chatOff = getCommitteeFlags(committee).disableChat;
-  const secretariatChatShown = committee.sessionOrigin === 'conference' || broadcastHistory.length > 0;
-  const chatUnread = committee.endedAt ? 0
-    : chatOff ? (secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0)
-    : chatUnreadTotal(withBroadcastMessages(committee.messages, broadcastHistory), urlChairName || 'Chair', true, committee.chairNames ?? [], chatReadCounts, committee.delegates.map((d) => d.country));
   const headerProps = {
     onBack: () => { void handleBackToSession(); },
     backBusy,

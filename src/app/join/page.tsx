@@ -365,6 +365,7 @@ function JoinPageInner() {
       // handled too. If it cannot be read, fail CLOSED: treat a conference session as every
       // seat reserved and the dais gated, which is exactly the old behaviour.
       const rules = await getSessionJoinRules(upper);
+      if (codeNowRef.current !== upper) return;
       const isConf = rules ? rules.isConference : found.sessionOrigin === 'conference';
       setChairsOpen(rules ? rules.chairsOpen : !isConf);
       setReservedCountries(rules ? rules.reservedCountries : (isConf ? found.delegates.map((d) => d.country) : []));
@@ -380,6 +381,7 @@ function JoinPageInner() {
           `)
           .eq('session_code', upper)
           .maybeSingle();
+        if (codeNowRef.current !== upper) return;
         setConferenceCommittee(confCommittee ? (confCommittee as unknown as ConferenceCommittee) : null);
       } else {
         setConferenceCommittee(null);
@@ -393,10 +395,12 @@ function JoinPageInner() {
     // localStorage store is no longer consulted: nothing live writes it any more, so a hit
     // there could only ever be an old roster or an old chair code.
     getCommitteeRosterByCode(upper).then(async (remote) => {
+      if (codeNowRef.current !== upper) return;
       if (remote) {
         setFoundCommittee(remote);
         void crisisForRoom(upper).then((r) => { if (codeNowRef.current === upper) setCrisisRoom(r); });
         await checkConferenceSession(remote);
+        if (codeNowRef.current !== upper) return;
       } else {
         setFoundCommittee(null);
         setConferenceCommittee(null);
@@ -427,6 +431,9 @@ function JoinPageInner() {
       }
       return;
     }
+
+    // Another code now: an answer still on its way for the old one is dropped.
+    if (base !== prevBase) codeNowRef.current = '';
 
     setError('');
     setLookupFailed(false);

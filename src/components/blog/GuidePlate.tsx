@@ -397,10 +397,7 @@ export default function GuidePlate({
   /**
    * Skip the ground and draw only the line work.
    *
-   * For the lead card, whose own gradient runs across the WHOLE card: painting
-   * a second gradient here restarted it at the drawing's edge and left a hard
-   * vertical seam down the middle of the card. Bare, the card's gradient simply
-   * continues under the drawing.
+   * For a card that already has its own ground (the "Start here" thumbnails).
    */
   bare?: boolean;
   className?: string;

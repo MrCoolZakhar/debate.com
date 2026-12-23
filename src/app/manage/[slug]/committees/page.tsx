@@ -210,6 +210,11 @@ function AddChairModal({ conferenceId, committee, committees, onClose, onDone, o
     // dialog's own loading state (onConfirm) is the busy-state guard on
     // PROCEED here, so the outer `inviting` flag can drop immediately.
     const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
+    if (conflict === 'unchecked') {
+      setInviting(false);
+      setError('Could not check their other applications. Please try again.');
+      return;
+    }
     if (conflict) {
       setInviting(false);
       await confirm({

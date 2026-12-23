@@ -71,7 +71,7 @@ authenticated users insert. There is no organiser INSERT/DELETE path in the UI.
   owned by the delegation show as "Independent" and same-named delegations merge
   (`financials/invoices/page.tsx:520-552`).
 - **Communications**: a delegation filter that hides empty delegations (`communications/page.tsx:2216-2230`).
-- **Participant side**: `DelegationPanel.tsx`, `DelegationPlacard.tsx`, `DelegationCreditsCard.tsx`,
+- **Participant side**: `DelegationPanel.tsx`, `DelegationCreditsCard.tsx`,
   `PledgeInvoicingCard.tsx` (now only delegation aid, `:3-8`), and the leader portal
   `/delegation/[societyId]`. **`/conferences/[slug]/delegation/[societyId]` does not exist**; the only
   delegation route is `/delegation/[societyId]`, leaders only.
@@ -234,7 +234,7 @@ actions wrap, member rows drop the payment column into the second line. Laptop: 
 ## What shipped
 
 - `src/app/manage/[slug]/applications/delegationRows.ts`: pure derivation (figures, money, sort).
-- `src/app/manage/[slug]/applications/DelegationsBoard.tsx`: the list, counts, filters, rows, panel.
+- `src/app/manage/[slug]/applications/DelegationsBoard.tsx`: the People | Delegations switch (the list is `applications/delegations/DelegationsTab.tsx`).
 - `src/app/manage/[slug]/applications/page.tsx`: the switch, mounting, the popup removed, the name
   link repointed, and the mark-unpaid spot bug fixed (only a self-funded paid spot leaves the pool).
 - `src/app/manage/[slug]/allocations/page.tsx` + `DelegationsView.tsx`: `?mode=` and `?delegation=`

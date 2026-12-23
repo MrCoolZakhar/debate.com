@@ -53,9 +53,9 @@ service role). When a partner is announced AFTER the first holder was told, the 
 `conference_allocations_co_delegate_notice` (`notify_co_delegate_on_allocation_sent`, fires on
 allocation_sent false→true) emails the first holder `co_delegate_assigned`, once per pair
 (`co_delegate_notices`), honouring an explicit OFF template and `notify_email_applications`; its copy is
-a SQL mirror of `defaultEmails.ts`. Participant side: `participant/CoDelegateCard.tsx` via
-`my_co_delegates(conference)` (caller's own seats only). Sharing the partner's email with their
-co-delegate is the owner's decision.
+a SQL mirror of `defaultEmails.ts`. Participant side: `my_co_delegates(conference)` (caller's own
+seats only) still exists, but no screen calls it since the 19 Oct 2026 delegations rebuild (the unused
+card was deleted 23 Dec 2026). Sharing the partner's email with their co-delegate is the owner's decision.
 
 **Allocation emails have two switches, and the template's OFF wins (23 Sep 2026).**
 `conferences.allocation_email_auto` (Assignment → "Sending automatically" / "Manual

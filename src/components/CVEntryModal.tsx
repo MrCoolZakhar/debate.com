@@ -559,7 +559,8 @@ export function CVEntryModal({
    * argument. Existing `() => void` callers keep working unchanged.
    */
   onSaved: (added?: CVEntry) => void;
-  onDelete: (id: string) => Promise<void>;
+  /** Resolve false when nothing was deleted: the pop-up stays open and says so. */
+  onDelete: (id: string) => Promise<void | boolean>;
   userId: string;
   /**
    * When supplied, the modal composes a CVEntry from its fields and hands it
@@ -585,6 +586,8 @@ export function CVEntryModal({
   // award entry is undeletable; an attended record can be removed.
   const isLocked = !!existing && existing.source !== 'manual';
   const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   // Enter/exit motion: play a brief reverse animation before really unmounting.
   const [closing, setClosing] = useState(false);
   const requestClose = useCallback(() => {
@@ -596,7 +599,12 @@ export function CVEntryModal({
   async function handleDelete() {
     if (!existing || isVerified || deleting) return;
     setDeleting(true);
-    await onDelete(existing.id);
+    setDeleteError('');
+    if ((await onDelete(existing.id)) === false) {
+      setDeleting(false);
+      setDeleteError('Could not delete this entry. Please try again');
+      return;
+    }
     onClose();
   }
 
@@ -856,8 +864,12 @@ export function CVEntryModal({
 
   function removePhoto(url: string) {
     setPhotos((prev) => prev.filter((p) => p !== url));
+  }
+
+  /** Best-effort storage cleanup, only after a save: until then the entry still points at the file. */
+  function deleteStoredPhoto(url: string) {
     if (!session) return;
-    // Best-effort storage cleanup for files under this user's cv/ prefix.
+    // Only files under this user's cv/ prefix.
     const marker = '/conference-assets/';
     const idx = url.indexOf(marker);
     if (idx !== -1) {
@@ -947,7 +959,14 @@ export function CVEntryModal({
     // it (the ShareAchievementModal). Edits report no added row.
     let addedRow: CVEntry | undefined;
     if (existing) {
-      ({ error: dbErr } = await supabase.from('mun_cv_entries').update(payload).eq('id', existing.id));
+      const updateRes = await supabase.from('mun_cv_entries').update(payload).eq('id', existing.id).select('id');
+      dbErr = updateRes.error;
+      // A refused update answers with no error and no rows.
+      if (!dbErr && !updateRes.data?.length) {
+        setSubmitting(false);
+        setError("Couldn't save this entry. Please try again.");
+        return;
+      }
     } else {
       const insertRes = await supabase
         .from('mun_cv_entries')
@@ -965,6 +984,7 @@ export function CVEntryModal({
       setError(friendlyError(dbErr, "Couldn't save this entry. Please try again."));
       return;
     }
+    (existing?.photos ?? []).filter((p) => !photos.includes(p)).forEach(deleteStoredPhoto);
     onSaved(addedRow);
     onClose();
   }
@@ -1379,7 +1399,7 @@ export function CVEntryModal({
                       cursor: specialDraft.trim() ? 'pointer' : 'default',
                     }}
                   >
-                    ADD
+                    Add
                   </button>
                 </div>
                 )}
@@ -1460,7 +1480,7 @@ export function CVEntryModal({
                 >
                   <ImagePlus size={18} strokeWidth={1.8} />
                   <span style={{ fontFamily: MONO, fontSize: '8.5px', letterSpacing: '0.1em' }}>
-                    {uploading ? 'UPLOADING' : 'ADD'}
+                    {uploading ? 'Uploading' : 'Add'}
                   </span>
                 </button>
               )}
@@ -1483,7 +1503,7 @@ export function CVEntryModal({
               className="flex-1 rounded-xl py-2.5 font-semibold text-[13px] focus:outline-none"
               style={{ color: '#6E5F4E', backgroundColor: NEU.surface, border: 'none', boxShadow: NEU.outSm, fontFamily: OUTFIT, cursor: 'pointer' }}
             >
-              CANCEL
+              Cancel
             </button>
             <button
               type="submit"
@@ -1499,7 +1519,7 @@ export function CVEntryModal({
                 cursor: submitting || uploading ? 'default' : 'pointer',
               }}
             >
-              {submitting ? 'SAVING...' : existing ? 'SAVE CHANGES' : 'ADD ENTRY'}
+              {submitting ? 'Saving…' : existing ? 'Save changes' : 'Add entry'}
             </button>
           </div>
 
@@ -1511,9 +1531,26 @@ export function CVEntryModal({
               application is a separate affordance outside this modal. */}
           {existing && !isVerified && !onPersist && (
             <div className="pt-3 mt-1" style={{ borderTop: '1px solid rgba(221,212,192,0.6)' }}>
+              {confirmingDelete && (
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <p className="text-[13px] font-semibold" style={{ color: '#1C1410', fontFamily: OUTFIT }}>Delete this entry?</p>
+                  <button
+                    type="button"
+                    onClick={() => { setConfirmingDelete(false); setDeleteError(''); }}
+                    disabled={deleting}
+                    className="rounded-lg px-3 py-1.5 font-semibold text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+                    style={{ color: '#6E5F4E', backgroundColor: NEU.surface, border: 'none', boxShadow: NEU.outSm, fontFamily: OUTFIT, cursor: 'pointer' }}
+                  >
+                    Keep it
+                  </button>
+                </div>
+              )}
+              {deleteError && (
+                <p role="alert" className="text-xs mb-2" style={{ color: '#8B2020', fontFamily: OUTFIT }}>{deleteError}</p>
+              )}
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => (confirmingDelete ? handleDelete() : setConfirmingDelete(true))}
                 disabled={deleting}
                 className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 font-bold text-[12px] focus:outline-none transition-colors"
                 style={{
@@ -1527,7 +1564,7 @@ export function CVEntryModal({
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.06)'; }}
               >
                 <Trash2 size={13} strokeWidth={2.2} />
-                {deleting ? 'DELETING…' : 'DELETE THIS ENTRY'}
+                {deleting ? 'Deleting…' : confirmingDelete ? 'Yes, delete it' : 'Delete this entry'}
               </button>
             </div>
           )}

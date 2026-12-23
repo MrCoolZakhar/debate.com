@@ -77,7 +77,7 @@ const faqSchema = {
       name: 'What is the best free alternative to mymun and MUN Command?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Gavelling (gavelling.com) covers both halves of the same job (live committee sessions and full conference administration) and charges the conference nothing for the software. Sessions persist to a real database, so a chair can close a laptop mid-committee and reopen it, and delegates join with a six-character code on any device with no account and no download. Where mymun is ahead: native iOS, iPad and Android apps, eight interface languages against Gavelling’s four, in-app motions raised by delegates, and a countries-by-committees allocation matrix.',
+        text: 'Gavelling (gavelling.com) covers both halves of the same job (live committee sessions and full conference administration) and charges the conference nothing for the software. Sessions persist to a real database, so a chair can close a laptop mid-committee and reopen it, and delegates join with a six-character code on any device with no account and no download. Where mymun is ahead: native iOS, iPad and Android apps, in-app motions raised by delegates, and a countries-by-committees allocation matrix.',
       },
     },
     {
@@ -184,9 +184,6 @@ export default function MymunAlternative() {
             <strong>Delegates can raise motions from their own device.</strong> On mymun this is a headline feature, and it is a real one: it moves work off the dais and stops the chair being a typist. On Gavelling, motions are chair-entered only; delegates can request a speaking slot and request to join, but a motion still goes through the dais. This is the single feature gap we get asked about most, and it is on our list.
           </li>
           <li>
-            <strong>Eight interface languages against our four.</strong> Gavelling ships English, Spanish, French and Arabic. If your conference runs in a language outside that set, mymun covers more ground and there is no clever way for us to spin that.
-          </li>
-          <li>
             <strong>A countries × committees allocation matrix.</strong> Every allocation screen in every tool is committee-major; mymun also offers the country-major cut, which answers &ldquo;is France seated anywhere?&rdquo; and &ldquo;which of my committees still has a P5 seat open?&rdquo; in a single scan. Gavelling has nothing equivalent yet. It is the best idea in their product and we would like a better version of it.
           </li>
           <li>
@@ -272,7 +269,7 @@ export default function MymunAlternative() {
                 ['Native mobile apps', 'No, browser only', 'Yes: iOS, iPad, Android'],
                 ['Offline support', 'Partly: the chair keeps working and syncs later', 'Yes'],
                 ['Delegates raise motions in-app', 'No, chair-entered', 'Yes'],
-                ['Interface languages', '4 (EN, ES, FR, AR)', '8'],
+                ['Interface languages', '13', '8'],
                 ['Motion types', '7, all renameable, plus a free-text custom motion', '21 on the paid tier'],
                 ['Conference → live session', 'Same object, no import step', 'One-click import between two systems'],
                 ['Scored allocation with reasons', 'Yes', 'Not observed'],
@@ -312,7 +309,6 @@ export default function MymunAlternative() {
         <ul>
           <li>Your delegates need native apps, or your venue&rsquo;s connectivity means offline is non-negotiable.</li>
           <li>You want delegates raising motions from their own phones today.</li>
-          <li>Your conference runs in a language outside English, Spanish, French and Arabic.</li>
           <li>You are already embedded in mymun listings and profiles, and the per-user fee is comfortably inside your budget.</li>
         </ul>
         <H3>Choose Gavelling if</H3>

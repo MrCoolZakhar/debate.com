@@ -66,6 +66,3 @@ export function companyLegalLines(): string[] {
 
   return lines;
 }
-
-/** True once at least one verified company detail has been filled in above. */
-export const HAS_COMPANY_DETAILS = companyLegalLines().length > 0;

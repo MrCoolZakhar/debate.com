@@ -5,8 +5,8 @@
  * question in the full-page conference apply wizard.
  *
  * This is a deliberate FORK of CustomQuestionsField, not a restyle of it.
- * CustomQuestionsField is mounted by AidRequestModal, PledgeInvoicingCard and
- * AidFormEditor — compact/modal surfaces owned by the conferences workstream
+ * CustomQuestionsField is mounted by AidRequestModal and
+ * PledgeInvoicingCard, compact/modal surfaces owned by the conferences workstream
  * where a 340px essay card would be flatly wrong. That component keeps the
  * tight inline look (with the 16px / 3:1 correctness floor applied); this one
  * carries the full stage treatment.

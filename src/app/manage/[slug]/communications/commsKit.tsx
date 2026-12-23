@@ -5,13 +5,12 @@
  *
  * Built to the owner's 12-year-old rule: one obvious next step per screen,
  * plain words, no indicator that does not change a decision. White cards with
- * a soft forest shadow on the ivory page, Fluent 3D emoji in a tinted disc,
- * sentence-case buttons in the forest gradient, Title Case titles with the
- * last word in the gold italic.
+ * a soft forest shadow on the ivory page, Fluent 3D emoji, sentence-case
+ * buttons in the forest gradient and Title Case titles.
  */
 
-import type { CSSProperties, ReactNode } from 'react';
-import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { type LucideIcon } from 'lucide-react';
 import { Emoji3D } from '@/components/neu';
 
 export const FONT = 'var(--font-brand), sans-serif';
@@ -38,35 +37,6 @@ export const SECONDARY: CSSProperties = {
   fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 16px',
 };
 
-/** A view title: Title Case, plain sans (the gold italic word is for a
- *  page's main heading only). */
-export function CommsTitle({ lead, gold, sub }: { lead: string; gold: string; sub?: string }) {
-  return (
-    <div className="mb-6">
-      <h1 style={{ fontFamily: FONT, fontWeight: 800, color: INK, fontSize: 'clamp(26px, 3vw, 36px)', lineHeight: 1.1, letterSpacing: '-0.02em', textWrap: 'balance' }}>
-        {lead} {gold}
-      </h1>
-      {sub && (
-        <p style={{ fontFamily: FONT, color: SOFT_INK, fontSize: 15, marginTop: 6, maxWidth: 620, textWrap: 'pretty' }}>{sub}</p>
-      )}
-    </div>
-  );
-}
-
-/** "Back to Communications", the one way out of every view. */
-export function BackLink({ onClick, label = 'Communications' }: { onClick: () => void; label?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded"
-      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: FOREST }}
-    >
-      <ArrowLeft size={16} strokeWidth={2.4} aria-hidden /> {label}
-    </button>
-  );
-}
-
 /** A Fluent 3D emoji on a soft tinted disc (the Store and Financials look).
  *  `icon` is the Lucide glyph drawn if the emoji image cannot load. Duotone
  *  Lucide icons were tried here and rejected as ugly (owner, 11 Oct 2026). */
@@ -75,51 +45,6 @@ export function EmojiIcon({ emoji, icon, size = 52 }: { emoji: string; icon: Luc
     <span aria-hidden className="inline-flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>
       <Emoji3D name={emoji} size={Math.round(size * 0.84)} fallback={icon} fallbackColor={FOREST} />
     </span>
-  );
-}
-
-/**
- * One big choice on the home screen. The whole card is the button. `count`
- * is a big number with its word beside it, and only appears when it matters.
- */
-export function ActionCard({
-  emoji, icon, title, line, count, countWord, urgent, onClick, badge,
-}: {
-  emoji: string;
-  icon: LucideIcon;
-  title: string;
-  line: string;
-  count?: number;
-  countWord?: string;
-  urgent?: boolean;
-  onClick: () => void;
-  badge?: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="gv-comms-action w-full text-left flex items-start gap-4 p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-      style={{ ...CARD, cursor: 'pointer', border: 'none', transitionProperty: 'transform, box-shadow', transitionDuration: '200ms', transitionTimingFunction: EASE_OUT }}
-    >
-      <EmojiIcon emoji={emoji} icon={icon} tone={urgent ? 'red' : 'gold'} />
-      <span className="min-w-0 flex-1 block">
-        <span className="flex items-start gap-2">
-          <span className="block flex-1 min-w-0" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 18, color: INK, lineHeight: 1.25 }}>{title}</span>
-          {badge}
-        </span>
-        <span className="block" style={{ fontFamily: FONT, fontSize: 14, color: SOFT_INK, marginTop: 4, lineHeight: 1.45, textWrap: 'pretty' }}>{line}</span>
-        {typeof count === 'number' && count > 0 && (
-          <span className="flex items-baseline gap-1.5 mt-3">
-            <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 26, lineHeight: 1, color: urgent ? DANGER : FOREST, fontVariantNumeric: 'tabular-nums' }}>{count.toLocaleString()}</span>
-            <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: urgent ? DANGER : SOFT_INK }}>{countWord}</span>
-          </span>
-        )}
-      </span>
-      <ChevronRight size={20} className="flex-shrink-0 self-center" style={{ color: SOFT_INK }} aria-hidden />
-      <style>{`.gv-comms-action:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(27,56,40,0.09),0 4px 8px rgba(27,56,40,0.06),0 16px 32px -12px rgba(27,56,40,0.28)!important}
-@media (prefers-reduced-motion: reduce){.gv-comms-action{transition:none!important}.gv-comms-action:hover{transform:none}}`}</style>
-    </button>
   );
 }
 
@@ -148,20 +73,6 @@ export function OnOffSwitch({ on, onChange, label, disabled }: { on: boolean; on
           transitionProperty: 'inset-inline-start', transitionDuration: '180ms', transitionTimingFunction: EASE_OUT,
         }}
       />
-    </button>
-  );
-}
-
-/** A small plain text button with an underline, for second actions. */
-export function TextLink({ onClick, children, danger }: { onClick: () => void; children: ReactNode; danger?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded"
-      style={{ background: 'none', border: 'none', padding: '6px 2px', cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: danger ? DANGER : FOREST, textDecoration: 'underline', textUnderlineOffset: 3 }}
-    >
-      {children}
     </button>
   );
 }

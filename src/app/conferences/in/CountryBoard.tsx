@@ -64,12 +64,14 @@ const CSS = `
 // The six logos a phone has room for, round the flag.
 const PHONE: [number, number][] = [[150, 0], [-150, 0], [-128, -82], [128, -82], [-128, 82], [128, 82]];
 
-export default function CountryBoard({ name, code, sub, orbit, conferences }: {
+export default function CountryBoard({ name, code, sub, orbit, conferences, lead = null }: {
   name: string;
   code: string;
   sub: string;
   orbit: { id: string; short: string; logo: string }[];
   conferences: BoardConference[];
+  /** Drawn between the city buttons and the first month: the booked Spotlights. */
+  lead?: React.ReactNode;
 }) {
   const [city, setCity] = useState<string | null>(null);
 
@@ -143,6 +145,8 @@ export default function CountryBoard({ name, code, sub, orbit, conferences }: {
           </div>
         )}
       </header>
+
+      {lead}
 
       {[...months.entries()].map(([month, list]) => (
         <section key={month} style={{ marginTop: 44 }}>

@@ -42,7 +42,7 @@ import {
   fetchJobBoard, fetchJobMy, fetchMyInvites, fetchTalentSettings, jobContinuePath, respondToInvite,
   type JobBoardPage, type JobCard as JobCardData, type JobListingResult, type JobMyApplication, type JobMyListing, type JobMyResult, type JobMyStatus, type JobInvite,
 } from '@/lib/jobBoard';
-import { notifyOk } from '@/lib/appNotify';
+import { notifyErr, notifyOk } from '@/lib/appNotify';
 import PostListingButton, { PromoteListingButton, useStandalonePosting } from './PostListingButton';
 import YourListings from './YourListings';
 import SaveAlertAction from './SaveAlertAction';
@@ -237,7 +237,8 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
     const mine = seq.current;
     const res = await fetchJobBoard(jobFiltersOf(query), PAGE_SIZE, board.page.items.length);
     setMoreBusy(false);
-    if (mine !== seq.current || 'ok' in res) return;
+    if (mine !== seq.current) return;
+    if ('ok' in res) { notifyErr(res.message, 'jobs'); return; }
     setBoard((b) => {
       if (b.k !== 'ready') return b;
       const seen = new Set(b.page.items.map((i) => i.id));
@@ -800,6 +801,8 @@ const PAGE_CSS = `
 .gv-jobs-col{min-width:0;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:12px 8px 32px;margin:0 -8px}
 .gv-jobs-backall{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-bottom:6px;padding:0 4px;background:none;border:none;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};text-decoration:underline;text-underline-offset:3px}
 .gv-jobs-backall:hover{color:${FOREST}}
+/* The server draws the split view; until the script has measured the screen, a narrow one shows the listing alone. */
+@media (max-width:1023px){.gv-jobs-split{display:block;height:auto!important;overflow:visible}.gv-jobs-col{height:auto;overflow:visible}.gv-jobs-col-left{display:none}}
 .gv-jobs-backall:focus{outline:none}
 .gv-jobs-backall:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){.gv-jobs-cards{transition:none}}

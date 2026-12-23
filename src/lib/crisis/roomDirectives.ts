@@ -3,8 +3,7 @@ import { sessionClient } from '@/lib/sessionClient';
 /**
  * A crisis cabinet's directives, read and decided from the cabinet chair's live session room.
  * The chair is proven by the session headers (`x-session-code` + `x-chair-suffix`), never a crisis login.
- * Database side: docs/crisis/sql/058_directives_in_the_room.sql (not applied until the chat applies it).
- * Until then both calls answer `{ ok: false, reason: 'unavailable' }`.
+ * Database side: docs/crisis/sql/058 and 080 (applied).
  */
 
 export type RoomDirectiveStatus =

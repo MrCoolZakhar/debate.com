@@ -93,25 +93,6 @@ export function PageBackdrop() {
 }
 
 // ── Small type ───────────────────────────────────────────────────────────────
-export function Eyebrow({ children, tone = 'ink', style }: {
-  children: ReactNode;
-  tone?: 'ink' | 'gold' | 'forest';
-  style?: CSSProperties;
-}) {
-  const color = tone === 'gold' ? 'rgba(238,217,138,0.82)' : tone === 'forest' ? C.forest : C.muted;
-  return (
-    <p
-      className="uppercase"
-      style={{
-        fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.20em',
-        color, margin: 0, ...style,
-      }}
-    >
-      {children}
-    </p>
-  );
-}
-
 export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
     <label
@@ -540,11 +521,6 @@ export function JoinCard({ children }: { children: ReactNode }) {
       <div className="px-5 pb-6 pt-7 sm:px-7 sm:pb-7 lg:pb-4 lg:pt-5">{children}</div>
     </section>
   );
-}
-
-/** A slot that always takes its space, so steps swap without the page moving. */
-export function Slot({ minHeight, children, className = '' }: { minHeight: number; children: ReactNode; className?: string }) {
-  return <div className={className} style={{ minHeight }}>{children}</div>;
 }
 
 // ── Primary action ───────────────────────────────────────────────────────────

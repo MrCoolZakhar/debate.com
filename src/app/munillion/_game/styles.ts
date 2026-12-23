@@ -55,8 +55,8 @@ export const MUNILLION_CSS = `
   background: conic-gradient(from 0deg, rgba(238,217,138,.0), rgba(238,217,138,.22), rgba(238,217,138,0) 12%, rgba(238,217,138,.22) 25%, rgba(238,217,138,0) 37%,
     rgba(238,217,138,.22) 50%, rgba(238,217,138,0) 62%, rgba(238,217,138,.22) 75%, rgba(238,217,138,0) 87%);
   border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent);
-  animation: mn-spin 12s linear infinite; transition: opacity .6s; }
-.mn-halo.is-on { opacity: 1; }
+  animation: mn-spin 12s linear infinite; animation-play-state: paused; transition: opacity .6s; }
+.mn-halo.is-on { opacity: 1; animation-play-state: running; }
 @keyframes mn-spin { to { transform: translateX(-50%) rotate(360deg); } }
 
 /* the climb: a ladder of the five awards and a marker that climbs it after each answer */
@@ -114,7 +114,6 @@ export const MUNILLION_CSS = `
 .mn-dot.is-now { background: #7BC9A0; }
 .mn-progress-label { color: #E6DFCC; font-size: 8px; text-align: center; }
 .mn-progress-label em { font-style: normal; color: #1C1410; background: #EED98A; padding: 1px 5px; margin-left: 6px; }
-.mn-sound { justify-self: end; }
 
 .mn-main { width: 100%; min-height: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .mn-centre { min-height: 0; display: flex; flex-direction: column; align-items: center; }
@@ -134,22 +133,13 @@ export const MUNILLION_CSS = `
 .mn-line { margin: .8vh 0 0; color: #E6DFCC; font-size: clamp(17px, 2.5vh, 21px); }
 .mn-line a, .mn-answers a, .mn-link { color: #EED98A; text-decoration: underline; text-underline-offset: 3px; }
 
-/* the compact right panel: today's seven and the scores */
+/* the right panel: today's scoreboard */
 .mn-side { display: none; position: absolute; top: 0; right: 0; width: min(370px, calc((100vw - 700px) / 2 - 44px)); max-height: 100%; flex-direction: column; gap: 10px; }
 @media (min-width: 1340px) { .mn-side { display: flex; } .mn-board-btn { display: none !important; } }
 .mn-side .mn-panel { padding: 10px 12px; }
-.mn-side h2 { margin: 0 0 8px; color: #EED98A; font-size: 9px; }
-.mn-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.mn-mini li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px; align-items: center; color: #E6DFCC; font-size: 16px; }
-.mn-mini li span { overflow-wrap: anywhere; }
-.mn-mini .mn-px { color: #EED98A; font-size: 8px; }
-.mn-mini .mn-num { width: 20px; height: 20px; border: 2px solid rgba(238,217,138,.6); display: flex; align-items: center; justify-content: center; font-size: 8px; color: #E6DFCC; }
-.mn-mini .mn-num.is-now { background: #7BC9A0; color: #0B0E13; border-color: #7BC9A0; }
-.mn-mini .is-muted { color: #8D846F; }
 
-/* where a question's answers come from: an "i" on the result card and in the reveal */
+/* where a question's answers come from: an "i" in the reveal */
 .mn-source { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: .8vh 0 0; color: #B9B09A; font-size: 17px; text-align: left; }
-.mn-result .mn-source { align-items: center; }
 .mn-info { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #EED98A; background: rgba(14,18,26,.8);
   color: #EED98A; font-size: 9px; line-height: 1; cursor: pointer; padding: 0; }
 
@@ -253,8 +243,7 @@ export const MUNILLION_CSS = `
 
 /* today's scoreboard (Leaderboard.tsx): on the side of the hall on wide screens, a pop-up on phones */
 .mn-board-side { display: flex; flex-direction: column; min-height: 0; max-height: 100%; padding: 0 !important; overflow: hidden;
-  animation: mn-board-glow 2.4s ease-in-out infinite; }
-@keyframes mn-board-glow { 50% { box-shadow: 0 0 0 3px #0B0E13, 5px 5px 0 3px rgba(0,0,0,.45), 0 0 26px 2px rgba(238,217,138,.38); } }
+  box-shadow: 0 0 0 3px #0B0E13, 5px 5px 0 3px rgba(0,0,0,.45), 0 0 22px 1px rgba(238,217,138,.24); }
 .mn-board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 11px; background: #EED98A; color: #1C1410; }
 .mn-board-head h2 { margin: 0; display: flex; align-items: center; gap: 9px; font-size: 14px; color: #1C1410; }
 .mn-board-head span { font-size: 10px; color: #5C4A1E; }
@@ -293,7 +282,7 @@ export const MUNILLION_CSS = `
 .mn-modal.is-board > .mn-board-head { margin: 0; padding-right: 30px; }
 @media (max-width: 1023px) { .mn-modal.is-board { margin-top: 64px; max-height: calc(100% - 100px); } }
 .mn-modal.is-board > .mn-board-list, .mn-modal.is-board > .mn-board-note, .mn-modal.is-board > .mn-board-cta, .mn-modal.is-board > .mn-board-me { margin-left: 12px; margin-right: 12px; }
-@media (prefers-reduced-motion: reduce) { .mn-board-side, .mn-board-row.is-flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mn-board-row.is-flash { animation: none; } }
 
 .mn-modal-trophy { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;
   background: #EED98A; color: #1C1410; border: 3px solid #0B0E13; box-shadow: 4px 4px 0 #0B0E13; }
@@ -335,8 +324,6 @@ export const MUNILLION_CSS = `
 .mn-near-card:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #0B0E13; }
 .mn-near-card:focus-visible { box-shadow: 0 0 0 3px #EED98A, 4px 4px 0 #0B0E13; }
 .mn-near-card.is-skeleton { background: #161E28; opacity: .55; }
-.mn-near-logo { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #F3EEDF; color: #0B0E13; border-radius: 50%; overflow: hidden; font-size: 12px; }
-.mn-near-logo img { width: 100%; height: 100%; object-fit: contain; }
 .mn-near-text { display: grid; gap: 2px; min-width: 0; }
 .mn-near-name { color: #F3EEDF; font-size: 23px; line-height: 1.1; overflow-wrap: anywhere; }
 .mn-near-full { color: #B9B09A; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -453,6 +440,7 @@ export const MUNILLION_CSS = `
 @keyframes mn-wait-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @keyframes mn-pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
-  .mn-mote, .mn-bob, .mn-timer.is-low, .mn-shake, .mn-bg, .mn-halo, .mn-shakeit, .mn-bit { animation: none; }
+  .mn-mote, .mn-bob, .mn-timer.is-low, .mn-shake, .mn-bg, .mn-halo, .mn-shakeit, .mn-bit,
+  .mn-grow-dots span, .mn-btn.is-waiting, .mn-modal-plus, .mn-loading { animation: none; }
 }
 `;

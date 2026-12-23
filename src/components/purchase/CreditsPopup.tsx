@@ -254,7 +254,11 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
               ) : xmasKnown && doorSixTeaserLive() ? (
                 <button
                   type="button"
-                  onClick={() => { closePurchasePopup(); openAdventCalendar(); }}
+                  onClick={() => {
+                    closePurchasePopup();
+                    if (signedOut) openAuth({ step: 'signup', title: 'Sign Up to Scratch Your Card' });
+                    else openAdventCalendar();
+                  }}
                   style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }}
                   className="focus:outline-none"
                 >

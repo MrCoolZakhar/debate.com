@@ -6,7 +6,6 @@
 
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 
 function toDate(v: string | number | Date | null | undefined): Date | null {
   if (v === null || v === undefined || v === '') return null;
@@ -18,12 +17,6 @@ function toDate(v: string | number | Date | null | undefined): Date | null {
 export function moneyDate(v: string | number | Date | null | undefined, opts?: { long?: boolean }): string {
   const d = toDate(v);
   return d ? (opts?.long ? LONG : SHORT).format(d) : '';
-}
-
-/** "9 Dec 2026, 23:30 UTC"; '' for a missing or bad date. */
-export function moneyDateTime(v: string | number | Date | null | undefined): string {
-  const d = toDate(v);
-  return d ? `${SHORT.format(d)}, ${TIME.format(d)} UTC` : '';
 }
 
 /** Today's date in UTC as YYYY-MM-DD, to compare with a stored due date. */

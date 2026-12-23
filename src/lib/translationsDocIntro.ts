@@ -23,7 +23,6 @@ export const docIntroTranslations = {
     dnotes_show: 'Show {country}',
     dnotes_read_only: 'The session has ended. Notes are read only.',
     dnotes_other_chairs: 'Other chairs',
-    dtime_add: 'Add time',
     dtime_add_title: 'Add time to this stage',
     dtime_30: '+30 s',
     dtime_60: '+1 min',
@@ -33,7 +32,6 @@ export const docIntroTranslations = {
     dtime_custom_label: 'Custom amount',
     dtime_custom_hint: 'Minutes and seconds (1:30) or seconds (90)',
     dtime_custom_add: 'Add',
-    dtime_close: 'Close',
   },
   es: {
     dnotes_take: 'Tomar notas',
@@ -53,7 +51,6 @@ export const docIntroTranslations = {
     dnotes_show: 'Mostrar {country}',
     dnotes_read_only: 'La sesión ha terminado. Las notas son de solo lectura.',
     dnotes_other_chairs: 'Otras presidencias',
-    dtime_add: 'Añadir tiempo',
     dtime_add_title: 'Añadir tiempo a esta etapa',
     dtime_30: '+30 s',
     dtime_60: '+1 min',
@@ -63,7 +60,6 @@ export const docIntroTranslations = {
     dtime_custom_label: 'Otra cantidad',
     dtime_custom_hint: 'Minutos y segundos (1:30) o segundos (90)',
     dtime_custom_add: 'Añadir',
-    dtime_close: 'Cerrar',
   },
   fr: {
     dnotes_take: 'Prendre des notes',
@@ -83,7 +79,6 @@ export const docIntroTranslations = {
     dnotes_show: 'Afficher {country}',
     dnotes_read_only: 'La session est terminée. Les notes sont en lecture seule.',
     dnotes_other_chairs: 'Autres présidents',
-    dtime_add: 'Ajouter du temps',
     dtime_add_title: 'Ajouter du temps à cette étape',
     dtime_30: '+30 s',
     dtime_60: '+1 min',
@@ -93,7 +88,6 @@ export const docIntroTranslations = {
     dtime_custom_label: 'Autre durée',
     dtime_custom_hint: 'Minutes et secondes (1:30) ou secondes (90)',
     dtime_custom_add: 'Ajouter',
-    dtime_close: 'Fermer',
   },
   ar: {
     dnotes_take: 'تدوين الملاحظات',
@@ -113,7 +107,6 @@ export const docIntroTranslations = {
     dnotes_show: 'عرض {country}',
     dnotes_read_only: 'انتهت الجلسة. الملاحظات للقراءة فقط.',
     dnotes_other_chairs: 'رؤساء آخرون',
-    dtime_add: 'إضافة وقت',
     dtime_add_title: 'إضافة وقت إلى هذه المرحلة',
     dtime_30: '+30 ث',
     dtime_60: '+1 د',
@@ -123,7 +116,6 @@ export const docIntroTranslations = {
     dtime_custom_label: 'مدة مخصصة',
     dtime_custom_hint: 'دقائق وثوانٍ (1:30) أو ثوانٍ (90)',
     dtime_custom_add: 'إضافة',
-    dtime_close: 'إغلاق',
   },
   // pt-BR: scaffold, values still English. Translate per .claude/pt-glossary.md.
   pt: {
@@ -144,7 +136,6 @@ export const docIntroTranslations = {
     dnotes_show: "Mostrar {country}",
     dnotes_read_only: "A sessão foi encerrada. As anotações são somente leitura.",
     dnotes_other_chairs: "Outros membros da Mesa",
-    dtime_add: "Adicionar tempo",
     dtime_add_title: "Adicionar tempo a esta etapa",
     dtime_30: "+30 s",
     dtime_60: "+1 min",
@@ -154,6 +145,5 @@ export const docIntroTranslations = {
     dtime_custom_label: "Outro valor",
     dtime_custom_hint: "Minutos e segundos (1:30) ou segundos (90)",
     dtime_custom_add: "Adicionar",
-    dtime_close: "Fechar",
   },
 };

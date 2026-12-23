@@ -8,9 +8,8 @@ import ConferenceDetailClient from '../../ConferenceDetailClient';
 // This route is a per-viewer application dashboard (documents, status,
 // whichever role the visitor happens to hold), not a distinct piece of
 // public content — it has nothing of its own worth ranking, and every
-// visitor's own is different from every other's. robots.ts also disallows
-// crawling /conferences/*/role going forward; this noindex additionally
-// de-lists the URLs Google already crawled before that existed.
+// visitor's own is different from every other's. It is kept out of search by
+// this noindex and by NOINDEX_ROUTES in next.config.ts (not by robots.ts).
 export async function generateMetadata(): Promise<Metadata> {
   return { robots: { index: false, follow: false } };
 }

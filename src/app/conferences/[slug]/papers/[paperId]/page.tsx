@@ -10,7 +10,7 @@
 import AuthLink from '@/components/auth/AuthLink';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, CheckCircle2, Clock, Download, Eye, ExternalLink, FileText, Hourglass, Minus, Plus, Send, X, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Clock, Download, Eye, ExternalLink, Hourglass, Minus, Plus, Send, X, XCircle } from 'lucide-react';
 import PlainPdfPages from '@/components/documents/PlainPdfPages';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import type { LucideIcon } from 'lucide-react';
@@ -170,7 +170,8 @@ function SignInLink({ next }: { next: string }) {
 // paper simply does not exist on an iPhone. Android Chrome is no better — it
 // shows a download strip instead of the document.
 //
-// So below `lg` the paper is handed to the platform. The phone's own viewer
+// So below `lg` the paper is handed to the platform (from `lg` up the page
+// draws it itself with PlainPdfPages). The phone's own viewer
 // pinches, scrolls, searches, prints and shares; it is a better reader than
 // anything this page could draw, and it costs no bundle.
 //
@@ -198,21 +199,10 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
   return (
     /* `display` stays in the className, never the inline style: NeuCard spreads
        `style` last, and an inline `display: flex` would beat `lg:hidden` and
-       leave this card on screen beside the desktop embed. */
+       leave this card on screen beside the desktop pages. */
     <NeuCard className="lg:hidden flex flex-col" style={{ padding: 20, flexDirection: 'column', gap: 16 }}>
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="flex items-center justify-center flex-shrink-0"
-          style={{
-            width: 46, height: 46, borderRadius: 14,
-            background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-            color: 'var(--gv-on-main)', boxShadow: `0 4px 12px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent)`,
-          }}
-        >
-          <FileText size={22} strokeWidth={1.9} />
-        </span>
-        <div className="min-w-0 flex-1">
+      <div>
+        <div className="min-w-0">
           <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 14.5, color: NEU.ink, margin: 0, overflowWrap: 'anywhere' }}>
             {fileName}
           </p>
@@ -372,7 +362,7 @@ export default function PositionPaperPage() {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
   }, [messages]);
 
-  // The bucket is private: the embedded viewer gets a signed URL minted for
+  // The bucket is private: the page viewer gets a signed URL minted for
   // this viewer, keyed on the stored file_url and the user id. undefined while
   // it is out, null when it could not be signed (never the stored public URL).
   const storedFileUrl = paper?.file_url ?? null;
@@ -407,9 +397,9 @@ export default function PositionPaperPage() {
     const supabase = getAuthedClient(session.access_token);
     supabase.from('position_papers').update({
       status, reviewed_by: user.id, reviewed_at: reviewedAt,
-    }).eq('id', paper.id).then(({ error }) => {
+    }).eq('id', paper.id).select('id').then(({ data, error }) => {
       setSavingStatus(false);
-      if (error) {
+      if (error || !data?.length) {
         setPaper(previous);
         setStatusError("Couldn't update the status. Please try again.");
       }
@@ -688,7 +678,7 @@ export default function PositionPaperPage() {
                 )}
               </NeuCard>
 
-              {/* PDF, desktop: embedded, the paper is the protagonist */}
+              {/* PDF, desktop: drawn on the page, the paper is the protagonist */}
               <NeuCard className="hidden lg:flex lg:h-full" style={{ flexDirection: 'column', overflow: 'hidden', padding: 0, minHeight: 0 }}>
                 <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid color-mix(in srgb, var(--gv-main) 8%, transparent)' }}>
                   <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: NEU.ink, margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>

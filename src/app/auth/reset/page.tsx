@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
           title="Password updated"
           action={
             <div style={{ marginTop: 24 }}>
-              <PrimaryLinkButton href="/">CONTINUE TO GAVELLING</PrimaryLinkButton>
+              <PrimaryLinkButton href="/">Continue to Gavelling</PrimaryLinkButton>
             </div>
           }
         >
@@ -145,7 +145,7 @@ export default function ResetPasswordPage() {
             </svg>
           }
           title="This reset link has expired"
-          action={<PrimaryLinkButton href="/auth/forgot">REQUEST A NEW LINK</PrimaryLinkButton>}
+          action={<PrimaryLinkButton href="/auth/forgot">Request a new link</PrimaryLinkButton>}
         >
           Password reset links only work once and expire quickly. Request a fresh one and we&apos;ll email it straight over.
         </NoticeScreen>
@@ -172,8 +172,8 @@ export default function ResetPasswordPage() {
               minLength={8}
               autoComplete="new-password"
             />
-            <PrimaryButton loading={loading} loadingText="UPDATING...">
-              UPDATE PASSWORD
+            <PrimaryButton loading={loading} loadingText="Updating…">
+              Update password
             </PrimaryButton>
           </form>
         </>

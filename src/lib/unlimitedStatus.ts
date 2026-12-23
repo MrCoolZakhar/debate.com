@@ -156,11 +156,6 @@ export function useUnlimitedStatus(): UnlimitedStatus | null {
   return useUnlimitedDetail().detail?.status ?? null;
 }
 
-/** True for Unlimited Forever (see UnlimitedDetail.forever). */
-export function isUnlimitedForever(d: UnlimitedDetail | null | undefined): boolean {
-  return !!d?.forever;
-}
-
 export function isUnlimited(s: UnlimitedStatus | null): boolean {
   return s === 'trial' || s === 'monthly' || s === 'annual';
 }

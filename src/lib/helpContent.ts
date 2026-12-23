@@ -53,15 +53,15 @@ const SESSIONS: FaqEntry[] = [
   {
     id: 'session-deleted',
     question: 'How long is a room kept?',
-    answer: 'A standalone room is deleted 1 to 2 hours after the chair ends debate. A suspended standalone room is kept for 36 hours, or 72 hours if debate was held. A room that belongs to a conference is never deleted automatically.',
+    answer: 'A standalone room is deleted 24 hours after the chair ends debate. A suspended standalone room is kept for 36 hours, or 72 hours if debate was held. A standalone room with no activity is deleted after 24 hours. A room that belongs to a conference is never deleted automatically.',
     actions: [],
     pages: [],
     keywords: ['delete', 'deleted', 'expire', 'kept', 'suspend', 'end debate', 'how long', 'gone'],
   },
   {
     id: 'reserved-seats',
-    question: 'Why does a seat say it is reserved?',
-    answer: 'In a conference session, a seat with an allocated delegate is reserved for that person\'s account: they sign in and the seat is theirs. Every other seat is open to anyone with the session code.',
+    question: 'Why does a country say it is reserved?',
+    answer: 'In a conference session, a country with an allocated delegate is reserved for that person\'s account: they sign in and the country is theirs. Every other country is open to anyone with the session code.',
     actions: [{ kind: 'link', label: 'Join a session', href: '/join' }],
     pages: [],
     keywords: ['reserved', 'taken', 'allocated', 'sign in', 'open seat', 'conference session'],
@@ -118,7 +118,7 @@ const DELEGATES: FaqEntry[] = [
   {
     id: 'room-is-live',
     question: 'How do I get into my committee room during the conference?',
-    answer: 'When a room you are allocated to is live, a "Your room is live" pop-up appears as soon as you open Gavelling and takes you straight to your seat. The same rooms are listed under Live now in the profile menu.',
+    answer: 'When a room you are allocated to is live, a "Your room is live" pop-up appears as soon as you open Gavelling and takes you straight in. The same rooms are listed under Live now in the profile menu.',
     actions: [{ kind: 'link', label: 'Join a session', href: '/join' }],
     pages: [],
     keywords: ['live', 'room', 'seat', 'pop-up', 'popup', 'live now', 'join', 'committee'],
@@ -175,7 +175,7 @@ const ORGANIZERS: FaqEntry[] = [
   {
     id: 'setup-checklist',
     question: 'What is the set-up checklist and the blue checkmark?',
-    answer: 'Your dashboard lists the stages: your page, committees with enough seats, chairs, emails, a secretariat (a second organiser, an invite, or telling us you run it alone), a payment method, then publish. Once every stage is done the conference gets its blue checkmark.',
+    answer: 'Your dashboard walks you through your page, committees, applications, sharing, payments, chairs and a short tour. When all are done your conference gets its blue checkmark.',
     actions: [{ kind: 'link', label: 'My conferences', href: '/account/conferences' }],
     pages: [],
     keywords: ['checklist', 'checkmark', 'verified', 'dashboard', 'secretariat', 'publish', 'set up'],

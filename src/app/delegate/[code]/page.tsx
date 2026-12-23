@@ -7,7 +7,7 @@ import { tl } from '@/lib/inlineLocale';
 import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import React, { use, useEffect, useState, useRef, useCallback, useMemo, Suspense } from 'react';
 import SessionsHeaderLogo from '@/components/SessionsHeaderLogo';
-import { Mic, FileText, MessageCircle, MessageSquare, Clock, Mic2, Languages, LogOut, Check, FolderOpen, Hand, Link as LinkIcon, Paperclip } from 'lucide-react';
+import { FileText, MessageCircle, MessageSquare, Clock, Mic2, Languages, LogOut, Check, FolderOpen, Hand, Link as LinkIcon, Paperclip } from 'lucide-react';
 import { OUTFIT, Emoji3D } from '@/components/neu';
 import {
   DelegateStyles, DG, LIFT, Panel, SectionLabel, FlagDisc, FlagOrdinalDisc, StatRow,
@@ -19,7 +19,6 @@ import { useT, useLanguage } from '@/contexts/LanguageContext';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { Committee, CaucusState, Delegate, DocumentType, SpeakingLogEntry, DelegateStatus } from '@/lib/types';
 import ChatPanel from '@/components/ChatPanel';
-import { getScoringConfig } from '@/lib/scoring';
 import { selectDelegateTips } from '@/lib/delegateTips';
 import { getCountryByName, getCountryDisplayName, matchesCountryQuery } from '@/lib/countries';
 import { SeatArtProvider } from '@/components/SeatFlag';
@@ -706,7 +705,6 @@ function DelegateDocumentsTab({ committee, country }: { committee: Committee; co
 function StatisticsTab({ committee, country }: { committee: Committee; country: string }) {
   const { language } = useLanguage();
   const t = useT();
-  const cfg = getScoringConfig(committee);
   // Guidance never states a number or a rank, so it survives the removal of the score UI.
   // The one key that would surface a scoring-config label a delegate cannot otherwise see
   // (`delegate_tip_custom_source`) is suppressed inside the selector.
@@ -870,17 +868,6 @@ function LiveCaucusClock({ caucus, moderated, speakerBase, speakerStartedAt }: {
 function DelegateSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const t = useT();
   const { language, setLanguage } = useLanguage();
-  // Every phase label is translated. The caucus rows are the FALLBACK only: `phaseDisplay`
-  // below still prefers `caucus.motionLabel` and the chair's `motionNames` rename.
-  const PHASE_LABEL: Record<string, string> = {
-    'pre-session': t('delegate_phase_pre_session'),
-    'roll-call': t('delegate_phase_roll_call'),
-    'speakers-list': t('delegate_phase_gsl'),
-    'moderated-caucus': t('delegate_phase_moderated'),
-    'unmoderated-caucus': t('delegate_phase_unmoderated'),
-    'voting': t('delegate_phase_voting'),
-    'adjourned': t('delegate_phase_adjourned'),
-  };
   const { code } = use(params);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -899,7 +886,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   const [accessState, setAccessState] = useState<'checking' | 'allowed' | 'denied' | 'signin' | 'taken' | 'elsewhere' | 'kicked' | 'error'>('checking');
   const [seatRetry, setSeatRetry] = useState(0);
   // The last claim answered 'no_seat' (this country is not on the roster yet). When the
-  // chair adds it, the re-verify effect claims it at once instead of up to 30 s later.
+  // chair adds it, the re-verify effect claims it at once instead of up to 90 s later.
   const [seatNoSeat, setSeatNoSeat] = useState(false);
   // The re-verify reads the CURRENT token through this ref, so an hourly token refresh
   // neither restarts its interval nor leaves it sending a stale token.
@@ -1270,7 +1257,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
 
   // Seat re-verify. A claim checked only on load let the wrong device keep a working page
   // after its claim expired and the right person took the seat. So while the page is in,
-  // ask claim_delegate_seat again every 30 s and whenever the tab becomes visible: one
+  // ask claim_delegate_seat again every 90 s and whenever the tab becomes visible: one
   // RPC, idempotent for your own seat, and it re-takes a seat that was freed and is still
   // free. Only the server's explicit answer that the seat is someone else's ('taken') or
   // reserved ('reserved', or 'signin' when nobody is signed in) stops the page. A network
@@ -1292,7 +1279,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     let alive = true;
     // 0 = nothing in flight. Timestamped, not a boolean: a check that never answers must
     // not wedge every later one (claimDelegateSeat has its own timeout; this is the belt
-    // beside that brace). A stuck flag used to mean the 30 s tick, the tab-visible check
+    // beside that brace). A stuck flag used to mean the timed tick, the tab-visible check
     // AND the chair's kick were dropped for the rest of the page's life.
     let busyAt = 0;
     // `force` skips the idle guard: a chair's removal is not a routine heartbeat and must
@@ -1866,17 +1853,6 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   // The chair's renamed motion names, read off the committee row so they reach this
   // device whether or not a caucus is running (AGENTS.md rule 14 — never getSettings here).
   const mn = motionNames(committee, language);
-
-  const phaseDisplay = (() => {
-    // `caucus.motionLabel` still wins where it is set: it records WHICH motion opened
-    // the caucus, and a Tour de Table is stored as a moderated caucus, so the caucus
-    // type alone would mislabel it. `mn` is the fallback and covers every other surface.
-    if (committee.phase === 'moderated-caucus') return committee.caucus?.motionLabel || mn.moderated || PHASE_LABEL['moderated-caucus'];
-    if (committee.phase === 'unmoderated-caucus') return committee.caucus?.motionLabel || mn.unmoderated || PHASE_LABEL['unmoderated-caucus'];
-    // The main floor reads the chair's own name for it when renamed (Settings -> Motions).
-    if (committee.phase === 'speakers-list') return floorName(committee, PHASE_LABEL['speakers-list']);
-    return PHASE_LABEL[committee.phase] ?? committee.phase;
-  })();
 
   // ── Status change handler — optimistic update to avoid visible lag
   const handleStatusChange = async (newStatus: DelegateStatus) => {
@@ -2751,7 +2727,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
                   live={heroLive}
                   primary={
                     heroLive ? t('delegate_floor_now')
-                      : heroInQueue ? `${heroIndex + 1}${ordinalSuffixFor(heroIndex + 1)}`
+                      : heroInQueue ? `${heroIndex + 1}${ordinalSuffixFor(heroIndex + 1, language)}`
                         : ''
                   }
                   caption={heroInQueue || heroLive ? t('delegate_in_the_queue') : t('delegate_not_in_queue')}

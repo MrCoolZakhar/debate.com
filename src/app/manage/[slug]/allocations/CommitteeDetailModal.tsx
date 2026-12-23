@@ -31,7 +31,7 @@ import { CountryName } from '@/app/manage/[slug]/allocations/displayNames';
 import { AllocationTrailsContext, SeatTrail } from '@/lib/crisis/allocationTrails';
 import {
   type AcceptedApp, type AllocationRow, type SlotRow, type CommitteeData, type UserHistory,
-  slotLogoUrl, OUTFIT, MONO, CountryFlag, effectiveLevel,
+  slotLogoUrl, OUTFIT, CountryFlag, effectiveLevel,
   committeeLabels, DelegateDetail, LevelBadge,
 } from '@/app/manage/[slug]/allocations/assignmentKit';
 import {
@@ -83,7 +83,6 @@ export const TIER_META: Record<ImportanceTier, { label: string; color: string; b
   low:      { label: 'LOW',  color: '#3D7A52', bg: 'rgba(61,122,82,0.12)', dashes: 2 },
   standard: { label: 'STD',  color: '#9A8A78', bg: 'rgba(154,138,120,0.12)', dashes: 1 },
 };
-
 
 
 // The display NAME for an occupied (delegate) allocation row. A profile can
@@ -171,25 +170,6 @@ export function NeuModalCard({ children, width = 480 }: { children: React.ReactN
     >
       {children}
     </div>
-  );
-}
-
-/** One neu open-seat tier chip: the vertical-dash importance indicator + the
- *  open count for that tier (no words). */
-export function OpenTierChip({ tier, count, onClick }: { tier: ImportanceTier; count: number; onClick?: () => void }) {
-  const meta = TIER_META[tier];
-  return (
-    <span
-      onClick={onClick ? e => { e.stopPropagation(); onClick(); } : undefined}
-      title={`${count} open ${meta.label.toLowerCase()} importance place${count === 1 ? '' : 's'}`}
-      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full"
-      style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, cursor: onClick ? 'pointer' : 'default' }}
-    >
-      <ImportanceDashes tier={tier} barHeight={10} />
-      <span style={{ fontSize: 11, fontFamily: MONO, fontWeight: 800, color: meta.color, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums' }}>
-        {count}
-      </span>
-    </span>
   );
 }
 

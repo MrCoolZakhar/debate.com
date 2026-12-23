@@ -8,7 +8,7 @@ import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { serverNowIso } from '@/lib/serverClock';
 import { getCrisisClient, saveCrisisToken, anonClient } from './client';
 import { sharedReadKey, sharedRead, forgetSharedReads, tickRead } from './shared';
-import { MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { maxBytesFor, resolveFileType } from './mediaTypes';
 import {
@@ -16,7 +16,7 @@ import {
   MEMBER_COLUMNS,
   type Cabinet, type Character, type CharacterSecret, type Crisis, type Directive, type DirectiveNote,
   type MapRegion, type MapShape, type MapUnit, type Member, type News, type Resource, type ResourceType,
-  type ResolvedCrisis, type RegionGeometry, type DirectiveOutcome, type DirectiveKind, type DirectiveStatus, type Meeting, type MeetingStatus, type CharacterStatus, type CrisisNotification,
+  type ResolvedCrisis, type DirectiveOutcome, type DirectiveKind, type DirectiveStatus, type Meeting, type MeetingStatus, type CharacterStatus, type CrisisNotification,
 } from './types';
 
 /** loadCore's refusal when this person can no longer see the crisis (taken off it, or it was closed). The gate shows 'removed'. */
@@ -617,8 +617,6 @@ export type AnswerResult =
   | { ok: true; news_id: string | null; news_published?: boolean; repeat?: boolean; edited?: boolean }
   | { ok: false; reason: 'already_answered' | 'not_open' };
 
-/** Sends a reply. Put a `request_id` in effects that stays the same across retries of the same reply (a repeat is a
- *  no-op), and `edit: true` to change an answered directive's words and outcome (its effects never run again). */
 /** A delegate's cabinet directives, every one in their cabinet, approved or not (crisis_cabinet_directives; owner, 4 Dec 2026). Empty for anyone else. */
 export async function listCabinetDirectives(ref: CrisisRef): Promise<Directive[]> {
   const client = await c(ref);
@@ -659,6 +657,8 @@ export async function directiveAuthors(ref: CrisisRef, ids: string[]): Promise<M
   return out;
 }
 
+/** Sends a reply. Put a `request_id` in effects that stays the same across retries of the same reply (a repeat is a
+ *  no-op), and `edit: true` to change an answered directive's words and outcome (its effects never run again). */
 export async function answerDirective(ref: CrisisRef, directiveId: string, outcome: DirectiveOutcome, reply: string, effects: AnswerEffects & { request_id?: string; edit?: boolean } = {}): Promise<AnswerResult> {
   forgetSharedReads(ref.id);
   const client = await c(ref);
@@ -749,13 +749,6 @@ export async function publishNews(ref: CrisisRef, newsId: string): Promise<{ roo
   return must(res, 'Could not publish the news.') as { rooms: number };
 }
 
-/** Directors turn a waiting press release down. (Approving is publishNews.) */
-export async function rejectPressRelease(ref: CrisisRef, newsId: string): Promise<void> {
-  const client = await c(ref);
-  const res = await client.rpc('crisis_review_press_release', { p_news: newsId, p_approve: false });
-  must(res, 'Could not reject that release.');
-}
-
 // ─────────── Resources ───────────
 
 export async function loadResources(ref: CrisisRef): Promise<{ types: ResourceType[]; resources: Resource[] }> {
@@ -842,27 +835,6 @@ export async function loadMap(ref: CrisisRef): Promise<{ regions: MapRegion[]; u
   return { regions, units: units.map((u) => ({ ...u, note: notes.units[u.id] ?? null })), shapes };
 }
 
-export async function setRegionOwner(ref: CrisisRef, regionKey: string, ownerCabinetId: string | null): Promise<void> {
-  const client = await c(ref);
-  const res = await client.from('crisis_map_regions')
-    .upsert({ crisis_id: ref.id, region_key: regionKey, owner_cabinet_id: ownerCabinetId, updated_at: serverNowIso() })
-    .select('region_key');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not change the border.'));
-}
-
-/** Saves edited country outlines in one write (map power), keeping each row's owner. null geometry = the world map's own. */
-export async function saveRegionGeometries(
-  ref: CrisisRef, rows: Array<{ key: string; owner_cabinet_id: string | null; geometry: RegionGeometry | null }>,
-): Promise<void> {
-  if (!rows.length) return;
-  const client = await c(ref);
-  const at = serverNowIso();
-  const res = await client.from('crisis_map_regions')
-    .upsert(rows.map((r) => ({ crisis_id: ref.id, region_key: r.key, owner_cabinet_id: r.owner_cabinet_id, geometry: r.geometry, updated_at: at })))
-    .select('region_key');
-  if (res.error || (res.data?.length ?? 0) < rows.length) throw new UserFacingError(crisisError(res.error, 'Could not change the border.'));
-}
-
 export async function saveUnit(ref: CrisisRef, u: Partial<MapUnit> & { id?: string }): Promise<string> {
   const client = await c(ref);
   const { id, ...rest } = u;
@@ -871,28 +843,6 @@ export async function saveUnit(ref: CrisisRef, u: Partial<MapUnit> & { id?: stri
     : await client.from('crisis_units').insert({ ...rest, crisis_id: ref.id }).select('id');
   if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not save the unit.'));
   return (res.data[0] as { id: string }).id;
-}
-
-export async function deleteUnit(ref: CrisisRef, id: string): Promise<void> {
-  const client = await c(ref);
-  const res = await client.from('crisis_units').delete().eq('id', id).select('id');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not remove the unit.'));
-}
-
-export async function saveShape(ref: CrisisRef, s: Partial<MapShape> & { id?: string }): Promise<string> {
-  const client = await c(ref);
-  const { id, ...rest } = s;
-  const res = id
-    ? await client.from('crisis_shapes').update(rest).eq('id', id).select('id')
-    : await client.from('crisis_shapes').insert({ ...rest, crisis_id: ref.id }).select('id');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not save the shape.'));
-  return (res.data[0] as { id: string }).id;
-}
-
-export async function deleteShape(ref: CrisisRef, id: string): Promise<void> {
-  const client = await c(ref);
-  const res = await client.from('crisis_shapes').delete().eq('id', id).select('id');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not remove the shape.'));
 }
 
 /** Applies a whole map edit set in one transaction (docs/crisis/sql/020); answers the ids of the added shapes, in order. */
@@ -904,12 +854,7 @@ export async function applyMapSet(ref: CrisisRef, set: Record<string, unknown>):
   return Array.isArray(out.added) ? out.added : [];
 }
 
-/** The crisis team's shared unsent map draft (staff only); null when there is none. */
-export async function loadMapDraft(ref: CrisisRef): Promise<unknown | null> {
-  return (await loadMapDraftVersioned(ref)).payload;
-}
-
-/** The shared draft with its version (0 when there is none), for saveMapDraftVersioned. */
+/** The crisis team's shared unsent map draft (staff only) with its version (0 when there is none), for saveMapDraftVersioned. */
 export async function loadMapDraftVersioned(ref: CrisisRef): Promise<{ payload: unknown | null; version: number; updated_by: string | null }> {
   const client = await c(ref);
   const res = await client.from('crisis_map_drafts').select('payload, version, updated_by').eq('crisis_id', ref.id).maybeSingle();
@@ -943,27 +888,6 @@ export async function sendMapDraft(ref: CrisisRef, set: Record<string, unknown>,
   return must(res, 'Could not send the changes.') as MapSend;
 }
 
-/** After a send: clears the draft only if it is still the version that was sent; a newer one is kept. */
-export async function clearMapDraftVersioned(ref: CrisisRef, base: number): Promise<{ ok: boolean; kept?: boolean; version?: number }> {
-  const client = await c(ref);
-  const res = await client.rpc('crisis_clear_map_draft', { p_crisis: ref.id, p_base: base });
-  return must(res, 'Could not clear the unsent map changes.') as { ok: boolean; kept?: boolean; version?: number };
-}
-
-/** Writes the shared draft; a null payload throws it away. */
-export async function saveMapDraft(ref: CrisisRef, payload: Record<string, unknown> | null): Promise<void> {
-  const client = await c(ref);
-  if (payload === null) {
-    const del = await client.from('crisis_map_drafts').delete().eq('crisis_id', ref.id);
-    if (del.error) throw new UserFacingError(crisisError(del.error, 'Could not clear the unsent map changes.'));
-    return;
-  }
-  const res = await client.from('crisis_map_drafts')
-    .upsert({ crisis_id: ref.id, payload, updated_at: serverNowIso() })
-    .select('crisis_id');
-  if (res.error || !res.data?.length) throw new UserFacingError(crisisError(res.error, 'Could not save the unsent map changes.'));
-}
-
 // ─────────── Media (bucket crisis-media, public; see docs/crisis/sql/006) ───────────
 
 const BANNER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -992,6 +916,16 @@ export async function uploadCrisisImage(ref: CrisisRef, file: File): Promise<str
   if (file.size > MAX_MEDIA_BYTES) throw new UserFacingError('The image is over 20 MB.');
   const small = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
   return upload(ref, `${ref.id}/directives/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${small.ext}`, small.blob, small.contentType);
+}
+
+/** A character portrait or a cabinet logo: shrunk before upload to the size it is drawn at (MAX_SIDE, MAX_BYTES). Returns the public address. */
+export async function uploadCrisisPicture(ref: CrisisRef, file: File, kind: 'avatar' | 'logo'): Promise<string> {
+  const type = resolveFileType(file);
+  if (!type || !BANNER_TYPES.includes(type)) throw new UserFacingError('Use a JPG, PNG, WebP or GIF image.');
+  if (file.size > MAX_MEDIA_BYTES) throw new UserFacingError('The image is over 20 MB.');
+  const small = await shrinkImage(file, { maxSide: MAX_SIDE[kind], maxBytes: MAX_BYTES[kind] });
+  if (small.tooBig) throw new UserFacingError(TOO_BIG_MESSAGE);
+  return upload(ref, `${ref.id}/files/${Date.now()}-${kind}-${Math.random().toString(36).slice(2, 8)}.${small.ext}`, small.blob, small.contentType);
 }
 
 /** Any attached file: audio (mp3, m4a, wav, ogg), video (mp4, webm, mov), PDF, Word, PowerPoint, Excel, text, csv, zip or an image.
@@ -1243,10 +1177,8 @@ export interface UnansweredBackroomThread {
 
 /** Read only (staff): every thread whose latest message is from the delegate. Reads every message of the crisis. */
 export async function listUnansweredBackroomThreads(ref: CrisisRef): Promise<UnansweredBackroomThread[]> {
-  const client = await c(ref);
-  const rows = await readAllRows<{ character_id: string; from_staff: boolean; to_member_id: string | null; body: string; created_at: string }>((from, to) =>
-    client.from('crisis_backroom_messages').select('character_id, from_staff, to_member_id, body, created_at')
-      .eq('crisis_id', ref.id).order('created_at', { ascending: false }).order('id').range(from, to), 'Could not load the messages.');
+  // Shares the badge's read of the same moment (tickRead); newest first.
+  const rows = (await listBackroomMessages(ref)).slice().reverse();
   const stopped = new Set<string>();
   const open = new Map<string, UnansweredBackroomThread>();
   // Newest first: the delegate messages seen before a thread's first staff message are the unanswered ones; that staff message ends the count.

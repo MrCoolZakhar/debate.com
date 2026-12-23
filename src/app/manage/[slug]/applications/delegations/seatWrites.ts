@@ -9,7 +9,7 @@
 // Differences from the assignment page, on purpose:
 //   - Every row of one press goes in ONE insert statement, so the seats land
 //     together or not at all (no half-held double to roll back by hand).
-//   - The insert asks for `.select('id')` and counts the rows (CLAUDE.md §5).
+//   - The insert asks for `.select('id')` and counts the rows (CLAUDE.md, Traps).
 // RLS: "Organizers manage allocations" (ALL, is_conference_organizer on the
 // committee's conference); `guard_allocation_seat` refuses a seat a slot does
 // not have (SEAT_UNAVAILABLE); the unique indexes refuse a taken seat (23505).

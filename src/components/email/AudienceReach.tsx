@@ -1,16 +1,14 @@
 'use client';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WHO GETS IT — a bar, not a form.
+// WHO GETS IT: the audience block in the builder's sending column.
 //
 // The thing this replaces was a seven-column grid of filter chips sitting in a
 // panel below the editor: everything visible at once, nothing answering the
 // only question anybody actually has, which is "so who is getting this?"
 //
-// The answer here is the FIRST thing on the screen and it never leaves it. The
-// bar is sticky. It says, in a sentence a child can read, "Going to 247 people
-// — delegates who haven't paid", and beside it a meter showing 247 of 685. One
-// button opens the picker.
+// The answer here is a big count ("247 people of 685"), a sentence a child can
+// read and one button that opens the picker.
 //
 // Inside the picker (tidied Oct 2026, owner: "even my own brain hurts"):
 //
@@ -115,24 +113,13 @@ interface Props {
   excludedCount: number;
   /** A saved audience was restored from the template. */
   restored: boolean;
-  onSend: () => void;
-  sendDisabled: boolean;
-  sendBusyLabel: string | null;
-  /** 'bar' (default): the sticky full-width bar with Send in it.
-   *  'column': the builder's right-hand sending column. Title, the big
-   *  count, the sentence and Change who stacked, no card of its own, no
-   *  sticky, and no Send (the column puts Send at its own foot). The picker
-   *  modal is the same in both. */
-  layout?: 'bar' | 'column';
 }
 
 /** Beyond this the field stops being one-dot-per-person and says so, rather
  *  than putting ten thousand nodes in the document. */
 const MAX_DOTS = 900;
 
-/** Sticky is a desktop affordance here. On a phone this bar is a third of the
- *  screen tall, and pinning a third of the screen is not "always visible", it
- *  is "always in the way". */
+/** On a wide screen the picker is a centred dialog, on a phone a bottom sheet. */
 function useIsWide(): boolean {
   const [wide, setWide] = useState(true);
   useEffect(() => {
@@ -245,7 +232,7 @@ function DotField({ dots }: { dots: DotState[] }) {
  *  portaled so no ancestor's overflow can clip it.
  *
  *  This exists so a sentence that used to occupy a whole 29px line of the
- *  sticky bar — every time, whether or not anyone cared — becomes a glyph and
+ *  column — every time, whether or not anyone cared — becomes a glyph and
  *  a number. The words are not lost; they are one hover away. */
 function HintChip({
   icon: Icon, label, tone, children,
@@ -348,7 +335,7 @@ function Disclosure({
 export default function AudienceReach({
   sections, onToggle, onClearSection, onClearAll, dots, reachCount, optedOutCount, groups,
   manualQuery, onManualQuery, manualMatches, onAddPerson, onRemovePerson,
-  manualAddedCount, excludedCount, restored, onSend, sendDisabled, sendBusyLabel, layout = 'bar',
+  manualAddedCount, excludedCount, restored,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -416,13 +403,13 @@ export default function AudienceReach({
     borderRadius: 22,
   };
 
-  const changeWhoButton = (full: boolean) => (
+  const changeWhoButton = (
     <button
       type="button"
       onClick={openPicker}
       aria-haspopup="dialog"
       aria-expanded={open}
-      className={`inline-flex items-center justify-center gap-1.5 focus:outline-none ${full ? 'w-full' : ''}`}
+      className="inline-flex items-center justify-center gap-1.5 focus:outline-none w-full"
       style={{
         minHeight: 44, padding: '11px 16px', borderRadius: 999,
         border: `1.5px solid rgba(27,56,40,0.22)`, backgroundColor: '#FFFDF8',
@@ -448,107 +435,29 @@ export default function AudienceReach({
 
   return (
     <>
-      {layout === 'column' ? (
-        // ── THE SENDING COLUMN'S "WHO". The same facts as the bar, stacked
-        // for a 260px column: a title, the big number, the whole sentence
-        // (never clamped here: the column has the height), Change who.
-        <div>
-          <div className="mb-1.5 flex items-center gap-2">
-            <Emoji3D name="Busts in silhouette" size={22} fallback={Users} fallbackColor={FOREST} />
-            <p style={{ fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: INK }}>Who Gets It</p>
-          </div>
-          <p className="flex items-baseline gap-1.5 flex-wrap" style={{ fontFamily: OUTFIT, color: INK, lineHeight: 1.15 }}>
-            <span style={{ fontSize: 30 }}><BigNumber n={reachCount} /></span>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>{reachCount === 1 ? 'person' : 'people'}</span>
-            {total > 0 && (
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
-                of {total.toLocaleString()}
-              </span>
-            )}
-            {optedOutChip}
-          </p>
-          <p className="mt-1 mb-3" style={{ fontFamily: OUTFIT, fontSize: 13.5, color: SOFT, lineHeight: 1.45, textWrap: 'pretty' }}>
-            {summary}
-          </p>
-          {changeWhoButton(true)}
+      {/* THE SENDING COLUMN'S "WHO", stacked for a 260px column: a title, the
+          big number, the whole sentence (never clamped: the column has the
+          height), Change who. Send sits at the column's own foot. */}
+      <div>
+        <div className="mb-1.5 flex items-center gap-2">
+          <Emoji3D name="Busts in silhouette" size={22} fallback={Users} fallbackColor={FOREST} />
+          <p style={{ fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: INK }}>Who Gets It</p>
         </div>
-      ) : (
-      <div
-        className="mb-3"
-        style={{
-          // Sticky so "who gets it" is never off-screen. The picker no longer
-          // unfolds inside this bar (it is a modal now), so the bar can stay
-          // sticky in every state instead of dropping to static when opened.
-          position: wide ? 'sticky' : 'relative',
-          // 76, not 0: SiteNav is a `fixed top-0 h-[72px] z-40` floating pill
-          // (src/components/SiteNav.tsx:109) that would otherwise sit straight
-          // on top of the recipient count. This parks the bar just under it.
-          //
-          // ONLY WHEN STICKY. `top` on a `position: relative` box is not an
-          // anchor, it is a 76px shove: the bar rendered 76px below its own
-          // flow slot, leaving a hole above it and overlapping the palette
-          // panel below. That is what it did on every phone (`!wide`) and at
-          // every width while the old drop-down was open.
-          ...(wide ? { top: 76 } : null),
-          zIndex: 30,
-        }}
-      >
-        <div style={{ ...panelStyle, position: 'relative' }}>
-          {/* ── WHO, in one sentence and one big number.
-              The emoji disc deliberately hangs over the card's left edge: it
-              is the one thing on this bar that is decoration, and letting it
-              break the border is what makes the bar read as "the who" at a
-              glance without a printed heading. The meter that used to sit
-              here said the same number twice; "of 685" now rides beside the
-              count instead. ── */}
-          <span
-            aria-hidden
-            className="inline-flex items-center justify-center"
-            style={{
-              position: 'absolute', left: -14, top: '50%', transform: 'translateY(-50%)',
-              width: 46, height: 46, borderRadius: 999,
-              background: `radial-gradient(circle at 35% 30%, #FFFDF8, ${NEU.surface})`,
-              border: CARD_BORDER,
-              boxShadow: '0 6px 16px rgba(27,56,40,0.18)',
-            }}
-          >
-            <Emoji3D name="Busts in silhouette" size={26} fallback={Users} fallbackColor={FOREST} />
-          </span>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5" style={{ padding: '10px 14px 10px 46px' }}>
-            <div className="min-w-0 flex-1" style={{ minWidth: 190 }}>
-              <p className="flex items-baseline gap-1.5 flex-wrap" style={{ fontFamily: OUTFIT, color: INK, lineHeight: 1.15 }}>
-                <span style={{ fontSize: 26 }}><BigNumber n={reachCount} /></span>
-                <span style={{ fontSize: 15, fontWeight: 700 }}>{reachCount === 1 ? 'person' : 'people'}</span>
-                {total > 0 && (
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
-                    of {total.toLocaleString()}
-                  </span>
-                )}
-                {optedOutChip}
-              </p>
-              {/* The sentence wraps rather than ending in an ellipsis: it is
-                  the answer to "who", so it is never cut. Two lines at most,
-                  the full text in the title and again in the picker. */}
-              <p
-                title={summary}
-                style={{
-                  fontFamily: OUTFIT, fontSize: 13, color: SOFT, lineHeight: 1.4, textWrap: 'pretty',
-                  display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                }}
-              >
-                {summary}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              {changeWhoButton(false)}
-              <SendButton onClick={onSend} disabled={sendDisabled} count={reachCount} busy={sendBusyLabel} />
-            </div>
-          </div>
-        </div>
+        <p className="flex items-baseline gap-1.5 flex-wrap" style={{ fontFamily: OUTFIT, color: INK, lineHeight: 1.15 }}>
+          <span style={{ fontSize: 30 }}><BigNumber n={reachCount} /></span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{reachCount === 1 ? 'person' : 'people'}</span>
+          {total > 0 && (
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+              of {total.toLocaleString()}
+            </span>
+          )}
+          {optedOutChip}
+        </p>
+        <p className="mt-1 mb-3" style={{ fontFamily: OUTFIT, fontSize: 13.5, color: SOFT, lineHeight: 1.45, textWrap: 'pretty' }}>
+          {summary}
+        </p>
+        {changeWhoButton}
       </div>
-      )}
 
       {/* ── The picker. A MODAL, not a drop-down.
           As an inline unfold it was a 954px panel that shoved the whole

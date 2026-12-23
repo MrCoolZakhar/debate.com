@@ -59,7 +59,9 @@ Client constants:
 - Referral codes: the database objects remain unshown; removing them is the chat's Supabase work. The old "step 6" ownership check is moot.
 - `www.gavelling.com` must 308 to `https://gavelling.com` at the Vercel domain level with a valid certificate (Peter or Christian).
 
-**Dead code to delete:** `awards/AwardsConsole.tsx`, the `BrandLogo` fallback, `src/app/_archive/*`, the old board component in `applications/DelegationsBoard.tsx` (only `PeopleDelegationsSwitch` is used), `CoDelegateCard`'s default export and `RosterGroup` / `RosterRow` in `participant/`.
+**Parked on purpose, do not delete:** `src/components/store/SalePopupGate.tsx`, the Store sale pop-up, mounted nowhere until the next sale (put it back in the root layout then).
+
+**Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*`.
 
 - **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
 

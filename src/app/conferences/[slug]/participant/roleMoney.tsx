@@ -212,8 +212,3 @@ export function coveredWords(m: RoleMoney): string | null {
 export function ownFeeOwed(m: RoleMoney): boolean {
   return !m.covered && m.items.some(i => i.kind === 'role_fee' && OWED.has(i.state) && i.due_cents > 0);
 }
-
-/** Nothing owed and nothing in review. */
-export function nothingDue(m: RoleMoney): boolean {
-  return m.owedCents === 0 && m.inReviewCents === 0;
-}

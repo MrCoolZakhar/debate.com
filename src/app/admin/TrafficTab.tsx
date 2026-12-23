@@ -21,7 +21,7 @@ import { RefreshCw } from 'lucide-react';
 import Loader from '@/components/Loader';
 import GSelect from '@/components/GSelect';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, NEU_GRADIENTS, OUTFIT, EASE, NeuCard, smoothPath } from '@/components/neu';
 import { int, NUM, RED } from './staffBits';
 import ActivityTab from './ActivityTab';
@@ -146,6 +146,7 @@ function Segmented<V extends string | number>({ label, value, onChange, options 
 
 function TrafficView({ days }: { days: Days }) {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [t, setT] = useState<Traffic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -155,11 +156,13 @@ function TrafficView({ days }: { days: Days }) {
   const [seriesError, setSeriesError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
-    void Promise.resolve().then(() => { if (alive) setBusy(true); });
-    void supabase.rpc('admin_site_traffic', { p_days: days }).then(({ data, error: e }) => {
+    void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
+      setBusy(true);
+      const { data, error: e } = await supabase.rpc('admin_site_traffic', { p_days: days });
       if (!alive) return;
       setBusy(false);
       if (e) { setError(e.message); return; }
@@ -167,24 +170,26 @@ function TrafficView({ days }: { days: Days }) {
       if (!d?.ok) { setError('not authorised'); return; }
       setError(null);
       setT(d);
-    });
+    })();
     return () => { alive = false; };
-  }, [authLoading, session, days]);
+  }, [authLoading, userId, days]);
 
   // The daily chart: one read per (window, page family).
   const seriesKey = `${days}|${page ?? ''}`;
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
-    void supabase.rpc('admin_site_page_series', { p_days: days, p_page: page }).then(({ data, error: e }) => {
+    void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
+      const { data, error: e } = await supabase.rpc('admin_site_page_series', { p_days: days, p_page: page });
       if (!alive) return;
       if (e) { setSeriesError(e.message); return; }
       setSeriesError(null);
       setSeries({ key: `${days}|${page ?? ''}`, data: data as PageSeries });
-    });
+    })();
     return () => { alive = false; };
-  }, [authLoading, session, days, page]);
+  }, [authLoading, userId, days, page]);
 
   if (error) return <p style={{ fontFamily: OUTFIT, color: RED, fontSize: 13 }}>{error}</p>;
   if (!t) return <div className="py-16 flex justify-center"><Loader /></div>;

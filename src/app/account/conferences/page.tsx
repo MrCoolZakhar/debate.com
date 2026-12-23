@@ -99,6 +99,7 @@ function MyConferencesInner() {
   const { user, session, loading: authLoading } = useAuth();
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // Bumped after an invitation is accepted, so the new conference appears.
   const [reloadKey, setReloadKey] = useState(0);
   const actions = useConferenceActions(() => setReloadKey((k) => k + 1));
@@ -166,6 +167,12 @@ function MyConferencesInner() {
           // an unsent one stays hidden everywhere until it is released.
           .eq('allocation_sent', true),
       ]);
+
+      // A failed read looks like having no conferences, so say it failed instead.
+      if (orgRes.error || chairRes.error || appRes.error || allocRes.error) {
+        if (!cancelled) { setFailed(true); setLoading(false); }
+        return;
+      }
 
       // 1) Organiser
       for (const row of (orgRes.data ?? []) as { role: string; conferences: ConferenceRow | ConferenceRow[] | null }[]) {
@@ -299,6 +306,7 @@ function MyConferencesInner() {
       for (const e of byConf.values()) if (e.roles.some((r) => r.key !== 'organiser')) e.participant = true;
       if (cancelled) return;
       setEntries(Array.from(byConf.values()));
+      setFailed(false);
       setLoading(false);
     }
 
@@ -324,6 +332,7 @@ function MyConferencesInner() {
   // Payments Due: a conference with an application not sent yet pays on apply/finish.
   const payHrefFor = (conferenceId: string) => entries.find(e => e.conference.id === conferenceId)?.finishHref ?? null;
   const next = upcoming[0] ?? null;
+  const unread = failed && entries.length === 0;
 
   // The counts. "organising" only for someone who organises (a delegate never
   // sees "organising 0"). On a phone the word steps down to 12px and may
@@ -332,8 +341,8 @@ function MyConferencesInner() {
   // step is not pushed under the fold.
   const counts = (cls: string) => (
     <div className={`${cls} ${organising > 0 ? 'grid-cols-3' : 'grid-cols-2'} lg:grid-cols-1 gap-3 md:gap-4`}>
-      <StatBlock value={loading ? '…' : upcoming.length} word="upcoming" className={STAT_CLS} />
-      <StatBlock value={loading ? '…' : past.length} word="past" className={STAT_CLS} />
+      <StatBlock value={loading || unread ? '…' : upcoming.length} word="upcoming" className={STAT_CLS} />
+      <StatBlock value={loading || unread ? '…' : past.length} word="past" className={STAT_CLS} />
       {organising > 0 && <StatBlock value={organising} word="organising" className={STAT_CLS} />}
     </div>
   );
@@ -363,9 +372,14 @@ function MyConferencesInner() {
               <RaisedCard className="h-full flex flex-col items-start justify-center">
                 <EmojiDisc emoji="Compass" fallback={Compass} size={48} />
                 <p style={{ margin: '14px 0 16px', fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
-                  {loading ? 'Reading your conferences' : 'Nothing coming up yet'}
+                  {loading ? 'Reading your conferences' : unread ? 'Could not load your conferences' : 'Nothing coming up yet'}
                 </p>
-                {!loading && (
+                {!loading && unread && (
+                  <button type="button" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }} className="gv-acct-btn">
+                    Try again
+                  </button>
+                )}
+                {!loading && !unread && (
                   <Link href="/conferences/explore" className="gv-acct-btn">
                     <Compass size={16} strokeWidth={2.2} aria-hidden />
                     Explore conferences

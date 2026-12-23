@@ -780,6 +780,11 @@ function InviteChairModal({ conferenceId, committee, onClose, onInvited }: {
     // with an active application in another role, confirm before giving
     // them a second one.
     const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
+    if (conflict === 'unchecked') {
+      setInviting(false);
+      setError('Could not check their other applications. Please try again.');
+      return;
+    }
     if (conflict) {
       setInviting(false);
       setRoleConflict({ ...conflict, email: em, name: nm });

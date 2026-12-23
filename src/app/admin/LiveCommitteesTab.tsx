@@ -807,12 +807,10 @@ export default function LiveCommitteesTab() {
       {/* Header */}
       <div className="flex items-end justify-between gap-4 mb-5 flex-wrap">
         <div>
-          <Eyebrow>Live status · platform-wide</Eyebrow>
-          <h2 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 25, lineHeight: 1.1, marginTop: 3 }}>
-            Committees in use
-          </h2>
-          <p className="flex items-center gap-1.5" style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 11.5, marginTop: 4 }}>
-            Lived over 30 min · touched in the last 24 h · not ended
+          <div className="flex items-center gap-1.5">
+            <h2 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 25, lineHeight: 1.1 }}>
+              Committees in use
+            </h2>
             <HoverHint width={330}>
               <strong style={{ fontWeight: 800 }}>What counts as live.</strong> A committee appears here when
               it has not been gavelled out, was written to in the last 24 hours, and existed for more than
@@ -823,7 +821,7 @@ export default function LiveCommitteesTab() {
               in there right now (Live up to 15 min idle, Idle beyond that, Suspended when the session is paused);
               the panel in the middle of each card says what they are doing.
             </HoverHint>
-          </p>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           {secondsAgo !== null && (

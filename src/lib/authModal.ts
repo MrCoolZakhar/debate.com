@@ -109,6 +109,3 @@ export function authUrl(opts: { next?: string; step?: AuthEntry; email?: string;
   if (opts.apply) p.set('apply', '1');
   return `/?${p.toString()}`;
 }
-
-/** The query keys the host consumes and strips from the address bar. */
-export const AUTH_QUERY_KEYS = ['auth', 'next', 'email', 'apply', 'verified', 'error'] as const;

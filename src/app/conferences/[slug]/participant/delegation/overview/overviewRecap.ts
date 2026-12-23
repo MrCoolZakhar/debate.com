@@ -2,10 +2,9 @@
 // read (and the viewer's open balances for payment due dates). Pure.
 
 import { committeeDisplayName } from '@/lib/presetNames';
-import type { NextStep } from '../../dashboardKit';
 import type { OpenBalance } from '../../PayNowCard';
 import type { DelegationOverviewData, OverviewCommittee } from './useDelegationOverview';
-import { DAY, dayOf, relativeWords } from './overviewDates';
+import { DAY, dayOf } from './overviewDates';
 
 const LIVE = new Set(['accepted', 'assigned', 'checked-in']);
 const SENT_BACK = new Set(['rejected', 'needs_revision', 'returned']);
@@ -171,22 +170,4 @@ export function buildRecap(d: DelegationOverviewData, today: number, balances: P
     deadlines: rows,
     datesTbd,
   };
-}
-
-/** A leader's delegation step, when the page has nothing to do. */
-export function delegationStep(r: Recap, today: number): NextStep | null {
-  const open = { label: 'Open delegation', scrollTo: 'section:delegation' };
-  const n = r.unallocated.length;
-  if (n > 0 && r.openCount > 0) {
-    return { kind: 'action', line: `Allocate ${n} ${plural(n, 'person', 'people')} to your ${r.openCount} open ${plural(r.openCount, 'allocation', 'allocations')}.`, action: open };
-  }
-  if (r.paperDue.length > 0) {
-    const p = r.paperDue.length;
-    return { kind: 'action', line: `${p} position ${plural(p, 'paper is', 'papers are')} not in yet. The first is due ${relativeWords(r.paperDue[0].day, today)}.`, action: open };
-  }
-  if (r.owing.length > 0) {
-    const o = r.owing.length;
-    return { kind: 'action', line: `${o} ${plural(o, 'member still owes their fee', 'members still owe their fee')}.`, action: open };
-  }
-  return null;
 }

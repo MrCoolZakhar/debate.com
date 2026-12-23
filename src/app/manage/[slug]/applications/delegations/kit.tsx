@@ -5,7 +5,6 @@
 // Lucide icons in bare ink, round crests, round flags and committee emblems.
 // The tokens come from the leader card's kit so both sides stay one design.
 
-import { CircleFlag } from '@/components/CircleFlag';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { getCountryByCode } from '@/lib/countries';
 import { countryShortName } from '@/app/manage/[slug]/allocations/displayNames';
@@ -45,26 +44,6 @@ export function placeOf(city: string | null | undefined, countryCode: string | n
   const label = [c, shown].filter(Boolean).join(', ');
   const full = [c, countryName].filter(Boolean).join(', ');
   return label ? { label, full, code: code || null } : null;
-}
-
-export function PlaceLine({ city, countryCode, extra, size = 16, fontSize = 13, short = false, oneLine = false }: {
-  city: string | null; countryCode: string | null; extra?: string | null; size?: number; fontSize?: number;
-  /** Short names for long countries (UK, USA, UAE). */
-  short?: boolean;
-  /** Kept on one line (with `short` the place fits a card; nothing is cut). */
-  oneLine?: boolean;
-}) {
-  const place = placeOf(city, countryCode, short);
-  const text = [place?.label, extra].filter(Boolean).join(' · ');
-  if (!text) return null;
-  return (
-    <span className="flex items-center gap-1.5 min-w-0" title={place && place.full !== place.label ? place.full : undefined} style={{ fontFamily: FONT, fontSize, color: INK_SOFT }}>
-      {place?.code && <CircleFlag code={place.code} size={size} decorative />}
-      {/* oneLine: one line whenever it fits (short country names); a city too
-          long for the card wraps instead of running past its edge. */}
-      <span className="[overflow-wrap:anywhere]" style={oneLine ? { minWidth: 0 } : undefined}>{text}</span>
-    </span>
-  );
 }
 
 /** A delegation's name on two rows (src/lib/delegationName.ts): the main words
@@ -122,11 +101,7 @@ export function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
-}
-
-/** Grey skeleton bars while a read is in flight (CLAUDE.md §8). */
+/** Grey skeleton bars while a read is in flight (.claude/rules/ui.md). */
 export function SkeletonRows({ rows = 5, height = 44 }: { rows?: number; height?: number }) {
   return (
     <div className="flex flex-col gap-3" aria-hidden>

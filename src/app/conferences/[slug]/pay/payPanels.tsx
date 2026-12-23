@@ -3,23 +3,19 @@
 // payPanels.tsx — the /pay page's existing pop-ups and panels, MOVED here
 // unchanged from page.tsx in prompt 95 (their RPCs, validation, verified
 // writes and busy guards are exactly as they were): AddonsModal,
-// AddSpotsPanel, AdvisorTicketsModal, ProofUploadModal, ManualPayAction,
+// AddSpotsPanel, AdvisorTicketsModal,
 // PaymentsNotSetUp and the small helpers they share. The page around them was
 // rebuilt on my_pay_overview.
 
-
-import { useEffect, useRef, useState } from 'react';
-import { Clock, GraduationCap, ImageUp, Minus, Plus, Users2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { GraduationCap, Minus, Plus, Users2 } from 'lucide-react';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import type { FeePhase } from '@/lib/finance';
-import { reportBlocked } from '@/lib/reportCrash';
 import { type InvoiceRow, centsToFee, isInvoiceSettled } from '@/lib/invoices';
-import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/CommitteeEditorModal';
-import { NEU, NEU_GRADIENTS, OUTFIT, NeuCard, NeuIconDisc, type NeuGradient } from '@/components/neu';
+import { NEU, NEU_GRADIENTS, OUTFIT, NeuCard, type NeuGradient } from '@/components/neu';
 import { type ConferenceTheme } from '@/lib/theme';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import PayActionPopup from '../participant/PayActionPopup';
-import { safeStorageKey } from '@/lib/storageKey';
 import { notifyOk } from '@/lib/appNotify';
 import { setDelegationExpectedSize, setDelegationCover as setCoverCount } from '../participant/delegation/coverApi';
 import { readDelegationCover } from './payApi';
@@ -44,18 +40,6 @@ export interface PayConference {
   theme: ConferenceTheme | null;
 }
 
-export interface PayApplication {
-  id: string;
-  role: string;
-  status: string;
-  payment_status: string;
-  amount_paid: number;
-  society_id: string | null;
-  pledge_type: 'delegation' | null;
-  spots_pledged: number | null;
-  pledge_confirmed_at: string | null;
-}
-
 export interface PayRoleConfig {
   role: string;
   fee_amount: number | null;
@@ -77,14 +61,9 @@ export interface ActiveAddon {
   currency: string;
 }
 
-
-
 // State marks are an icon plus a plain word (CLAUDE.md §8): no pill, no capitals.
 
-
-
 // ── Small shared pieces ──────────────────────────────────────────────────────
-
 
 const NOTE_TONES = {
   amber: { color: '#B8844A', bg: 'rgba(184,132,74,0.1)', border: 'rgba(184,132,74,0.24)' },
@@ -129,37 +108,6 @@ export function PaymentsNotSetUp({ contactEmail }: { contactEmail: string | null
   );
 }
 
-type ActionIcon = React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>;
-
-export function ActionRow({
-  icon: Icon, gradient, title, subtitle, dimmed = false, onClick,
-}: {
-  icon: ActionIcon;
-  gradient: NeuGradient;
-  title: string;
-  subtitle?: string;
-  /** Visually dimmed (unavailable), but still clickable — the click shows an
-   *  explanatory message instead of opening the feature. Right-column
-   *  buttons are never hidden, only dimmed. */
-  dimmed?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <NeuCard
-      hover
-      onClick={onClick}
-      style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, opacity: dimmed ? 0.55 : 1 }}
-    >
-      <NeuIconDisc gradient={gradient} icon={Icon} size={38} />
-      <div className="flex-1 min-w-0">
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13.5, color: NEU.ink, margin: 0 }}>{title}</p>
-        {subtitle && (
-          <p style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted, margin: '2px 0 0 0' }}>{subtitle}</p>
-        )}
-      </div>
-    </NeuCard>
-  );
-}
 
 // ── Manual payment action, shared by every manual-mode pay surface ─────────
 // A manual-mode invoice (or the combined selected batch) either already has
@@ -167,59 +115,6 @@ export function ActionRow({
 // doesn't, in which case "I HAVE PAID, UPLOAD PROOF" is the one primary
 // action; the organizing team's own payment page (when they've set one) is
 // secondary guidance above it, not the dead end it used to be.
-
-export function ManualPayAction({
-  awaitingReview, externalPaymentUrl, externalPaymentNote, onUploadProof,
-}: {
-  awaitingReview: boolean;
-  externalPaymentUrl: string | null;
-  externalPaymentNote: string | null;
-  onUploadProof: () => void;
-}) {
-  if (awaitingReview) {
-    return (
-      <div className="flex items-center gap-2.5 rounded-xl px-4 py-3" style={{ backgroundColor: 'rgba(184,132,74,0.1)', border: '1px solid rgba(184,132,74,0.24)' }}>
-        <Clock size={15} style={{ color: '#B8844A', flexShrink: 0 }} />
-        <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#8A6614', fontWeight: 700, margin: 0 }}>
-          Proof submitted, awaiting review
-        </p>
-      </div>
-    );
-  }
-  return (
-    <>
-      {externalPaymentUrl && (
-        <>
-          <p className="mb-2" style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, lineHeight: 1.6 }}>
-            Pay through the conference&apos;s own payment page, then come back and upload your proof.
-          </p>
-          <a
-            href={externalPaymentUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 mb-3 font-bold text-sm focus:outline-none"
-            style={{ border: '1.5px solid var(--gv-border)', color: NEU.ink, fontFamily: OUTFIT, textDecoration: 'none' }}
-          >
-            Go to payment page
-          </a>
-        </>
-      )}
-      {externalPaymentNote && (
-        <p className="mb-3" style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-          {externalPaymentNote}
-        </p>
-      )}
-      <button
-        onClick={onUploadProof}
-        className="w-full flex items-center justify-center gap-2 rounded-xl py-3 font-bold text-sm focus:outline-none"
-        style={{ backgroundColor: NEU.forest, color: NEU.gold, fontFamily: OUTFIT, border: 'none', cursor: 'pointer' }}
-      >
-        <ImageUp size={15} />
-        I have paid, upload proof
-      </button>
-    </>
-  );
-}
 
 // ── Buy Add-ons modal ────────────────────────────────────────────────────────
 // Opt-in selection: checkbox + quantity stepper per active addon, pre-filled
@@ -686,172 +581,6 @@ export function AdvisorTicketsModal({
 // row covering every invoice id passed in — create_manual_payment_batch
 // validates the caller may pay them and rejects any invoice already
 // awaiting review, surfaced here verbatim.
-
-export function ProofUploadModal({
-  open, onClose, invoiceIds, conferenceId, accessToken, onSubmitted,
-}: {
-  open: boolean;
-  onClose: () => void;
-  invoiceIds: string[];
-  conferenceId: string;
-  accessToken: string | undefined;
-  onSubmitted: () => void;
-}) {
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) { setFile(null); setPreviewUrl(null); setError(''); }
-  }
-
-  if (!open) return null;
-
-  function handlePick(f: File | null) {
-    if (!f) return;
-    if (!f.type.startsWith('image/')) { setError('Please choose an image file.'); return; }
-    if (f.size > 10 * 1024 * 1024) { setError('Image must be under 10MB.'); return; }
-    setError('');
-    setFile(f);
-    setPreviewUrl(URL.createObjectURL(f));
-  }
-
-  async function handleSubmit() {
-    if (submitting || !accessToken || !file || invoiceIds.length === 0) return;
-    setSubmitting(true);
-    setError('');
-    const supabase = getAuthedClient(accessToken);
-    const path = safeStorageKey(conferenceId, crypto.randomUUID(), file.name);
-    const { error: uploadError } = await supabase.storage
-      .from('payment-proofs')
-      .upload(path, file, { contentType: file.type });
-    if (uploadError) {
-      setSubmitting(false);
-      // The payer is holding a receipt for money they have already sent and
-      // cannot hand it over. Nothing about this reaches an error boundary.
-      reportBlocked('upload payment proof', uploadError, { conferenceId, invoiceCount: invoiceIds.length });
-      // The raw message here is a storage-layer string — "Invalid key: <uuid>/
-      // <uuid>-Screenshot ....png" — which tells a payer nothing they can act
-      // on and reads like their receipt was rejected. The detail still goes to
-      // reportBlocked above, where someone can actually use it.
-      setError('Could not upload your proof. Please try again, or send it to the organisers directly.');
-      return;
-    }
-    const { data, error: rpcError } = await supabase.rpc('create_manual_payment_batch', {
-      p_invoice_ids: invoiceIds,
-      p_proof_path: path,
-    });
-    const result = data as { ok?: boolean; error?: string } | null;
-    setSubmitting(false);
-    if (rpcError || !result?.ok) {
-      // The proof is in storage but no batch row covers it, so the money is
-      // gone and no organizer will ever see a payment to confirm. ONE report
-      // for the whole batch — create_manual_payment_batch is a single RPC
-      // covering every invoice id, so this can never fire per invoice.
-      reportBlocked(
-        'confirm manual payment',
-        rpcError ?? new Error(result?.error ?? 'rpc returned ok:false'),
-        { conferenceId, invoiceCount: invoiceIds.length },
-      );
-      setError((result?.error ? plainOrFallback(result.error, 'Could not submit your payment. Please try again.') : friendlyError(rpcError, 'Could not submit your payment. Please try again.')));
-      return;
-    }
-    onSubmitted();
-  }
-
-  return (
-    <ModalOverlay onClose={() => { if (!submitting) onClose(); }}>
-      <div
-        className="rounded-2xl p-6 flex flex-col gap-4"
-        style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', width: 420, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-black text-lg" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>Upload Payment Proof</p>
-          <button
-            onClick={() => { if (!submitting) onClose(); }}
-            className="flex-shrink-0 focus:outline-none"
-            style={{ color: 'var(--gv-muted)', border: 'none', background: 'none', cursor: submitting ? 'default' : 'pointer' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6E5F4E', lineHeight: 1.6 }}>
-          Upload a screenshot or photo of your payment, a receipt or a transfer confirmation works well.
-          The organizing team reviews it before your invoice is marked paid.
-        </p>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={e => handlePick(e.target.files?.[0] ?? null)}
-          className="hidden"
-        />
-
-        {previewUrl ? (
-          <div className="relative rounded-xl overflow-hidden" style={{ border: '1px solid var(--gv-border)' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewUrl}
-              alt="Payment proof preview"
-              className="w-full block"
-              style={{ maxHeight: 280, objectFit: 'contain', backgroundColor: '#F0EDE6' }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-2 right-2 rounded-lg px-3 py-1.5 text-xs font-bold focus:outline-none"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--gv-on-bg) 72%, transparent)', color: 'var(--gv-surface)', fontFamily: OUTFIT, border: 'none', cursor: 'pointer' }}
-            >
-              Change
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="rounded-xl py-8 flex flex-col items-center gap-2 focus:outline-none"
-            style={{ border: '1.5px dashed var(--gv-border)', backgroundColor: 'transparent', cursor: 'pointer' }}
-          >
-            <ImageUp size={22} style={{ color: 'var(--gv-muted)' }} />
-            <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: '#6E5F4E' }}>Choose an image</span>
-            <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: 'var(--gv-muted)' }}>JPG or PNG, up to 10MB</span>
-          </button>
-        )}
-
-        {error && <Note tone="red">{error}</Note>}
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => { if (!submitting) onClose(); }}
-            disabled={submitting}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none transition-colors"
-            style={{ border: '1.5px solid var(--gv-border)', color: 'var(--gv-on-surface)', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: submitting ? 'default' : 'pointer' }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting || !file}
-            className="flex-1 rounded-xl py-2.5 font-bold text-sm focus:outline-none transition-colors"
-            style={{
-              backgroundColor: submitting || !file ? 'var(--gv-border)' : 'var(--gv-main)',
-              color: submitting || !file ? 'var(--gv-muted)' : 'var(--gv-on-main)',
-              fontFamily: OUTFIT, cursor: submitting || !file ? 'default' : 'pointer',
-            }}
-          >
-            {submitting ? 'Submitting…' : 'Submit'}
-          </button>
-        </div>
-      </div>
-    </ModalOverlay>
-  );
-}
 
 // ── Payments panel (participant's own payment_batches history) ─────────────
 // The Payments tab: every payment_batches row for this conference the caller

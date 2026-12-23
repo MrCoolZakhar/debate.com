@@ -12,7 +12,7 @@ import { localizedMotionDefaults } from '@/lib/committeeFlags';
 import { Committee, PendingMotion, PendingMotionType } from '@/lib/types';
 import { getCountryDisplayName, compareCountryNames, matchesCountryQuery, startsWithCountryQuery } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
-import { AlertTriangle, Info, ListChecks, X } from 'lucide-react';
+import { AlertTriangle, Info, X } from 'lucide-react';
 import { useSettingsStore, DEFAULT_MOTION_NAMES, MotionNames } from '@/lib/settingsStore';
 import { logFloorSpeech, creditRoomOrderTour, logCowHolder, type FloorClock } from '@/lib/floorSpeech';
 import { interruptedGslSpeaker, returnSpeakerToGslFront, holdInterruptedGslSpeaker, settleHeldFloors } from '@/lib/gslFloorReturn';
@@ -23,7 +23,6 @@ import {
 import {
   removePendingMotion as removePendingMotionInDB,
   setPhaseAndCaucus as setPhaseAndCaucusInDB,
-  addToCaucusList as addToCaucusListInDB,
   batchAddToCaucusList as batchAddToCaucusListInDB,
   clearCaucusList as clearCaucusListInDB,
   suspendDebate as suspendDebateInDB,
@@ -37,7 +36,7 @@ import { serverNow, serverNowIso } from '@/lib/serverClock';
 import { MotionSummary, MotionRankBadge, MotionProposerFlag, MOTION_SOFT } from '@/components/motions/MotionCard';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 
-type ModalView = 'list' | 'raise' | 'vote';
+type ModalView = 'raise' | 'vote';
 type TypeMeta = Record<PendingMotionType, { label: string }>;
 
 function buildTypeMeta(motionNames: MotionNames): TypeMeta {
@@ -110,30 +109,6 @@ const RANKED_VISIBLE = 5;
 function requiredVotes(type: PendingMotionType, present: number): { needed: number; fraction: string } {
   if (type === 'consultation' || type === 'tour') return { needed: Math.ceil((present * 2) / 3), fraction: '2/3 majority' };
   return { needed: Math.floor(present / 2) + 1, fraction: 'Simple majority' };
-}
-
-function DisruptivenessBadge({ type }: { type: PendingMotionType }) {
-  const t = useT();
-  const labels: Record<PendingMotionType, string> = {
-    'end-debate': t('motions_badge_ends'), 'suspend-debate': t('motions_badge_suspends'),
-    consultation: t('motions_badge_most'), tour: t('motions_badge_very'),
-    unmoderated: t('motions_badge_disruptive'), moderated: t('motions_badge_least'),
-    custom: '',
-  };
-  // Every text at least 4.5:1 on its tint over the ivory row (Oct 2026: gold #B6871F / #B8844A
-  // text was ~3:1, and the moderated badge drew gold on pale green).
-  const colors: Record<PendingMotionType, string> = {
-    'end-debate': 'bg-[#8B2020]/10 text-[#7A1C1C] border-[#8B2020]/40',
-    'suspend-debate': 'bg-[#B8844A]/15 text-[#6B3E10] border-[#B8844A]/50',
-    consultation: 'bg-[#8B2020]/10 text-[#7A1C1C] border-[#8B2020]/40',
-    tour: 'bg-[#B8844A]/15 text-[#6B3E10] border-[#B8844A]/50',
-    unmoderated: 'bg-[#B6871F]/12 text-[#6B4C0E] border-[#B6871F]/40',
-    moderated: 'bg-[#1B3828]/10 text-[#1B3828] border-[#1B3828]/30',
-    custom: 'bg-[#9A8A78]/12 text-[#4A3C30] border-[#9A8A78]',
-  };
-  // A Custom motion carries no badge: it has no place in the disruptiveness ranking.
-  if (!labels[type]) return null;
-  return <span className={`inline-block text-[13px] px-2.5 py-0.5 rounded-full border font-bold ${colors[type]}`}>{labels[type]}</span>;
 }
 
 /** Informational "i" affordance. Opens on HOVER and on FOCUS (never on click),
@@ -231,8 +206,6 @@ function ProposerInput({ candidates, value, onChange, blockedCountries, optional
   const [pos, setPos] = useState<{ top: number; left: number; width: number; flipped: boolean } | null>(null);
   const q = query.trim().toLowerCase();
   const dName = (c: string) => c === CHAIR_KEY ? chairDisplayName(language) : getCountryDisplayName(c, language);
-  // Chair entry: always show at top when query is empty or matches "chair"
-  const chairBlocked = blockedCountries?.has(CHAIR_KEY) ?? false;
   const showChair = !q || chairDisplayName(language).toLowerCase().includes(q);
   // Prefix hits first, then substring hits — via the shared country helpers, so
   // the match folds diacritics ("Turkiye" finds "Türkiye") and honours the
@@ -355,10 +328,9 @@ const optionalProposerPlaceholder = (language: string) =>
   tl(language, 'il_optional_blank');
 
 // ── Raise Motion Form ─────────────────────────────────────────────────────────
-function RaiseMotionForm({ committee, typeMeta, onBack, onRaised, editingMotion, belowQuorum = false, floorFull = false }: {
+function RaiseMotionForm({ committee, typeMeta, onRaised, editingMotion, belowQuorum = false, floorFull = false }: {
   committee: Committee;
   typeMeta: TypeMeta;
-  onBack: () => void;
   onRaised: (motion: Omit<PendingMotion, 'id' | 'disruptiveness'>) => void;
   editingMotion?: PendingMotion | null;
   belowQuorum?: boolean;
@@ -742,7 +714,6 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
 }) {
   const t = useT();
   const { language } = useLanguage();
-  const { getSettings } = useSettingsStore();
   // Filter out join-request pseudo-motions, those are handled in the chair banner, not here
   const initialSorted = [...(committee.pendingMotions ?? [])]
     .filter((m) => m.type !== ('join-request' as string) && (m.type as string) !== 'gsl-request')
@@ -1059,40 +1030,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
   const t = useT();
   const { language } = useLanguage();
   const { getSettings } = useSettingsStore();
-  const DEFAULT_MOTION_NAMES_LOCALIZED = language === 'ar' ? {
-    moderated: 'حوار منهجي',
-    unmoderated: 'حوار حر',
-    consultation: 'مشاورات الهيئة',
-    tour: 'جولة المتحدثين',
-    custom: 'مخصص',
-    suspendDebate: 'تعليق النقاش',
-    endDebate: 'إنهاء النقاش',
-  } : language === 'fr' ? {
-    moderated: 'Caucus modéré',
-    unmoderated: 'Caucus non modéré',
-    consultation: "Consultation de l'assemblée",
-    tour: 'Tour de table',
-    custom: 'Personnalisée',
-    suspendDebate: 'Suspension du débat',
-    endDebate: 'Clôture du débat',
-  } : language === 'es' ? {
-    moderated: 'Cáucus Moderado',
-    unmoderated: 'Cáucus No Moderado',
-    consultation: 'Consulta de Gabinete',
-    tour: 'Round Robin',
-    custom: 'Personalizada',
-    suspendDebate: 'Suspender Debate',
-    endDebate: 'Cerrar Debate',
-  } : language === 'pt' ? {
-    // Keep in step with MOTION_NAMES_LOCALIZED.pt in src/lib/committeeFlags.ts.
-    moderated: 'Debate Moderado',
-    unmoderated: 'Debate Não Moderado',
-    consultation: 'Consulta Plenária',
-    tour: 'Tour de Table',
-    custom: 'Personalizada',
-    suspendDebate: 'Adiamento do Debate',
-    endDebate: 'Encerramento do Debate',
-  } : localizedMotionDefaults(language);
+  const DEFAULT_MOTION_NAMES_LOCALIZED = localizedMotionDefaults(language);
   const committeeSettings = getSettings(committee.code);
   const storedNames = committeeSettings.motionNames;
   const motionOrder: string[] = committeeSettings.motionOrder ?? ['consultation', 'tour', 'unmoderated', 'moderated'];
@@ -1617,7 +1555,6 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
             <RaiseMotionForm
               committee={committee}
               typeMeta={typeMeta}
-              onBack={() => { setEditingMotionId(null); setView(pending.length > 0 ? 'vote' : 'list'); }}
               onRaised={editingMotionId ? handleEdited : handleRaised}
               editingMotion={editingMotionId ? ((committee.pendingMotions ?? []).find((m) => m.id === editingMotionId) ?? null) : null}
               belowQuorum={belowQuorum}
@@ -1639,58 +1576,6 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
               onCommenterAttempt={onCommenterAttempt}
               rank={rankMotion}
             />
-          )}
-          {view === 'list' && (
-            <div className="px-7 pb-7 space-y-4">
-              <h2 className="text-3xl font-black text-[#1C1410]">{t('motions_title')}</h2>
-              {pending.length === 0 ? (
-                <div className="text-center py-8">
-                  <div className="mb-3 flex justify-center" style={{ color: '#5A4A3C' }}><ListChecks size={40} strokeWidth={1.5} aria-hidden /></div>
-                  <p className="text-[#6A5A4A]">{t('motions_no_raised')}</p>
-                  <p className="text-sm mt-1" style={{ color: MOTION_SOFT }}>{t('motions_floor_open')}</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-[13px] font-semibold" style={{ color: MOTION_SOFT }}>{t('motions_ranked')}</p>
-                  {pending.map((m, i) => {
-                    const meta = typeMeta[m.type];
-                    if (!meta) return null;
-                    const rowIsCustom = m.type === 'custom';
-                    return (
-                      <div key={m.id} className="relative rounded-xl ps-4 pe-3 py-4" style={rowIsCustom
-                        ? { backgroundColor: '#F3EFE4', border: '1px dashed #9A8A78' }
-                        : { backgroundColor: '#EDE7D8', border: '1px solid #C5B9A8' }}>
-                        <MotionRankBadge n={i + 1} />
-                        <div className="flex items-start gap-3">
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <DisruptivenessBadge type={m.type} />
-                            <MotionSummary motion={m} label={motionDisplayLabel(m, typeMeta, language)} size="list" language={language} />
-                          </div>
-                          <button onClick={() => { if (!isTempMotionId(m.id)) handleRemove(m.id); }}
-                            disabled={isTempMotionId(m.id)}
-                            aria-disabled={isViewOnly || undefined}
-                            title={isTempMotionId(m.id) ? t('motions_saving') : t('motions_reject_btn')}
-                            aria-label={t('motions_reject_btn')}
-                            className="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-[#5A4A3C] hover:text-[#8B2020] hover:bg-[#8B2020]/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"><X size={18} strokeWidth={1.5} aria-hidden /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="flex gap-3 pt-2">
-                <button onClick={() => setView('raise')} disabled={floorFull}
-                  className="disabled:opacity-50 disabled:cursor-not-allowed flex-1 bg-[#EDE7D8] hover:bg-[#DDD4C0] border border-[#DDD4C0] hover:border-[#1B3828] text-[#1C1410] py-3.5 rounded-2xl font-bold transition-all gv-lift">
-                  {t('motions_raise_list_btn')}
-                </button>
-                {pending.length > 0 && (
-                  <button onClick={() => setView('vote')}
-                    className="flex-1 bg-[#1B3828] hover:bg-[#2A5A3C] text-white py-3.5 rounded-2xl font-black transition-colors gv-lift">
-                    {t('motions_vote_list_btn')}
-                  </button>
-                )}
-              </div>
-            </div>
           )}
         </div>
       </>)}

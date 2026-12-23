@@ -47,16 +47,19 @@ export default function TeamPage() {
   if (!conference) return null;
   if (!tab) return <TeamHome conference={conference} />;
 
+  const title = (
+    <div className="flex items-center min-w-0" style={{ gap: 12 }}>
+      <Link href={`/manage/${conference.slug}/team`} aria-label="Back to Your Team" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1C1410] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]" style={{ boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 6px 16px -8px rgba(60,44,20,.3)' }}><ArrowLeft size={20} strokeWidth={2.2} aria-hidden /></Link>
+      <h1>{HEADS[tab]}</h1>
+    </div>
+  );
+
   return (
     // Team Applications fills the page like Applications does (no reading-width cap); the other tabs keep 1500.
     <div className="gv-page" style={{ maxWidth: tab === 'applications' ? undefined : 1500 }}>
-      <div className="gv-title" style={{ justifyContent: 'flex-start' }}>
-        <Link href={`/manage/${conference.slug}/team`} aria-label="Back to Your Team" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1C1410] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]" style={{ boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 6px 16px -8px rgba(60,44,20,.3)' }}><ArrowLeft size={20} strokeWidth={2.2} aria-hidden /></Link>
-        <h1>{HEADS[tab]}</h1>
-      </div>
-
+      {tab !== 'applications' && <div className="gv-title">{title}</div>}
       {tab === 'applications' && (
-        <ApplicationsView scope="team" />
+        <ApplicationsView scope="team" title={title} />
       )}
       {tab === 'jobs' && <JobBoardPanel />}
       {tab === 'members' && <TeamMembers />}

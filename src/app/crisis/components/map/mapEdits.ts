@@ -56,9 +56,6 @@ export function isEmptySet(s: EditSet | null | undefined): boolean {
     && !(s.unitAdds?.length) && !(s.unitRemoves?.length) && !(s.chars?.length) && !(s.shapeInfo?.length));
 }
 
-/** A local id for a unit or shape that only exists in a draft. */
-export const isLocalId = (id: string): boolean => id.startsWith('new-');
-
 /** How many territories a set touches (each country or drawn area counts once). */
 export function setSize(s: EditSet | null | undefined): number {
   if (!s) return 0;

@@ -341,46 +341,6 @@ export function ExtraNextBody({ item, now }: { item: MeetingItem | SpareItem | M
 }
 
 /**
- * Command's "Waiting for a Reply": a delegate whose character is dead, arrested or missing sits at the very TOP as a compact row (greyed
- * portrait, "Give <delegate> a new character", the state). Pressing it opens the spare picker (SpareOffer) in place, under the row;
- * it leaves by itself once the delegate plays a living character. Nothing here writes except SpareOffer's own give.
- */
-export function SpareTopRow({ item, onChanged }: { item: SpareItem; onChanged?: () => void }) {
-  const { core } = useCrisis();
-  const [open, setOpen] = useState(false);
-  const { member, char } = item;
-  const cab = core.cabinets.find((c) => c.id === char.cabinet_id);
-  return (
-    <div style={{ background: GONE_TILE, borderRadius: 14, boxShadow: `inset 0 0 0 1px ${GONE_RING}`, margin: '0 0 8px' }}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex items-center w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-        style={{ gap: 10, padding: '8px 10px', border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 14, fontFamily: CK.font, color: CK.ink }}
-      >
-        <GonePicture char={char} size={40} color={cab?.color} />
-        <span style={{ minWidth: 0, flex: 1 }}>
-          <span className="flex items-center" style={{ gap: 5, fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-            <UserRoundPlus size={14} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: CK.danger }} />
-            Give {member.display_name} a new character
-          </span>
-          <span style={{ display: 'block', fontSize: 12, fontWeight: 800, color: CK.inkSoft, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
-            {char.name}, {goneWord(char).toLowerCase()}
-          </span>
-        </span>
-        <ChevronDown size={16} strokeWidth={1.5} aria-hidden style={{ flex: 'none', color: CK.inkSoft, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
-      </button>
-      {open && (
-        <div style={{ padding: '0 10px 10px' }}>
-          <SpareOffer delegate={member} char={char} framed={false} onDone={() => { setOpen(false); onChanged?.(); }} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
  * The dashboards' dead, arrested or missing characters (review rule 8, 14 Dec 2026): the character's picture, slightly bigger, with its
  * status icon over it, the delegate beneath. Hovering says "Assign a character"; pressing the picture drops the spare picker (SpareOffer)
  * down under the tiles. Only SpareOffer writes.

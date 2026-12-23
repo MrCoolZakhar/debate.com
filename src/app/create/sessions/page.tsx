@@ -4,7 +4,6 @@ import BrandLogo from '@/components/BrandLogo';
 
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { tl } from '@/lib/inlineLocale';
 import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { createCommittee as createCommitteeInDB } from '@/lib/committeeService';
@@ -390,11 +389,13 @@ function CreatePageInner() {
   };
 
   const handlePaste = () => {
-    const tokens = pasteText.split(/\r?\n|[,;\t]|\s{2,}|[·•]|\.(?=\s|$)/).map((s) => s.trim()).filter(Boolean);
+    // The full stop in "St. Lucia" or "Dem. Rep." is not a separator: it is held aside while splitting.
+    const abbrev = /\b(St|Ste|Dem|Rep)\./gi;
+    const tokens = pasteText.replace(abbrev, '$1\u2024').split(/\r?\n|[,;\t]|\s{2,}|[·•]|\.(?=\s|$)/).map((s) => s.replace(/\u2024/g, '.').trim()).filter(Boolean);
     const seen = new Set(delegates.map((d) => d.toLowerCase()));
     const review: { name: string; isCountry: boolean }[] = [];
     for (const tok of tokens) {
-      const found = fuzzyMatchCountry(tok);
+      const found = fuzzyMatchCountry(tok.replace(abbrev, '$1'));
       const name = found ?? tok;
       const key = name.toLowerCase();
       if (seen.has(key)) continue;
@@ -430,7 +431,12 @@ function CreatePageInner() {
 
   const handleCommitteePreset = (preset: typeof COMMITTEE_PRESETS[0]) => {
     setCommitteeName(preset.name);
-    if (preset.members !== null) setDelegates(preset.members);
+    // A preset with no member list keeps what the chair added; only an untouched roster from another preset goes.
+    setDelegates((prev) => {
+      if (preset.members.length > 0) return preset.members;
+      const fromPreset = COMMITTEE_PRESETS.some((p) => p.members.length > 0 && p.members.length === prev.length && p.members.every((m) => prev.includes(m)));
+      return fromPreset ? [] : prev;
+    });
   };
 
   // Language toggle: globe dropdown matching SiteNav. Shared by both screens.

@@ -99,19 +99,6 @@ export const MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ] as const;
 
-/**
- * Intl's en-GB short months. Identical to `MONTHS_SHORT` except September,
- * which modern CLDR renders "Sept", not "Sep".
- *
- * Only `/conferences/roles` used `toLocaleDateString('en-GB', …)` and therefore
- * only that page shows "Sept" today. It keeps this table so fixing the
- * single-day bug does not also silently restyle one live page. New call sites
- * should use the default `MONTHS_SHORT`.
- */
-export const MONTHS_SHORT_EN_GB = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec',
-] as const;
-
 interface YMD { y: number; m: number; d: number }
 
 /**

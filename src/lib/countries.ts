@@ -4,14 +4,6 @@ export interface Country {
   code: string; // ISO 3166-1 alpha-2
 }
 
-export function getFlagEmoji(code: string): string {
-  return code
-    .toUpperCase()
-    .split('')
-    .map((c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
-    .join('');
-}
-
 // Twemoji CDN — renders identically on Windows, Mac, Linux, Android.
 // Input: ISO 3166-1 alpha-2 country code e.g. 'GB', 'US', 'DE'
 // Output: URL to a 72×72 PNG on jsDelivr's Twemoji mirror.

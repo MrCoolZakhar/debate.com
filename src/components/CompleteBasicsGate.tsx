@@ -385,7 +385,7 @@ function CompleteBasicsModal({
               transition: `box-shadow 200ms ${EASE}, transform 140ms ${EASE}`,
             }}
           >
-            {saving ? 'SAVING…' : confirmOnly ? 'CONFIRM' : 'SAVE AND CONTINUE'}
+            {saving ? 'Saving…' : confirmOnly ? 'Confirm' : 'Save and continue'}
           </button>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" style={{ marginTop: 16 }}>

@@ -143,10 +143,6 @@ export const PRICING_FAQ: FaqEntry[] = [
   },
 ];
 
-export function faqForPage(page: 'credits' | 'subscription'): FaqEntry[] {
-  return PRICING_FAQ.filter((f) => f.pages.includes(page));
-}
-
 /** Asked first on /store/credits during a buy one, get one free sale only (never in the help center). */
 const SALE_FREE_CREDITS: FaqEntry = {
   id: 'sale-free-credits',

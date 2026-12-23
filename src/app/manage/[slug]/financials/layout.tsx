@@ -4,60 +4,42 @@
  * Shell for every route under /manage/[slug]/financials (1 Oct 2026, prompt 92).
  * The tabs are gone: the dashboard (the base route) draws its own header with
  * the key numbers and the display-currency picker, and History, Invoices and
- * Settings are reached from its cards (Financial aid too, since 9 Oct 2026). Those three get a small "Back to
- * Financials" link, the title and the same picker here. The display currency
+ * Settings are reached from its cards (Financial aid too, since 9 Oct 2026). Those get a back
+ * button, the title and the same picker here. The display currency
  * lives in FinancialsCurrencyProvider (shared.tsx) for all of them.
  */
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, ArrowLeftRight, FileText, HeartHandshake, ReceiptText, type LucideIcon } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { NEU, OUTFIT, Emoji3D } from '@/components/neu';
-import { TINT_GOLD, TINT_GREEN } from './dashboardKit';
-import { FinancialsCurrencyProvider, mutedCaption } from './shared';
+import { FinancialsCurrencyProvider } from './shared';
 import ConferenceCurrencyChip from './ConferenceCurrencyChip';
 
-// Each sub-page names itself; the caption is one quiet line under the title.
-// `emoji` is the Fluent 3D emoji in the tinted disc beside the title (the
-// organiser dashboard's icon idiom); `lucide` is its fallback if the CDN image
-// fails. `noCurrency` hides the display-currency picker on a page that shows
-// no money of its own (Financial aid).
-const SUB_PAGES: Record<string, { title: string; caption?: string; emoji: string; lucide: LucideIcon; tint: string; noCurrency?: boolean }> = {
-  invoices: { title: 'Invoices', emoji: 'Receipt', lucide: ReceiptText, tint: TINT_GOLD },
-  history: { title: 'Transactions', caption: 'Every payment, refund and correction, newest first', emoji: 'Chart increasing', lucide: ArrowLeftRight, tint: TINT_GREEN },
-  receipts: { title: 'Receipts', caption: 'Formal receipts in your conference\'s name for payments already made', emoji: 'Page facing up', lucide: FileText, tint: TINT_GOLD },
-  aid: { title: 'Financial Aid', caption: 'Who can ask for help paying, and the requests waiting on you', emoji: 'Heart with ribbon', lucide: HeartHandshake, tint: TINT_GREEN, noCurrency: true },
+// Each sub-page names itself, one line and nothing under it (Peter, 23 Dec 2026). `noCurrency`
+// hides the display-currency picker on a page that shows no money of its own (Financial aid).
+const SUB_PAGES: Record<string, { title: string; noCurrency?: boolean }> = {
+  invoices: { title: 'Invoices' },
+  history: { title: 'Transactions' },
+  receipts: { title: 'Receipts' },
+  aid: { title: 'Financial Aid', noCurrency: true },
 };
 
 function SubPageHeader({ slug, section }: { slug: string; section: string }) {
-  const sub = SUB_PAGES[section] ?? { title: 'Financials', emoji: 'Money bag', lucide: ReceiptText, tint: TINT_GREEN };
+  const sub = SUB_PAGES[section] ?? { title: 'Financials' };
   return (
-    <div className="mb-6">
-      <Link
-        href={`/manage/${slug}/financials`}
-        className="inline-flex items-center gap-1.5 mb-3 focus:outline-none focus-visible:underline"
-        style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: NEU.forest, textDecoration: 'underline', textUnderlineOffset: 3 }}
-      >
-        <ArrowLeft size={15} strokeWidth={2.4} aria-hidden />
-        Back to Financials
-      </Link>
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <span
-            aria-hidden
-            className="inline-flex items-center justify-center flex-shrink-0"
-            style={{ width: 52, height: 52, borderRadius: 16, background: sub.tint, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 16px -10px rgba(27,56,40,0.45)' }}
-          >
-            <Emoji3D name={sub.emoji} size={32} fallback={sub.lucide} fallbackColor={NEU.forest} />
-          </span>
-          <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 30, color: NEU.ink, letterSpacing: '-0.02em', margin: 0 }}>
-            {sub.title}
-          </h1>
-        </div>
-        {!sub.noCurrency && <ConferenceCurrencyChip />}
+    <div className="gv-title">
+      <div className="flex items-center min-w-0" style={{ gap: 12 }}>
+        <Link
+          href={`/manage/${slug}/financials`}
+          aria-label="Back to Financials"
+          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#1C1410] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+        >
+          <ArrowLeft size={19} strokeWidth={2.4} aria-hidden />
+        </Link>
+        <h1>{sub.title}</h1>
       </div>
-      {sub.caption && <p className="mt-1" style={{ ...mutedCaption, fontSize: 14 }}>{sub.caption}</p>}
+      {!sub.noCurrency && <ConferenceCurrencyChip />}
     </div>
   );
 }

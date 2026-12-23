@@ -116,8 +116,3 @@ export async function currentConferenceSlug(segment: string): Promise<string | n
     return null;
   }
 }
-
-/** Test seam: drop the memo so a change is visible without waiting out the TTL. */
-export function forgetConferenceAliases() {
-  memo.clear();
-}

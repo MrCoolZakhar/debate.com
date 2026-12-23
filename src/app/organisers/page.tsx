@@ -111,7 +111,7 @@ export default async function OrganisersPage() {
           <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(18,39,24,0.96) 0%, rgba(27,56,40,0.85) 55%, rgba(27,56,40,0.55) 100%)' }} />
         </div>
         <div className="relative">
-          <SiteNav overlay brand="conferences" />
+          <SiteNav overlay />
           <div className="mx-auto max-w-6xl px-4 sm:px-6" style={{ paddingTop: 'clamp(104px, 12vw, 150px)', paddingBottom: 'clamp(64px, 8vw, 110px)' }}>
             <p style={{ fontWeight: 700, fontSize: 12.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: PALE_GOLD, margin: '0 0 16px' }}>
               For organisers

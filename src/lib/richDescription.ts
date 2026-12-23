@@ -39,7 +39,6 @@ export const DESC_COLORS = {
   grey: '#6B645B',
 } as const;
 export type DescColor = keyof typeof DESC_COLORS;
-export const DESC_COLOR_KEYS = Object.keys(DESC_COLORS) as DescColor[];
 
 /** Sizes are relative (em) so they scale with the surface that draws the text. */
 export const DESC_SIZE_STYLE: Record<DescSize, { fontSize: string; fontWeight?: number; lineHeight: number }> = {

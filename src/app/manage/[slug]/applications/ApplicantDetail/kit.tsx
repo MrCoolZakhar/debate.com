@@ -3,7 +3,7 @@
 // Shared look for the applicant pop-up. Flat, bordered, coloured, in the
 // language of the admin conference pop-up (admin/ConferenceDetailDialog.tsx):
 // typographic fact rows with an icon, a label and a value, never one raised
-// neumorphic tile per fact (rulebook §7, Disliked).
+// neumorphic tile per fact (.claude/rules/ui.md).
 
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -150,12 +150,4 @@ export function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-}
-
-export function roleName(role: string): string {
-  const map: Record<string, string> = {
-    delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head delegate',
-    'faculty-advisor': 'Faculty advisor', observer: 'Observer', secretariat: 'Secretariat',
-  };
-  return map[role] ?? role.replace(/[-_]/g, ' ').replace(/^\w/, ch => ch.toUpperCase());
 }

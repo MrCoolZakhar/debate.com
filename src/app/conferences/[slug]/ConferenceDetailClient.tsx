@@ -36,7 +36,7 @@ import { fetchDelegatePrices, displayDelegatePrice, displayRolePrice, delegatePr
 import { hasNothingToPay } from '@/lib/freeRegistration';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
 import { normalizeBlocks } from '@/lib/customQuestions';
-import { appendEditionYear, matchPresetEmblem } from '@/lib/presetNames';
+import { matchPresetEmblem } from '@/lib/presetNames';
 import { conferenceAcronymLabel, conferenceFullNameLabel, conferenceLabels } from '@/lib/conferenceLabels';
 import type { PartnerEntry } from '@/components/ConferencePartners';
 import PartnerOrbit from '@/components/PartnerOrbit';
@@ -59,6 +59,7 @@ import { useScrollLock } from '@/hooks/useScrollLock';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import { isPreviewFrame, onPreviewMessage } from '@/lib/previewFrame';
 import { friendlyError } from '@/lib/friendlyError';
+import { notifyErr } from '@/lib/appNotify';
 import { reportCrash } from '@/lib/reportCrash';
 
 /** How long the conference page may show nothing but its loader before it offers a
@@ -693,10 +694,6 @@ export interface ConferenceDetailClientProps {
    *  bare /role resolver route (initialView === 'overview' | 'reviews'
    *  never carry a role). Seeds `activeRole`. */
   initialRole?: string | null;
-  /** Server-rendered content drawn at the foot of Overview (page.tsx passes
-   *  ConferenceFacts: the plain summary and the hub links), so it is in the
-   *  raw HTML. Only the landing page passes it. */
-  overviewFooter?: React.ReactNode;
   /** The hubs the hero's place links to (src/lib/countryHubs.ts), worked out
    *  on the server so the link is in the raw HTML and never points at a hub
    *  that does not exist: the country (its ISO code in the hero) and, for an
@@ -717,7 +714,7 @@ export interface ConferenceDetailClientProps {
 /** The roles whose opening sends the reminder email (_conference_taking_applications). */
 const REMINDER_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'];
 
-export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], overviewFooter = null, placeLinks = null, aboutFallback = null, aboutInline = null, renderedOn, nextEdition = null }: ConferenceDetailClientProps) {
+export default function ConferenceDetailClient({ initialView, initialRole = null, initialConference = null, initialCommittees = [], placeLinks = null, aboutFallback = null, aboutInline = null, renderedOn, nextEdition = null }: ConferenceDetailClientProps) {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
   const router = useRouter();
@@ -1651,8 +1648,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     setEditSaving(true);
     setEditError('');
     const authed = getAuthedClient(session.access_token);
-    const { error } = await authed.from('conferences').update(fields).eq('id', conference.id);
-    if (error) {
+    const { data: saved, error } = await authed.from('conferences').update(fields).eq('id', conference.id).select('id');
+    if (error || !saved?.length) {
       setEditError(friendlyError(error, "Couldn't save your changes. Please try again."));
       setEditSaving(false);
       return false;
@@ -1706,12 +1703,16 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   async function openCommitteeEditor(committeeId: string) {
     if (!session) return;
     const authed = getAuthedClient(session.access_token);
-    const { data } = await authed
+    const { data, error } = await authed
       .from('conference_committees')
       .select('id, name, abbreviation, topics, difficulty, committee_type, session_id, logo_url')
       .eq('id', committeeId)
       .single();
-    if (data) setCommitteeEditor({ committee: data as EditableCommittee });
+    if (error || !data) {
+      notifyErr(friendlyError(error, "Couldn't open this committee. Please try again."), 'conference-committee');
+      return;
+    }
+    setCommitteeEditor({ committee: data as EditableCommittee });
   }
 
   // ?ask=organisers (prompt 108): opens the participant dashboard's "Ask the
@@ -2173,7 +2174,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               />
             </>
           )}
-
 
 
           {/* Bottom-left content */}
@@ -3294,7 +3294,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                             <div key={r.role} style={{ borderTop: i === 0 ? 'none' : '1px solid color-mix(in srgb, var(--gv-border) 40%, transparent)' }}>
                               <div className="flex items-center justify-between py-2">
                                 <span className="text-[13px] font-medium" style={{ color: '#4A4238', fontFamily: "var(--font-brand), sans-serif" }}>
-                                  {capitalize(r.role.replace(/-/g, ' '))}
+                                  {roleLabel(r.role)}
                                 </span>
                                 <span className="text-[13px] font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
                                   {roleClosed ? 'Closed' : delegatePriceLabel(displayRolePrice(r, conference.fee_currency, now))}
@@ -4060,8 +4060,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
               {/* Join the Team: this conference's live Job Board listings; renders nothing when there are none. */}
               {!isListing && !isOver && <JoinTheTeam conferenceId={conference.id} />}
-
-              {overviewFooter}
 
               {/* A listing says where its facts came from and how to fix them (owner, 19 Oct 2026). */}
               {isListing && <ListingSourceNote meta={listingInfo} fullName={conference.full_name} slug={conference.slug} />}

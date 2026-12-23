@@ -42,7 +42,7 @@ export function JsonLd({ data }: { data: object }) {
 export function HubShell({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ backgroundColor: '#FAF8F3', minHeight: '100vh' }}>
-      <SiteNav brand="conferences" />
+      <SiteNav />
       <main
         className="mx-auto w-full max-w-[1760px] px-4 sm:px-8 lg:px-12"
         style={{ paddingTop: 40, paddingBottom: 72, fontFamily: SANS }}

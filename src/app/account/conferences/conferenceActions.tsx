@@ -29,6 +29,8 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { OUTFIT, MONO } from '@/app/account/accountUi';
 import { NEU, NEU_GRADIENTS, EASE, NeuIconDisc } from '@/components/neu';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import { notifyErr } from '@/lib/appNotify';
+import { friendlyError } from '@/lib/friendlyError';
 
 const first = <T,>(v: T | T[] | null | undefined): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
@@ -100,6 +102,12 @@ const DRAFT_ROLE_LABEL: Record<string, string> = {
 };
 
 
+
+/** result.error is a sentence the RPC writes for people. */
+const inviteFailure = (error: unknown, said?: string) => {
+  const fallback = 'Could not answer this invitation. Please try again';
+  return error ? friendlyError(error, fallback) : said || fallback;
+};
 
 // ── The hook: every read and every response, as the old page had them ────────
 
@@ -200,7 +208,7 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
       role: draft.role,
       token: draft.discardToken,
     });
-    if (!ok) return;
+    if (!ok) { notifyErr('Could not delete this draft. Please try again'); return; }
     setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
     // Drop the profile-menu badge without a reload.
     notifyDraftsChanged();
@@ -216,9 +224,9 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
   async function respondChair(invite: ChairInvite, accept: boolean) {
     if (!session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase.rpc('respond_chair_invite', { p_token: invite.token, p_accept: accept });
-    const result = data as { ok: boolean } | null;
-    if (!result?.ok) return;
+    const { data, error } = await supabase.rpc('respond_chair_invite', { p_token: invite.token, p_accept: accept });
+    const result = data as { ok: boolean; error?: string } | null;
+    if (error || !result?.ok) { notifyErr(inviteFailure(error, result?.error)); return; }
     setChairInvites(prev => prev.filter(i => i.id !== invite.id));
     if (accept) await onAccepted();
   }
@@ -258,9 +266,9 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
   async function respondOrganizer(invite: OrganizerInvite, accept: boolean) {
     if (!session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase.rpc('respond_organizer_invite', { p_token: invite.token, p_accept: accept });
-    const result = data as { ok: boolean } | null;
-    if (!result?.ok) return;
+    const { data, error } = await supabase.rpc('respond_organizer_invite', { p_token: invite.token, p_accept: accept });
+    const result = data as { ok: boolean; error?: string } | null;
+    if (error || !result?.ok) { notifyErr(inviteFailure(error, result?.error)); return; }
     setOrganizerInvites(prev => prev.filter(i => i.id !== invite.id));
     if (accept) await onAccepted();
   }

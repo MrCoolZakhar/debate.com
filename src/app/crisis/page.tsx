@@ -4,8 +4,8 @@ import { pageMetadata } from '@/lib/seo';
 import CrisisLanding from './landing/CrisisLanding';
 import { ITEMS as GUIDE_ITEMS } from './landing/Guide';
 
-// /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026), indexable. The old "my crises" list and the personal code entry
-// live on as the strip under the hero (landing/YourCrises.tsx); /crisis?next=... and /crisis?code=... still open the code entry.
+// /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026), indexable. /crisis?next=... and /crisis?code=... open the
+// personal code card (landing/CodeFromLink.tsx).
 // The crisis workspaces under /crisis/<conference>/<crisis> stay noindex (next.config.ts).
 export const metadata: Metadata = pageMetadata({
   title: { absolute: 'Gavelling Crisis: MUN Crisis Committee Software' },

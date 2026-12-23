@@ -137,7 +137,7 @@ function CommitteeHeaderCard({ committee }: { committee: ChairCommittee }) {
           {isCrisis && (
             <>
               <span aria-hidden style={{ color: 'color-mix(in srgb, var(--gv-accent) 55%, transparent)', fontSize: '7px' }}>◆</span>
-              <span className="text-[10px] font-bold" style={{ color: '#8B2020', fontFamily: OUTFIT, letterSpacing: '0.12em' }}>CRISIS</span>
+              <span className="text-[12px] font-bold" style={{ color: '#8B2020', fontFamily: OUTFIT }}>Crisis</span>
             </>
           )}
         </div>
@@ -361,9 +361,9 @@ function ChairCommitteeBlock({ conferenceId, conferenceSlug, committee, chairDis
     const supabase = getAuthedClient(session.access_token);
     supabase.from('position_papers').update({
       status, reviewed_by: user.id, reviewed_at: new Date().toISOString(),
-    }).eq('id', paperId).then(({ error }) => {
+    }).eq('id', paperId).select('id').then(({ data, error }) => {
       markBusy(paperId, false);
-      if (error) {
+      if (error || !data?.length) {
         setPapers(previous);
         setActionError("Couldn't update the paper status. The change was reverted.");
       }

@@ -8,6 +8,8 @@
 // UPPERCASE. Every gold call to action uses these values, whether through the
 // component or through the constants inside a CSS string.
 
+import IntentLink from '@/app/conferences/IntentLink';
+
 export const GOLD_CTA_BG = 'linear-gradient(135deg, #F4E4A6 0%, #EED98A 38%, #D6B24C 100%)';
 export const GOLD_CTA_BG_HOVER = 'linear-gradient(135deg, #F8EBB8 0%, #F1DE97 38%, #DDB955 100%)';
 export const GOLD_CTA_SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(120,86,14,0.25), 0 8px 20px -6px rgba(182,135,31,0.55)';
@@ -46,9 +48,9 @@ export function GoldButton({
   const inner = busy ? (busyText ?? 'ONE MOMENT…') : children;
   if (href) {
     return (
-      <a href={href} className={cls} style={style} aria-label={ariaLabel} data-testid={testId} aria-disabled={disabled || undefined}>
+      <IntentLink href={href} className={cls} style={style} aria-label={ariaLabel} data-testid={testId} aria-disabled={disabled || undefined}>
         {inner}
-      </a>
+      </IntentLink>
     );
   }
   return (

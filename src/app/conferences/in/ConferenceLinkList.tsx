@@ -9,7 +9,7 @@ import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark'
 // A server-rendered list of conferences as plain <a href> rows: logo, name,
 // dates, city (or Online) and the public delegate price (publicFees.ts). Used
 // by the hubs (/conferences/in/*) and /organisers, where the links must be in the raw HTML.
-// A Gavelling listing (src/lib/listings.ts) carries the "Not on Gavelling yet" mark in place of
+// A Gavelling listing (src/lib/listings.ts) carries the "Added by Gavelling" mark in place of
 // the price and the window, and its logo is drawn through our origin (conferenceImageSrc).
 
 const SANS = "var(--font-brand), sans-serif";

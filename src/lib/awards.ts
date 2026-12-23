@@ -145,27 +145,6 @@ export const DEFAULT_AWARD_TYPES: AwardTypeConfig[] = [
   },
 ];
 
-export const DEFAULT_AWARDS_CONFIG: AwardsConfig = {
-  enabled: false,
-  setUp: false,
-  sameForAll: true,
-  perCommittee: {},
-  requireApproval: true,
-  chairDeadline: null,
-  configuredAt: null,
-  types: DEFAULT_AWARD_TYPES,
-};
-
-/** Weight used to tally delegation standings from committee honours. */
-export const AWARD_WEIGHT: Record<string, number> = {
-  'best-delegate': 5,
-  'outstanding-delegate': 3,
-  'honourable-mention': 2,
-  'best-position-paper': 1,
-  'verbal-commendation': 1,
-  'most-improved': 1,
-};
-
 // ── Presets offered in Settings → Awards (11 Oct 2026) ──────────────────────
 // Grouped the way an organiser thinks about them. Keys are the stable
 // award_type identifiers above; `names` are label suggestions (the first is
@@ -205,8 +184,6 @@ export const AWARD_PRESET_GROUPS: { id: 'placements' | 'other'; title: string; p
     ],
   },
 ];
-
-export const PRESET_KEYS: ReadonlySet<string> = new Set(AWARD_PRESET_GROUPS.flatMap((g) => g.presets.map((p) => p.key)));
 
 /**
  * The set a brand-new setup starts from: the three placements switched on,
@@ -378,11 +355,6 @@ export function committeeSlots(config: AwardsConfig): AwardTypeConfig[] {
   return config.types.filter((t) => t.enabled && t.scope === 'committee' && t.perCommittee > 0);
 }
 
-/** Conference-scope, enabled — the delegation awards the secretariat assigns. */
-export function delegationAwardTypes(config: AwardsConfig): AwardTypeConfig[] {
-  return config.types.filter((t) => t.enabled && t.scope === 'conference');
-}
-
 /** The moment chairs must submit by. Falls back to 23:59 local on the conference end date. */
 export function chairDeadline(config: AwardsConfig, conferenceEndDate: string | null): Date | null {
   if (config.chairDeadline) return new Date(config.chairDeadline);
@@ -541,41 +513,3 @@ export function rankByHeadline(rows: ScoreboardDelegateRow[]): Map<string, numbe
   ranked.forEach((r, i) => map.set(r.country, i + 1));
   return map;
 }
-
-// ── Delegation standings ─────────────────────────────────────────────────────
-
-export interface DelegationStanding {
-  societyId: string;
-  societyName: string;
-  delegates: number;
-  points: number;
-  honours: number;
-}
-
-/**
- * Tally committee awards by society using AWARD_WEIGHT. `societyByAllocation`
- * maps allocation_id → { societyId, societyName }; `delegatesBySociety` is the
- * society's total allocated seats (for the small-delegation cut-off).
- */
-export function delegationStandings(
-  rows: ConferenceAwardRow[],
-  societyByAllocation: Record<string, { societyId: string; societyName: string }>,
-  delegatesBySociety: Record<string, number>,
-): DelegationStanding[] {
-  const acc = new Map<string, DelegationStanding>();
-  for (const r of rows) {
-    if (!r.allocation_id) continue;
-    const s = societyByAllocation[r.allocation_id];
-    if (!s) continue;
-    const cur = acc.get(s.societyId) ?? {
-      societyId: s.societyId, societyName: s.societyName,
-      delegates: delegatesBySociety[s.societyId] ?? 0, points: 0, honours: 0,
-    };
-    cur.points += AWARD_WEIGHT[r.award_type] ?? 1;
-    cur.honours += 1;
-    acc.set(s.societyId, cur);
-  }
-  return [...acc.values()].sort((a, b) => b.points - a.points || b.honours - a.honours || a.societyName.localeCompare(b.societyName));
-}
-
-export const SMALL_DELEGATION_MAX = 5;

@@ -20,6 +20,7 @@ import ProfileLink from '@/components/ProfileLink';
 import { type CustomAnswers, normalizeBlocks, questionsOf, displayAnswer } from '@/lib/customQuestions';
 import { APPLICATION_UPLOADS_BUCKET } from '@/lib/applicationUploads';
 import { friendlyError } from '@/lib/friendlyError';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { notifyErr, clearErr } from '@/lib/appNotify';
 import { moneyMapFrom, type MoneyRow } from '@/lib/applicationMoney';
 
@@ -115,6 +116,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
   // What each person still owes now, from their invoices (money_for_applications); null when that read failed.
   const [owedMoney, setOwedMoney] = useState<Map<string, MoneyRow> | null>(() => new Map());
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | AidRequestRow['status']>('pending');
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [grantAmount, setGrantAmount] = useState('');
@@ -125,7 +127,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
     if (!session) return;
     setLoading(true);
     const supabase = getAuthedClient(session.access_token);
-    const reqRes = await supabase
+    const reqRes = await fetchAllRows((from, to) => supabase
       .from('financial_aid_requests')
       .select(`
         id, application_id, user_id, statement, requested_amount, custom_answers, status, granted_amount, reviewed_at, created_at,
@@ -133,7 +135,17 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
         applications (id, role, status, payment_status, profiles (id, display_name, email, avatar_url))
       `)
       .eq('conference_id', conferenceId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to));
+    // A failed read is not an empty list: keep what is on screen and say so.
+    if (reqRes.error) {
+      notifyErr(friendlyError(reqRes.error, 'Aid requests could not load. Try again.'), 'aid');
+      setLoadFailed(true);
+      setLoading(false);
+      return;
+    }
+    setLoadFailed(false);
     // Pay when they apply (prompt 8): a payment_pending application is not sent yet.
     const rows = ((reqRes.data ?? []) as unknown as AidRequestRow[]).filter(r => r.applications?.status !== 'payment_pending');
     // One read of every request's real fee (aid_review_fees); a failure shows no fee and never waives.
@@ -330,8 +342,17 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
         })}
       </div>
 
-      {loading ? (
-        <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT }}>Loading…</p>
+      {loading && requests.length === 0 ? (
+        <div className="flex flex-col gap-2.5" aria-busy="true">
+          {[0, 1, 2].map(i => <div key={i} className="animate-pulse" style={{ height: 72, borderRadius: 16, backgroundColor: 'rgba(27,56,40,0.08)' }} />)}
+        </div>
+      ) : loadFailed && requests.length === 0 ? (
+        <div className="flex flex-col items-center text-center py-16">
+          <p className="text-sm font-semibold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>Aid requests could not load</p>
+          <button type="button" onClick={() => { void loadRequests(); }} className="mt-2 text-sm font-bold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]" style={{ color: NEU.forest, fontFamily: OUTFIT, background: 'none', border: 'none', cursor: 'pointer' }}>
+            Try again
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center text-center py-16">
           <HeartHandshake size={28} style={{ color: NEU.muted, marginBottom: 10 }} />
@@ -469,7 +490,7 @@ export default function AidRequestsSection({ conferenceId, conferenceSlug, aidBl
             </p>
 
             <div>
-              <p className="text-xs font-semibold mb-1" style={{ color: '#1C1410', fontFamily: OUTFIT, letterSpacing: '0.08em' }}>STATEMENT</p>
+              <p className="text-xs font-semibold mb-1" style={{ color: '#1C1410', fontFamily: OUTFIT }}>Statement</p>
               <p
                 className="text-sm whitespace-pre-wrap"
                 style={{ color: reviewing.statement ? '#1C1410' : '#9A8A78', fontFamily: OUTFIT, fontStyle: reviewing.statement ? 'normal' : 'italic' }}

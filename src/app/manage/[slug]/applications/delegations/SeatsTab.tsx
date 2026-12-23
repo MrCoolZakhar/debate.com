@@ -65,7 +65,7 @@ import { countryMatrix, foldForSearch, type CountryRow, type SeatChip } from './
 import { giveExactSeats, organiserTakeOutOfSeat, takeBackOneSeat } from './seatWrites';
 import { readDelegationSettings, type SeatLimit } from './v2';
 import InPlaceConfirm from '@/app/conferences/[slug]/participant/delegation/seat/InPlaceConfirm';
-import type { DelegationPopupConference, PopupStep } from './DelegationPopup';
+import type { DelegationPopupConference } from './DelegationPopup';
 import {
   BTN_CLASS, CommitteeDisc, FONT, FOREST, HAIRLINE, INK, INK_SOFT, RoundAvatar, STROKE,
   SeatMeter, committeeEmblemSrc, committeeShort, plural, smallSecondaryBtn,
@@ -110,7 +110,6 @@ export default function SeatsTab<M extends DelegationMemberLite>({ conference, r
   conference: DelegationPopupConference;
   row: DelegationView<M>;
   data: DelegationsData<M>;
-  onStep?: (step: PopupStep | null) => void;
   onChanged?: () => void;
 }) {
   const { holdLive, committees, queueWrite, laneBusy, landStamp, settleRead } = data;

@@ -21,9 +21,8 @@ const NOINDEX_ROUTES = [
   '/delegation/:path*',
   '/unsubscribe',
   '/api/:path*',
-  '/grain-dev', '/grain-dev/:path*',
   '/chair/:path*', '/delegate/:path*', '/advisor/:path*', '/voting/:path*',
-  '/conferences/new', '/conferences/organise', '/conferences/landing-lab/:path*',
+  '/conferences/new', '/conferences/organise',
   '/conferences/:slug/apply', '/conferences/:slug/apply/:path*',
   '/conferences/:slug/pay', '/conferences/:slug/pay/:path*',
   '/conferences/:slug/participant', '/conferences/:slug/participant/:path*',
@@ -184,42 +183,11 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
-  /* The share-card routes read four Outfit TTFs and the brand mark off disk at
-     module scope. Nothing IMPORTS those files, so without this declaration the
-     tracer only copies them by inferring an include from a `join(process.cwd(),
-     '<literal>')` call — which works, but leaves the bundle contents dependent
-     on the tracer recognising one particular code shape. Declaring them makes
-     it explicit: change the filenames and you change this glob.
-
-     Not to be confused with the "Encountered unexpected file in NFT list"
-     warning these two routes emit. That one is NOT ours: it survives deleting
-     every filesystem call in _shared/ (verified — stub them all out and the
-     warning is unchanged), and `turbopackIgnore` comments do not silence it.
-     It comes from next/og's own dynamic requires for its wasm renderer, so it
-     is fixed upstream or not at all. */
   images: {
     // Vercel cost (owner, 8 Dec 2026): still about 26K transformations and 300K cache writes a
     // day after the TTL fix. Uploads are already shrunk to WebP (shrinkImage) and public/ files
     // are sized by hand, so serve every image as is: no Image Optimization billing at all.
     unoptimized: true,
-    // Vercel cost (owner, 4 Dec 2026): image optimisation was 60% of the bill,
-    // 748K cache writes against 38K reads, because an optimised copy was kept
-    // only 60 s (the default) and re-made on the next busy view. Every source
-    // we optimise has a unique, versioned path (listing images carry a hash of
-    // the address, uploads a fresh name, public/ files a ?v=), so a month is
-    // safe. WebP only and a short list of widths: each width x format is its
-    // own transformation. listingImagePath asks for 256 and 1920: keep both.
-    minimumCacheTTL: 2678400,
-    formats: ['image/webp'],
-    deviceSizes: [640, 828, 1200, 1920],
-    imageSizes: [64, 128, 256],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'luruhkwrgisytejswlas.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-    ],
   },
 };
 

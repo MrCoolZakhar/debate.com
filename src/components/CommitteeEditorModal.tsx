@@ -385,6 +385,11 @@ function ChairsDock({ conferenceId, committeeId, committeeName }: {
     // Two-roles warning: this email already holds an active application in
     // another role, confirm before giving them a second one.
     const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
+    if (conflict === 'unchecked') {
+      setBusy(false);
+      setErr('Could not check their other applications. Please try again.');
+      return;
+    }
     if (conflict) {
       setBusy(false);
       setRoleConflict({ ...conflict, email: em });

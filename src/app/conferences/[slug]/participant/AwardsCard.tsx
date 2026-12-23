@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ChevronDown, ChevronUp, Clock, Sparkles, Send, Undo2, Lock, Megaphone, ExternalLink, Check } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
+import { notifyErr } from '@/lib/appNotify';
 import { FlagImg } from '@/components/FlagImg';
 import GSelect from '@/components/GSelect';
 import Loader from '@/components/Loader';
@@ -206,6 +207,7 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
   const [busySlots, setBusySlots] = useState<Set<string>>(new Set());
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
 
   // Evidence: null until the scoreboard answers. A committee with no
   // session has no record at all, so it is never "loading".
@@ -261,9 +263,15 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
     let cancelled = false;
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const board = await loadConferenceScoreboard(supabase, conferenceId, [committee.id]);
-      if (cancelled) return;
-      setEvidence(board.rows.filter(r => !r.isObserver));
+      try {
+        const board = await loadConferenceScoreboard(supabase, conferenceId, [committee.id]);
+        if (cancelled) return;
+        setEvidence(board.rows.filter(r => !r.isObserver));
+      } catch {
+        if (cancelled) return;
+        setEvidence([]);
+        notifyErr('Could not load the committee scores. Refresh to try again.', 'awards-evidence');
+      }
     })();
     return () => { cancelled = true; };
   }, [session, awardsActive, hasSession, evidenceOpen, evidence, conferenceId, committee.id]);
@@ -431,7 +439,9 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
     if (!session || lifecycleBusy) return;
     const completeness = slateCompleteness(rows, config);
     const empty = completeness.total - completeness.filled;
-    if (empty > 0 && !window.confirm(`Submit with ${empty} empty slot${empty === 1 ? '' : 's'}?`)) return;
+    // Empty slots are confirmed in place, beside the button.
+    if (empty > 0 && !confirmEmpty) { setConfirmEmpty(true); return; }
+    setConfirmEmpty(false);
     setError('');
     setLifecycleBusy(true);
     const supabase = getAuthedClient(session.access_token);
@@ -476,7 +486,7 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
       <div className="mt-3">
         {state === 'returned' ? (
           <div className="rounded-xl px-4 py-3" style={{ backgroundColor: 'rgba(139,32,32,0.07)', border: '1px solid rgba(139,32,32,0.25)' }}>
-            <p style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#8B2020', margin: 0 }}>RETURNED BY THE SECRETARIAT</p>
+            <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#8B2020', margin: 0 }}>Returned by the secretariat</p>
             <p style={{ fontFamily: OUTFIT, fontSize: 13, color: '#1C1410', margin: '6px 0 0 0', lineHeight: 1.55 }}>
               {stamps.awards_return_note}
             </p>
@@ -551,8 +561,8 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
                         {slot.label}{slot.perCommittee > 1 ? ` ${i + 1}` : ''}
                       </span>
                       {suggested && (
-                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 35%, transparent)', color: '#7A5A20', fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em' }}>
-                          SUGGESTED
+                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 35%, transparent)', color: '#7A5A20', fontFamily: OUTFIT, fontSize: 12, fontWeight: 700 }}>
+                          Suggested
                           <button
                             type="button"
                             onClick={() => confirmSuggestion(existing!.id)}
@@ -643,7 +653,27 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
             {completeness.filled} of {completeness.total} slots filled
             {completeness.over.length > 0 && ` (over quota: ${completeness.over.join(', ')})`}
           </span>
-          {editable ? (
+          {editable && confirmEmpty && completeness.total > completeness.filled ? (
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={submit}
+                disabled={lifecycleBusy}
+                className="rounded-xl px-4 py-2.5 focus:outline-none"
+                style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 800, fontSize: 12, border: 'none', cursor: 'pointer' }}
+              >
+                Send with {completeness.total - completeness.filled} empty
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmEmpty(false)}
+                className="rounded-xl px-4 py-2.5 focus:outline-none"
+                style={{ backgroundColor: 'transparent', color: '#1C1410', fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, border: '1px solid #DDD4C0', cursor: 'pointer' }}
+              >
+                Keep editing
+              </button>
+            </span>
+          ) : editable ? (
             <button
               type="button"
               onClick={submit}
@@ -715,8 +745,8 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
                       <thead>
                         <tr style={{ position: 'sticky', top: 0, backgroundColor: '#F3EFE6', zIndex: 1 }}>
                           {['#', 'Delegation', 'Score', 'Speeches', 'Time', 'WP/DR', 'Paper', 'Factors', 'Notes'].map((h, i) => (
-                            <th key={h} style={{ textAlign: i < 2 ? 'left' : 'right', padding: '7px 10px', fontSize: 9.5, letterSpacing: '0.1em', fontWeight: 700, color: '#9A8A78', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(221,212,192,0.8)' }}>
-                              {h.toUpperCase()}
+                            <th key={h} style={{ textAlign: i < 2 ? 'left' : 'right', padding: '7px 10px', fontSize: 12, fontWeight: 700, color: '#9A8A78', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(221,212,192,0.8)' }}>
+                              {h}
                             </th>
                           ))}
                         </tr>
@@ -738,7 +768,7 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
                                 <span className="inline-flex items-center gap-2">
                                   <FlagImg code={code ?? ''} size={16} logoUrl={seatLogoFor(code)} label={r.country} />
                                   <span style={{ fontWeight: 600, color: '#1C1410' }}>{r.country}</span>
-                                  {r.status === 'absent' && <span style={{ fontSize: 10, color: '#8B2020', fontWeight: 700 }}>ABSENT</span>}
+                                  {r.status === 'absent' && <span style={{ fontSize: 12, color: '#8B2020', fontWeight: 700 }}>Absent</span>}
                                 </span>
                               </td>
                               <td style={{ ...num, fontWeight: 700, color: 'var(--gv-main)' }}>{Math.round(r.headline)}</td>

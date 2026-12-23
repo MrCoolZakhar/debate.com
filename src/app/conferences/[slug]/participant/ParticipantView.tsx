@@ -796,7 +796,7 @@ export default function ParticipantView({
             <WithdrawnCard conferenceSlug={conferenceSlug} role={selected.role} />
           ) : (
             // Payment and role content are meaningless once rejected, replaces
-            // both rather than gating them (a rejection isn't a PayGate state).
+            // both rather than gating them (a rejection isn't a pay-gate state).
             <RejectedCard
               conferenceSlug={conferenceSlug}
               role={selected.role}

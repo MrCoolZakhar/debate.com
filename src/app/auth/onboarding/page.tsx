@@ -4,9 +4,9 @@
  * /auth/onboarding — post-signup questionnaire, one question per screen.
  * Built on the shared wizard kit (WizardShell / TwoTabPick / CardSelect).
  *
- * Questions 1 to 3 (where, which countries, how experienced) are required:
- * Continue stays disabled until each is answered (owner, 23 Sep 2026). Only
- * step 4, the MUN CV, can be skipped ("Skip & finish"). Answers
+ * All four steps (where, which countries, how experienced, 3 or more
+ * conferences) are required: Continue stays disabled until each is answered
+ * (owner, 23 Sep 2026 and 19 Dec 2026). Answers
  * persist to profiles (education_level, mun_countries jsonb, and — for the
  * self-reported starting point — mun_experience_level).
  */
@@ -19,13 +19,13 @@ import { WizardShell, TwoTabPick, CardSelect, type WizardOption } from '@/compon
 import ConferencePickStep from '@/components/auth/ConferencePickStep';
 import { countryNamesFromCodes } from '@/lib/conferencePicks';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
+import { LevelInsignia } from '@/app/account/accountUi';
 import { FlagImg } from '@/components/FlagImg';
 import { UN_COUNTRIES, getCountryByName } from '@/lib/countries';
 import { CountryField } from '@/components/CountryField';
 import { DatePicker } from '@/components/DatePicker';
 import { ageAt } from '@/lib/age';
 import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
-import { clearPendingBasics, pendingBasicsFor, readPendingBasicsCookie } from '@/lib/pendingBasics';
 
 const TOTAL_STEPS = 4;
 
@@ -51,10 +51,10 @@ const EDUCATION_OPTIONS: WizardOption[] = [
 ];
 
 const LEVEL_OPTIONS: WizardOption[] = [
-  { key: 'beginner', label: 'Beginner', sub: '0–1 conferences', icon: '🌱' },
-  { key: 'intermediate', label: 'Intermediate', sub: '2–4 conferences', icon: '📘' },
-  { key: 'advanced', label: 'Advanced', sub: '5–8 conferences', icon: '🏅' },
-  { key: 'expert', label: 'Expert', sub: '9+ conferences', icon: '🏆' },
+  { key: 'beginner', label: 'Beginner', sub: '0–1 conferences', icon: <LevelInsignia level="beginner" size={30} /> },
+  { key: 'intermediate', label: 'Intermediate', sub: '2–4 conferences', icon: <LevelInsignia level="intermediate" size={30} /> },
+  { key: 'advanced', label: 'Advanced', sub: '5–8 conferences', icon: <LevelInsignia level="advanced" size={30} /> },
+  { key: 'expert', label: 'Expert', sub: '9+ conferences', icon: <LevelInsignia level="expert" size={30} /> },
 ];
 
 export default function OnboardingPage() {
@@ -63,6 +63,7 @@ export default function OnboardingPage() {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [saveFailed, setSaveFailed] = useState(false);
   // ── Mandatory basics gate ────────────────────────────────────────────────
   // The e-mail sign-up form asks for nationality and date of birth and will not
   // submit without them. Google sign-up never passes through that form, so
@@ -121,37 +122,9 @@ export default function OnboardingPage() {
       }
       if (cancelled) return;
       if (!profile) { setBasicsNeeded(false); return; }
-      const row = profile;
-
-      // Answers given on /auth/signup before "Sign up with Google" normally
-      // land in /auth/callback. If that write did not, the cookie is still
-      // here: fill only the empty columns from it, then drop it either way.
-      const rawPending = readPendingBasicsCookie();
-      let prefill: { nationality: string; dateOfBirth: string } | null = null;
-      if (rawPending) {
-        const pending = (!row.nationality || !row.date_of_birth)
-          ? pendingBasicsFor(rawPending, data.user.created_at)
-          : null;
-        if (pending) {
-          const patch: Record<string, string> = {};
-          if (!row.nationality) patch.nationality = pending.nationality;
-          if (!row.date_of_birth) patch.date_of_birth = pending.dateOfBirth;
-          const res = await supabase.from('profiles').update(patch).eq('id', data.user.id).select('id');
-          if (cancelled) return;
-          if (!res.error && res.data && res.data.length > 0) {
-            row.nationality = row.nationality || pending.nationality;
-            row.date_of_birth = row.date_of_birth || pending.dateOfBirth;
-          } else {
-            // Not saved: show their own answers on the basics screen, so one
-            // press of Continue finishes it.
-            prefill = pending;
-          }
-        }
-        clearPendingBasics();
-      }
-      setBasicsNationality(row.nationality || prefill?.nationality || '');
-      setBasicsDob(row.date_of_birth || prefill?.dateOfBirth || '');
-      setBasicsNeeded(!row.nationality || !row.date_of_birth);
+      setBasicsNationality(profile.nationality || '');
+      setBasicsDob(profile.date_of_birth || '');
+      setBasicsNeeded(!profile.nationality || !profile.date_of_birth);
     });
     return () => { cancelled = true; };
   }, [supabase, router]);
@@ -202,17 +175,19 @@ export default function OnboardingPage() {
   /**
    * Persist the questionnaire answers (education / countries / level). The
    * conference picks are NOT written here: ConferencePickStep saves them itself
-   * before it calls finish(). Fire-and-forget safe.
+   * before it calls finish(). False when the answers did not save.
    */
   async function persist() {
-    if (!userId) return;
+    if (!userId) return true;
     const patch: Record<string, unknown> = {};
     if (education) patch.education_level = education;
     if (countries.length > 0) patch.mun_countries = countries;
     if (level) patch.mun_experience_level = level;
     if (Object.keys(patch).length > 0) {
-      await supabase.from('profiles').update(patch).eq('id', userId);
+      const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id');
+      if (error || !data?.length) return false;
     }
+    return true;
   }
 
   const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
@@ -232,11 +207,10 @@ export default function OnboardingPage() {
   }
 
   async function finish() {
-    try {
-      await persist();
-    } finally {
-      router.push(postOnboardingDest());
-    }
+    const ok = await persist().catch(() => false);
+    // One retry on the step; a second failure lets them through, so it never traps a new account.
+    if (!ok && !saveFailed) { setSaveFailed(true); return; }
+    router.push(postOnboardingDest());
   }
 
   function pickEducation(key: string) {
@@ -328,7 +302,7 @@ export default function OnboardingPage() {
                   transition: `background-color 160ms ${EASE}`,
                 }}
               >
-                {basicsSaving ? 'SAVING…' : 'CONTINUE'}
+                {basicsSaving ? 'Saving…' : 'Continue'}
               </button>
             </div>
           </div>
@@ -340,8 +314,7 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-[100dvh] w-full" style={{ backgroundColor: NEU.base ?? '#EDE7D8' }}>
       {/* Top bar: the mark. There is no "I'll do this later" any more (owner,
-          23 Sep 2026): questions 1 to 3 are required and only the MUN CV step
-          can be skipped. */}
+          23 Sep 2026): all four steps are required. */}
       <div className="flex items-center" style={{ padding: '18px 22px' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/gavel-mark.png" alt="Gavelling" className="h-9 w-9 object-contain" />
@@ -439,6 +412,7 @@ export default function OnboardingPage() {
             {/* The same step as the sign-up pop-up (Peter, 19 Dec 2026): it saves the
                 picks itself, then the three answers are saved and the person lands. */}
             <div className="flex flex-col gap-3" style={{ padding: '18px 18px 16px', borderRadius: 22, backgroundColor: '#FFFFFF', boxShadow: NEU.outSm }}>
+              {saveFailed && <p role="alert" className="text-sm" style={{ margin: 0, color: '#8B2020', fontFamily: OUTFIT }}>We could not save your answers. Press Finish to try again</p>}
               <ConferencePickStep countryNames={countryNames} onDone={finish} ownStyles />
             </div>
           </WizardShell>

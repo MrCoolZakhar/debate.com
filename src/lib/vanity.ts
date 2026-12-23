@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { readAllRows } from '@/lib/publicConferences';
 
 /**
  * VANITY CONFERENCE URLs
@@ -53,7 +54,9 @@ const RESERVED_RAW: readonly string[] = [
   'about', 'account', 'admin', 'advisor', 'api', 'auth', 'blog', 'chair',
   'conferences', 'contact', 'create', 'cv', 'delegate', 'delegation',
   'dev-dash-preview', 'grain-dev', 'invites', 'join', 'manage', 'my-conferences',
-  'privacy', 'sessions', 'terms', 'voting',
+  'privacy', 'sessions', 'terms', 'voting', 'ambassadors', 'crisis', 'drafts',
+  'files', 'guides', 'i', 'jobs', 'munillion', 'organisers', 'r', 'store',
+  'unsubscribe',
   // ── File-based / metadata routes at the root ──
   'robots', 'robots.txt', 'sitemap', 'sitemap.xml', 'favicon', 'favicon.ico',
   'icon', 'apple-icon', 'opengraph-image', 'manifest', 'site.webmanifest',
@@ -126,12 +129,15 @@ const TTL_MS = 60_000;
  */
 async function loadAliases(): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const { data, error } = await supabase
+  type AliasRow = { slug: string; conferences: { slug: string | null } | null };
+  const { data, error } = await readAllRows<AliasRow>((from, to) => supabase
     .from('conference_slug_aliases')
     .select('slug, conferences!inner(slug, is_public)')
-    .eq('conferences.is_public', true);
-  if (error || !data) return out;
-  for (const row of data as unknown as { slug: string; conferences: { slug: string | null } | null }[]) {
+    .eq('conferences.is_public', true)
+    .order('slug')
+    .range(from, to));
+  if (error) return out;
+  for (const row of data) {
     const current = row.conferences?.slug;
     if (current) out.set(row.slug, current);
   }
@@ -142,18 +148,20 @@ async function loadIndex(): Promise<VanityIndex> {
   const now = Date.now();
   if (cached && now - cached.at < TTL_MS) return cached.index;
 
-  const { data, error } = await supabase
+  type ConferenceRow = { slug: string; acronym: string | null; start_date: string | null; end_date: string | null };
+  const { data: rows, error } = await readAllRows<ConferenceRow>((from, to) => supabase
     .from('conferences')
     .select('slug, acronym, start_date, end_date')
     .eq('is_public', true)
-    .not('acronym', 'is', null);
+    .not('acronym', 'is', null)
+    .order('id')
+    .range(from, to));
 
-  if (error || !data) {
+  if (error) {
     // Prefer a stale index over 404-ing a live marketing link on a transient blip.
     return cached?.index ?? new Map();
   }
 
-  const rows = data as { slug: string; acronym: string | null; start_date: string | null; end_date: string | null }[];
   const index = new Map<string, string>();
   const ambiguous = new Set<string>();
   const publicSlugs = new Set<string>();

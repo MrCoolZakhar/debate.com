@@ -37,6 +37,8 @@ function onDocumentKeyDown(e: KeyboardEvent) {
   if (e.key !== 'Escape') return;
   const top = escapeStack[escapeStack.length - 1];
   if (!top) return;
+  // An open dropdown or calendar takes this Escape and closes itself.
+  if (document.querySelector('[data-gsel-popover], [data-datepicker-popover]')) return;
   e.stopPropagation();
   top.close();
 }
@@ -185,6 +187,9 @@ export function ModalOverlay({
   // the stack bookkeeping — one implementation, so the ordering rules cannot
   // drift apart between the two entry points.
   useModalEscape(onClose, closeOnEscape);
+  // A text selection dragged out of the card ends in a click on the backdrop: only a press
+  // that also started there closes the pop-up.
+  const downOnBackdrop = useRef(false);
 
   // Portal'd to document.body / #fit-root: the manage layout's content wrapper
   // establishes its own stacking context (`relative z-10`), which traps
@@ -199,7 +204,8 @@ export function ModalOverlay({
         aria-label={dialogRole && !labelledBy ? label : undefined}
         className={`gv-modal-backdrop ${paddingClassName}`}
         style={{ backgroundColor: scrimColor }}
-        onClick={onClose}
+        onPointerDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
+        onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) onClose(); }}
       >
         <style>{MODAL_CSS}</style>
         <div className="gv-modal-panel" onClick={e => e.stopPropagation()}>{children}</div>

@@ -960,14 +960,6 @@ export function reissuePendingRoomWrites(
 /** Re-exported for the chair page loader. */
 export { takePendingRoomWrites };
 
-export async function batchSetDelegateStatuses(
-  updates: { id: string; status: DelegateStatus }[],
-  code: string,
-  chairSuffix?: string,
-): Promise<void> {
-  await Promise.all(updates.map(({ id, status }) => setDelegateStatus(id, status, code, chairSuffix)));
-}
-
 // ============================================================
 // GSL — General Speakers List (list_type = 'gsl')
 // Never touched by caucuses or motions
@@ -1905,12 +1897,6 @@ export async function removePendingMotion(motionId: string, code: string, chairS
   return r !== 'failed';
 }
 
-export async function clearPendingMotions(committeeId: string, code: string, chairSuffix?: string): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('motions').delete()
-    .eq('committee_id', committeeId).eq('status', 'pending');
-  if (error) console.error('Error clearing motions:', error);
-}
-
 // ============================================================
 // CAUCUS
 // ============================================================
@@ -2037,45 +2023,11 @@ export async function updateDocumentStatus(docId: string, status: DocumentStatus
 }
 
 // Chair approval gate — set/clear a document's approval. null clears the decision (back to undecided).
-export async function updateDocumentApproval(docId: string, approval: 'approved' | 'rejected' | null, code: string, chairSuffix?: string): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('documents').update({ approval }).eq('id', docId);
-  if (error) console.error('Error updating document approval:', error);
-}
-
-export async function updateDocumentTimings(
-  docId: string,
-  readingMinutes: number,
-  presentationMinutes: number,
-  qaMinutes: number,
-  status: DocumentStatus,
-  code: string,
-  chairSuffix?: string,
-): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('documents').update({
-    reading_minutes: readingMinutes,
-    presentation_minutes: presentationMinutes,
-    qa_minutes: qaMinutes,
-    status,
-  }).eq('id', docId);
-  if (error) console.error('Error updating document timings:', error);
-}
-
-export async function deleteDocumentsByType(
-  committeeId: string,
-  type: 'working-paper' | 'draft-resolution',
-  code: string,
-  chairSuffix?: string,
-): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('documents')
-    .delete()
-    .eq('committee_id', committeeId)
-    .eq('type', type);
-  if (error) console.error('Error deleting documents by type:', error);
-}
-
-export async function removeDocument(docId: string, code: string, chairSuffix?: string): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('documents').delete().eq('id', docId);
-  if (error) console.error('Error removing document:', error);
+// Resolves false on an error or a zero-row (RLS-refused) update.
+export async function updateDocumentApproval(docId: string, approval: 'approved' | 'rejected' | null, code: string, chairSuffix?: string): Promise<boolean> {
+  const { data, error } = await sessionClient(code, chairSuffix).from('documents').update({ approval }).eq('id', docId).select('id');
+  if (error) { console.error('Error updating document approval:', error); return false; }
+  return rowsOf(data) > 0;
 }
 
 // ============================================================
@@ -2107,35 +2059,6 @@ export async function sendMessage(
 // ============================================================
 // JOIN REQUESTS  (stored as motions with type='join-request')
 // ============================================================
-
-export async function requestJoinSession(
-  committeeId: string, delegateId: string, country: string,
-  desiredStatus: 'present' | 'present-voting',
-  code: string,
-): Promise<void> {
-  // Check if there's already a pending join-request from this country
-  const { data: existing } = await supabase
-    .from('motions')
-    .select('id')
-    .eq('committee_id', committeeId)
-    .eq('type', 'join-request')
-    .eq('proposed_by', country)
-    .eq('status', 'pending')
-    .maybeSingle();
-  if (existing) return; // already pending
-
-  const { error } = await sessionClient(code).from('motions').insert({
-    committee_id: committeeId,
-    type: 'join-request',
-    proposed_by: country,
-    total_time: 0,
-    speaking_time: 0,
-    topic: JSON.stringify({ delegateId, desiredStatus }),
-    status: 'pending',
-    disruptiveness: 99_000_000, // shown at very top
-  });
-  if (error) console.error('Error requesting join:', error);
-}
 
 export async function approveJoinRequest(
   committeeId: string, motionId: string, delegateId: string,
@@ -2407,31 +2330,6 @@ export async function addFeedback(
   return data.id as string;
 }
 
-export async function updateFeedback(
-  id: string,
-  patch: {
-    content?: string; factorScores?: Record<string, number>;
-    speechContext?: string | null; speechSeconds?: number | null;
-    speechTopic?: string | null; spokenAt?: string | null;
-  },
-  code: string, chairSuffix?: string,
-): Promise<void> {
-  const update: Record<string, unknown> = {};
-  if (patch.content !== undefined) update.content = patch.content;
-  if (patch.factorScores !== undefined) update.factor_scores = patch.factorScores;
-  if (patch.speechContext !== undefined) update.speech_context = patch.speechContext;
-  if (patch.speechSeconds !== undefined) update.speech_seconds = patch.speechSeconds;
-  if (patch.speechTopic !== undefined) update.speech_topic = patch.speechTopic;
-  if (patch.spokenAt !== undefined) update.spoken_at = patch.spokenAt;
-  const { error } = await sessionClient(code, chairSuffix).from('feedback').update(update).eq('id', id);
-  if (error) console.error('Error updating feedback:', error);
-}
-
-export async function deleteFeedback(id: string, code: string, chairSuffix?: string): Promise<void> {
-  const { error } = await sessionClient(code, chairSuffix).from('feedback').delete().eq('id', id);
-  if (error) console.error('Error deleting feedback:', error);
-}
-
 function rowToFeedback(row: DbRow): FeedbackEntry {
   return {
     id: row.id as string,
@@ -2458,49 +2356,16 @@ export async function getFeedbackForCommittee(
 ): Promise<FeedbackEntry[]> {
   const db = access?.client
     ?? (access?.code ? sessionClient(access.code, access.chairSuffix) : supabase);
-  const { data, error } = await db.from('feedback').select('*')
-    .eq('committee_id', committeeId).order('created_at', { ascending: true });
-  if (error || !data) return [];
-  return (data as DbRow[]).map(rowToFeedback);
-}
-
-// Delegate-facing read — NEVER selects content (the chair's private note).
-export async function getDelegateFeedback(
-  committeeId: string, country: string,
-): Promise<{ level: FeedbackLevel; factorScores: Record<string, number>; createdAt: string }[]> {
-  const { data, error } = await supabase.from('feedback')
-    .select('level, factor_scores, created_at')
-    .eq('committee_id', committeeId).eq('country', country)
-    .order('created_at', { ascending: true });
-  if (error || !data) return [];
-  return (data as DbRow[]).map((row) => ({
-    level: ((row.level as FeedbackLevel) ?? 'speech'),
-    factorScores: (row.factor_scores as Record<string, number>) ?? {},
-    createdAt: row.created_at as string,
-  }));
+  // Paged: a long committee passes 1,000 notes, and the newest would be the ones cut.
+  const { data, error } = await fetchAllRows<DbRow>((from, to) => db.from('feedback').select('*')
+    .eq('committee_id', committeeId).order('created_at', { ascending: true }).order('id').range(from, to));
+  if (error) return [];
+  return data.map(rowToFeedback);
 }
 
 // ============================================================
 // SESSION CLEANUP
 // ============================================================
-
-export async function suspendSession(committeeId: string, code: string, chairSuffix?: string): Promise<void> {
-  const expiresAt = new Date(serverNow() + 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await sessionClient(code, chairSuffix).from('committees')
-    .update({ expires_at: expiresAt, phase: 'adjourned' }).eq('id', committeeId);
-  if (error) console.error('Error suspending session:', error);
-}
-
-/** @deprecated Unused. Skips the roll call and leaves caucus data behind; resume through
- *  claimResumeSession + startResumeRollCall + beginSessionAfterRollCall. Kept conditional
- *  so a stray call can never un-suspend an ended committee. */
-export async function resumeSession(committeeId: string, code: string, chairSuffix?: string): Promise<boolean> {
-  const { data, error } = await sessionClient(code, chairSuffix).from('committees')
-    .update({ suspended_at: null, phase: 'speakers-list', caucus: null })
-    .eq('id', committeeId).not('suspended_at', 'is', null).is('ended_at', null).select('id');
-  if (error) console.error('Error resuming session:', error);
-  return !error && rowsOf(data) > 0;
-}
 
 // ── The resume latch (audit S-1) ─────────────────────────────────────────────
 // All three writes that touch `resuming_chair` now also require the committee to STILL be
@@ -2789,25 +2654,6 @@ export async function reopenEndedSession(
     return 'ok';
   }, { retry: true, rerunnable: false });
   return r !== 'failed' && open;
-}
-
-// ============================================================
-// CODE MANAGEMENT
-// ============================================================
-
-export async function updateCommitteeCode(committeeId: string, newCode: string, code: string, chairSuffix?: string): Promise<boolean> {
-  const upper = newCode.toUpperCase().trim();
-  if (!upper || upper.length < 4) return false;
-
-  // Check uniqueness
-  const { data: existing } = await supabase
-    .from('committees').select('id').eq('code', upper).maybeSingle();
-  if (existing) return false; // code already taken
-
-  const { error } = await sessionClient(code, chairSuffix)
-    .from('committees').update({ code: upper }).eq('id', committeeId);
-  if (error) { console.error('Error updating committee code:', error); return false; }
-  return true;
 }
 
 // ============================================================

@@ -1,7 +1,7 @@
 'use client';
 
 // The delegation pop-up's Payments tab: read only, from the payments ledger
-// (CLAUDE.md §2). The three figures are delegationRows.ts's: received is
+// (.claude/rules/money.md). The three figures are delegationRows.ts's: received is
 // succeeded card payments, recorded offline is succeeded manual payments
 // (never added to received), owed is open balances of accepted members.
 // Below them, every invoice of the delegation: the ones carrying its

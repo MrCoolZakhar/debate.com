@@ -8,7 +8,7 @@ import Portal from '@/components/Portal';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, patchCrisis, publishNews, rejectPressRelease, setCabinetDirectivesOpen, type CrisisRef } from '@/lib/crisis/api';
+import { crisisError, patchCrisis, publishNews, setCabinetDirectivesOpen, type CrisisRef } from '@/lib/crisis/api';
 import type { Cabinet, Crisis, Member, News } from '@/lib/crisis/types';
 import { Btn, Card, CardTitle, CK, cabinetTint, fieldStyle, scenarioLabel, Segmented, Skeleton, agoLabel } from '../../crisisKit';
 import NewsComposerDialog from './NewsComposerDialog';
@@ -319,19 +319,6 @@ export function ApprovalCard({ news, cabinets, members, cref, now, onChanged }: 
   const drafts = useMemo(() => (news ?? []).filter((n) => n.status === 'draft').sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()), [news]);
   const cabName = (id: string | null) => (id ? cabinets.find((c) => c.id === id)?.name ?? 'one room' : null);
   const authorOf = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? null;
-  const isPress = (n: News) => !!n.author_member_id && members.some((m) => m.id === n.author_member_id && m.role === 'press');
-
-  const reject = async (n: News) => {
-    if (busy) return;
-    setBusy(n.id);
-    try {
-      await rejectPressRelease(cref, n.id);
-      notifyOk('Rejected. The press member is told.', 'crisis-command');
-      onChanged();
-    } catch (e) { notifyErr(crisisError(e, 'Could not reject that.'), 'crisis-command'); }
-    finally { setBusy(null); }
-  };
-
   const publish = async (n: News) => {
     if (busy) return;
     setBusy(n.id);
@@ -371,14 +358,13 @@ export function ApprovalCard({ news, cabinets, members, cref, now, onChanged }: 
             <div key={n.id} className="flex items-center" style={{ gap: 10, padding: '7px 0', borderTop: i === 0 ? 0 : `1px solid ${CK.hair}` }}>
               <span aria-hidden style={{ width: 30, height: 30, flex: 'none', display: 'grid', placeItems: 'center', color: CK.red, background: cabinetTint(CK.red, 0.1), borderRadius: 10 }}><Newspaper size={17} strokeWidth={1.5} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b style={{ display: 'block', fontSize: 13, color: CK.ink, overflowWrap: 'anywhere' }}>{isPress(n) ? 'Press release: ' : ''}{n.title}</b>
+                <b style={{ display: 'block', fontSize: 13, color: CK.ink, overflowWrap: 'anywhere' }}>{n.title}</b>
                 <span style={{ display: 'block', fontSize: 11.5, color: CK.inkSoft, overflowWrap: 'anywhere' }}>
                   {by ? `${by}` : 'Draft'} · {aud ? `${aud} committee room` : 'every committee room'} · {ago(n.created_at, now)}
                 </span>
               </div>
               <div className="flex" style={{ gap: 6, flex: 'none' }}>
-                <Btn size="sm" onClick={() => publish(n)} disabled={busy === n.id}>{isPress(n) ? 'Approve and send' : 'Publish'}</Btn>
-                {isPress(n) && <Btn size="sm" tone="danger" onClick={() => reject(n)} disabled={busy === n.id}>Reject</Btn>}
+                <Btn size="sm" onClick={() => publish(n)} disabled={busy === n.id}>Publish</Btn>
                 <Btn size="sm" tone="ghost" onClick={() => setComposer({ edit: n })}>Edit</Btn>
               </div>
             </div>

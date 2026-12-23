@@ -5,7 +5,7 @@
  * shows the real public page of their conference in an iframe named
  * PREVIEW_FRAME_NAME. Inside that frame the page is "just the conference page":
  *
- *  - no site-wide pop-up, gate, sale bar or demo gate opens (isPreviewFrame()),
+ *  - no site-wide pop-up, gate or sale bar opens (isPreviewFrame()),
  *  - nothing is counted: no conference view, no site view, no spotlight event,
  *    no OG warm-up (each sender returns early on isPreviewFrame()),
  *  - the dashboard can push unsaved colours into it (sendPreviewMessage), so a

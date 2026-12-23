@@ -6,7 +6,7 @@ import { conferenceIcons, type IconVersionInput } from '@/lib/conferenceIcon';
 
 // The fields the conference's link icon draws (src/lib/conferenceIcon.ts).
 // One small read per request, shared by every metadata call in it, and served from
-// Next's data cache for up to 10 minutes (src/lib/supabaseCachedServer.ts): this
+// Next's data cache for up to a day (src/lib/supabaseCachedServer.ts): this
 // layout runs for every page under the slug, /apply, /pay and /role included.
 const readIconFields = cache(async (slug: string): Promise<IconVersionInput | null> => {
   try {

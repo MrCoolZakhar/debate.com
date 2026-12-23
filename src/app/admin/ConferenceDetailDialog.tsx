@@ -34,7 +34,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import { DatePicker } from '@/components/DatePicker';
 import VerifiedCheck, { VERIFIED_BLUE } from '@/components/VerifiedCheck';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { moneyFromCents, type ConferenceMoney } from '@/lib/conferenceMoney';
 import { formatFee } from '@/lib/utils';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -654,6 +654,7 @@ export default function ConferenceDetailDialog({
   initialDetail?: Detail;
 }) {
   const { session } = useAuth();
+  const viewerId = session?.user?.id ?? null;
   const [detail, setDetail] = useState<Detail | null>(initialDetail ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pane, setPane] = useState<Pane>('overview');
@@ -665,8 +666,8 @@ export default function ConferenceDetailDialog({
     if (initialDetail) return;
     let cancelled = false;
     (async () => {
-      if (!session) { setError('Not signed in.'); return; }
-      const supabase = getAuthedClient(session.access_token);
+      const supabase = viewerId ? await getFreshAuthedClient() : null;
+      if (!supabase) { setError('Not signed in.'); return; }
       const { data, error: e } = await supabase.rpc('admin_conference_detail', { p_conference_id: conferenceId });
       if (cancelled) return;
       if (e) { setError(errText(e, 'Could not load this conference.')); return; }
@@ -674,7 +675,7 @@ export default function ConferenceDetailDialog({
       setDetail(data as Detail);
     })();
     return () => { cancelled = true; };
-  }, [session, conferenceId, initialDetail]);
+  }, [viewerId, conferenceId, initialDetail]);
 
   const toggle = useCallback((p: Pane) => { setNotice(null); setPane(cur => (cur === p ? 'overview' : p)); }, []);
 

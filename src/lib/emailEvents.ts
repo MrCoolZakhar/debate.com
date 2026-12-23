@@ -1067,7 +1067,7 @@ export interface QueueChairInviteEmailArgs {
 export async function queueChairInviteEmail(
   supabase: ReturnType<typeof getAuthedClient>,
   args: QueueChairInviteEmailArgs
-): Promise<void> {
+): Promise<{ queued: boolean }> {
   const { conferenceId, committeeName, token, invitedEmail, invitedName } = args;
 
   const [{ data: confData }, { data: templateData }] = await Promise.all([
@@ -1124,7 +1124,7 @@ export async function queueChairInviteEmail(
 
   const subject = emailCardSubject(resolveTokens(subjectSource, ctx), renderConf, !useTemplate);
   const body = resolveTokens(flatBody, ctx);
-  if (!outboxContentOk('committee_chair_invite', subject, body)) return;
+  if (!outboxContentOk('committee_chair_invite', subject, body)) return { queued: false };
 
   const { error } = await supabase.from('email_outbox').insert({
     conference_id: conferenceId,
@@ -1136,9 +1136,10 @@ export async function queueChairInviteEmail(
     body_html: renderEmailHtml({ blocks, conference: renderConf, ctx, chairInviteToken: token, variant: 'transactional', event: 'committee_chair_invite', isDefault: !useTemplate }),
     status: 'pending',
   });
-  if (error) return;
+  if (error) return { queued: false };
 
   triggerEmailDelivery(supabase);
+  return { queued: true };
 }
 
 // ── Organizer invite email ──────────────────────────────────────────────────
@@ -1167,7 +1168,7 @@ export interface QueueOrganizerInviteEmailArgs {
 export async function queueOrganizerInviteEmail(
   supabase: ReturnType<typeof getAuthedClient>,
   args: QueueOrganizerInviteEmailArgs
-): Promise<void> {
+): Promise<{ queued: boolean }> {
   const { conferenceId, token, invitedEmail, invitedName, accountExists, inviterName } = args;
 
   const [{ data: confData }, { data: templateData }] = await Promise.all([
@@ -1271,7 +1272,7 @@ export async function queueOrganizerInviteEmail(
 
   const subject = emailCardSubject(resolveTokens(subjectSource, ctx), renderConf, !useTemplate);
   const body = resolveTokens(flatBody, ctx);
-  if (!outboxContentOk('organizer_invite', subject, body)) return;
+  if (!outboxContentOk('organizer_invite', subject, body)) return { queued: false };
 
   const { error } = await supabase.from('email_outbox').insert({
     conference_id: conferenceId,
@@ -1283,9 +1284,10 @@ export async function queueOrganizerInviteEmail(
     body_html: renderEmailHtml({ blocks, conference: renderConf, ctx, organizerInviteToken: token, variant: 'transactional', event: 'organizer_invite', isDefault: !useTemplate }),
     status: 'pending',
   });
-  if (error) return;
+  if (error) return { queued: false };
 
   triggerEmailDelivery(supabase);
+  return { queued: true };
 }
 
 // ── Import "join Gavelling" invite emails ───────────────────────────────────

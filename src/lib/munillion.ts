@@ -170,7 +170,6 @@ function newToken(): string {
   }
 }
 
-/** The random id this browser plays under while signed out (never sent raw to a table: the database hashes it). */
 // A guest who opens sign-in from the game is shown "Score saved" with their place once they are signed in and
 // back on the end screen (owner, 30 Nov 2026). localStorage, so a sign-up confirmed from the email link in another
 // tab still gets it; it lasts an hour and is used once.
@@ -191,6 +190,7 @@ export function takeSaveAfterAuth(): boolean {
   } catch { return false; }
 }
 
+/** The random id this browser plays under while signed out (never sent raw to a table: the database hashes it). */
 export function munillionToken(): string {
   try {
     const stored = localStorage.getItem(TOKEN_KEY);
@@ -289,15 +289,16 @@ export interface MunPrize {
 
 const MUN_PRIZES: MunPrize['prize'][] = ['voucher_30', 'unlimited_365', 'unlimited_180', 'unlimited_90', 'unlimited_30'];
 
-/** The newest prize not yet seen; null when there is none, when signed out or on any error. */
-export async function fetchMyMunillionPrize(): Promise<MunPrize | null> {
+/** The newest prize not yet seen; null when the database says there is none, undefined when it could not be read. */
+export async function fetchMyMunillionPrize(): Promise<MunPrize | null | undefined> {
   try {
     const client = await getFreshAuthedClient();
-    if (!client) return null;
+    if (!client) return undefined;
     const { data, error } = await client.rpc('my_munillion_prize');
+    if (error) return undefined;
     const r = (data ?? null) as Record<string, unknown> | null;
-    if (error || !r || typeof r.game !== 'number' || typeof r.place !== 'number') return null;
-    if (!(MUN_PRIZES as unknown[]).includes(r.prize)) return null;
+    if (!r || typeof r.game !== 'number' || typeof r.place !== 'number') return null;
+    if (!(MUN_PRIZES as unknown[]).includes(r.prize)) return undefined;
     return {
       game: r.game,
       date: typeof r.date === 'string' ? r.date : '',
@@ -307,7 +308,7 @@ export async function fetchMyMunillionPrize(): Promise<MunPrize | null> {
       players: typeof r.players === 'number' ? r.players : 0,
     };
   } catch {
-    return null;
+    return undefined;
   }
 }
 

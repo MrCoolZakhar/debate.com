@@ -533,9 +533,6 @@ export default function StorePage() {
                 <YourSocialOrders conferenceId={conference.id} refreshKey={packsKey} />
               </div>
             </StoreCard>
-            <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 12.5, color: INK_SOFT }}>
-              Spotlight prices come from the Store&rsquo;s price list; credits are bought at the site&rsquo;s bundle prices.
-            </p>
           </div>
           )}
         </>

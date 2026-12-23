@@ -8,7 +8,7 @@ export const placeholderTranslations = {
     fb_not_rated: 'Not rated',
     // The scoreboard Matrix's quality column for a delegation with no ratings.
     sb_quality_none: 'None',
-    // The GavelChip label when nobody holds the gavel ("Moderator: Nobody yet").
+    // The gavel label when nobody holds the gavel ("Moderator: Nobody yet").
     gavel_nobody: 'Nobody yet',
     // The voting roll call's "To pass" figure while nobody is marked present.
     voting_rc_needed_none: 'None',
@@ -37,7 +37,7 @@ export const placeholderTranslations = {
     fb_not_rated: 'Sem avaliação',
     // The scoreboard Matrix's quality column for a delegation with no ratings.
     sb_quality_none: 'Nenhuma',
-    // The GavelChip label when nobody holds the gavel ("Moderator: Nobody yet").
+    // The gavel label when nobody holds the gavel ("Moderator: Nobody yet").
     gavel_nobody: 'Ninguém ainda',
     // The voting roll call's "To pass" figure while nobody is marked present.
     voting_rc_needed_none: 'Nenhum',

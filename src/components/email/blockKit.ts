@@ -10,8 +10,6 @@
 import { Type, MousePointerClick, Image as ImageIcon } from 'lucide-react';
 import type { EmailBlock, ParagraphVariant } from '@/lib/emailBlocks';
 
-export type BlockKind = 'paragraph' | 'button' | 'image';
-
 /** What the palette drops onto the canvas. `paragraph:heading` etc. exist so
  *  the three text sizes are a first-class choice at insert time rather than a
  *  setting you have to go looking for afterwards. */

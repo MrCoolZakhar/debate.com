@@ -43,6 +43,8 @@ import Portal from '@/components/Portal';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
+import { roleWindowState } from '@/lib/applicationWindow';
+import { serverNow } from '@/lib/serverClock';
 
 export type DelegationSwitchRole = 'head-delegate' | 'faculty-advisor';
 
@@ -72,20 +74,10 @@ interface RoleWindow {
   applications_close_at: string | null;
 }
 
-/**
- * Open = switched on AND inside its application window. The apply page's own
- * wall only checks is_enabled (ConferenceApplyClient, "Applications are not
- * open"); the window half mirrors isRoleOpen() in ConferenceDetailClient.tsx,
- * which is what the public page uses to decide which roles to offer. Using
- * both means we never offer a role the conference page itself would not.
- */
-function roleIsOpen(r: RoleWindow, now = new Date()): boolean {
-  if (!r.is_enabled) return false;
-  const openAt = r.applications_open_at ? new Date(r.applications_open_at) : null;
-  const closeAt = r.applications_close_at ? new Date(r.applications_close_at) : null;
-  if (closeAt && now > closeAt) return false;
-  if (openAt && now < openAt) return false;
-  return true;
+/** Open = switched on and inside its application window, by the database clock
+ *  (the same rule as the apply page's own wall). */
+function roleIsOpen(r: RoleWindow): boolean {
+  return roleWindowState(r, serverNow()) === 'open';
 }
 
 // ── Can this applicant become a Head Delegate here? ─────────────────────────
@@ -387,7 +379,7 @@ function CreateDelegationDialogBody({
     onCloseRef.current = onClose;
   });
 
-  // Which of the two roles is open, and whether this applicant already holds
+  // Which of the roles offered is open, and whether this applicant already holds
   // an application under one (save_application_draft and the "already
   // applied" wall would both refuse them there). Read-only.
   useEffect(() => {

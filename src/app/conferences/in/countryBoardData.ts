@@ -16,7 +16,10 @@ const CITY_ALIASES: Record<string, string> = {
 
 function cityOf(c: ListedConference): string {
   if (c.format === 'online') return 'Online';
-  const raw = (c.city ?? '').replace(/\s+/g, ' ').trim();
+  // "Lahore, Pakistan" is Lahore: the country after the comma is dropped.
+  const typed = (c.city ?? '').replace(/\s+/g, ' ').trim();
+  const [first, ...rest] = typed.split(',').map((s) => s.trim());
+  const raw = first && rest.length > 0 && rest.join(', ').toLowerCase() === (c.country ?? '').trim().toLowerCase() ? first : typed;
   const known = CITY_ALIASES[raw.toLowerCase()];
   if (known) return known;
   return raw === raw.toUpperCase() || raw === raw.toLowerCase()

@@ -66,7 +66,6 @@ export default function SpeakerStrip({
   onReorder,
   onRemove,
   onRemoveCurrent,
-  lastSpeakerDelegateId,
   currentSpeakerDelegateId,
   onDeckDelegateId,
   header,
@@ -79,7 +78,6 @@ export default function SpeakerStrip({
   onRemove?: (delegateId: string) => void;
   /** X on the speaker holding the floor. Omitted = no X on that flag. */
   onRemoveCurrent?: () => void;
-  lastSpeakerDelegateId?: string | null;
   currentSpeakerDelegateId?: string | null;
   /**
    * The delegation the floor is waiting on: seated visually, but nothing is written and they
@@ -308,9 +306,6 @@ export default function SpeakerStrip({
               {isCurrent && <span className="text-sm font-semibold" style={{ color: '#8B5A20' }}>{t('gsl_speaking')}</span>}
               {isOnDeck && <span className="text-xs font-semibold" style={{ color: '#8B5A20' }}>{t('gsl_on_deck')}</span>}
               {!isCurrent && !isOnDeck && i === 0 && <span className="text-xs font-semibold" style={{ color: '#8B5A20' }}>{t('gsl_up_next')}</span>}
-              {!isCurrent && !isOnDeck && lastSpeakerDelegateId && s.delegateId === lastSpeakerDelegateId && i !== 0 && (
-                <span className="text-xs font-bold text-[#6A5A4A] bg-[#DDD4C0] px-1.5 py-0.5 rounded">{t('gsl_last')}</span>
-              )}
               {movable && !drag?.active && (
                 <button
                   type="button"

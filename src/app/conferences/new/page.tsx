@@ -747,7 +747,15 @@ export default function NewConferencePage() {
     return null;
   }
 
+  /** A Publish press whose account pop-up was closed must not publish on a later sign-in. */
+  function dropPendingCreate() {
+    draft.clearPendingCreate();
+    createModeRef.current = null;
+    rememberCreateMode(null);
+  }
+
   function goTo(next: number) {
+    dropPendingCreate();
     setStepError('');
     setStepDir(next >= step ? 'fwd' : 'back');
     setStep(next);
@@ -781,6 +789,7 @@ export default function NewConferencePage() {
   async function handleLogoUpload(file: File) {
     if (!session) {
       setLogoError('Sign in to upload your logo. Your answers are saved.');
+      dropPendingCreate();
       if (draft.available) openAuth();
       return;
     }
@@ -797,6 +806,7 @@ export default function NewConferencePage() {
   async function handleBannerUpload(file: File) {
     if (!session) {
       setBannerError('Sign in to upload a banner, or pick one of ours. Your answers are saved.');
+      dropPendingCreate();
       if (draft.available) openAuth();
       return;
     }
@@ -909,8 +919,8 @@ export default function NewConferencePage() {
             // `expectedDelegates > 0` and offers SET AN EXPECTED HEAD COUNT,
             // and admin's isShortOnSeats() skips it.
             expected_delegates: expectedDelegates ? Math.min(MAX_EXPECTED_DELEGATES, Math.max(0, parseInt(expectedDelegates) || 0)) : 0,
-            // How delegates pay, step 7. An EMPTY spread for "I'll set this up
-            // later", so that answer writes no payment column at all.
+            // How delegates pay, step 7. An EMPTY spread for 'paid', so that
+            // answer writes no payment column at all.
             ...paymentColumns,
             // The organiser's delegate-fee currency (step 7), only when they gave one.
             ...(writtenCurrency ? { fee_currency: writtenCurrency } : {}),
@@ -1043,11 +1053,11 @@ export default function NewConferencePage() {
         if (rollbackError) {
           // The row survived the rollback. It is a real conference and they own
           // it, so don't strand them behind a button that can only fail: keep
-          // the id and slug, and let Create again retry just the committees.
+          // the id and slug, and let the next press retry just the committees.
           createdSlugRef.current = slug;
           setError(
             friendlyError(committeesError, "Your conference was saved, but its committees were not.") +
-            ' Tap Create conference again to add them.'
+            ' Press Publish or Save as draft again to add them.'
           );
           return;
         }
@@ -1260,8 +1270,6 @@ export default function NewConferencePage() {
     advance(5);
   }
 
-  // Acronyms where there is one, so the row reads "UNSC, DISEC, WHO" rather
-  // than three wrapped sentences. ReviewRow wraps a long list, never cuts it.
   /** The Ready to Publish step edits in place (owner, 22 Nov 2026): each key goes to its own setter. */
   function applyReviewPatch(patch: Partial<ReviewValues>) {
     if (patch.fullName !== undefined) setFullName(patch.fullName);
@@ -1286,14 +1294,9 @@ export default function NewConferencePage() {
   }
 
   const chairsToInvite = committees.reduce((n, c) => n + (c.chairInvites?.length ?? 0), 0);
-  // The logo, banner, description and socials steps are skippable and none of
-  // them gates creation. Everything else does: the head count is a real
-  // positive number, at least one committee exists (one is the minimum a
-  // conference needs to be applied to at all), the payment question has an
-  // answer ("later" counts), and the intent question has an answer. Each of
-  // those four has a step with no skip link, so a review screen that could not
-  // submit would mean an editable row is empty — hence a ReviewRow for every
-  // one of them.
+  // The logo, banner, description and socials are optional and none of them
+  // gates creation. What does: the name and acronym, format, level, country and
+  // city, a head count above zero, the payment question and the intent question.
   // Signed out, the contact email is not asked yet (it becomes the account's
   // address once they sign in), so it is the one answer the sign-in press
   // does not need.
@@ -1304,6 +1307,19 @@ export default function NewConferencePage() {
     paymentAnswered &&
     intentKeys.length > 0;
   const readyToCreate = answersComplete && contactEmail.trim();
+  // What the Publish dock names while something is still missing.
+  const headCount = parseInt(expectedDelegates);
+  const missingAnswer = answersComplete ? ''
+    : !fullName.trim() ? 'Add your full name'
+    : !acronym.trim() ? 'Add your acronym'
+    : acronymProblem(acronym) ? 'Fix your acronym'
+    : !country ? 'Pick your country'
+    : !city.trim() ? 'Add your city'
+    : !format ? 'Pick a format'
+    : !studentLevel ? 'Pick a level'
+    : !(headCount > 0) ? 'Add your expected delegates'
+    : headCount > MAX_EXPECTED_DELEGATES ? 'Lower your expected delegates'
+    : 'Finish the rows marked Not answered';
 
   // Signed in after Publish / Save as draft opened the account pop-up: create it now, once the pop-up has
   // closed (a new account first answers its questions there) and the contact
@@ -1610,14 +1626,7 @@ export default function NewConferencePage() {
 
                 <ContinueButton onClick={() => advance(6)} />
                 <div className="flex justify-center" style={{ marginTop: 12 }}>
-                  <SkipLink
-                    onClick={() => {
-                      setDescription('');
-                      setInstagram(''); setFacebook(''); setTiktok(''); setWhatsapp(''); setWebsite('');
-                      advance(6);
-                    }}
-                    label="Do this later"
-                  />
+                  <SkipLink onClick={() => advance(6)} label="Do this later" />
                 </div>
               </WizardShell>
             )}
@@ -1739,10 +1748,13 @@ export default function NewConferencePage() {
                   bannerPresets={BANNER_PRESETS}
                   logoUploading={logoUploading}
                   bannerUploading={bannerUploading}
+                  logoError={logoError}
+                  bannerError={bannerError}
                   onPickLogo={(f) => setLogoCropFile(f)}
                   onPickBanner={(f) => { void handleBannerUpload(f); }}
                   autoDescription={buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, expectedDelegates })}
                   feeLabel={feeValue > 0 ? formatFee(feeValue, shownCurrency) : ''}
+                  delegateOpen={payChoice === 'free' || feeValue > 0}
                   feeEditor={<DelegateFeePanel amount={feeAmount} currency={shownCurrency} onAmount={setFeeAmount} onCurrency={setFeeCurrency} />}
                   onEditCommittee={openEditCommittee}
                   onAddCommittee={openNewCommittee}
@@ -1754,7 +1766,7 @@ export default function NewConferencePage() {
                     publishLabel: 'Publish',
                     draftLabel: 'Save as draft',
                     disabled: submitting || (user ? !readyToCreate : !answersComplete),
-                    need: submitting ? '' : !answersComplete ? 'Finish the rows marked Not answered' : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
+                    need: submitting ? '' : !answersComplete ? missingAnswer : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
                     busy: submitting ? submittingMode : null,
                   }}
                   extra={<>

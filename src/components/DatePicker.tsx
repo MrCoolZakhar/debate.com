@@ -290,11 +290,21 @@ export function DatePicker({
       if ((t as Element).closest?.('[data-gsel-popover]')) return;
       setOpen(false);
     }
+    // Escape closes the calendar only (ModalOverlay leaves it alone while this is open).
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || document.querySelector('[data-gsel-popover]')) return;
+      e.stopPropagation();
+      setOpen(false);
+      setPendingTime(null);
+      btnRef.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', onKey, true);
     document.addEventListener('mousedown', onDown);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('mousedown', onDown);
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
@@ -388,6 +398,7 @@ export function DatePicker({
         <Portal>
         <div
           ref={menuRef}
+          data-datepicker-popover=""
           data-compact={compactNow ? 'true' : 'false'}
           className={`rounded-2xl ${compactNow ? 'p-2' : 'p-3'}`}
           style={{
@@ -499,9 +510,9 @@ export function DatePicker({
                     setOpen(false);
                   }}
                   className="ml-auto rounded-lg px-3 py-1.5 focus:outline-none"
-                  style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.08em', backgroundColor: '#1B3828', color: '#EED98A', border: 'none', cursor: 'pointer' }}
+                  style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 12, backgroundColor: '#1B3828', color: '#EED98A', border: 'none', cursor: 'pointer' }}
                 >
-                  DONE
+                  Done
                 </button>
               </div>
               {zoneNote && (

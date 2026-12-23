@@ -20,7 +20,7 @@ import ProfileLink from '@/components/ProfileLink';
 import { HoverHint } from '@/components/HoverHint';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import {
-  crisisError, deleteCharacter, forgetSharedReads, listDirectives, listMeetings, saveCharacter, saveSecret, uploadCrisisFile,
+  crisisError, deleteCharacter, forgetSharedReads, listDirectives, listMeetings, saveCharacter, saveSecret, uploadCrisisFile, uploadCrisisPicture,
 } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { useCrisisLive } from '@/lib/crisis/live';
@@ -45,6 +45,7 @@ import { STATUS_WORDS, statusColor as dirStatusColor, statusIcon } from '../dele
 import { STATUS_ORDER, STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from './characterStatus';
 import { delegateLabel } from './delegateName';
 import { DirectiveBody } from '../directives/attachedImage';
+import { listCoauthors } from '../delegate/delegateData';
 
 export interface CharacterModalProps {
   characterId: string;
@@ -146,7 +147,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     const [dr, mr, cr, sr, pr, wr] = await Promise.allSettled([
       listDirectives(ref),
       listMeetings(ref),
-      client.from('crisis_directive_coauthors').select('directive_id, character_id'),
+      listCoauthors(ref),
       v.staff ? client.from('crisis_character_secrets').select('*').eq('character_id', char.id).maybeSingle() : Promise.resolve(null),
       loadDirectiveStatRowsWithAuthors(ref),
       loadPlayWindows(ref),
@@ -156,7 +157,7 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     if (dr.status === 'fulfilled') setDirs(dr.value);
     else { setDirs((p) => p ?? []); notifyErr(crisisError(dr.reason, 'Could not load the directives.'), `${KEY}-dirs`); }
     if (mr.status === 'fulfilled') setMeetings(mr.value);
-    if (cr.status === 'fulfilled' && cr.value && !cr.value.error) setCoAll(coauthorsByCharacter((cr.value.data ?? []) as Array<{ directive_id: string; character_id: string }>));
+    if (cr.status === 'fulfilled') setCoAll(coauthorsByCharacter(cr.value));
     if (pr.status === 'fulfilled') setStatRows(pr.value);
     else setStatRows((p) => p ?? []);
     if (sr.status === 'fulfilled' && sr.value && !sr.value.error) setSecret((sr.value.data as CharacterSecret | null) ?? null);
@@ -245,8 +246,8 @@ function ModalBody({ char, onClose, initialTab }: { char: Character; onClose: ()
     if (!file.type.startsWith('image/')) { notifyErr('Use a JPG, PNG, WebP or GIF image.', KEY); return; }
     setUploading('picture');
     try {
-      const r = await uploadCrisisFile(ref, file);
-      await patch({ picture_url: r.url }, 'Picture changed');
+      const url = await uploadCrisisPicture(ref, file, 'avatar');
+      await patch({ picture_url: url }, 'Picture changed');
     } catch (e) { notifyErr(crisisError(e, 'Could not upload the picture. Try again.'), KEY); }
     finally { setUploading(null); }
   };

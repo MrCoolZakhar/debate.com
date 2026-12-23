@@ -28,7 +28,8 @@ import { committeeDisplayName } from '@/lib/presetNames';
 import { descriptionPlainText } from '@/lib/richDescription';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import type { CommitteeDraft } from '@/components/CommitteeEditorModal';
-import { BRAND } from './brandMarks';
+import { BRAND, bannerThumb } from './brandMarks';
+import { acronymProblem } from '@/lib/conferenceLabels';
 import PagePreview from './PagePreview';
 
 type Committee = CommitteeDraft & { key: string };
@@ -72,12 +73,17 @@ export interface ReviewStepProps {
   bannerPresets: string[];
   logoUploading: boolean;
   bannerUploading: boolean;
+  /** Why the last upload did not happen, or ''. */
+  logoError: string;
+  bannerError: string;
   onPickLogo: (file: File) => void;
   onPickBanner: (file: File) => void;
   /** The description we write when theirs is blank, shown as what goes on the page. */
   autoDescription: string;
   /** "€45" when a delegate fee was typed, else ''. */
   feeLabel: string;
+  /** Publishing opens delegate applications (free, or a fee was typed). */
+  delegateOpen: boolean;
   feeEditor: ReactNode;
   onEditCommittee: (c: Committee) => void;
   onAddCommittee: () => void;
@@ -233,6 +239,8 @@ function Seg<V extends string>({ value, options, onChange }: { value: string; op
 export default function ReviewStep(p: ReviewStepProps) {
   const v = p.values;
   const [open, setOpen] = useState<Row | null>(null);
+  // Until they type, the description editor shows our text without storing it, so it keeps following their answers.
+  const [aboutTouched, setAboutTouched] = useState(false);
   const [hover, setHover] = useState<Row | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
@@ -256,8 +264,7 @@ export default function ReviewStep(p: ReviewStepProps) {
           <span className="gv-rv-ico">{icon}</span>
           <div style={{ minWidth: 0 }}>{summary}</div>
           <button type="button" className={`gv-rv-edit${isOpen ? ' gv-done' : ''}`} aria-expanded={isOpen} onClick={() => {
-            // Editing starts from the text the page would show.
-            if (!isOpen && r === 'about' && !ownDescription && p.autoDescription) p.set({ description: p.autoDescription });
+            setAboutTouched(false);
             setOpen(isOpen ? null : r);
           }}>
             {isOpen ? 'Done' : 'Edit'}
@@ -289,7 +296,7 @@ export default function ReviewStep(p: ReviewStepProps) {
               countryCode={code} country={v.country} city={v.city} when={when}
               format={v.format} studentLevel={v.studentLevel} expectedDelegates={v.expectedDelegates}
               description={shownDescription} links={links} committees={p.committees} renderEmblem={p.renderEmblem}
-              hot={lit}
+              hot={lit} delegateOpen={p.delegateOpen}
             />
           </div>
         </div>
@@ -312,22 +319,25 @@ export default function ReviewStep(p: ReviewStepProps) {
                   <div><label htmlFor="rv-acr">Acronym</label><input id="rv-acr" type="text" value={v.acronym} onChange={(e) => p.set({ acronym: e.target.value })} /></div>
                 </div>
                 {!v.fullName.trim() && <span className="gv-ed-err">Your conference needs its full name.</span>}
+                {acronymProblem(v.acronym) && <span className="gv-ed-err">{acronymProblem(v.acronym)}</span>}
                 <div>
                   <label>Logo</label>
                   <button type="button" className="gv-ed-btn" onClick={() => logoInput.current?.click()} disabled={p.logoUploading}>
                     <Upload size={15} strokeWidth={1.8} />{p.logoUploading ? 'Uploading' : 'Change logo'}
                   </button>
+                  {p.logoError && <div className="gv-ed-err" role="alert">{p.logoError}</div>}
                 </div>
                 <div>
                   <label>Banner</label>
                   <div className="gv-ed-presets">
                     {p.bannerPresets.map((src) => (
-                      <button key={src} type="button" className="gv-pre" aria-label="Use this banner" aria-pressed={v.bannerUrl === src} style={{ backgroundImage: `url("${src}")` }} onClick={() => p.set({ bannerUrl: src })} />
+                      <button key={src} type="button" className="gv-pre" aria-label="Use this banner" aria-pressed={v.bannerUrl === src} style={{ backgroundImage: `url("${bannerThumb(src)}")` }} onClick={() => p.set({ bannerUrl: src })} />
                     ))}
                     <button type="button" className="gv-ed-btn" onClick={() => bannerInput.current?.click()} disabled={p.bannerUploading}>
                       <Upload size={15} strokeWidth={1.8} />{p.bannerUploading ? 'Uploading' : 'Upload your own'}
                     </button>
                   </div>
+                  {p.bannerError && <div className="gv-ed-err" role="alert">{p.bannerError}</div>}
                 </div>
               </>,
             )}
@@ -361,8 +371,8 @@ export default function ReviewStep(p: ReviewStepProps) {
                   <div><label htmlFor="rv-city">City</label><input id="rv-city" type="text" value={v.city} onChange={(e) => p.set({ city: e.target.value })} /></div>
                 </div>
                 {!v.city.trim() && <span className="gv-ed-err">Add the city, delegates look for it.</span>}
-                <div><label>Format</label><Seg value={v.format} options={[{ v: 'in-person', l: 'In person' }, { v: 'online', l: 'Online' }]} onChange={(f) => p.set({ format: f })} /></div>
-                <div><label>Level</label><Seg value={v.studentLevel} options={[{ v: 'school', l: 'High school' }, { v: 'university', l: 'University' }]} onChange={(l) => p.set({ studentLevel: l })} /></div>
+                <div><label>Format</label><Seg value={v.format} options={[{ v: 'in-person', l: 'In person' }, { v: 'online', l: 'Online' }, { v: 'hybrid', l: 'Hybrid' }]} onChange={(f) => p.set({ format: f })} /></div>
+                <div><label>Level</label><Seg value={v.studentLevel} options={[{ v: 'school', l: 'High school' }, { v: 'university', l: 'University' }, { v: 'both', l: 'Both' }]} onChange={(l) => p.set({ studentLevel: l })} /></div>
               </>,
             )}
 
@@ -402,7 +412,8 @@ export default function ReviewStep(p: ReviewStepProps) {
             {row('about', ico(FileText),
               <><div className="gv-rv-k">Description</div><div className="gv-rv-s" style={{ marginTop: 0 }}>{shownDescription ? excerpt(descriptionPlainText(shownDescription), 150) : 'Not added'}</div></>,
               <RichDescriptionEditor
-                aria-label="Description" value={v.description} onChange={(d) => p.set({ description: d })}
+                aria-label="Description" value={aboutTouched || ownDescription ? v.description : p.autoDescription}
+                onChange={(d) => { setAboutTouched(true); p.set({ description: d }); }}
                 placeholder="What makes your conference worth the trip" maxLength={1500} minHeight={110}
                 accent="#1B3828" onAccent="#FFFFFF"
                 style={{ width: '100%', fontSize: 14, color: '#1C1410', background: '#FFFFFF', border: '1.5px solid #E2D9C6', borderRadius: 12 }}

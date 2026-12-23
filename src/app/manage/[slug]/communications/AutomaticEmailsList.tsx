@@ -34,7 +34,7 @@ import {
 import { STORE_CSS, INK, INK_SOFT, FOREST, GOLD, IVORY } from '../store/storeKit';
 import { DASH_CSS, OWED } from '../financials/dashboardKit';
 import { Emoji3D } from '@/components/neu';
-import { BackLink, CommsTitle, OnOffSwitch } from './commsKit';
+import { OnOffSwitch } from './commsKit';
 
 export interface AutoRow {
   key: string;
@@ -332,7 +332,7 @@ function scrollToGroup(title: string) {
 }
 
 export default function AutomaticEmailsList({
-  groups, alwaysSent, accent = FOREST, acronym, onBack, onToggle, onPreview, onEdit, top, embedded,
+  groups, alwaysSent, accent = FOREST, acronym, onToggle, onPreview, onEdit, top,
 }: {
   groups: AutoGroup[];
   /** The money emails Gavelling always sends (alwaysOnEmails.ts). */
@@ -340,10 +340,6 @@ export default function AutomaticEmailsList({
   /** The conference's email colour, for the drawn thumbnails. */
   accent?: string;
   acronym?: string;
-  onBack: () => void;
-  /** Drawn as a tab of the Communications page ("Your messages"): the page
-   *  carries the title and the tabs, so no back link and no title here. */
-  embedded?: boolean;
   onToggle: (key: string) => void;
   onPreview: (key: string) => void;
   onEdit: (key: string) => void;
@@ -359,12 +355,6 @@ export default function AutomaticEmailsList({
       <style>{STORE_CSS}</style>
       <style>{DASH_CSS}</style>
       <style>{AE_CSS}</style>
-      {!embedded && (
-        <>
-          <BackLink onClick={onBack} />
-          <CommsTitle lead="Automatic" gold="Emails" />
-        </>
-      )}
       {top}
 
       {/* The one focal card */}

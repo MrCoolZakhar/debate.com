@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import { CaucusState, Committee } from '@/lib/types';
 import { getCountryDisplayName } from '@/lib/countries';
@@ -165,7 +165,7 @@ const metaOf = (item: FeedItem): NoteMeta => ({
 // server holds the exact text. Local text always wins over a read.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersion = 0, compact = false }: {
+function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersion = 0, compact = false }: {
   committee: Committee; chairName: string; currentCountry: string | null;
   /** Bumped by the chair page on every realtime `feedback` event — the refetch key. */
   feedbackVersion?: number;
@@ -528,6 +528,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
 
   // The cards in the order they are drawn: the focus recede reads this.
   const items: FeedItem[] = useMemo(() => sections.flatMap((sc) => sc.items), [sections]);
+  const itemIndex = useMemo(() => new Map(items.map((it, i) => [it, i])), [items]);
 
   // What a read needs, as of the latest render (applied when the read lands, not when it started).
   const inputsRef = useRef<{ speeches: MatchSpeech[]; replies: MatchReply[]; live: MatchCard | null; next: MatchCard[]; itemKeys: Set<string>; upcoming: typeof upcoming }>({
@@ -1122,7 +1123,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
           <div className={compact ? 'flex flex-col justify-start gap-1.5 pt-1 pb-4 px-3' : 'flex flex-col justify-start gap-2 pt-2 pb-6 px-6'}>
             {sections.flatMap((sc) => [
               sectionHeader(sc),
-              ...sc.items.map((item) => renderItem(item, items.indexOf(item))),
+              ...sc.items.map((item) => renderItem(item, itemIndex.get(item)!)),
             ])}
           </div>
         </div>
@@ -1130,3 +1131,7 @@ export default function FeedbackLogPanel({ committee, chairName, currentCountry,
     </div>
   );
 }
+
+// Memoised: the chair page re-renders on every tick of the speaker clock, and nothing drawn
+// here depends on it.
+export default memo(FeedbackLogPanel);

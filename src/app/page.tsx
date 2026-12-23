@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { pageMetadata, JSONLD_LOGO } from '@/lib/seo';
 import StagefrontClient from './conferences/StagefrontClient';
-import { fetchFeaturedHomepage, fetchHomepageConferenceTotal, fetchListedConferences, fetchPlatformStats } from '@/lib/listedConferences';
+import { fetchFeaturedHomepage, fetchHomepageConferenceTotal, fetchListedConferences, fetchPlatformStats, isUpcoming } from '@/lib/listedConferences';
 import { articles, latestMonthlyUpdate } from './blog/posts';
 import type { HomeGuide } from './conferences/landing-lab/HomeSections';
 import { listGuides } from '@/lib/premiumGuides';
 import { guideCover } from '@/lib/premiumGuides/covers';
 import { fetchJobHomepage } from '@/lib/jobBoard';
+import { loadSpotlights } from '@/lib/runningSpotlights';
+import { isGavellingListing, listingMeta } from '@/lib/listings';
 
 // The cards and the trust counts are read here, on the
 // server, so they are real in the HTML (they used to render "—" until a
@@ -39,7 +41,7 @@ export const metadata: Metadata = pageMetadata({
 // No extra link row under the page (removed 24 Sep 2026: it read as a second
 // footer). Every hub it carried is reached by a plain server-rendered <a> on
 // this page already: the site nav (/sessions, /about, /contact), the page's own
-// sections (/conferences/explore, /conferences/roles,
+// sections (/conferences/explore, /jobs,
 // /organisers) and FooterLegal (/conferences/all, /blog, /create, /join).
 
 const organizationSchema = {
@@ -135,13 +137,22 @@ function homeGuides(): HomeGuide[] {
 }
 
 export default async function HomePage() {
-  const [conferences, stats, featured, jobs] = await Promise.all([
+  const [all, stats, featured, jobs, spots] = await Promise.all([
     fetchListedConferences(),
     fetchPlatformStats(),
     fetchFeaturedHomepage(),
     // The Job Board section: up to 6 cards in the owner's order ([] on failure).
     fetchJobHomepage(),
+    loadSpotlights(),
   ]);
+  // The numbers are worked out here, and only conferences the page can draw (upcoming, or in the
+  // hero) are sent to the browser: the whole list, past ones too, used to ride along on every visit.
+  const inHero = new Set(featured.map(f => f.conference_id));
+  const delegates = all.reduce((s, c) => s + (isGavellingListing(c) ? 0 : Math.min(20000, c.expected_delegates || 0)), 0) + 20000;
+  const counts = { conferences: all.length, countries: new Set(all.map(c => c.country)).size, delegates };
+  const conferences = all.filter(c => inHero.has(c.id) || isUpcoming(c)).map(({ listing_meta, ...c }) => ({
+    ...c, updated_at: null, is_demo: null, listing_meta: listing_meta ? { checked_at: '', delegates_known: !!listingMeta({ listing_meta })?.delegates_known } : null,
+  }));
   // The homepage counts Gavelling listings too (owner, 29 Oct 2026).
   const homeTotal = await fetchHomepageConferenceTotal(stats);
   const homeStats = stats && homeTotal != null ? { ...stats, total_conferences: homeTotal } : stats;
@@ -155,7 +166,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
-      <StagefrontClient conferences={conferences} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
+      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
     </>
   );
 }

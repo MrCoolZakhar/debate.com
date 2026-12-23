@@ -2,8 +2,8 @@
 
 // Delegation invite landing: /invites/delegation/[token]
 //
-// A head delegate or faculty advisor shares this link from the top of their
-// delegation portal (/delegation/[societyId]).
+// A head delegate or faculty advisor shares this link with "Copy invite link"
+// on the delegation card of the conference page.
 //
 //  1. Signed out: the token is resolved anonymously (`resolve_delegation_invite`)
 //     so the page can say which delegation and conference it is for, and the

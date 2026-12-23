@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import { supabase } from '@/lib/supabase';
 import SiteFooter from '@/components/SiteFooter';
+import SpotlightShelf from '@/components/conferences/SpotlightShelf';
+import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import type { JobBoardPage, JobListingResult } from '@/lib/jobBoard';
 import { cleanFilters } from '@/lib/jobBoard';
 import JobBoardClient from './JobBoardClient';
@@ -52,7 +54,7 @@ export default async function JobsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = readJobQuery(paramSource(await searchParams));
-  const [page, detail] = await Promise.all([readFirstPage(jobFiltersOf(query)), readListing(query.listing)]);
+  const [page, detail, spots] = await Promise.all([readFirstPage(jobFiltersOf(query)), readListing(query.listing), loadSpotlights()]);
 
   return (
     <div className="relative flex flex-col min-h-screen" style={{ backgroundColor: IVORY, overflowX: 'clip', fontFamily: 'var(--font-brand), sans-serif' }}>
@@ -65,7 +67,10 @@ export default async function JobsPage({ searchParams }: {
         {/* A failed server read leaves the client to read the board itself;
             it then shows its own skeletons and, if that fails too, the error. */}
         {/* The footer is drawn by the client: on the landing, never in the split view. */}
-        <JobBoardClient initialQuery={query} initialPage={page} initialError={null} initialDetail={detail} footer={<SiteFooter />} />
+        <JobBoardClient initialQuery={query} initialPage={page} initialError={null} initialDetail={detail} footer={<>
+          <SpotlightShelf conferences={spotlightsFor(spots)} title="Going as a Delegate?" style={{ width: '100%', maxWidth: 1760, margin: '0 auto', padding: '20px clamp(16px, 4vw, 48px) 56px' }} />
+          <SiteFooter />
+        </>} />
       </div>
     </div>
   );

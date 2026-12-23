@@ -16,6 +16,7 @@ import { Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { LogoDisc } from '@/components/LogoDisc';
 import { useConfirmModal } from '@/components/ConfirmModal';
+import { notifyErr } from '@/lib/appNotify';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { OUTFIT, MONO } from '@/app/account/accountUi';
 import { NEU, NEU_GRADIENTS, EASE } from '@/components/neu';
@@ -68,7 +69,7 @@ export function ConferenceDraftsSection() {
     });
     if (!confirmed) return;
     const a = await deleteConferenceDraft(d.token);
-    if (a.kind !== 'ok' || !a.data.ok) return;
+    if (a.kind !== 'ok' || !a.data.ok) { notifyErr('Could not delete this draft. Please try again'); return; }
     if (readLocalDraftToken() === d.token) writeLocalDraftToken(null);
     setDrafts((prev) => prev.filter((x) => x.token !== d.token));
   }

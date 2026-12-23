@@ -4,7 +4,6 @@
 
 import { DEMO_HREF, DEMO_ID } from '../../landing/demo';
 import DemoPicker from '../../components/command/DemoPicker';
-import PressRedirect from '../../components/news/PressRedirect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
@@ -34,15 +33,15 @@ import { HoverHint } from '@/components/HoverHint';
 import { CharacterProfileProvider } from '../../components/character/CharacterProfileHost';
 import { useBackroomMessages } from '../../components/messages/useBackroomMessages';
 
-interface NavItem { href: string; label: string; icon: React.ReactNode; section?: string; external?: boolean }
+interface NavItem { href: string; label: string; icon: React.ReactNode; section?: string }
 
 function navFor(role: CrisisRole, base: string): NavItem[] {
-  // The whole sidebar for every role, even pages still being built (Peter, 26 Oct 2026).
+  // The whole sidebar for every role (Peter, 26 Oct 2026).
   const ic = (I: typeof Home) => <I size={19} strokeWidth={1.6} />;
   const map: NavItem = { href: `${base}/map`, label: 'Map', icon: ic(MapIcon) };
   const news = (section?: string): NavItem => ({ href: `${base}/news`, label: 'News', icon: ic(Newspaper), section });
   const meetings = (section?: string): NavItem => ({ href: `${base}/meetings`, label: 'Meetings', icon: ic(CalendarClock), section });
-  const characters = (section?: string, label = 'Characters'): NavItem => ({ href: `${base}/characters`, label, icon: ic(ContactRound), section });
+  const characters = (section?: string): NavItem => ({ href: `${base}/characters`, label: 'Characters', icon: ic(ContactRound), section });
   const resources = (section?: string): NavItem => ({ href: `${base}/resources`, label: 'Resources', icon: ic(Boxes), section });
   // Messages between delegates and the crisis team outside a directive (docs/crisis/sql/052).
   const messages = (section?: string): NavItem => ({ href: `${base}/messages`, label: 'Messages', icon: ic(MessagesSquare), section });
@@ -72,12 +71,8 @@ function navFor(role: CrisisRole, base: string): NavItem[] {
   if (role === 'chair') {
     return [{ href: base, label: 'Front room', icon: ic(Presentation) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters()];
   }
-  if (role === 'press') {
-    // Crisis press is the conference's own Press Desk (owner, 14 Dec 2026): the layout sends a press member there, so no nav.
-    return [];
-  }
   // Delegates: "Cabinet" (Peter, 26 Oct 2026). History is a tab inside the Map page for everybody (27 Oct 2026).
-  return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters(undefined, 'Characters')];
+  return [{ href: base, label: 'My crisis', icon: ic(Home) }, { href: `${base}/directives`, label: 'Directives', icon: ic(ScrollText) }, map, news(), meetings(), characters()];
 }
 
 /** The red count on a rail or phone-bar icon (unread messages). */
@@ -165,7 +160,7 @@ function Rail({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; b
       <nav ref={nav} className="flex-1 overflow-y-auto overflow-x-hidden" style={{ padding: '8px 12px', scrollbarWidth: 'none', position: 'relative' }}>
         <span ref={pill} aria-hidden className="motion-reduce:!transition-none" style={{ position: 'absolute', left: 12, right: 12, top: 0, height: 42, borderRadius: 12, background: '#F8EFE5', boxShadow: '0 4px 14px rgba(20,4,4,0.3)', opacity: 0, pointerEvents: 'none' }} />
         {items.map((it, i) => {
-          const active = !it.external && (it.href === pathname || (it.href !== crisisBase(v.ref) && pathname?.startsWith(it.href + '/')));
+          const active = it.href === pathname || (it.href !== crisisBase(v.ref) && pathname?.startsWith(it.href + '/'));
           const header = it.section && it.section !== items[i - 1]?.section ? it.section : null;
           return (
             <div key={it.href}>
@@ -174,8 +169,6 @@ function Rail({ v, items, badges }: { v: CrisisContextValue; items: NavItem[]; b
                 const link = (
                   <Link
                     href={it.href}
-                    target={it.external ? '_blank' : undefined}
-                    rel={it.external ? 'noopener noreferrer' : undefined}
                     data-rail-active={active ? 'true' : undefined}
                     onClick={() => setOpen(false)}
                     className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
@@ -267,7 +260,7 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
             {rest.map((it) => {
               const active = it.href === pathname || (pathname?.startsWith(it.href + '/') ?? false);
               return (
-                <Link key={it.href} href={it.href} target={it.external ? '_blank' : undefined} rel={it.external ? 'noopener noreferrer' : undefined} role="menuitem" className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]" style={{ gap: 12, height: 44, padding: '0 12px', borderRadius: 11, textDecoration: 'none', fontWeight: 600, fontSize: 14.5, background: active ? '#F8EFE5' : 'transparent', color: active ? CK.red2 : 'rgba(255,232,214,0.9)' }}>
+                <Link key={it.href} href={it.href} role="menuitem" className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]" style={{ gap: 12, height: 44, padding: '0 12px', borderRadius: 11, textDecoration: 'none', fontWeight: 600, fontSize: 14.5, background: active ? '#F8EFE5' : 'transparent', color: active ? CK.red2 : 'rgba(255,232,214,0.9)' }}>
                   <span style={{ position: 'relative', lineHeight: 0 }}>{it.icon}<NavBadge n={badges[it.href]} /></span><span>{it.label}</span>
                 </Link>
               );
@@ -277,7 +270,7 @@ function TopBar({ v, items, badges }: { v: CrisisContextValue; items: NavItem[];
         {shown.map((it) => {
           const active = it.href === pathname;
           return (
-            <Link key={it.href} href={it.href} target={it.external ? '_blank' : undefined} rel={it.external ? 'noopener noreferrer' : undefined} className="flex flex-col items-center focus:outline-none" style={{ gap: 2, fontSize: 10.5, fontWeight: 700, textDecoration: 'none', color: active ? CK.gold : 'rgba(255,232,214,0.78)', padding: '4px 6px' }}>
+            <Link key={it.href} href={it.href} className="flex flex-col items-center focus:outline-none" style={{ gap: 2, fontSize: 10.5, fontWeight: 700, textDecoration: 'none', color: active ? CK.gold : 'rgba(255,232,214,0.78)', padding: '4px 6px' }}>
               <span style={{ position: 'relative', lineHeight: 0 }}>{it.icon}<NavBadge n={badges[it.href]} /></span>
               <span>{it.label}</span>
             </Link>
@@ -370,8 +363,6 @@ export default function CrisisLayout({ children }: { children: React.ReactNode }
   }
 
   const v = gate.value;
-  // A press member has no pages inside the crisis: the conference Press Desk acts for every committee (owner, 14 Dec 2026).
-  if (v.role === 'press') return <CrisisProvider value={v}><PressRedirect /></CrisisProvider>;
   return (
     <CrisisProvider value={v}>
       <CharacterProfileProvider>

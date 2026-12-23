@@ -3,7 +3,6 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import type { EmailOtpType, User } from '@supabase/supabase-js';
-import { PENDING_BASICS_COOKIE, pendingBasicsFor } from '@/lib/pendingBasics';
 
 // This route reads request cookies and must never be cached or prerendered.
 export const dynamic = 'force-dynamic';
@@ -153,47 +152,8 @@ export async function GET(request: NextRequest) {
     return `${origin}${next}`;
   }
 
-  /**
-   * Nationality and date of birth asked on /auth/signup BEFORE "Sign up with
-   * Google", parked in a short-lived cookie (src/lib/pendingBasics.ts). This
-   * route is the first thing that runs after Google, so it writes them here,
-   * before destinationFor decides whether the basics screen is still needed.
-   * Only for an account created after the answers were given, only into EMPTY
-   * columns (each update is conditional on the column being null), and the
-   * cookie is cleared whatever happens, so it is used at most once.
-   */
-  async function applyPendingBasics(user: User): Promise<void> {
-    const raw = cookieStore.get(PENDING_BASICS_COOKIE)?.value;
-    if (!raw) return;
-    try {
-      const basics = pendingBasicsFor(raw, user.created_at);
-      if (basics) {
-        const a = await supabase
-          .from('profiles')
-          .update({ nationality: basics.nationality })
-          .eq('id', user.id)
-          .is('nationality', null);
-        const b = await supabase
-          .from('profiles')
-          .update({ date_of_birth: basics.dateOfBirth })
-          .eq('id', user.id)
-          .is('date_of_birth', null);
-        // supabase-js resolves on a failed write. Keep the cookie then, so
-        // /auth/onboarding can try again from it.
-        if (a.error || b.error) return;
-      }
-    } catch {
-      // Never break a sign-in over this. destinationFor re-reads the row, so a
-      // write that did not land still routes to the basics screen, and
-      // /auth/onboarding retries from the same cookie.
-      return;
-    }
-    cookieStore.set(PENDING_BASICS_COOKIE, '', { path: '/', maxAge: 0 });
-  }
-
   /** Every signed-in exit of this route goes through here. */
   async function land(user: User): Promise<string> {
-    await applyPendingBasics(user);
     return destinationFor(user.id, user.created_at);
   }
 

@@ -134,7 +134,7 @@ export default function AboutClient() {
           </p>
           <button
             onClick={() => { setOpen(true); setSubmitted(false); }}
-            className="inline-flex items-center gap-2 mt-8 px-8 py-3 rounded-full font-bold text-sm tracking-wide uppercase transition-all duration-150"
+            className="inline-flex items-center gap-2 mt-8 px-8 py-3 rounded-full font-bold text-sm transition-all duration-150"
             style={{ border: '1.5px solid rgba(238, 217, 138, 0.4)', color: '#EED98A', background: 'transparent', cursor: 'pointer' }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(238, 217, 138, 0.12)'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
@@ -165,7 +165,7 @@ export default function AboutClient() {
                 style={{ backgroundColor: 'rgba(27, 56, 40, 0.1)', border: '1px solid rgba(27, 56, 40, 0.3)' }}>
                 <span style={{ fontSize: 28, color: '#1B3828' }}>✓</span>
               </div>
-              <Button onClick={() => setOpen(false)} className="uppercase max-sm:h-11 max-sm:px-6" style={{ backgroundColor: '#1B3828', color: '#EED98A', borderRadius: '12px', fontWeight: 700 }}>
+              <Button onClick={() => setOpen(false)} className="max-sm:h-11 max-sm:px-6" style={{ backgroundColor: '#1B3828', color: '#EED98A', borderRadius: '12px', fontWeight: 700 }}>
                 {t('about_btn_close')}
               </Button>
             </div>
@@ -188,11 +188,11 @@ export default function AboutClient() {
                 <Textarea id="amb-exp" placeholder={t('about_placeholder_experience')} value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} rows={4} style={{ ...inputStyle, resize: 'none' }} />
               </div>
               <div className="flex gap-3 pt-2">
-                <Button variant="outline" onClick={() => setOpen(false)} className="flex-1 uppercase max-sm:h-11"
+                <Button variant="outline" onClick={() => setOpen(false)} className="flex-1 max-sm:h-11"
                   style={{ borderColor: 'rgba(28, 20, 16, 0.2)', color: '#9A8A78', backgroundColor: 'transparent', borderRadius: '12px' }}>
                   {t('about_btn_cancel')}
                 </Button>
-                <Button onClick={handleSubmit} disabled={!form.name || !form.email || !form.country} className="flex-1 uppercase max-sm:h-11"
+                <Button onClick={handleSubmit} disabled={!form.name || !form.email || !form.country} className="flex-1 max-sm:h-11"
                   style={{ backgroundColor: '#1B3828', color: '#EED98A', borderRadius: '12px', fontWeight: 800, opacity: (!form.name || !form.email || !form.country) ? 0.45 : 1 }}>
                   {t('about_btn_submit')}
                 </Button>

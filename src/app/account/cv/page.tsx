@@ -43,6 +43,7 @@ export default function CVPage() {
   const { user, session, profile, loading: authLoading } = useAuth();
   const [entries, setEntries]       = useState<CVEntry[]>([]);
   const [loading, setLoading]       = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [modalEntry, setModalEntry] = useState<CVEntry | null>(null);
   const [modalOpen, setModalOpen]   = useState(false);
   const [copied, setCopied]         = useState(false);
@@ -80,10 +81,13 @@ export default function CVPage() {
   const fetchEntries = useCallback(async () => {
     if (!user || !session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('mun_cv_entries')
       .select('id, entry_type, conference_name, committee, allocation, expertise_level, award, awards, photos, description, logo_url, conference_id, event_date, source, created_at, is_private')
       .eq('user_id', user.id);
+    // A failed read is not an empty CV: nothing is shown as empty and the level is left alone.
+    if (error) { setLoadFailed(true); setLoading(false); return; }
+    setLoadFailed(false);
     const rows = ((data as CVEntry[]) ?? []).map((r) => ({
       ...r,
       entry_type: r.entry_type ?? 'delegate',
@@ -162,7 +166,8 @@ export default function CVPage() {
   const handleDelete = useCallback(async (id: string) => {
     if (!session || !user) return;
     const supabase = getAuthedClient(session.access_token);
-    await supabase.from('mun_cv_entries').delete().eq('id', id);
+    const { data, error } = await supabase.from('mun_cv_entries').delete().eq('id', id).select('id');
+    if (error || !data?.length) return false;
     setEntries((prev) => {
       const next = prev.filter((e) => e.id !== id);
       syncExperienceLevel(supabase, user.id, next.length);
@@ -230,6 +235,15 @@ export default function CVPage() {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader size={56} label="Loading your CV" />
+      </div>
+    );
+  }
+
+  if (loadFailed && entries.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 px-4 text-center">
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>Could not load your CV</p>
+        <button type="button" onClick={() => { setLoading(true); fetchEntries(); }} className="gv-acct-btn">Try again</button>
       </div>
     );
   }

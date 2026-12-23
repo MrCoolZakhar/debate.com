@@ -19,26 +19,6 @@ function mailto(subject: string, body?: string): string {
   return `mailto:${LISTINGS_INBOX}?${q}`;
 }
 
-/** "Is this your conference? Claim it free": an email to us, reviewed by a person every day. */
-export function claimMailto(fullName: string, slug: string): string {
-  return mailto(
-    `Claim ${fullName} on Gavelling`,
-    [
-      'Hi Gavelling team,',
-      '',
-      `I help run ${fullName} and would like to manage its page: https://gavelling.com/conferences/${slug}`,
-      '',
-      'My role in the conference:',
-      '',
-      'How you can check it is me (for example, this email comes from the conference\'s own address, or I can message you from its official Instagram):',
-      '',
-      'The email address of my Gavelling account (sign up first if you have none):',
-      '',
-      'Thank you',
-    ].join('\n'),
-  );
-}
-
 /** "Not right? Ask us to correct or remove it". */
 export function correctionMailto(fullName: string, slug: string): string {
   return mailto(

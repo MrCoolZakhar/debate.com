@@ -35,7 +35,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ImagePlus, RotateCcw, Loader2, Lock, X, Users2, Newspaper, Landmark, Zap, Minus, Plus, ChevronDown, Check, Languages } from 'lucide-react';
+import { ImagePlus, RotateCcw, Loader2, Lock, X, Landmark, Minus, Plus, ChevronDown, Check, Languages } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CircleFlag } from '@/components/CircleFlag';
 import { viewBox, useReposition } from '@/lib/visualViewport';
@@ -530,15 +530,6 @@ export interface CommitteeSetupDraft {
   workingLanguage?: string | null;
 }
 
-export function emptyCommitteeSetupDraft(): CommitteeSetupDraft {
-  return {
-    name: '', abbreviation: '', topics: [], difficulty: 'intermediate',
-    roster: [], groups: [], delegationSize: 1,
-    logoUrl: null, emblemManuallySet: false, presetRosterMode: null,
-    workingLanguage: DEFAULT_COMMITTEE_LANGUAGE,
-  };
-}
-
 /** THE emblem a committee ships with, DERIVED, never stored in two places:
  *  the organiser's own choice when they made one, otherwise whatever the name
  *  and acronym resolve to. Both callers write exactly this to `logo_url`.
@@ -563,15 +554,6 @@ export function seatNounsOf(type: CommitteeType, isCharacterRoster: boolean): { 
   return isCharacterRoster ? { noun: 'character', plural: 'characters' } : { noun: 'country', plural: 'countries' };
 }
 
-/** The type as an icon and an ink colour — an icon beside a plain word, never a
- *  status pill (CLAUDE.md §8). Written as four literal elements rather than a
- *  returned component type, so nothing creates a component during render. */
-export function CommitteeTypeGlyph({ type, size = 14 }: { type: CommitteeType; size?: number }) {
-  if (type === 'crisis') return <Zap size={size} strokeWidth={2.2} />;
-  if (type === 'custom' || type === 'specialised') return <Users2 size={size} strokeWidth={2.2} />;
-  if (type === 'press') return <Newspaper size={size} strokeWidth={2.2} />;
-  return <Landmark size={size} strokeWidth={2.2} />;
-}
 export function committeeTypeAccent(type: CommitteeType): string {
   return type === 'crisis' ? '#8B2020' : (type === 'custom' || type === 'specialised') ? '#7A5416' : type === 'press' ? '#2F6076' : '#1B3828';
 }

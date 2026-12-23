@@ -30,8 +30,7 @@ const INK_55 = '#6B5F52';
 const CARD = '#FFFDF8';
 
 const eyebrow: React.CSSProperties = {
-  fontFamily: SANS, fontWeight: 700, fontSize: 'clamp(12px, 0.8vw, 14px)', letterSpacing: '0.14em',
-  textTransform: 'uppercase', color: GOLD, margin: '0 0 10px 0',
+  fontFamily: SANS, fontWeight: 700, fontSize: 'clamp(12px, 0.8vw, 14px)', color: GOLD, margin: '0 0 10px 0',
 };
 
 // Every text link on the page is bold and underlined (owner, 25 Sep 2026).
@@ -236,7 +235,7 @@ export function LearnMunSection({ guides }: { guides: HomeGuide[] }) {
                   </p>
                   <span
                     className="inline-flex items-center justify-center gap-2"
-                    style={{ marginTop: 14, minHeight: 44, padding: '0 18px', borderRadius: 12, background: 'linear-gradient(135deg, #F4E4A6 0%, #EED98A 38%, #D6B24C 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(120,86,14,0.25), 0 8px 20px -6px rgba(182,135,31,0.55)', color: '#1C1410', fontFamily: SANS, fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+                    style={{ marginTop: 14, minHeight: 44, padding: '0 18px', borderRadius: 12, background: 'linear-gradient(135deg, #F4E4A6 0%, #EED98A 38%, #D6B24C 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(120,86,14,0.25), 0 8px 20px -6px rgba(182,135,31,0.55)', color: '#1C1410', fontFamily: SANS, fontWeight: 800, fontSize: '14px' }}
                   >
                     <Lock size={15} strokeWidth={2.4} aria-hidden="true" /> Unlock with Unlimited
                   </span>

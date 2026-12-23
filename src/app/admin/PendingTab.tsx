@@ -31,7 +31,7 @@ import Loader from '@/components/Loader';
 import Avatar from '@/components/Avatar';
 import { HoverHint } from '@/components/HoverHint';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { BigStat, MONO, NUM, RED, WHITE_CARD, int, timeAgo } from './staffBits';
 
@@ -263,6 +263,7 @@ const linkBtn: React.CSSProperties = {
 
 export default function PendingTab() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [rows, setRows] = useState<PendingRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -282,10 +283,11 @@ export default function PendingTab() {
   const grouped = kind === 'applicant';
 
   const fetchPage = useCallback(async (offset: number) => {
-    if (!session) { setError('Not signed in.'); setRows([]); return; }
+    if (!userId) { setError('Not signed in.'); setRows([]); return; }
     if (offset === 0) setLoading(true); else setMore(true);
     setError(null);
-    const supabase = getAuthedClient(session.access_token);
+    const supabase = await getFreshAuthedClient();
+    if (!supabase) { setLoading(false); setMore(false); setError('Not signed in.'); return; }
     const pull = (from: number, limit: number) => supabase.rpc('admin_pending_people', {
       p_search: search || null,
       p_kind: kind,
@@ -338,7 +340,7 @@ export default function PendingTab() {
       else setCounts({});
     }
     setRows(r => (offset === 0 || !r ? page : [...r, ...page]));
-  }, [session, search, kind, grouped]);
+  }, [userId, search, kind, grouped]);
 
   useEffect(() => {
     if (authLoading) return;

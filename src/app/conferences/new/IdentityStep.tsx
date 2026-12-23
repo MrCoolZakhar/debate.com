@@ -15,10 +15,10 @@
  *
  * What stays exactly as it was on the old steps: the full name and a valid
  * acronym are required (acronymProblem), the dates are optional (or "to be
- * decided") and the last day may not be before the first. Since 22 Nov 2026
- * (owner) the logo is REQUIRED and a banner is always set: the page picks a
- * random bundled one until the organiser chooses another, so the banner can be
- * changed but never taken off.
+ * decided") and the last day may not be before the first. The logo is optional
+ * since 4 Dec 2026. A banner is always set (owner, 22 Nov 2026): the page picks
+ * a random bundled one until the organiser chooses another, so the banner can
+ * be changed but never taken off.
  */
 
 import { useRef, useState } from 'react';
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { DatePicker } from '@/components/DatePicker';
+import { bannerThumb } from './brandMarks';
 
 export interface IdentityStepProps {
   fullName: string;
@@ -321,7 +322,7 @@ export function IdentityStep(p: IdentityStepProps) {
                   style={{
                     height: 42, borderRadius: 12, padding: 0, cursor: 'pointer',
                     border: on ? `2px solid ${NEU.forest}` : '2px solid transparent',
-                    background: `center / cover no-repeat url(${src})`,
+                    background: `center / cover no-repeat url(${bannerThumb(src)})`,
                     boxShadow: NEU.outSm,
                   }}
                 >

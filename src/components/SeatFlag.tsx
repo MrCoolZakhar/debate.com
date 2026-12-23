@@ -68,11 +68,6 @@ export function useSeatGroup(country: string, seat?: SessionSeat | null): SeatGr
   return seatGroupFor(index, country);
 }
 
-/** The roster crest index in scope, or null outside a provider. */
-export function useSeatLogoIndex(): SeatLogoIndex | null {
-  return useContext(SeatArtContext);
-}
-
 /** Resolve a seat's mark. `logoUrl`, when given, wins over the roster index —
  *  pass it whenever the call site already holds the Delegate. */
 export function useSeatArt(country: string, logoUrl?: string | null): SlotArt {

@@ -57,11 +57,6 @@ export function broadcastMessage(b: SessionBroadcast): ChatMessage {
   return m;
 }
 
-/** A Secretariat message built here (never a row from `messages`). */
-export function isBroadcastMessage(m: ChatMessage): boolean {
-  return !!m.broadcast && m.sender === SECRETARIAT_SENDER && String(m.id).startsWith(BROADCAST_MESSAGE_PREFIX);
-}
-
 const mergeCache = new WeakMap<ChatMessage[], WeakMap<SessionBroadcast[], ChatMessage[]>>();
 const onlyCache = new WeakMap<SessionBroadcast[], ChatMessage[]>();
 

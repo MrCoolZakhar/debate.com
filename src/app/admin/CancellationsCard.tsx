@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, NEU_GRADIENTS, OUTFIT, EASE, NeuCard } from '@/components/neu';
 import { cancelReasonLabel } from '@/lib/subscriptionManage';
 import { int, NUM, fmtDate } from './staffBits';
@@ -36,21 +36,24 @@ function QuietLine({ children, tone }: { children: React.ReactNode; tone?: strin
 
 export default function CancellationsCard() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [c, setC] = useState<Cancellations | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
-    void supabase.rpc('admin_unlimited_cancellations', { p_days: 30 }).then(({ data, error: e }) => {
+    void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
+      const { data, error: e } = await supabase.rpc('admin_unlimited_cancellations', { p_days: 30 });
       if (!alive) return;
       if (e) { setError(e.message); return; }
       setC(data as Cancellations);
-    });
+    })();
     return () => { alive = false; };
-  }, [authLoading, session]);
+  }, [authLoading, userId]);
 
   if (error) return <QuietLine tone="#8B2020">Could not read cancellations: {error}</QuietLine>;
   if (!c) return <QuietLine>Reading cancellations</QuietLine>;

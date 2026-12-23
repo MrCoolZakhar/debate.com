@@ -21,13 +21,12 @@
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { extractFunctionErrorMessage } from '@/lib/payments';
-import { fetchUnlimitedDetail, notifyUnlimitedChanged, useUnlimitedDetail, type UnlimitedDetail } from '@/lib/unlimitedStatus';
+import { notifyUnlimitedChanged, useUnlimitedDetail, type UnlimitedDetail } from '@/lib/unlimitedStatus';
 
 // The plan object and its hook live in unlimitedStatus.ts, ONE store for every
 // reader (26 Sep 2026); re-exported here for the callers that import them from
 // this file.
 export { useUnlimitedDetail, type UnlimitedDetail };
-export const readUnlimitedDetail = fetchUnlimitedDetail;
 
 /** Tell every plan reader (yes/no and detail) that the plan changed. */
 export function notifyPlanChanged(userId?: string) {

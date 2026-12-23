@@ -26,10 +26,6 @@ import { BRAND } from './brandMarks';
 
 const DESIGN_W = 1200;
 const FONT = 'var(--font-brand), sans-serif';
-/** Publishing opens delegate applications only; the other roles are opened from the dashboard. */
-const ROLE_TILES: RoleTile[] = [
-  { role: 'delegate', label: 'Delegate', state: 'open', price: '' },
-];
 const SOCIAL_BG: Record<string, string> = {
   instagram: 'radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 90%)',
   facebook: '#0866FF', tiktok: '#000000', whatsapp: '#25D366',
@@ -56,6 +52,8 @@ export interface PagePreviewProps {
   renderEmblem: (c: Committee, size: number) => ReactNode;
   /** The section to light up (hovered or being edited in the overview). */
   hot: string | null;
+  /** Publishing opens delegate applications (free, or a fee was typed). The other roles are opened from the dashboard. */
+  delegateOpen: boolean;
 }
 
 function cap(s: string) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
@@ -85,6 +83,7 @@ export default function PagePreview(p: PagePreviewProps) {
     boxShadow: p.hot === s ? '0 0 0 14px rgba(238,217,138,0.5)' : undefined,
     transition: 'outline-color 200ms ease, box-shadow 200ms ease',
   });
+  const roleTiles: RoleTile[] = [{ role: 'delegate', label: 'Delegate', state: p.delegateOpen ? 'open' : 'closed', price: '' }];
   const place = [p.city.trim(), p.countryCode || p.country.trim()].filter(Boolean).join(', ');
   const level = p.studentLevel === 'school' ? 'High School' : p.studentLevel === 'both' ? 'University and High School' : cap(p.studentLevel) || 'Not set';
   const stats = [
@@ -137,7 +136,7 @@ export default function PagePreview(p: PagePreviewProps) {
         <div style={{ position: 'absolute', top: 300, right: 56, width: 340, borderRadius: 24, padding: '22px 18px 20px', background: 'linear-gradient(165deg, var(--gv-main) 0%, var(--gv-main-mid, #24493A) 100%)', boxShadow: '0 18px 44px rgba(27,56,40,0.30)', zIndex: 3 }}>
           <p style={{ margin: '0 4px', fontSize: 17, fontWeight: 800, color: '#EED98A' }}>Choose how you apply</p>
           <div style={{ height: 12 }} />
-          <RoleApplyCards tiles={ROLE_TILES} onPick={() => {}} />
+          <RoleApplyCards tiles={roleTiles} onPick={() => {}} />
         </div>
 
         {/* Stat strip overlapping the hero */}

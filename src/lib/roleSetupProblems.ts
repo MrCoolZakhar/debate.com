@@ -51,11 +51,6 @@ export function roleSetupProblems(cfg: RoleProblemInput | null | undefined): Rol
   return out;
 }
 
-/** Problems in one section of one role. */
-export function sectionProblemCount(cfg: RoleProblemInput | null | undefined, section: RoleProblemSection): number {
-  return roleSetupProblems(cfg).filter(p => p.section === section).length;
-}
-
 /**
  * The total over the roles the Applications tab lists. A role with a problem
  * has a date or a price stage, so it is always set up and listed, unless it was

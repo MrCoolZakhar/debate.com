@@ -1,10 +1,7 @@
 // ── InviteAcceptance ───────────────────────────────────────────────────────
 //
-// The data behind the organiser dashboard's dial (owner, 23 Sep 2026: "The
-// graph should be based on how many people in total they are expecting and how
-// many people have applied, ok maybe not just accepted"). The dial itself is
-// ./ApplicantsDial.tsx; this file only counts, per role, how many people have
-// APPLIED and how many of those are ACCEPTED.
+// Counts, per role, how many people have APPLIED and how many of those are
+// ACCEPTED, for the organiser pages.
 //
 // The rule, per role:
 //
@@ -127,11 +124,3 @@ export function applicationsByRole(apps: InviteAppRow[], chairInvites: ChairInvi
     { key: 'chairs', applied: chairsAccepted + waiting, accepted: chairsAccepted },
   ];
 }
-
-/** Display labels, in the dial's key order. */
-export const INVITE_ROLE_LABEL: Record<InviteRoleKey, string> = {
-  delegates: 'Delegates',
-  advisors: 'Faculty advisors',
-  observers: 'Observers',
-  chairs: 'Chairs',
-};

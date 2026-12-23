@@ -6,10 +6,9 @@
 // conference and currency, with the amount, the due date when the organiser set
 // one (invoices.due_date), and a button to /conferences/<slug>/pay.
 //
-// Two shapes: `PayNowCard` for one conference (the participant page) and
-// `PaymentsDueSection` for every conference (/account/conferences). Both render
-// nothing when nothing is owed, and nothing on a failed read (the /pay page
-// stays reachable from the application card either way).
+// `PaymentsDueSection` lists them for every conference (/account/conferences).
+// It renders nothing when nothing is owed, and nothing on a failed read (the /pay
+// page stays reachable from the application card either way).
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -70,12 +69,7 @@ function BalanceRow({ b, showConference, payHref }: { b: OpenBalance; showConfer
   const name = b.acronym || b.full_name || 'Conference';
   return (
     <div className="flex items-center gap-3.5 flex-wrap">
-      <div
-        className="flex-shrink-0 flex items-center justify-center"
-        style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'color-mix(in srgb, var(--gv-main) 7%, transparent)' }}
-      >
-        <CreditCard size={18} strokeWidth={2} style={{ color: 'var(--gv-main)' }} aria-hidden />
-      </div>
+      <CreditCard size={22} strokeWidth={1.75} className="flex-shrink-0" style={{ color: 'var(--gv-main)' }} aria-hidden />
       <div className="flex-1 min-w-0">
         {showConference && (
           <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: '#6B5F52', margin: 0 }}>{name}</p>
@@ -112,25 +106,6 @@ function BalanceRow({ b, showConference, payHref }: { b: OpenBalance; showConfer
         />
       )}
     </div>
-  );
-}
-
-/** One conference, on the participant page. `rows`: the caller already read
- *  my_open_balances for this conference (the dashboard's Payment section),
- *  so the card draws those instead of reading again. */
-export function PayNowCard({ userId, conferenceId, rows: given }: { userId: string | null; conferenceId: string; rows?: OpenBalance[] | null }) {
-  const own = useOpenBalances(given === undefined ? userId : null, conferenceId);
-  const rows = given === undefined ? own : given;
-  if (!rows || rows.length === 0) return null;
-  return (
-    <SectionCard>
-      <h3 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 19, color: '#1C1410', margin: '0 0 14px 0' }}>
-        Due now
-      </h3>
-      <div className="flex flex-col gap-4">
-        {rows.map(b => <BalanceRow key={`${b.conference_id}:${b.currency}`} b={b} showConference={false} />)}
-      </div>
-    </SectionCard>
   );
 }
 

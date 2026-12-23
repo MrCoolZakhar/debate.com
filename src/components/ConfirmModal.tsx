@@ -66,13 +66,25 @@ export function ConfirmModal({
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (loading || e.defaultPrevented) return;
-      if (e.key === 'Enter') { if (confirmDisabled) return; e.preventDefault(); onConfirm(); }
+      if (e.key !== 'Enter') return;
+      // A focused button, link or checkbox keeps its own Enter: on Cancel it must cancel.
+      if ((e.target as Element | null)?.closest?.('button, a, textarea, select, input[type="checkbox"], [role="button"]')) return;
+      if (confirmDisabled) return;
+      e.preventDefault();
+      onConfirm();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [loading, confirmDisabled, onConfirm]);
 
   const disabled = loading || confirmDisabled;
+
+  // Focus moves into the pop-up, so a second Enter cannot press the button that opened it.
+  // A dangerous action starts on Cancel. A field the body focused itself keeps the focus.
+  const focusOnOpen = useCallback((el: HTMLButtonElement | null) => {
+    if (el && !el.closest('[role="alertdialog"]')?.contains(document.activeElement)) el.focus();
+  }, []);
+  const startOnCancel = danger || confirmDisabled;
 
   return (
     <ModalOverlay
@@ -115,10 +127,11 @@ export function ConfirmModal({
           </label>
         )}
         <div className="gv-confirm-foot">
-          <button type="button" onClick={onCancel} disabled={loading} className="gv-confirm-btn gv-confirm-cancel">
+          <button ref={startOnCancel ? focusOnOpen : undefined} type="button" onClick={onCancel} disabled={loading} className="gv-confirm-btn gv-confirm-cancel">
             {cancelLabel}
           </button>
           <button
+            ref={startOnCancel ? undefined : focusOnOpen}
             type="button"
             onClick={onConfirm}
             disabled={disabled}

@@ -109,7 +109,7 @@ export const articles: BlogPost[] = [
     description: 'What is MUN Command? mymun’s session software, and the brands are merging. What it costs, what its free tier does not save, and where each tool actually wins.',
     category: 'software',
     date: '2026-08-13',
-    updated: '2026-12-22',
+    updated: '2026-12-23',
     readingMinutes: 10,
   },
   {
@@ -272,7 +272,7 @@ export const articles: BlogPost[] = [
     description: 'A detailed comparison of free MUN tools: Gavelling, spreadsheets, timer apps, and what actually works in a real session.',
     category: 'software',
     date: '2026-06-07',
-    updated: '2026-11-14',
+    updated: '2026-12-23',
     readingMinutes: 9,
   },
   {

@@ -282,7 +282,7 @@ export function OverviewTab({
           {!feeCharged && !totals ? (
             <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: C.inkSoft }}>This role is free.</p>
           ) : ledgerLoading ? (
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>Reading the ledger</p>
+            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>Loading their payments</p>
           ) : !totals ? (
             <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: C.inkSoft }}>No invoice yet.</p>
           ) : (
@@ -319,7 +319,7 @@ export function OverviewTab({
   );
 }
 
-/** Received / offline / outstanding, shown apart and never added (CLAUDE.md §3). */
+/** Received / offline / outstanding, shown apart and never added (.claude/rules/money.md). */
 export function MoneyStrip({ totals, compact }: { totals: LedgerTotals; compact?: boolean }) {
   const cells: { label: string; value: number; tint: string; title: string }[] = [
     { label: 'Received via Gavelling', value: totals.receivedCents, tint: C.forestLight, title: 'Succeeded Stripe payments' },

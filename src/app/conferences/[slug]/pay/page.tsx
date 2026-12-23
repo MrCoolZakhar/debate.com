@@ -17,8 +17,8 @@
 //   ReceiptsList    every payment as a receipt
 //   ActionsColumn   only the actions that apply (aid, add-ons, tickets, credits)
 // Everything shown comes from my_pay_overview (payApi.ts). Card payments run
-// inside Gavelling (CardPayPopup); manual conferences keep the proof upload
-// (payPanels.tsx) until prompt 96 replaces it.
+// inside Gavelling (CardPayPopup); manual conferences upload proof in
+// ManualPayPopup.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -180,7 +180,11 @@ export default function PayPage() {
     let cancelled = false;
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const { data: confData } = await supabase
+      const unread = (error: unknown) => {
+        setLoadError(friendlyError(error, 'Your payments could not be read. Try again in a moment.'));
+        setLoading(false);
+      };
+      const { data: confData, error: confError } = await supabase
         .from('conferences')
         .select(`
           id, full_name, acronym, fee_currency, contact_email,
@@ -190,14 +194,16 @@ export default function PayPage() {
         .eq('slug', slug)
         .maybeSingle();
       if (cancelled) return;
+      if (confError) { unread(confError); return; }
       if (!confData?.id) { setLoading(false); return; }
       const conf = confData as PayConference;
       setConference(conf);
 
       // Same sync as before: whatever this person newly owes is created first.
-      const { data: appsData } = await supabase
+      const { data: appsData, error: appsError } = await supabase
         .from('applications').select('id, role, status, society_id')
         .eq('conference_id', conf.id).eq('user_id', user.id);
+      if (appsError) { if (!cancelled) unread(appsError); return; }
       const apps = (appsData ?? []) as { id: string; role: string; status: string; society_id: string | null }[];
       if (!cancelled) setNotSent(apps.filter(a => a.status === 'payment_pending').map(a => ({ id: a.id, role: a.role })));
       // No application here: nothing to read, the "No application on file" card says so.

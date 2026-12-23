@@ -4,9 +4,9 @@
 // 131): ONE page, no tabs. From a wide screen up it is two equal columns that
 // fit the viewport with no page scroll, every card a Financials DashCard (3D
 // emoji hanging over its top-left corner, an "i" beside the title):
-//   LEFT   Position Papers and Study Guides: six committees in view, one full-
-//          width row each (prompt 133), no inner scroll, Page 1 of N with
-//          arrows; each row opens its pop-up (CommitteeDocsPopup).
+//   LEFT   Position Papers and Study Guides: 24 committees a page, two or three
+//          across, Page 1 of N with arrows past that; each row opens its pop-up
+//          (CommitteeDocsPopup).
 //   RIGHT  Things to Do (DocumentsTodo) and Additional Documents, stacked,
 //          sharing the column's height.
 // Below the breakpoint the columns stack and the page scrolls.
@@ -21,7 +21,7 @@ import {  ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import DocumentsTodo from './DocumentsTodo';
 import AdditionalDocuments from './AdditionalDocuments';
-import { fetchDocsOverview } from '@/lib/conferenceDocuments';
+import { fetchDocsOverview, type DocsOverview } from '@/lib/conferenceDocuments';
 import CommitteeDocsPopup, { CommitteeLogo, formatDate, shortName, type CommitteeDoc, type DocsPane } from './CommitteeDocsPopup';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
@@ -39,8 +39,7 @@ const GREEN = '#2F6644';
 interface GuideMark { conference_committee_id: string; is_published: boolean; title?: string | null }
 
 /** The three lines on a committee row: the full sentence (its tooltip and
- *  accessible name) and the short words drawn beside the line's icon, so five
- *  rows fit the card at 1280x800 (prompt 133; five since prompt 139). Every
+ *  accessible name) and the short words drawn beside the line's icon. Every
  *  date carries its year ("Releases 1 Dec 2026"). */
 function studyGuideLine(c: CommitteeDoc, guides: GuideMark[], now: number): { text: string; short: string; on: boolean } {
   const mine = guides.filter(g => g.conference_committee_id === c.id);
@@ -89,15 +88,17 @@ export default function DocumentsPage() {
   const [open, setOpen] = useState<{ id: string; pane: DocsPane } | null>(null);
   const [deepDocId, setDeepDocId] = useState<string | null>(null);
   const [deepCommittee, setDeepCommittee] = useState<{ id: string; pane: DocsPane } | null>(null);
-  // docs_extra on for the conference (returned copies, View submissions, step 4).
-  const [extraOn, setExtraOn] = useState(false);
+  // The overview when docs_extra is on for the conference (returned copies, View
+  // submissions, step 4); null when off or unreadable, undefined while pending.
+  const [overview, setOverview] = useState<DocsOverview | null | undefined>(undefined);
+  const extraOn = !!overview;
   // Bumped after anything that may change Things to Do.
   const [todoVersion, setTodoVersion] = useState(0);
   const conferenceIdForMode = conference?.id ?? null;
   useEffect(() => {
     if (!conferenceIdForMode || !accessToken) return;
     let alive = true;
-    void fetchDocsOverview(conferenceIdForMode).then(res => { if (alive) setExtraOn(res.ok && res.enabled); });
+    void fetchDocsOverview(conferenceIdForMode).then(res => { if (alive) setOverview(res.ok && res.enabled ? res : null); });
     return () => { alive = false; };
     // Keyed on whether a token exists, never on its value (a refresh must not refetch).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,7 +231,7 @@ export default function DocumentsPage() {
           />
           <AdditionalDocuments
             conferenceId={conference.id}
-            extra={extraOn}
+            overview={overview}
             initialDocId={deepDocId}
             onInitialDocUsed={() => setDeepDocId(null)}
             onChanged={() => setTodoVersion(v => v + 1)}

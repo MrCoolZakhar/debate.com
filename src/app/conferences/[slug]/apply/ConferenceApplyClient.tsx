@@ -13,14 +13,14 @@ import { supabase as anonSupabase } from '@/lib/supabase';
 import { fetchConferenceCreditSponsored, creditSponsoredLine, useGavellingSponsoredNow } from '@/lib/creditSponsored';
 import { CreditSponsoredMark } from '@/components/conferences/SpotlightTag';
 import { useCredits } from '@/hooks/useCredits';
-import { getFlagUrl, getCountryByName } from '@/lib/countries';
+import { getCountryByName } from '@/lib/countries';
 import { ageAt } from '@/lib/age';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { formatFee } from '@/lib/utils';
 import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
 import { experienceProgress, EXPERIENCE_BANDS } from '@/lib/munExperience';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
-import { computeCheckout, activePhaseFee, type VoucherInput, type FeePhase } from '@/lib/finance';
+import { computeCheckout, activePhaseFee, type FeePhase } from '@/lib/finance';
 import { queueParticipantEventEmail } from '@/lib/emailEvents';
 import { reportBlocked } from '@/lib/reportCrash';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
@@ -41,7 +41,7 @@ import {
   saveGuestDraft, loadGuestDraft, clearGuestDraft,
 } from '@/lib/guestApplyDraft';
 import AlreadyAppliedActions from './AlreadyAppliedActions';
-import { NEU, NeuInset, NeuCard, OUTFIT, EASE, Emoji3D } from '@/components/neu';
+import { NEU, NeuInset, OUTFIT, EASE, Emoji3D } from '@/components/neu';
 import { WizardShell, TwoTabPick } from '@/components/wizard';
 import { CVEntryModal, type CVEntry, type ExperienceEntry } from '@/components/CVEntryModal';
 import { CVSummaryRow } from '@/components/CVSummaryRow';
@@ -71,8 +71,8 @@ import { readFirstTouch, ensureFirstTouch } from '@/lib/trafficSource';
 import {
   Gavel, Users, Sprout,
   GraduationCap, Trophy, Crown, Sparkles,
-  MapPin, Landmark, Check, X, Plus, ArrowRight, CalendarClock,
-  Ticket, Infinity as InfinityIcon, Globe, Lock, ChevronUp, ChevronDown,
+  Check, X, Plus, ArrowRight,
+  Infinity as InfinityIcon, Lock, ChevronUp, ChevronDown,
   Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck, Minus,
 } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
@@ -576,14 +576,14 @@ function DifficultyBadge({ difficulty }: { difficulty: string }) {
   );
 }
 
-/** Country slot as a flag chip. Taken → greyed + lock; selectable → tactile. */
+/** Country slot as a flag chip. Disabled (the ranking is full) → greyed; selectable → tactile. */
 function CountryChip({
-  code, name, committeeLabel, taken, selected, onClick, reducedMotion,
+  code, name, committeeLabel, disabled, selected, onClick, reducedMotion,
 }: {
   code: string;
   name: string;
   committeeLabel?: string;
-  taken: boolean;
+  disabled: boolean;
   selected: boolean;
   onClick: () => void;
   reducedMotion: boolean;
@@ -594,10 +594,10 @@ function CountryChip({
   return (
     <button
       type="button"
-      onClick={taken ? undefined : onClick}
-      disabled={taken}
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
       aria-pressed={selected}
-      title={taken ? `${name}, already taken` : name}
+      title={name}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onPointerDown={() => setPressed(true)}
@@ -608,13 +608,13 @@ function CountryChip({
         padding: '7px 12px 7px 9px',
         borderRadius: 999,
         backgroundColor: selected ? NEU.forest : NEU.surface,
-        border: selected ? '1.5px solid transparent' : taken ? '1.5px solid transparent' : '1.5px solid transparent',
-        boxShadow: taken ? NEU.inSm : selected ? `0 3px 8px color-mix(in srgb, var(--gv-main) 28%, transparent), ${NEU.outSm}` : hovered ? NEU.outSmHover : NEU.outSm,
-        opacity: taken ? 0.5 : 1,
-        cursor: taken ? 'not-allowed' : 'pointer',
-        transform: `${!taken && !reducedMotion && hovered && !selected ? 'translateY(-1px)' : 'translateY(0)'}${pressed && !taken && !reducedMotion ? ' scale(0.96)' : ''}`,
+        border: '1.5px solid transparent',
+        boxShadow: disabled ? NEU.inSm : selected ? `0 3px 8px color-mix(in srgb, var(--gv-main) 28%, transparent), ${NEU.outSm}` : hovered ? NEU.outSmHover : NEU.outSm,
+        opacity: disabled ? 0.5 : 1,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        transform: `${!disabled && !reducedMotion && hovered && !selected ? 'translateY(-1px)' : 'translateY(0)'}${pressed && !disabled && !reducedMotion ? ' scale(0.96)' : ''}`,
         transition: reducedMotion ? 'none' : `box-shadow 200ms ${EASE}, transform 200ms ${EASE}`,
-        filter: taken ? 'grayscale(1)' : 'none',
+        filter: disabled ? 'grayscale(1)' : 'none',
       }}
     >
       <FlagImg code={resolved} size={22} />
@@ -628,9 +628,7 @@ function CountryChip({
           </span>
         )}
       </span>
-      {taken ? (
-        <Lock size={12} strokeWidth={2.4} style={{ color: '#8B2020', flexShrink: 0 }} />
-      ) : selected ? (
+      {selected ? (
         <Check size={14} strokeWidth={3} style={{ color: NEU.gold, flexShrink: 0 }} />
       ) : (
         <Plus size={14} strokeWidth={2.6} style={{ color: NEU.muted, flexShrink: 0 }} />
@@ -1085,9 +1083,7 @@ function ConferenceApplyInner() {
   const [experienceLevel, setExperienceLevel] = useState('');
   const [cvEntryCount, setCvEntryCount] = useState(0);
   // "Add to / import from my MUN CV" affordances on the Experience step — the
-  // derived rank re-reads the live CV count, and the shared CVEntryModal lets
-  // the applicant add a conference without leaving the flow.
-  const [cvModalOpen, setCvModalOpen] = useState(false);
+  // derived rank re-reads the live CV count.
   const [cvRefreshing, setCvRefreshing] = useState(false);
 
   // ── MUN experience step (chair/secretariat only, toggled per role by the
@@ -1131,15 +1127,11 @@ function ConferenceApplyInner() {
   const [pendingFocusQid, setPendingFocusQid] = useState<string | null>(null);
   const [returnStepAfterJump, setReturnStepAfterJump] = useState<number | null>(null);
 
-  // ── Checkout: vouchers + fee waivers (finance.ts is the single math source)
+  // ── Checkout: fee waivers (finance.ts is the single math source)
   const [financeProfile, setFinanceProfile] = useState({
     is_ambassador: false, unlimited_conferences_remaining: 0, has_active_subscription: false,
     subscription_plan: null as string | null, subscription_period_end: null as string | null,
   });
-  const [voucherCode, setVoucherCode] = useState('');
-  const [voucherChecking, setVoucherChecking] = useState(false);
-  const [voucherError, setVoucherError] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState<VoucherInput | null>(null);
   // ── Credits, the personal balance comes from the shared header hook; the
   // pooled/delegation balance is fetched separately for whichever society
   // this application would attach to (see previewSocietyId below).
@@ -1183,48 +1175,6 @@ function ConferenceApplyInner() {
   }, [sponsoredConfId, readyUid]);
   const paymentsReady = paymentsReadyAns && paymentsReadyAns.id === sponsoredConfId ? paymentsReadyAns.v : null;
   const [recapOpen, setRecapOpen] = useState(false);
-
-  /** Human copy for validate_voucher's machine reasons. */
-  function voucherReasonText(reason: string): string {
-    switch (reason) {
-      case 'not_found': return 'That code doesn’t match any code for this conference.';
-      case 'inactive': return 'This voucher is no longer active.';
-      case 'expired': return 'This voucher has expired.';
-      case 'limit_reached': return 'This voucher has reached its redemption limit.';
-      case 'already_redeemed': return 'You’ve already used this voucher.';
-      default: return 'That code could not be applied. Please check it and try again.';
-    }
-  }
-
-  async function handleApplyVoucher() {
-    const code = voucherCode.trim().toUpperCase();
-    if (!code || !session || !conference) return;
-    setVoucherChecking(true);
-    setVoucherError('');
-    const supabase = getAuthedClient(session.access_token);
-    const { data, error } = await supabase.rpc('validate_voucher', {
-      p_code: code,
-      p_conference_id: conference.id,
-      p_context: 'conference_signup',
-    });
-    setVoucherChecking(false);
-    const res = data as { valid: boolean; reason: string | null; voucher_id: string; kind: 'percent' | 'flat' | 'referral'; amount: number; currency: string | null } | null;
-    if (error || !res) {
-      setVoucherError('Could not check that code right now. Please try again.');
-      return;
-    }
-    if (!res.valid) {
-      setVoucherError(voucherReasonText(res.reason ?? ''));
-      return;
-    }
-    // Referral codes were removed on 17 Oct 2026 (owner: referrals are counted only
-    // through WorldMUN's own application question). Any left in the table are refused.
-    if (res.kind === 'referral') {
-      setVoucherError('That code is not valid for this conference.');
-      return;
-    }
-    setAppliedVoucher({ voucherId: res.voucher_id, code, kind: res.kind, amount: Number(res.amount), currency: res.currency });
-  }
 
   // ── Age gate derivations, age is computed at the conference START DATE.
   // Both bounds are inclusive and either may be absent.
@@ -1301,8 +1251,6 @@ function ConferenceApplyInner() {
   // one.
   const prefMode: PreferenceMode = roleConfig?.preference_mode ?? 'none';
   const showPreferenceStep = isPreferenceRole && prefMode !== 'none';
-  const showCommitteePick = prefMode === 'committees_and_countries' || prefMode === 'committees_only';
-  const showCountryPick = prefMode === 'committees_and_countries' || prefMode === 'countries_only';
   const committeesOnly = prefMode === 'committees_only';
   const countriesOnly = prefMode === 'countries_only';
   // Remove Taken Allocations (prompt 24): on, the picker hides taken allocations
@@ -1378,7 +1326,7 @@ function ConferenceApplyInner() {
 
   // Redesign: the flow no longer opens on a price/credit ('role') step. It
   // starts straight at the Independent-vs-Delegation ('society') choice; any
-  // fee/voucher detail for non-sponsored conferences is now surfaced minimally
+  // fee detail for non-sponsored conferences is now surfaced minimally
   // on the final 'overview' review instead.
   // A head delegate or faculty advisor picking a delegation that already has
   // a leader JOINS it (owner, 1 Oct 2026): no ticket step, no pledge. Their
@@ -1612,7 +1560,6 @@ function ConferenceApplyInner() {
     experienceLevel,
     customAnswers,
     questionPage,
-    voucherCode,
     newDelegation,
   };
   const draftFingerprint = fingerprintDraft(draftAnswers, step);
@@ -1883,10 +1830,6 @@ function ConferenceApplyInner() {
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
     setQuestionPage(a.questionPage);
-    // The voucher CODE is restored; the resolved discount deliberately is
-    // not (it may have expired or been revoked meanwhile) — the applicant
-    // re-applies it on Overview and validation runs again.
-    setVoucherCode(a.voucherCode);
 
     // CLAMP THE STEP. The step sequence is derived per role and per
     // conference config, so an organiser turning custom questions off
@@ -1907,6 +1850,38 @@ function ConferenceApplyInner() {
     draftFingerprintRef.current = fingerprintDraft(a, restoredStep);
     // A credits round trip may have just topped up their balance.
     refreshCredits();
+  }
+
+  /** "Reload" on the other-tab banner: re-reads the saved draft in place and
+   *  takes it over, so autosave runs again. */
+  async function handleReloadDraft() {
+    if (!conference || !user) return;
+    const client = await getFreshAuthedClient();
+    if (!client) { notifyErr('Your session has expired. Refresh the page and sign in again.'); return; }
+    const row = await loadApplyDraft(client, conference.id, user.id, role);
+    if (row) {
+      restoreServerDraft(row);
+    } else {
+      // No draft to read: the other tab sent the application or deleted the draft.
+      const { data, error } = await client
+        .from('applications')
+        .select('id, status, is_independent, society_id, experience_level, custom_answers, pledge_type, spots_pledged, advisors_pledged, rejection_count')
+        .eq('conference_id', conference.id)
+        .eq('user_id', user.id)
+        .eq('role', role)
+        .maybeSingle();
+      if (error) { notifyErr(friendlyError(error, 'We could not reload your application. Please try again.')); return; }
+      if (data) { setExistingApp(data as ExistingApp); return; }
+      draftRevisionRef.current = 0;
+      draftTokenRef.current = null;
+      draftExistsRef.current = false;
+      draftFingerprintRef.current = null;
+      setHasDraft(false);
+    }
+    draftRevisionUnknownRef.current = false;
+    draftPendingRef.current = false;
+    draftOffRef.current = false;
+    setDraftConflict(false);
   }
 
   /** Continue in the "Application in progress" prompt. */
@@ -2070,7 +2045,6 @@ function ConferenceApplyInner() {
     experienceLevel,
     customAnswers,
     questionPage,
-    voucherCode,
     newDelegation,
   };
   const guestDraftFingerprint = JSON.stringify({ answers: guestDraftAnswers, step });
@@ -2131,8 +2105,6 @@ function ConferenceApplyInner() {
     setExperienceLevel(a.experienceLevel);
     setCustomAnswers(a.customAnswers);
     setQuestionPage(a.questionPage);
-    // The voucher CODE only — see guestApplyDraft.ts's header.
-    setVoucherCode(a.voucherCode);
     setStep(Math.min(Math.max(1, Math.trunc(savedStep) || 1), totalSteps));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [totalSteps]);
@@ -2995,17 +2967,6 @@ function ConferenceApplyInner() {
     }))));
   }, [munCvRows, previewing, existingApp]);
 
-  // Delete handler wired into the shared CVEntryModal (only reachable when
-  // editing an existing entry — the inline "add" flow never triggers it).
-  async function handleDeleteCvEntry(id: string) {
-    // Never delete a real MUN CV row from a preview session.
-    if (previewing) return;
-    if (!session) return;
-    const supabase = getAuthedClient(session.access_token);
-    await supabase.from('mun_cv_entries').delete().eq('id', id);
-    await refreshCvCount();
-  }
-
   // Consume a pending jump once the target question's card has rendered.
   //
   // A zero-delay timeout, NOT requestAnimationFrame. The card only has to
@@ -3052,9 +3013,8 @@ function ConferenceApplyInner() {
     setStep(questionsIdx + 1);
   }
 
-  // Advisors skip Experience (F15), so 'invoicing' can now be the final step
-  // in their sequence, advance to it normally, but submit instead of
-  // stepping past the end when there's nothing left.
+  // Checks the current step, then moves on. Past the last step it submits
+  // instead.
   function advanceStep() {
     if (step >= totalSteps) {
       handleSubmit();
@@ -3132,7 +3092,7 @@ function ConferenceApplyInner() {
         return;
       }
       if (willPledgeSpots && (spotsPledged === '' || spotsPledged < 1)) {
-        setInvoicingError('Please enter how many delegate spots you will pay for.');
+        setInvoicingError('Enter how many delegates you expect');
         return;
       }
       if (willPledgeAdvisors === null) {
@@ -3368,7 +3328,6 @@ function ConferenceApplyInner() {
         // the order summary rendered in step 1.
         feeAmount: roleConfig ? activePhaseFee(roleConfig).amount : 0,
         feeCurrency: roleConfig?.fee_currency ?? conference!.fee_currency,
-        voucher: appliedVoucher,
         profile: financeProfile,
       });
 
@@ -3388,10 +3347,6 @@ function ConferenceApplyInner() {
       };
       if (breakdown.baseFee > 0 && breakdown.waiverSource) {
         insertPayload.fee_waiver_source = breakdown.waiverSource;
-      }
-      if (appliedVoucher && breakdown.voucherDiscount > 0) {
-        insertPayload.voucher_id = appliedVoucher.voucherId;
-        insertPayload.voucher_discount = breakdown.voucherDiscount;
       }
       if (isInvoicingRole) {
         // Joining a led delegation carries no pledge (and a resumed draft's
@@ -3418,8 +3373,7 @@ function ConferenceApplyInner() {
       // that row rather than inserting a second application — the need_credit
       // branch has always promised a retry "doesn't create a duplicate", and
       // until now nothing enforced it. The society lookup and the credit RPC
-      // above/below are both safe to re-run; the voucher redemption is not,
-      // and is skipped on a resume.
+      // above/below are both safe to re-run.
       //
       // The row can also exist WITHOUT this tab knowing: on 25 Sep 2026 an
       // observer's INSERT reached Postgres (row created, credit taken by the
@@ -3538,21 +3492,6 @@ function ConferenceApplyInner() {
           return;
         }
         refreshCredits();
-
-        // Record the voucher redemption atomically (BEFORE INSERT trigger locks
-        // the voucher row, enforces active/expiry/limit, bumps redeemed_count).
-        // Non-fatal: the application is already in, a failed redemption just
-        // means the organizer sees the voucher columns without a redemption row.
-        // RECOVERABLE, as the comment above already says — but it has to be
-        // observed to be known about, so report it.
-        if (!resumeAppId && appliedVoucher && breakdown.voucherDiscount > 0) {
-          const { error: voucherError } = await supabase.rpc('redeem_voucher', {
-            p_voucher_id: appliedVoucher.voucherId,
-            p_context: 'conference_signup',
-            p_application_id: newAppId,
-          });
-          if (voucherError) reportBlocked('redeem voucher', voucherError, { conferenceSlug: slug, role });
-        }
       } catch (afterErr: unknown) {
         reportBlocked('after application insert', afterErr, { conferenceSlug: slug, role, appId: newAppId });
       }
@@ -3638,7 +3577,7 @@ function ConferenceApplyInner() {
   // applicant edits — a whitelisted SECURITY DEFINER RPC, never a direct
   // `applications` update. It forces status back to 'submitted' and stamps
   // resubmitted_at itself when coming from 'rejected'; financial fields
-  // (payment_status, vouchers, fee waivers) aren't in its whitelist and
+  // (payment_status, fee waivers) aren't in its whitelist and
   // aren't touched here either, resubmitting only edits the whitelisted
   // fields, it never re-runs checkout.
   async function handleResubmit() {
@@ -3703,9 +3642,11 @@ function ConferenceApplyInner() {
 
       // Re-consume the credit that was refunded when this application was
       // rejected — resubmission spends it again, same as a fresh submit.
-      const { data: credit } = await supabase.rpc('consume_credit_for_application', {
+      const { data: credit, error: creditError } = await supabase.rpc('consume_credit_for_application', {
         p_application_id: existingApp.id,
       });
+      // As on a fresh submit: reported, never a reason to block.
+      if (creditError) reportBlocked('consume application credit', creditError, { conferenceSlug: slug, role });
       const creditResult = credit as { ok?: boolean; consumed?: boolean; need_credit?: boolean } | null;
       // Sponsored conferences never need a credit — consume_credit_for_application
       // already returns ok without need_credit, but guard defensively so this
@@ -3809,7 +3750,7 @@ function ConferenceApplyInner() {
   // ── Step render helpers ───────────────────────────────────────────────────
 
   /**
-   * Compact registration-fee + voucher summary, surfaced ONLY on the final
+   * Compact registration-fee summary, surfaced ONLY on the final
    * 'overview' review (the old leading price step is gone). Returns null for
    * free roles / sponsored conferences / edit mode, so it never shows unless
    * there is a real conference fee to preview. All math from finance.ts.
@@ -3829,21 +3770,16 @@ function ConferenceApplyInner() {
     const spots = lines.filter(l => l.kind === 'pledge_spot');
     const advisors = lines.filter(l => l.kind === 'advisor_spot');
     const sumOf = (ls: typeof lines) => ls.reduce((t, l) => t + l.amount_cents, 0) / 100;
-    // The voucher is useful only when the fee is paid AT application (Pay when they
-    // apply); after acceptance it is applied on /pay, so it is hidden here.
-    // No voucher field on the Overview (owner, 9 Dec 2026): the finish page has "Have a voucher code?".
-    const showVoucher = false as boolean;
     const breakdown = computeCheckout({
       feeAmount: Math.max(0, resolvedFee),
       feeCurrency: rc.fee_currency,
-      voucher: appliedVoucher,
       profile: financeProfile,
     });
     // One row per ticket name and price (owner, 8 Dec 2026): the own ticket joins the bought tickets of
-    // the same name when every price matches (no special fee, no voucher); otherwise the rows stay apart.
+    // the same name when every price matches (no special fee); otherwise the rows stay apart.
     const ownName = ticketNameFor(role);
     const ownCents = Math.round(breakdown.baseFee * 100);
-    const samePrice = (ls: typeof lines) => ls.length > 0 && !special && breakdown.voucherDiscount === 0
+    const samePrice = (ls: typeof lines) => ls.length > 0 && !special
       && ls.every(l => l.amount_cents === ownCents);
     const mergeInto = ownName === 'Delegate Ticket' && samePrice(spots) ? spots
       : ownName === 'Advisor Ticket' && samePrice(advisors) ? advisors
@@ -3892,87 +3828,6 @@ function ConferenceApplyInner() {
             <span style={amountStyle}>{formatFee(r.amount, breakdown.currency)}</span>
           </div>
         ))}
-
-        {/* Voucher, single field + APPLY chip, or the applied green line.
-            Hidden when payment isn't taken at application (pay-after-acceptance). */}
-        {showVoucher && (appliedVoucher ? (
-          <div style={{ ...summaryRow, marginBottom: 10 }}>
-            <span className="inline-flex items-center gap-1.5" style={{ color: NEU.green, fontWeight: 600 }}>
-              <Ticket size={14} strokeWidth={2.2} />
-              Voucher {appliedVoucher.code}
-              <button
-                onClick={() => { setAppliedVoucher(null); setVoucherCode(''); }}
-                aria-label="Remove voucher"
-                className="focus:outline-none"
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: NEU.muted, display: 'inline-flex', padding: 2 }}
-              >
-                <X size={13} strokeWidth={2.4} />
-              </button>
-            </span>
-            <span style={{ ...amountStyle, color: NEU.green, fontWeight: 600 }}>
-              {`−${formatFee(breakdown.voucherDiscount, breakdown.currency)}`}
-            </span>
-          </div>
-        ) : !user ? (
-          // Signed-out visitor: the code is worth keeping (it rides into the
-          // guest draft with everything else), but validate_voucher is not
-          // anon-executable, so there is nothing here to check it against —
-          // and nothing to resolve a discount from — until they sign in.
-          <div style={{ marginBottom: 10 }}>
-            <input
-              type="text"
-              value={voucherCode}
-              onChange={(e) => { setVoucherCode(e.target.value.toUpperCase()); setVoucherError(''); }}
-              placeholder="Voucher code"
-              aria-label="Voucher code"
-              className="w-full rounded-xl px-3.5 py-2 text-base sm:text-sm focus:outline-none"
-              style={{
-                border: '1.5px solid var(--gv-border)',
-                backgroundColor: 'var(--gv-surface)', color: NEU.ink, fontFamily: OUTFIT,
-                letterSpacing: '0.08em', textTransform: 'uppercase',
-              }}
-            />
-            <p className="text-xs mt-1.5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-              Your code will be applied when you sign in.
-            </p>
-          </div>
-        ) : (
-          <div className="flex items-stretch gap-2" style={{ marginBottom: voucherError ? 4 : 10 }}>
-            <input
-              type="text"
-              value={voucherCode}
-              onChange={(e) => { setVoucherCode(e.target.value.toUpperCase()); setVoucherError(''); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleApplyVoucher(); }}
-              placeholder="Voucher code"
-              aria-label="Voucher code"
-              className="flex-1 min-w-0 rounded-xl px-3.5 py-2 text-base sm:text-sm focus:outline-none"
-              style={{
-                border: voucherError ? '1.5px solid #8B2020' : '1.5px solid var(--gv-border)',
-                backgroundColor: 'var(--gv-surface)', color: NEU.ink, fontFamily: OUTFIT,
-                letterSpacing: '0.08em', textTransform: 'uppercase',
-              }}
-            />
-            <button
-              onClick={handleApplyVoucher}
-              disabled={voucherChecking || !voucherCode.trim()}
-              className="rounded-full px-4 text-xs font-extrabold focus:outline-none"
-              style={{
-                border: 'none', fontFamily: OUTFIT,
-                background: voucherChecking || !voucherCode.trim() ? 'color-mix(in srgb, var(--gv-main) 14%, transparent)' : NEU.forest,
-                color: voucherChecking || !voucherCode.trim() ? NEU.muted : NEU.gold,
-                cursor: voucherChecking || !voucherCode.trim() ? 'default' : 'pointer',
-                boxShadow: NEU.outSm,
-              }}
-            >
-              {voucherChecking ? 'Checking…' : 'Apply'}
-            </button>
-          </div>
-        ))}
-        {showVoucher && voucherError && !appliedVoucher && (
-          <p className="text-xs" style={{ color: '#8B2020', fontFamily: OUTFIT, marginBottom: 10 }}>
-            {voucherError}
-          </p>
-        )}
 
         {/* Conference fee, no service fee shown — payment happens later,
             direct to the conference, once the applicant is accepted. */}
@@ -4524,7 +4379,7 @@ function ConferenceApplyInner() {
         extraChrome={wizardExtraChrome}
         onBack={() => setStep(s => s - 1)}
         title="Paying for Your Delegation?"
-        sub="Gavelling allows you to pay for your delegation's delegate fees directly for them."
+        sub="You can pay your delegates' fees for them"
       >
         <TwoTabPick
           compact
@@ -4683,7 +4538,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={handleContinue}
-          nextLabel={step >= totalSteps ? (previewing ? 'Return to settings' : submitting ? 'Submitting…' : (isEditMode ? 'Resubmit application' : payWithApplication ? 'Continue to payment' : 'Submit application')) : 'Continue'}
+          nextLabel="Continue"
           primary
           disabled={submitting}
         />
@@ -4915,7 +4770,7 @@ function ConferenceApplyInner() {
                           key={slot.id}
                           code={slot.country_code}
                           name={slot.country_name}
-                          taken={atMax && !isCountrySelected(c.id, slot.country_code)}
+                          disabled={atMax && !isCountrySelected(c.id, slot.country_code)}
                           selected={isCountrySelected(c.id, slot.country_code)}
                           onClick={() => toggleCountry(c, slot)}
                           reducedMotion={reducedMotion}
@@ -4978,7 +4833,7 @@ function ConferenceApplyInner() {
                                 key={slot.id}
                                 code={slot.country_code}
                                 name={slot.country_name}
-                                taken={atMax && !selected}
+                                disabled={atMax && !selected}
                                 selected={selected}
                                 onClick={() => toggleCountry(c, slot)}
                                 reducedMotion={reducedMotion}
@@ -5898,7 +5753,7 @@ function ConferenceApplyInner() {
           </NeuInset>
         )}
 
-        {/* ── Registration fee + voucher, surfaced here (final review) instead
+        {/* ── Registration fee, surfaced here (final review) instead
             of a leading price step. Null for free/edit-mode. ── */}
         {renderOrderSummary()}
 
@@ -6018,7 +5873,7 @@ function ConferenceApplyInner() {
         {/* Need more credits? Two quiet buttons that open the global purchase
             pop-ups (prices live there). Only when this role actually spends
             credits: never for sponsored / exempt / Unlimited / edit resubmits. */}
-        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !isEditMode && !guestGate && !payWithApplication && (
+        {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !poolCovered && !isEditMode && !guestGate && !payWithApplication && (
           <div className="mb-4">
             <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.2em', color: NEU.inkSoft, marginBottom: 10 }}>
               NEED MORE CREDITS?
@@ -6732,7 +6587,7 @@ function ConferenceApplyInner() {
               </span>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => { void handleReloadDraft(); }}
                 style={{
                   fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5,
                   color: NEU.gold, background: NEU.forest, border: 'none',
@@ -6864,17 +6719,6 @@ function ConferenceApplyInner() {
         )}
       </div>
 
-      {/* Inline "add a conference to my MUN CV" — the shared modal. Saving
-          re-pulls the CV count so the derived experience slider updates live. */}
-      {cvModalOpen && user && (
-        <CVEntryModal
-          existing={null}
-          userId={user.id}
-          onClose={() => setCvModalOpen(false)}
-          onSaved={refreshCvCount}
-          onDelete={handleDeleteCvEntry}
-        />
-      )}
     </div>
   );
 }

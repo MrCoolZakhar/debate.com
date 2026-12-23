@@ -9,15 +9,10 @@ One seal, the one social media uses (`src/components/VerifiedCheck.tsx`). Blue m
 
 Reminders: `queue_checkmark_emails()` (cron 10:30 daily) sends one "N minutes from its checkmark" email per organiser per conference, a follow-up after two weeks, and a congratulations when the mark lands, all through `email_outbox` and paced 48h from the organiser drip. `SetupReminderGate` (root layout) shows the same list once a day when an organiser with an unverified conference enters the site, via `my_incomplete_conferences()`.
 
-**Sign-up asks first (18 Sep 2026).** `/auth/signup` shows nationality and date of birth
-ABOVE "Sign up with Google" and refuses both ways of signing up without them (same rules as
-onboarding, `validateBasics` in `src/lib/pendingBasics.ts`). For Google the confirmed answers
-ride through the round trip in a 30-minute first-party cookie (`gv_pending_basics`, SameSite
-Lax); `/auth/callback` writes them into the new profile (only empty columns, only for an
-account created after the answers were given) and clears it, and `/auth/onboarding` retries
-from it if that write did not land. "Sign in with Google" clears it and still asks nothing
-before signing in, so a brand-new account made from the SIGN-IN page still meets the
-unskippable basics screen in onboarding and this gate. Invite pages link to one of those two.
+**Sign-up asks first.** The sign-up pop-up asks nationality and date of birth (same rules as
+onboarding, `validateBasics` in `src/lib/pendingBasics.ts`). Google creates the account before
+anything can be asked, so a new Google account meets the basics screen afterwards and, failing
+that, this gate.
 
 `CompleteBasicsGate` (root layout, 11 Sep 2026) is the backstop for accounts with no
 nationality or date of birth. Google sign-up creates the account before anything can be
@@ -43,9 +38,9 @@ account, a trade-off the owner approved) and the dialog moves to the password st
 step, or "Finish signing up" (name, date of birth, nationality, password) then the 6-digit code. A new
 account (made here, or under a day old with no `education_level`) then gets the /auth/onboarding
 questionnaire as four steps in the same pop-up (same writes: `education_level` (`high_school` | `university` | `both`,
-plain text, no CHECK), `mun_countries`, `mun_experience_level`, `mun_cv_entries` via CVEntryModal). Since 23 Sep 2026
-the first three are REQUIRED (Continue disabled until answered; no X, Escape or backdrop until the MUN CV step, with
-Sign out in the header as the only exit) and only the MUN CV step can be skipped; /auth/onboarding follows the same rule. Google and email links return through
+plain text, no CHECK), `mun_countries`, `mun_experience_level`, conference picks). All four steps are REQUIRED
+(Continue disabled until answered; no X, Escape or backdrop, with Sign out in the header as the only exit);
+/auth/onboarding follows the same rule. Google and email links return through
 `/auth/callback?via=modal` to the page the visitor was on (never `/auth/onboarding`), with `?auth=finish` when
 basics are missing or the account is new; the basics step is non-dismissable (Sign out is the only exit).
 `/auth/signin`, `/auth/signup` and `/auth/forgot` only redirect to `/?auth=...&next=...`; redirect guards

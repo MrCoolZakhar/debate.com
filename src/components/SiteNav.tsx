@@ -25,20 +25,11 @@ import AdventNavButton from '@/components/advent/AdventNavButton';
 import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
-// Six items (Peter, 22 Dec 2026): Start Session, List your Conference, Explore, Games, Store,
-// Contact. The job board is part of Explore now (/jobs still works and lights Explore). History: five one-word items (owner, 25 Sep 2026): Sessions, Create,
-// Explore, Pricing, Contact (Help until 18 Oct 2026). Sentence case since the owner's taste boards (25 Sep
-// 2026: no tracked capitals; the active item is ink with a short forest
-// underline, Airbnb's category-rail manner, not a forest pill). No stacked
-// kicker words any more. CREATE is a plain link to /create, the chooser page
-// (a committee or a conference; since 25 Sep 2026 the session creator lives at
-// /create/sessions). Home, About us and Contact left the nav; the footer and
-// the profile menu carry them. The five items are EQUAL columns.
-// Two items carry a small kicker word stacked above them (owner, 25 Sep 2026:
-// "'start' session with the start being smaller on top, the same with 'list
-// your' conference"). They replace the old Sessions and Create items: Start /
-// Session goes to the sessions landing, List your / Conference straight into
-// creating a conference. The /create chooser is still reachable from those.
+// Six equal items (Peter, 22 Dec 2026): Start Session, List your Conference,
+// Explore, Games, Store, Contact. The job board lives under Explore (/jobs still
+// works and lights Explore). Sentence case, no tracked capitals; the active item
+// is ink with a short forest underline. Start Session and List your Conference
+// carry a small kicker word stacked above.
 const NAV_LINKS_CONFIG: ReadonlyArray<{
   en: string; es: string; fr: string; ar: string; pt: string;
   kicker?: { en: string; es: string; fr: string; ar: string; pt: string };
@@ -100,13 +91,6 @@ function isNavLinkActive(pathname: string | null, href: string | null): boolean 
 }
 
 interface SiteNavProps {
-  /** No-op since 25 Sep 2026: there is ONE wordmark (BrandLogo). Still
-   *  accepted because other pages pass it. */
-  logoOverride?: { src: string; alt: string };
-  /** No-op since 25 Sep 2026: the Conferences / Sessions lockups are retired
-   *  and every header shows the one Gavelling wordmark. Still accepted because
-   *  other pages pass it. */
-  brand?: 'conferences' | 'sessions';
   /**
    * Overlay mode: the header floats transparently over the page's hero media
    * instead of occupying a 72px ivory strip that cuts the hero off at the top.
@@ -121,8 +105,6 @@ interface SiteNavProps {
 }
 
 export default function SiteNav(props: SiteNavProps = {}) {
-  // `logoOverride` and `brand` are still accepted (other pages pass them) but
-  // no longer read: there is ONE wordmark since 25 Sep 2026.
   const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
   // Languages are a sessions feature: every conferences-side page is English
@@ -258,9 +240,9 @@ export default function SiteNav(props: SiteNavProps = {}) {
     scrolls, fix"): the pill is FIXED again, at the same 72px band it sits in at scroll
     top, z-40. The collisions below are handled at the sticky bars instead: on desktop
     (lg+, the only widths the pill exists at: six items (Start Session, List your Conference,
-    Explore, Job Board, Pricing, Contact since 19 Oct 2026) fit from 1024px with the 28px logo,
+    Explore, Games, Store, Contact) fit from 1024px with the 28px logo,
     12px items and, below 1200px, the language toggle as its globe alone; under 1024 the phone
-    menu takes over, as it did for five; see the arithmetic at itemStyle) every sticky bar on a page with this nav
+    menu takes over, as before; see the arithmetic at itemStyle) every sticky bar on a page with this nav
     sticks at 84px or lower (conference page tabs and rail, explore filters; roles and
     account already did). A NEW sticky bar on a page with SiteNav must do the same.
 
@@ -390,7 +372,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
         {desktopPill}
         {/* Logo + language toggle (left side) */}
         <div className="flex items-center gap-1">
-          {/* ONE wordmark (BrandLogo, /gavelling-logo.png), linked to /, white
+          {/* ONE wordmark (BrandLogo), linked to /, white
               over hero media. `height` is the height of the visible WORD (the
               file carries large transparent margins that BrandLogo crops), so
               28px here (32 until 19 Oct 2026, made a little smaller so six nav
@@ -640,7 +622,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 className={rowClass}
                 style={rowStyle}
               >
-                {link.kicker ? `${link.kicker} ${link.label.toLowerCase()}` : link.label}
+                {link.kicker ? `${link.kicker} ${(language === 'de' ? link.label : link.label.toLowerCase())}` : link.label}
                 {link.bubble && <NavBubble tone={link.bubble.tone} text={link.bubble.text} />}
               </Link>
             );
@@ -770,17 +752,14 @@ export default function SiteNav(props: SiteNavProps = {}) {
               style={{
                 display: 'block',
                 padding: '13px 16px',
-                fontSize: '14px',
-                fontWeight: 800,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#1B3828',
-                background: 'transparent',
+                fontSize: '16px',
+                fontWeight: 700,
+                color: '#1C1410',
+                background: '#EED98A',
+                borderRadius: '9999px',
                 border: 'none',
                 textAlign: 'center',
-                textDecoration: 'underline',
-                textUnderlineOffset: '4px',
-                textDecorationThickness: '1.5px',
+                textDecoration: 'none',
                 fontFamily: "var(--font-brand), sans-serif",
               }}
             >

@@ -83,7 +83,6 @@ import ConferenceFilesPanel, {
   useConferenceFiles, blockForFile,
 } from '@/components/email/ConferenceFilesPanel';
 import DesignPanel, { type DesignControls } from '@/components/email/DesignPanel';
-import type { ReachGroup } from '@/components/email/AudienceReach';
 import { friendlyError } from '@/lib/friendlyError';
 import { outboxAttachments, withDocumentsButton, type EmailAttachment } from '@/lib/emailAttachments';
 
@@ -150,7 +149,7 @@ interface EmailComposerProps {
   accessToken: string | null;
   organizerEmail: string | null;
   /** "Who gets it", drawn at the top of the right-hand sending column (the
-   *  page hands AudienceReach in `layout="column"`). Absent for an automatic
+   *  page hands AudienceReach in). Absent for an automatic
    *  email, whose audience is fixed by its event. */
   reachSlot?: React.ReactNode;
   /** The page's Send button, at the foot of the sending column. */
@@ -183,10 +182,6 @@ interface EmailComposerProps {
   /** The conference's email theme, as a controlled view. Absent → the Design
    *  rail section is not offered. See `DesignControls` in DesignPanel. */
   design?: DesignControls;
-
-  /** The audience, already grouped. No longer drawn here (the list is in the
-   *  send confirmation now); kept so the page's call does not change. */
-  recipients?: { groups: ReachGroup[]; reachCount: number };
 
   /** How many of the real recipients would get a ⚠field⚠ marker, and which
    *  fields (computed by the page from the live subject and blocks). Shown by

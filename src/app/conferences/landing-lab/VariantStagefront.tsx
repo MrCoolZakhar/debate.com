@@ -13,7 +13,7 @@
 //   7. "What is Model UN?" beside "What is Gavelling?" (HomeSections.tsx)
 //   8. The one site footer (src/components/SiteFooter.tsx)
 //
-// The near-you row uses the shared ConferenceCard, the one Explore renders.
+// The near-you row uses Explore's own card (explore/ExploreCard.tsx).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,11 +28,11 @@ import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { rankNearbyMixed } from '@/lib/nearbyConferences';
-import { ConferenceCard } from '../ConferenceCard';
+import ExploreCard, { EXPLORE_CARD_CSS } from '../explore/ExploreCard';
 import SiteFooter from '@/components/SiteFooter';
 import { GoldWord } from '@/components/BrandHeading';
 import {
-  LabConference, RatingSummary,
+  LabConference,
   CREAM, FOREST, GOLD, IVORY, PALE_GOLD, SANS,
   isConcluded,
 } from './shared';
@@ -117,11 +117,14 @@ export default function VariantStagefront({
   guides = [],
   featured = [],
   jobs = [],
+  counts,
+  spotlights = [],
 }: {
   conferences: LabConference[];
   /** featured_conferences('homepage'): the hero's "up next" rail. */
   featured?: FeaturedRow[];
-  ratings: Record<string, RatingSummary>; // accepted for caller compatibility (season ledger removed)
+  counts: { conferences: number; countries: number; delegates: number };
+  spotlights?: { id: string; booking: string | null }[];
   /** Platform-wide totals (all conferences, not just the published ones the
    *  cards are drawn from). Null until the RPC lands. */
   stats?: { total_conferences: number; published_conferences: number; countries: number } | null;
@@ -130,8 +133,6 @@ export default function VariantStagefront({
   /** job_homepage(): up to 6 job cards in the owner's order, read on the server. */
   jobs?: JobCardData[];
 }) {
-  const router = useRouter();
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Conference ids the signed-in viewer already applied to, cards show
   // APPLIED instead of the APPLY pill. RLS returns only the viewer's own rows.
@@ -234,8 +235,11 @@ export default function VariantStagefront({
     // neighbours, region, continent, anywhere) conferences on Gavelling come before
     // Gavelling listings (src/lib/nearbyConferences.ts rankNearbyMixed).
     const upcoming = conferences.filter(c => !isConcluded(c));
-    return rankNearbyMixed(upcoming, geo?.code ?? null, isGavellingListing, NEAR_MAX);
-  }, [conferences, geo]);
+    const near = rankNearbyMixed(upcoming, geo?.code ?? null, isGavellingListing, NEAR_MAX);
+    // Among the nearest, booked Spotlights lead (Peter, 23 Dec 2026).
+    const spot = (c: { id: string }) => spotlights.some(s => s.id === c.id);
+    return { ...near, picks: [...near.picks.filter(spot), ...near.picks.filter(c => !spot(c))] };
+  }, [conferences, geo, spotlights]);
   const nearRowRef = useRef<HTMLDivElement>(null);
   const scrollNear = (dir: 1 | -1) => {
     const el = nearRowRef.current;
@@ -248,8 +252,6 @@ export default function VariantStagefront({
       ? `Coming up in ${geo.country}, then nearby`
       : `Nothing in ${geo.country} yet. These are the nearest`;
 
-  const goTo = (slug: string) => router.push(`/conferences/${slug}`);
-
   return (
     <div style={{ backgroundColor: CREAM, minHeight: '100vh', position: 'relative' }}>
       {spotPreview.preview && <SpotlightPreviewBar placement="homepage" preview={spotPreview.preview} onClose={spotPreview.close} />}
@@ -257,6 +259,7 @@ export default function VariantStagefront({
         .sf-near-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
         .sf-near-row::-webkit-scrollbar, .sf-hero-rail::-webkit-scrollbar { display: none; }
         ${HOME_TOP_CSS}
+        ${EXPLORE_CARD_CSS}
         /* The hero. Phone: the photo card holds the words, the search hangs over its
            lower edge, the promoted conferences slide beneath it. */
         .sf-hero { position: relative; font-family: ${SANS}; }
@@ -366,9 +369,9 @@ export default function VariantStagefront({
               // public_conference_stats — every conference on Gavelling, not
               // only the published ones these cards are drawn from. The
               // delegates figure keeps its display-only launch offset.
-              { n: stats?.total_conferences ?? (conferences.length || null), label: 'conferences' },
-              { n: conferences.reduce((s, c) => s + (isGavellingListing(c) ? 0 : Math.min(20000, c.expected_delegates || 0)), 0) + 20000, label: 'delegates' },
-              { n: stats?.countries ?? (new Set(conferences.map(c => c.country)).size || null), label: 'countries' },
+              { n: stats?.total_conferences ?? (counts.conferences || null), label: 'conferences' },
+              { n: counts.delegates, label: 'delegates' },
+              { n: stats?.countries ?? (counts.countries || null), label: 'countries' },
             ].map((stat, i) => (
               <div
                 key={stat.label}
@@ -483,15 +486,13 @@ export default function VariantStagefront({
               >
                 {nearby.picks.map(c => (
                   <div key={c.id} className="flex-shrink-0 w-[272px] md:w-[300px]" style={{ scrollSnapAlign: 'start' }}>
-                    <ConferenceCard
-                      conf={c}
-                      variant="listing"
+                    <ExploreCard
+                      conf={{ ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null }}
+                      open={c.window === 'open'}
+                      spotlight={spotlights.some(s => s.id === c.id)}
                       applied={appliedIds.has(c.id)}
                       member={memberIds.has(c.id)}
-                      hovered={hoveredId === c.id}
-                      onHover={() => setHoveredId(c.id)}
-                      onLeave={() => setHoveredId(null)}
-                      onClick={() => goTo(c.slug)}
+                      onOpen={() => { recordSpotlightClick(spotlights.find(s => s.id === c.id)?.booking); }}
                     />
                   </div>
                 ))}

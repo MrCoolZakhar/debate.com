@@ -7,6 +7,7 @@ import type { getAuthedClient } from '@/lib/supabase-auth';
 import { queueChairInviteEmail } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
 import type { ChairTitle } from '@/lib/chairTitles';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 export interface SendChairInviteArgs {
   conferenceId: string;
@@ -50,22 +51,25 @@ export interface ChairInviteRoleConflict {
  * send the invite immediately, no warning. Goes through the same
  * applications+profiles join every /manage/ page already reads under
  * organizer RLS, rather than a cold profiles-by-email lookup (profiles
- * has no policy for that).
+ * has no policy for that). Resolves 'unchecked' when the read fails.
  */
 export async function findChairInviteRoleConflict(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
   email: string
-): Promise<ChairInviteRoleConflict | null> {
+): Promise<ChairInviteRoleConflict | 'unchecked' | null> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return null;
-  const { data } = await supabase
+  type Row = { role: string; profiles: { display_name: string; email: string } | null };
+  const { data: rows, error } = await fetchAllRows<Row>((from, to) => supabase
     .from('applications')
     .select('role, profiles (display_name, email)')
     .eq('conference_id', conferenceId)
     .neq('role', 'chair')
-    .in('status', ['submitted', 'accepted', 'assigned', 'checked-in']);
-  const rows = (data ?? []) as unknown as { role: string; profiles: { display_name: string; email: string } | null }[];
+    .in('status', ['submitted', 'accepted', 'assigned', 'checked-in'])
+    .order('id')
+    .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>);
+  if (error) return 'unchecked';
   const match = rows.find(r => r.profiles?.email?.toLowerCase() === normalized);
   return match?.profiles ? { displayName: match.profiles.display_name, role: match.role } : null;
 }
@@ -85,13 +89,15 @@ export async function sendChairInvite(
   const result = data as CreateChairInviteRpcResult;
   if (!result.ok) return { ok: false, error: result.error ?? 'Could not invite that chair.' };
 
-  await queueChairInviteEmail(supabase, {
+  const { queued } = await queueChairInviteEmail(supabase, {
     conferenceId: args.conferenceId,
     committeeName: args.committeeName,
     token: result.token!,
     invitedEmail: result.invited_email!,
     invitedName: result.invited_name!,
   });
+
+  if (!queued) return { ok: false, error: 'The invite is saved, but the email did not go. Please send it again.' };
 
   return { ok: true, invitedName: result.invited_name };
 }

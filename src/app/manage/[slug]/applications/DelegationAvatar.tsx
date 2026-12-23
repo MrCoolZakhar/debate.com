@@ -8,8 +8,7 @@
 // (or its own logo when `societies.logo_url` is set), the name bold beside it,
 // and its facts (members, where it is based, else where most members are
 // from, who leads it) quiet underneath.
-// Used by the People rows, the applicant pop-up and the Delegations list, so
-// all three read as one thing.
+// Used by the People rows and the applicant pop-up, so both read as one thing.
 
 import { useMemo, useState } from 'react';
 import { Crown } from 'lucide-react';

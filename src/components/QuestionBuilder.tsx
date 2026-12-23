@@ -352,8 +352,8 @@ type MenuState =
 
 export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, labelledRail = false, conferenceId, feeQuestions, onFeeDeleteAsk }: {
   /** The host asks instead of the card (Settings' role pop-up, prompt 12): it
-   *  replaces its own content with a "Delete This Question?" step. Absent: the
-   *  strip in the question's card, as before. */
+   *  replaces its own content with a "Delete This Question?" step. Every host
+   *  that passes feeQuestions must pass it. */
   onFeeDeleteAsk?: (ask: FeeDeleteAsk | null) => void;
   value: FormBlock[];
   /** The application form builder (Settings' role pop-up): each question can carry a document. The aid form leaves it out. */
@@ -378,8 +378,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
   hasApplications?: boolean;
   /** Question id -> the names of the live special fees built on it (Settings'
    *  role pop-up, prompt 5, 30 Nov 2026). Deleting such a question asks first,
-   *  in the question's own card: the database removes the fee with it. Absent
-   *  or empty (the aid form): nothing changes. */
+   *  through onFeeDeleteAsk. Absent or empty (the aid form): nothing changes. */
   feeQuestions?: Record<string, string[]>;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);

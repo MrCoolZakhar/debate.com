@@ -461,17 +461,3 @@ export function buildConferenceAbout(
     faq,
   };
 }
-
-/** The FAQPage JSON-LD for the same entries the page shows. */
-export function conferenceFaqJsonLd(items: readonly FaqEntry[]): object | null {
-  if (!items.length) return null;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: items.map((it) => ({
-      '@type': 'Question',
-      name: it.question,
-      acceptedAnswer: { '@type': 'Answer', text: it.answer },
-    })),
-  };
-}

@@ -309,7 +309,7 @@ export default function StageTimerDevice({
     void document.fonts?.ready.then(() => { if (alive) measure(); });
     return () => { alive = false; ro?.disconnect(); };
   }, [labelKey]);
-  // Fallbacks until measured: Outfit's tabular "88:88" is about 2.6 em wide.
+  // Fallbacks until measured: the font's tabular "88:88" is about 2.6 em wide.
   const digitsPerPx = (metrics?.digits ?? 262) / MEASURE_PX;
   const labelPerPx = (metrics?.label ?? 330) / MEASURE_PX;
   // The three add-time labels together, at 1 px ("+30 s" "+1 min" "Custom" is about 9 em).

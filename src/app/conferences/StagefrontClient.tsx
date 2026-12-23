@@ -26,7 +26,13 @@ export default function StagefrontClient({
   guides,
   featured = [],
   jobs = [],
+  counts,
+  spotlights = [],
 }: {
+  /** Counted on the server over every listed conference; `conferences` is only the ones drawn. */
+  counts: { conferences: number; countries: number; delegates: number };
+  /** Every Spotlight running today, so the near-you row can lead with the ones near the visitor. */
+  spotlights?: { id: string; booking: string | null }[];
   conferences: LabConference[];
   stats: PlatformStats | null;
   guides: HomeGuide[];
@@ -35,5 +41,5 @@ export default function StagefrontClient({
   /** The homepage Job Board cards from job_homepage(), read on the server. */
   jobs?: JobCard[];
 }) {
-  return <VariantStagefront conferences={conferences} ratings={{}} stats={stats} guides={guides} featured={featured} jobs={jobs} />;
+  return <VariantStagefront conferences={conferences} counts={counts} spotlights={spotlights} stats={stats} guides={guides} featured={featured} jobs={jobs} />;
 }

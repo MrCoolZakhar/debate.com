@@ -64,7 +64,7 @@ export default function Article() {
 
         <H2>Gavelling (Free)</H2>
         <p>Gavelling is the most complete free MUN committee platform available going into 2027. It was built specifically for Model UN chairs and handles the full committee lifecycle: roll call, GSL, moderated and unmoderated caucuses, motions, documents, voting, and delegate-facing views, all in real time via any web browser with no installation required.</p>
-        <p>Delegates join via a six-character code and can see their queue position, request to speak, and receive documents from the chair. Multiple co-chairs can manage the same session simultaneously. The chair view runs on any device: tablet, laptop, or phone.</p>
+        <p>Delegates join via a six-character code and can see their queue position, request to speak, and receive documents from the chair. Co-chairs join from their own devices: one moderates, the others comment and rate speeches. The chair view runs on any device: tablet, laptop, or phone.</p>
         <Callout>Gavelling is completely free to use. Start a session in under a minute at gavelling.com. No account required.</Callout>
         <p>For club warm ups, Gavelling also makes <Link href="/munillion">MUNillion</Link>, a free daily MUN trivia game where the rarer your correct answer, the more it scores. Our <Link href="/blog/munillion-daily-mun-game">MUNillion guide</Link> explains how it works.</p>
 

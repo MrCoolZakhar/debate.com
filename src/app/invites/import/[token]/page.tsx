@@ -231,7 +231,6 @@ export default function ImportInvitePage() {
     return (
       <CardShell>
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
           This Link Doesn&apos;t Work
         </h1>
@@ -249,7 +248,6 @@ export default function ImportInvitePage() {
     return (
       <CardShell>
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
           Invitation Not Opened
         </h1>
@@ -272,7 +270,6 @@ export default function ImportInvitePage() {
     return (
       <CardShell>
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
           You Already Have a Place
         </h1>
@@ -296,7 +293,6 @@ export default function ImportInvitePage() {
     return (
       <CardShell>
         <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Landmark} size={52} style={{ marginBottom: 20 }} />
-        <Eyebrow>Imported delegate</Eyebrow>
         <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
           {yours ? <>You&apos;re Already In</> : 'This Invitation Has Been Used'}
         </h1>

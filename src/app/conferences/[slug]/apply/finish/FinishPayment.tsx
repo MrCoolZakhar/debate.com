@@ -56,6 +56,8 @@ const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
 const QUICK_MS = 2000;
 const QUICK_FOR_MS = 30000;
 const SLOW_MS = 10000;
+const IDLE_AFTER_MS = 10 * 60000;
+const IDLE_MS = 60000;
 const STILL_RECORDING = 'We are still recording your payment. This page updates itself.';
 
 const FINISH_CSS = `
@@ -206,11 +208,13 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const startedAt = Date.now();
-    const every = waiting === 'quick' ? QUICK_MS : SLOW_MS;
+    // 2 s at first, then 10 s, and once a minute after ten minutes.
+    const idle = () => waiting === 'slow' && Date.now() - startedAt >= IDLE_AFTER_MS;
+    const every = () => (waiting === 'quick' ? QUICK_MS : idle() ? IDLE_MS : SLOW_MS);
     let round = 0;
     const check = async () => {
       if (!alive) return;
-      if (document.visibilityState === 'hidden') { timer = setTimeout(check, every); return; }
+      if (document.visibilityState === 'hidden') { timer = setTimeout(check, every()); return; }
       try {
         const c = await getFreshAuthedClient();
         const { data } = c
@@ -222,11 +226,11 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
       } catch { /* try again on the next round */ }
       if (!alive) return;
       round += 1;
-      if (refreshItemsRef.current && (waiting === 'slow' || round % 3 === 0)) reload();
+      if (refreshItemsRef.current && (idle() || round % 3 === 0)) reload();
       if (waiting === 'quick' && Date.now() - startedAt >= QUICK_FOR_MS) { setWaiting('slow'); return; }
-      timer = setTimeout(check, every);
+      timer = setTimeout(check, every());
     };
-    timer = setTimeout(check, every);
+    timer = setTimeout(check, every());
     return () => { alive = false; if (timer) clearTimeout(timer); };
   }, [waiting, appId, uid, finish, reload]);
 

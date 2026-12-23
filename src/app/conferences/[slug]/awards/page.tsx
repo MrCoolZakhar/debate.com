@@ -17,8 +17,13 @@ import { getConference } from '../page';
 import HonourRoll, { type HonourRollCommittee, type HonourRollConference } from './HonourRoll';
 
 // Publishing is a single moment the secretariat picks; a minute of staleness
-// after it is fine, an hour (the detail page's window) is not.
+// after it is fine, a day (the detail page's window) is not. A dynamic segment
+// needs generateStaticParams for revalidate to apply: [] renders each slug on
+// its first visit, then serves the cached copy.
 export const revalidate = 60;
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -55,17 +60,14 @@ interface ConfRow {
 export default async function ConferenceAwardsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  let conf: ConfRow | null = null;
-  try {
-    const { data } = await supabase
-      .from('conferences')
-      .select('id, slug, full_name, acronym, logo_url, awards_published_at, awards_config, start_date, end_date, is_verified, theme')
-      .eq('slug', slug)
-      .maybeSingle();
-    conf = (data as ConfRow | null) ?? null;
-  } catch {
-    conf = null;
-  }
+  // A failed read throws, so it is never cached as a 404 or an empty honour roll.
+  const { data, error } = await supabase
+    .from('conferences')
+    .select('id, slug, full_name, acronym, logo_url, awards_published_at, awards_config, start_date, end_date, is_verified, theme')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) throw new Error(`Conference read failed: ${error.code ?? 'unknown'}`);
+  const conf = data as ConfRow | null;
   if (!conf) notFound();
 
   const conference: HonourRollConference = {
@@ -93,6 +95,7 @@ export default async function ConferenceAwardsPage({ params }: { params: Promise
       .eq('conference_id', conf.id)
       .order('name', { ascending: true }),
   ]);
+  if (!awards || committeesRes.error) throw new Error('Honour roll read failed');
   const committees = ((committeesRes.data ?? []) as HonourRollCommittee[]);
 
   return <HonourRoll conference={conference} committees={committees} awards={awards} />;

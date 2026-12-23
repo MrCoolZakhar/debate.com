@@ -37,7 +37,7 @@ export function SectionCard({ children, className = '', id }: { children: React.
 
 // ── Pay gate state ───────────────────────────────────────────────────────────
 // Single source of truth for "is this application's gated content visible /
-// is payment actionable yet", shared by PayGate (content) and the /pay page
+// is payment actionable yet", shared by ParticipantView (content) and the /pay page
 // (the "available once accepted" note).
 
 export type GateState = 'full' | 'locked' | 'under_review' | 'pay_to_finish';
@@ -120,7 +120,7 @@ export function statusPriority(status: string): number {
 // ── Payment chip ─────────────────────────────────────────────────────────────
 // PAID/WAIVED/UNPAID/PARTIAL plus the delegation-aware COVERED variant
 // (paid, but not self-funded, the delegation's pool covered it). Shared by
-// DelegationPlacard (viewer's own status) and DelegationPanel (every member).
+// the participant's delegation views.
 
 /** IN_REVIEW: a proof waits for the organisers (prompt 17); only the role page picks it, derivePaymentChip never does. */
 export type PaymentChip = 'PAID' | 'COVERED' | 'WAIVED' | 'PARTIAL' | 'UNPAID' | 'REFUNDED' | 'IN_REVIEW';
@@ -162,8 +162,7 @@ export function derivePaymentChip(paymentStatus: string, selfPaid: boolean, amou
 // allocation row, finds the OTHER seat-holder of the same committee +
 // country (RLS lets seatmates read each other's allocation rows). Returns
 // null when the country is single-seat (today's default) or the other seat
-// isn't filled yet. Shared by AllocationCard ("Representing together with")
-// and PositionPaperCard (paper-submitter attribution) so both resolve the
+// isn't filled yet. Used by PositionPaperCard (paper-submitter attribution) so both resolve the
 // same partner the same way.
 
 export interface AllocationPartner {

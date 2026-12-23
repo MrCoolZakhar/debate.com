@@ -14,8 +14,7 @@
 //   Google (any time) ── /auth/callback?via=modal ── back on the same page;
 //          a missing nationality / date of birth, or a brand-new account,
 //          comes back with `?auth=finish` → the finish step
-//   new accounts, after the basics ── the questionnaire (4 steps; the first
-//          three are required, only the MUN CV step can be skipped)
+//   new accounts, after the basics ── the questionnaire (4 steps, all required)
 //
 // `afterSignedIn` is the one exit: missing basics → finish (no X, no Escape,
 // no backdrop; Sign out is the only other way out, the CompleteBasicsGate
@@ -40,7 +39,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { clearPendingBasics, validateBasics } from '@/lib/pendingBasics';
+import { validateBasics } from '@/lib/pendingBasics';
 import { setBasicsGateStatus } from '@/lib/basicsGateState';
 import { closeAuth, openAuth, useAuthModal, type AuthRequest } from '@/lib/authModal';
 import { CODE_LENGTH, GoogleIcon, isValidEmail, useCooldown } from '@/app/auth/authUi';
@@ -48,7 +47,7 @@ import {
   AuthSideImage, BORDER, ErrorLine, FOCUS, FloatInput, FloatPassword, GreenButton, Hint, INK, INK_SOFT,
   KIT_CSS, OUTFIT, TermsLine, TextButton,
 } from './authModalKit';
-import AuthQuestionnaire, { CV_QUESTION, QUESTION_COUNT } from './AuthQuestionnaire';
+import AuthQuestionnaire, { QUESTION_COUNT } from './AuthQuestionnaire';
 import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
 import { CrisisAuthSide, CRISIS_AUTH_CSS } from './CrisisAuthSide';
 import { friendlyError } from '@/lib/friendlyError';
@@ -123,7 +122,6 @@ function AuthQueryOpener() {
     const step = auth === 'finish' ? 'finish' : auth === 'signup' ? 'signup' : auth === 'forgot' ? 'forgot' : 'signin';
     let notice: string | undefined;
     if (p.get('verified') === '1') notice = 'Your email is confirmed. Log in to carry on.';
-    if (p.get('error') === 'auth_callback_failed') notice = 'That sign-in did not go through. Please try again.';
     const req: AuthRequest = step === 'finish'
       ? { step }
       : { step, next: p.get('next') ?? undefined, email: p.get('email') ?? undefined, apply: p.get('apply') === '1', notice };
@@ -187,19 +185,15 @@ function AuthModal({ request }: { request: AuthRequest }) {
   // Questionnaire position and whether the account was just made here.
   const [q, setQ] = useState(0);
   const [fresh, setFresh] = useState(false);
-  const saveQuestionsRef = useRef<() => Promise<void>>(async () => {});
-  const [nestedOpen, setNestedOpen] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const next = useMemo(() => targetOf(request), [request]);
 
   const inQuestions = step === 'questions';
-  // Owner, 23 Sep 2026: the required questions (1 to 3) cannot be left either.
-  // Same rule as the basics step: no X, no Escape, no backdrop; Sign out (in
-  // the header) is the only other way out. Since 19 Dec 2026 the last step
-  // (pick 3 or more conferences) is required too, so CV_QUESTION is past it.
-  const requiredQuestions = inQuestions && q < CV_QUESTION;
-  const locked = step === 'finish' || requiredQuestions;
+  // Owner, 23 Sep 2026: the required questions cannot be left either. Same rule
+  // as the basics step: no X, no Escape, no backdrop; Sign out (in the header)
+  // is the only other way out. Since 19 Dec 2026 all four are required.
+  const locked = step === 'finish' || inQuestions;
 
   /** Close and land. Staying on this page = refresh its server data. */
   const land = useCallback(() => {
@@ -210,11 +204,6 @@ function AuthModal({ request }: { request: AuthRequest }) {
     else router.refresh();
   }, [request.next, router]);
 
-  /** Leave from the MUN CV step (X, Escape): the three answers are saved. */
-  const skipQuestions = useCallback(async () => {
-    try { await saveQuestionsRef.current(); } catch { /* optional */ }
-    land();
-  }, [land]);
   const [signingOut, setSigningOut] = useState(false);
   const signOutFromQuestions = useCallback(async () => {
     if (signingOut) return;
@@ -226,15 +215,13 @@ function AuthModal({ request }: { request: AuthRequest }) {
 
   const close = useCallback(() => {
     if (locked) return;
-    if (inQuestions) { void skipQuestions(); return; }
     closeAuth();
-  }, [locked, inQuestions, skipQuestions]);
+  }, [locked]);
 
   useScrollLock(true);
   // Registered even when locked (with a no-op), so Escape neither closes the
-  // finish step nor anything hidden behind it. Stands down while the
-  // conference form is open over the questionnaire, so its own Escape wins.
-  useModalEscape(locked || nestedOpen ? () => {} : close, !nestedOpen);
+  // finish step nor anything hidden behind it.
+  useModalEscape(locked ? () => {} : close);
 
   // ── The phone keyboard ────────────────────────────────────────────────────
   // A fixed, full-height sheet keeps the LAYOUT viewport's height when iOS
@@ -346,8 +333,6 @@ function AuthModal({ request }: { request: AuthRequest }) {
   async function startGoogle() {
     if (oauthBusy) return;
     setError('');
-    // Answers another visitor left in a pending sign-up belong to them.
-    clearPendingBasics();
     setOauthBusy(true);
     const { error: e } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callbackUrl(next) } });
     // On success the browser is already on its way to Google.
@@ -402,7 +387,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
       onMouseDown={(e) => {
         // Only a press on the backdrop itself. Clicks inside portaled
         // popovers (country list, calendar) bubble here through React.
-        if (e.target === e.currentTarget && !locked && !inQuestions) closeAuth();
+        if (e.target === e.currentTarget && !locked) closeAuth();
       }}
     >
       <style>{KIT_CSS}</style>
@@ -432,7 +417,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
           </div>
           {headTitle ? <h2 id="gv-auth-title" className="gv-auth-head-title">{headTitle}</h2> : <span />}
           <div className="gv-auth-head-r">
-            {requiredQuestions ? (
+            {inQuestions ? (
               <button type="button" onClick={() => void signOutFromQuestions()} className={`gv-auth-skip ${FOCUS}`}>
                 {signingOut ? 'Signing out…' : 'Sign out'}
               </button>
@@ -562,7 +547,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
           {step === 'forgotSent' && (
             <CheckEmailStep
               email={email}
-              onResend={async () => { await sendResetEmail(email); return null; }}
+              onResend={async () => { const err = await sendResetEmail(email); return err ? friendlyAuthError(err) : null; }}
               onBackToLogin={() => { setHistory([]); setStep('email'); }}
             />
           )}
@@ -588,8 +573,6 @@ function AuthModal({ request }: { request: AuthRequest }) {
               q={q}
               setQ={setQ}
               onDone={land}
-              registerSave={(fn) => { saveQuestionsRef.current = fn; }}
-              onNestedOpen={setNestedOpen}
             />
           )}
         </div>
@@ -788,7 +771,7 @@ function SignupStep({
         <label className="gv-static-label" htmlFor="gv-auth-nat">Nationality</label>
         <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
       </div>
-      {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Conferences allocate seats by nationality.</Hint>}
+      {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Conferences allocate countries by nationality</Hint>}
 
       <div style={{ marginTop: 8 }} className="gv-auth-screen">
         <FloatInput id="gv-auth-email-ro" label="Email" value={email} readOnly aria-readonly />
@@ -929,6 +912,7 @@ function ForgotStep({ email, setEmail, onSent }: { email: string; setEmail: (v: 
 function CheckEmailStep({ email, onResend, onBackToLogin }: { email: string; onResend: () => Promise<string | null>; onBackToLogin: () => void }) {
   const { remaining, active, start } = useCooldown(60);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => { start(); }, [start]);
   return (
     <div className="gv-auth-screen">
@@ -938,8 +922,9 @@ function CheckEmailStep({ email, onResend, onBackToLogin }: { email: string; onR
       <GreenButton type="button" onClick={onBackToLogin}>Back to log in</GreenButton>
       <p className="gv-hint" aria-live="polite">
         {sent ? 'Sent again. ' : 'Nothing yet? Check spam, or '}
-        {active ? <>send another in {remaining}s.</> : <TextButton onClick={async () => { await onResend(); setSent(true); start(); }}>send it again</TextButton>}
+        {active ? <>send another in {remaining}s.</> : <TextButton onClick={async () => { setError(''); setSent(false); const err = await onResend(); if (err) setError(err); else setSent(true); start(); }}>send it again</TextButton>}
       </p>
+      {error && <ErrorLine>{error}</ErrorLine>}
       <Hint>Still stuck? Visit the <Link href="/help" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Help Center</Link></Hint>
     </div>
   );
@@ -1007,7 +992,6 @@ function FinishStep({
       setError('We could not save that. Please try again. If it keeps failing, sign out and sign back in.');
       return;
     }
-    clearPendingBasics();
     onDone(loaded.wantsQuestions);
   }
 
@@ -1019,7 +1003,7 @@ function FinishStep({
     <form className="gv-auth-screen" onSubmit={save} noValidate>
       <p className="gv-auth-lead">
         {loaded.name ? <>Welcome, <strong>{loaded.name.split(' ')[0]}</strong>. </> : null}
-        Conferences allocate seats by nationality, and some set an age range, so we need {loaded.needNat && loaded.needDob ? 'both of these' : 'this'} before you carry on.
+        Conferences use your nationality to allocate, and some set an age range, so we need {loaded.needNat && loaded.needDob ? 'both of these' : 'this'} before you carry on.
       </p>
       {loaded.needDob && (
         <>

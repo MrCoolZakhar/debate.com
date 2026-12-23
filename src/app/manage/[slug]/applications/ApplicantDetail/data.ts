@@ -8,7 +8,7 @@
 // session, and kept in a module-level cache so opening the same person again,
 // or switching tabs back and forth, never waits on the network twice.
 //
-// Money rule (CLAUDE.md §3): every amount shown comes from the payments
+// Money rule (.claude/rules/money.md): every amount shown comes from the payments
 // ledger (invoices + payments), never from applications.payment_status. A
 // free chair is stamped 'paid' on arrival and a pledge-covered member is
 // 'paid' with no money of their own, so that flag is an access flag only.

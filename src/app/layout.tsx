@@ -3,7 +3,6 @@ import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/seo';
 import './globals.css';
 import { AuthProvider } from '@/components/AuthProvider';
 import { LanguageProvider } from '@/contexts/LanguageContext';
-import DemoGate from '@/components/DemoGate';
 import SaleBar from '@/components/store/SaleBar';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
@@ -191,7 +190,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteViewBeacon />
             {/* Freeze alarm: reports database requests over 8 s; 6+ people in 10 minutes emails the team (src/components/SlowRequestWatch.tsx). */}
             <SlowRequestWatch />
-            <DemoGate />
             {/* Every site-wide pop-up (log in, buy credits, send a gift, and the gates:
                 basics, name, advent, live rooms, gifts, the allocation reveal...), loaded
                 only when it can open, in the same order as before (Vercel cost, 4 Dec 2026;

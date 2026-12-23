@@ -14,7 +14,7 @@
 import { supabase } from '@/lib/supabase';
 import { fetchDelegatePrices, withDelegatePrice, type DelegatePrice } from '@/lib/publicFees';
 import { isListedConference, readAllRows } from '@/lib/publicConferences';
-import { fetchFeatured, type FeaturedRow } from '@/lib/spotlight';
+import { fetchFeatured, fetchRunningSpotlights, type FeaturedRow } from '@/lib/spotlight';
 import { isGavellingListing } from '@/lib/listings';
 
 export interface ListedConference {
@@ -90,19 +90,25 @@ export async function fetchListedConferences(): Promise<ListedConference[]> {
   }
 }
 
-/** The homepage's "up next" conferences (booked Spotlights, then the ones with the most accepted
- *  delegates) that take delegate applications right now: under the game on a phone (/munillion). */
-export async function fetchReadyConferences(limit: number): Promise<ListedConference[]> {
+/** The public conferences with these ids that are not over, in the order asked for. [] when the read fails. */
+export async function fetchConferencesByIds(ids: string[]): Promise<ListedConference[]> {
+  if (ids.length === 0) return [];
   try {
-    const ids = [...new Set((await fetchFeaturedHomepage()).map(f => f.conference_id))].slice(0, 20);
-    if (ids.length === 0) return [];
     const { data, error } = await supabase.from('conferences').select(COLUMNS).eq('is_public', true).in('id', ids);
     if (error || !data) return [];
     const byId = new Map((await withPublicFacts(data)).map(c => [c.id, c]));
-    return ids.flatMap(id => byId.get(id) ?? []).filter(c => c.window === 'open' && !c.dates_tbd && isUpcoming(c)).slice(0, limit);
+    return ids.flatMap(id => byId.get(id) ?? []).filter(c => isUpcoming(c));
   } catch {
     return [];
   }
+}
+
+/** Conferences that take delegate applications right now, for under the game on a phone (/munillion):
+ *  every running Spotlight first, then the homepage's "up next" row. */
+export async function fetchReadyConferences(limit: number): Promise<ListedConference[]> {
+  const [spots, home] = await Promise.all([fetchRunningSpotlights(supabase), fetchFeaturedHomepage()]);
+  const ids = [...new Set([...spots, ...home].map(f => f.conference_id))].slice(0, 20);
+  return (await fetchConferencesByIds(ids)).filter(c => c.window === 'open' && !c.dates_tbd).slice(0, limit);
 }
 
 /** Drops test rows and gives each conference its public price and its application window. */
@@ -120,7 +126,11 @@ async function withPublicFacts(data: unknown): Promise<ListedConference[]> {
       .select('conference_id, is_enabled, applications_open_at, applications_close_at')
       .eq('role', 'delegate')
       .in('conference_id', rows.slice(i * 150, i * 150 + 150).map(r => r.id))
-      .then(({ data: w }) => ((w as WindowRow[]) ?? []), () => [] as WindowRow[])))
+      .then(({ data: w, error }) => {
+        // These conferences then read as taking no applications until the next rebuild: say so.
+        if (error) console.error('[listedConferences] application windows could not be read:', error.message);
+        return (w as WindowRow[]) ?? [];
+      }, () => [] as WindowRow[])))
       .then((parts) => new Map(parts.flat().map(x => [x.conference_id, x]))),
   ]);
   const now = Date.now();
@@ -161,7 +171,8 @@ export async function fetchHomepageConferenceTotal(stats: PlatformStats | null):
     const { count, error } = await supabase
       .from('conferences')
       .select('id', { count: 'exact', head: true })
-      .eq('listed_by', 'gavelling');
+      .eq('listed_by', 'gavelling')
+      .eq('is_public', true);
     if (error || count == null) return stats.total_conferences;
     return stats.total_conferences + count;
   } catch {

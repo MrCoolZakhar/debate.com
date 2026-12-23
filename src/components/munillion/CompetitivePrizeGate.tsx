@@ -5,7 +5,7 @@
 // Competitive MUNillion's winner pop-up (design canvas "Advent Door 4: Competitive MUNillion",
 // Winner board). Mounted in the root layout right after <GiftArrivalGate /> and following its
 // rules: my_munillion_prize is read ONCE per account per page visit (keyed on the user id), only
-// when usePopupGatesBlocking() is false, never on the isLiveRoomsExcludedPath paths, the crisis or
+// when usePopupGatesBlocking() is false (not again once the answer was "no prize", see NONE_KEY), never on the isLiveRoomsExcludedPath paths, the crisis or
 // /admin, and it opens only after two checks in a row find no other dialog on screen. The prizes
 // are granted and emailed by munillion_award_competitive (cron, 06:10 UTC the day after); this only
 // tells the winner. "See the leaderboard" replaces the content with the final board (a second
@@ -35,6 +35,9 @@ const pixelBody = VT323({ subsets: ['latin'], weight: '400', variable: '--font-p
 const PrizeBoardStep = dynamic(() => import('./PrizeBoardStep'), { ssr: false });
 
 const POLL_MS = 600;
+// "No prize" is remembered per account in this browser, so finished games are not asked about on every page.
+// Change the key (the newest competitive game's number) when a new competitive game is scheduled.
+const NONE_KEY = 'gv-mun-prize-none-g20:';
 const TERMS_HREF = '/terms/advent-calendar#competitive-munillion';
 
 function excludedPath(pathname: string | null): boolean {
@@ -72,8 +75,12 @@ export default function CompetitivePrizeGate() {
   useEffect(() => {
     if (!uid || excluded || blocking || readFor.current === uid) return undefined;
     readFor.current = uid;
+    try { if (localStorage.getItem(NONE_KEY + uid)) return undefined; } catch { /* storage blocked: just ask */ }
     // The answer is stamped with its account, so a late one for another account never shows.
-    void fetchMyMunillionPrize().then((prize) => setFound({ uid, prize }));
+    void fetchMyMunillionPrize().then((prize) => {
+      if (prize === null) { try { localStorage.setItem(NONE_KEY + uid, '1'); } catch { /* asked again next visit */ } }
+      setFound({ uid, prize: prize ?? null });
+    });
     return undefined;
   }, [uid, excluded, blocking]);
 

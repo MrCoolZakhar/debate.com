@@ -54,10 +54,6 @@ export const SHELL_SECTIONS: { key: ShellSection; label: string; emoji: string; 
   { key: 'awards',       label: 'Awards',       emoji: 'Trophy',                      icon: Trophy,        tint: TINT_GOLD_BG },
 ];
 
-export function shellMeta(key: ShellSection) {
-  return SHELL_SECTIONS.find(s => s.key === key) ?? SHELL_SECTIONS[0];
-}
-
 /** The tabs stick right under the manage layout's top bar (CHROME_CSS in layout.tsx sets it). */
 const MANAGE_BAR = 'var(--gv-mtop)';
 const GROUND = '#E9E1D1';

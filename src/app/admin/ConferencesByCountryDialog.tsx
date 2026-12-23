@@ -18,7 +18,7 @@ import GSelect from '@/components/GSelect';
 import { LogoDisc } from '@/components/LogoDisc';
 import { HoverHint } from '@/components/HoverHint';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, OUTFIT } from '@/components/neu';
 import type { AdminConferenceRow } from './ConferencesTab';
 import { UserRecordView } from './UserDetailDialog';
@@ -82,6 +82,7 @@ function ConferencesBody({
   escapeRef: React.MutableRefObject<(() => boolean) | null>;
 }) {
   const { session } = useAuth();
+  const viewerId = session?.user?.id ?? null;
   const [country, setCountry] = useState<string | null>(initialCountry);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortKey>('upcoming');
@@ -98,10 +99,11 @@ function ConferencesBody({
 
   // One read when the pop-up opens.
   useEffect(() => {
-    if (!session) return;
+    if (!viewerId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
     void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
       const [ov, conf] = await Promise.all([
         supabase.rpc('admin_conference_overview'),
         supabase.from('conferences').select('id, logo_url, organizer_id').eq('listed_by', 'organiser'),
@@ -119,7 +121,7 @@ function ConferencesBody({
       setOrganizers(om);
     })();
     return () => { alive = false; };
-  }, [session]);
+  }, [viewerId]);
 
   useEffect(() => {
     escapeRef.current = () => {

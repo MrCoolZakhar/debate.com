@@ -5,6 +5,7 @@ import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import MunillionGame from './_game/MunillionGame';
 import NearbyConferences from './_game/NearbyConferences';
+import { loadSpotlights } from '@/lib/runningSpotlights';
 import ExploreCard, { EXPLORE_CARD_CSS } from '@/app/conferences/explore/ExploreCard';
 import { fetchReadyConferences } from '@/lib/listedConferences';
 import { MUNILLION_CSS } from './_game/styles';
@@ -86,7 +87,8 @@ const faqSchema = {
 export const revalidate = 3600;
 
 export default async function GamesPage() {
-  const real = await fetchReadyConferences(3);
+  const [real, spots] = await Promise.all([fetchReadyConferences(3), loadSpotlights()]);
+  const booked = new Map(spots.map((s) => [s.id, s.booking_id]));
   return (
     <div className="mn-page">
       <style dangerouslySetInnerHTML={{ __html: MUNILLION_CSS }} />
@@ -116,7 +118,7 @@ export default async function GamesPage() {
           </div>
           <div className="mn-real-l">
             {real.map((c) => (
-              <ExploreCard key={c.id} open conf={{ ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null }} />
+              <ExploreCard key={c.id} open spotlight={booked.has(c.id)} conf={{ ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null }} />
             ))}
           </div>
         </section>
@@ -164,7 +166,7 @@ export default async function GamesPage() {
           </ul>
         </div>
       </section>
-      <NearbyConferences />
+      <NearbyConferences spotlightIds={[...booked.keys()]} />
       <SiteFooter />
     </div>
   );

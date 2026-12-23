@@ -7,12 +7,14 @@
 // form or thread view; only 'question' threads take a reply (swap threads
 // are read-only here, no attachments).
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { MessageSquare, ChevronLeft, ChevronRight, Plus, Send, ArrowLeftRight, BadgeCheck, CalendarDays, ArrowRight, HelpCircle, Repeat, CircleDot, CheckCircle2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyOrganizersOfRequest } from '@/lib/emailEvents';
+import { notifyErr } from '@/lib/appNotify';
+import { friendlyError } from '@/lib/friendlyError';
 import { NEU, NEU_GRADIENTS, OUTFIT, NeuInset, NeuIconDisc, NeuButton } from '@/components/neu';
 import { DashCard, CARD_TITLE_STYLE, GOLD_DEEP } from './dashboardKit';
 import { FilterPopoverShell, FilterGroup, FilterHeading, toggleIn } from '@/components/FilterPopover';
@@ -20,7 +22,6 @@ import { DatePicker } from '@/components/DatePicker';
 import Loader from '@/components/Loader';
 import type { ParticipantApplication } from './types';
 
-const MONO = "var(--font-brand), sans-serif";
 const PAGE_SIZE = 5;
 
 interface SwapMetadata {
@@ -147,8 +148,8 @@ function Pager({ page, totalPages, onPrev, onNext }: { page: number; totalPages:
       <button onClick={onPrev} disabled={page <= 1} className="flex items-center justify-center focus:outline-none" style={arrowStyle(page <= 1)}>
         <ChevronLeft size={14} />
       </button>
-      <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '0.04em', color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
-        PAGE {page} OF {totalPages}
+      <span style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
+        Page {page} of {totalPages}
       </span>
       <button onClick={onNext} disabled={page >= totalPages} className="flex items-center justify-center focus:outline-none" style={arrowStyle(page >= totalPages)}>
         <ChevronRight size={14} />
@@ -369,39 +370,58 @@ export default function RequestsPanel({ conferenceId, applicationId, myApplicati
     setMarkingAllRead(false);
   }
 
+  // A thread whose first message failed: the retry writes into it, not into a second one.
+  const unsentThread = useRef<{ id: string; subject: string } | null>(null);
+
   async function handleCreate() {
     if (!session || !user || !newSubject.trim() || !newBody.trim() || submitting) return;
     setSubmitting(true);
     const supabase = getAuthedClient(session.access_token);
-    const { data: reqRow, error } = await supabase
-      .from('conference_requests')
-      .insert({
-        conference_id: conferenceId,
-        user_id: user.id,
-        application_id: applicationId,
-        subject: newSubject.trim(),
-        kind: 'question',
-      })
-      .select('id')
-      .single();
-    if (error || !reqRow) { setSubmitting(false); return; }
-    await supabase.from('conference_request_messages').insert({
-      request_id: (reqRow as { id: string }).id,
+    const subject = newSubject.trim();
+    let threadId = unsentThread.current?.subject === subject ? unsentThread.current.id : null;
+    if (!threadId) {
+      const { data: reqRow, error } = await supabase
+        .from('conference_requests')
+        .insert({
+          conference_id: conferenceId,
+          user_id: user.id,
+          application_id: applicationId,
+          subject,
+          kind: 'question',
+        })
+        .select('id')
+        .single();
+      if (error || !reqRow) {
+        notifyErr(friendlyError(error, "Your question wasn't sent. Please try again."), 'requests');
+        setSubmitting(false);
+        return;
+      }
+      threadId = (reqRow as { id: string }).id;
+      unsentThread.current = { id: threadId, subject };
+    }
+    const { error: messageError } = await supabase.from('conference_request_messages').insert({
+      request_id: threadId,
       sender_user_id: user.id,
       is_organizer: false,
       body: newBody.trim(),
     });
+    if (messageError) {
+      notifyErr(friendlyError(messageError, "Your question wasn't sent. Please try again."), 'requests');
+      setSubmitting(false);
+      return;
+    }
+    unsentThread.current = null;
     // Secondary effect, deliberately not awaited and never able to fail the
     // thread that was already created: tell the organizing team a question
     // is waiting. email_outbox is organizer-write-only, so this goes through
     // the participant queue route rather than straight to the DB.
-    void notifyOrganizersOfRequest(session.access_token, conferenceId, (reqRow as { id: string }).id);
+    void notifyOrganizersOfRequest(session.access_token, conferenceId, threadId);
     setSubmitting(false);
     setNewSubject('');
     setNewBody('');
     setCreating(false);
     await loadRequests();
-    setSelectedId((reqRow as { id: string }).id);
+    setSelectedId(threadId);
     window.dispatchEvent(new CustomEvent('gv-requests-changed'));
   }
 
@@ -409,16 +429,23 @@ export default function RequestsPanel({ conferenceId, applicationId, myApplicati
     if (!session || !user || !selectedId || !replyText.trim() || replying) return;
     setReplying(true);
     const supabase = getAuthedClient(session.access_token);
-    await supabase.from('conference_request_messages').insert({
+    const { error: messageError } = await supabase.from('conference_request_messages').insert({
       request_id: selectedId,
       sender_user_id: user.id,
       is_organizer: false,
       body: replyText.trim(),
     });
-    await supabase.from('conference_requests').update({
+    if (messageError) {
+      notifyErr(friendlyError(messageError, "Your reply wasn't sent. Please try again."), 'requests');
+      setReplying(false);
+      return;
+    }
+    // The reply is saved by now: a failed thread stamp is logged, never shown as a lost reply.
+    const { data: stamped, error: stampError } = await supabase.from('conference_requests').update({
       last_message_at: new Date().toISOString(),
       seen_by_organizer: false,
-    }).eq('id', selectedId);
+    }).eq('id', selectedId).select('id');
+    if (stampError || !stamped?.length) console.error('[RequestsPanel] thread stamp not saved:', stampError);
     setReplyText('');
     setReplying(false);
     await loadMessages(selectedId);

@@ -88,10 +88,5 @@ export async function getCrisisClient(conferenceSlug: string, crisisSlug: string
 }
 let authed: { token: string; client: SupabaseClient } | null = null;
 
-/** True when this device entered the crisis with a personal code. */
-export function usesPersonalCode(conferenceSlug: string, crisisSlug: string): boolean {
-  return !!readCrisisToken(conferenceSlug, crisisSlug);
-}
-
 /** The plain anon client, for the public change-ping channel and the code login. */
 export const anonClient = supabase;

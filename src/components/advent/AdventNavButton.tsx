@@ -7,7 +7,7 @@
 
 import { Gift } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
-import { openAdventCalendar, todayDoor } from '@/lib/advent';
+import { adventIsOver, openAdventCalendar, todayDoor } from '@/lib/advent';
 
 export default function AdventNavButton({ variant = 'chip', onOpen }: { variant?: 'chip' | 'sheet'; onOpen?: () => void }) {
   if (todayDoor() === null) return null;
@@ -30,7 +30,7 @@ export default function AdventNavButton({ variant = 'chip', onOpen }: { variant?
   }
 
   return (
-    <HoverHint text="Advent calendar: open today's gift" side="bottom">
+    <HoverHint text={adventIsOver() ? 'Advent calendar' : "Advent calendar: open today's gift"} side="bottom">
       <button
         type="button"
         aria-label="Open the advent calendar"

@@ -11,7 +11,7 @@ import { listConferenceOgImageUrl } from '@/lib/ogVersion';
 export const metadata: Metadata = pageMetadata({
   title: 'List Your MUN Conference',
   description:
-    'Set up your Model UN conference on Gavelling in a few minutes: name, dates, location, committees and fees. Then collect delegate applications, allocate countries and take payments in one place.',
+    'Set up your Model UN conference on Gavelling in a few minutes: name, dates, location and delegate fee. Then add committees, collect applications, allocate countries and take payments in one place.',
   path: '/conferences/new',
   ogTitle: 'List your Model UN conference on Gavelling',
   ogDescription:
