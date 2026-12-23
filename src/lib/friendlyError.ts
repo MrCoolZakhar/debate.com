@@ -30,6 +30,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   name_required_to_apply: 'Add your real first and last name before you apply.',
   name_required_to_publish: 'Add your real first and last name before you publish your conference.',
   conference_name_not_real: 'Give your conference its real name before you publish it.',
+  conference_reviews_conference_id_user_id_key: 'You already reviewed this conference.',
   crisis_demo_text_not_allowed: 'Please keep it clean. Swear words and insults are not allowed in the demo.',
   text_not_allowed: "Please keep it clean. Swear words and insults aren't allowed in conference names, descriptions or committee names.",
   spotlight_not_ready: "Spotlights are for real, published conferences. Publish your page with a logo and at least one committee, keep its wording clean, then book again.",

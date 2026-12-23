@@ -32,3 +32,4 @@ paths:
 - Store sales: store_sales + store_sale_now() (null when none runs), read by src/lib/storeSale.ts; ?sale_preview=<key> previews the look only.
 - The Store's Christmas look (Motion to Gift): store_sales key christmas_2026, StoreShell's gv-xmas class, christmasStore.tsx (XMAS_GREEN, XmasDecor); previews with ?sale_preview=christmas_2026.
 - **Job Board homepage hide list:** job_homepage_hidden(conference_id, reason) keeps a conference out of the homepage six (its listings stay on /jobs; paid homepage promotions still show). Rows are added by the chat (first: CIVIL2027, 18 Nov 2026).
+- `/api/contact` takes one-line name, email and subject (no line breaks, a real email shape) and never returns a raw database error (22 Dec 2026).
