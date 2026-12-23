@@ -49,7 +49,8 @@ const POLL_MS = 600;
 
 function excludedPath(pathname: string | null): boolean {
   if (!pathname || isLiveRoomsExcludedPath(pathname)) return true;
-  return ['/crisis', '/admin'].some((p) => pathname === p || pathname.startsWith(p + '/'));
+  // Never over someone creating or running a conference (Christian, 22 Dec 2026): the gift button in the top bar still opens it.
+  return ['/crisis', '/admin', '/manage', '/conferences/new'].some((p) => pathname === p || pathname.startsWith(p + '/'));
 }
 
 function onGamesPath(pathname: string | null): boolean {

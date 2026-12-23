@@ -107,7 +107,7 @@ const CSS = `
   .gv-int-sub{grid-column:1 / -1}
   /* No corner check on a phone (it ate the name's width): a small one sits on the icon. */
   .gv-int-check{display:none}
-  .gv-int-badge{display:flex;position:absolute;right:-4px;bottom:-3px;width:16px;height:16px;border-radius:999px;align-items:center;justify-content:center;
+  .gv-int-badge{display:flex;position:absolute;right:0;bottom:-3px;width:16px;height:16px;border-radius:999px;align-items:center;justify-content:center;
     background:#1B3828;color:#EED98A;transform:scale(0);transition:transform 260ms cubic-bezier(.3,1.6,.5,1)}
   .gv-int-card[aria-checked="true"] .gv-int-badge{transform:scale(1)}
 }

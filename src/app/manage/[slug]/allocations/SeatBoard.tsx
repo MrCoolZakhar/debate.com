@@ -529,6 +529,13 @@ export default function SeatBoard({
           <BigCount n={totalOpen} word="open" size={17} />
         </div>
 
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto" style={{ padding: 4, margin: -4, overscrollBehavior: 'contain' }}>
+          {committees.length === 0
+            ? <p className="text-center py-6" style={{ fontSize: 13.5, color: NEU.inkSoft }}>No committees yet</p>
+            : ringGrid(false)}
+        </div>
+
+        {/* Beneath the tiles: above them it pushed the committees down as a drag began (Christian, 22 Dec 2026). */}
         {(draggedApp || openPerson) && (
           <div className="flex items-center gap-2.5 flex-none" style={{ padding: '10px 12px', borderRadius: 14, background: WELL }}>
             <AvatarWithFlag name={personName((draggedApp ?? openPerson)!)} url={(draggedApp ?? openPerson)!.profiles?.avatar_url ?? null} size={30} nationality={nationalityOf((draggedApp ?? openPerson)!)} />
@@ -542,12 +549,6 @@ export default function SeatBoard({
             </span>
           </div>
         )}
-
-        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto" style={{ padding: 4, margin: -4, overscrollBehavior: 'contain' }}>
-          {committees.length === 0
-            ? <p className="text-center py-6" style={{ fontSize: 13.5, color: NEU.inkSoft }}>No committees yet</p>
-            : ringGrid(false)}
-        </div>
 
         <div className="flex items-center gap-2.5 flex-none" style={{ padding: 12, borderRadius: 14, background: WELL }}>
           <Hand size={18} strokeWidth={1.5} style={{ color: NEU.forest, flexShrink: 0 }} />

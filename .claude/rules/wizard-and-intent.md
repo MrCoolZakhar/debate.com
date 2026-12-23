@@ -17,3 +17,4 @@ paths:
 - Every later Publish (the manage header, the Settings switch) needs the same banner (`src/lib/publishReadiness.ts`).
 - The old 3-day clock (`auto_publish_at` stamped on insert, `publish_due_conferences()` every 15 minutes, logo required) now only matters for conferences created before; any change to `is_public` clears the stamp.
 - Drafts belong to an account only by browser token or verified auth email, never a typed email; limits 512 KB, 240 saves per token per 10 minutes, 3 new drafts per email per day, 5 open per email, 500 anonymous per hour.
+- The phone tab bar never shows on `/conferences/new`, and the advent calendar never opens by itself there or under `/manage` (Christian, 22 Dec 2026).

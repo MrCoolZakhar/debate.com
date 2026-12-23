@@ -38,11 +38,13 @@ export interface LabConference {
   listing_meta?: unknown;
 }
 
-/** True once the last day has passed. */
+/** True once the last day has passed. With no last day, the first day counts as the last; with no dates, never. */
 export function isConcluded(c: LabConference): boolean {
+  const last = c.end_date || c.start_date;
+  if (!last) return false;
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  return new Date(c.end_date + 'T00:00:00').getTime() < now.getTime();
+  return new Date(last + 'T00:00:00').getTime() < now.getTime();
 }
 
 // A forest gradient per conference, for one with no banner.

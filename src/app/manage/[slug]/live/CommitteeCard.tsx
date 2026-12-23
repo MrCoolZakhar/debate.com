@@ -30,8 +30,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Users, FileText, ScrollText, Trophy, AlertTriangle, 
-  Mic, Timer, Pause, Flag, Moon,   UserRound, Gavel, Clock3, DoorOpen,
+  Users, FileText, ScrollText, Trophy, AlertTriangle,
+  Mic, Timer, Pause, Flag, Moon, UserRound, Gavel, Clock3, DoorOpen, Copy, Check,
 } from 'lucide-react';
 import { LogoDisc } from '@/components/LogoDisc';
 import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
@@ -539,6 +539,30 @@ function QueueOverflow({
         </Portal>
       )}
     </>
+  );
+}
+
+/** The room's session code. Pressing it copies the code and never opens the card. */
+function RoomCodeButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const t = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="gv-live-door"
+      aria-label={copied ? 'Session code copied' : `Copy session code ${code}`}
+      onClick={async (e) => {
+        e.stopPropagation();
+        try { await navigator.clipboard.writeText(code); setCopied(true); } catch { /* the code stays on screen to copy by hand */ }
+      }}
+    >
+      {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+      <span style={{ letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums' }}>{code}</span>
+    </button>
   );
 }
 
@@ -1132,6 +1156,7 @@ export function CommitteeCard({
   const hasSlotContent = !!top;
   /** Nobody has opened this room: its name, its chairs and one line, nothing about a floor that is not there. */
   const idle = status === 'not-started';
+  const roomCode = data.session?.code ?? data.conf.sessionCode;
 
   return (
     <SeatArtProvider delegates={seatRoster}>
@@ -1438,11 +1463,15 @@ export function CommitteeCard({
             INSIDE the clipping shell, so its hover fill still squares off
             against the card's bottom corners now that the card itself is
             `overflow: visible`. */}
-        {!idle && (
-        <div className="flex items-center justify-between gap-4" style={{ borderBlockStart: `1px solid ${CARD_BORDER_COLOR}`, padding: `4px ${PAD_END}px 4px ${PAD_START}px` }}>
-          <button type="button" className="gv-live-door" onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}>
-            <Trophy size={15} aria-hidden />Points
-          </button>
+        {(!idle || roomCode) && (
+        <div className="flex items-center justify-between flex-wrap gap-x-4" style={{ borderBlockStart: `1px solid ${CARD_BORDER_COLOR}`, padding: `4px ${PAD_END}px 4px ${PAD_START}px` }}>
+          {!idle && (
+            <button type="button" className="gv-live-door" onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}>
+              <Trophy size={15} aria-hidden />Points
+            </button>
+          )}
+          {/* The code on every room, opened or not (Christian, 22 Dec 2026: he joins rooms from here). */}
+          {roomCode && <RoomCodeButton code={roomCode} />}
           {/* The secretariat's way into the room (owner, 23 Oct 2026): read only, in a new tab, and the
               chairs are not told (src/lib/secretariatView.ts). On this line it adds no height. */}
           {data.session && (

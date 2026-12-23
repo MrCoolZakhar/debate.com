@@ -33,6 +33,9 @@ export default function MobileTabBar() {
   const pathname = usePathname() ?? '';
   const { user, loading } = useAuth();
 
+  // The creation flow has its own buttons at the foot: the Games picture covered Continue (Christian, 22 Dec 2026).
+  if (pathname === '/conferences/new') return null;
+
   return (
     <>
       <style>{`

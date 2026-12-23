@@ -372,7 +372,7 @@ export function buildConferenceAbout(
         ? [
           `Apply on the ${short} website.`,
           `${short} imports you to Gavelling and you get an email to join.`,
-          'Your place, seat and documents then live on Gavelling.',
+          'Your place, allocation and documents then live on Gavelling.',
         ]
         : [
         'Create a free Gavelling account, or sign in to yours.',

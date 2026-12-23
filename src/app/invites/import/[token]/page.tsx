@@ -153,6 +153,8 @@ export default function ImportInvitePage() {
     if (!token) { setState('invalid'); return; }
     const { data, error } = await supabaseAuthClient.rpc('get_import_invite', { p_token: token });
     const result = (data ?? null) as ImportInvite | null;
+    // A link cut off when it was copied is not an id at all: the same card as a link nobody has any more, not "try again".
+    if (error?.code === '22P02') { setState('invalid'); return; }
     if (error) {
       // The lookup itself failed (not "no such invite"): a real fault.
       reportBlocked('open imported registration', error);
