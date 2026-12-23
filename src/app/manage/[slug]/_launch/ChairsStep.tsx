@@ -76,11 +76,13 @@ export const CHAIRS_CSS = `
 .lt-ext svg{width:13px;height:13px}
 `;
 
-export function ChairsStep({ data, slug, onDone, onProgress, renderFooter }: {
+export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, renderFooter }: {
   data: LaunchData;
   slug: string;
   /** Moves on (the dashboard's "Next step"). */
   onDone: () => void;
+  /** Opens the committees step (there is nobody to invite chairs to yet). */
+  onAddCommittee: () => void;
   /** Called after invites were sent successfully (the dashboard counts it as progress). */
   onProgress?: () => void;
   renderFooter: (primary: ReactNode, secondary?: ReactNode) => ReactNode;
@@ -272,7 +274,14 @@ export function ChairsStep({ data, slug, onDone, onProgress, renderFooter }: {
     return (
       <>
         {none ? (
-          <div className="lt-soft" style={{ fontSize: 13.5 }}>Add a committee first, then invite its chairs.</div>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px 20px', padding: '18px 0 10px' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logos/un.svg" alt="" width={72} height={72} style={{ borderRadius: '50%', background: '#fff', padding: 8, boxShadow: '0 0 0 1px rgba(27,56,40,.10),0 8px 18px -8px rgba(60,44,20,.35)' }} />
+            <span style={{ flex: '1 1 220px', minWidth: 0 }}>
+              <b style={{ display: 'block', fontSize: 18, fontWeight: 800, marginBottom: 10 }}>Chairs are invited to a committee</b>
+              <GoButton onClick={onAddCommittee}><Plus aria-hidden strokeWidth={2} />Add a committee</GoButton>
+            </span>
+          </div>
         ) : (
           <>
             {sentTotal > 0 && (

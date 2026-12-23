@@ -145,7 +145,7 @@ export default function PledgeInvoicingCard({
           className="text-[13px] rounded-xl px-4 py-3"
           style={{ color: 'var(--gv-main-mid)', fontFamily: OUTFIT, backgroundColor: 'color-mix(in srgb, var(--gv-main-light) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-main-light) 24%, transparent)', lineHeight: 1.6 }}
         >
-          Delegation aid approved. {formatFee(delegationAid.granted_amount ?? 0, currency)} applied across your delegation&apos;s spots.
+          Delegation aid approved. {formatFee(delegationAid.granted_amount ?? 0, currency)}{' '}applied across your delegation&apos;s spots.
         </p>
       ) : (
         <p

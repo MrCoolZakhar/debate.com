@@ -35,6 +35,7 @@ export const APPS_CSS = `
 .lt-apx-tab:focus{outline:none}
 .lt-apx-tab:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
 .lt-apx-dot{width:7px;height:7px;border-radius:50%;flex:none}
+@media (max-width:699px){.lt-apx-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.lt-apx-tab{justify-content:center;padding:0 8px;font-size:13px}}
 .lt-apx-empty{font-size:14px;line-height:1.5;margin:8px 0 0}
 `;
 

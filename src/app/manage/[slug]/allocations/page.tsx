@@ -1087,7 +1087,7 @@ function DelegationConflictModal({
   ) : (
     <>
       {slot.country_name}&apos;s other place in {committeeLabels(committee).big} belongs to{' '}
-      <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName} isn&apos;t part of that delegation.
+      <strong style={{ color: NEU.ink, fontWeight: 800 }}>{siblingName}</strong>, and {appName}{' '}isn&apos;t part of that delegation.
     </>
   );
 

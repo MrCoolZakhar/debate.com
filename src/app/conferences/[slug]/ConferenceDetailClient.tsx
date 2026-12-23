@@ -25,7 +25,7 @@ import { getFlagUrl, getCountryByName } from '@/lib/countries';
 import { effectiveSlotArt, parseGroups, type SlotGroup } from '@/lib/slotGroups';
 import { OrganizerPencil } from '@/components/OrganizerPencil';
 import ProfileLink from '@/components/ProfileLink';
-import { LogoDisc } from '@/components/LogoDisc';
+import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { uploadConferenceAsset } from '@/lib/conferenceAssets';
 // Compact: public price displays abbreviate at 10k (Rp300000 -> Rp300k).
@@ -2189,7 +2189,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     src={logoSrc}
                     alt={conference.acronym}
                     size={150}
-                    fallbackText={conference.acronym.slice(0, 3)}
+                    fallbackText={discLetters(conference.acronym)}
                     style={{ boxShadow: '0 14px 28px rgba(0,0,0,0.45)' }}
                   />
                   {isOrganizerViewer && (
@@ -2227,7 +2227,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     its own row above the title, partners on its rim. */}
                 {orbitPartners.length > 0 && (
                   <PartnerOrbit partners={orbitPartners} size={60} dot={18} maxSlots={6} className="sm:hidden" style={{ marginBottom: 18 }}>
-                    <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={conference.acronym.slice(0, 3)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
+                    <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={discLetters(conference.acronym)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
                   </PartnerOrbit>
                 )}
                 <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '11px', color: 'var(--gv-on-main)', letterSpacing: '0.14em', marginBottom: '6px' }}>
@@ -2572,7 +2572,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         src={logoSrc}
                         alt={conference.acronym}
                         size={80}
-                        fallbackText={conference.acronym.slice(0, 3)}
+                        fallbackText={discLetters(conference.acronym)}
                       />
                     )}
                     <div className="min-w-0">
@@ -3199,7 +3199,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         />
                         {externalApplyUrl && (
                           <p className="text-xs" style={{ color: 'color-mix(in srgb, var(--gv-on-main) 72%, transparent)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
-                            Applications for {conference.acronym || conference.full_name} are on their website. You&apos;ll join on Gavelling once they import you.
+                            Applications for {conference.acronym || conference.full_name}{' '}are on their website. You&apos;ll join on Gavelling once they import you.
                           </p>
                         )}
                         {bell && <div className="mt-4">{bell}</div>}
@@ -4165,7 +4165,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   {assetUploading ? (
                     <Loader size={48} />
                   ) : logoSrc ? (
-                    <LogoDisc src={logoSrc} alt={conference.acronym} size={80} fallbackText={conference.acronym.slice(0, 3)} />
+                    <LogoDisc src={logoSrc} alt={conference.acronym} size={80} fallbackText={discLetters(conference.acronym)} />
                   ) : (
                     <Plus size={20} strokeWidth={2.2} style={{ color: 'var(--gv-muted)' }} />
                   )}

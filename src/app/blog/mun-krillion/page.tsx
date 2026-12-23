@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: '/blog/mun-krillion',
   ogDescription: 'A Krillion-style daily game for Model UN, made by Gavelling.',
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion, a Krillion-style daily game for Model UN',
   imageSize: { width: 1200, height: 630 },
   type: 'article',
@@ -32,7 +32,7 @@ const articleSchema = {
   dateModified: '2026-12-01',
   author: { '@type': 'Organization', name: 'Gavelling', url: 'https://gavelling.com' },
   publisher: JSONLD_PUBLISHER,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://gavelling.com/blog/mun-krillion' },
 };
 

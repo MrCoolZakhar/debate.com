@@ -19,7 +19,7 @@ export const metadata = pageMetadata({
   keywords: ['MUNillion', 'MUN games', 'MUN game', 'Model UN game', 'MUN trivia', 'Model UN trivia', 'daily MUN quiz', 'MUN Krillion', 'Krillion for MUN', 'Gavelling games'],
   // Its own share card (owner, 27 Nov 2026: WhatsApp showed no preview). Drawn from the pixel hall;
   // 1200x630 JPG under 300 KB so WhatsApp, iMessage and LinkedIn all show it.
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   imageAlt: 'MUNillion: a pixel UN General Assembly hall and a delegate raising a placard that reads The Gavel, +100 points',
   imageSize: { width: 1200, height: 630 },
 });
@@ -60,7 +60,7 @@ const gameSchema = {
   datePublished: '2026-11-27',
   url: 'https://gavelling.com/munillion',
   description: DESCRIPTION,
-  image: 'https://gavelling.com/games/munillion-og.jpg?v=1',
+  image: 'https://gavelling.com/games/munillion-og.jpg?v=2',
   genre: ['Trivia', 'Educational'],
   gamePlatform: 'Web browser',
   applicationCategory: 'GameApplication',

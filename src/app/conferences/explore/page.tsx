@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { absoluteUrl, pageMetadata, SITE_URL } from '@/lib/seo';
-import { exploreOgImageUrl } from '@/lib/ogVersion';
 import { fetchListedConferences, isUpcoming, type ListedConference } from '@/lib/listedConferences';
 import { countryHubs } from '@/lib/countryHubs';
 import { hasNoDates } from '@/lib/conferenceDates';
@@ -61,9 +60,9 @@ export async function generateMetadata(): Promise<Metadata> {
       'Browse Model UN conferences worldwide by country, date and fee. Apply as a delegate, chair or advisor in minutes.',
     // Its own card, not the site-wide one: this page is where delegates find a
     // conference, and the card says so, centred for WhatsApp's square crop.
-    // Dated URL; the page revalidates hourly, so the token rolls daily.
-    image: exploreOgImageUrl(),
-    imageAlt: 'Find your next Model UN conference on Gavelling.',
+    // Bump ?v= when the picture changes.
+    image: 'https://gavelling.com/og/explore.jpg?v=1',
+    imageAlt: 'Find your next MUN conference: the Gavelling search bar over raised country placards',
     imageSize: { width: 1200, height: 630 },
   });
 }

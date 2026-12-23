@@ -37,6 +37,7 @@ import { realtimeFallback } from '@/lib/realtimeTransport';
 import { conferenceSlugAttempts, conferenceSlugLadder, conferenceYear, isSlugTakenError } from '@/lib/conferenceSlug';
 import { UN_COUNTRIES, getCountryByName } from '@/lib/countries';
 import { currencyForCountry } from '@/lib/currencies';
+import { formatFee } from '@/lib/utils';
 import { FlagImg } from '@/components/FlagImg';
 import { WizardShell, TwoTabPick, CardSelect } from '@/components/wizard';
 import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
@@ -923,7 +924,7 @@ export default function NewConferencePage() {
             // 2026), so a new public page never opens empty.
             description:
               (descriptionVisibleLength(description) > 0 ? description.trim() : '') ||
-              buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, startDate, endDate, datesTbd, expectedDelegates }) ||
+              buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, expectedDelegates }) ||
               null,
             instagram_url: normalizeSocialUrl(instagram, 'instagram'),
             facebook_url: normalizeSocialUrl(facebook, 'facebook'),
@@ -1522,7 +1523,7 @@ export default function NewConferencePage() {
             {step === 5 && (
               <WizardShell
                 step={5} total={TOTAL_STEPS}
-                title="How Many Delegates Do You Expect?"
+                title="How Many Delegates?"
                 sub="A rough number is fine, you can change it any time in Settings."
                 onBack={back}
               >
@@ -1632,7 +1633,7 @@ export default function NewConferencePage() {
                 <CardSelect
                   options={[
                     { key: 'free', label: "It's free", sub: 'No delegate fee at all', icon: <Gift size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
-                    { key: 'paid', label: 'Delegates pay a fee', sub: 'Your dashboard walks you through payments next', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
+                    { key: 'paid', label: 'Delegates pay a fee', sub: 'The money goes straight to you', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
                   ]}
                   value={payChoice || null}
                   onChange={(k) => { setPayChoice(k as PayChoice); setStepError(''); }}
@@ -1644,18 +1645,12 @@ export default function NewConferencePage() {
 
                 {/* The optional delegate fee rises from under the cards (Peter, 17 Dec 2026). */}
                 {payChoice === 'paid' && (
-                  <>
-                    <DelegateFeePanel
-                      amount={feeAmount}
-                      currency={shownCurrency}
-                      onAmount={setFeeAmount}
-                      onCurrency={setFeeCurrency}
-                    />
-                    {/* A calm note, not a warning: payments are set up after the wizard. */}
-                    <p style={{ fontFamily: OUTFIT, fontSize: 14, color: NEU.inkSoft, lineHeight: 1.55, marginTop: 16 }}>
-                      Your dashboard walks you through prices and payments right after you create your conference.
-                    </p>
-                  </>
+                  <DelegateFeePanel
+                    amount={feeAmount}
+                    currency={shownCurrency}
+                    onAmount={setFeeAmount}
+                    onCurrency={setFeeCurrency}
+                  />
                 )}
 
                 {stepError && <ErrorNote>{stepError}</ErrorNote>}
@@ -1746,6 +1741,9 @@ export default function NewConferencePage() {
                   bannerUploading={bannerUploading}
                   onPickLogo={(f) => setLogoCropFile(f)}
                   onPickBanner={(f) => { void handleBannerUpload(f); }}
+                  autoDescription={buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, expectedDelegates })}
+                  feeLabel={feeValue > 0 ? formatFee(feeValue, shownCurrency) : ''}
+                  feeEditor={<DelegateFeePanel amount={feeAmount} currency={shownCurrency} onAmount={setFeeAmount} onCurrency={setFeeCurrency} />}
                   onEditCommittee={openEditCommittee}
                   onAddCommittee={openNewCommittee}
                   onRemoveCommittee={removeCommittee}
@@ -1756,6 +1754,7 @@ export default function NewConferencePage() {
                     publishLabel: 'Publish',
                     draftLabel: 'Save as draft',
                     disabled: submitting || (user ? !readyToCreate : !answersComplete),
+                    need: submitting ? '' : !answersComplete ? 'Finish the rows marked Not answered' : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
                     busy: submitting ? submittingMode : null,
                   }}
                   extra={<>

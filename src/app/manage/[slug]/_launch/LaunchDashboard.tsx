@@ -122,12 +122,22 @@ const SHELL_CSS = `
 .lt-skph{position:absolute;left:50%;top:60px;width:240px;bottom:80px;margin-left:-120px;border-radius:44px}
 .lt-skcst{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
 @media (max-width:1100px){
-  .lt-grid{grid-template-columns:1fr;grid-template-rows:auto}
+  .lt-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
   .lt-hero,.lt-right,.lt-cards{grid-column:1;grid-row:auto}
   .lt-right{min-height:640px}
   .lt-track{overflow-x:auto}
   .lt-cst{min-width:88px}
   .lt-hero{padding:22px 20px 20px}
+}
+/* Phones: all seven circles fit, only the step you are on keeps its word. */
+@media (max-width:699px){
+  .lt-track{overflow:visible;padding:14px 8px 12px}
+  .lt-cst{min-width:0;font-size:14px}
+  .lt-dsc{width:34px;height:34px;font-size:14.5px;box-shadow:0 0 0 4px #fff}
+  .lt-cst:before{top:15px}
+  .lt-cl{white-space:nowrap}
+  .lt-cst:not(.lt-c) .lt-cl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lt-cst.lt-v svg{width:34px;height:34px}
 }
 @media (max-height:839px) and (min-width:1101px){
   .lt-track{padding:14px 22px 11px}.lt-hero{padding:20px 28px 18px}.lt-hero h2{font-size:32px}.lt-hd{margin-bottom:16px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
@@ -522,7 +532,7 @@ export default function LaunchDashboard({
         );
         break;
       case 'chairs':
-        body = <ChairsStep data={data} slug={slug} onDone={onNext} renderFooter={renderFooter} onProgress={chairsProgress} />;
+        body = <ChairsStep data={data} slug={slug} onDone={onNext} onAddCommittee={() => go('committees')} renderFooter={renderFooter} onProgress={chairsProgress} />;
         break;
     }
   }
@@ -537,7 +547,7 @@ export default function LaunchDashboard({
   const endTitle = !pending
     ? { stp: 'Counting your steps', title: 'Checking Your Steps', line: 'We are counting your steps for the blue checkmark.' }
     : pending.length > 0
-      ? { stp: 'Not quite finished', title: 'Almost There', line: `Still needed for your blue checkmark: ${missingList}. Open a step in the bar above to finish it.` }
+      ? { stp: 'Not quite finished', title: 'Almost There', line: `Still needed for your blue checkmark: ${missingList}.` }
       : { stp: 'Every step is done', title: 'Your Blue Checkmark Is on Its Way', line: 'The checkmark appears as soon as the last step is counted. Open any step in the bar above to change it.' };
 
   return (
@@ -551,13 +561,13 @@ export default function LaunchDashboard({
           return (
             <button key={s.k} type="button" className={cls} aria-current={isCur ? 'step' : undefined} onClick={() => go(s.k)}>
               <span className="lt-dsc">{isDone ? <Check /> : i + 1}</span>
-              {s.short}
+              <span className="lt-cl">{s.short}</span>
             </button>
           );
         })}
         <span className="lt-cst lt-v">
           <span className="lt-dsc"><Rosette verified={false} /></span>
-          Verified
+          <span className="lt-cl">Verified</span>
         </span>
       </nav>}
 

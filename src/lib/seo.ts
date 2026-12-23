@@ -46,13 +46,12 @@ export function absoluteUrl(path = ''): string {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-// The share card. JPEG rather than the original RGBA PNG: WhatsApp in
-// particular is unreliable with alpha-channel PNG thumbnails, and an opaque
-// baseline JPEG at q85 is ~1/3 the bytes, comfortably under WhatsApp's
-// practical thumbnail ceiling. Pixel-identical to og-image.png, which stays in
-// public/ for any consumer that still references it.
-export const OG_IMAGE_URL = `${SITE_URL}/og-image.jpg`;
-const OG_IMAGE_ALT = 'Gavelling: MUN Conferences & Committee Software';
+// The site-wide share card and the homepage's own: the homepage's photo, headline
+// and logo (23 Dec 2026). A changed picture needs a new file name, since preview
+// apps keep a URL's picture for good. The old /og-image.jpg stays for links
+// already shared.
+export const OG_IMAGE_URL = `${SITE_URL}/og/gavelling.jpg`;
+const OG_IMAGE_ALT = 'Gavelling: Go where the debate is. A speaker in front of a full Model UN committee room';
 
 // ── The brand mark for structured data ───────────────────────────────────────
 //

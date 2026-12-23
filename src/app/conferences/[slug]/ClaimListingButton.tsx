@@ -160,7 +160,7 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
                 <>
                   <h2 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>Contact {shortName} Directly</h2>
                   <p style={{ margin: '0 0 18px', fontSize: 14, color: SOFT, lineHeight: 1.55 }}>
-                    {shortName} isn&apos;t run on Gavelling, so we can&apos;t take applications or answer questions for it. To apply or ask something, email the conference or visit its website.
+                    {shortName}{' '}isn&apos;t run on Gavelling, so we can&apos;t take applications or answer questions for it. To apply or ask something, email the conference or visit its website.
                   </p>
                   {outbound && (
                     <a href={outbound.href} target="_blank" rel="noopener noreferrer" className="focus:outline-none" style={{ ...primary, display: 'block', textAlign: 'center', textDecoration: 'none' }}>{outbound.label}</a>

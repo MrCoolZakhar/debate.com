@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Monitor, GraduationCap, Users, LayoutGrid, User, Star, Globe } from 'lucide-react';
 import { NEU, NEU_GRADIENTS, NeuIconDisc } from '@/components/neu';
+import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { CircleFlag } from '@/components/CircleFlag';
 import { themeCssVars } from '@/lib/theme';
 import RichDescriptionText from '@/components/RichDescriptionText';
@@ -25,12 +26,9 @@ import { BRAND } from './brandMarks';
 
 const DESIGN_W = 1200;
 const FONT = 'var(--font-brand), sans-serif';
+/** Publishing opens delegate applications only; the other roles are opened from the dashboard. */
 const ROLE_TILES: RoleTile[] = [
-  { role: 'head-delegate', label: 'Head Delegate', state: 'open', price: '' },
   { role: 'delegate', label: 'Delegate', state: 'open', price: '' },
-  { role: 'faculty-advisor', label: 'Faculty Advisor', state: 'open', price: '' },
-  { role: 'observer', label: 'Observer', state: 'open', price: '' },
-  { role: 'chair', label: 'Chair', state: 'open', price: '' },
 ];
 const SOCIAL_BG: Record<string, string> = {
   instagram: 'radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 90%)',
@@ -116,8 +114,7 @@ export default function PagePreview(p: PagePreviewProps) {
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,18,13,0.86) 0%, rgba(10,18,13,0.42) 48%, rgba(10,18,13,0.08) 100%)' }} />
           <div style={{ position: 'absolute', left: 56, right: 56 + 372, bottom: 70, display: 'flex', alignItems: 'flex-end', gap: 26 }}>
             <span style={{ width: 150, height: 150, flexShrink: 0, borderRadius: 999, background: '#FFFFFF', boxShadow: '0 0 0 6px rgba(255,255,255,0.92), 0 14px 34px rgba(0,0,0,0.38)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.logoUrl && <img src={p.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
+              <LogoDisc src={p.logoUrl || null} alt="" size={150} fallbackText={discLetters(p.acronym)} style={{ boxShadow: 'none' }} />
             </span>
             <span style={{ minWidth: 0, paddingBottom: 6 }}>
               <span style={{ display: 'block', fontSize: 13, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.78)', marginBottom: 6 }}>

@@ -32,7 +32,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Loader2 } from 'lucide-react';
 import { DatePicker } from '@/components/DatePicker';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
-import { LogoDisc } from '@/components/LogoDisc';
+import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { descriptionVisibleLength } from '@/lib/richDescription';
 import { sendPreviewMessage } from '@/lib/previewFrame';
@@ -60,12 +60,14 @@ const ACCENT_COLOURS = [
 
 export const PAGE_CSS = `
 .lt-pg2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:900px){.lt-pg2{grid-template-columns:1fr}}
+@media (max-width:900px){.lt-pg2{grid-template-columns:minmax(0,1fr)}}
 .lt-bub{background:#fff;border-radius:22px;box-shadow:0 1px 2px color-mix(in srgb,#1B3828 8%,transparent),0 14px 34px -14px color-mix(in srgb,#1B3828 28%,transparent);padding:18px 18px 12px}
 .lt-bub-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
 .lt-bub-h b{font-size:17px;font-weight:800}
 .lt-bub-h span{font-size:11.5px;font-weight:600;color:var(--lt-soft);font-variant-numeric:tabular-nums}
-.lt-bub .lt-desc{min-height:260px}
+.lt-bub .lt-desc{min-height:190px}
+.lt-bub+.lt-cf2{margin-top:14px}
+@media (min-width:901px) and (max-height:860px){.lt-pg2 .lt-bnp{height:84px}}
 .lt-bnp{height:104px;position:relative;margin-bottom:34px;border-radius:14px}
 .lt-bnp .lt-bi{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1B3828,#2A5A3C)}
 .lt-bnp .lt-bi img{width:100%;height:100%;object-fit:cover}
@@ -90,7 +92,7 @@ export const PAGE_CSS = `
 .lt-sws button[aria-pressed="true"]{box-shadow:0 0 0 2px #FAF8F3,0 0 0 4px #1C1410}
 .lt-sws button:focus{outline:none}
 .lt-sws button:focus-visible{box-shadow:0 0 0 2px #FAF8F3,0 0 0 4px #B6871F}
-.lt-cf2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.lt-cf2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
 .lt-tbd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;margin:0 0 12px}
 .lt-tbd small{color:var(--lt-soft);font-weight:500;margin-left:6px}
 .lt-sw{width:38px;height:22px;border-radius:99px;border:0;padding:0;background:#D9D1BF;position:relative;cursor:pointer;flex:none;transition:background .2s}
@@ -101,6 +103,10 @@ export const PAGE_CSS = `
 .lt-sw:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
 .lt-sv{font-size:12.5px;font-weight:600;color:var(--lt-soft);display:inline-flex;align-items:center;gap:6px}
 .lt-sv svg{width:13px;height:13px}
+.lt-pg2 .gvg-country{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:42px;padding:0 12px 0 11px;border:0;border-radius:12px;background:#FAF8F3;box-shadow:0 0 0 1px rgba(27,56,40,.14);font:500 14px var(--font-brand),sans-serif;color:#1C1410;text-align:start;cursor:pointer}
+.lt-pg2 .gvg-country:focus{outline:none}
+.lt-pg2 .gvg-country:focus-visible,.lt-pg2 .gvg-country[data-open="true"]{box-shadow:0 0 0 2px #1B3828}
+.lt-pg2 .gvg-country-name{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}
 .lt-note{font-size:12px;font-weight:600;color:var(--lt-soft);margin:-6px 0 12px}
 `;
 
@@ -354,16 +360,28 @@ export function PageStep({ data, onDone, renderFooter }: {
   return (
     <>
       <div className="lt-pg2">
+        <div>
         <div className="lt-bub">
           <div className="lt-bub-h">
             <b id="lt-desc-h">Description</b>
             <span aria-hidden>{descriptionVisibleLength(description)} / 1500</span>
           </div>
           <RichDescriptionEditor
-            value={description} onChange={changeDescription} maxLength={1500} minHeight={260}
+            value={description} onChange={changeDescription} maxLength={1500} minHeight={190}
             placeholder="Tell delegates what your conference is about" aria-label="Description"
             className="lt-desc" accent={LT.forest} onAccent={LT.gold}
           />
+        </div>
+          <div className="lt-cf2">
+            <div>
+              <label className="lt-lab" htmlFor="lt-city">City</label>
+              <input id="lt-city" className="lt-input" value={city} onChange={e => setCity(e.target.value)} placeholder="Lisbon" />
+            </div>
+            <div>
+              <label className="lt-lab" htmlFor="lt-country">Country</label>
+              <CountryPicker id="lt-country" value={country} onChange={setCountry} />
+            </div>
+          </div>
         </div>
         <div>
           <span className="lt-lab">Logo and banner</span>
@@ -377,7 +395,7 @@ export function PageStep({ data, onDone, renderFooter }: {
               {bannerBusy ? 'Uploading' : 'Upload a banner'}
             </button>
             <button type="button" className="lt-lgb" onClick={() => logoFileRef.current?.click()} disabled={logoBusy} aria-label={logo ? 'Change your logo' : 'Upload your logo'}>
-              <LogoDisc src={logo} alt={c.acronym ? `${c.acronym} logo` : 'Logo'} size={64} fallbackText={(c.acronym || '?').slice(0, 3)} style={{ width: '100%', height: '100%' }} />
+              <LogoDisc src={logo} alt={c.acronym ? `${c.acronym} logo` : 'Logo'} size={64} fallbackText={discLetters(c.acronym)} style={{ width: '100%', height: '100%' }} />
               <i>{logoBusy ? <Loader2 className="animate-spin" strokeWidth={1.5} /> : <Camera strokeWidth={1.5} />}</i>
             </button>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -429,23 +447,13 @@ export function PageStep({ data, onDone, renderFooter }: {
             <LtSwitch on={tbd} onChange={setTbd} label="Dates to be decided" />
           </div>
           {tbd && <p className="lt-note">Your checkmark needs real dates.</p>}
-          <div className="lt-cf2">
-            <div>
-              <label className="lt-lab" htmlFor="lt-city">City</label>
-              <input id="lt-city" className="lt-input" value={city} onChange={e => setCity(e.target.value)} placeholder="Lisbon" />
-            </div>
-            <div>
-              <label className="lt-lab" htmlFor="lt-country">Country</label>
-              <CountryPicker id="lt-country" value={country} onChange={setCountry} />
-            </div>
-          </div>
         </div>
       </div>
       {renderFooter(
         <NextStepButton onClick={() => void next()} />,
         <span className="lt-sv" aria-live="polite">
           {status === 'saving' && <><Loader2 className="animate-spin" strokeWidth={1.5} />Saving</>}
-          {status === 'saved' && 'All changes saved'}
+          {!start && !tbd && status !== 'saving' ? 'Add your dates to finish this step' : status === 'saved' && 'All changes saved'}
         </span>,
       )}
       {logoCropFile && (

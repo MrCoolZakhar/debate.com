@@ -311,13 +311,25 @@ function Committees({ slug, list, ready }: { slug: string; list: HomeCommittee[]
   return (
     <section className="oh-card">
       <div className="oh-h">
-        <h2>{list.length === 1 ? '1 Committee' : `${list.length} Committees`}</h2>
+        <h2>{list.length === 0 ? 'Committees' : list.length === 1 ? '1 Committee' : `${list.length} Committees`}</h2>
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
           {list.length > 1 && <span style={{ fontSize: 14, color: 'var(--soft)' }}>Emptiest first</span>}
-          <Link href={`/manage/${slug}/committees`} className="oh-link">Open all</Link>
+          {list.length > 0 && <Link href={`/manage/${slug}/committees`} className="oh-link">Open all</Link>}
         </span>
       </div>
-      <div className={`oh-cms${sorted.length <= 8 ? ' few' : ''}`}>
+      {list.length === 0 && (
+        <div className="oh-novis">
+          <span aria-hidden>
+            {['/logos/un.svg', '/logos/who.png', '/logos/unesco.png'].map(src => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <i key={src} style={{ background: '#fff' }}><img src={src} alt="" style={{ width: 40, height: 40, objectFit: 'contain' }} /></i>
+            ))}
+          </span>
+          <b>Delegates pick a committee when they apply</b>
+          <CrispButton href={`/manage/${slug}/committees`}>Add your committees</CrispButton>
+        </div>
+      )}
+      {list.length > 0 && <div className={`oh-cms${sorted.length <= 8 ? ' few' : ''}`}>
         {sorted.map(c => {
           const left = Math.max(0, c.places - c.given);
           const full = c.places > 0 && left === 0;
@@ -333,7 +345,7 @@ function Committees({ slug, list, ready }: { slug: string; list: HomeCommittee[]
             </Link>
           );
         })}
-      </div>
+      </div>}
     </section>
   );
 }

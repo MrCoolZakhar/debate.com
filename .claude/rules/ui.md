@@ -40,6 +40,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 ## Copy
 - Plain words. Sentence-case buttons, Title Case titles, no full stop after either, no em dashes.
 - One short title and at most one plain line under it.
+- Text right after a `{value}` that also contains an entity such as `&apos;` loses its first space in the build ("MUNIKare on their website", 23 Dec 2026, 11 places). Write `{value}{' '}text`.
 - English everywhere except live sessions, which are translated (`i18n.md`).
 
 ## Use these, never a native or new one

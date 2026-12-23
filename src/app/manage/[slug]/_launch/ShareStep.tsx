@@ -44,7 +44,7 @@ export const SHARE_CSS = `
 .lt-sh-fr>div{position:absolute;left:50%;top:0;transform-origin:50% 0;transform:translateX(-50%) scale(${SC})}
 .lt-sh-lab{display:flex;align-items:center;gap:6px;color:#1C1410}
 .lt-sh-lab svg{width:14px;height:14px;stroke-width:1.5}
-@media (max-width:640px){.lt-sh-row{grid-template-columns:1fr 1fr 1fr;gap:8px}}
+@media (max-width:699px){.lt-sh-row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:14px -20px 0;padding:4px 20px 14px}.lt-sh-row::-webkit-scrollbar{display:none}.lt-sh-th{flex:none;scroll-snap-align:center}}
 `;
 
 type Conf = LaunchData['conference'];

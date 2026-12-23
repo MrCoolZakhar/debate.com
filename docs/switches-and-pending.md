@@ -61,9 +61,11 @@ Client constants:
 
 **Dead code to delete:** `SpotlightRow` in `ExploreFeed.tsx`, `awards/AwardsConsole.tsx`, the `BrandLogo` fallback, `src/app/_archive/*`, the old board component in `applications/DelegationsBoard.tsx` (only `PeopleDelegationsSwitch` is used), `CoDelegateCard`'s default export and `RosterGroup` / `RosterRow` in `participant/`.
 
+- **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
+
 ## Round 4 redesign (22 Dec 2026), on the branch, not in production
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
-- Before production: new share pictures for the homepage, Explore and `/munillion`.
+- Share pictures made 23 Dec 2026: `public/og/gavelling.jpg` (homepage and every page without its own), `public/og/explore.jpg`, `public/games/munillion-og.jpg?v=2`.
 - The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
 - `check:indexability` still lists three known, older leftovers: two public CVs that no longer exist linked from old conference pages, and one blog link to `/conferences/organise` that redirects.
 - **Conference page, three drawings (23 Dec 2026)** were not chosen: Peter said "build none" the same day. The page keeps its look. https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6

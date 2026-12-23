@@ -565,8 +565,8 @@ export function RoleSheet(props: RoleSheetProps) {
           >
             <RoleDisc role={role} tint={TINT_GOLD_BG} size={46} />
             <div className="min-w-0 flex-1">
-              <h2 id="role-sheet-title" className="flex items-center gap-1.5" style={{ fontFamily: F, fontSize: 'clamp(19px, 2.4vw, 24px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
-                <span style={{ overflowWrap: 'anywhere' }}>{roleTitle(role)} Applications</span>
+              <h2 id="role-sheet-title" className="flex items-center gap-1.5" style={{ fontFamily: F, fontSize: 'clamp(17px, 2.4vw, 24px)', fontWeight: 800, color: INK, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+                <span>{roleTitle(role)} Applications</span>
                 {ROLE_BLURB[role] && <InfoHint label={`What a ${roleTitle(role)} is`} text={ROLE_BLURB[role]} size={16} />}
               </h2>
               <p className="mt-0.5" style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT }}>

@@ -77,7 +77,7 @@ export const FLOW_CSS = `
 .gv-pf-inline .gv-fd-pop{padding:0;gap:16px}
 .gv-pf-inline .gv-fd-pop-title{padding-right:0;font-size:22px}
 .gv-pf-inline .gv-pf-step{display:none}
-.gv-pf-inline .gv-fd-footbar{margin:6px 0 0;padding:12px 0 2px;background:#FAF8F3}
+.gv-pf-inline .gv-fd-footbar{margin:6px 0 0;padding:12px 0 2px;background:none}
 .gv-pf-step{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#5A5046}
 .gv-pf-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:720px){.gv-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

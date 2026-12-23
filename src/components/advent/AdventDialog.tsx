@@ -507,6 +507,7 @@ const CSS = `
   .av{height:min(calc(100dvh - 20px),720px);border-radius:16px}
   .av-cal{padding:16px 14px 18px}
   .av-wrap .av-tag{font-size:6px}
+  .av-reg .av-tag{display:none}
   .av-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:8px}
   .av-ground{margin:10px -14px -18px}
   .av-layer{padding:14px 12px 22px;overflow-y:auto;overscroll-behavior:contain}

@@ -955,7 +955,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
 
           {/* Below md the rail lies down under the stack, labels showing. */}
           <div
-            className="flex md:hidden items-center gap-1 mt-4 rounded-2xl"
+            className="flex md:hidden flex-wrap items-center gap-1 mt-4 rounded-2xl"
             style={{ backgroundColor: '#FFFDF9', border: '1px solid #D8CDB6', boxShadow: '0 4px 14px rgba(27,56,40,0.10)', padding: '6px' }}
           >
             {RAIL_ACTIONS.map(a => (

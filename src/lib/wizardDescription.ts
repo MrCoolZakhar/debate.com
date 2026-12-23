@@ -8,13 +8,7 @@
 // `descriptionPlainText` / `RichDescriptionText` read it back unchanged. Plain
 // text needs no other wrapper: a stored value with no tags is one plain run.
 
-import { formatConferenceDates } from '@/lib/conferenceDates';
 import { serializeDescription } from '@/lib/richDescription';
-
-const MONTHS_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-] as const;
 
 export interface WizardDescriptionInput {
   fullName: string;
@@ -23,9 +17,6 @@ export interface WizardDescriptionInput {
   studentLevel: 'school' | 'university' | 'both' | '';
   country: string;
   city: string;
-  startDate: string;
-  endDate: string;
-  datesTbd: boolean;
   expectedDelegates: string;
 }
 
@@ -52,16 +43,8 @@ export function buildWizardDescription(i: WizardDescriptionInput): string {
 
   const sentences = [`${label} is a Model United Nations conference${who}${where}.`];
 
-  if (i.datesTbd || !i.startDate) {
-    sentences.push('The dates are still to be decided.');
-  } else {
-    const end = i.endDate && i.endDate >= i.startDate ? i.endDate : i.startDate;
-    const range = formatConferenceDates(i.startDate, end, { style: 'dmy', months: MONTHS_FULL, fallback: '' });
-    if (range) {
-      sentences.push(i.startDate === end ? `It takes place on ${range}.` : `It runs from ${range.replace('–', ' to ')}.`);
-    }
-  }
-
+  // No dates in the text (23 Dec 2026): the page shows them right above it, and a sentence
+  // written here stayed wrong after the organiser picked or moved them.
   const n = parseInt(i.expectedDelegates, 10);
   if (n > 0) sentences.push(`It expects about ${n.toLocaleString('en-US')} delegates.`);
 

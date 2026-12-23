@@ -6066,7 +6066,7 @@ function ConferenceApplyInner() {
                   Withdraw this application?
                 </p>
                 <p className="text-xs mb-3" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 72%, transparent)', fontFamily: OUTFIT, lineHeight: 1.6 }}>
-                  Your application to {conference ? conferenceAcronymLabel(conference) : 'this conference'} will be cancelled and removed from your conferences. Any Gavelling credit you spent is refunded. This can&apos;t be undone. You&apos;d need to apply again.
+                  Your application to {conference ? conferenceAcronymLabel(conference) : 'this conference'}{' '}will be cancelled and removed from your conferences. Any Gavelling credit you spent is refunded. This can&apos;t be undone. You&apos;d need to apply again.
                 </p>
                 {withdrawError && (
                   <p className="text-xs mb-3" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
@@ -6151,7 +6151,7 @@ function ConferenceApplyInner() {
               Apply on the {shortName} Website
             </h1>
             <p className="text-sm mb-6 [overflow-wrap:anywhere]" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
-              {shortName} takes applications on its own website. Once they import you, you&apos;ll get an email to join on Gavelling.
+              {shortName}{' '}takes applications on its own website. Once they import you, you&apos;ll get an email to join on Gavelling.
             </p>
             <a
               href={conference.external_apply_url}
@@ -6338,7 +6338,7 @@ function ConferenceApplyInner() {
               This conference requires delegates to be {ageRequirementText}
             </h2>
             <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.7 }}>
-              Based on your date of birth, you will be {ageAtStart} when {conferenceAcronymLabel(conference)} starts, so you can&apos;t apply this time. If your date of birth is wrong, you can update it in your profile.
+              Based on your date of birth, you will be {ageAtStart} when {conferenceAcronymLabel(conference)}{' '}starts, so you can&apos;t apply this time. If your date of birth is wrong, you can update it in your profile.
             </p>
             <div className="flex items-center justify-center gap-4">
               <Link
@@ -6389,7 +6389,7 @@ function ConferenceApplyInner() {
                 This conference requires delegates to be {ageRequirementText}
               </h2>
               <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.7 }}>
-                Based on your date of birth, you will be {guestAgeAtStart} when {conferenceAcronymLabel(conference)} starts, so you can&apos;t apply this time. If you typed it wrong, go back and try again.
+                Based on your date of birth, you will be {guestAgeAtStart} when {conferenceAcronymLabel(conference)}{' '}starts, so you can&apos;t apply this time. If you typed it wrong, go back and try again.
               </p>
               <div className="flex items-center justify-center gap-4">
                 <button
