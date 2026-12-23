@@ -9,12 +9,15 @@
 // their next visit, and every fetch made while rendering them (cachedSupabase's
 // data-cache entries) is read fresh then.
 //
-// Fails closed: no REVALIDATE_SECRET on the server, or a header that is not
-// exactly it, answers 401 and does nothing. Never reads the database, never
-// logs the secret, never returns a raw error.
+// Fails closed: the header must be the database's own key, checked by the
+// function page_refresh_key_ok (23 Dec 2026: REVALIDATE_SECRET was never set on
+// Vercel, so every refresh was refused and an organiser's save took up to a day
+// to show). REVALIDATE_SECRET still works when it is set. Never logs the key,
+// never returns a raw error.
 
 import { timingSafeEqual } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -22,18 +25,30 @@ export const runtime = 'nodejs';
 const SLUG = /^[a-z0-9-]{1,120}$/;
 const MAX_SLUGS = 100;
 
-function authorised(given: string | null): boolean {
+function matchesEnv(given: string): boolean {
   const secret = process.env.REVALIDATE_SECRET;
-  if (!secret || !given) return false;
+  if (!secret) return false;
   const a = Buffer.from(given);
   const b = Buffer.from(secret);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+async function authorised(given: string | null): Promise<boolean> {
+  if (!given || given.length < 32 || given.length > 200) return false;
+  if (matchesEnv(given)) return true;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/page_refresh_key_ok`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ p_key: given }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+  });
+  return res.ok && (await res.json()) === true;
 }
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    if (!authorised(request.headers.get('x-revalidate-secret'))) {
+    if (!(await authorised(request.headers.get('x-revalidate-secret')))) {
       return Response.json({ error: 'unauthorized' }, { status: 401 });
     }
 

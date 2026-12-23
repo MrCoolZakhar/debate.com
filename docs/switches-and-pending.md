@@ -71,7 +71,7 @@ Client constants:
 
 **Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*` (the conferences map in it went on 23 Dec 2026).
 
-- **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
+- **Cron `public-page-refresh` waits for a release** (Christian, 23 Dec 2026: an organiser's save shows on its own, never after a day). The route now checks its key with the database (`page_refresh_key_ok`), so nothing is needed on Vercel. Once that route is on production the chat schedules `send_public_page_refreshes()` every 10 seconds; the daily timer stays as the safety net.
 
 - **Advent gifts 23 and 24**: ON since 23 Dec 2026 (Peter), rows `mun_wordle` and `crisis_launch` in `advent_special_doors`.
 
