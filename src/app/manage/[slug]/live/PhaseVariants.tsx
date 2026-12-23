@@ -510,16 +510,6 @@ export function VotingBody({ data }: { data: LiveCommittee }) {
   );
 }
 
-// ── Feedback pulse ──────────────────────────────────────────────────────────
-
-/** Compact summary of a committee's chair feedback, for the card chip row. */
-export function feedbackPulse(data: LiveCommittee): { notes: number; rated: number; delegations: number } {
-  const notes = data.feedback.filter((f) => f.content.trim().length > 0).length;
-  const rated = data.feedback.filter((f) => Object.values(f.factorScores).some((v) => (v ?? 0) > 0)).length;
-  const delegations = new Set(data.feedback.map((f) => f.country)).size;
-  return { notes, rated, delegations };
-}
-
 // ── Floor detail ────────────────────────────────────────────────────────────
 
 /** The phase-specific body, for the RECAP MODAL rather than the card.

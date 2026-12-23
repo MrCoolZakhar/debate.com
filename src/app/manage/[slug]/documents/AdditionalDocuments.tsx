@@ -50,6 +50,7 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
   const [listKey, setListKey] = useState(0);
   const [flowSize, setFlowSize] = useState<'narrow' | 'wide'>('narrow');
   const [deepDoc, setDeepDoc] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const loadCount = useCallback(async () => {
     if (!userId) return;
@@ -73,8 +74,8 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
   }
 
   const refresh = () => { setListKey(k => k + 1); void loadCount(); onChanged?.(); };
-  const toList = () => { setView({ kind: 'list' }); setListKey(k => k + 1); };
-  const close = () => { setView(null); refresh(); };
+  const toList = () => { if (saving) return; setView({ kind: 'list' }); setListKey(k => k + 1); };
+  const close = () => { if (saving) return; setView(null); refresh(); };
   const onFlowSize = useCallback((size: 'narrow' | 'wide') => setFlowSize(size), []);
 
   const inFlow = view?.kind === 'add' || view?.kind === 'edit';
@@ -131,7 +132,7 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
             {inFlow && (
               <div className="gv-adoc-flow">
                 {view.kind === 'edit' && (
-                  <button type="button" className="gv-st-link gv-adoc-back" onClick={toList}>
+                  <button type="button" className="gv-st-link gv-adoc-back" disabled={saving} onClick={toList}>
                     <ArrowLeft size={16} strokeWidth={2.4} aria-hidden /> Back to Documents
                   </button>
                 )}
@@ -142,9 +143,10 @@ export default function AdditionalDocuments({ conferenceId, extra, initialDocId,
                   extra={extra}
                   editing={view.kind === 'edit' ? view.doc : null}
                   onClose={toList}
-                  onSaved={() => { refresh(); setView({ kind: 'list' }); }}
+                  onSaved={() => { setSaving(false); refresh(); setView({ kind: 'list' }); }}
                   onBackToList={view.kind === 'add' ? toList : undefined}
                   onPanelChange={onFlowSize}
+                  onBusyChange={setSaving}
                 />
               </div>
             )}

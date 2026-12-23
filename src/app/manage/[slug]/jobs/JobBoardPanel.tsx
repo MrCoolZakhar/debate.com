@@ -78,7 +78,7 @@ const newestFirst = (a: OrgListing, b: OrgListing) => (b.published_at ?? '').loc
 /** The organiser's Job Board (moved from jobs/page.tsx; Team > Job Board since
  *  14 Nov 2026). `embedded`: inside the Team page, so its own page title and
  *  outer padding are left out; everything else is unchanged. */
-export default function JobBoardPanel({ embedded = false }: { embedded?: boolean } = {}) {
+export default function JobBoardPanel() {
   const { conference } = useManage();
   const { user } = useAuth();
   const confId = conference?.id ?? null;
@@ -220,7 +220,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
   const liveListings = (panel?.listings ?? []).filter((l) => l.shown === 'live');
 
   return (
-    <div className={embedded ? 'gv-jb' : 'gv-jb gv-page'}>
+    <div className="gv-jb">
       <style>{STORE_CSS}</style>
       <style>{JOB_KIT_CSS}</style>
       <style>{ROW_CSS}</style>
@@ -228,10 +228,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
       <GoldButtonStyles />
 
       {/* Embedded in the Team page: one row of actions under its header, no title and no gap (prompt 72). */}
-      <header className={`gv-jb-head${embedded ? ' gv-jb-head-embedded' : ''}`}>
-        {!embedded && (
-        <h1 style={{ margin: 0, fontFamily: OUTFIT, fontSize: 32, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, color: INK }}>Job Board</h1>
-        )}
+      <header className="gv-jb-head gv-jb-head-embedded">
         {panel && (
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" className="gv-st-btn gv-st-forest gv-jb-post" onClick={() => setPopup({ kind: 'post', listing: null })}>
@@ -479,7 +476,7 @@ function DigestCard({ slug, digest, err, onRetry }: {
   return (
     <BoardCard
       title="Applicants"
-      hint="New applicants who came through your listings, and how often the listings were seen this week. Chair applications open in Applications; secretariat and staff in Settings, Team"
+      hint="New applicants who came through your listings, and how often the listings were seen this week. Chairs, secretariat and staff are decided in Team"
       icon={BarChart3}
       accent={CARD_ACCENT.forest}
     >

@@ -116,7 +116,7 @@ const CSS = `
 /* The section rail: names on the cream ground, the one in view bold forest. */
 .gvs-rail { position: sticky; top: 0; align-self: start; padding: 18px 0 18px; display: flex; flex-direction: column; gap: 2px; }
 .gvs-rail-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none; cursor: pointer;
-  padding: 9px 12px; border-radius: 12px; font-family: ${F}; font-size: ${TYPE_PX.body}px; font-weight: 500; color: ${INK_SOFT};
+  padding: 9px 12px; border-radius: 12px; font-family: ${F}; font-size: ${TYPE_PX.body}; font-weight: 500; color: ${INK_SOFT};
   white-space: nowrap; transition: color 160ms ease, background-color 160ms ease; }
 .gvs-rail-item::before { content: ""; width: 3px; height: 18px; border-radius: 3px; background: transparent; flex-shrink: 0; transition: background-color 160ms ease; }
 .gvs-rail-item:hover { color: ${INK}; background: rgba(27,56,40,0.04); }

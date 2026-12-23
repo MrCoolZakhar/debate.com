@@ -13,12 +13,13 @@
 // every write and passes them in.
 
 import type { ReactNode } from 'react';
+import GSelect from '@/components/GSelect';
 import { Check, Star } from 'lucide-react';
 import { NEU } from '@/components/neu';
 import { CountryName, committeeShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import {
   type AcceptedApp, type CommitteeData, type SlotRow,
-  CommitteeLogo, CountryFlag, LevelBadge, effectiveLevel, slotLogoUrl,
+  CommitteeLogo, CountryFlag, LevelBadge, committeeLabels, effectiveLevel, slotLogoUrl,
 } from '@/app/manage/[slug]/allocations/assignmentKit';
 import {
   FitBadge, ImportanceDisc, PersonIdentity, RankNumber, SoftButton, WELL,
@@ -49,11 +50,14 @@ function SectionTitle({ children, trailing }: { children: ReactNode; trailing?: 
 const SELECTED: React.CSSProperties = { background: WELL, boxShadow: 'inset 0 0 0 1.5px #1B3828' };
 
 export default function AssignSeatPanel({
-  committee, moving, preSelectedApp, scored, selectedApp, onSelectApp,
+  committee, moveTargets, onMoveTarget, moving, preSelectedApp, scored, selectedApp, onSelectApp,
   appPrefs, appScore, preSelectedSlot, emptySlots, selectedSlot, onSelectSlot,
   emailChoice, error, saving, onAssign, onClose,
 }: {
   committee: CommitteeData;
+  /** Moving: the committees to choose from (the page's AssignModal). */
+  moveTargets?: CommitteeData[];
+  onMoveTarget?: (committeeId: string) => void;
   /** A move of a seated delegate ("Move Delegate"). */
   moving: boolean;
   preSelectedApp?: AcceptedApp | null;
@@ -82,6 +86,21 @@ export default function AssignSeatPanel({
     <ModalOverlay onClose={onClose}>
       <LightModalCard width={520}>
         <LightModalHeader committee={committee} eyebrow={moving ? 'Move Delegate' : 'Allocate Delegate'} onClose={onClose} />
+
+        {moving && moveTargets && onMoveTarget && moveTargets.length > 1 && (
+          <>
+            <SectionTitle>Move to</SectionTitle>
+            <GSelect<string>
+              value={committee.id}
+              onChange={onMoveTarget}
+              options={moveTargets.map(c => { const l = committeeLabels(c); return { value: c.id, label: l.big, hint: c.name !== l.big ? c.name : undefined }; })}
+              searchable={moveTargets.length > 8}
+              searchPlaceholder="Find a committee"
+              aria-label="Committee to move to"
+              className="w-full"
+            />
+          </>
+        )}
 
         {/* Who */}
         <SectionTitle trailing={!preSelectedApp && scored.length > 0 ? <span style={{ fontSize: 12.5, color: NEU.inkSoft }}>Best fit first</span> : undefined}>

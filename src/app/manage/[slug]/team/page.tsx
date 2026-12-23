@@ -58,7 +58,7 @@ export default function TeamPage() {
       {tab === 'applications' && (
         <ApplicationsView scope="team" />
       )}
-      {tab === 'jobs' && <JobBoardPanel embedded />}
+      {tab === 'jobs' && <JobBoardPanel />}
       {tab === 'members' && <TeamMembers />}
     </div>
   );

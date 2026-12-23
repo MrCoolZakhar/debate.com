@@ -35,8 +35,8 @@ export function RailPreferenceFilter({
   const labelCount = new Map<string, number>();
   for (const c of committees) labelCount.set(c.label, (labelCount.get(c.label) ?? 0) + 1);
   const options: GSelectOption<RailFilter>[] = [
-    { value: 'all', label: 'Every committee' },
-    ...committees.map(c => ({ value: `c:${c.id}` as RailFilter, label: `Asked for ${c.label}`, hint: c.full !== c.label ? c.full : undefined })),
+    { value: 'all', label: 'Committee' },
+    ...committees.map(c => ({ value: `c:${c.id}` as RailFilter, label: `Wants ${c.label}`, hint: c.full !== c.label ? c.full : undefined })),
     { value: 'none', label: 'No preference given' },
   ];
   const picked = value.startsWith('c:') ? committees.find(c => `c:${c.id}` === value) : undefined;

@@ -4,7 +4,6 @@
 // allocations) and passes it into classifyImportRows.
 
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import { fold, getCountryByName, getCountryByCode } from '@/lib/countries';
 import { matchCommitteeCell, type CommitteeMatchVia } from '@/lib/committeeMatch';
 import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
@@ -79,7 +78,8 @@ function placesWord(n: number): string {
 /** The import template as an Excel workbook: the "Import" sheet to fill in (read on
  *  upload, always the first sheet), and a "Committees" sheet listing every committee
  *  and country of this conference exactly as the importer matches them, to copy from. */
-export function buildImportTemplateWorkbook(committees: TemplateCommittee[]): ArrayBuffer {
+export async function buildImportTemplateWorkbook(committees: TemplateCommittee[]): Promise<ArrayBuffer> {
+  const XLSX = await import('xlsx'); // large: loaded only when it is used
   const sorted = [...committees].sort((a, b) => (a.abbreviation ?? a.name).localeCompare(b.abbreviation ?? b.name));
   const first = sorted.find(c => c.slots.length > 0);
   const example = [
@@ -176,6 +176,7 @@ export async function parseImportFile(file: File): Promise<ParseFileResult> {
   const isXlsx = /\.xlsx$/i.test(file.name);
   if (isXlsx) {
     const buf = await file.arrayBuffer();
+    const XLSX = await import('xlsx');
     const wb = XLSX.read(buf, { type: 'array' });
     const firstSheet = wb.Sheets[wb.SheetNames[0]];
     const records = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false }) as Record<string, string>[];

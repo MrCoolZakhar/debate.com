@@ -158,7 +158,7 @@ function countryNameFromCode(code: string | null | undefined): string | null {
 const VIEW_STORAGE_KEY = 'gavelling-explore-view-v2';
 
 /** How many cards the opening view shows beside the roles, and how many join per scroll. */
-const OPENING = 9;
+const OPENING = 12;
 const PAGE = 36;
 
 /** A listing's head count only when the conference publishes one (src/lib/listings.ts). */
@@ -195,15 +195,16 @@ const PAGE_CSS = `
 .gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -36px; }
 .gx-bar-side { display: flex; align-items: center; gap: 22px; flex-shrink: 0; margin-bottom: -22px; }
 .gx-phonebar { display: none; }
-.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 22.5vw, 380px); gap: 40px; align-items: start; }
-.gx-results, .gx-side { padding-top: 40px; min-width: 0; }
-.gx-head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-.gx-head2 h2 { margin: 0; font-size: clamp(24px, 2.2vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
+.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 21vw, 360px); gap: 28px; align-items: start; }
+.gx-results, .gx-side { padding-top: 28px; min-width: 0; }
+.gx-head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.gx-head2 h2 { margin: 0; font-size: clamp(22px, 1.9vw, 30px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
 .gx-see { border: 0; background: none; padding: 4px 0; cursor: pointer; font: 700 16px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; white-space: nowrap; border-radius: 4px; }
 .gx-see:focus-visible, .gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
-.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (min-width: 1700px) { .gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.gx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 1700px) { .gx-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .gx-grid.is-wide { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 1379px) { .gx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; font: 700 16px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
 .gx-allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 6px 0 20px; }
 .gx-allhead h1 { margin: 0; font-size: clamp(34px, 3.7vw, 56px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; color: #1C1410; }
@@ -220,19 +221,19 @@ const PAGE_CSS = `
 @media (max-width: 1279px) { .gx-list { display: none !important; } }
 @media (max-width: 1179px) {
   .gx-two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) { .gx-wrap { padding: 0 28px; } .gx-bar { flex-wrap: wrap; } .gx-bar-side { margin: 0 0 -10px auto; } .gx-allbar { flex-wrap: wrap; gap: 12px; } }
-@media (max-width: 899px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 859px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
   .gx-wrap { padding: 0 16px; }
   .gx-bar { margin-top: -34px; } .gx-bar-side { display: none; }
   .gx-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
-  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 12px; font-size: 14.5px; }
-  .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
+  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 9px; font-size: 14px; }
+  .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 13px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
   .gx-results, .gx-side { padding-top: 14px; }
   .gx-head2 { margin-bottom: 12px; } .gx-results > .gx-head2:first-child { display: none; }
-  .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .gv-place-chips { margin-top: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .gv-place-chips li { flex-shrink: 0; }
 }
 `;
@@ -1080,7 +1081,7 @@ export default function ConferencesExploreClient({ hero, running }: {
 
   const sectionGap = 'clamp(28px, 3vw, 44px)';
 
-  // The opening view is nine conferences beside the roles; See all, any filter, the list and phones
+  // The opening view is twelve conferences beside the roles; See all, any filter, the list and phones
   // use the whole width and load more as they scroll.
   const wide = showAll || hasActiveFilters || narrow || view === 'list';
   const total = filtered.length;
@@ -1253,7 +1254,7 @@ export default function ConferencesExploreClient({ hero, running }: {
               )}
               {hasMore && <div ref={moreRef} aria-hidden style={{ height: 1 }} />}
               {!wide && !loading && (
-                <CrispButton tone="line" size={52} onClick={openAll} style={{ width: '100%', marginTop: 34 }}>
+                <CrispButton tone="line" size={52} onClick={openAll} style={{ width: '100%', marginTop: 20 }}>
                   See all {total.toLocaleString('en-GB')} conferences
                 </CrispButton>
               )}
@@ -1285,7 +1286,7 @@ export default function ConferencesExploreClient({ hero, running }: {
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
                   <IntentLink href="/jobs" className="gx-see">See all</IntentLink>
                 </div>
-                <OpenRoles jobs={jobs?.items ?? []} limit={7} />
+                <OpenRoles jobs={jobs?.items ?? []} limit={8} />
               </section>
             )}
           </div>

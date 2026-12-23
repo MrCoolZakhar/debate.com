@@ -10,7 +10,6 @@
 //   countTeamWaiting             the badge: a plain head count, records nothing
 // Verified reads: an error, null data or { ok: false } is a failure.
 
-import { useEffect, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { UserFacingError } from '@/lib/friendlyError';
 import { queueEventEmail, notifyIfNeeded, heldUnresolvedMessage, fallbackDefaultMessage } from '@/lib/emailEvents';
@@ -118,19 +117,6 @@ export async function countTeamWaiting(conferenceId: string): Promise<number> {
     .eq('status', 'submitted');
   if (error) return 0;
   return count ?? 0;
-}
-
-/** The Team badge: read once per conference; the Team Applications list
- *  corrects it through the setter whenever it loads or a decision lands. */
-export function useTeamWaitingCount(conferenceId: string | null): [number, (n: number) => void] {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!conferenceId) return;
-    let cancelled = false;
-    void countTeamWaiting(conferenceId).then(v => { if (!cancelled) setN(v); });
-    return () => { cancelled = true; };
-  }, [conferenceId]);
-  return [n, setN];
 }
 
 export function teamRoleLabel(role: string): string {

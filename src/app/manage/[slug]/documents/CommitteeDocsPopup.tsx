@@ -473,6 +473,9 @@ export default function CommitteeDocsPopup({
 
   // ── Actions (moved from the page) ───────────────────────────────────────
 
+  /** The guide whose Delete was pressed once: the row asks before it goes. */
+  const [askDelete, setAskDelete] = useState<string | null>(null);
+
   function handleDeleteGuide(guideId: string) {
     if (!session || busyIds.has(guideId)) return;
     const previous = studyGuides;
@@ -480,9 +483,9 @@ export default function CommitteeDocsPopup({
     setActionError('');
     markBusy(guideId, true);
     const supabase = getAuthedClient(session.access_token);
-    supabase.from('study_guides').delete().eq('id', guideId).then(({ error }) => {
+    supabase.from('study_guides').delete().eq('id', guideId).select('id').then(({ data, error }) => {
       markBusy(guideId, false);
-      if (error) {
+      if (error || !data?.length) {
         setStudyGuides(previous);
         setActionError("Couldn't delete, the guide was restored.");
       }
@@ -500,9 +503,9 @@ export default function CommitteeDocsPopup({
       status,
       reviewed_by: user.id,
       reviewed_at: new Date().toISOString(),
-    }).eq('id', paperId).then(({ error }) => {
+    }).eq('id', paperId).select('id').then(({ data, error }) => {
       markBusy(paperId, false);
-      if (error) {
+      if (error || !data?.length) {
         setPapers(previous);
         setActionError("Couldn't update the paper status. The change was reverted.");
       }
@@ -780,13 +783,16 @@ export default function CommitteeDocsPopup({
                           {guide.file_name} · {formatFileSize(guide.file_size_bytes)}
                         </p>
                       </div>
+                      {askDelete === guide.id && (
+                        <button type="button" className="gv-st-link" onClick={() => setAskDelete(null)}>Keep it</button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleDeleteGuide(guide.id)}
+                        onClick={() => { if (askDelete === guide.id) { setAskDelete(null); handleDeleteGuide(guide.id); } else setAskDelete(guide.id); }}
                         disabled={busyIds.has(guide.id)}
                         className="focus:outline-none gv-cdp-delete"
                       >
-                        Delete
+                        {askDelete === guide.id ? 'Yes, delete' : 'Delete'}
                       </button>
                     </div>
                   ))}

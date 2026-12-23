@@ -29,6 +29,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 
 ## Always
 - **Names are never cut off.** No `truncate`, ellipsis or `line-clamp` on a person, committee, country, delegation, conference or email. Two rows instead: the short form big, the full name smaller beneath, wrapping. Use `SeatName` and `committeeDisplayName`. A country's usual short form ("USA") may stand alone.
+- **Explore cards are compact** (Peter, 23 Dec 2026: "lots of rows of things that could be columns"): a 2:1 photo, the name, then two lines of two columns (place and price, dates and Apply), four across beside the open roles. No View button: the whole card is the link.
 - A country name has its flag beside it, a committee its round logo. Circles use `CircleFlag` / `SeatCircleFlag`, rectangles `getFlagUrl`; never mix them.
 - A person's avatar opens their public MUN CV (`ProfileLink`, `CvAvatar`).
 - Delegations list advisors first, then head delegates, then delegates.

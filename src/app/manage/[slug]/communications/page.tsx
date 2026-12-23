@@ -7,14 +7,15 @@ import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
 import {
   Mail, AlertTriangle, Send, Bell, Copy, X, ChevronDown,
-  BadgeCheck, MessageSquare, ArrowRight,  Wrench,
-  Zap, Clock,  KeyRound, PenLine, Plus,  Users, CheckCircle2,
-    FileText,  HelpCircle, Info, Repeat, XCircle, CircleDashed,
+  Wrench,
+  Zap, Clock,  PenLine, Plus,  Users, CheckCircle2,
+    FileText,  Info, XCircle, CircleDashed,
   
 } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { readFeeTokens } from '@/lib/feeToken';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import {
@@ -23,10 +24,10 @@ import {
 } from '@/lib/emailTokens';
 import { ALWAYS_ON_EMAILS } from './alwaysOnEmails';
 import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, type EventDef, type EventKey } from '@/lib/emailEvents';
-import { EASE, NEU, NEU_GRADIENTS, Emoji3D, NeuIconDisc, type NeuGradient } from '@/components/neu';
+import { EASE, NEU, NEU_GRADIENTS, Emoji3D, NeuIconDisc } from '@/components/neu';
 import {
   SOFT, GREEN_INK, RED,
-  CARD_BORDER, CARD_SHADOW as LIFTED_SHADOW, 
+  CARD_BORDER, 
 } from '../live/tokens';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
@@ -221,20 +222,13 @@ interface AutoSendGroup {
   delivered: number;
   failed: number;
   pending: number;
+  held: number;
   /** Rows that went out as our default copy (fallback_fields), and their fields. */
   fallback: number;
   fallbackFields: string[];
   rows: OutboxFeedRow[];
 }
 
-/** In-progress application drafts (public.application_draft_status — the
- *  security-barrier view; the raw table is not organiser-readable). */
-interface DraftStatusRow {
-  id: string;
-  updated_at: string;
-  reminders_sent: number | null;
-  reminder_opt_out: boolean | null;
-}
 
 /** Provider errors are written for engineers. Organizers need to know which
  *  address is wrong, that they can fix it themselves, and where. `fixable`
@@ -311,36 +305,6 @@ interface InboxProfile {
   avatar_url: string | null;
 }
 
-const KIND_CHIP: Record<string, { label: string; color: string; Icon: typeof HelpCircle }> = {
-  question: { label: 'Question', color: '#1B3828', Icon: HelpCircle },
-  swap_request: { label: 'Allocation change', color: GOLD_INK, Icon: Repeat },
-  swap_notice: { label: 'Swap', color: '#6B5F52', Icon: Repeat },
-};
-
-const INBOX_STATE_OPTIONS = [
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
-];
-
-/** The recede in the inbox band, indexed by distance from the front of the
- *  pile. Index 0 is a live row and is never touched (scale 1, opacity 1, no
- *  blur); 1 and up are the ghosts stacked behind it.
- *
- *  Same mechanism as the co-chair feedback dock (`FeedbackLogPanel.tsx:194`),
- *  a steeper curve. The dock stays gentle because its pills are all readable
- *  peers arranged symmetrically around a focused row; this is the front of a
- *  pile, the recede is monotonic, and nothing past index 0 is meant to be
- *  read, so it can afford to fall away properly. Anything carrying a number
- *  a person has to act on lives at index 0. */
-const STACK_SCALE = [1, 0.965, 0.935, 0.905];
-const STACK_OPACITY = [1, 0.6, 0.42, 0.3];
-const STACK_BLUR = [0, 0.9, 1.7, 2.5];
-
-const INBOX_KIND_OPTIONS = [
-  { value: 'question', label: 'Question' },
-  { value: 'swap_request', label: 'Allocation change' },
-  { value: 'swap_notice', label: 'Swap' },
-];
 
 const INDEPENDENT_KEY = '__independent__';
 
@@ -507,7 +471,7 @@ const AD_HOC_SEEDS: AdHocSeed[] = [
       subject: 'Reminder: your {{conference_name}} fee is still unpaid',
       blocks: [
         { type: 'paragraph', content: "Hi {{delegate_name}},\n\nA quick reminder that your {{role}} registration fee of {{fee}} for {{conference_name}} is still outstanding. You can settle it any time from your account, and if you've paid or arranged a waiver in the last day or two, please ignore this." },
-        { type: 'button', label: 'VIEW MY CONFERENCE', destination: 'documents' },
+        { type: 'button', label: 'View my conference', destination: 'documents' },
         { type: 'paragraph', variant: 'small', content: 'Questions about payment? Reply to this email and the organizing team will help.' },
       ],
       audience: { paymentStatuses: ['unpaid'] },
@@ -530,7 +494,7 @@ const AD_HOC_SEEDS: AdHocSeed[] = [
         { type: 'paragraph', content: 'Add your venue address, doors-open time and transport tips here.' },
         { type: 'paragraph', variant: 'heading', content: 'What to bring' },
         { type: 'paragraph', content: 'Add your dress code, printed materials and anything else to pack here.' },
-        { type: 'button', label: 'VIEW MY CONFERENCE', destination: 'documents' },
+        { type: 'button', label: 'View my conference', destination: 'documents' },
         { type: 'paragraph', variant: 'small', content: "If anything changes we'll email again. This is the one to keep." },
       ],
     },
@@ -552,59 +516,6 @@ const PANEL: React.CSSProperties = {
   boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 0 2px 4px rgba(27,56,40,0.05), 0 10px 26px -10px rgba(27,56,40,0.22)',
 };
 
-/** `PANEL` with a gold wash, and its green sibling.
- *
- *  The gradient runs 150deg, the same direction the neumorphic light already
- *  comes from, so a washed card reads as the SAME ivory material catching more
- *  light, not as a differently coloured card dropped into the page. Both stop
- *  well short of saturation, because every one of them has to carry text:
- *
- *    ink on the darkest corner of the wash        gold      green
- *    NEU.ink   #1C1410 ......................... 14.3:1    12.9:1
- *    SOFT      #6A5A4A .......................... 5.17:1    4.62:1
- *    GOLD_INK  #6B5A15 .......................... 5.30:1      n/a
- *    GREEN_INK #2F6644 ...........................  n/a      4.80:1
- *
- *  The green wash is capped at 0.15 for exactly that reason: at 0.20 GREEN_INK
- *  measured 4.45:1 on its own panel, which fails. Do not deepen either stop
- *  without re-measuring the ink that sits on it. */
-const GOLD_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(238,217,138,0.42), rgba(238,217,138,0.10) 62%), #F0EBDD',
-  border: '1px solid rgba(182,135,31,0.34)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-const GREEN_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(61,122,82,0.15), rgba(61,122,82,0.04) 62%), #F0EBDD',
-  border: '1px solid rgba(47,102,68,0.26)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-/** The failure wash. Capped at 0.10 (not the 0.12 that looked right) because
- *  SOFT measured 4.53:1 there, inside the rounding error of the AA line.
- *  At 0.10: SOFT 4.72:1, RED 6.44:1, NEU.ink 14.5:1. */
-const RED_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(139,32,32,0.10), rgba(139,32,32,0.03) 62%), #F0EBDD',
-  border: '1px solid rgba(139,32,32,0.28)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-/** The pressed well. Neumorphism's other half: `PANEL` is the raised card,
- *  this is a dent IN that card. Lifted verbatim from the live page's
- *  now-playing panel (`live/CommitteeCard.tsx:474-479`) — same base colour,
- *  same inset shadow — so the two surfaces are visibly the same material. */
-const WELL: React.CSSProperties = {
-  backgroundColor: '#EDE7D8',
-  boxShadow: NEU.inSm,
-};
-
-/** A raised token sitting IN a pressed well — the live card's art disc
- *  (`live/CommitteeCard.tsx:487`). This is the one gesture that makes the
- *  system read as neumorphic rather than as flat cards with shadows. */
-const RAISED_DISC: React.CSSProperties = {
-  backgroundColor: '#F0EBDD',
-  boxShadow: NEU.outSm,
-};
 
 /** Same three-state rule queueEventEmail applies: a stub row created by TURN ON
  *  (enabled, empty content) still sends the DEFAULT copy. It delegates to the
@@ -614,30 +525,13 @@ const RAISED_DISC: React.CSSProperties = {
  *  sent as a draft there, which is a subject with a blank page under it. */
 const templateHasContent = hasDraftContent;
 
-/** An automatic email that is on with nothing written in it sends Gavelling's
- *  default copy (29 Sep 2026: said plainly, so nobody thinks it sends blank). */
-const DEFAULT_LABEL = "Uses Gavelling's default";
+/** Whether an automatic email goes out while the conference has no saved row for it.
+ *  'New question' (request_received) and the unfinished-application reminder
+ *  (draft_reminder) are sent by their own functions, outside the shared list, so they are named here: the switch has to show what really happens. */
+const sendsWithoutRow = (key: string) => key === 'request_received' || key === 'draft_reminder' || eventOnWhenMissing(key);
+
 const TEMPLATE_PAIR_ERROR = "Add both a subject and a message, or clear both to use Gavelling's default.";
 
-/** The default's subject and its opening words, for the row's inline preview. */
-function defaultPreviewText(eventKey: string): { subject: string; opening: string } | null {
-  const d = getDefaultEventEmail(eventKey);
-  if (!d) return null;
-  // Merge fields read as plain words in brackets ({{delegate_name}} → [delegate name]).
-  const plain = (t: string) => t
-    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_m, k: string) => `[${k.replace(/_/g, ' ')}]`)
-    .replace(/[*_`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const words: string[] = [];
-  for (const b of d.blocks) {
-    // The heading repeats the subject; the opening starts at the greeting.
-    if (b.type === 'paragraph' && b.content && b.variant !== 'heading') words.push(plain(b.content));
-    if (words.join(' ').length > 220) break;
-  }
-  const opening = words.join(' ');
-  return { subject: plain(d.subject), opening: opening.length > 220 ? `${opening.slice(0, 217).trimEnd()}...` : opening };
-}
 
 // ── Automatic-emails registry: grouped by the participant's journey in
 // ./automaticEmails.ts (exhaustive over EventKey, the same compile-time
@@ -783,63 +677,6 @@ function outboxStatusColor(status: string) {
 
 // ── Small shared bits ─────────────────────────────────────────────────────────
 
-/** The title above one of the three sections.
- *
- *  It sits OUTSIDE the card, not inside it, so the three headings align on one
- *  baseline no matter how tall or short the card under each of them is, which is
- *  thing that makes three columns read as three peers rather than as a stack
- *  of unrelated panels.
- *
- *  Every disc passes a lucide `fallback`: the Fluent art is a CDN image and a
- *  blocked request must land on a glyph, never on a hole. */
-function ColumnHeading({
-  emoji, icon, gradient, title, sub, count,
-}: {
-  emoji: string;
-  icon: typeof Bell;
-  gradient: NeuGradient;
-  title: string;
-  sub: string;
-  /** Unread badge. Rendered only above zero, in the forest/gold pairing. */
-  count?: number;
-}) {
-  return (
-    <div className="flex items-center gap-3 mb-3">
-      <NeuIconDisc gradient={gradient} emoji={emoji} icon={icon} size={44} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <h2
-            className="font-black"
-            style={{
-              color: NEU.ink, fontFamily: OUTFIT, fontSize: 22,
-              lineHeight: 1.1, letterSpacing: '-0.022em',
-              textWrap: 'balance', overflowWrap: 'anywhere',
-            }}
-          >
-            {title}
-          </h2>
-          {!!count && count > 0 && (
-            <span
-              className="inline-flex items-baseline gap-1 flex-shrink-0"
-              style={{ fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}
-            >
-              <span style={{ color: GOLD_INK, fontSize: 22, fontWeight: 900, lineHeight: 1.1 }}>{count}</span>
-              <span style={{ color: SOFT, fontSize: 12, fontWeight: 700 }}>unread</span>
-            </span>
-          )}
-        </div>
-        <p
-          style={{
-            color: SOFT, fontFamily: OUTFIT, fontSize: 12.5,
-            lineHeight: 1.4, marginBlockStart: 2, textWrap: 'pretty',
-          }}
-        >
-          {sub}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function GhostBtn({
   onClick, children, title: btnTitle, danger = false, disabled = false,
@@ -907,83 +744,6 @@ function PrimaryBtn({
   );
 }
 
-/** One card on the "Coming up" rail. Gold-tinted when it is a recommendation;
- *  otherwise the same ivory panel as everything else. Exactly one action. */
-function RailCard({
-  icon: Icon, emoji, title, sub, gold = false, live = false,
-  actionLabel, onAction, onDismiss,
-}: {
-  icon: typeof Bell;
-  /** Fluent 3D asset name. `icon` stays required and becomes its fallback, so
-   *  a blocked CDN degrades to exactly the glyph this card had before. */
-  emoji: string;
-  title: string; sub?: string; gold?: boolean; live?: boolean;
-  actionLabel?: string; onAction?: () => void; onDismiss?: () => void;
-}) {
-  return (
-    <div
-      className="relative flex items-start gap-3 rounded-2xl px-4 py-3.5"
-      style={{
-        // FULL WIDTH, not `flex: 1 1 240px` with a 340px cap. These cards used
-        // to wrap across a full-page rail; they are a column now, and a card
-        // that stops at 340px inside a 420px column leaves a ragged right edge
-        // down the whole section.
-        ...(gold ? GOLD_PANEL : PANEL),
-        width: '100%',
-      }}
-    >
-      <NeuIconDisc
-        gradient={gold ? NEU_GRADIENTS.gold : NEU_GRADIENTS.forest}
-        emoji={emoji}
-        icon={Icon}
-        size={38}
-        style={{ marginTop: 1 }}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold flex items-center gap-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT, lineHeight: 1.3, textWrap: 'pretty' }}>
-          {live && <span className="inline-block rounded-full animate-pulse flex-shrink-0" style={{ width: 7, height: 7, backgroundColor: '#B6871F' }} />}
-          {title}
-        </p>
-        {sub && (
-          <p className="text-xs mt-0.5" style={{ color: SOFT, fontFamily: OUTFIT, lineHeight: 1.45, textWrap: 'pretty' }}>
-            {sub}
-          </p>
-        )}
-        {actionLabel && onAction && (
-          <button
-            type="button"
-            onClick={onAction}
-            className="inline-flex items-center gap-1 mt-1.5 text-xs font-bold focus:outline-none active:scale-[0.96]"
-            style={{
-              color: '#1B3828', background: 'none', border: 'none', padding: '4px 0',
-              fontFamily: OUTFIT, cursor: 'pointer',
-              transitionProperty: 'transform', transitionDuration: '150ms', transitionTimingFunction: EASE,
-            }}
-          >
-            {actionLabel} <ArrowRight size={12} strokeWidth={2.5} />
-          </button>
-        )}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          title="Dismiss for now"
-          aria-label={`Dismiss "${title}" for now`}
-          className="absolute focus:outline-none"
-          style={{
-            top: 4, right: 4, padding: 7, border: 'none', background: 'none',
-            color: SOFT, cursor: 'pointer', lineHeight: 0, borderRadius: 8,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = SOFT; }}
-        >
-          <X size={12} />
-        </button>
-      )}
-    </div>
-  );
-}
 
 // ── New-email picker ─────────────────────────────────────────────────────────
 //
@@ -1171,300 +931,6 @@ function NewEmailModal({
 // The rail did not die — it lost its promoted card. Whatever the console is
 // showing, `promoted` names, and the rail skips it. Nothing is ever said twice.
 
-type ConsoleTone = 'alert' | 'live' | 'warn' | 'calm' | 'idle';
-
-/** Which rail chip this console state has absorbed, so the rail can skip it. */
-type PromotedKey = 'draining' | 'unanswered' | 'session-codes' | null;
-
-interface ConsoleModel {
-  tone: ConsoleTone;
-  eyebrow: string;
-  headline: string;
-  sub: string;
-  icon: typeof Bell;
-  /** Animated dot on the eyebrow — only ever true for mail actually in flight. */
-  pulse: boolean;
-  action: { label: string; onClick: () => void } | null;
-  promoted: PromotedKey;
-}
-
-const CONSOLE_INK: Record<ConsoleTone, string> = {
-  alert: RED,
-  live: GOLD_INK,
-  warn: GOLD_INK,
-  calm: GREEN_INK,
-  idle: SOFT,
-};
-
-/** Disc fill per tone. Tinted, never saturated — the disc is a token in a
- *  well, and the well is ivory. */
-const CONSOLE_DISC: Record<ConsoleTone, string> = {
-  alert: 'linear-gradient(150deg, rgba(139,32,32,0.16), rgba(139,32,32,0.05))',
-  live: 'linear-gradient(150deg, rgba(182,135,31,0.24), rgba(182,135,31,0.07))',
-  warn: 'linear-gradient(150deg, rgba(182,135,31,0.24), rgba(182,135,31,0.07))',
-  calm: 'linear-gradient(150deg, rgba(61,122,82,0.20), rgba(61,122,82,0.06))',
-  idle: 'linear-gradient(150deg, rgba(27,56,40,0.10), rgba(27,56,40,0.03))',
-};
-
-/** The art per tone. 3D over lucide, because the console is the one thing on
- *  the page that has to be readable from across a room, and a monochrome
- *  forest glyph at 22px is not. Every one keeps its lucide glyph as the CDN
- *  fallback, so a blocked image degrades to what was there before. */
-const CONSOLE_EMOJI: Record<ConsoleTone, string> = {
-  alert: 'Warning',
-  live: 'Envelope with arrow',
-  warn: 'Bellhop bell',
-  calm: 'Check mark button',
-  idle: 'Envelope',
-};
-
-/** The card surface per tone. The wash rides on the OUTER card and the well
- *  inside stays the neutral pressed dent, so every word in the console sits on
- *  ivory whatever the state is: the colour is a band around the statement,
- *  never behind it. `idle` gets no wash at all: nothing has happened yet, and
- *  a coloured card would be saying something. */
-const CONSOLE_PANEL: Record<ConsoleTone, React.CSSProperties> = {
-  alert: RED_PANEL,
-  live: GOLD_PANEL,
-  warn: GOLD_PANEL,
-  calm: GREEN_PANEL,
-  idle: PANEL,
-};
-
-/** Meter fill per tone — the live card's `toneFill`, same two-stop idea. */
-const CONSOLE_FILL: Record<ConsoleTone, [string, string]> = {
-  alert: ['#8B2020', '#B04A4A'],
-  live: ['#B6871F', '#EED98A'],
-  warn: ['#B6871F', '#EED98A'],
-  calm: ['#2F6644', '#3D7A52'],
-  idle: ['#9A8A78', '#C8BEA8'],
-};
-
-/** THE PANEL. Raised card, pressed well inside it, raised disc inside that —
- *  the three-layer neumorphic stack the live card uses, at the one place on
- *  this page that has earned the depth.
- *
- *  The scrubber is ALWAYS rendered, even at 0%, exactly as on the live card:
- *  an empty track is a statement, a missing one is a hole. */
-function Console({
-  model, delivered, attempted, meterTone,
-}: {
-  model: ConsoleModel;
-  delivered: number;
-  attempted: number;
-  /** THE METER'S OWN TONE, deliberately separate from `model.tone`.
-   *
-   *  The scrubber measures one thing — how much mail actually landed — and it
-   *  must say the same thing whatever the console is talking about. When the
-   *  console was on "12 questions have never been answered" the bar inherited
-   *  the warn gold and rendered a full gold track, which read as a warning
-   *  about delivery when delivery was in fact perfect. Green means everything
-   *  arrived, gold means some is still moving, red means some did not. */
-  meterTone: ConsoleTone;
-}) {
-  const ink = CONSOLE_INK[model.tone];
-  const [from, to] = CONSOLE_FILL[meterTone];
-  const pct = attempted > 0 ? Math.round((delivered / attempted) * 100) : 0;
-  const Icon = model.icon;
-
-  return (
-    <section
-      className="rounded-3xl p-3.5 sm:p-4 flex flex-col"
-      style={{ ...CONSOLE_PANEL[model.tone], flex: '1 1 auto' }}
-      data-tutorial="comms-console"
-      aria-live="polite"
-    >
-      <div className="rounded-2xl p-4 flex flex-col flex-1" style={WELL}>
-        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-          {/* The art. A raised disc in a pressed well — a token in a slot. */}
-          <span
-            className="flex items-center justify-center rounded-full flex-shrink-0"
-            style={{ ...RAISED_DISC, width: 58, height: 58 }}
-            aria-hidden
-          >
-            <span
-              className="flex items-center justify-center rounded-full"
-              style={{ width: 44, height: 44, background: CONSOLE_DISC[model.tone] }}
-            >
-              <Emoji3D name={CONSOLE_EMOJI[model.tone]} size={28} fallback={Icon} fallbackColor={ink} />
-            </span>
-          </span>
-
-          <div className="min-w-0 flex-1">
-            <p
-              className="font-extrabold uppercase flex items-center gap-1.5"
-              style={{
-                color: ink, fontFamily: OUTFIT, fontSize: 11.5,
-                letterSpacing: '0.09em', lineHeight: 1.25, overflowWrap: 'anywhere',
-              }}
-            >
-              {model.pulse && (
-                <span
-                  className="inline-block rounded-full animate-pulse flex-shrink-0"
-                  style={{ width: 7, height: 7, backgroundColor: '#B6871F' }}
-                />
-              )}
-              {model.eyebrow}
-            </p>
-            {/* The headline. Tight tracking and tabular figures, so a number
-                that ticks while mail drains does not reflow the line. */}
-            <p
-              className="font-extrabold"
-              style={{
-                color: '#1C1410', fontFamily: OUTFIT,
-                // NOT a vw clamp any more. `2.1vw` sized the headline off the
-                // VIEWPORT while the console now lives in a third of it, so at
-                // 1440 it asked for 26px inside a 420px column and "63 emails
-                // never arrived" broke across four lines. Fixed 21px, which is
-                // the same optical weight the old clamp produced at the width
-                // this column actually is.
-                fontSize: 21,
-                lineHeight: 1.16, letterSpacing: '-0.016em',
-                textWrap: 'balance', fontVariantNumeric: 'tabular-nums',
-                overflowWrap: 'anywhere', marginBlockStart: 3,
-              }}
-            >
-              {model.headline}
-            </p>
-            <p
-              className="font-medium"
-              style={{
-                color: SOFT, fontFamily: OUTFIT, fontSize: 13,
-                lineHeight: 1.45, marginBlockStart: 4,
-                textWrap: 'pretty', maxWidth: 560,
-              }}
-            >
-              {model.sub}
-            </p>
-          </div>
-
-          {/* The action sits with the statement it follows from, not in a
-              toolbar at the other end of the page.
-              EXACTLY ONE, and it is always the state's own action. NEW EMAIL
-              used to sit here too and the two gradient buttons read as a pair
-              of equals — which is wrong, because on the failure state one of
-              them said "63 emails never arrived" and the other said "write
-              another". NEW EMAIL is a property of the PAGE, not of any state,
-              so it moved to the page header. */}
-          {/* NOT beside the statement any more. `sm:` is a VIEWPORT query and
-              the console is now a column, so on a wide screen it put a
-              gradient button into a 420px card next to a headline and squeezed
-              both. One action, always under the words it follows from. */}
-        </div>
-
-        {/* The delivery scrubber. Measures what actually left the building:
-            delivered against everything ever attempted for this conference. */}
-        <div style={{ marginBlockStart: 14 }}>
-          <div
-            className="w-full overflow-hidden"
-            style={{
-              height: 6, borderRadius: 6, backgroundColor: '#F0EBDD',
-              // The empty track keeps its FULL inset. On the live card the
-              // 0.55 dim is fine because that card's track sits on a lighter
-              // well; here a dimmed empty track vanished into the well
-              // completely, which turns "nothing sent yet" into a missing
-              // element rather than a stated one. Only the fill is absent.
-              boxShadow: NEU.inSm,
-            }}
-          >
-            <div
-              style={{
-                inlineSize: `${pct}%`, height: '100%', borderRadius: 6,
-                background: `linear-gradient(90deg, ${from}, ${to})`,
-                transition: `inline-size 900ms ${EASE}`,
-              }}
-            />
-          </div>
-          <div
-            className="flex items-start justify-between gap-3"
-            style={{
-              marginBlockStart: 6, fontFamily: OUTFIT, fontSize: 11,
-              fontWeight: 700, letterSpacing: '0.05em',
-              fontVariantNumeric: 'tabular-nums', color: SOFT,
-            }}
-          >
-            <span className="uppercase">
-              {attempted > 0
-                ? `${delivered.toLocaleString()} of ${attempted.toLocaleString()} delivered`
-                : 'Nothing sent yet'}
-            </span>
-            <span className="uppercase flex-shrink-0" style={{ color: attempted > 0 ? CONSOLE_INK[meterTone] : SOFT }}>
-              {attempted > 0 ? `${pct}%` : ''}
-            </span>
-          </div>
-        </div>
-
-        {model.action && (
-          <div className="flex" style={{ marginBlockStart: 12 }}>
-            <PrimaryBtn onClick={model.action.onClick}>{model.action.label}</PrimaryBtn>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** One pressed figure in the stat strip. Deliberately tight and identical in
- *  every state — the live card's "what has happened" band: static facts, low
- *  contrast in the hierarchy, so the console above keeps dominating. */
-function StatWell({
-  label, value, ink = '#1C1410', onClick, title: wellTitle, emoji, icon: Icon,
-}: {
-  label: string; value: string | number; ink?: string;
-  onClick?: () => void; title?: string;
-  /** Fluent 3D art, seated top-right of the well. Decorative and aria-hidden:
-   *  the figure and its label already say everything, so a blocked CDN image
-   *  costs the strip nothing. */
-  emoji: string; icon: typeof Bell;
-}) {
-  const interactive = !!onClick;
-  const Tag = (interactive ? 'button' : 'div') as 'button';
-  return (
-    <Tag
-      {...(interactive ? { type: 'button' as const, onClick, title: wellTitle } : {})}
-      className={`rounded-xl px-3 py-2.5 text-left min-w-0 focus:outline-none${interactive ? ' active:scale-[0.97]' : ''}`}
-      style={{
-        ...WELL,
-        flex: '1 1 90px',
-        border: 'none',
-        cursor: interactive ? 'pointer' : 'default',
-        transitionProperty: 'box-shadow, transform',
-        transitionDuration: '180ms',
-        transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={interactive ? e => {
-        (e.currentTarget as HTMLElement).style.boxShadow =
-          'inset 3px 3px 8px rgba(27,56,40,0.17), inset -3px -3px 8px rgba(255,255,255,0.7)';
-      } : undefined}
-      onMouseLeave={interactive ? e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = WELL.boxShadow as string;
-      } : undefined}
-    >
-      <span className="flex items-center justify-between gap-2">
-        <span
-          className="block font-extrabold"
-          style={{
-            color: ink, fontFamily: OUTFIT, fontSize: 21, lineHeight: 1.05,
-            letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {value}
-        </span>
-        <Emoji3D name={emoji} size={20} fallback={Icon} fallbackColor={SOFT} style={{ opacity: 0.95 }} />
-      </span>
-      <span
-        className="block font-bold uppercase"
-        style={{
-          color: SOFT, fontFamily: OUTFIT, fontSize: 12,
-          letterSpacing: '0.09em', lineHeight: 1.3, marginBlockStart: 3,
-          textWrap: 'pretty',
-        }}
-      >
-        {label}
-      </span>
-    </Tag>
-  );
-}
 
 // ── CommunicationsPage ────────────────────────────────────────────────────────
 
@@ -1522,9 +988,7 @@ function CommunicationsPageInner() {
   const [societies, setSocieties] = useState<Society[]>([]);
   const [roleConfigs, setRoleConfigs] = useState<RoleFeeConfig[]>([]);
   const [emailSends, setEmailSends] = useState<EmailSend[]>([]);
-  const [outboxPending, setOutboxPending] = useState(0);
   const [outboxFeed, setOutboxFeed] = useState<OutboxFeedRow[]>([]);
-  const [draftStatusRows, setDraftStatusRows] = useState<DraftStatusRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
@@ -1536,7 +1000,6 @@ function CommunicationsPageInner() {
   const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null);
   const [recipientsExpandedId, setRecipientsExpandedId] = useState<string | null>(null);
   const [autoExpandedKey, setAutoExpandedKey] = useState<string | null>(null);
-  const [expandedEventKeys, setExpandedEventKeys] = useState<Set<string>>(new Set());
   const [worklistOpen, setWorklistOpen] = useState(true);
   const [dismissedRail, setDismissedRail] = useState<Record<string, number>>({});
   const [outboxBySend, setOutboxBySend] = useState<Record<string, OutboxDetailRow[] | 'loading'>>({});
@@ -1547,21 +1010,7 @@ function CommunicationsPageInner() {
   const [inboxProfiles, setInboxProfiles] = useState<Map<string, InboxProfile>>(new Map());
   const [inboxRoles, setInboxRoles] = useState<Map<string, string>>(new Map());
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  // Filters, same semantics as the Applications page's FILTERS popover:
-  // chips within a section OR together, sections AND together, empty
-  // section = no constraint. Search stays outside the popover.
-  const [inboxStatusFilter, setInboxStatusFilter] = useState<Set<string>>(new Set());
-  const [inboxKindFilter, setInboxKindFilter] = useState<Set<string>>(new Set());
-  const [inboxDateFrom, setInboxDateFrom] = useState('');
-  const [inboxDateTo, setInboxDateTo] = useState('');
   const [inboxSearch, setInboxSearch] = useState('');
-  const [inboxPage, setInboxPage] = useState(1);
-  // The full thread list under the stack band. Closed by default: the band at
-  // the top of the page is a prompt to answer the people waiting, not a mail
-  // client. Opening it is how you get at the search, the filters, the pages
-  // and every thread that has already been read.
-  const [inboxExpanded, setInboxExpanded] = useState(false);
-  const [markingAllRead, setMarkingAllRead] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const [swapActing, setSwapActing] = useState(false);
@@ -1703,23 +1152,31 @@ function CommunicationsPageInner() {
     return () => loadSeqs.current[key] === seq;
   }, []);
 
+  /** A failed read keeps what is on screen and says so once: an empty list here
+   *  reads as "nothing sent" or "nobody applied". */
+  const loadFailed = useCallback(() => {
+    notifyErr('Some of this page could not be loaded. Refresh to try again.', 'communications-load');
+  }, []);
+
   const loadTemplates = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('templates');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('email_templates')
       .select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends, attachments')
       .eq('conference_id', conferenceId);
     if (!fresh()) return;
+    if (error) { loadFailed(); return; } // the switches keep what they showed
     setTemplates((data ?? []) as EmailTemplate[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadApplications = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('applications');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    // Paged: one request stops at 1,000 people, who would silently get no email.
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('applications')
       .select(`
         id, user_id, role, status, payment_status, attending, society_id,
@@ -1731,78 +1188,73 @@ function CommunicationsPageInner() {
         invited_email, invited_name, aid_status
       `)
       .eq('conference_id', conferenceId)
-      .neq('status', 'payment_pending'); // Pay when they apply: not sent yet (prompt 8)
+      .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
+      .order('id')
+      .range(from, to));
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     const apps = (data ?? []) as unknown as AppRow[];
     setApplications(apps);
     const fees = await readFeeTokens(supabase, apps.map(a => a.id));
     if (!fresh()) return;
     setFeeTokens(fees);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadCommittees = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('committees');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('conference_committees')
       .select('id, name, abbreviation, study_guides_publish_at, study_guides_notified_at')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setCommittees((data ?? []) as Committee[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadSocieties = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('societies');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('societies')
       .select('id, name')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setSocieties((data ?? []) as Society[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadRoleConfigs = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('roleConfigs');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('application_role_configs')
       .select('role, fee_amount, fee_currency, fee_phases')
       .eq('conference_id', conferenceId);
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setRoleConfigs((data ?? []) as unknown as RoleFeeConfig[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadEmailSends = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('emailSends');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('email_sends')
       .select('id, subject, recipient_filter, recipient_count, scheduled_at, sent_at, status, created_at, body_html')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setEmailSends((data ?? []) as unknown as EmailSend[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
-  const loadOutboxPending = useCallback(async () => {
-    if (!conferenceId || !accessToken) return;
-    const fresh = beginLoad('outboxPending');
-    const supabase = getAuthedClient(accessToken);
-    const { count } = await supabase
-      .from('email_outbox')
-      .select('id', { count: 'exact', head: true })
-      .eq('conference_id', conferenceId)
-      .eq('status', 'pending');
-    if (!fresh()) return;
-    setOutboxPending(count ?? 0);
-  }, [conferenceId, accessToken, beginLoad]);
 
   // The whole outbox, summary columns only (no bodies) — feeds the Sent band's
   // automatic-send groups, the delivered/failed splits and the fire counts on
@@ -1812,30 +1264,17 @@ function CommunicationsPageInner() {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('outboxFeed');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('email_outbox')
       .select('id, template_id, email_send_id, recipient_application_id, recipient_email, subject, status, error, sent_at, created_at, send_after, fallback_fields')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false })
       .limit(4000);
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setOutboxFeed((data ?? []) as OutboxFeedRow[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
-  // In-progress application drafts, via the security-barrier status view (the
-  // raw table is not organiser-readable). Failure here just leaves the
-  // "reminders due" rail card off — nothing else depends on it.
-  const loadDraftStatus = useCallback(async () => {
-    if (!conferenceId || !accessToken) return;
-    const fresh = beginLoad('draftStatus');
-    const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
-      .from('application_draft_status')
-      .select('id, updated_at, reminders_sent, reminder_opt_out')
-      .eq('conference_id', conferenceId);
-    if (!fresh()) return;
-    setDraftStatusRows((data ?? []) as DraftStatusRow[]);
-  }, [conferenceId, accessToken, beginLoad]);
 
   // All requests + all their messages in two queries, modest for a single
   // conference's Q&R volume, and lets the list snippet / unread rule compute
@@ -1844,12 +1283,13 @@ function CommunicationsPageInner() {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('inbox');
     const supabase = getAuthedClient(accessToken);
-    const { data: reqData } = await supabase
+    const { data: reqData, error: reqError } = await supabase
       .from('conference_requests')
       .select('id, user_id, application_id, subject, status, kind, metadata, seen_by_organizer, organizer_seen_at, created_at, last_message_at')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false });
     if (!fresh()) return;
+    if (reqError) { loadFailed(); return; }
     const requests = (reqData ?? []) as InboxRequest[];
     setInboxRequests(requests);
 
@@ -1879,18 +1319,18 @@ function CommunicationsPageInner() {
       if (!roleMap.has(a.user_id)) roleMap.set(a.user_id, a.role);
     }
     setInboxRoles(roleMap);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   useEffect(() => {
     if (!conferenceId) return;
     setLoading(true);
-    Promise.all([loadTemplates(), loadApplications(), loadCommittees(), loadSocieties(), loadRoleConfigs(), loadEmailSends(), loadOutboxPending(), loadOutboxFeed(), loadDraftStatus(), loadInbox()])
+    Promise.all([loadTemplates(), loadApplications(), loadCommittees(), loadSocieties(), loadRoleConfigs(), loadEmailSends(), loadOutboxFeed(), loadInbox()])
       .finally(() => setLoading(false));
     // conferenceId, not conference: every load callback above is itself keyed
     // on conferenceId, so this only re-fires when the id genuinely changes, a
     // background refresh (quiet or otherwise) that swaps in a new conference
     // object with the same id must never restart the page load.
-  }, [conferenceId, loadTemplates, loadApplications, loadCommittees, loadSocieties, loadRoleConfigs, loadEmailSends, loadOutboxPending, loadOutboxFeed, loadDraftStatus, loadInbox]);
+  }, [conferenceId, loadTemplates, loadApplications, loadCommittees, loadSocieties, loadRoleConfigs, loadEmailSends, loadOutboxFeed, loadInbox]);
 
   // Load the rail-card 24h snoozes for this conference (client-local).
   useEffect(() => {
@@ -1934,11 +1374,10 @@ function CommunicationsPageInner() {
     if (sweptRef.current || !conferenceId || !accessToken) return;
     sweptRef.current = true;
     triggerEmailDelivery(getAuthedClient(accessToken)).then(() => {
-      loadOutboxPending();
       loadEmailSends();
       loadOutboxFeed();
     });
-  }, [conferenceId, accessToken, loadOutboxPending, loadEmailSends, loadOutboxFeed]);
+  }, [conferenceId, accessToken, loadEmailSends, loadOutboxFeed]);
 
   // ── Inbox derived data ───────────────────────────────────────────────────
 
@@ -1974,49 +1413,8 @@ function CommunicationsPageInner() {
     return msgs.filter(m => !m.is_organizer && (!r.organizer_seen_at || m.created_at > r.organizer_seen_at)).length;
   }
 
-  const filteredInboxRequests = useMemo(() => {
-    const q = inboxSearch.trim().toLowerCase();
-    return inboxRequests
-      .filter(r => (inboxStatusFilter.size === 0 ? true : inboxStatusFilter.has(r.status)))
-      .filter(r => (inboxKindFilter.size === 0 ? true : inboxKindFilter.has(r.kind)))
-      .filter(r => (q ? r.subject.toLowerCase().includes(q) : true))
-      .filter(r => (inboxDateFrom ? r.created_at.slice(0, 10) >= inboxDateFrom : true))
-      .filter(r => (inboxDateTo ? r.created_at.slice(0, 10) <= inboxDateTo : true))
-      // Last-activity-wins (see lastActivityOf) — a status change alone
-      // (approved, denied, closed) never reorders the list.
-      .sort((a, b) => lastActivityOf(b).localeCompare(lastActivityOf(a)));
-  }, [inboxRequests, inboxStatusFilter, inboxKindFilter, inboxSearch, inboxDateFrom, inboxDateTo, inboxMessagesByRequest]);
-
-  // Changing any filter resets to page one.
-  useEffect(() => { setInboxPage(1); }, [inboxStatusFilter, inboxKindFilter, inboxSearch, inboxDateFrom, inboxDateTo]);
-
-  const INBOX_PAGE_SIZE = 15;
-  const inboxTotalPages = Math.max(1, Math.ceil(filteredInboxRequests.length / INBOX_PAGE_SIZE));
-  const pagedInboxRequests = filteredInboxRequests.slice((inboxPage - 1) * INBOX_PAGE_SIZE, inboxPage * INBOX_PAGE_SIZE);
-  const inboxActiveFilterCount =
-    (inboxStatusFilter.size > 0 ? 1 : 0) +
-    (inboxKindFilter.size > 0 ? 1 : 0) +
-    (inboxDateFrom || inboxDateTo ? 1 : 0);
-  // Threads-with-unread count, over the whole inbox (unaffected by the
-  // active filters) — the INBOX tab badge and header count.
-  const inboxUnreadThreadCount = inboxRequests.filter(r => unreadCountOf(r) > 0).length;
-  // MARK ALL READ only ever acts on the current page ("currently visible").
-  const inboxVisibleUnreadCount = pagedInboxRequests.filter(r => unreadCountOf(r) > 0).length;
 
   // ── THE STACK BAND ────────────────────────────────────────────────────────
-  // The band at the top of the page is built from the WHOLE inbox, never from
-  // filteredInboxRequests: the filters belong to the list you open underneath
-  // it, and a band whose job is "who is waiting on me" must not be silenced by
-  // a filter somebody left on. Unread first, each half newest-activity-first,
-  // so the two crisp rows at the front are always the two oldest-unanswered
-  // things a person can act on right now.
-  const inboxByActivity = [...inboxRequests].sort((a, b) => lastActivityOf(b).localeCompare(lastActivityOf(a)));
-  const stackUnread = inboxByActivity.filter(r => unreadCountOf(r) > 0);
-  const stackRead = inboxByActivity.filter(r => unreadCountOf(r) === 0);
-  // Two crisp rows, at most. Three ghosts behind them, at most, and the ghosts
-  // are decoration: what they say is repeated verbatim in the full list.
-  const stackLive = stackUnread.slice(0, 2);
-  const stackGhosts = [...stackUnread.slice(stackLive.length), ...stackRead].slice(0, 3);
 
   const selectedRequest = inboxRequests.find(r => r.id === selectedRequestId) ?? null;
   const selectedMessages = selectedRequestId ? inboxMessagesByRequest.get(selectedRequestId) ?? [] : [];
@@ -2051,7 +1449,7 @@ function CommunicationsPageInner() {
         g = {
           key, eventKey, day, latestAt: r.created_at,
           label: eventKey ? getEventLabel(eventKey) : (r.subject || '(No subject)'),
-          count: 0, delivered: 0, failed: 0, pending: 0, fallback: 0, fallbackFields: [], rows: [],
+          count: 0, delivered: 0, failed: 0, pending: 0, held: 0, fallback: 0, fallbackFields: [], rows: [],
         };
         map.set(key, g);
       }
@@ -2062,7 +1460,8 @@ function CommunicationsPageInner() {
       }
       if (r.status === 'sent') g.delivered += 1;
       else if (r.status === 'failed') g.failed += 1;
-      else g.pending += 1;
+      else if (r.status === 'pending' || r.status === 'sending') g.pending += 1;
+      else if (r.status === 'held') g.held += 1;
       if (r.created_at > g.latestAt) g.latestAt = r.created_at;
       g.rows.push(r);
     }
@@ -2097,15 +1496,6 @@ function CommunicationsPageInner() {
 
   const failedTotal = useMemo(() => outboxFeed.filter(r => r.status === 'failed').length, [outboxFeed]);
 
-  /** How many times each automatic event has actually fired, from the outbox. */
-  const fireCountByEvent = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of outboxFeed) {
-      const ev = r.template_id ? templateById.get(r.template_id)?.event_key : null;
-      if (ev) m.set(ev, (m.get(ev) ?? 0) + 1);
-    }
-    return m;
-  }, [outboxFeed, templateById]);
 
   // THE `lifecycle` COLUMN IS GONE FROM THIS FILE. It was a draft→ready flag
   // whose only two writers of 'ready' were deleted, so nothing could ever
@@ -2567,6 +1957,7 @@ function CommunicationsPageInner() {
     autoAttachSavedRef.current = saved;
     builderAttachmentsRef.current = saved;
     setBuilderAttachments(saved);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }, [templatesByEvent, attachSupport.docs]);
 
@@ -2596,6 +1987,7 @@ function CommunicationsPageInner() {
     autoAttachSavedRef.current = savedFiles;
     builderAttachmentsRef.current = savedFiles;
     setBuilderAttachments(savedFiles);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }
 
@@ -2621,6 +2013,7 @@ function CommunicationsPageInner() {
     builderJustOpenedRef.current = true;
     setPickerOpen(false);
     setBuilderAttachments([]);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }
 
@@ -2692,8 +2085,30 @@ function CommunicationsPageInner() {
     setBuilderBlocks(value.blocks);
   }
 
-  async function persistTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }): Promise<string | null> {
+  // Saves go one after another: Save pressed while the first autosave was still
+  // creating the row used to create a second one.
+  const savingRef = useRef<Promise<string | null>>(Promise.resolve(null));
+  // The row each opening of the builder created, so a late save never lands in the next email opened.
+  const openingRef = useRef(0);
+  const createdIdsRef = useRef(new Map<number, string>());
+  function persistTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }): Promise<string | null> {
+    const opening = openingRef.current;
+    const run = savingRef.current.catch(() => null).then(() => writeTemplate(subject, blocks, opts, opening));
+    savingRef.current = run;
+    return run;
+  }
+
+  /** Back: whatever was typed in the last moment is saved first. */
+  function leaveBuilder() {
+    if (JSON.stringify({ subject: builderSubject, blocks: builderBlocks }) !== builderInitialRef.current) {
+      void persistTemplate(builderSubject, builderBlocks, { silent: true });
+    }
+    closeBuilder();
+  }
+
+  async function writeTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }, opening: number): Promise<string | null> {
     if (!conference || !session) return null;
+    const templateId = builderTemplateId ?? createdIdsRef.current.get(opening) ?? null;
     const isAdHoc = builderEventKey === null;
     const eventDef = builderEventKey ? EVENT_REGISTRY.find(e => e.key === builderEventKey) : null;
     const name = isAdHoc ? builderName.trim() : (eventDef?.label ?? builderEventKey ?? '');
@@ -2741,9 +2156,9 @@ function CommunicationsPageInner() {
       notifyErr(plainOrFallback(msg, friendlyError(error, "Couldn't save the attachments. Please try again.")), 'communications-builder');
     };
 
-    if (builderTemplateId) {
+    if (templateId) {
       // Read back (prompt 144): a row-counted write that returns what it holds.
-      const { data: rows, error } = await supabase.from('email_templates').update(payload).eq('id', builderTemplateId).select('id, attachments');
+      const { data: rows, error } = await supabase.from('email_templates').update(payload).eq('id', templateId).select('id, attachments');
       if (error || (autoAttach && (rows ?? []).length === 0)) {
         if (autoAttach) attachRefused(error);
         else if (!opts.silent) notifyErr(friendlyError(error, "Couldn't save this email. Please try again."), 'communications-builder');
@@ -2751,7 +2166,7 @@ function CommunicationsPageInner() {
       }
       if (autoAttach) autoAttachSavedRef.current = attachList;
       void loadTemplates(); // silent background refresh, never blocks the builder
-      return builderTemplateId;
+      return templateId;
     }
 
     const { data, error } = await supabase.from('email_templates').insert({
@@ -2778,7 +2193,8 @@ function CommunicationsPageInner() {
     }
     if (autoAttach) autoAttachSavedRef.current = attachList;
     const newId = (data as { id: string }).id;
-    setBuilderTemplateId(newId);
+    createdIdsRef.current.set(opening, newId);
+    if (openingRef.current === opening) setBuilderTemplateId(newId);
     void loadTemplates(); // silent background refresh, never blocks the builder
     return newId;
   }
@@ -2846,7 +2262,7 @@ function CommunicationsPageInner() {
       const supabase = getAuthedClient(session.access_token);
       // An essential confirmation with no row is already ON (it sends our
       // default), so the press means OFF: write the explicit off row.
-      const turningOff = eventOnWhenMissing(ev.key);
+      const turningOff = sendsWithoutRow(ev.key);
       (async () => {
         const res = turningOff
           ? await turnOffDefaultEmail(supabase, conference.id, ev.key)
@@ -2860,7 +2276,7 @@ function CommunicationsPageInner() {
         void loadTemplates();
       })()
         .catch((e: unknown) => {
-          showFlash('err', friendlyError(e, 'Could not turn this on.'));
+          showFlash('err', friendlyError(e, turningOff ? 'Could not turn this off.' : 'Could not turn this on.'));
         })
         .finally(() => setTogglingEventKeys(s => { const next = new Set(s); next.delete(ev.key); return next; }));
       return;
@@ -2872,8 +2288,9 @@ function CommunicationsPageInner() {
     setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, enabled: next } : t)));
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const { error } = await supabase.from('email_templates').update({ enabled: next }).eq('id', template.id);
+      const { data: changed, error } = await supabase.from('email_templates').update({ enabled: next }).eq('id', template.id).select('id');
       if (error) throw error;
+      if (!changed?.length) throw new UserFacingError('That switch was not saved. Refresh and try again.');
       // One state for allocation emails: "Sending automatically" on Allocations
       // can never sit beside a switched-off Allocation Assigned email (SISMUN,
       // 23 Sep 2026: 138 seated delegates never told). Turning the email off
@@ -2902,8 +2319,9 @@ function CommunicationsPageInner() {
     setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, ...patch } : t)));
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const { error } = await supabase.from('email_templates').update(patch).eq('id', template.id);
+      const { data: changed, error } = await supabase.from('email_templates').update(patch).eq('id', template.id).select('id');
       if (error) throw error;
+      if (!changed?.length) throw new UserFacingError('The reminder settings were not saved. Refresh and try again.');
     })().catch((e: unknown) => {
       setTemplates(ts => ts.map(t => (t.id === template.id ? prev : t)));
       showFlash('err', friendlyError(e, 'Could not update the reminder settings.'));
@@ -2925,10 +2343,11 @@ function CommunicationsPageInner() {
       body_blocks: t.body_blocks,
       delivery: 'immediate',
       enabled: false,
+      audience: t.audience,
       // A copy keeps its files (prompt 144).
       ...(t.attachments ? { attachments: t.attachments } : {}),
       updated_at: new Date().toISOString(),
-    }).select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends').single();
+    }).select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends, attachments').single();
     setDuplicatingIds(prev => { const nextSet = new Set(prev); nextSet.delete(t.id); return nextSet; });
     if (error || !data) { showFlash('err', friendlyError(error, 'Could not duplicate the template.')); return; }
     setTemplates(prev => [...prev, data as EmailTemplate]);
@@ -3129,7 +2548,6 @@ function CommunicationsPageInner() {
         body_html: renderEmailHtml({ blocks: withDocumentsButton(builderBlocks, sendAttachments), conference, ctx: {} }),
       }, ...prev]);
     }
-    setOutboxPending(p => p + result.queued);
 
     setSending(false);
     setSendConfirmOpen(false);
@@ -3138,7 +2556,6 @@ function CommunicationsPageInner() {
     showFlash('ok', `Queued ${result.queued} email${result.queued === 1 ? '' : 's'}, sending now.${result.skippedUnresolved > 0 ? ` ${result.skippedUnresolved} not sent, missing ${result.unresolvedFields.map(unresolvedFieldLabel).join(', ')}.` : ''}`);
     void loadTemplates();
     void loadEmailSends();
-    void loadOutboxPending();
     void loadOutboxFeed();
   }
 
@@ -3210,7 +2627,7 @@ function CommunicationsPageInner() {
       id: 'inbox',
       targets: ['comms-inbox'],
       radius: 16,
-      before: () => { setView('home'); setSelectedRequestId(null); setInboxExpanded(false); },
+      before: () => { setView('home'); setSelectedRequestId(null); },
       text: (
         <>
           <TourGold>Inbox</TourGold> is the other direction: questions and allocation swap
@@ -3280,38 +2697,6 @@ function CommunicationsPageInner() {
   // There is no cadence data model; every card below is derived read-only from
   // state already on this page.
 
-  const enabledCount = templates.filter(t => t.event_key && t.enabled).length;
-  const autoDefaultCount = templates.filter(t => t.event_key && t.enabled && !templateHasContent(t)).length;
-
-  // Open threads no organizer has EVER replied to — the strongest signal on
-  // the page (and what the request_received digest keeps nudging about).
-  // swap_notice threads are informational records, not questions, so they
-  // never count as "waiting on a reply".
-  const neverAnsweredCount = inboxRequests.filter(
-    r => r.status === 'open' && r.kind !== 'swap_notice'
-      && !(inboxMessagesByRequest.get(r.id) ?? []).some(m => m.is_organizer)
-  ).length;
-
-  const scheduledRows = outboxFeed.filter(
-    r => r.status === 'pending' && r.send_after && new Date(r.send_after).getTime() > Date.now()
-  );
-  const drainingCount = Math.max(0, outboxPending - scheduledRows.length);
-  const earliestScheduled = scheduledRows.length
-    ? scheduledRows.reduce((min, r) => (r.send_after! < min ? r.send_after! : min), scheduledRows[0].send_after!)
-    : null;
-
-  const draftRemindersDue = draftStatusRows.filter(
-    d => !d.reminder_opt_out && (d.reminders_sent ?? 0) < 3
-      && new Date(d.updated_at).getTime() < Date.now() - 3 * 86400e3
-  ).length;
-
-  const upcomingGuideReleases = committees
-    .filter(
-      c => c.study_guides_publish_at && !c.study_guides_notified_at
-        && new Date(c.study_guides_publish_at).getTime() > Date.now()
-    )
-    // Earliest release first — the rail card says "Next on {date}".
-    .sort((a, b) => a.study_guides_publish_at!.localeCompare(b.study_guides_publish_at!));
 
   const daysToStart = conference.start_date
     ? Math.ceil((new Date(conference.start_date + 'T00:00:00').getTime() - Date.now()) / 86400e3)
@@ -3322,160 +2707,6 @@ function CommunicationsPageInner() {
   );
   const sessionCodesNudge = daysToStart !== null && daysToStart >= 0 && daysToStart <= 30 && hasAllocations && !joinInvitesSent;
 
-  // Superset rule: no request_received row still means the default digest
-  // sends; only an explicit OFF row silences it.
-  const requestReceivedRow = templatesByEvent.get('request_received');
-  const digestOn = !requestReceivedRow || requestReceivedRow.enabled;
-
-  // Gold budget: at most two recommendation-tinted cards at once, in priority
-  // order. Everything past the budget renders as a plain card instead.
-  let goldBudget = 2;
-  const takeGold = (want: boolean) => {
-    if (!want || goldBudget === 0) return false;
-    goldBudget -= 1;
-    return true;
-  };
-  const goldUnanswered = takeGold(neverAnsweredCount > 0 && railCardVisible('unanswered'));
-  const goldDefaults = takeGold(autoDefaultCount > 0);
-  const goldSessionCodes = takeGold(sessionCodesNudge && railCardVisible('session-codes'));
-
-  // ── The console's model ───────────────────────────────────────────────────
-  // See the block comment above `Console`. One state, chosen by a ladder
-  // ordered by what the production data says each condition actually costs.
-
-  /** Everything this conference has ever put in the outbox, and how much of it
-   *  landed. Both come from `outboxFeed`, which is the whole outbox (capped at
-   *  4 000 rows; the busiest real conference is ~250). */
-  const attemptedTotal = outboxFeed.length;
-  // Plain filters, not `useMemo`: this whole block sits AFTER the loading
-  // early-return, so a hook here would be a conditional hook.
-  const deliveredTotal = outboxFeed.filter(r => r.status === 'sent').length;
-
-  /** Three registry events are `functional: true` — chair invite, organizer
-   *  invite, import join invite — and send whether or not a template row
-   *  exists. On a conference that has never touched this page they are the
-   *  only thing sending, and production says they are also the single biggest
-   *  category of real traffic, so the console must not claim nothing happens. */
-  const alwaysOnCount = (EVENT_REGISTRY as readonly EventDef[]).filter(e => e.functional).length;
-
-  // The UNANSWERED figure and the console's ANSWER THEM both land here, and
-  // both mean "show me the whole pile", not "show me the two at the front" —
-  // so this opens the list under the band as well as filtering it.
-  function jumpToInbox() {
-    setInboxStatusFilter(new Set(['open']));
-    setSelectedRequestId(null);
-    setInboxExpanded(true);
-    setView('inbox');
-  }
-
-  const consoleModel: ConsoleModel = (() => {
-    // 1 · Failures outrank everything. 63 of 380 manual-blast rows failed in
-    //     production (16.6%) against ~0% on automatic sends, and the page used
-    //     to report that in an 11px pill halfway down the Sent band.
-    if (failedTotal > 0) {
-      return {
-        tone: 'alert',
-        eyebrow: 'NEEDS A LOOK',
-        headline: `${failedTotal} email${failedTotal === 1 ? '' : 's'} never arrived`,
-        sub: failedTotal === 1
-          ? 'One recipient did not receive their email. Open the send below to see who, and why.'
-          : 'Those recipients did not receive their email. Open the sends below to see who, and why. A bad address is the usual cause and is fixable on the application.',
-        icon: AlertTriangle,
-        pulse: false,
-        action: null,
-        promoted: null,
-      };
-    }
-    // 2 · Mail actually in flight. The only state that earns a pulsing dot.
-    if (drainingCount > 0) {
-      return {
-        tone: 'live',
-        eyebrow: 'SENDING NOW',
-        headline: `${drainingCount} email${drainingCount === 1 ? '' : 's'} on the way`,
-        sub: 'Queued and draining. A large send takes a few minutes to work through. You can leave this page.',
-        icon: Zap,
-        pulse: true,
-        action: null,
-        promoted: 'draining',
-      };
-    }
-    // 3 · Unanswered questions. 43% of production threads have never had a
-    //     single organiser reply, average age 32 days, and the platform is
-    //     already emailing organisers about exactly this.
-    if (neverAnsweredCount > 0 && railCardVisible('unanswered')) {
-      return {
-        tone: 'warn',
-        eyebrow: 'WAITING ON YOU',
-        headline: `${neverAnsweredCount} question${neverAnsweredCount === 1 ? '' : 's'} ${neverAnsweredCount === 1 ? 'has' : 'have'} never been answered`,
-        sub: digestOn
-          ? 'Nobody on your team has replied yet. A reminder digest keeps nudging while they wait.'
-          : 'Nobody on your team has replied yet, and the reminder digest is switched off.',
-        icon: MessageSquare,
-        pulse: false,
-        action: { label: 'Answer them', onClick: jumpToInbox },
-        promoted: 'unanswered',
-      };
-    }
-    // 4 · Session codes, once the conference is close enough to matter.
-    if (sessionCodesNudge && railCardVisible('session-codes')) {
-      return {
-        tone: 'warn',
-        eyebrow: 'BEFORE THE FIRST SESSION',
-        headline: 'Session codes have not gone out',
-        sub: `${conference.acronym || 'The conference'} starts ${daysToStart === 0 ? 'today' : `in ${daysToStart} day${daysToStart === 1 ? '' : 's'}`} and allocated delegates still have no join invite.`,
-        icon: KeyRound,
-        pulse: false,
-        action: {
-          label: 'Send join invites',
-          onClick: () => {
-            const def = EVENT_REGISTRY.find(e => e.key === 'session_join_invite');
-            if (def) { setView('automatic'); openBuilderForEvent(def); }
-          },
-        },
-        promoted: 'session-codes',
-      };
-    }
-    // 5 · THE MODAL STATE. 88 of 157 production conferences reach this page
-    //     with nothing on it at all. It is not an error and it should not read
-    //     like an empty inbox — the platform is already writing to these
-    //     people. Say so.
-    if (attemptedTotal === 0) {
-      return {
-        tone: 'calm',
-        eyebrow: 'NOTHING TO DO YET',
-        headline: enabledCount > 0
-          ? `${enabledCount + alwaysOnCount} emails are ready to send themselves`
-          : 'Gavelling is already writing to your delegates',
-        sub: `Chair invites, organiser invites and account invites always send${enabledCount > 0 ? `, and you have ${enabledCount} more switched on` : ''}. They go out the moment an application lands, a place is offered or a fee clears. You do not have to write them.`,
-        icon: Bell,
-        pulse: false,
-        action: { label: 'See what sends', onClick: () => setView('automatic') },
-        promoted: null,
-      };
-    }
-    // 6 · Steady state.
-    return {
-      tone: 'calm',
-      eyebrow: 'ALL CLEAR',
-      headline: `${deliveredTotal.toLocaleString()} email${deliveredTotal === 1 ? '' : 's'} delivered`,
-      sub: `Nothing queued and nothing waiting on a reply. ${enabledCount + alwaysOnCount} automatic email${enabledCount + alwaysOnCount === 1 ? '' : 's'} ${enabledCount + alwaysOnCount === 1 ? 'is' : 'are'} still watching for the next thing that happens.`,
-      icon: BadgeCheck,
-      pulse: false,
-      action: null,
-      promoted: null,
-    };
-  })();
-
-  // The rail keeps everything the console did NOT absorb. Nothing is said
-  // twice, which is why the rail can now be a quiet second row.
-  const railHasCards =
-    (drainingCount > 0 && consoleModel.promoted !== 'draining')
-    || scheduledRows.length > 0
-    || (neverAnsweredCount > 0 && railCardVisible('unanswered') && consoleModel.promoted !== 'unanswered')
-    || (draftRemindersDue > 0 && railCardVisible('draft-reminders'))
-    || upcomingGuideReleases.length > 0
-    || (sessionCodesNudge && railCardVisible('session-codes') && consoleModel.promoted !== 'session-codes')
-    || autoDefaultCount > 0;
 
   const eventDef = builderEventKey ? EVENT_REGISTRY.find(e => e.key === builderEventKey) ?? null : null;
   // Recipients whose copy would still carry a ⚠field⚠ marker (a {{country}}
@@ -3597,7 +2828,7 @@ function CommunicationsPageInner() {
             const failure = friendlyDeliveryError(r.error, r.recipient_email);
             return (
               <>
-                <span className="text-xs truncate" style={{ color: RED, fontFamily: OUTFIT, maxWidth: 300 }} title={failure.text}>
+                <span className="text-xs [overflow-wrap:anywhere]" style={{ color: RED, fontFamily: OUTFIT }}>
                   {failure.text}
                 </span>
                 {failure.fixable && (
@@ -3666,18 +2897,6 @@ function CommunicationsPageInner() {
     });
   }
 
-  async function handleMarkAllInboxRead() {
-    if (!session || markingAllRead) return;
-    const unreadIds = pagedInboxRequests.filter(r => unreadCountOf(r) > 0).map(r => r.id);
-    if (unreadIds.length === 0) return;
-    setMarkingAllRead(true);
-    const supabase = getAuthedClient(session.access_token);
-    const nowIso = new Date().toISOString();
-    setInboxRequests(prev => prev.map(r => (unreadIds.includes(r.id) ? { ...r, organizer_seen_at: nowIso } : r)));
-    await Promise.all(unreadIds.map(id => supabase.rpc('mark_request_seen', { p_request_id: id })));
-    setMarkingAllRead(false);
-    window.dispatchEvent(new CustomEvent('gv-inbox-read-changed'));
-  }
 
   // Reply posts regardless of whether the notification email drafts, a
   // missing/disabled 'request_reply' template just nudges via DraftNotice.
@@ -4017,7 +3236,7 @@ function CommunicationsPageInner() {
   // reminders that chase an invite are folded into that invite's row.
   const automaticRow = (ev: EventDef): AutoRow => {
     const template = templatesByEvent.get(ev.key);
-    const on = ev.functional ? true : template ? template.enabled : eventOnWhenMissing(ev.key);
+    const on = ev.functional ? true : template ? template.enabled : sendsWithoutRow(ev.key);
     const copy = EVENT_COPY[ev.key as EventKey];
     const followUps = (EVENT_REGISTRY as readonly EventDef[])
       .filter(r => REMINDER_OF[r.key as EventKey] === ev.key)
@@ -4189,10 +3408,7 @@ function CommunicationsPageInner() {
       {/* ═══ SENT: everything that went out, and saved emails ═══ */}
       {!builderOpen && !loading && view === 'sent' && (
         <div>
-          <p className="mb-5" style={{ fontFamily: OUTFIT, color: SOFT, fontSize: 15, maxWidth: 620, textWrap: 'pretty' }}>
-            Emails you wrote and the automatic ones. Open one to see who got it.
-          </p>
-          <section style={{ maxWidth: 900 }}>
+          <section>
 
             {/* In-the-works strip: drafts + ready-to-send, tucked above the feed. */}
             {adhocTemplates.length > 0 && (
@@ -4265,6 +3481,7 @@ function CommunicationsPageInner() {
                           {g.delivered > 0 && <span style={{ color: GREEN_INK, fontWeight: 700 }}>{g.delivered} delivered</span>}
                           {g.failed > 0 && <span style={{ color: RED, fontWeight: 700 }}>{g.failed} failed</span>}
                           {g.pending > 0 && <span style={{ color: GOLD_INK, fontWeight: 700 }}>{g.pending} sending</span>}
+                          {g.held > 0 && <span style={{ color: GOLD_INK, fontWeight: 700 }}>{g.held} paused</span>}
                           <span className="ml-auto flex-shrink-0">{formatDate(g.latestAt)}</span>
                         </div>
                         {g.fallback > 0 && (
@@ -4303,7 +3520,7 @@ function CommunicationsPageInner() {
                     <div key={email.id} className="rounded-2xl p-5" style={PANEL}>
                       <div className="flex items-center gap-3">
                         <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Outbox tray" icon={Send} size={34} />
-                        <p className="font-semibold text-sm flex-1 truncate" style={{ color: '#1C1410', fontFamily: OUTFIT }} title={email.subject || '(No subject)'}>
+                        <p className="font-semibold text-sm flex-1 min-w-0 [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
                           {email.subject || '(No subject)'}
                         </p>
                         <span
@@ -4513,7 +3730,7 @@ function CommunicationsPageInner() {
                  rendered at all. */
               backSlot={(
                 <button
-                  onClick={closeBuilder}
+                  onClick={leaveBuilder}
                   className="text-sm font-semibold focus:outline-none transition-colors"
                   style={{ color: SOFT, backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}

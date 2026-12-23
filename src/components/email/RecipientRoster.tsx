@@ -198,12 +198,10 @@ export default function RecipientRoster({
                               <span
                                 className="flex-shrink-0"
                                 style={{
-                                  fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800, letterSpacing: '0.04em',
-                                  padding: '1px 5px', borderRadius: 999,
-                                  backgroundColor: 'rgba(27,56,40,0.08)', color: FOREST,
+                                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: FOREST,
                                 }}
                               >
-                                {p.roleLabel.toUpperCase()}
+                                {p.roleLabel}
                               </span>
                             )}
                             {p.optedOut && (
@@ -211,14 +209,11 @@ export default function RecipientRoster({
                                 className="flex-shrink-0 inline-flex items-center gap-1"
                                 title="This person turned off marketing emails, so they are left off automatically."
                                 style={{
-                                  fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800,
-                                  padding: '1px 5px', borderRadius: 999,
-                                  backgroundColor: 'rgba(126,81,40,0.10)', color: AMBER_INK,
-                                  border: '1px solid rgba(126,81,40,0.28)',
+                                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: AMBER_INK,
                                 }}
                               >
                                 <AlertTriangle size={9} strokeWidth={2.8} />
-                                SAID NO
+                                No marketing emails
                               </span>
                             )}
                             {detail && detail !== email && (

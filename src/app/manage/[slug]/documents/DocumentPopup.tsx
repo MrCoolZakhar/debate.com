@@ -68,7 +68,7 @@ export interface EditableDoc {
 
 const STEP_FIELD: Record<Field, Step> = { file: 1, url: 1, title: 2, description: 2, audience: 3, ask_back: 4, due_at: 4 };
 
-export default function DocumentPopup({ conferenceId, editing, extra, onClose, onSaved, embedded = false, onBackToList, onPanelChange }: {
+export default function DocumentPopup({ conferenceId, editing, extra, onClose, onSaved, embedded = false, onBackToList, onPanelChange, onBusyChange }: {
   conferenceId: string;
   /** The document being edited (opens on Review), or null to add one. */
   editing: EditableDoc | null;
@@ -79,6 +79,8 @@ export default function DocumentPopup({ conferenceId, editing, extra, onClose, o
   /** Drawn inside the Documents pop-up (prompt 131: no pop-up on top of a
    *  pop-up): no shell of its own; the host's pop-up holds it. */
   embedded?: boolean;
+  /** A save started or ended, so the host keeps its pop-up open (embedded only). */
+  onBusyChange?: (busy: boolean) => void;
   /** "Back to Documents" at the bottom left of step 1 (embedded only). */
   onBackToList?: () => void;
   /** The host sizes its pop-up: 'narrow' on step 1, 'wide' with the document beside. */
@@ -130,13 +132,17 @@ export default function DocumentPopup({ conferenceId, editing, extra, onClose, o
     return () => { alive = false; };
   }, [conferenceId, editing?.due_at, extra]);
 
+  // The host pop-up must not close while a save is on its way (embedded).
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
+
   // The host pop-up widens once the document sits on the right (embedded).
   useEffect(() => { onPanelChange?.(step >= 2 ? 'wide' : 'narrow'); }, [step, onPanelChange]);
 
   // A file uploaded but never saved does not stay behind in the bucket.
   useEffect(() => () => {
     const left = uploadedRef.current;
-    if (left && !savedRef.current) {
+    // A save still on its way keeps its file.
+    if (left && !savedRef.current && !busyRef.current) {
       void getFreshAuthedClient().then(c => { if (c) void c.storage.from(CONFERENCE_DOCS_BUCKET).remove([left]); });
     }
   }, []);
@@ -456,7 +462,7 @@ export default function DocumentPopup({ conferenceId, editing, extra, onClose, o
                     <Switch on={required} disabled={busy} onChange={setRequired} title="Required" line="People who have not sent it see a reminder on their dashboard. It never stops check-in." />
                   </div>
                 )}
-                <p className="gv-fd-note">Applicants get an email about this document automatically. Change or turn off that email in the Communications tab, under automatic notifications</p>
+                {!isEdit && <p className="gv-fd-note">They get an email about it. You can change it in Communications</p>}
               </>
             )}
 

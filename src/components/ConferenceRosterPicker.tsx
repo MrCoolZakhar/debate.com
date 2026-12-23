@@ -1026,7 +1026,7 @@ export function ConferenceRosterSelected({
   }, [applyFor, value, canSeatArt]);
   const sameGroupCount = applyRow?.groupId ? applyTargets.filter(({ r }) => r.groupId === applyRow.groupId).length : 0;
 
-  const noun = isCustom ? 'seats' : isCharacter ? 'characters' : 'countries';
+  const noun = isCustom ? 'members' : isCharacter ? 'characters' : 'countries';
   const openGroup = groupOpenId ? groups.find((g) => g.id === groupOpenId) ?? null : null;
   const dragEnabled = hasGroups;
   const popupMembers = useMemo(
@@ -1057,7 +1057,7 @@ export function ConferenceRosterSelected({
                 {value.length}
               </span>
               <span style={{ fontSize: 15, fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", whiteSpace: 'nowrap' }}>
-                {value.length === 1 ? (isCustom ? 'seat' : isCharacter ? 'character' : 'country') : noun}
+                {value.length === 1 ? (isCustom ? 'member' : isCharacter ? 'character' : 'country') : noun}
               </span>
             </>
           ) : (

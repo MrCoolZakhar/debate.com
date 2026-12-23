@@ -268,8 +268,9 @@ function bgInput(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) {
 
 // ── PillToggle ─────────────────────────────────────────────────────────────
 
-function PillToggle({ value, onChange, size = 'md', disabled = false }: {
+function PillToggle({ value, onChange, label, size = 'md', disabled = false }: {
   value: boolean;
+  label: string;
   onChange: (v: boolean) => void;
   size?: 'md' | 'sm';
   disabled?: boolean;
@@ -282,9 +283,12 @@ function PillToggle({ value, onChange, size = 'md', disabled = false }: {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
       onClick={() => { if (!disabled) onChange(!value); }}
       disabled={disabled}
-      className="relative flex-shrink-0 focus:outline-none"
+      className="relative flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2"
       style={{
         width: `${w}px`, height: `${h}px`,
         borderRadius: '9999px',
@@ -981,18 +985,18 @@ export default function SettingsPage() {
     if (!conference) return;
     if (!accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data: existing } = await supabase
+    const { data: existing, error } = await supabase
       .from('application_role_configs')
       .select('id')
       .eq('conference_id', conference.id);
-    if (existing && existing.length > 0) return;
+    // A failed read is not "no roles yet".
+    if (error || (existing && existing.length > 0)) return;
 
     const defaults = ROLES.map(role => ({
       conference_id: conference.id,
       role,
-      // Applications never wait for payments (owner, 12 Oct 2026): the
-      // trigger lets every role open, with or without payments set up.
-      is_enabled: role === 'delegate' || role === 'chair',
+      // Switched off, as the database makes them: opening applications is the organiser's press.
+      is_enabled: false,
       fee_amount: 0,
       fee_currency: conference.fee_currency,
       auto_accept: false,
@@ -1000,7 +1004,8 @@ export default function SettingsPage() {
       hide_dashboard_until_paid: false,
       custom_questions: [],
     }));
-    await supabase.from('application_role_configs').insert(defaults);
+    const { error: seedError } = await supabase.from('application_role_configs').insert(defaults);
+    if (seedError) { notifyErr(friendlyError(seedError, 'Your application roles could not be made. Refresh to try again.'), 'settings-roles'); return; }
     await loadRoleConfigs();
     // accessToken belongs here even though this WRITES: without it a page that
     // mounts before auth lands seeds nothing and never retries. Re-running it
@@ -1008,15 +1013,27 @@ export default function SettingsPage() {
     // empty, and the select above bails the moment any row already exists.
   }, [conference, accessToken, loadRoleConfigs]);
 
+  // Read once per conference (and again when auth arrives), never after a save: every
+  // autosave hands back a new conference object, and re-running all of this on it
+  // re-read seven lists and put the old value back under somebody still typing.
   useEffect(() => {
     if (!conference) return;
     loadRoleConfigs();
     loadRolesWithApplications();
     loadOrganizers();
     loadPendingInvites();
-    loadLineage();
     loadPartners();
     loadIncomingPartnerClaims();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id, accessToken]);
+
+  useEffect(() => {
+    if (conference) loadLineage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id, conference?.predecessor_conference_id, accessToken]);
+
+  useEffect(() => {
+    if (!conference) return;
     setDescription(conference.description ?? '');
     setInstagramUrl(conference.instagram_url ?? '');
     setFacebookUrl(conference.facebook_url ?? '');
@@ -1064,7 +1081,8 @@ export default function SettingsPage() {
     // Read defensively through the shared contract, which drops any key that
     // is not one of the six — a stored value can never put an unknown option
     // on screen or into the next write.
-  }, [conference?.id, loadRoleConfigs, loadRolesWithApplications, loadOrganizers, loadPendingInvites, loadLineage, loadPartners, loadIncomingPartnerClaims]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id]);
 
   // The conference's currency moved (Payments, prompt 126): the database moved
   // every role's price with it, so read the roles again. The first value is
@@ -1104,7 +1122,8 @@ export default function SettingsPage() {
   // excluding this conference and anything already linked.
   useEffect(() => {
     if (!conference || !accessToken) return;
-    const q = partnerQuery.trim();
+    // Commas and brackets are part of the filter's own syntax.
+    const q = partnerQuery.replace(/[%,()]/g, ' ').trim();
     if (q.length < 2) { setPartnerResults([]); return; }
     const timer = setTimeout(async () => {
       const supabase = getAuthedClient(accessToken);
@@ -2196,7 +2215,7 @@ export default function SettingsPage() {
   const [feeDeleteAsk, setFeeDeleteAsk] = useState<FeeDeleteAsk | null>(null);
   const [feeReadTick, setFeeReadTick] = useState(0);
   useEffect(() => {
-    if (!conference?.id || !selectedRole) return;
+    if (!conference?.id || !selectedRole || !sheetRole) return; // only the role pop-up shows it
     let cancelled = false;
     void (async () => {
       const map: Record<string, string[]> = {};
@@ -2219,7 +2238,7 @@ export default function SettingsPage() {
       if (!cancelled) setFeeQuestions(map);
     })();
     return () => { cancelled = true; };
-  }, [conference?.id, selectedRole, feeReadTick]);
+  }, [conference?.id, selectedRole, sheetRole, feeReadTick]);
 
   const activeRoleConfig = roleConfigs.find(rc => rc.role === activeRole);
 
@@ -2679,7 +2698,7 @@ export default function SettingsPage() {
 
   async function handleBannerUpload(file: File) {
     if (!session || !conference || bannerUploading) return;
-    if (file.size > 5 * 1024 * 1024) { alert('Banner must be under 5MB.'); return; }
+    if (file.size > 5 * 1024 * 1024) { notifyErr('Your banner must be under 5 MB.', 'settings-banner'); return; }
     setBannerUploading(true);
     clearErr('settings-banner');
     const supabase = await getFreshAuthedClient();
@@ -2745,7 +2764,7 @@ export default function SettingsPage() {
 
   async function handleLogoUpload(file: File) {
     if (!session || !conference || logoUploading) return;
-    if (file.size > 5 * 1024 * 1024) { alert('Logo must be under 5MB.'); return; }
+    if (file.size > 5 * 1024 * 1024) { notifyErr('Your logo must be under 5 MB.', 'settings-logo'); return; }
     setLogoUploading(true);
     clearErr('settings-logo');
     const supabase = await getFreshAuthedClient();
@@ -2894,6 +2913,10 @@ export default function SettingsPage() {
       setAcronymError(acrProblem);
       return;
     }
+    if (!fullName.trim()) {
+      notifyErr('Your conference needs a name.', 'settings-details');
+      return;
+    }
     setAcronymError('');
     setDetailsSaving(true);
     const parsedDelegates = parseInt(expectedDelegates, 10);
@@ -2905,7 +2928,7 @@ export default function SettingsPage() {
       return;
     }
     const { data, error } = await supabase.from('conferences').update({
-      full_name: fullName,
+      full_name: fullName.trim(),
       acronym: trimmedAcr,
       description: description || null,
       student_level: studentLevel || null,
@@ -3114,8 +3137,6 @@ export default function SettingsPage() {
   // Every write is unchanged: handlePublicToggle and saveVisibility.
   // Dates to be decided do not block publishing (owner, 12 Oct 2026).
   const visNoDates = view.dates_tbd || !view.start_date;
-  // Publishing never waits for dates or payments (owners, 12 Oct 2026).
-  const visBlockPublic = false;
   const visibilityCard = (
     <Group
       id="visibility-card"
@@ -3132,14 +3153,10 @@ export default function SettingsPage() {
       }
     >
       <SwitchGrid>
-        {/* Only the private->public direction is gated (mirrors the DB
-            trigger), an organizer must always be able to unpublish. */}
         <SwitchRow
           label="Public on Explore"
-          need={visBlockPublic}
           checked={view.is_public}
           busy={publicToggleSaving}
-          disabled={visBlockPublic}
           onChange={handlePublicToggle}
           desc={view.is_public
             ? (visNoDates ? 'Anyone can find your page on Gavelling. Explore lists it under Dates to be decided.' : 'Anyone can find your page on Gavelling.')
@@ -3191,7 +3208,7 @@ export default function SettingsPage() {
       {/* ── Delete Conference (owner, 12 Oct 2026): at the foot of Visibility, set apart
           from the public-page switches. Same confirm and owner check as before. ── */}
       <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(139,32,32,0.18)' }}>
-        <p className="mb-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.hint, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <p className="mb-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.body, fontWeight: 800 }}>
           Delete Conference
         </p>
         <Row label="Delete this conference" desc="Everything about it is removed for good. Only the owner can do this." align="end">
@@ -3288,7 +3305,7 @@ export default function SettingsPage() {
                 const f = e.target.files?.[0];
                 e.target.value = '';
                 if (!f) return;
-                if (f.size > 5 * 1024 * 1024) { alert('Logo must be under 5MB.'); return; }
+                if (f.size > 5 * 1024 * 1024) { notifyErr('Your logo must be under 5 MB.', 'settings-logo'); return; }
                 setLogoCropFile(f);
               }}
             />
@@ -3702,7 +3719,7 @@ export default function SettingsPage() {
                 setDeleting(true);
                 const supabase = getAuthedClient(session.access_token);
                 const { error } = await supabase.rpc('delete_conference', { p_conference_id: view.id });
-                if (error) { notifyErr(friendlyError(error, 'Could not delete view.'), 'settings-delete'); setConfirmingDelete(false); setDeleting(false); return; }
+                if (error) { notifyErr(friendlyError(error, 'Could not delete the conference.'), 'settings-delete'); setConfirmingDelete(false); setDeleting(false); return; }
                 window.location.href = '/';
               }}
               onCancel={() => { if (!deleting) setConfirmingDelete(false); }}
@@ -4088,7 +4105,7 @@ export default function SettingsPage() {
                   >
                     <PartnerDisc logoUrl={claim.requester_logo_url} acronym={claim.requester_acronym} />
                     <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: TYPE_PX.hint, color: '#B6871F', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', fontVariantNumeric: 'tabular-nums' }}>
+                      <p style={{ fontSize: TYPE_PX.hint, color: '#8A6614', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {claim.requester_acronym}{year ? ' · ' + year : ''}
                       </p>
                       <p className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -4190,7 +4207,7 @@ export default function SettingsPage() {
             id: 'lead',
             label: 'Owner & super admins',
             note: 'Everything, money and team included',
-            hint: 'The owner holds the conference outright and is the only person who can hand ownership on. A super admin opens every page, moves money and manages this team; the one thing they cannot do is remove the owner. Both are enforced in the database, by is_conference_owner() and can_manage_team().',
+            hint: 'The owner holds the conference outright and is the only person who can hand ownership on. A super admin opens every page, moves money and manages this team; the one thing they cannot do is remove the owner.',
             accent: '#B6871F',
             rows: [...owners, ...others.filter(o => detectBundle(o.permissions) === 'super_admin')],
           },
@@ -4198,7 +4215,7 @@ export default function SettingsPage() {
             id: 'admin',
             label: 'Admins',
             note: 'Every page, financials read-only',
-            hint: 'Opens every section and sees financials in full, but cannot change fees, add-ons, vouchers, payout details, or mark an invoice paid. That restriction is enforced by can_write_financials() in the database, not just hidden in this interface.',
+            hint: 'Opens every section and sees financials in full, but cannot change fees, add-ons, vouchers, payout details, or mark an invoice paid.',
             accent: '#1B3828',
             rows: others.filter(o => detectBundle(o.permissions) === 'admin'),
           },
@@ -4206,7 +4223,7 @@ export default function SettingsPage() {
             id: 'custom',
             label: 'Custom access',
             note: 'Only the pages picked for them',
-            hint: 'Opens exactly the sections lit up on their card. Section access is a navigation gate in this app, not a database rule. Treat it as "what they are meant to use", not as a security boundary.',
+            hint: 'Opens exactly the sections lit up on their card.',
             accent: '#B8844A',
             rows: others.filter(o => detectBundle(o.permissions) === 'custom'),
           },
@@ -4231,9 +4248,8 @@ export default function SettingsPage() {
         const rankHeader = (r: { id: string; label: string; note: string; hint: string; accent: string }, count: number) => (
           <>
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mb-2">
-              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: r.accent, display: 'inline-block' }} />
-              <p className="font-bold text-[12px]" style={{ color: r.accent, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
-                {r.label.toUpperCase()}
+              <p className="font-bold text-[12px]" style={{ color: r.accent, fontFamily: OUTFIT }}>
+                {r.label}
               </p>
               <span
                 style={{
@@ -4493,17 +4509,15 @@ export default function SettingsPage() {
               move between ranks. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-4 mb-6">
             {visibleRanks.map(r => (
-              <span key={r.id} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: r.accent }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: r.accent, display: 'inline-block' }} />
+              <span key={r.id} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: r.accent }}>
                 <span style={{ fontVariantNumeric: 'tabular-nums' }}>{r.rows.length}</span>
-                {r.label.toUpperCase()}
+                {r.label}
               </span>
             ))}
             {showInvited && (
-              <span className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: NEU.inkSoft }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, border: '1.5px dashed #B6871F', display: 'inline-block' }} />
+              <span className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.inkSoft }}>
                 <span style={{ fontVariantNumeric: 'tabular-nums' }}>{pendingInvites.length}</span>
-                INVITED
+                Invited
               </span>
             )}
           </div>
@@ -4657,14 +4671,6 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Honest footnote. Section access is a navigation gate; the two
-              capabilities below it are real database rules. Saying so here is
-              cheaper than someone assuming otherwise. */}
-          <p className="text-xs mt-5" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty', lineHeight: 1.55 }}>
-            Section access decides which pages a member can open. The team and money
-            capabilities go further: managing this team and changing financial details
-            are both refused by the database, not merely hidden here.
-          </p>
         </div>
         );
       })()}
@@ -4883,8 +4889,8 @@ export default function SettingsPage() {
                 ))}
               </div>
 
-              <p className="font-bold text-[12px] mb-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
-                STEP {inviteStep} OF 3
+              <p className="font-bold text-[12px] mb-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
+                Step {inviteStep} of 3
               </p>
 
               {inviteStep === 1 && (
@@ -5229,7 +5235,7 @@ export default function SettingsPage() {
 
                 {/* ── Public page ─────────────────────────────────────────── */}
                 <div className="mt-6 pt-5" style={{ borderTop: '1px solid #E4DAC4' }}>
-                  {groupHeading('PUBLIC CONFERENCE PAGE')}
+                  {groupHeading('Public Conference Page')}
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
@@ -5242,6 +5248,7 @@ export default function SettingsPage() {
                     <span className="flex-shrink-0">
                       <PillToggle
                         value={org.show_on_public}
+                        label="Show on the public page"
                         onChange={() => toggleOrganizerPublic(org.id)}
                         size="md"
                         disabled={!canManageTeam}
@@ -5316,12 +5323,10 @@ export default function SettingsPage() {
 
                 {/* ── Privileges ──────────────────────────────────────────── */}
                 <div className="mt-6 pt-5" style={{ borderTop: '1px solid #E4DAC4' }}>
-                  {groupHeading('WHAT THEY CAN OPEN')}
+                  {groupHeading('What They Can Open')}
                   {orgIsOwner ? (
                     <p className="text-sm" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty', lineHeight: 1.55 }}>
-                      The owner opens every page and can do everything, including handing ownership
-                      on. That is enforced by is_conference_owner() in the database and is not a
-                      bundle anyone can pick from a menu.
+                      The owner opens every page and can do everything, including handing ownership on.
                     </p>
                   ) : (
                     <>
@@ -5419,7 +5424,7 @@ export default function SettingsPage() {
                           onClick={editable ? () => toggleFinancialsReadOnly(org.id) : undefined}
                           disabled={!editable}
                           title={readOnlyMoney
-                            ? 'Financials are read-only for this member: they see fees, invoices and payouts but cannot change them. Enforced in the database.'
+                            ? 'Financials are read-only for this member: they see fees, invoices and payouts but cannot change them.'
                             : 'This member can change financial details. Click to make financials read-only for them.'}
                           aria-pressed={readOnlyMoney}
                           className="flex items-center gap-1.5 mt-3 focus:outline-none"

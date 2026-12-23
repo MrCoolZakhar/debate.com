@@ -18,6 +18,8 @@ import {
 } from '@/lib/applicantImport';
 import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
+import { chunk, fetchAllRows } from '@/lib/fetchAllRows';
+import { notifyErr } from '@/lib/appNotify';
 import { asciiEmailSuggestion } from '@/lib/emailAscii';
 import {
   AMBER, BigCount, GREEN, IMPORT_CSS, ImportDropZone, ImportReview, OUTFIT, RED, roleLabel,
@@ -62,12 +64,24 @@ interface DbContext {
   existingByEmail: Map<string, { role: string; name: string | null }[]>;
 }
 
+/** People who were turned down or pulled out are never invited again. */
+const NOT_COMING = '(rejected,withdrawn,not-attending)';
+
+/** The conference itself could not be read: nothing wrong with the file. */
+class ContextReadError extends Error {}
+
 async function loadContext(supabase: ReturnType<typeof getAuthedClient>, conferenceId: string): Promise<DbContext> {
-  const [{ data: committees }, { data: apps }, { data: allocs }] = await Promise.all([
+  // Paged: one request stops silently at 1,000 rows, and a short list here means
+  // duplicate people and countries "not in the committee".
+  const [committeesRes, appsRes, allocsRes] = await Promise.all([
     supabase.from('conference_committees').select('id, name, abbreviation, delegation_size').eq('conference_id', conferenceId),
-    supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId),
-    supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId),
+    fetchAllRows((from, to) => supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId).order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId).order('id').range(from, to)),
   ]);
+  if (committeesRes.error || appsRes.error || allocsRes.error) throw new ContextReadError();
+  const committees = committeesRes.data;
+  const apps = appsRes.data;
+  const allocs = allocsRes.data;
 
   const allocRows = (allocs ?? []) as {
     application_id: string | null; conference_committee_id: string; country_code: string;
@@ -115,10 +129,13 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
   const committeeIds = ((committees ?? []) as CommitteeLite[]).map(c => c.id);
   const committeeSlots = new Map<string, RosterSlot[]>();
   if (committeeIds.length > 0) {
-    const { data: slots } = await supabase
+    const { data: slots, error: slotsError } = await fetchAllRows((from, to) => supabase
       .from('committee_country_slots')
       .select('conference_committee_id, country_code, country_name, delegation_size')
-      .in('conference_committee_id', committeeIds);
+      .in('conference_committee_id', committeeIds)
+      .order('id')
+      .range(from, to));
+    if (slotsError) throw new ContextReadError();
     for (const s of (slots ?? []) as { conference_committee_id: string; country_code: string; country_name: string; delegation_size: number | null }[]) {
       if (!committeeSlots.has(s.conference_committee_id)) committeeSlots.set(s.conference_committee_id, []);
       committeeSlots.get(s.conference_committee_id)!.push({ country_code: s.country_code, country_name: s.country_name, delegation_size: s.delegation_size });
@@ -187,13 +204,14 @@ export default function ImportPage() {
   const loadUnclaimedCount = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from('applications')
       .select('id', { count: 'exact', head: true })
       .eq('conference_id', conferenceId)
       .is('user_id', null)
-      .not('invited_email', 'is', null);
-    setUnclaimedCount(count ?? 0);
+      .not('invited_email', 'is', null)
+      .not('status', 'in', NOT_COMING);
+    if (!error) setUnclaimedCount(count ?? 0);
   }, [conferenceId, accessToken]);
 
   useEffect(() => { loadUnclaimedCount(); }, [loadUnclaimedCount]);
@@ -272,9 +290,11 @@ export default function ImportPage() {
         const { data: cs } = await supabase.from('conference_committees')
           .select('id, name, abbreviation, delegation_size').eq('conference_id', conference.id);
         const list = (cs ?? []) as { id: string; name: string; abbreviation: string | null; delegation_size: number | null }[];
-        const { data: sl } = list.length === 0 ? { data: [] } : await supabase.from('committee_country_slots')
+        const { data: sl } = list.length === 0 ? { data: [] } : await fetchAllRows((from, to) => supabase.from('committee_country_slots')
           .select('conference_committee_id, country_name, delegation_size, is_observer')
-          .in('conference_committee_id', list.map(c => c.id));
+          .in('conference_committee_id', list.map(c => c.id))
+          .order('id')
+          .range(from, to));
         const slots = (sl ?? []) as { conference_committee_id: string; country_name: string; delegation_size: number | null; is_observer: boolean | null }[];
         committees = list.map(c => ({
           name: c.name, abbreviation: c.abbreviation, delegation_size: c.delegation_size ?? 1,
@@ -284,7 +304,7 @@ export default function ImportPage() {
     } catch {
       committees = []; // the template still downloads, with an empty Committees sheet
     }
-    const buf = buildImportTemplateWorkbook(committees);
+    const buf = await buildImportTemplateWorkbook(committees);
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -324,8 +344,10 @@ export default function ImportPage() {
       setFilter('all');
       setConfirming(false);
       setPhase('preview');
-    } catch {
-      setFileError('Could not read that file. Make sure it\'s a valid .csv or .xlsx.');
+    } catch (e) {
+      setFileError(e instanceof ContextReadError
+        ? 'Your conference could not be read just now. Try the file again in a moment.'
+        : 'Could not read that file. Make sure it\'s a valid .csv or .xlsx.');
       setPhase('upload');
     }
   }
@@ -382,10 +404,16 @@ export default function ImportPage() {
       }
       const missing = uniqueNames.filter(n => !societyMap.has(n.trim().toLowerCase()));
       if (missing.length > 0) {
-        const { data: inserted } = await supabase
+        const { data: inserted, error: societyError } = await supabase
           .from('societies')
           .insert(missing.map(n => ({ conference_id: conference.id, name: n, name_normalized: n.trim().toLowerCase() })))
           .select('id, name_normalized');
+        // Never import people without the delegation their file names.
+        if (societyError) {
+          const note = friendlyError(societyError, 'The delegations could not be made, so nothing was imported. Please try again.');
+          setResultRows(classifiedRows.map(r => ({ row: r, outcome: 'skipped' as const, note: r.cls === 'error' ? r.reasons.join(' ') : note })));
+          return;
+        }
         for (const s of (inserted ?? []) as { id: string; name_normalized: string }[]) {
           societyMap.set(s.name_normalized, s.id);
         }
@@ -448,14 +476,19 @@ export default function ImportPage() {
 
     // Re-select to map row -> real application id (email+role pair is unique per conference).
     const emails = Array.from(new Set(toCreate.map(r => r.resolved.email)));
-    const { data: createdApps } = await supabase
-      .from('applications')
-      .select('id, invited_email, role')
-      .eq('conference_id', conference.id)
-      .in('invited_email', emails);
     const appIdByKey = new Map<string, string>();
-    for (const a of (createdApps ?? []) as { id: string; invited_email: string; role: string }[]) {
-      appIdByKey.set(`${a.invited_email.toLowerCase()}|${a.role}`, a.id);
+    // In parts: hundreds of emails in one request are refused.
+    for (const part of chunk(emails, 100)) {
+      const readPart = () => supabase
+        .from('applications')
+        .select('id, invited_email, role')
+        .eq('conference_id', conference.id)
+        .in('invited_email', part);
+      let res = await readPart();
+      if (res.error) res = await readPart();
+      for (const a of (res.data ?? []) as { id: string; invited_email: string; role: string }[]) {
+        appIdByKey.set(`${a.invited_email.toLowerCase()}|${a.role}`, a.id);
+      }
     }
     // Re-imported rows already know their application id from the dry run.
     for (const r of toUpdate) {
@@ -485,6 +518,7 @@ export default function ImportPage() {
     // cannot wipe a delegation. Payment is deliberately untouched here —
     // marking paid now settles invoices as a side effect, which a spreadsheet
     // should not be able to trigger.
+    const updateFailed = new Set<string>();
     for (const r of toUpdate) {
       if (r.noop || !r.existingId) continue;
       const patch: Record<string, unknown> = {};
@@ -494,7 +528,8 @@ export default function ImportPage() {
         if (societyId) { patch.society_id = societyId; patch.is_independent = false; }
       }
       if (Object.keys(patch).length > 0) {
-        await supabase.from('applications').update(patch).eq('id', r.existingId);
+        const { data: patched, error } = await supabase.from('applications').update(patch).eq('id', r.existingId).select('id');
+        if (error || !patched?.length) updateFailed.add(r.existingId);
       }
     }
 
@@ -546,6 +581,10 @@ export default function ImportPage() {
         continue;
       }
       const appId = appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`);
+      if (appId && updateFailed.has(appId)) {
+        results.push({ row: r, outcome: 'skipped', note: 'This person could not be updated. Import the file again to retry.' });
+        continue;
+      }
       if (!appId) {
         results.push({ row: r, outcome: 'skipped', note: 'Could not locate the created application.' });
         continue;
@@ -772,12 +811,16 @@ export default function ImportPage() {
     setSendingInvites(true);
     try {
       const supabase = getAuthedClient(session.access_token);
-      const { data: unclaimed } = await supabase
+      const { data: unclaimed, error } = await fetchAllRows((from, to) => supabase
         .from('applications')
         .select('id, invited_email, invited_name')
         .eq('conference_id', conference.id)
         .is('user_id', null)
-        .not('invited_email', 'is', null);
+        .not('invited_email', 'is', null)
+        .not('status', 'in', NOT_COMING)
+        .order('id')
+        .range(from, to));
+      if (error) { notifyErr('The invites were not sent. Try again in a moment.', 'import-invites'); return; }
       const recipients = (unclaimed ?? [])
         .filter((a): a is { id: string; invited_email: string; invited_name: string } => !!a.invited_email)
         .map(a => ({ applicationId: a.id, invitedEmail: a.invited_email, invitedName: a.invited_name ?? '' }));
@@ -941,13 +984,16 @@ function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }
   const load = useCallback(async () => {
     if (!accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('applications')
       .select('id, invited_name, invited_email, role, status, user_id, profiles (display_name)')
       .eq('conference_id', conference.id)
       .not('invited_email', 'is', null)
       .order('user_id', { ascending: true, nullsFirst: true })
-      .order('invited_name', { ascending: true });
+      .order('invited_name', { ascending: true })
+      .order('id')
+      .range(from, to));
+    if (error) { notifyErr('The imported people could not be loaded. Refresh to try again.', 'import-list'); return; }
     setRows((data ?? []) as unknown as ImportedDelegateRow[]);
   }, [conference.id, accessToken]);
 
@@ -1002,9 +1048,10 @@ function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }
     setResendingId(row.id);
     try {
       const supabase = getAuthedClient(session.access_token);
-      await queueImportJoinInviteEmails(supabase, conference.id, [{
+      const { queued } = await queueImportJoinInviteEmails(supabase, conference.id, [{
         applicationId: row.id, invitedEmail: row.invited_email, invitedName: row.invited_name ?? '',
       }]);
+      if (queued === 0) { notifyErr('The invite was not sent. Try again in a moment.', 'import-resend'); return; }
       setResentIds(prev => new Set(prev).add(row.id));
     } finally {
       setResendingId(null);

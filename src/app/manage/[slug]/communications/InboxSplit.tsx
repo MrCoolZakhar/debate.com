@@ -225,7 +225,7 @@ export default function InboxSplit({
               ))}
               {answered.length > 0 && (
                 <>
-                  <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '14px 18px 6px', margin: 0 }}>
+                  <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, padding: '14px 18px 6px', margin: 0 }}>
                     Answered
                   </p>
                   {answered.map(t => (
@@ -313,7 +313,7 @@ export default function InboxSplit({
                   </p>
                   {detail.swap && (
                     <div style={{ alignSelf: 'center', width: '100%', maxWidth: 520, backgroundColor: '#FFFFFF', borderRadius: 14, padding: '12px 14px', boxShadow: '0 1px 3px rgba(27,56,40,0.10)' }}>
-                      <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, letterSpacing: '0.06em', textTransform: 'uppercase', margin: '0 0 6px' }}>The swap</p>
+                      <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, margin: '0 0 6px' }}>The swap</p>
                       {detail.swap.lines.map((l, i) => (
                         <p key={i} style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: i ? '4px 0 0' : 0, overflowWrap: 'anywhere' }}>{l}</p>
                       ))}

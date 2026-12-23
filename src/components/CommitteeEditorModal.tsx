@@ -6,6 +6,7 @@
 // create flow), MonogramMedallion (fallback emblem), ModalOverlay (house modal
 // backdrop) and sessionCommitteeClient (the header client a live room's RLS accepts).
 
+import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, UserPlus, Mail, Send } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
@@ -241,14 +242,10 @@ interface ChairApplicant {
   profiles: { display_name: string; email: string; avatar_url: string | null } | null;
 }
 
-function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false }: {
+function ChairsDock({ conferenceId, committeeId, committeeName }: {
   conferenceId: string;
   committeeId: string;
   committeeName: string;
-  /** Inside the editor's set-up card (23 Sep 2026, owner: chairs must not
-   *  squeeze the added-list, so they moved to the left): no card of its own,
-   *  no height cap, the step-style heading, no side padding. */
-  embedded?: boolean;
 }) {
   const { session } = useAuth();
   const [chairs, setChairs] = useState<DisplayChair[] | null>(null);
@@ -411,9 +408,15 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
     setBusy(true); setErr(''); setNote('');
     const supabase = getAuthedClient(session.access_token);
     const nextIds = Array.from(new Set([...chairIds, app.user_id]));
-    const { error } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', committeeId);
-    if (error) { setBusy(false); setErr('Could not add that chair.'); return; }
-    await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: committeeId, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
+    const { data: seated, error } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', committeeId).select('id');
+    if (error || !seated?.length) { setBusy(false); setErr('Could not add that chair.'); return; }
+    const { data: marked, error: appError } = await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: committeeId, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id).select('id');
+    if (appError || !marked?.length) {
+      setChairIds(nextIds); setBusy(false);
+      setErr(`${app.profiles?.display_name ?? 'The chair'} is on the committee, but their application still says accepted, so no email went out.`);
+      load();
+      return;
+    }
     // The guard at the top of this function already ensures app.user_id
     // wasn't already seated, so every call here is a genuinely new chair.
     queueEventEmail(supabase, conferenceId, 'chair_assigned', [app.id]);
@@ -428,23 +431,12 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
 
   return (
     <div
-      className={embedded ? 'mt-4 flex flex-col pt-3' : 'flex flex-shrink-0 flex-col rounded-[24px]'}
-      /* Standalone: its own capped card that scrolls inside itself only when a
-         dais is unusually long. Embedded: a section of the set-up card. */
-      style={embedded
-        ? { boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }
-        : { width: '100%', maxHeight: 220, overflowY: 'auto', overscrollBehavior: 'contain', backgroundColor: NEU.surface, boxShadow: NEU.out }}
+      className="mt-4 flex flex-col pt-3"
+      style={{ boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }}
     >
-      {embedded ? (
-        <SetupStep step={3} id={`ced-chairs-${committeeId}`} title="Chairs" />
-      ) : (
-      <div className="px-4 pt-3.5 pb-2.5" style={{ borderBottom: '1px solid rgba(27,56,40,0.08)' }}>
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.16em', color: '#8A6415' }}>THE DAIS</p>
-        <h3 className="font-bold mt-0.5" style={{ margin: 0, fontSize: 15, color: '#1C1410', fontFamily: OUTFIT }}>Chairs</h3>
-      </div>
-      )}
+      <SetupStep step={3} id={`ced-chairs-${committeeId}`} title="Chairs" />
 
-      <div className={`${embedded ? 'pb-3' : 'px-4 py-3'} flex flex-col gap-2`}>
+      <div className="flex flex-col gap-2 pb-3">
         {chairs === null ? (
           <div className="flex justify-center py-4"><div className="w-4 h-4 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} /></div>
         ) : chairs.length === 0 && invites.length === 0 ? (
@@ -533,7 +525,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
         )}
       </div>
 
-      <div className={embedded ? '' : 'px-4 pb-4'}>
+      <div>
         {!expanded ? (
           <button
             onClick={() => setExpanded(true)}
@@ -989,11 +981,12 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     const turnedDoubleOff = delegationSize < sizeNow;
 
     if (removed.length > 0 && !forceRemoval) {
-      const { data: allocs } = await supabase
+      const { data: allocs, error: allocsError } = await supabase
         .from('conference_allocations')
         .select('id')
         .eq('conference_committee_id', ex.id)
         .in('country_name', removed);
+      if (allocsError) { setError('Could not check who is allocated. Please try again.'); return 'fail'; }
       if ((allocs?.length ?? 0) > 0) {
         setPendingRemovalCount(allocs!.length);
         return 'needs_confirm_removal';
@@ -1007,10 +1000,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     // (more people on a country than the new size) lose their seat; the others
     // move down into free places first (seatOverflow / compactSeats).
     if (turnedDoubleOff && !forceDoubleOff) {
-      const { data: seated } = await supabase
+      const { data: seated, error: seatedError } = await supabase
         .from('conference_allocations')
         .select('id, country_code, seat')
         .eq('conference_committee_id', ex.id);
+      if (seatedError) { setError('Could not check who is allocated. Please try again.'); return 'fail'; }
       const overflow = seatOverflow((seated ?? []) as SeatedRow[], delegationSize);
       if (overflow > 0) {
         setPendingDoubleOffCount(overflow);
@@ -1095,8 +1089,9 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
 
     if (removed.length > 0) {
-      await supabase.from('conference_allocations').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
-      await supabase.from('committee_country_slots').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      const { error: allocGone } = await supabase.from('conference_allocations').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      const { error: slotsGone } = allocGone ? { error: allocGone } : await supabase.from('committee_country_slots').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      if (slotsGone) { console.error('[committee-editor]', slotsGone); setError('Could not remove those places. Please try again.'); return 'fail'; }
       if (sessDb) {
         // A removed seat holding the floor leaves it FIRST, delegate_id and country together,
         // so the delete below never leaves a country on the floor with nobody behind it.
@@ -1112,7 +1107,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
     if (added.length > 0) {
       // Newly added countries always insert at the committee's current size.
-      await supabase.from('committee_country_slots').insert(
+      const { error: addError } = await supabase.from('committee_country_slots').insert(
         added.map((r) => ({
           conference_committee_id: ex.id,
           country_code: getCountryByName(r.name)?.code ?? r.name,
@@ -1124,6 +1119,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           group_id: isCustom ? validGroupId(r.groupId) : null,
         }))
       );
+      if (addError) { console.error('[committee-editor]', addError); setError('Could not add the new places. Please try again.'); return 'fail'; }
       if (sessDb) {
         // A seat the room already has (a chair added it on the floor, or an earlier save
         // half landed) is SKIPPED, not a failure: `delegates` is UNIQUE (committee_id,
@@ -1144,18 +1140,20 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
     // Persist tier-only changes on existing slots (the allocator reads this column).
     for (const r of retiered) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ importance: r.importance })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
     }
     // Persist observer-flag changes on kept rows, on both the slot (edit-prefill
     // home) and the live session delegate (so the session treats it identically).
     for (const r of reobserved) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ is_observer: !!r.isObserver })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
       if (sessDb) {
         const { error: e } = await sessDb.from('delegates')
           .update({ is_observer: !!r.isObserver })
@@ -1167,10 +1165,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
 
     // Persist flag / group changes on kept rows.
     for (const r of rearted) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ logo_url: r.logoUrl ?? null, group_id: isCustom ? validGroupId(r.groupId) : null })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
     }
 
     // …and mirror the RESOLVED art onto the live session's delegates, the same
@@ -1567,7 +1566,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
             />
 
             {isEdit && existing && (
-              <ChairsDock embedded conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} />
+              <ChairsDock conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} />
             )}
             {draftMode && (
               <DraftChairsSection invites={chairInvites} onChange={setChairInvites} onTyping={onChairTyping} />
@@ -1758,12 +1757,15 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   const [initialGroups, setInitialGroups] = useState<SlotGroup[]>(committee ? parseGroups(committee.groups) : (draftInitial?.groups ?? []));
   const [initialLanguage, setInitialLanguage] = useState<string | null>(committee ? (committee.working_language ?? null) : (draftInitial?.workingLanguage ?? null));
 
+  const [loadError, setLoadError] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
+
   useEffect(() => {
     if (!committee || !session) return;
     let cancelled = false;
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const [{ data: slots }, { data: committeeRow }] = await Promise.all([
+      const [{ data: slots, error: slotsError }, { data: committeeRow, error: rowError }] = await Promise.all([
         supabase
           .from('committee_country_slots')
           .select('country_name, importance, is_observer, logo_url, group_id')
@@ -1774,7 +1776,10 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
           .eq('id', committee.id)
           .single(),
       ]);
+      // Never open the editor on a half-read committee: saving it would write the gaps back.
+      if (!cancelled && (slotsError || rowError)) { setLoadError(true); return; }
       if (!cancelled) {
+        setLoadError(false);
         setInitialRoster(
           (slots ?? []).map((r: { country_name: string; importance: string | null; is_observer: boolean | null; logo_url: string | null; group_id: string | null }) => ({
             name: r.country_name,
@@ -1791,7 +1796,7 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
       }
     })();
     return () => { cancelled = true; };
-  }, [committee, session]);
+  }, [committee, session, loadTry]);
 
   // Create flow, choose committee type first (MUN / Crisis / Custom / Press).
   // 'specialised' is no longer offered; stored rows keep it and read as Custom.
@@ -1818,6 +1823,20 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   }
 
   // Edit flow, brief spinner while the current slots load.
+  if (isEdit && loadError) {
+    return (
+      <ModalOverlay onClose={onClose}>
+        <div className="flex flex-col items-center gap-4 rounded-[24px] p-8 text-center" style={{ backgroundColor: NEU.base, boxShadow: NEU.out, width: 420, maxWidth: 'calc(100vw - 32px)', fontFamily: OUTFIT, color: NEU.ink }}>
+          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>This Committee Could Not Load</h2>
+          <div className="flex gap-2.5">
+            <CrispButton size={44} tone="line" onClick={onClose}>Close</CrispButton>
+            <CrispButton size={44} onClick={() => { setLoadError(false); setLoadTry((n) => n + 1); }}>Try again</CrispButton>
+          </div>
+        </div>
+      </ModalOverlay>
+    );
+  }
+
   if (isEdit && (initialRoster === null || initialDelegationSize === null)) {
     return (
       <ModalOverlay onClose={onClose}>

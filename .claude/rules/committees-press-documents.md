@@ -22,7 +22,7 @@ paths:
 - `conference_committees.pp_required` (Mandatory Submission, default off, saved through `save_committee_documents`) shows a delegate's unsent paper as Required and "Missing" on the rosters; with papers closed a delegate with no paper sees no paper tile or card.
 - Conference documents (private buckets, PDF / Word / JPG / PNG, 10 MB, signed URLs made inside the click) are removed, never deleted once copies were sent back.
 - The five document emails are sent ONLY by the server; `defaultEmails.ts` mirrors their copy word for word.
-- Six committees per page, one full-width row each.
+- Twenty-four committees per page, one row each (23 Dec 2026: Documents shows more at once).
 - Email attachments: 10 files and 10 MB per email, this conference's files only; the outbox trigger is the real check.
 - Every template saves its files on `email_templates.attachments` (automatic emails since prompt 133, builder templates since prompt 144: the same Attachments row, picker and limits, saved as they change through the template save, a verified write that keeps the old list and shows the sentence on a refusal, an empty list saves null; a saved template opens with its chips and each send still passes them).
 - Each attachment keeps its own bucket: `conference-documents` or `study-guides` (a committee study guide, path under this conference's id; "From your documents" lists Additional Documents and Study Guides).

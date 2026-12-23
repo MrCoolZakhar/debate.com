@@ -161,7 +161,7 @@ Taste board: https://claude.ai/artifact/CAVUg2YLKyTj5Y6yuVmLup
 
 ## Round 12: seat board (Peter, 22 Oct 2026)
 
-- The assignment page opens on the Classic view by default for about two weeks (`CLASSIC_BY_DEFAULT` in allocations/page.tsx: flip to false then), with an introduction card beside the switch (`SeatBoardIntro.tsx`, "Try it" / "Not now" per browser); a browser's own choice and `?person=` links still open the seat board.
+- **One allocations board since 23 Dec 2026 (Peter: "the old allocation board can also go").** The Classic view, its switch, its introduction card and `CLASSIC_BY_DEFAULT` are deleted; `/manage/<slug>/allocations` always opens `SeatBoard.tsx`, and `?committee=<id>` opens that committee's pop-up. What only the old board had moved in: Payment and Committee filters above the people, and "Move to" in the assign panel. Still there and linked from nowhere but Applications: `?mode=delegation-seats`; and three hidden views (`chairs`, `delegations`, `independents`) waiting on a decision.
 - Committee pop-up rows are one height; a double held by one delegation reads "<Delegation> ×2"; an open seat opens an anchored dropdown of best-fit people, the other seat's delegation first on a gold tint (or a line saying nobody from it is waiting).
 - Allocation emails read "Automatic | Manual" with "Send N waiting". The 1st choice sort is gone. The opened delegation card shows "N delegate spots paid · M given".
 - Give pop-up: tapping a given row takes it back; give and take back share one queue and late results never overwrite a newer tap.

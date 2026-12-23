@@ -99,7 +99,6 @@ const REVIEW_CSS = `
 .gv-rv-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .gv-rv-row{border-radius:16px;background:#FBF8F0;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08);transition:box-shadow 160ms ease}
 .gv-rv-row[data-needs="true"]{background:linear-gradient(160deg,rgba(238,217,138,0.22),rgba(238,217,138,0.06)),#FFFFFF;box-shadow:inset 0 0 0 2px rgba(182,135,31,0.75),0 12px 26px -22px rgba(138,102,20,0.6)}
-.gv-rv-row[data-open="true"]{background:#FFFFFF}
 .gv-rv-head{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:none;cursor:pointer;padding:12px 14px;border-radius:16px;font-family:${F}}
 .gv-rv-head:focus{outline:none}
 .gv-rv-head:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}

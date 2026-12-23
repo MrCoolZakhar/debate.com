@@ -97,6 +97,7 @@ export default function ManageCrisisPage() {
       const roleCount = new Map<string, number>();
       if (shown.length) {
         const slots = await client.from('committee_country_slots').select('conference_committee_id').in('conference_committee_id', shown.map((c) => c.id));
+        if (slots.error) throw slots.error;
         for (const s of (slots.data ?? []) as Array<{ conference_committee_id: string }>) roleCount.set(s.conference_committee_id, (roleCount.get(s.conference_committee_id) ?? 0) + 1);
       }
       const [chars, types, dirs] = crisisIds.length
@@ -209,7 +210,7 @@ export default function ManageCrisisPage() {
       <PageTitle title="Crisis Set-Up" />
 
       {cards === null && !failed && (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: FOREST, borderTopColor: 'transparent' }} /></div>
+        <div className="gv-crisis-grid" aria-hidden>{[0, 1].map((i) => <div key={i} className="animate-pulse" style={{ height: 210, borderRadius: 20, background: '#FFFFFF' }} />)}</div>
       )}
       {failed && <p role="alert" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: '#A3412F', marginTop: 22 }}>Could not load your crisis committees. Refresh the page to try again.</p>}
       {cards !== null && cards.length === 0 && (
@@ -341,7 +342,6 @@ export default function ManageCrisisPage() {
       {archived.length > 0 && (
         <section style={{ marginTop: 40 }}>
           <h2 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, color: '#1C1410', margin: 0 }}>Archived</h2>
-          <p style={{ fontFamily: OUTFIT, fontSize: 14.5, color: NEU.inkSoft, margin: '6px 0 0' }}>Put away crises. They are hidden from everyone but you.</p>
           <div className="gv-crisis-grid">
             {archived.map((card) => {
               const crisis = card.crisis;

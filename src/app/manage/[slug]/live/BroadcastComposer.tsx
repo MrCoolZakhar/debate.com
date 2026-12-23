@@ -82,9 +82,6 @@ export interface BroadcastGroup {
   expiresAt: string | null;
 }
 
-export const BROADCAST_COLUMNS =
-  'id, committee_id, kind, message, image_url, action, action_at, created_at, expires_at';
-
 /**
  * TTL — why one hour.
  *
@@ -116,8 +113,7 @@ export const BROADCAST_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', '
  *   - no `session` → the conference_committees row was never linked to a
  *     session (session_id null), so there is no committees.id to write; the
  *     FK would reject the row.
- *   - `endedAt` set → the committee is adjourned for good and, per
- *     FEATURE: END DEBATE, roughly an hour from being deleted outright. */
+ *   - `endedAt` set → the chairs have ended the debate. */
 export function broadcastTargets(rows: LiveCommittee[]): BroadcastTarget[] {
   const out: BroadcastTarget[] = [];
   for (const r of rows) {
@@ -309,8 +305,11 @@ export async function deleteBroadcastGroup(ids: string[]): Promise<string | null
   if (ids.length === 0) return null;
   const supabase = await getFreshAuthedClient();
   if (!supabase) return EXPIRED_SESSION;
-  const { error } = await supabase.from('session_broadcasts').delete().in('id', ids);
-  return error ? friendlyError(error, "Couldn't delete this broadcast. Please try again.") : null;
+  const fallback = "Couldn't delete this broadcast. Please try again.";
+  const { data, error } = await supabase.from('session_broadcasts').delete().in('id', ids).select('id');
+  if (error) return friendlyError(error, fallback);
+  // A refused delete matches no rows and returns no error.
+  return (data ?? []).length > 0 ? null : fallback;
 }
 
 /** Upload a broadcast image to the public `conference-assets` bucket.
@@ -584,8 +583,7 @@ export function BroadcastComposer({
 
   function handlePrimary() {
     if (!canSend) return;
-    // Ending debate is irreversible (ended_at is permanent and the committee is
-    // deleted an hour later) — it never fires on the first click.
+    // Ending debate empties the room, so it never fires on the first click.
     if (ending && !confirmEnd) { setConfirmEnd(true); return; }
     if (ending && !ack) return;
     void doSend();
@@ -644,11 +642,10 @@ export function BroadcastComposer({
             {targets.length === 0 ? (
               <NeuInset className="text-center" style={{ padding: '34px 20px', borderRadius: 18, marginBottom: 18 }}>
                 <p className="text-sm font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                  No committee can receive a broadcast yet
+                  No room can receive a message
                 </p>
                 <p className="text-xs mt-1.5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                  A committee needs a linked session before it has anywhere to deliver to. Generate session
-                  codes in Committees, or wait for the chairs to open theirs.
+                  Every committee has either no room or has ended
                 </p>
               </NeuInset>
             ) : (
@@ -927,12 +924,13 @@ export function BroadcastComposer({
                       <AlertTriangle size={18} style={{ color: '#9A3030', flexShrink: 0, marginBlockStart: 2 }} />
                       <div className="min-w-0">
                         <p className="text-sm font-extrabold" style={{ color: '#7A1F1F', fontFamily: OUTFIT }}>
-                          This ends {count} committee{count === 1 ? '' : 's'} permanently
+                          This ends {count} committee{count === 1 ? '' : 's'}
                         </p>
                         <p className="text-xs mt-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.5 }}>
-                          {selectedTargets.map((t) => t.label).join(', ')} will be adjourned {delayLabel}. An ended
-                          committee cannot be resumed, and its session is deleted about an hour later. Speakers
-                          lists, documents, chat and feedback go with it.
+                          {selectedTargets.map((t) => t.label).join(', ')} will end {delayLabel}.{' '}
+                          {conferenceId
+                            ? 'Chairs can restart it until the last day of the conference. Nothing is deleted.'
+                            : 'A committee that is not part of a conference is deleted 24 hours after it ends.'}
                         </p>
                         <label
                           className="flex items-center gap-2.5 mt-3"
@@ -945,7 +943,7 @@ export function BroadcastComposer({
                             style={{ inlineSize: 16, blockSize: 16, accentColor: '#9A3030', cursor: 'pointer' }}
                           />
                           <span className="text-xs font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                            I understand this cannot be undone
+                            I want to end debate
                           </span>
                         </label>
                       </div>

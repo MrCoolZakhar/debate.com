@@ -24,7 +24,7 @@ const SHEET_LOCAL_CSS = `
 .gva-col { width: 100%; max-width: 800px; margin: 0 auto; padding: 16px clamp(10px, 2.4vw, 22px) 36px;
   display: flex; flex-direction: column; gap: 12px; }
 .gva-intro { width: 100%; background: #FAF8F3; border: 1.5px solid #DDD4C0; border-radius: 10px; padding: 10px 14px;
-  font-size: ${TYPE_PX.body}px; color: ${INK}; font-family: ${F}; outline: none; resize: vertical; line-height: 1.6;
+  font-size: ${TYPE_PX.body}; color: ${INK}; font-family: ${F}; outline: none; resize: vertical; line-height: 1.6;
   transition: border-color 150ms ease; }
 .gva-intro:focus { border-color: #1B3828; }
 `;

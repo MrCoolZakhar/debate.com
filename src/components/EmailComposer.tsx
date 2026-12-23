@@ -644,7 +644,6 @@ function useImageUpload(conferenceId: string, accessToken: string | null) {
 
   const upload = useCallback(async (file: File): Promise<string | null> => {
     if (!EMAIL_IMAGE_TYPES.includes(file.type)) { setError('Attach a JPEG, PNG, WebP or GIF.'); return null; }
-    if (file.size > 5 * 1024 * 1024) { setError('Image must be under 5MB.'); return null; }
     if (!accessToken) { setError('Your session has expired. Refresh the page and try again.'); return null; }
     setUploading(true);
     setError(null);
@@ -2767,7 +2766,7 @@ function ImageProperties({
 
   return (
     <>
-      <PanelTitle emoji="Framed picture" hint="Anything up to 5MB: JPEG, PNG, WebP or GIF.">Picture</PanelTitle>
+      <PanelTitle emoji="Framed picture" hint="JPEG, PNG, WebP or GIF">Picture</PanelTitle>
       <input
         ref={fileRef}
         type="file"

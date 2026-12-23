@@ -91,10 +91,7 @@ export interface FeedbackEntry {
   /** WHAT the speech was about: the caucus topic or motion label, or the committee
    *  topic on the GSL. `speechContext` is a three-value enum, so without this every
    *  note in a long session reads the same.
-   *
-   *  OPTIONAL, unlike the fields above, because this wall's loader
-   *  (`live/page.tsx`) does not select `speech_topic` / `spoken_at` yet — adding the
-   *  two column names to that one `.select()` is all it takes to light this up. */
+   *  Optional for older loaders. */
   speechTopic?: string | null;
   /** When the SPEECH happened, which is not `createdAt` — that is when the chair
    *  typed, and can be an hour later for a note written on a past speech. */
@@ -111,9 +108,6 @@ export interface LiveCommittee {
     totalSlots: number;
     sessionId: string | null;
     sessionCode: string | null;
-    /** RETIRED (owner, 23 Oct 2026: no organiser release date any more). The live
-     *  wall no longer reads or shows it; optional so older loaders still type. */
-    releasedToChairsAt?: string | null;
     /** `conference_committees.delegation_size` — 1, 2 or 3 (a shared
      *  country: that many people share one country seat).
      *
@@ -263,11 +257,6 @@ export function cardStatus(lc: LiveCommittee): CardStatus {
     return 'not-started';
   }
   return 'live';
-}
-
-/** The three statuses that mean "a room is actually doing something right now". */
-export function isOnTheFloor(s: CardStatus): boolean {
-  return s === 'live' || s === 'roll-call' || s === 'resumed';
 }
 
 export const PHASE_LABELS: Record<string, string> = {
@@ -1040,7 +1029,7 @@ export function RecapModal({
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 40%, transparent), ${NEU.outSmHover}`; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`; }}
             >
-              Open chair room
+              Watch the room
               <ExternalLink size={14} />
             </button>
           )}

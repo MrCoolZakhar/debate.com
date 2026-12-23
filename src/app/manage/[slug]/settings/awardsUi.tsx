@@ -76,12 +76,6 @@ const AWARDS_CSS = `
 .gv-aw-chip[aria-pressed="true"],.gv-aw-chip[aria-checked="true"]{background:${FOREST};color:${GOLD}}
 .gv-aw-chip:focus{outline:none}
 .gv-aw-chip:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-aw-com{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:none;cursor:pointer;
-  min-width:150px;max-width:240px;border-radius:14px;padding:10px 12px;background:#FFFFFF;
-  box-shadow:inset 0 0 0 1.5px rgba(27,56,40,0.12)}
-.gv-aw-com[aria-pressed="true"]{box-shadow:inset 0 0 0 2px ${FOREST},0 10px 22px -18px rgba(27,56,40,0.6);background:linear-gradient(160deg,rgba(61,122,82,0.08),rgba(61,122,82,0.02)),#FFFFFF}
-.gv-aw-com:focus{outline:none}
-.gv-aw-com:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-aw-wrap{container-type:inline-size}
 .gv-aw-layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}
 .gv-aw-layout>.gv-rv-wrap>.gv-rv-main{order:-2}
@@ -630,7 +624,12 @@ export function AwardsSettings({ conference }: { conference: Conference }) {
     } catch (e) {
       err = friendlyError(e, 'Your awards were not saved. Try again in a moment.');
     }
-    if (silent || seq !== seqRef.current) return;
+    if (silent) {
+      // Saved while leaving the section: the page still has to know, and so does the organiser if it failed.
+      if (err) notifyErr(err, 'settings-awards'); else await refreshRef.current();
+      return;
+    }
+    if (seq !== seqRef.current) return;
     setSaving(false);
     if (err) {
       notifyErr(err, 'settings-awards');

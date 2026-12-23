@@ -97,7 +97,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Fill One Row per Person</h3>
               <p className="gv-hiw-text">
-                Keep all eight column headers in the first row, even when a whole column is empty. A file missing a header is not read
+                The first row needs email, name and role. The other columns can be left out
               </p>
               <div className="gv-hiw-scroll">
                 <table className="gv-hiw-table">

@@ -231,27 +231,24 @@ function AddChairModal({ conferenceId, committee, committees, onClose, onDone, o
       <div className="rounded-2xl p-6" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: '80dvh', overflowY: 'auto' }}>
         <div className="flex items-start justify-between gap-3 mb-5">
           <div>
-            <p style={{ margin: 0, fontFamily: "var(--font-brand), sans-serif", fontSize: '9px', fontWeight: 700, letterSpacing: '0.16em', color: '#B6871F' }}>
-              ADD CHAIR
-            </p>
-            <p className="font-bold text-[15px] mt-0.5" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
-              {committee.name}
-            </p>
+            <h2 className="font-bold text-[18px] [overflow-wrap:anywhere]" style={{ margin: 0, color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '-.02em', lineHeight: 1.25 }}>
+              Add a Chair to {committee.abbreviation || committee.name}
+            </h2>
           </div>
           <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: '#9A8A78' }}><X size={18} /></button>
         </div>
 
         {/* Accepted chair applicants */}
-        <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '10px', fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>
-          ACCEPTED CHAIR APPLICANTS
+        <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 14, fontWeight: 700, color: '#1C1410' }}>
+          Accepted chair applicants
         </p>
         {applicants === null ? (
           <div className="flex justify-center py-6">
             <div className="w-5 h-5 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
           </div>
         ) : visible.length === 0 ? (
-          <p className="text-xs py-3 text-center rounded-xl" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", border: '1px dashed #DDD4C0', backgroundColor: 'rgba(237,231,216,0.3)' }}>
-            No accepted chair applicants available.
+          <p className="text-sm" style={{ margin: 0, color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif" }}>
+            Nobody is waiting. Invite a chair by email below.
           </p>
         ) : (
           <div className="flex flex-col gap-1.5">
@@ -318,8 +315,8 @@ function AddChairModal({ conferenceId, committee, committees, onClose, onDone, o
 
         {/* Invite by email */}
         <div className="mt-5 pt-5" style={{ borderTop: '1px solid #EDE7D8' }}>
-          <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '10px', fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>
-            INVITE BY EMAIL
+          <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 14, fontWeight: 700, color: '#1C1410' }}>
+            Invite by email
           </p>
           <div className="flex gap-2">
             <input
@@ -398,6 +395,7 @@ export default function CommitteesPage() {
   // nothing about: display_chairs is what the PUBLIC page prints.
   const [chairInvites, setChairInvites] = useState<PendingChairInvite[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editTarget, setEditTarget] = useState<Committee | null>(null);
   const [addChairTarget, setAddChairTarget] = useState<Committee | null>(null);
@@ -482,7 +480,7 @@ export default function CommitteesPage() {
     // The dais is two queries, not one: seated chairs ride along on the
     // committee row (display_chairs), pending invitations live in their own
     // table. Fetched together so a card never renders half a dais.
-    const [{ data }, invites] = await Promise.all([
+    const [{ data, error }, invites] = await Promise.all([
       supabase
         .from('conference_committees')
         .select(COMMITTEE_ROW_SELECT)
@@ -492,25 +490,18 @@ export default function CommitteesPage() {
     ]);
     if (seq !== loadSeq.current) return; // stale, a newer load superseded this one
 
-    const rows = (data ?? []) as CommitteeRow[];
+    // A failed read keeps what is on screen: it must never look like "no committees yet".
+    if (error) { setLoadFailed(true); setLoading(false); return; }
+    setLoadFailed(false);
+
+    const rows = (data ?? []) as unknown as CommitteeRow[];
     setChairInvites(invites);
 
-    const chairCodesPromise = loadOpenDaisChairCodes(supabase, rows); // runs beside the seat counts, never throws
-    const slotCounts = await Promise.all(
-      rows.map(async c => {
-        const { count } = await supabase
-          .from('committee_country_slots')
-          .select('*', { count: 'exact', head: true })
-          .eq('conference_committee_id', c.id);
-        return count ?? 0;
-      })
-    );
-    const chairCodes = await chairCodesPromise;
-    if (seq !== loadSeq.current) return; // stale
-
-    setCommittees(rows.map((c, i) => ({ ...c, slotCount: slotCounts[i] })));
-    setOpenDaisCodes(chairCodes);
+    setCommittees(rows.map(c => ({ ...c, slotCount: c.committee_country_slots?.[0]?.count ?? 0 })));
     setLoading(false);
+    const chairCodes = await loadOpenDaisChairCodes(supabase, rows); // never throws
+    if (seq !== loadSeq.current) return; // stale
+    setOpenDaisCodes(chairCodes);
     // Depends on the TOKEN, not on the session object.
     //
     // The bug being fixed: with `[conference]` alone, this callback was built
@@ -693,6 +684,8 @@ export default function CommitteesPage() {
         setActionError(`Couldn't remove ${name}. The dais was restored.`);
         return;
       }
+      // Still a chair somewhere else: their application stays assigned.
+      if (committees.some(x => x.id !== c.id && (x.chair_user_ids ?? []).includes(userId))) { loadCommittees({ silent: true }); return; }
       const { error: appError } = await supabase.from('applications')
         .update({ status: 'accepted', assigned_committee_id: null, decided_by: session.user.id, decided_at: new Date().toISOString() })
         .eq('conference_id', conference.id)
@@ -888,7 +881,14 @@ export default function CommitteesPage() {
         </div>
       )}
 
-      {!loading && committees.length === 0 && (
+      {!loading && loadFailed && committees.length === 0 && (
+        <section className="flex flex-col items-center gap-4 text-center" style={{ background: '#fff', borderRadius: 20, padding: '56px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-.03em', color: '#1C1410' }}>Your Committees Could Not Load</h2>
+          <CrispButton size={46} onClick={() => { void loadCommittees(); }}>Try again</CrispButton>
+        </section>
+      )}
+
+      {!loading && !loadFailed && committees.length === 0 && (
         <section className="flex flex-col items-center gap-4 text-center" style={{ background: '#fff', borderRadius: 20, padding: '56px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}>
           <span aria-hidden className="flex items-center gap-3">
             {['/logos/un.svg', '/logos/who.png', '/logos/unesco.png'].map(src => (

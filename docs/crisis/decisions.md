@@ -442,3 +442,9 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **Pins**: whoever may change resources pins up to three; the pinned ones are the big tiles for everyone and come first in every list (`crisis_resource_types.pinned_at`, SQL 083). Until two are pinned, the first plain amounts fill the big places.
 - **A small percentage is a ring**, not a graph. Pressing any tile still opens its history.
 - **Forces**: ships, aircraft, troops and missiles sit in one band at the bottom of the cabinet. A typed amount and the units of that kind on the map are ONE entry ("193", "3 on the map"); what is only on the map shows up by itself. So "Ships on the map" and the other map-unit resources are no longer offered in Add a resource.
+
+## Part 70: a calmer /crisis (Peter, 23 Dec 2026)
+
+- The page's animation is lighter: things fade in once, and nothing keeps moving by itself.
+- Five features, not four: the fifth is tracking resources, shown with the new dashboard.
+- The main dashboard picture is a little smaller.

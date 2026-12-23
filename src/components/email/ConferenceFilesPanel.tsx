@@ -3,13 +3,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // FILES, the fourth section of the palette rail.
 //
-// WHAT THIS IS AND IS NOT. It is not an attachment tray, and it does not
-// pretend to be one. The send pipeline is a text-only queue end to end:
-// `email_outbox` has seventeen columns and not one of them could hold a file,
-// `send-emails` posts to Resend's BATCH endpoint (which does not accept
-// attachments at all), and there is no source-controlled copy of that function
-// to change. So a button that said "Attach" would be a button that quietly
-// did nothing, or a promise cashed by somebody else later.
+// Files are attached in the builder itself (EmailAttachments); this panel puts a
+// BUTTON to a study guide in the email instead.
 //
 // What organisers actually have is already hosted: every study guide the
 // secretariat uploaded lives in the `study-guides` bucket. That bucket is
@@ -219,11 +214,11 @@ export default function ConferenceFilesPanel({
                 a worse trade than putting the badge on the quieter second
                 line where it still reads and costs the title nothing. */}
             <span className="min-w-0 flex-1">
-              <span className="block truncate" title={f.title} style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: INK }}>
+              <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: INK }}>
                 {f.title}
               </span>
               <span className="flex items-center gap-1.5 min-w-0">
-                <span className="truncate" title={meta || f.fileName} style={{ fontFamily: OUTFIT, fontSize: 10.5, color: SOFT }}>
+                <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 10.5, color: SOFT }}>
                   {meta || f.fileName}
                 </span>
                 {!f.published && (
@@ -231,13 +226,10 @@ export default function ConferenceFilesPanel({
                     className="flex-shrink-0"
                     title="This guide has not been released to delegates yet."
                     style={{
-                      fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800, letterSpacing: '0.06em',
-                      padding: '1px 5px', borderRadius: 999,
-                      backgroundColor: 'rgba(126,81,40,0.10)', color: AMBER_INK,
-                      border: '1px solid rgba(126,81,40,0.28)',
+                      fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: AMBER_INK,
                     }}
                   >
-                    NOT OUT YET
+                    Not out yet
                   </span>
                 )}
               </span>
@@ -250,7 +242,7 @@ export default function ConferenceFilesPanel({
         style={{ fontFamily: OUTFIT, fontSize: 11, color: SOFT, lineHeight: 1.5, textWrap: 'pretty' }}
       >
         <Paperclip size={12} style={{ flexShrink: 0, marginTop: 2 }} />
-        Files travel as links, not attachments. They open in one tap and never bounce for size.
+        Adds a button that opens the guide on Gavelling
       </p>
     </div>
   );

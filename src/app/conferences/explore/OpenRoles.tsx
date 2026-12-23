@@ -15,13 +15,13 @@ import { openAuth } from '@/lib/authModal';
 import { jobOfferChips, type JobCard } from '@/lib/jobBoard';
 
 export const OPEN_ROLES_CSS = `
-.gx-roles { background: #FFFFFF; border-radius: 22px; padding: 12px 22px 22px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
-.gx-role { display: flex; align-items: center; gap: 12px; padding: 13px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
+.gx-roles { background: #FFFFFF; border-radius: 20px; padding: 8px 16px 16px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
+.gx-role { display: flex; align-items: center; gap: 11px; padding: 9px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
 .gx-role:focus-visible { outline: 3px solid #1B3828; outline-offset: 2px; }
-.gx-role-txt { flex: 1 1 auto; min-width: 0; line-height: 1.32; }
-.gx-role-t { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-.gx-role-c { display: block; font-size: 14px; color: #5C5248; overflow-wrap: anywhere; } .gx-role-c b { color: #1C1410; font-weight: 700; }
-.gx-role-o { display: block; font-size: 14px; font-weight: 700; color: #8A6614; overflow-wrap: anywhere; }
+.gx-role-txt { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
+.gx-role-t { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.gx-role-c { display: block; font-size: 13.5px; color: #5C5248; overflow-wrap: anywhere; }
+.gx-role-o { flex: 0 0 auto; max-width: 92px; text-align: right; line-height: 1.3; font-size: 13.5px; color: #5C5248; } .gx-role-o b { display: block; font-size: 14px; font-weight: 700; color: #8A6614; }
 .gx-role:hover .gx-role-t { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) { .gx-roles { padding: 6px 14px 16px; border-radius: 20px; } }
 `;
@@ -29,18 +29,15 @@ export const OPEN_ROLES_CSS = `
 function closes(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : `closes ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  return Number.isNaN(d.getTime()) ? null : `by ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
 }
 
-/** The one line that makes a role worth pressing: money or a free stay, then the deadline, then the papers. */
-function reason(j: JobCard): string {
+/** What makes a role worth pressing, on the right: money or a free stay, then the deadline. */
+function reason(j: JobCard): { big: string | null; end: string | null } {
   const o = jobOfferChips(j.offers);
-  const big = o.find((c) => c.key === 'paid' || c.key === 'accommodation' || c.key === 'travel');
-  const end = closes(j.closes_at);
-  const line = big
-    ? [big.label.replace(' · ', ', '), end].filter(Boolean).join(', ')
-    : end ?? o.map((c, i) => (i ? c.label.toLowerCase() : c.label)).join(' and ');
-  return line.charAt(0).toUpperCase() + line.slice(1);
+  const big = o.find((c) => c.key === 'paid') ?? o.find((c) => c.key === 'accommodation' || c.key === 'travel') ?? o[0];
+  const label = big ? big.label.split(' · ').pop() ?? big.label : null;
+  return { big: label, end: closes(j.closes_at) };
 }
 
 export default function OpenRoles({ jobs, limit }: { jobs: JobCard[]; limit?: number }) {
@@ -60,16 +57,16 @@ export default function OpenRoles({ jobs, limit }: { jobs: JobCard[]; limit?: nu
         const why = reason(j);
         return (
           <IntentLink key={j.id} href={`/jobs?listing=${j.id}`} className="gx-role">
-            <LogoDisc src={c.logo_url} alt="" size={52} fallbackText={(c.short || c.name || '').slice(0, 3).toUpperCase()} />
+            <LogoDisc src={c.logo_url} alt="" size={40} fallbackText={(c.short || c.name || '').slice(0, 3).toUpperCase()} />
             <span className="gx-role-txt">
               <span className="gx-role-t">{j.title}</span>
-              <span className="gx-role-c"><b>{c.short || c.name}</b>{place ? `, ${place}` : ''}</span>
-              {why && <span className="gx-role-o">{why}</span>}
+              <span className="gx-role-c">{c.short || c.name}{place ? `, ${place}` : ''}</span>
             </span>
+            {(why.big || why.end) && <span className="gx-role-o">{why.big && <b>{why.big}</b>}{why.end}</span>}
           </IntentLink>
         );
       })}
-      <CrispButton tone="line" size={48} onClick={post} style={{ width: '100%', marginTop: 10 }}>Post a role</CrispButton>
+      <CrispButton tone="line" size={44} onClick={post} style={{ width: '100%', marginTop: 6 }}>Post a role</CrispButton>
     </div>
   );
 }

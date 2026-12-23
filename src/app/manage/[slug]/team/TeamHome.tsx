@@ -361,6 +361,7 @@ export default function TeamHome({ conference }: { conference: Conference }) {
   const { id, slug } = conference;
   const [data, setData] = useState<Loaded | null>(null);
   const [listings, setListings] = useState<OrgListing[] | null>(null);
+  const [rolesFailed, setRolesFailed] = useState(false);
   const [tick, setTick] = useState(0);
   const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
 
@@ -379,14 +380,14 @@ export default function TeamHome({ conference }: { conference: Conference }) {
       if (off) return;
       const invited: Record<string, number> = {};
       for (const row of (i.data ?? []) as { committee_id: string }[]) invited[row.committee_id] = (invited[row.committee_id] ?? 0) + 1;
-      const failed = !!(m.error || c.error);
+      const failed = !!(m.error || c.error || i.error);
       // A failed read keeps what is on screen, and says so when there is nothing yet.
       setData(prev => (failed && prev ? prev : {
         members: (m.data ?? []) as unknown as Member[], committees: (c.data ?? []) as unknown as CommitteeRow[], invited,
         roles: (r.data ?? []) as unknown as TeamRoleConfig[], failed,
       }));
     })();
-    void readPanel(id).then(p => { if (!off) setListings(p.ok ? p.listings.filter(l => l.shown === 'live') : []); });
+    void readPanel(id).then(p => { if (off) return; setRolesFailed(!p.ok); if (p.ok) setListings(p.listings.filter(l => l.shown === 'live')); });
     return () => { off = true; };
   }, [id, tick]);
 
@@ -460,7 +461,8 @@ export default function TeamHome({ conference }: { conference: Conference }) {
           </section>
           <section className="th-card th-roles">
             <div className="th-h"><h2>{listings && roles.length === 0 ? 'No Open Roles' : roles.length > 0 ? plural(roles.length, 'Open Role') : 'Open Roles'}</h2><Link href={jobs} className="th-link">{roles.length > 0 ? 'Edit' : 'Job Board'}</Link></div>
-            {!listings ? <span className="th-bone" style={{ height: 90, marginTop: 12 }} /> : roles.length > 0 && (
+            {!listings && rolesFailed ? <p className="th-none" role="alert">Could not load your roles. <button type="button" className="th-link" onClick={reload}>Try again</button></p>
+              : !listings ? <span className="th-bone" style={{ height: 90, marginTop: 12 }} /> : roles.length > 0 && (
               <div className="th-scroll" style={{ marginTop: 6 }}>
                 {roles.map(r => (
                   <Link key={r.key} href={jobs} className="th-role">

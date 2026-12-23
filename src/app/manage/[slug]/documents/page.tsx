@@ -17,7 +17,7 @@
 
 import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useState, useEffect, useCallback } from 'react';
-import {  ChevronLeft, ChevronRight, FileText } from 'lucide-react';
+import {  ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import DocumentsTodo from './DocumentsTodo';
 import AdditionalDocuments from './AdditionalDocuments';
@@ -84,6 +84,7 @@ export default function DocumentsPage() {
   const [committees, setCommittees] = useState<CommitteeDoc[]>([]);
   const [guides, setGuides] = useState<GuideMark[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<{ id: string; pane: DocsPane } | null>(null);
   const [deepDocId, setDeepDocId] = useState<string | null>(null);
@@ -120,11 +121,14 @@ export default function DocumentsPage() {
   const loadCommittees = useCallback(async () => {
     if (!conference || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('conference_committees')
       .select('id, name, abbreviation, logo_url, committee_type, position_paper_deadline, pp_submissions_enabled, pp_required, study_guides_publish_at, notification_email')
       .eq('conference_id', conference.id)
       .order('name', { ascending: true });
+    // A failed read keeps what is on screen: it must never look like "no committees yet".
+    if (error) { setLoadFailed(true); setLoading(false); return; }
+    setLoadFailed(false);
     const rows = (data ?? []) as CommitteeDoc[];
     setCommittees(rows);
     if (rows.length > 0) {
@@ -175,14 +179,16 @@ export default function DocumentsPage() {
           className="gv-docs-dash gv-docs-left"
         >
           {loading ? (
-            <div className="flex justify-center py-16">
-              <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
+            <div className="gv-docs-committees" aria-busy="true">
+              {[0, 1, 2, 3, 4].map(i => <div key={i} className="gv-fd-ph" style={{ height: 74 }} />)}
+            </div>
+          ) : loadFailed && committees.length === 0 ? (
+            <div className="flex flex-col items-center gap-4" style={{ padding: '32px 12px' }}>
+              <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, color: '#1C1410' }}>Your committees could not load</p>
+              <button type="button" className="gv-st-btn gv-st-forest" onClick={() => { setLoading(true); void loadCommittees(); }}>Try again</button>
             </div>
           ) : committees.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 12px' }}>
-              <span className="inline-flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 16, background: 'linear-gradient(150deg, rgba(27,56,40,0.1), rgba(27,56,40,0.04))', border: '1px solid rgba(27,56,40,0.18)', marginBottom: 16 }}>
-                <FileText size={26} strokeWidth={1.8} style={{ color: '#1B3828' }} />
-              </span>
               <p style={{ fontFamily: OUTFIT, fontSize: 22, fontWeight: 800, color: '#1C1410', marginBottom: 6 }}>No committees yet</p>
               <p style={{ fontFamily: OUTFIT, fontSize: 15, color: NEU.inkSoft, marginBottom: 20 }}>Add committees before managing documents.</p>
               <Link

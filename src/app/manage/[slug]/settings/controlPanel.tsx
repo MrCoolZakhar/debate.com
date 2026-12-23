@@ -44,6 +44,7 @@
  * Presentation only. Every write is the settings page's own handler.
  */
 
+import { normalizeBlocks } from '@/lib/customQuestions';
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronRight, Plus, X, ArrowLeft, Copy, FilePlus2,
@@ -121,16 +122,6 @@ const CSS = `
 }
 .gvc-pick { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 520px) { .gvc-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* What they rank: one choice per row, a preview on the left. */
-.gvc-rank { display: flex; flex-direction: column; gap: 8px; }
-.gvc-rank-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px; border-radius: 16px; border: none; cursor: pointer; text-align: left;
-  background: #FAF8F3; font-family: ${F}; box-shadow: inset 0 0 0 1.5px rgba(27,56,40,0.10); transition: box-shadow 160ms ease, background-color 160ms ease, transform 120ms ease; }
-@container (min-width: 480px) { .gvc-rank-card { grid-template-columns: 240px minmax(0, 1fr); column-gap: 16px; } }
-.gvc-rank-card:hover { background: #F5F0E4; }
-.gvc-rank-card:active { transform: scale(0.995); }
-.gvc-rank-card:focus { outline: none; }
-.gvc-rank-card:focus-visible { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px ${FOREST}; }
-.gvc-rank-card[aria-checked="true"] { background: linear-gradient(150deg, rgba(61,122,82,0.14), rgba(61,122,82,0.05)); box-shadow: inset 0 0 0 2px ${FOREST}, 0 10px 22px -16px rgba(27,56,40,0.6); }
 ${RANK_PREVIEW_CSS}
 `;
 
@@ -251,7 +242,7 @@ function AddRole({ hidden, setUp, onAdd }: {
             </span>
           </button>
           {templates.map(s => {
-            const withQuestions = Array.isArray(s.custom_questions) && s.custom_questions.length > 0;
+            const withQuestions = normalizeBlocks(s.custom_questions ?? []).some(b => !(b.kind === 'question' && b.archived));
             const withPrice = roleHasPrice(target.role) && roleHasPrice(s.role) && !roleIsFree(s);
             if (!withQuestions && !withPrice) return null;
             return (

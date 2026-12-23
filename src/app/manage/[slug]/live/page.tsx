@@ -4,18 +4,18 @@ import PageTitle from '@/app/manage/[slug]/PageTitle';
 import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { RefreshCw, Radio, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
+import { RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import {
-  NeuCard, NeuInset,  Emoji3D,
+  NeuCard, NeuInset,
   NEU,  OUTFIT, 
 } from '@/components/neu';
 import { getScoringConfig, everPresentFromHistory } from '@/lib/scoring';
-import { readStatusHistory } from '@/lib/attendanceHistory';
+import { readStatusHistory, rosterStatusSig } from '@/lib/attendanceHistory';
 import type { ScoringConfig } from '@/lib/settingsStore';
 import { customFloorName } from '@/lib/floorName';
 import { loadConferenceScoreboard, sessionHeadlineScores, type ConferenceScoreboard } from '@/lib/conferenceScoreboard';
@@ -76,8 +76,6 @@ export default function LiveStatusPage() {
   // so the previous chip's choice never leaks into the next room.
   const [recapDocFilter, setRecapDocFilter] = useState<DocFilter>('all');
   const [scoreboardFor, setScoreboardFor] = useState<string | null>(null);
-  /** Set the first time a reader opens the recap's Scoreboard side-tab, which
-   *  shares the conference-wide payload with the standalone Points view. */
   /** The committee a SCOPED broadcast is being written to, or null for the
    *  floor-wide composer. Same component either way — see `composerTargets`. */
   const [broadcastFor, setBroadcastFor] = useState<string | null>(null);
@@ -107,6 +105,9 @@ export default function LiveStatusPage() {
   const [hasPress, setHasPress] = useState(false);
   const loadingRef = useRef(false);
   const loadStartedRef = useRef(0);
+  // Each room's roll-call history, re-read only when somebody's status changed:
+  // a room where nobody moved costs nothing on the 10 second poll.
+  const historyRef = useRef(new Map<string, { sig: string; set: Set<string> | null }>());
 
   const loadAll = useCallback(async () => {
     if (!conference || !authUserId) return;
@@ -221,7 +222,7 @@ export default function LiveStatusPage() {
           anonSupabase.from('current_speaker')
             .select('committee_id, country, time_remaining, started_at')
             .in('committee_id', sessionIds),
-          anonSupabase.from('delegates')
+          fetchAllRows((from, to) => anonSupabase.from('delegates')
             // logo_url is the seat's own crest, flattened from the conference
             // side at seed time — see `src/lib/sessionFlags.ts`. It lets a card
             // draw a delegation's real mark without the slot index having to
@@ -229,18 +230,16 @@ export default function LiveStatusPage() {
             // group_color / group_short: a custom committee seat's party
             // (live since 23 Oct 2026), drawn as the chair draws it.
             .select('committee_id, country, status, is_observer, logo_url, group_color, group_short')
-            .in('committee_id', sessionIds),
-          anonSupabase.from('speakers_list')
+            .in('committee_id', sessionIds).order('id', { ascending: true }).range(from, to)),
+          fetchAllRows((from, to) => anonSupabase.from('speakers_list')
             .select('committee_id, country, position, list_type')
             .in('committee_id', sessionIds)
-            .order('position', { ascending: true }),
-          // file_url / file_name / content are what make a document readable
-          // rather than just countable. The chair console already renders the
-          // same `file_url` in its inline viewer (DocumentsModal.tsx:877), and
-          // `documents` carries a public SELECT policy, so no new RLS is needed.
-          anonSupabase.from('documents')
-            .select('committee_id, type, status, approval, doc_code, title, sponsors, file_url, file_name, content, created_at')
-            .in('committee_id', sessionIds),
+            .order('position', { ascending: true }).order('id', { ascending: true }).range(from, to)),
+          // Only what the cards count: the recap reads the documents' text itself, so
+          // the poll never carries it.
+          fetchAllRows((from, to) => anonSupabase.from('documents')
+            .select('committee_id, type, status, approval, doc_code, title, sponsors, created_at')
+            .in('committee_id', sessionIds).order('id', { ascending: true }).range(from, to)),
           // The `sender = '__system__'` filter is deliberately GONE. The ledger
           // still only ever comes from `__system__` rows (filtered below), but
           // `max(created_at)` over EVERY message is the second half of the
@@ -265,10 +264,10 @@ export default function LiveStatusPage() {
           // Chair feedback: ratings AND private notes. In practice almost every
           // row is a factor rating with no prose, so factor_scores is as much
           // the payload as `content` is.
-          authed.from('feedback')
+          fetchAllRows((from, to) => authed.from('feedback')
             .select('committee_id, country, chair_name, content, created_at, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at')
             .in('committee_id', sessionIds)
-            .order('created_at', { ascending: true }),
+            .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)),
         ]);
         // Name each read so a partial outage can say WHICH slice is missing
         // instead of quietly rendering zeroes for it.
@@ -288,8 +287,15 @@ export default function LiveStatusPage() {
         sysMessages = msgRes.data ?? [];
         feedback = fbRes.data ?? [];
 
-        const histories = await Promise.all(sessionIds.map((id) => readStatusHistory(authed, id)));
-        sessionIds.forEach((id, i) => everPresentBy.set(id, everPresentFromHistory(histories[i])));
+        await Promise.all(sessionIds.map(async (id) => {
+          const sig = rosterStatusSig((delegates as { committee_id: string; country: string; status: string }[]).filter((d) => d.committee_id === id));
+          const held = historyRef.current.get(id);
+          if (held && held.sig === sig) { everPresentBy.set(id, held.set); return; }
+          const rows = await readStatusHistory(authed, id);
+          const set = everPresentFromHistory(rows);
+          if (rows) historyRef.current.set(id, { sig, set });
+          everPresentBy.set(id, set);
+        }));
 
         // Everything failed: the floor is unknown, not empty. Do not draw it and
         // do not stamp a refresh time over it.
@@ -486,9 +492,9 @@ export default function LiveStatusPage() {
                 docCode: (d.doc_code as string) ?? '',
                 title: (d.title as string) ?? '',
                 sponsors: (d.sponsors as string[] | null) ?? [],
-                fileUrl: (d.file_url as string | null) ?? null,
-                fileName: (d.file_name as string | null) ?? null,
-                content: (d.content as string | null) ?? null,
+                fileUrl: null,
+                fileName: null,
+                content: null,
                 createdAt: (d.created_at as string | null) ?? null,
               }))
             : [],
@@ -585,8 +591,8 @@ export default function LiveStatusPage() {
   }, [loadAll, loadBroadcasts]);
 
 
-  // Lazy, once-per-visit load of the conference scoreboard, triggered the first
-  // time an organiser opens a Points view.
+  // Lazy load of the conference scoreboard, once each time an organiser opens a
+  // delegate's card.
   const conferenceId = conference?.id;
   //
   // THE IN-FLIGHT LATCH IS A REF, AND THAT IS NOT A STYLE CHOICE.
@@ -608,16 +614,14 @@ export default function LiveStatusPage() {
   // the WHOLE conference, so switching committees mid-load must keep the same
   // request rather than abandon it and re-latch.
   const scoreboardReq = useRef(false);
-  // BOTH doors open the same payload. A committee's Points view and a single
-  // delegation's card are two views of one `ConferenceScoreboard`, so whichever
-  // is opened first pays for the load and the other is instant. The allocation
-  // index rides along on the same latch for the same reason — the delegate card
-  // needs both halves, and two latches would mean two ways to be half-loaded.
   // ONE door now (23 Sep 2026): the committee scoreboard and the recap's
   // Scoreboard / History / Documents tabs read the session itself through
   // `useSessionCommittee`, like the chair's console. Only the delegate card still
   // needs the whole-conference payload (it resolves the people behind a seat).
   const wantsScoreboard = !!delegateFor;
+  // Closing the card lets the next one read again, so an afternoon click never
+  // shows the morning's numbers. What was read stays on screen meanwhile.
+  useEffect(() => { if (!wantsScoreboard) scoreboardReq.current = false; }, [wantsScoreboard]);
   useEffect(() => {
     if (scoreboardReq.current || !wantsScoreboard || !conferenceId || !authUserId) return;
     scoreboardReq.current = true;
@@ -826,13 +830,8 @@ export default function LiveStatusPage() {
            skeleton here would read as "still loading" forever, which is the same
            lie as an empty floor stamped with a fresh refresh time. */
         <NeuCard style={{ padding: 40, textAlign: 'center' }}>
-          <Emoji3D name="Satellite antenna" size={34} fallback={Radio} fallbackColor={SOFT} style={{ opacity: 0.9 }} />
-          <p className="text-sm font-bold mt-3 mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-            The floor could not be loaded
-          </p>
-          <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>
-            Nothing is being hidden. This page has never had a successful read this session.
-          </p>
+          <p className="text-base font-bold mb-4" style={{ color: NEU.ink, fontFamily: OUTFIT }}>Could not load your committees</p>
+          <CrispButton size={40} tone="forest" onClick={() => { void loadAll(); }}>Try again</CrispButton>
         </NeuCard>
       ) : rows === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -944,7 +943,7 @@ export default function LiveStatusPage() {
             country={delegateFor!.country}
             scoreboard={scoreboard}
             allocations={allocations}
-            loading={scoreboardLoading}
+            loading={scoreboardLoading && !scoreboard}
             error={scoreboardError}
             onClose={() => setDelegateFor(null)}
           />

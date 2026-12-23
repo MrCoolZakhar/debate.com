@@ -2,6 +2,7 @@
 // template (if any) against each recipient application. Pure DB helper, no
 // delivery happens here, just email_outbox rows with status 'pending'.
 
+import { chunk } from '@/lib/fetchAllRows';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { resolveTokens, UNRESOLVED_MARKER_PATTERN, EMAIL_TOKEN_LABELS, type EmailTokenContext } from '@/lib/emailTokens';
 import { normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent, getSiteUrl, type EmailBlock } from '@/lib/emailBlocks';
@@ -73,8 +74,8 @@ export const EVENT_REGISTRY = [
   { key: 'added_to_delegation', label: 'Added to Delegation', description: 'Sent when a delegate joins a delegation.', defaultDelivery: 'immediate' },
   { key: 'removed_from_delegation', label: 'Removed from Delegation', description: 'Sent when a delegate leaves a delegation.', defaultDelivery: 'manual' },
   // Fee Covered (owner, 6 Nov 2026): sent ONLY by the database when a member becomes
-  // paid by their delegation; a pledge sends nothing. Spot Lost is retired (never
-  // listed; kept for old rows).
+  // paid by their delegation; a pledge sends nothing. Spot Lost is sent by
+  // the database again since 9 Dec 2026 (Christian), two hours after the cover stops.
   { key: 'spot_received', label: 'Fee Covered', description: 'Sent to a delegate when their delegation pays the ticket that covers them.', defaultDelivery: 'immediate' },
   { key: 'spot_lost', label: 'Fee No Longer Covered', description: 'Sent to a delegate two hours after their delegation stops paying for their ticket, unless they are covered again by then.', defaultDelivery: 'immediate' },
   { key: 'not_attending', label: 'Marked Not Attending', description: 'Sent when a delegate is marked not attending.', defaultDelivery: 'manual' },
@@ -1028,7 +1029,8 @@ export async function turnOffDefaultEmail(
     .eq('event_key', eventKey)
     .maybeSingle();
   if (existing) {
-    const { error } = await supabase.from('email_templates').update({ enabled: false }).eq('id', (existing as { id: string }).id);
+    const { data: changed, error } = await supabase.from('email_templates').update({ enabled: false }).eq('id', (existing as { id: string }).id).select('id');
+    if (!error && !changed?.length) return { ok: false, error: 'That switch was not saved. Refresh and try again.' };
     return { ok: !error, error: error ? friendlyError(error, 'Could not turn this off.') : undefined };
   }
   const { error } = await supabase.from('email_templates').insert({
@@ -1303,6 +1305,12 @@ export async function queueImportJoinInviteEmails(
   recipients: ImportJoinInviteRecipient[]
 ): Promise<{ queued: number }> {
   if (recipients.length === 0) return { queued: 0 };
+  // Long lists go in parts: one request carrying hundreds of ids is refused.
+  if (recipients.length > 100) {
+    let queued = 0;
+    for (const part of chunk(recipients, 100)) queued += (await queueImportJoinInviteEmails(supabase, conferenceId, part)).queued;
+    return { queued };
+  }
 
   const recipientIds = recipients.map(r => r.applicationId);
 
