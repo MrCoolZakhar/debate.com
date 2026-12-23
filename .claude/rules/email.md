@@ -71,7 +71,7 @@ Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`,
 - `supabase-functions/event-emails` holds the same wording for acceptances released by the database. v5 is written and **not deployed**; deploy it only after the site carries `public/email/snapshots` and `tile-gavelling.png`.
 - **Email pictures come from gavelling.com**, never from `supabase.co`: the domain should match the sender.
 - **The inbox line never starts with "Hi Name,"** (`buildPreheader`).
-- **Unsubscribe** (`scratch-email-reach.sql`, **not applied**): the mail app's own button after one of Gavelling's newsletters stops newsletters only; after a conference's email, or with no account, it stops everything. `EmailReachNote` tells somebody whose emails are off, on their own page.
+- **Unsubscribe** (`scratch-email-reach.sql`, applied 23 Dec 2026): the mail app's own button after one of Gavelling's newsletters stops newsletters only; after a conference's email, or with no account, it stops everything. `EmailReachNote` tells somebody whose emails are off, on their own page.
 - **Bounces and spam reports**: `/api/emails/resend-webhook`, off until `RESEND_WEBHOOK_SECRET` is set. Only bounced, complained and suppressed; never delivered, opened or clicked.
 - The builder shows the line in the inbox and warns about what spam filters mark down (`looksLikeSpam`); it never blocks a send.
 

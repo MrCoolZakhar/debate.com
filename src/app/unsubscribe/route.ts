@@ -50,7 +50,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // `one_click` is the mail app's own Unsubscribe button. Most of those were pressed on a newsletter,
 // and each one also stopped the person's acceptance and committee emails (23 Dec 2026). The database
 // keeps emails about their own registrations when the last thing we sent was Gavelling's own and they have an
-// account, and stops everything otherwise. Until scratch-email-reach.sql is applied it means 'all', as before.
+// account, and stops everything otherwise. Decided in apply_unsubscribe (scratch-email-reach.sql).
 type Action = 'all' | 'marketing' | 'resubscribe' | 'one_click';
 // `failed`: the database call itself errored, so nothing is known and it is worth trying again.
 type Result = { ok: true; email: string } | { ok: false; failed: boolean };

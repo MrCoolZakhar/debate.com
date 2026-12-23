@@ -1,5 +1,5 @@
 -- scratch-email-reach.sql (23 Dec 2026, Peter: "a lot of things landing in junk ... you need to figure out how to fix that")
--- NOT APPLIED. Tested in a rolled-back transaction. Apply with apply_migration once Peter says yes.
+-- APPLIED 23 Dec 2026 (Peter's yes), migration email_reach_unsubscribe_scope_and_delivery_events; the index was made first, concurrently.
 --
 -- 1. Pressing "Unsubscribe" in Gmail or Apple Mail on a newsletter used to stop EVERYTHING,
 --    their acceptance and their committee included. When the last email we sent them was one of
