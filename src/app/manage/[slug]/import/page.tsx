@@ -63,6 +63,9 @@ interface DbContext {
   existingByEmail: Map<string, { role: string; name: string | null }[]>;
 }
 
+/** New people written in one request. */
+const IMPORT_PART = 50;
+
 /** People who were turned down or pulled out are never invited again. */
 const NOT_COMING = '(rejected,withdrawn,not-attending)';
 
@@ -222,19 +225,27 @@ export default function ImportPage() {
   const loadOrphanAllocations = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data: candidates } = await supabase
+    // Whole lists, and nothing on a failed read: a short answer here offered to "repair" allocations
+    // that are fine, and repairing one of those takes the person's allocation away.
+    const { data: candidates, error } = await fetchAllRows((from, to) => supabase
       .from('applications')
       .select('id, assigned_committee_id, assigned_country_code, assigned_country_name')
       .eq('conference_id', conferenceId)
       .is('user_id', null)
-      .not('assigned_committee_id', 'is', null);
+      .not('assigned_committee_id', 'is', null)
+      .order('id')
+      .range(from, to));
+    if (error) return;
     const rows = (candidates ?? []) as OrphanAllocationRow[];
     if (rows.length === 0) { setOrphanRows([]); return; }
-    const { data: allocs } = await supabase
+    const { data: allocs, error: allocsError } = await fetchAllRows((from, to) => supabase
       .from('conference_allocations')
       .select('application_id')
       .eq('conference_id', conferenceId)
-      .in('application_id', rows.map(r => r.id));
+      .not('application_id', 'is', null)
+      .order('id')
+      .range(from, to));
+    if (allocsError) return;
     const covered = new Set(((allocs ?? []) as { application_id: string | null }[]).map(a => a.application_id));
     setOrphanRows(rows.filter(r => !covered.has(r.id)));
   }, [conferenceId, accessToken]);
@@ -394,15 +405,25 @@ export default function ImportPage() {
     const societyMap = new Map<string, string>(); // normalizedName -> id
     if (uniqueNames.length > 0) {
       const normalizedNames = uniqueNames.map(n => n.trim().toLowerCase());
-      const { data: existingSocieties } = await supabase
-        .from('societies')
-        .select('id, name_normalized')
-        .eq('conference_id', conference.id)
-        .in('name_normalized', normalizedNames);
-      for (const s of (existingSocieties ?? []) as { id: string; name_normalized: string }[]) {
-        societyMap.set(s.name_normalized, s.id);
+      for (const part of chunk(normalizedNames, 50)) {
+        const { data: existingSocieties, error: readError } = await supabase
+          .from('societies')
+          .select('id, name_normalized')
+          .eq('conference_id', conference.id)
+          .in('name_normalized', part);
+        // A delegation we could not look up must never be made a second time.
+        if (readError) {
+          const note = friendlyError(readError, 'Your delegations could not be read, so nothing was imported. Please try again.');
+          setResultRows(classifiedRows.map(r => ({ row: r, outcome: 'skipped' as const, note: r.cls === 'error' ? r.reasons.join(' ') : note })));
+          return;
+        }
+        for (const s of (existingSocieties ?? []) as { id: string; name_normalized: string }[]) {
+          societyMap.set(s.name_normalized, s.id);
+        }
       }
-      const missing = uniqueNames.filter(n => !societyMap.has(n.trim().toLowerCase()));
+      // One per name, however its capitals are typed ("LUMS" and "Lums" are one delegation).
+      const missing = [...new Map(uniqueNames.map(n => [n.trim().toLowerCase(), n.trim()] as const)).entries()]
+        .filter(([key]) => !societyMap.has(key)).map(([, name]) => name);
       if (missing.length > 0) {
         const { data: inserted, error: societyError } = await supabase
           .from('societies')
@@ -458,21 +479,31 @@ export default function ImportPage() {
       return;
     }
 
-    if (insertRows.length > 0) {
-      const { error: insertError } = await supabase.from('applications').insert(insertRows);
-      if (insertError) {
+    // In parts of 50: every new person also gets an invoice, so one write of a thousand people runs
+    // past the database's time limit and none of them come in. A refused part says so on its own
+    // rows, and the file can simply be imported again: whoever came in is recognised.
+    const failedRows = new Set<ClassifiedImportRow>();
+    let stopNote: string | null = null;
+    for (let i = 0; i < insertRows.length; i += IMPORT_PART) {
+      let note: string | null = stopNote;
+      if (!note) {
+        const { error: insertError }: { error: { message: string } | null } = await supabase.from('applications').insert(insertRows.slice(i, i + IMPORT_PART));
+        if (!insertError) continue;
+        note = friendlyError(insertError, 'This person was not imported. Import the file again to retry.');
         // The conference ran out of credits between the quote and the insert
         // (applications_organizer_import_charge): say so, with the way to the
-        // Store, and import nothing else.
-        const note = friendlyError(insertError, 'Import failed. Please try again.');
-        if (isImportCreditsError(insertError)) setImportBlocked(note);
-        for (const r of toCreate) {
-          results.push({ row: r, outcome: 'skipped', note });
-        }
-        // Updates are independent of the insert, so they still run below.
-        toCreate.length = 0;
+        // Store, and import nobody else.
+        if (isImportCreditsError(insertError)) { setImportBlocked(note); stopNote = note; }
+      }
+      for (const r of toCreate.slice(i, i + IMPORT_PART)) {
+        failedRows.add(r);
+        results.push({ row: r, outcome: 'skipped', note });
       }
     }
+    // Updates are independent of the inserts, so they still run below.
+    const created = toCreate.filter(r => !failedRows.has(r));
+    toCreate.length = 0;
+    toCreate.push(...created);
 
     // Re-select to map row -> real application id (email+role pair is unique per conference).
     const emails = Array.from(new Set(toCreate.map(r => r.resolved.email)));
@@ -545,14 +576,18 @@ export default function ImportPage() {
       .filter((id): id is string => !!id);
     const paymentNotes = new Map<string, string>();
     if (paidAppIds.length > 0) {
-      const { data: feeRows, error: feeErr } = await supabase
-        .from('invoices')
-        .select('id, application_id')
-        .in('application_id', paidAppIds)
-        .in('kind', ['role_fee', 'app_fee'])
-        .eq('status', 'open');
-      const feeIds = ((feeRows ?? []) as { id: string; application_id: string }[]).map(f => f.id);
-      let failed: string | null = feeErr ? friendlyError(feeErr, 'Could not record the payment.') : null;
+      const feeIds: string[] = [];
+      let failed: string | null = null;
+      for (const part of chunk(paidAppIds, 100)) {
+        const { data: feeRows, error: feeErr } = await supabase
+          .from('invoices')
+          .select('id, application_id')
+          .in('application_id', part)
+          .in('kind', ['role_fee', 'app_fee'])
+          .eq('status', 'open');
+        if (feeErr) { failed = friendlyError(feeErr, 'Could not record the payment.'); break; }
+        for (const f of (feeRows ?? []) as { id: string }[]) feeIds.push(f.id);
+      }
       for (let i = 0; !failed && i < feeIds.length; i += 500) {
         const { data: res, error } = await supabase.rpc('mark_invoices_paid', {
           p_invoice_ids: feeIds.slice(i, i + 500), p_method: 'other', p_note: 'Paid before the import',
@@ -565,29 +600,30 @@ export default function ImportPage() {
     }
 
     // 4. Allocations for rows with a resolved committee + country.
-    for (const r of importable) {
-      if (!r.resolved.role) continue;
+    // Several at a time: each row takes its own place, and one by one a thousand people took minutes.
+    const seatOne = async (r: ClassifiedImportRow) => {
+      if (!r.resolved.role) return;
       // Rows whose insert failed above were dropped from toCreate.
-      if (r.mode === 'create' && !toCreate.includes(r)) continue;
+      if (r.mode === 'create' && !toCreate.includes(r)) return;
       if (r.noop) {
         results.push({ row: r, outcome: 'unchanged', note: r.reasons.join(' ') || null });
-        continue;
+        return;
       }
       // "Normal flow" mode means a brand-new row must come out of the import
       // still submitted, no matter what the spreadsheet named — allocating a
       // committee/country is itself a decision, so it's skipped entirely here.
       if (acceptMode === 'submitted' && r.mode === 'create') {
         results.push({ row: r, outcome: 'imported', note: null });
-        continue;
+        return;
       }
       const appId = appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`);
       if (appId && updateFailed.has(appId)) {
         results.push({ row: r, outcome: 'skipped', note: 'This person could not be updated. Import the file again to retry.' });
-        continue;
+        return;
       }
       if (!appId) {
         results.push({ row: r, outcome: 'skipped', note: 'Could not locate the created application.' });
-        continue;
+        return;
       }
       if (!r.resolved.committeeId || !r.resolved.countryCode || !r.resolved.countryName) {
         results.push({
@@ -595,7 +631,7 @@ export default function ImportPage() {
           outcome: r.mode === 'update' ? 'updated' : r.cls === 'warning' ? 'imported-no-allocation' : 'imported',
           note: r.cls === 'warning' ? r.reasons.join(' ') : null,
         });
-        continue;
+        return;
       }
       const { error: allocError } = await supabase.from('conference_allocations').insert({
         conference_id: conference.id,
@@ -613,7 +649,7 @@ export default function ImportPage() {
           outcome: 'imported-no-allocation',
           note: allocError.code === '23505' ? 'Country was allocated to someone else in the meantime.' : friendlyError(allocError, 'Allocation failed. Please try again.'),
         });
-        continue;
+        return;
       }
       const { data: seated, error: seatedError } = await supabase.from('applications').update({
         status: 'assigned',
@@ -629,10 +665,14 @@ export default function ImportPage() {
           outcome: 'imported-no-allocation',
           note: seatedError ? friendlyError(seatedError, 'The application could not be updated. Check this person in Applications.') : 'The application could not be updated. Check this person in Applications.',
         });
-        continue;
+        return;
       }
       results.push({ row: r, outcome: r.mode === 'update' ? 'updated' : 'imported', note: null });
-    }
+    };
+    const queue = [...importable];
+    await Promise.all(Array.from({ length: 5 }, async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) await seatOne(r);
+    }));
 
     // Auto-send the personal claim invite for every NEWLY CREATED row that
     // actually landed (with or without an allocation). Updates and no-ops are

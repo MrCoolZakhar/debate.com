@@ -1304,13 +1304,20 @@ export interface ImportJoinInviteRecipient {
 export async function queueImportJoinInviteEmails(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
-  recipients: ImportJoinInviteRecipient[]
+  recipients: ImportJoinInviteRecipient[],
+  opts?: { sendAfter?: string | null },
 ): Promise<{ queued: number }> {
   if (recipients.length === 0) return { queued: 0 };
-  // Long lists go in parts: one request carrying hundreds of ids is refused.
+  // Long lists go in parts: one request carrying hundreds of ids is refused. Each part leaves 10
+  // minutes after the one before: over 600 emails due at once stop ALL of Gavelling's email
+  // (email_burst_check), and a big conference imports more than a thousand people.
   if (recipients.length > 100) {
     let queued = 0;
-    for (const part of chunk(recipients, 100)) queued += (await queueImportJoinInviteEmails(supabase, conferenceId, part)).queued;
+    const start = Date.now();
+    for (const [i, part] of chunk(recipients, 100).entries()) {
+      const sendAfter = i === 0 ? null : new Date(start + i * 10 * 60_000).toISOString();
+      queued += (await queueImportJoinInviteEmails(supabase, conferenceId, part, { sendAfter })).queued;
+    }
     return { queued };
   }
 
@@ -1465,6 +1472,7 @@ export async function queueImportJoinInviteEmails(
         } : undefined,
       }),
       status: 'pending' as const,
+      ...(opts?.sendAfter ? { send_after: opts.sendAfter } : {}),
     }];
   });
 
