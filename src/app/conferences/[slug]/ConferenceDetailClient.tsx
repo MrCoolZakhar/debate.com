@@ -32,6 +32,7 @@ import { uploadConferenceAsset } from '@/lib/conferenceAssets';
 // Checkout/invoice surfaces deliberately keep the exact formatFee.
 import { formatFeeCompact } from '@/lib/utils';
 import { activeFeePhase, activePhaseFee, type FeePhase } from '@/lib/finance';
+import { useExternalApplyLinks } from '@/lib/externalApplyLinks';
 import { fetchDelegatePrices, displayDelegatePrice, displayRolePrice, delegatePriceLabel, priceDate, upcomingOpening, type DelegatePrice } from '@/lib/publicFees';
 import { hasNothingToPay } from '@/lib/freeRegistration';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
@@ -1067,6 +1068,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
     if (isPreviewFrame()) return; // the dashboard's phone: nothing is warmed for a page nobody applies on
     router.prefetch(`/conferences/${slug}/apply`);
   }, [slug, router, conferenceKnown, externalApplyUrl]);
+  const externalLinks = useExternalApplyLinks(conference?.id, externalApplyUrl);
   /** THE one way a role card opens an application: our form, or the partner's own site. */
   const openApply = (role: string) => {
     if (externalApplyUrl) window.open(externalApplyUrl, '_blank', 'noopener,noreferrer');
@@ -3148,7 +3150,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                           </p>
                         )}
                         <div style={{ height: 12 }} aria-hidden />
-                        <RoleApplyCards
+                        {hasOpenRoles && externalLinks.length > 0 ? (
+                          <RoleApplyCards
+                            tiles={externalLinks.map((l, i): RoleTile => ({ role: `delegate:${i}`, label: l.label, state: 'open', price: l.price, note: l.note }))}
+                            onPick={(key) => window.open(externalLinks[Number(key.split(':')[1])].url, '_blank', 'noopener,noreferrer')}
+                            goLabel="Apply on their website"
+                          />
+                        ) : <RoleApplyCards
                           tiles={enabledRoles.map((r): RoleTile => {
                             const windowStatus = getRoleWindowStatus(r);
                             return {
@@ -3165,7 +3173,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                             };
                           })}
                           onPick={openApply}
-                        />
+                        />}
                         {externalApplyUrl && (
                           <p className="text-xs" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.55, margin: '12px 0 0 0' }}>
                             Applications for {conference.acronym || conference.full_name}{' '}are on their website. You&apos;ll join on Gavelling once they import you.
@@ -3235,7 +3243,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
 
                     {pricingOpen && (
                       <div className="w-full mt-4 pt-3" style={{ borderTop: '1px solid color-mix(in srgb, var(--gv-border) 60%, transparent)' }}>
-                        {enabledRoles.map((r, i) => {
+                        {externalLinks.map((l) => (
+                          <div key={l.label} className="flex items-start justify-between gap-3 py-2 text-[13px]" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
+                            <span className="font-medium min-w-0 [overflow-wrap:anywhere]" style={{ color: '#4A4238' }}>{l.label}{l.note && <span className="block text-xs">{l.note}</span>}</span>
+                            <span className="font-bold flex-shrink-0" style={{ color: 'var(--gv-on-surface)', fontVariantNumeric: 'tabular-nums' }}>{l.price}</span>
+                          </div>
+                        ))}
+                        {externalLinks.length === 0 && enabledRoles.map((r, i) => {
                           const phases = r.fee_phases ?? [];
                           // Highlight the stage that applies now, or at opening.
                           // A closed role has no current stage: nobody can apply

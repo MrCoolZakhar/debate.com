@@ -1,5 +1,6 @@
 'use client';
 
+import { useExternalApplyLinks } from '@/lib/externalApplyLinks';
 import { openAuth } from '@/lib/authModal';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
@@ -1576,6 +1577,7 @@ function ConferenceApplyInner() {
   // The guest equivalent, for a signed-out visitor. Separate mechanism from
   // the server draft above (see guestApplyDraft.ts) — the two must never both
   // be writing for the same person, so this deliberately keeps its own !user.
+  const externalLinks = useExternalApplyLinks(conference?.id, conference?.external_apply_url);
   const guestDraftEnabled = !isEditMode && !authLoading && !loading && !user && !!conference && !conference.external_apply_url && !previewing;
 
   // The listing's committee as the 1st preference, once, only while the
@@ -6049,15 +6051,20 @@ function ConferenceApplyInner() {
             <p className="text-sm mb-6 [overflow-wrap:anywhere]" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
               {shortName}{' '}takes applications on its own website. Once they import you, you&apos;ll get an email to join on Gavelling.
             </p>
+            <div className="flex flex-col gap-3">
+            {(externalLinks.length > 0 ? externalLinks : [{ label: '', price: '', url: conference.external_apply_url }]).map((l) => (
             <a
-              href={conference.external_apply_url}
+              key={l.url}
+              href={l.url}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--gv-main)]"
               style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
             >
-              Open their website
+              {l.label ? `${l.label}${l.price ? `, ${l.price}` : ''}` : 'Open their website'}
             </a>
+            ))}
+            </div>
           </div>
         </div>
       </div>

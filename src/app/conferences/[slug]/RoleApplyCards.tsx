@@ -49,6 +49,8 @@ export interface RoleTile {
   opensLabel?: string | null;
   /** "Open until 1 April" for an open role with a closing date. */
   closesLabel?: string | null;
+  /** One line under the name (a link on the conference's own website). */
+  note?: string | null;
 }
 
 const CSS = `
@@ -69,11 +71,13 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.gv-as-row,.gv-as-go{transition:none}.gv-as-go:active{transform:none}}
 `;
 
-export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as' }: {
+export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as', goLabel }: {
   tiles: RoleTile[];
   onPick: (role: string) => void;
   /** The radio group's name, when two lists can be on one page. */
   name?: string;
+  /** The button's words, when it is not "Apply as a delegate". */
+  goLabel?: string;
 }) {
   const tiles = orderRoleTiles(given);
   const open = tiles.filter(t => t.state === 'open');
@@ -86,13 +90,14 @@ export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as' }: {
         {tiles.map(t => {
           const isOpen = t.state === 'open';
           const isOn = on?.role === t.role;
-          const Icon = ROLE_GLYPH[t.role] ?? UserRound;
+          const Icon = ROLE_GLYPH[t.role.split(':')[0]] ?? UserRound;
           return (
             <label key={t.role} className="gv-as-row" data-on={isOn} data-open={isOpen}>
               <input type="radio" name={name} value={t.role} checked={isOn} disabled={!isOpen} onChange={() => setPicked(t.role)} />
               <Icon size={24} strokeWidth={1.9} aria-hidden style={{ flex: 'none', color: isOn ? 'var(--gv-accent-light)' : isOpen ? 'var(--gv-main)' : 'currentColor' }} />
               <span className="gv-as-name">
                 {t.label}
+                {isOpen && t.note && <span className="gv-as-when">{t.note}</span>}
                 {!isOpen && <span className="gv-as-when">{t.state === 'opens-soon' ? (t.opensLabel ?? 'Not yet open') : 'Applications closed'}</span>}
               </span>
               {t.state !== 'closed' && <span className="gv-as-price">{t.price}</span>}
@@ -101,7 +106,7 @@ export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as' }: {
         })}
         {on && (
           <button type="button" className="gv-as-go" onClick={() => onPick(on.role)}>
-            Apply as {roleWithArticle(on.role)}
+            {goLabel ?? `Apply as ${roleWithArticle(on.role)}`}
           </button>
         )}
       </fieldset>
