@@ -71,7 +71,7 @@ Client constants:
 
 **Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*` (the conferences map in it went on 23 Dec 2026).
 
-- **Cron `public-page-refresh` waits for a release** (Christian, 23 Dec 2026: an organiser's save shows on its own, never after a day). The route now checks its key with the database (`page_refresh_key_ok`), so nothing is needed on Vercel. Once that route is on production the chat schedules `send_public_page_refreshes()` every 10 seconds; the daily timer stays as the safety net.
+- **Cron `public-page-refresh`: ON since 23 Dec 2026, 16:18 New York** (production `29ebd738`): `send_public_page_refreshes()` every 10 seconds, so an organiser's save refreshes the public page on its own. To stop it: `select cron.unschedule('public-page-refresh')`. The daily timer stays as the safety net.
 
 - **Advent gifts 23 and 24**: ON since 23 Dec 2026 (Peter), rows `mun_wordle` and `crisis_launch` in `advent_special_doors`.
 
