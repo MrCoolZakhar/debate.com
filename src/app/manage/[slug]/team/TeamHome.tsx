@@ -252,7 +252,7 @@ function Secretariat({ slug, members, canInvite }: { slug: string; members: Memb
       <div className="th-h"><h2>Secretariat</h2><Link href={`/manage/${slug}/team?tab=members`} className="th-link">Edit</Link></div>
       {!members ? <span className="th-bone" style={{ flex: 1, minHeight: 220, marginTop: 14 }} /> : (
         <div className="th-tree">
-          <Tier title={top.length > 1 ? 'Super admins' : 'Super admin'} people={top} tier={0} cols={1} size={top.length === 1 ? 112 : top.length > 4 ? 44 : 60} />
+          <Tier title={top.length > 1 ? 'Super admins' : 'Super admin'} people={top} tier={0} cols={1} size={top.length === 1 ? 112 : top.length > 3 ? 44 : 60} />
           {showAdm && <Lines from={topAt} to={admAt} />}
           {showAdm && <Tier title="Admins" people={admins} tier={1} cols={aCols} size={admins.length > 4 ? 46 : 60} add={addAdmin} />}
           {showRest && <Lines from={showAdm ? admAt : topAt} to={restAt} />}

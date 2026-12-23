@@ -3,6 +3,7 @@
 // delivery happens here, just email_outbox rows with status 'pending'.
 
 import { chunk } from '@/lib/fetchAllRows';
+import { insertOutboxInParts, readInParts } from '@/lib/outboxBatches';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { resolveTokens, UNRESOLVED_MARKER_PATTERN, EMAIL_TOKEN_LABELS, type EmailTokenContext } from '@/lib/emailTokens';
 import { normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent, getSiteUrl, type EmailBlock } from '@/lib/emailBlocks';
@@ -658,7 +659,7 @@ export async function queueEventEmail(
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme, instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, display_secretariat')
       .eq('id', conferenceId)
       .single();
-  const readRecipients = () =>
+  const readRecipients = () => readInParts(ids, part =>
     supabase
       .from('applications')
       .select(`
@@ -671,7 +672,7 @@ export async function queueEventEmail(
         profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
         invited_email, invited_name
       `)
-      .in('id', ids);
+      .in('id', part));
   let [confRes, recipientsRes] = await Promise.all([readConf(), readRecipients()]);
   if (confRes.error || recipientsRes.error) {
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -923,8 +924,10 @@ export async function queueEventEmail(
     return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
   }
 
-  const { error } = await supabase.from('email_outbox').insert(sendable);
-  if (error) {
+  // A part can be refused after others were saved: only the saved people count as emailed.
+  const { saved, error } = await insertOutboxInParts(supabase, sendable, opts?.sendAfter);
+  if (error) reportCrash(new Error(`queueEventEmail ${eventKey}: ${saved.length} of ${sendable.length} queued: ${error.message}`), 'route');
+  if (error && saved.length === 0) {
     console.error(`[queueEventEmail] email_outbox insert failed for "${eventKey}" (${sendable.length} row${sendable.length === 1 ? '' : 's'}):`, error.message);
     return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, fallbackDefault: 0 };
   }
@@ -939,15 +942,15 @@ export async function queueEventEmail(
   return {
     outcome,
     drafted: useDraft,
-    queued: sendable.length,
-    queuedApplicationIds: sendable.map(r => r.recipient_application_id),
+    queued: saved.length,
+    queuedApplicationIds: saved.map(r => r.recipient_application_id),
     optedOutApplicationIds,
     eventKey,
     eventLabel,
     heldUnresolved,
     unresolvedFields,
     heldEmpty,
-    ...fallbackOf(sendable),
+    ...fallbackOf(saved),
   };
 }
 

@@ -19,6 +19,7 @@
 // of those. Adding a key would also have silently reclassified this as an
 // 'applications' email in NOTIFICATION_CATEGORY, which is the wrong consent.
 
+import { insertOutboxInParts, readInParts } from '@/lib/outboxBatches';
 import type { getAuthedClient } from '@/lib/supabase-auth';
 import { recipientAllowsCategory, type PreferenceRow } from '@/lib/emailEvents';
 import { resolveTokens, type EmailTokenContext } from '@/lib/emailTokens';
@@ -170,7 +171,7 @@ export async function queueAdHocEmail(
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme')
       .eq('id', conferenceId)
       .single(),
-    supabase
+    readInParts(applicationIds, part => supabase
       .from('applications')
       .select(`
         id, user_id, role, society_id, payment_status,
@@ -180,7 +181,7 @@ export async function queueAdHocEmail(
         profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
         invited_email, invited_name
       `)
-      .in('id', applicationIds),
+      .in('id', part)),
   ]);
 
   // A failed read is a failure, and it is not the same thing as an empty
@@ -305,13 +306,18 @@ export async function queueAdHocEmail(
   // than sent a white page; the send itself still goes to everyone else.
   .filter(r => r.subject.trim().length > 0 && r.body.trim().length > 0);
 
-  const { error: outboxError } = await supabase.from('email_outbox').insert(rows);
+  const { saved, error: outboxError } = await insertOutboxInParts(supabase, rows);
   if (outboxError) {
     // The attachment trigger answers a plain sentence (hint 'email_attachments'),
     // shown as written, like the allowance sentence.
     if ((outboxError as { hint?: string | null }).hint === 'email_attachments') {
       return { queued: 0, optedOut, skippedUnresolved, unresolvedFields: unresolvedList, emailSendId, attachmentRefused: true,
         error: plainOrFallback(outboxError.message, 'The attachments could not be sent. Check them and try again.') };
+    }
+    if (saved.length > 0) {
+      triggerEmailDelivery(supabase);
+      return { queued: saved.length, optedOut, skippedUnresolved, unresolvedFields: unresolvedList, emailSendId,
+        error: `Queued for ${saved.length} of ${rows.length} people, then it stopped. Write to us before sending it again, so nobody gets it twice.` };
     }
     return { queued: 0, optedOut, skippedUnresolved, unresolvedFields: unresolvedList, emailSendId, error: friendlyError(outboxError, 'Could not queue this send. Please try again.') };
   }
