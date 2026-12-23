@@ -213,6 +213,8 @@ export interface ClassifiedImportRow {
   mode: 'create' | 'update';
   /** The application to patch, for mode === 'update'. */
   existingId: string | null;
+  /** They applied themselves and had not paid: this import accepts that application. */
+  bringsIn: boolean;
   /** True when an update row would change nothing at all, so the result table
    *  can say "unchanged" rather than implying work was done. */
   noop: boolean;
@@ -271,8 +273,8 @@ export interface ExistingApplication {
   seat: number | null;
   /** Already attached to a delegation? Blank cells never clear this. */
   hasSociety: boolean;
-  /** Pay when they apply: their application waits for the payment and is not sent, so nobody can
-   *  decide it or give it an allocation yet (the database refuses both). */
+  /** Pay when they apply: they applied themselves and have not paid, so the application sits under
+   *  Not sent. Importing them brings them in (Christian, 23 Dec 2026, GMC 4.0). */
   notPaid?: boolean;
 }
 
@@ -384,14 +386,6 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       seenInFile.add(key);
       existing = ctx.existingByEmailRole.get(key);
       if (existing) mode = 'update';
-      // GMC 4.0, 23 Dec 2026: a row like this got an allocation while the application stayed under
-      // Not paid, so the person showed in Allocations and was missing from Applications.
-      if (existing?.notPaid) {
-        reasons.push({
-          severity: 'error',
-          message: 'This person already applied and has not paid yet. Find them under Not sent in Applications. Once their payment is recorded in Financials you can accept them there.',
-        });
-      }
     }
 
     if (raw.country.trim() && !raw.committee.trim()) {
@@ -511,7 +505,7 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       // not be able to trigger.
       const willAllocate = !!committeeId;
       const willSetSociety = !!raw.delegation.trim() && !existing.hasSociety;
-      noop = !willAllocate && !willSetSociety;
+      noop = !willAllocate && !willSetSociety && !existing.notPaid;
       if (noop && !declinedAMove) {
         reasons.push({ severity: 'warning', message: 'Already imported, and this row adds nothing new.' });
       }
@@ -546,6 +540,7 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       notes,
       mode,
       existingId: existing?.id ?? null,
+      bringsIn: !!existing?.notPaid,
       noop,
       allocatedAfterImport: !!committeeId || (!!existing?.committeeId && !!existing?.countryCode),
       resolved: {

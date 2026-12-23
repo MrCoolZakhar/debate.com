@@ -602,6 +602,13 @@ export default function ImportPage() {
         const societyId = societyMap.get(r.resolved.societyName.trim().toLowerCase());
         if (societyId) { patch.society_id = societyId; patch.is_independent = false; }
       }
+      // They applied themselves and had not paid: importing them is the organiser's yes, so their
+      // application leaves Not sent and shows with everyone else.
+      if (r.bringsIn && acceptMode === 'accepted') {
+        patch.status = 'accepted';
+        patch.decided_by = session.user.id;
+        patch.decided_at = new Date().toISOString();
+      }
       if (Object.keys(patch).length > 0) {
         const { data: patched, error } = await supabase.from('applications').update(patch).eq('id', r.existingId).select('id');
         if (error || !patched?.length) updateFailed.add(r.existingId);
@@ -612,9 +619,10 @@ export default function ImportPage() {
     // 4 Dec 2026: CASMUN's 41 paid delegates showed unpaid). payment_status is
     // only an access flag; money is the ledger, so each new paid row's own
     // fee (the invoice the database created on insert) is recorded through
-    // mark_invoices_paid, the one way manual money is written. Only new rows:
-    // a re-import never touches money (3b). A failure is said on the row.
-    const paidAppIds = toCreate
+    // mark_invoices_paid, the one way manual money is written. Only new rows
+    // and people whose own unpaid application this import accepted: any other
+    // re-import never touches money (3b). A failure is said on the row.
+    const paidAppIds = [...toCreate, ...toUpdate.filter(r => r.bringsIn && acceptMode === 'accepted' && r.existingId && !updateFailed.has(r.existingId))]
       .filter(r => r.resolved.paymentStatus === 'paid' && r.resolved.role)
       .map(r => appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`))
       .filter((id): id is string => !!id);
@@ -658,6 +666,11 @@ export default function ImportPage() {
       // committee/country is itself a decision, so it's skipped entirely here.
       if (acceptMode === 'submitted' && r.mode === 'create') {
         results.push({ row: r, outcome: 'imported', note: null });
+        return;
+      }
+      // Not accepting on import: their own unpaid application stays where it is, with no allocation.
+      if (acceptMode === 'submitted' && r.bringsIn) {
+        results.push({ row: r, outcome: 'unchanged', note: 'They already applied and have not paid yet' });
         return;
       }
       const appId = appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`);
@@ -742,7 +755,7 @@ export default function ImportPage() {
 
     for (const res of results) {
       const note = paymentNotes.get(appIdByKey.get(`${res.row.resolved.email}|${res.row.resolved.role}`) ?? '');
-      if (note && res.row.mode === 'create') res.note = res.note ? `${res.note} ${note}` : note;
+      if (note) res.note = res.note ? `${res.note} ${note}` : note;
     }
     setResultRows(results.sort((a, b) => a.row.rowNumber - b.row.rowNumber));
     await loadUnclaimedCount();
