@@ -25,6 +25,7 @@ export function sitePageKey(pathname: string): string {
     if (seg[1]) return 'conference';
     return 'other';
   }
+  if (first === 'explore') return 'explore';
   if (first === 'guides') return seg[1] ? `guides/${slug(seg[1])}` : 'guides';
   if (first === 'blog') return seg[1] ? `blog/${slug(seg[1])}` : 'blog';
   if (first === 'pricing') return 'pricing';

@@ -151,9 +151,10 @@ export const STORE_CSS = `
 .gv-st-sale-tag{align-self:center;display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:rgba(158,42,43,.09);color:${WINE};font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 
 @media (min-width:860px){
-  .gv-st-products{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gv-st-products{grid-template-columns:repeat(3,minmax(0,1fr))}
   .gv-st-products.gv-st-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (min-width:1180px){.gv-st-products:not(.gv-st-two){grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.gv-st-product,.gv-st-product-img img{transition:none}.gv-st-product:hover{transform:none}.gv-st-product:hover .gv-st-product-img img{transform:none}}
 `;
 

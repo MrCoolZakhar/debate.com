@@ -28,13 +28,13 @@
 // are struck and the line says so.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Eye, Flag, Globe, Home, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Eye, Flag, Globe, GalleryHorizontal, Home, X } from 'lucide-react';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import { notifyOk } from '@/lib/appNotify';
 import { spotlightPreviewHref, storePreviewDescription } from '@/lib/spotlightPreview';
 import { PurchaseBackContext, PurchaseShell, ErrorLine, GoldButton, Eyebrow, INK, INK_SOFT, FOREST, GOLD, IVORY } from '@/components/purchase/purchaseKit';
 import {
-  addDays, authedClient, credits as creditsWord, CONTINENT_LABELS, daysBetween, fmtDay, isoDay, PLACEMENTS,
+  addDays, authedClient, credits as creditsWord, CONTINENT_LABELS, daysBetween, fmtDay, isoDay, PLACEMENTS, placementsOnSale,
   rangeDays, rpcCall, sortRanges, spotlightFreeDays, spotlightPrice, spotlightWeekDeal, totalDays, useStoreBuy, weeksLabel,
   type BundleDef, type CalendarDay, type Placement, type PlacementPrice, type Range, type Reach, type StoreAnswer,
 } from './storeApi';
@@ -61,8 +61,8 @@ export interface SpotlightConference {
   is_public: boolean;
 }
 
-const ICONS: Record<Placement, typeof Home> = { homepage: Home, explore: Compass, region: Globe, country: Flag };
-const NAMES: Record<Placement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+const ICONS: Record<Placement, typeof Home> = { banner: GalleryHorizontal, homepage: Home, explore: Compass, region: Globe, country: Flag };
+const NAMES: Record<Placement, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 function targetFor(p: Placement, conf: SpotlightConference, continent: string | null): string | null {
   if (p === 'region') return continent;
@@ -74,6 +74,12 @@ function sell(p: Placement, conf: SpotlightConference, continent: string | null)
   const region = continent ? CONTINENT_LABELS[continent] ?? continent : 'your region';
   const country = conf.country?.trim() || 'your country';
   switch (p) {
+    case 'banner':
+      return {
+        tag: 'The first thing people see on Explore',
+        where: 'Your banner across the top of the Explore page, with your logo, your dates and an Apply button. Five conferences a day share it.',
+        who: 'Everyone who opens Explore to find a conference.',
+      };
     case 'homepage':
       return {
         tag: 'The first thing every visitor sees',
@@ -83,7 +89,7 @@ function sell(p: Placement, conf: SpotlightConference, continent: string | null)
     case 'explore':
       return {
         tag: 'Where people go to pick a conference',
-        where: 'The featured row at the top of Explore, plus the Conference Spotlight pop-up visitors see when they land there.',
+        where: 'First in All Conferences, with a gold edge, plus the Conference Spotlight pop-up visitors see when they open it.',
         who: 'Everyone browsing conferences, at the moment they are choosing one.',
       };
     case 'region':
@@ -582,7 +588,7 @@ export default function SpotlightPopup(props: SpotlightPopupProps) {
 
   const bookmarks = (
     <div className="gv-sp-tabs" role="tablist" aria-label="Spotlight placements" aria-orientation="vertical">
-      {(bundle ? bundle.items.map(it => it.placement) : PLACEMENTS).map((p) => {
+      {(bundle ? bundle.items.map(it => it.placement) : placementsOnSale(prices)).map((p) => {
         const Icon = ICONS[p];
         const active = p === placement;
         return (

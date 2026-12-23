@@ -34,7 +34,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { readOrganizedConferences, type OrganizedConference } from '@/app/jobs/StandalonePostingPopup';
 import { readConferencePromoteGroup, type ConfPromoteGroup } from '@/app/jobs/PostListingButton';
-import { bundleFromCatalog, PLACEMENTS, priceLine, readStoreState, useStoreData, type BundleDef, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
+import { bundleFromCatalog, placementsOnSale, priceLine, readStoreState, useStoreData, type BundleDef, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
 import { SalePrice, STORE_CSS as MANAGE_STORE_CSS } from '@/app/manage/[slug]/store/storeKit';
 import { fetchMarketingCatalog, salePrice, type MarketingCatalog } from '@/lib/marketing';
 import InstagramPopup from '@/app/manage/[slug]/store/InstagramPopup';
@@ -62,7 +62,7 @@ export type OrganiserAction =
 
 const MARKETING_KINDS: OrganiserAction['kind'][] = ['marketing_email', 'instagram', 'bundle', 'spotlight_pick', 'marketing_tab'];
 
-const SPOT_NAMES: Record<Placement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+const SPOT_NAMES: Record<Placement, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 /** A conference row: the /jobs read, plus what the list and the pop-ups draw. */
 interface PickRow extends OrganizedConference {
@@ -387,7 +387,7 @@ function StoreStep({ conf, action, eyebrow, onClose }: {
         <style>{MANAGE_STORE_CSS}</style>
         <p className="gv-buy-sub">Where should {name} show first?</p>
         <ul className="gv-ocp-list">
-          {PLACEMENTS.map((pl) => {
+          {placementsOnSale(data.prices).map((pl) => {
             const pr = data.prices[pl];
             const week = pr ? pr.day_price * 7 > pr.week_price : true;
             const full = pr ? (week ? pr.week_price : pr.day_price) : null;

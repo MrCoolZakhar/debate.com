@@ -263,12 +263,12 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   // Read once, on the first render (a lazy initial state, the same as the old empty-deps memo).
   const [initialQuery] = useState(() => readExploreQuery(searchParams));
   // "Preview Spotlight" (prompt 128): ?spotlight_preview=<id> shows that
-  // conference's Explore, Region or Country Spotlight to the people who manage
+  // conference's Banner, Explore, Region or Country Spotlight to the people who manage
   // it. While the flag is being checked or the preview is shown, nothing is
   // recorded and the once-per-visit pop-ups are not claimed; a flag the viewer
   // may not use leaves the page exactly as today.
   const [previewPlacement] = useState<SpotlightPlacement>(() =>
-    searchParams.get('continent') ? 'region' : searchParams.get('country') ? 'country' : 'explore');
+    mode === 'home' ? 'banner' : searchParams.get('continent') ? 'region' : searchParams.get('country') ? 'country' : 'explore');
   const spotPreview = useSpotlightPreview(previewPlacement);
   const previewing = spotPreview.status === 'checking' || spotPreview.status === 'active';
   const previewingRef = useRef(previewing);
@@ -991,6 +991,12 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   // the visitor; worked out here only when it had none.
   const heroItems = useMemo(() => {
     if (!home) return [];
+    // "Preview Spotlight": the banner with only this conference first in it.
+    const p = spotPreview.preview?.conference;
+    if (p) {
+      const conf: Conference = conferences.find(c => c.id === p.id) ?? { ...p, format: p.format ?? '', student_level: '', is_public: true, organizer_id: null } as Conference;
+      return [conf, ...hero.filter(h => h.id !== p.id)].slice(0, HERO_PLACES);
+    }
     if (hero.length > 0) return hero.filter(h => !hasConcluded(h));
     const now = Date.now();
     const today = new Date(now).toISOString().slice(0, 10);
@@ -998,7 +1004,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
       .filter(c => c.is_verified && c.banner_url && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c))
       .sort((x, y) => recommendedScore(y, true, now) - recommendedScore(x, true, now))
       .slice(0, HERO_PLACES);
-  }, [home, conferences, isOpen, hero]);
+  }, [home, conferences, isOpen, hero, spotPreview.preview]);
   const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
   const heroOpen = (c: Conference) => {
     const spot = running.find(r => r.conference_id === c.id);
@@ -1350,7 +1356,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
           onClose={() => setPreviewPopupOpen(false)}
         />
       )}
-      {spotPreview.preview && previewPopupOpen && previewPlacement !== 'explore' && (
+      {spotPreview.preview && previewPopupOpen && (previewPlacement === 'region' || previewPlacement === 'country') && (
         <SpotlightPlacePopup
           preview
           previewHint={PREVIEW_CLICK_HINT}

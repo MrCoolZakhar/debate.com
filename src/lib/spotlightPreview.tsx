@@ -58,6 +58,7 @@ export function spotlightPreviewHref(
   opts: { continent?: string | null; country?: string | null },
 ): string {
   const flag = `${SPOTLIGHT_PREVIEW_PARAM}=${encodeURIComponent(conferenceId)}`;
+  if (placement === 'banner') return `/explore?${flag}`;
   if (placement === 'homepage') return `/?${flag}`;
   if (placement === 'region' && opts.continent) return `/conferences/explore?continent=${encodeURIComponent(opts.continent)}&${flag}`;
   if (placement === 'country' && opts.country?.trim()) return `/conferences/explore?country=${encodeURIComponent(opts.country.trim())}&${flag}`;

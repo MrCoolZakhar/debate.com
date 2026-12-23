@@ -24,7 +24,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import {
-  authedClient, bundleFromCatalog, bundleParts, credits as creditsWord, messageOf, PLACEMENTS, priceLine, readStoreState,
+  authedClient, bundleFromCatalog, bundleParts, credits as creditsWord, messageOf, PLACEMENTS, placementsOnSale, priceLine, readStoreState,
   useStoreData, type BundleDef, type Placement, type StoreAnswer, type StoreState,
 } from './storeApi';
 import { Balances, Big, SalePrice, StoreCard, STORE_CSS, TransferDialog, INK_SOFT } from './storeKit';
@@ -53,6 +53,7 @@ import { useOrganiserVisit } from '@/lib/organiserVisits';
 // Pictures from the site's own library for now; public/store/<placement>.jpg
 // would be the owner's replacements (see the report).
 const PHOTOS: Record<Placement, { src: string; position: string }> = {
+  banner: { src: '/onboarding/hall-02.webp', position: '50% 45%' },
   homepage: { src: '/landing/podium-speaker.webp', position: '30% 45%' },
   explore: { src: '/onboarding/globe-01.webp', position: '50% 55%' },
   region: { src: '/onboarding/city-01.webp', position: '50% 50%' },
@@ -135,7 +136,7 @@ function usedOnWords(kind: string | null, catalog: MarketingCatalog | null): str
   }
   if (kind.startsWith('spotlight_')) {
     const pl = kind.slice(10);
-    return pl === 'homepage' ? 'a Homepage spotlight' : pl === 'explore' ? 'an Explore spotlight' : pl === 'region' ? 'a Region spotlight' : pl === 'country' ? 'a Country spotlight' : 'a marketing purchase';
+    return pl === 'banner' ? 'a Banner spotlight' : pl === 'homepage' ? 'a Homepage spotlight' : pl === 'explore' ? 'an Explore spotlight' : pl === 'region' ? 'a Region spotlight' : pl === 'country' ? 'a Country spotlight' : 'a marketing purchase';
   }
   return 'a marketing purchase';
 }
@@ -152,8 +153,9 @@ function readTab(): Tab {
   return t === 'sponsorship' || t === 'emails' || t === 'purchases' ? t : 'marketing';
 }
 const PLACEMENT_HINT: Record<Placement, string> = {
+  banner: 'Your banner across the top of the Explore page, with your logo, your dates and an Apply button. Five conferences a day share it. For being the first thing people see when they look for a conference.',
   homepage: 'Your conference in the featured row on the gavelling.com homepage, the first page every visitor sees. For reaching people who have not started looking yet.',
-  explore: 'Your conference at the top of Explore and in the Conference Spotlight visitors see when they land there. For reaching people at the moment they choose a conference.',
+  explore: 'Your conference first in All Conferences, with a gold edge, and in the pop-up visitors see when they open it. For reaching people at the moment they choose a conference.',
   region: 'First when Explore is filtered to your region. For delegates who already know where they want to go.',
   country: 'First in Explore’s filter for your country. For the delegates most likely to come.',
 };
@@ -345,11 +347,11 @@ export default function StorePage() {
           <section aria-labelledby="gv-st-spot">
             <div className="flex items-center gap-2">
               <h2 id="gv-st-spot" className="gv-st-sec">Gavelling Spotlight</h2>
-              <InfoHint label="About Gavelling Spotlight" text="A spotlight puts your conference where people are already looking: the homepage, Explore, your region or your country. Booked by the day or the week, with a report of views and clicks." size={16} />
+              <InfoHint label="About Gavelling Spotlight" text="A spotlight puts your conference where people are already looking: the banner of Explore, the homepage, the list of conferences, your region or your country. Booked by the day or the week, with a report of views and clicks." size={16} />
             </div>
             <p className="gv-st-sec-line">Put your conference in front of people who are choosing one</p>
             <div className="gv-st-products">
-              {PLACEMENTS.map(p => (
+              {placementsOnSale(data.prices).map(p => (
                 <button key={p} type="button" className="gv-st-product" onClick={() => setPopup({ kind: 'order', start: { chip: 'spotlight', select: `spotlight:${p}` } })} aria-label={`${p} spotlight, ${priceLine(data.prices[p])}`}>
                   <div className="gv-st-product-img">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

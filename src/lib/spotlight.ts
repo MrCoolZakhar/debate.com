@@ -53,12 +53,12 @@ export async function fetchFeatured(
 /** Every place a Region Spotlight can be booked for. */
 const REGION_TARGETS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania'];
 
-/** Every Spotlight running today, wherever it was booked: Explore's first, then the homepage's,
+/** Every Spotlight running today, wherever it was booked: Explore's first, then the banner's, the homepage's,
  *  then the regions' (Peter, 23 Dec 2026: promote booked conferences wherever we can). One row per
- *  conference. For the server only: eight small reads, once per page rebuild. */
+ *  conference. For the server only: nine small reads, once per page rebuild. */
 export async function fetchRunningSpotlights(client: SupabaseClient): Promise<FeaturedRow[]> {
   const parts = await Promise.all([
-    fetchFeatured(client, 'explore'), fetchFeatured(client, 'homepage'),
+    fetchFeatured(client, 'explore'), fetchFeatured(client, 'banner'), fetchFeatured(client, 'homepage'),
     ...REGION_TARGETS.map(t => fetchFeatured(client, 'region', t)),
   ]);
   const seen = new Set<string>();
