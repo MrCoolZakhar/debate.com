@@ -63,7 +63,7 @@ Client constants:
 
 - **Cron `public-page-refresh` does not exist in the database** (found 23 Dec 2026), although the rules describe it: `public_page_refresh_queue` has only grown since 1 Dec (1,037 slugs). Visitors still see live data, but link previews, Google and the first paint of an edited conference page can be a day old. Nobody recorded switching it off. Owners decide: schedule it, starting from an empty queue right after a deploy.
 
-- **Advent gifts 23 and 24**: the cards are live, but `advent_special_doors` needs a row for each (`mun_wordle`, `crisis_launch`) or the doors open as scratch cards. Tested in a rolled-back transaction 23 Dec 2026; waits for Peter's yes, before 06:00 UTC that day.
+- **Advent gifts 23 and 24**: ON since 23 Dec 2026 (Peter), rows `mun_wordle` and `crisis_launch` in `advent_special_doors`.
 
 ## Round 4 redesign (22 Dec 2026), in production since 23 Dec 2026 (`8189a1ce`)
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
