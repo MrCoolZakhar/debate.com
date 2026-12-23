@@ -10,9 +10,9 @@ paths:
 # Identity and Sign-up
 
 - **Identity.** Sign-up asks nationality and date of birth first (`validateBasics`, `src/lib/pendingBasics.ts`); `CompleteBasicsGate` is the backstop and cannot be dismissed (Sign out is the exit); nationality is prefilled from `/api/geo` (Vercel's IP header, never a third party) and written only on the user's tap.
-- A name is a real first and last name (Peter, 22 Dec 2026): `nameProblem` in `src/lib/personName.ts` and the database's `person_name_problem` are twins, change both.
+- A name is a real person's name (Peter, 22 Dec 2026); one-word names are allowed (Christian, 23 Dec 2026): `nameProblem` in `src/lib/personName.ts` and the database's `person_name_problem` are twins, change both.
 - The database refuses a bad name on a person's own change (`name_not_a_person`) and refuses applying or publishing without one (`name_required_to_apply`, `name_required_to_publish`, `conference_name_not_real`).
-- NameGate forces the change for everything but a missing last name.
+- NameGate forces the change for every name that is refused.
 - A person's own name also passes rpc name_allowed (swear words, insults, famous people's names; the list lives only in site_rude_terms and is never copied to the client) through nameAllowed() before it is saved; on account creation the database swaps a refused name for the email's first part instead of failing the sign-up.
 - Log in / sign up is the pop-up opened by `openAuth`; all four questionnaire steps are required.
 - The fourth is "Pick 3 or more conferences" (Peter, 19 to 20 Dec 2026, replacing the past-conferences MUN CV step): two tabs, Want to go and Been to, of logo circles, each card ONE name with its edition year (`conferenceLabels`, never a renamed row) and ONE line of dates, flag and city, nothing else; listings included with only the gavel mark on the logo; a name we do not list is typed and added with Enter (`conference_pick_custom`).

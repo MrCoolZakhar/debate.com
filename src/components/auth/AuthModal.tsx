@@ -678,7 +678,6 @@ function SignupStep({
     setError('');
     setNameErr(null);
     if (!firstName.trim()) { setNameErr({ text: 'Enter your first name.', first: true, last: false }); return; }
-    if (!lastName.trim()) { setNameErr({ text: 'Enter your last name.', first: false, last: true }); return; }
     const problem = nameProblem(fullName);
     if (problem) {
       // Point at the field that holds the problem word; both when it is the pair.

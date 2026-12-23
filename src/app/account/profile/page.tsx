@@ -718,7 +718,7 @@ export default function ProfilePage() {
           <div className="space-y-5">
             {/* Display name */}
             <label className="block">
-              <span className="block mb-1.5">{label(User, 'First and last name')}</span>
+              <span className="block mb-1.5">{label(User, 'Your name')}</span>
               <input
                 type="text"
                 value={displayName}

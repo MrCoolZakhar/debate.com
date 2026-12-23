@@ -26,9 +26,9 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   conferences_no_test_public: "A conference with \"test\", \"demo\" or a similar word in its name can't be published. Give it its real name in Settings, then publish.",
   name_not_allowed: "Use your own real name. Gavelling doesn't allow famous people's names, insults or swear words.",
   // A real first and last name (database person_name_problem, src/lib/personName.ts).
-  name_not_a_person: "Use your real first and last name, the way you'd sign a certificate.",
-  name_required_to_apply: 'Add your real first and last name before you apply.',
-  name_required_to_publish: 'Add your real first and last name before you publish your conference.',
+  name_not_a_person: "Use your real name, the way you'd sign a certificate.",
+  name_required_to_apply: 'Add your real name before you apply.',
+  name_required_to_publish: 'Add your real name before you publish your conference.',
   conference_name_not_real: 'Give your conference its real name before you publish it.',
   conference_reviews_conference_id_user_id_key: 'You already reviewed this conference.',
   crisis_demo_text_not_allowed: 'Please keep it clean. Swear words and insults are not allowed in the demo.',
