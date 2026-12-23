@@ -40,7 +40,11 @@ function reason(j: JobCard): { big: string | null; end: string | null } {
   return { big: label, end: closes(j.closes_at) };
 }
 
-export default function OpenRoles({ jobs, limit }: { jobs: JobCard[]; limit?: number }) {
+export default function OpenRoles({ jobs, limit }: {
+  /** null while they are being read: grey rows stand in. */
+  jobs: JobCard[] | null;
+  limit?: number;
+}) {
   const router = useRouter();
   const { user } = useAuth();
   // /jobs opens its own posting pop-up when this press was remembered.
@@ -51,7 +55,16 @@ export default function OpenRoles({ jobs, limit }: { jobs: JobCard[]; limit?: nu
   };
   return (
     <div className="gx-roles">
-      {(limit ? jobs.slice(0, limit) : jobs).map((j) => {
+      {jobs === null && Array.from({ length: 5 }).map((_, i) => (
+        <span key={i} aria-hidden className="gx-role animate-pulse">
+          <span style={{ width: 40, height: 40, borderRadius: 9999, background: '#E9E2D3', flexShrink: 0 }} />
+          <span className="gx-role-txt">
+            <span style={{ display: 'block', width: '62%', height: 15, borderRadius: 7, background: '#E9E2D3' }} />
+            <span style={{ display: 'block', width: '40%', height: 12, borderRadius: 7, background: '#E9E2D3', marginTop: 8 }} />
+          </span>
+        </span>
+      ))}
+      {(limit ? (jobs ?? []).slice(0, limit) : jobs ?? []).map((j) => {
         const c = j.conference;
         const place = c.format === 'online' ? 'online' : c.city?.trim();
         const why = reason(j);

@@ -40,6 +40,7 @@ import { compareStartDate, hasConcluded, hasNoDates } from '@/lib/conferenceDate
 import IntentLink from '../IntentLink';
 import CrispButton from '@/components/CrispButton';
 import ExploreCard, { EXPLORE_CARD_CSS, ExploreCardSkeleton } from './ExploreCard';
+import { OPENING, knownDelegates, recommendedScore } from './exploreOrder';
 import ExploreHero, { EXPLORE_HERO_CSS } from './ExploreHero';
 import OpenRoles, { OPEN_ROLES_CSS } from './OpenRoles';
 import AllFilters, { type FilterValues } from './AllFilters';
@@ -55,7 +56,7 @@ import {
   type ExploreConference, type SpotlightItem,
 } from './ExploreFeed';
 import { isListedConference, readAllRows } from '@/lib/publicConferences';
-import { isGavellingListing, listingMeta } from '@/lib/listings';
+import { isGavellingListing } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { fetchFeatured, recordSpotlightClick, recordSpotlightView, type FeaturedRow, type SpotlightPlacement } from '@/lib/spotlight';
 import { PREVIEW_CLICK_HINT, PreviewHint, SpotlightPreviewBar, previewFeaturedRow, useSpotlightPreview } from '@/lib/spotlightPreview';
@@ -157,22 +158,8 @@ function countryNameFromCode(code: string | null | undefined): string | null {
 // old key (often just the old default being clicked) is not carried over.
 const VIEW_STORAGE_KEY = 'gavelling-explore-view-v2';
 
-/** How many cards the opening view shows beside the roles, and how many join per scroll. */
-const OPENING = 12;
+/** How many cards join per scroll (the opening count is in exploreOrder.ts). */
 const PAGE = 36;
-
-/** A listing's head count only when the conference publishes one (src/lib/listings.ts). */
-function knownDelegates(c: ExploreConference): number {
-  return isGavellingListing(c) && !listingMeta(c)?.delegates_known ? 0 : c.expected_delegates ?? 0;
-}
-
-/** Recommended: applications open here first, then the checkmark, a photo, size and a date that is
- *  neither tomorrow nor a year away. Booked Spotlights are placed before all of it by the page. */
-function recommendedScore(c: ExploreConference, open: boolean, now: number): number {
-  const days = c.start_date ? (new Date(`${c.start_date}T00:00:00`).getTime() - now) / 864e5 : 400;
-  return (open ? 3 : 0) + (c.is_verified ? 1.5 : 0) + (c.banner_url ? 1 : -1.5) + (c.logo_url ? 0.5 : -1)
-    + Math.min(knownDelegates(c), 3000) / 1200 + (days < 7 ? -1.5 : days <= 120 ? 1 : days > 240 ? -1 : 0);
-}
 
 /** The country from the browser's locale, only when the locale NAMES a region
  *  ("en-GB" → United Kingdom). A bare language ("en") is not a place. */
@@ -243,8 +230,13 @@ const PAGE_CSS = `
 /** What the server already knows for the opening picture (page.tsx). */
 export type HeroSeed = ExploreConference & { open: boolean };
 
-export default function ConferencesExploreClient({ hero, running }: {
+/** One of the first cards, read on the server so they show at once. */
+export type FirstCard = { conf: ExploreConference; open: boolean; spotlight: boolean };
+
+export default function ConferencesExploreClient({ hero, first, running }: {
   hero: HeroSeed[];
+  /** The opening cards in the Recommended order (page.tsx): they stand in until the whole list is read. */
+  first: FirstCard[];
   /** Every Spotlight running today, wherever it was booked (page.tsx). */
   running: FeaturedRow[];
 }) {
@@ -403,6 +395,8 @@ export default function ConferencesExploreClient({ hero, running }: {
   useEffect(() => {
     async function fetchConferences() {
       setLoading(true);
+      // Beside the list, not after it: the roles do not depend on it.
+      void fetchJobBoard({}, 60).then(b => { setJobs('items' in b ? { total: b.total, items: b.items } : { total: 0, items: [] }); });
       // Finished ones are never shown here, so they are not read (a day's slack for time zones).
       const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
       const { data } = await readAllRows<Conference & { is_demo?: boolean | null }>((from, to) => supabase
@@ -447,7 +441,6 @@ export default function ConferencesExploreClient({ hero, running }: {
       // Credit sponsored and the Explore Spotlight row, in the background.
       void fetchCreditSponsoredIds().then(setSponsoredIds);
       void fetchHiringConferences().then(setHiringIds);
-      void fetchJobBoard({}, 60).then(b => { if ('items' in b) setJobs({ total: b.total, items: b.items }); });
       void fetchFeatured(supabase, 'explore', '').then(rows => {
         // A Gavelling listing (src/lib/listings.ts) is never a spotlight, whatever a row says.
         const listingIds = new Set(confs.filter(isGavellingListing).map(c => c.id));
@@ -1201,7 +1194,7 @@ export default function ConferencesExploreClient({ hero, running }: {
           {loading && <span className="sr-only" role="status">Loading conferences</span>}
           {narrow && phoneTab === 'roles' ? (
             <section aria-label="Open roles" style={{ marginTop: 14 }}>
-              <OpenRoles jobs={jobs?.items ?? []} />
+              <OpenRoles jobs={jobs?.items ?? null} />
             </section>
           ) : (
           <div className={wide ? undefined : 'gx-two'}>
@@ -1213,7 +1206,12 @@ export default function ConferencesExploreClient({ hero, running }: {
                 </div>
               )}
               {loading ? (
-                view === 'list' ? <FeedSkeleton /> : (
+                // The server's own first cards, never an empty screen; only a filtered address waits for the list.
+                view === 'list' ? <FeedSkeleton /> : !hasActiveFilters && dateSort === 'best' && first.length > 0 ? (
+                  <div className={wide ? 'gx-grid is-wide' : 'gx-grid'} aria-busy="true">
+                    {first.map((x, i) => <ExploreCard key={x.conf.id} conf={x.conf} open={x.open} spotlight={x.spotlight} eager={i < 6} />)}
+                  </div>
+                ) : (
                   <div className={wide ? 'gx-grid is-wide' : 'gx-grid'} aria-busy="true">
                     {Array.from({ length: OPENING }).map((_, i) => <ExploreCardSkeleton key={i} />)}
                   </div>
@@ -1286,7 +1284,7 @@ export default function ConferencesExploreClient({ hero, running }: {
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
                   <IntentLink href="/jobs" className="gx-see">See all</IntentLink>
                 </div>
-                <OpenRoles jobs={jobs?.items ?? []} limit={8} />
+                <OpenRoles jobs={jobs?.items ?? null} limit={8} />
               </section>
             )}
           </div>

@@ -33,3 +33,4 @@ paths:
 - The Store's Christmas look (Motion to Gift): store_sales key christmas_2026, StoreShell's gv-xmas class, christmasStore.tsx (XMAS_GREEN, XmasDecor); previews with ?sale_preview=christmas_2026.
 - **Job Board homepage hide list:** job_homepage_hidden(conference_id, reason) keeps a conference out of the homepage six (its listings stay on /jobs; paid homepage promotions still show). Rows are added by the chat (first: CIVIL2027, 18 Nov 2026).
 - `/api/contact` takes one-line name, email and subject (no line breaks, a real email shape) and never returns a raw database error (22 Dec 2026).
+- Explore's first 12 cards are read on the server (`firstCards` in `explore/page.tsx`) and stand in until the browser has the whole list; both use the one order in `explore/exploreOrder.ts` (Christian, 23 Dec 2026: the page showed nothing for 2 seconds). Change the order there only.

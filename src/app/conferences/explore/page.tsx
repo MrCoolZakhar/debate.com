@@ -7,9 +7,10 @@ import { countryHubs } from '@/lib/countryHubs';
 import { hasNoDates } from '@/lib/conferenceDates';
 import { isGavellingListing } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
-import ConferencesExploreClient, { type HeroSeed } from './ConferencesExploreClient';
+import ConferencesExploreClient, { type FirstCard, type HeroSeed } from './ConferencesExploreClient';
 import { supabase } from '@/lib/supabase';
 import { fetchRunningSpotlights, type FeaturedRow } from '@/lib/spotlight';
+import { OPENING, recommendedScore } from './exploreOrder';
 import ExploreDirectory from './ExploreDirectory';
 import SiteFooter from '@/components/SiteFooter';
 import Loader from '@/components/Loader';
@@ -136,10 +137,38 @@ function heroSeed(upcoming: ListedConference[], spots: FeaturedRow[]): HeroSeed[
   } as HeroSeed));
 }
 
+/** The first cards of the grid, in the browser's own order: running Spotlights, then Recommended.
+ *  Read once per rebuild of this page (hourly), so visitors see conferences while the list loads. */
+async function firstCards(upcoming: ListedConference[], spots: FeaturedRow[]): Promise<FirstCard[]> {
+  const dated = upcoming.filter(c => !hasNoDates(c));
+  // 500 ids at a time, as in the browser: an answer stops at 1,000 rows.
+  const parts = await Promise.all(Array.from({ length: Math.ceil(dated.length / 500) }, async (_, i) =>
+    supabase.rpc('explore_conference_facets', { p_ids: dated.slice(i * 500, i * 500 + 500).map(c => c.id) })));
+  // Without the open roles the order would be wrong: the grey cards stand in, as before.
+  if (parts.some(r => r.error)) return [];
+  // Read here, not through exploreFilters.ts: that file reaches React hooks, which a server page cannot import.
+  const rows = parts.flatMap(r => (Array.isArray(r.data) ? r.data : [])) as { conference_id?: string; open_roles?: unknown }[];
+  const openIds = new Set(rows.filter(r => Array.isArray(r.open_roles) && r.open_roles.length > 0).map(r => r.conference_id));
+  const isOpen = (c: ListedConference) => !isGavellingListing(c) && openIds.has(c.id);
+  const booked = [...new Set(spots.flatMap(s => dated.find(c => c.id === s.conference_id && !isGavellingListing(c)) ?? []))];
+  const now = Date.now();
+  const rest = dated
+    .filter(c => !booked.includes(c))
+    .map(c => ({ c, score: recommendedScore(c, isOpen(c), now) }))
+    .sort((a, b) => b.score - a.score || (a.c.start_date ?? '').localeCompare(b.c.start_date ?? ''))
+    .map(x => x.c);
+  return [...booked, ...rest].slice(0, OPENING).map(c => ({
+    conf: { ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null },
+    open: isOpen(c),
+    spotlight: booked.includes(c),
+  }));
+}
+
 export default async function ConferencesExplorePage() {
   const { upcoming, hubs } = await load();
   const spots = await fetchRunningSpotlights(supabase);
   const hero = heroSeed(upcoming, spots);
+  const first = await firstCards(upcoming, spots).catch(() => [] as FirstCard[]);
   // Events need a start date (Google's minimum for the type): public
   // conferences whose dates are to be decided are never an Event.
   const dated = upcoming.filter(c => !hasNoDates(c));
@@ -215,7 +244,7 @@ export default async function ConferencesExplorePage() {
             </div>
           }
         >
-          <ConferencesExploreClient hero={hero} running={spots} />
+          <ConferencesExploreClient hero={hero} first={first} running={spots} />
         </Suspense>
         <ExploreDirectory conferences={upcoming} hubs={hubs} />
         <SiteFooter />
