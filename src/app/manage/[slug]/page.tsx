@@ -350,7 +350,7 @@ export default function DashboardPage() {
           .limit(25),
         supabase
           .from('conference_allocations')
-          .select('id, created_at, country_code, country_name, user_id, application_id, assigned_by, conference_committees:conference_committee_id(name, abbreviation, logo_url), profiles:user_id(id, display_name, avatar_url), societies:society_id(name)')
+          .select('id, created_at, country_code, country_name, user_id, application_id, assigned_by, conference_committees:conference_committee_id(name, abbreviation, logo_url), profiles:user_id(id, display_name, avatar_url), societies:society_id(name), applications:application_id(invited_name)')
           .eq('conference_id', confId)
           .order('created_at', { ascending: false })
           .limit(15),
@@ -400,13 +400,13 @@ export default function DashboardPage() {
         if (a.resubmitted_at) evs.push({ key: `res-${a.id}`, ts: new Date(a.resubmitted_at).getTime(), kind: 'resubmit', name, subject });
       }
 
-      type ActAlloc = { id: string; created_at: string | null; country_code: string | null; country_name: string | null; user_id: string | null; application_id: string | null; assigned_by: string | null; conference_committees: { name: string; abbreviation: string | null; logo_url: string | null } | null; profiles: { id: string; display_name: string; avatar_url: string | null } | null; societies: { name: string } | null };
+      type ActAlloc = { id: string; created_at: string | null; country_code: string | null; country_name: string | null; user_id: string | null; application_id: string | null; assigned_by: string | null; conference_committees: { name: string; abbreviation: string | null; logo_url: string | null } | null; profiles: { id: string; display_name: string; avatar_url: string | null } | null; societies: { name: string } | null; applications: { invited_name: string | null } | null };
       // Applications that already have an allocation event this pass; their
       // 'assigned' decision is the same moment told twice, so it is dropped.
       const allocatedAppIds = new Set<string>();
       for (const al of (allocRes.data ?? []) as unknown as ActAlloc[]) {
         if (!al.created_at) continue;
-        const who = al.profiles?.display_name ?? al.societies?.name ?? 'A delegation';
+        const who = al.profiles?.display_name ?? al.applications?.invited_name ?? al.societies?.name ?? 'A delegation';
         const committee = al.conference_committees?.abbreviation ?? al.conference_committees?.name;
         const detail = [al.country_name, committee].filter(Boolean).join(' in ') || undefined;
         const cc = al.conference_committees;

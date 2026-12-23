@@ -87,7 +87,9 @@ export function useHomeData(conferenceId: string, slug: string, on: boolean): Ho
         .eq('conference_id', conferenceId).eq('kind', 'role_fee').in('status', status)
         .or('label.is.null,label.not.ilike."covered by*"')
         .in('applications.role', ['delegate', 'head-delegate'])
-        .not('applications.status', 'in', '(rejected,withdrawn)');
+        // An open fee is a delegate coming only once they are accepted: never someone still
+        // under review or waiting for their payment (GMC 4.0, 23 Dec 2026).
+        .in('applications.status', status.includes('open') ? ['accepted', 'assigned', 'checked-in'] : ['submitted', 'accepted', 'assigned', 'checked-in']);
       const spots = (status: string) => client
         .from('invoices').select('id', { count: 'exact', head: true })
         .eq('conference_id', conferenceId).eq('kind', 'pledge_spot').eq('status', status);
