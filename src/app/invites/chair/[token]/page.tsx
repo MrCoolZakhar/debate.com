@@ -29,7 +29,7 @@ const STATUS_COPY: Record<string, { title: string; body: string }> = {
   revoked: { title: 'This Invitation Was Withdrawn', body: 'The organiser withdrew it before it was answered.' },
 };
 
-const NOT_VALID = "This invite link isn't valid. It may have been mistyped or removed.";
+const NOT_VALID = 'The organiser may have removed this invite, or the link was cut off when it was copied. Open the full link from your email again, or ask them for a new one.';
 
 export default function ChairInvitePage() {
   const router = useRouter();
@@ -107,7 +107,24 @@ export default function ChairInvitePage() {
     return <InviteCard conference={null} title="Invite Not Opened" line={error || 'Could not load this invite.'} primary={{ label: 'Try again', onClick: () => { void load(); } }} />;
   }
   if (!invite.ok) {
-    return <InviteCard conference={null} title="Invite Not Found" line={plainOrFallback(invite.error, NOT_VALID)} primary={{ label: 'Go to my conferences', href: '/account/conferences' }} />;
+    return <InviteCard conference={null} title="This Link Doesn't Work" line={NOT_VALID} primary={user ? { label: 'My conferences', href: '/account/conferences' } : { label: 'Browse conferences', href: '/explore' }} />;
+  }
+
+  // Answered with another account, or nobody is signed in: never tell a stranger the place is theirs.
+  const inviteEmail = invite.email?.trim().toLowerCase() ?? '';
+  if (invite.status === 'accepted' && (!user || (inviteEmail !== '' && inviteEmail !== (user.email ?? '').trim().toLowerCase()))) {
+    return (
+      <InviteCard
+        conference={conference} title="This Invitation Has Been Used"
+        line={user
+          ? 'Someone already accepted it with another account. If that was you, switch to that account.'
+          : 'Someone already accepted it. If that was you, log in to open your committee.'}
+        primary={user
+          ? { label: switching ? 'Signing out…' : 'Switch account', onClick: () => { void switchAccount(); }, disabled: switching }
+          : { label: 'Log in', onClick: () => openAuth({ next: '/account/conferences?tab=chair' }) }}
+        secondary={user ? { label: 'My conferences', href: '/account/conferences' } : undefined}
+      />
+    );
   }
 
   const closed = invite.status && invite.status !== 'pending' ? STATUS_COPY[invite.status] : null;
