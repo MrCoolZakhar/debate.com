@@ -279,7 +279,7 @@ function BulkPaidSummary({ people, totalLabel, leftOut, notAccepted }: {
   }, [idsKey]);
   const roleOf = new Map<string, string>();
   for (const p of people) for (const id of p.open_invoice_ids) roleOf.set(id, p.role);
-  const who = people.length === 1 ? people[0].name
+  const who = people.length <= 1 ? people[0]?.name ?? ''
     : people.length <= 3 ? `${people.slice(0, -1).map(p => p.name).join(', ')} and ${people[people.length - 1].name}`
     : `${people.length} people`;
   const groups = lines
@@ -288,6 +288,8 @@ function BulkPaidSummary({ people, totalLabel, leftOut, notAccepted }: {
       amountOf: l => l.due_cents,
     })
     : null;
+  // The list refreshes under the pop-up once everything is paid, so nobody is left to name (YMDC, 23 Dec 2026).
+  if (people.length === 0) return null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.5, overflowWrap: 'anywhere' }}>For {who}</p>

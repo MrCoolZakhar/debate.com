@@ -329,8 +329,8 @@ const ROLE_LABELS: Record<string, string> = {
   staff: 'Staff',
 };
 
-function roleLabel(role: string): string {
-  return ROLE_LABELS[role] ?? capitalize(role.replace(/-/g, ' '));
+function roleLabel(role: string | null | undefined): string {
+  return ROLE_LABELS[role ?? ''] ?? capitalize((role ?? '').replace(/-/g, ' '));
 }
 
 function fmtReviewDate(iso: string): string {
