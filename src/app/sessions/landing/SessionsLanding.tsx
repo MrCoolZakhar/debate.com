@@ -269,7 +269,7 @@ const CSS = `
 @media (max-width: 520px) {
   .sl-start { width: 100%; }
   .sl-join { width: 100%; }
-  .sl-join-box { flex: 1; min-width: 0; }
+  .sl-join-box { flex: 1; }
   .sl-join-box input { flex: 1; min-width: 0; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sl-film { display: none; } .sl-start, .sl-join-box button { transition: none; } }
